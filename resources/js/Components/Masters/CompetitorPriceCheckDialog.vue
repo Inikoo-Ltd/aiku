@@ -23,6 +23,7 @@ const props = defineProps<{
     competitorName: string
     currencyCode: string
     pricesByHand: boolean
+    masterAssetCode?: string
 }>()
 
 const visible = defineModel<boolean>("visible", { default: false })
@@ -30,7 +31,7 @@ const visible = defineModel<boolean>("visible", { default: false })
 const locale = useLocaleStore()
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 
-const blank = () => ({ master_asset_code: "", url: "", name: "", price: null as number | null, units: 1 as number | null, delivery_days: null as number | null, screenshot: null as File | null })
+const blank = () => ({ master_asset_code: props.masterAssetCode ?? "", url: "", name: "", price: null as number | null, units: 1 as number | null, delivery_days: null as number | null, screenshot: null as File | null })
 const form = ref(blank())
 const errors = ref<Record<string, string>>({})
 const isSaving = ref(false)

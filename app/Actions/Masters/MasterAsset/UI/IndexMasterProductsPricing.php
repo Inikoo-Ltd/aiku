@@ -112,6 +112,7 @@ class IndexMasterProductsPricing extends OrgAction
                 'master_assets.units_review',
                 'master_assets.price_review',
                 'master_assets.effective_cost',
+                DB::raw("master_assets.data->'effective_cost_breakdown' as effective_cost_breakdown"),
                 'currencies.code as currency_code',
                 'master_asset_stats.number_current_assets as used_in',
                 'master_asset_stats.number_customers_who_favourited as favourites',
@@ -238,7 +239,7 @@ class IndexMasterProductsPricing extends OrgAction
             }
 
             $table
-                ->column(key: 'effective_cost', label: __('Cost price'), tooltip: __('Effective cost of one outer. For each organisation that stocks it: last purchase price per SKO (or the current supplier cost, or the stock value, when there is none), divided by units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by the outers each one has available, so the organisations holding the stock set the cost. With no stock anywhere it is a plain average. Converted to each currency at today\'s rate'), sortable: true, align: 'right', tooltipIcon: true)
+                ->column(key: 'effective_cost', label: __('Cost price'), tooltip: __('Effective cost of one outer. For each organisation that stocks it: stock value per SKO (FIFO, what the stock on hand cost landed), or the last purchase price, or the current supplier cost when there is none, divided by units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by the outers each one has available; with no stock anywhere it is a plain average. A value above the price and more than 3 times the cheapest organisation is left out as a packing mix-up; organisations more than 3 times apart are flagged. Hover a cost to see each organisation\'s values and share. Converted to each currency at today\'s rate'), sortable: true, align: 'right', tooltipIcon: true)
                 ->column(key: 'price', label: __('Price'), sortable: true, align: 'right')
                 ->column(key: 'rrp', label: __('RRP').'/'.($masterShop->type == ShopTypeEnum::DROPSHIPPING ? __('Outer') : __('Unit')), sortable: true, align: 'right');
 

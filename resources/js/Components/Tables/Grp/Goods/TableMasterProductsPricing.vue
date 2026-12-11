@@ -20,6 +20,7 @@ import axios from "axios"
 import Image from "@common/Components/Image.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import PureMultiplePriceCurrency from "@/Components/Pure/PureMultiplePriceCurrency.vue"
+import EffectiveCostBreakdownPopover from "@/Components/Masters/EffectiveCostBreakdownPopover.vue"
 import { useForm, router } from "@inertiajs/vue3"
 import { faPencil, faSave, faLink } from "@fal"
 library.add(faExclamationTriangle, faSpinnerThird, faPencil, faSave)
@@ -42,6 +43,7 @@ interface MasterProductPricing {
     units: number
     unit: string | null
     effective_cost: string | number | null
+    effective_cost_breakdown?: { flagged: boolean, trade_units: any[] } | null
     image_thumbnail: object | null
     trade_units_label: string | null
     price: string | number | null
@@ -697,14 +699,23 @@ const marginPct = (masterProduct: MasterProductPricing, code: string): string | 
         </template>
 
         <template #cell(effective_cost)="{ item: masterProduct }">
-            <div v-if="majorCurrencies?.length" class="flex flex-col items-end gap-y-0.5 tabular-nums">
-                <span v-for="code in majorCurrencies" :key="code" class="whitespace-nowrap">
-                    {{ formatMoney(costsFor(masterProduct.effective_cost)?.[code] ?? null, code) }}
+            <EffectiveCostBreakdownPopover
+                :breakdown="masterProduct.effective_cost_breakdown"
+                :rate="pricingCostRates?.[masterProduct.currency_code] ?? null"
+                :currency-code="masterProduct.currency_code"
+                :price="masterProduct.master_prices?.[masterProduct.currency_code]?.value ?? masterProduct.price"
+                :product-code="masterProduct.code"
+            >
+                <div v-if="majorCurrencies?.length" class="flex flex-col items-end gap-y-0.5 tabular-nums">
+                    <span v-for="code in majorCurrencies" :key="code" class="whitespace-nowrap">
+                        {{ formatMoney(costsFor(masterProduct.effective_cost)?.[code] ?? null, code) }}
+                    </span>
+                </div>
+                <span v-else class="whitespace-nowrap tabular-nums">
+                    {{ formatMoney(costsFor(masterProduct.effective_cost)?.[masterProduct.currency_code] ?? null, masterProduct.currency_code) }}
                 </span>
-            </div>
-            <span v-else class="whitespace-nowrap tabular-nums">
-                {{ formatMoney(costsFor(masterProduct.effective_cost)?.[masterProduct.currency_code] ?? null, masterProduct.currency_code) }}
-            </span>
+                <FontAwesomeIcon v-if="masterProduct.effective_cost_breakdown?.flagged" :icon="faExclamationTriangle" class="ml-1 text-amber-500" fixed-width aria-hidden="true" />
+            </EffectiveCostBreakdownPopover>
             <div
                 v-if="masterProduct.partner_pricing?.overhead"
                 class="whitespace-nowrap text-right text-xs tabular-nums text-gray-400"

@@ -179,7 +179,7 @@ class GetMasterAssetMaterialCost
 
     /**
      * Without a recipe, what one outer costs in the seller's own stock: each SKO of the master's trade units,
-     * at its last purchase price (or current supplier cost, or stock value), in SKOs per outer.
+     * at its stock value (or last purchase price, or current supplier cost), in SKOs per outer, as the effective cost.
      */
     private function stockLines(MasterAsset $masterAsset, Organisation $organisation): \Illuminate\Support\Collection
     {
@@ -196,7 +196,7 @@ class GetMasterAssetMaterialCost
             ->where('master_trade_units.model_id', $masterAsset->id)
             ->groupBy('org_stocks.id', 'org_stocks.code', 'org_stocks.name', 'org_stocks.lpp_per_sku', 'org_stocks.current_supplier_sku_cost', 'org_stocks.sku_value', 'org_stocks.packed_in')
             ->select('org_stocks.id as org_stock_id', 'org_stocks.code', 'org_stocks.name as description')
-            ->selectRaw('COALESCE(NULLIF(org_stocks.lpp_per_sku, 0), NULLIF(org_stocks.current_supplier_sku_cost, 0), NULLIF(org_stocks.sku_value, 0), 0) as unit_cost')
+            ->selectRaw('COALESCE(NULLIF(org_stocks.sku_value, 0), NULLIF(org_stocks.lpp_per_sku, 0), NULLIF(org_stocks.current_supplier_sku_cost, 0), 0) as unit_cost')
             ->selectRaw('sum(master_trade_units.quantity) / COALESCE(NULLIF(org_stocks.packed_in, 0), 1) as quantity')
             ->get()
             ->filter(fn ($line) => (float) $line->unit_cost > 0)

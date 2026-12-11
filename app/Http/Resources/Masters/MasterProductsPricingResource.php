@@ -31,6 +31,7 @@ class MasterProductsPricingResource extends JsonResource
             'price_review'   => $this->price_review,
             'price_outlier'  => $this->price_outlier,
             'effective_cost' => $this->effective_cost,
+            'effective_cost_breakdown' => $this->effective_cost_breakdown ? json_decode($this->effective_cost_breakdown, true) : null,
             'master_prices' => $this->master_prices ?? [],
             'master_rrps'   => $this->master_rrps ?? [],
             'used_in'         => (int) $this->used_in,
