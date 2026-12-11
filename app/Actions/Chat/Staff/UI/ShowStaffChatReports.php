@@ -681,7 +681,7 @@ class ShowStaffChatReports extends OrgAction
                             'type'  => 'button',
                             'style' => 'tertiary',
                             'icon'  => 'fal fa-heartbeat',
-                            'label' => __('Slack sync'),
+                            'label' => __('Slack sync health'),
                             'route' => ['name' => 'grp.devops.slack_sync'],
                         ],
                     ] : [],
