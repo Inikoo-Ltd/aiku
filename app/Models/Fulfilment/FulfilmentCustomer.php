@@ -177,7 +177,7 @@ class FulfilmentCustomer extends Model implements HasMedia
         'courier_references'     => 'array',
     ];
 
-    protected $hidden = ['click_and_drop_api_key'];
+    protected $hidden = ['click_and_drop_api_key', 'webhook_access_key'];
 
     protected $attributes = [
         'data'               => '{}',

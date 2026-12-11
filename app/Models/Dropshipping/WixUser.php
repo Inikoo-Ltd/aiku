@@ -61,6 +61,8 @@ class WixUser extends Model implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['access_token'];
+
     protected $casts = [
         'data'      => 'array',
         'settings'  => 'array',

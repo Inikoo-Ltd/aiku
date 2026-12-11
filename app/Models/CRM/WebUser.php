@@ -154,6 +154,7 @@ class WebUser extends Authenticatable implements HasMedia, Auditable
     protected $hidden = [
         'password',
         'remember_token',
+        'data',
     ];
 
     public function getSlugOptions(): SlugOptions

@@ -1942,6 +1942,37 @@ test('refund keeps the tax number of the original invoice', function () {
         ->and($refund->fiscal_name)->toBe('Fiscal Name SL');
 });
 
+test('a refund of the whole net credits the VAT its invoice charged, even a marketplace figure off Aiku rounding', function () {
+    $invoice = StoreInvoice::make()->action(createCustomer($this->shop), Invoice::factory()->definition());
+    $invoice->update(['tax_category_id' => TaxCategory::where('rate', 0.2)->firstOrFail()->id]);
+    $line = StoreInvoiceTransactionFromShipping::make()->action($invoice, null, [
+        'tax_category_id' => $invoice->tax_category_id,
+        'quantity'        => 1,
+        'gross_amount'    => 62.52,
+        'net_amount'      => 62.52,
+    ]);
+    // HELP-5218: Faire charged 12.51 (rounded per line), not 20% of 62.52
+    $invoice->update(['net_amount' => 62.52, 'tax_amount' => 12.51, 'total_amount' => 75.03]);
+
+    $partial = StoreRefund::make()->action($invoice, []);
+    StoreRefundInvoiceTransaction::make()->action($partial, $line, ['net_amount' => 62.51]);
+    expect((float) $partial->refresh()->tax_amount)->not->toBe(-12.51);
+    $partial->invoiceTransactions()->forceDelete();
+    $partial->forceDelete();
+
+    $refund = StoreRefund::make()->action($invoice, []);
+    StoreRefundInvoiceTransaction::make()->action($refund, $line->refresh(), ['net_amount' => 62.52]);
+    $refund->refresh();
+
+    expect((float) $refund->net_amount)->toBe(-62.52)
+        ->and((float) $refund->tax_amount)->toBe(-12.51)
+        ->and((float) $refund->total_amount)->toBe(-75.03);
+
+    $invoice->update(['tax_amount' => 50]);
+    CalculateInvoiceTotals::make()->action($refund->fresh());
+    expect((float) $refund->refresh()->tax_amount)->toBe(-12.5);
+});
+
 test('refund pdf lines include shipping and charge refunds', function () {
     $this->withoutExceptionHandling();
     $customer = createCustomer($this->shop);

@@ -1340,3 +1340,163 @@ function slackDirectStreamMessages(SlackChannel $channel): \Illuminate\Support\C
         ->orderBy('ts')
         ->get(\App\Actions\Chat\Staff\Slack\GetSlackChannelMessages::COLUMNS);
 }
+
+function slackPrivateMentionSetup(object $test): void
+{
+    slackDirectSetup($test);
+    $s = $test->s;
+    $test->privateChannel = SlackChannel::create(['group_id' => $test->group->id, 'slack_id' => "GPM$s", 'name' => "masters-$s", 'is_public' => false, 'is_private' => true, 'is_member' => true]);
+    foreach (["UVIEW$s", "UANN$s"] as $slackId) {
+        $test->privateChannel->members()->create(['slack_user_id' => $slackId]);
+    }
+    $test->gita = User::factory()->create(['group_id' => $test->group->id, 'language_id' => $test->user->language_id]);
+    SlackUser::create(['slack_id' => "UGITA$s", 'user_id' => $test->gita->id, 'email' => $test->gita->email, 'real_name' => 'Gita Main', 'data' => ['team_id' => 'TDM']]);
+    SlackUser::create(['slack_id' => "UGITAAWA$s", 'user_id' => $test->gita->id, 'email' => $test->gita->email, 'real_name' => 'Gita AWA', 'data' => ['team_id' => 'TAWA']]);
+    $test->privateChannel->members()->create(['slack_user_id' => "UGITAAWA$s"]);
+    SlackUser::whereIn('slack_id', ["UBEE$s", "UANN$s", "UVIEW$s"])->update(['data' => ['team_id' => 'TDM']]);
+    $test->privatePost = fn (int $i, string $text, array $extra = []) => \App\Actions\Chat\Staff\Slack\StoreSlackPrivateMessage::run(array_merge(
+        ['type' => 'message', 'channel' => "GPM$s", 'channel_type' => 'group', 'user' => "UANN$s", 'text' => $text, 'ts' => ($test->ts)($i)],
+        $extra
+    ));
+}
+
+test('Private channel mentions: the webhook queues the message id and Slack ids only; the job pushes members a wordless alert, a member through another workspace account included, never a non-member, the author, someone removed before it runs or anyone twice; no mail, no bell, INI-723', function () {
+    slackPrivateMentionSetup($this);
+    $s = $this->s;
+    \Illuminate\Support\Facades\Queue::fake();
+    \Illuminate\Support\Facades\Mail::fake();
+    \Illuminate\Support\Facades\Notification::fake();
+
+    $message = ($this->privatePost)(1, "the secret budget <@UVIEW$s> <@UBEE$s> <@UGITAAWA$s> <@UANN$s>");
+    ($this->privatePost)(1, "the secret budget <@UVIEW$s> <@UBEE$s> <@UGITAAWA$s> <@UANN$s>");
+
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::assertPushed(1);
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::assertPushedWith([$message->id, ["UVIEW$s", "UBEE$s", "UGITAAWA$s"]]);
+    $payloads = collect(\Illuminate\Support\Facades\Queue::pushedJobs())->flatten()->map(fn ($job) => serialize($job))->join('');
+    expect($payloads)->not->toContain('secret')->not->toContain('budget')->not->toContain("masters-$s");
+
+    $pushed = [];
+    \App\Actions\SysAdmin\User\SendUserPushNotification::shouldRun()->andReturnUsing(function (User $user, array $payload) use (&$pushed) {
+        $pushed[] = [$user->id, $payload];
+
+        return 1;
+    });
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($message->id, ["UVIEW$s", "UBEE$s", "UGITAAWA$s", "UANN$s"]);
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($message->id, ["UVIEW$s", "UGITAAWA$s"]);
+
+    expect(collect($pushed)->pluck(0)->sort()->values()->all())->toBe(collect([$this->viewer->id, $this->gita->id])->sort()->values()->all());
+    foreach ($pushed as [, $payload]) {
+        expect($payload['title'])->toBe('You were mentioned in a private channel')
+            ->and($payload['body'])->toBe('Open Verba to read it')
+            ->and($payload['url'])->toBe(\App\Actions\Chat\Staff\Json\SearchSlackMessages::messageUrl($message))
+            ->and(json_encode($payload))->not->toContain('secret')->not->toContain("masters-$s");
+    }
+    \Illuminate\Support\Facades\Mail::assertNothingOutgoing();
+    \Illuminate\Support\Facades\Notification::assertNothingSent();
+
+    $later = ($this->privatePost)(2, "more <@UVIEW$s>");
+    $this->privateChannel->members()->where('slack_user_id', "UVIEW$s")->delete();
+    $pushed = [];
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($later->id, ["UVIEW$s"]);
+    expect($pushed)->toBe([]);
+
+    app()->instance('group', $this->group);
+    setPermissionsTeamId($this->group->id);
+    $admin = User::factory()->create(['group_id' => $this->group->id, 'language_id' => $this->user->language_id]);
+    $admin->assignRole('group-admin');
+    SlackUser::create(['slack_id' => "UADM$s", 'user_id' => $admin->id, 'email' => $admin->email, 'real_name' => 'Admin', 'data' => ['team_id' => 'TDM']]);
+    $own = ($this->privatePost)(5, "note to self <@UGITAAWA$s> <@UADM$s>", ['user' => "UGITAAWA$s"]);
+    $pushed = [];
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($own->id, ["UGITAAWA$s", "UADM$s"]);
+    expect($pushed)->toBe([]);
+    $this->gita->update(['settings' => ['chat_push' => ['mention' => false]]]);
+    $muted = ($this->privatePost)(6, "ping <@UGITAAWA$s>");
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($muted->id, ["UGITAAWA$s"]);
+    expect($pushed)->toBe([]);
+
+    $edited = ($this->privatePost)(3, 'nobody yet');
+    \Illuminate\Support\Facades\Queue::fake();
+    ($this->privatePost)(3, '', ['subtype' => 'message_changed', 'message' => ['type' => 'message', 'user' => "UANN$s", 'text' => "now <@UGITAAWA$s>", 'ts' => ($this->ts)(3)]]);
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::assertPushedWith([$edited->id, ["UGITAAWA$s"]]);
+    \Illuminate\Support\Facades\Queue::fake();
+    ($this->privatePost)(4, '', ['subtype' => 'message_changed', 'message' => ['type' => 'message', 'user' => "UANN$s", 'text' => "never held <@UGITAAWA$s>", 'ts' => ($this->ts)(4)]]);
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::assertNotPushed();
+});
+
+test('Private channel mentions in Activity: a member sees the row, a mentioned non-member never does, and someone removed from the channel loses it at once; opening the link is refused to a non-member, INI-723', function () {
+    slackPrivateMentionSetup($this);
+    $s = $this->s;
+    $message = ($this->privatePost)(1, "please check <@UVIEW$s> and <@UBEE$s>");
+    $mentions = fn (User $user) => collect(actingAs($user)->getJson(route('grp.chat.staff.activity.items', ['kind' => 'mentions']))->assertOk()->json('items'))
+        ->filter(fn (array $item) => $item['where'] === "#masters-$s");
+
+    expect($mentions($this->viewer))->toHaveCount(1)
+        ->and($mentions($this->viewer)->first()['url'])->toBe(\App\Actions\Chat\Staff\Json\SearchSlackMessages::messageUrl($message))
+        ->and($mentions($this->bee))->toHaveCount(0);
+
+    expect(actingAs($this->viewer)->get(\App\Actions\Chat\Staff\Json\SearchSlackMessages::messageUrl($message))->status())->toBeIn([200, 302]);
+    actingAs($this->bee)->get(\App\Actions\Chat\Staff\Json\SearchSlackMessages::messageUrl($message))->assertForbidden();
+
+    $this->privateChannel->members()->where('slack_user_id', "UVIEW$s")->delete();
+    expect($mentions($this->viewer))->toHaveCount(0);
+    actingAs($this->viewer)->get(\App\Actions\Chat\Staff\Json\SearchSlackMessages::messageUrl($message))->assertForbidden();
+});
+
+test('Mentions of people outside a private channel: the message marks them outside, the private box lists them after the members marked outside; public channels mark nobody, as they alert anyone who sees them, INI-723', function () {
+    slackPrivateMentionSetup($this);
+    $s = $this->s;
+    $message = ($this->privatePost)(1, "hello <@UVIEW$s> and <@UBEE$s>");
+    $users   = collect(\App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->handle(collect([$message]))[$message->id][0]['children'])->where('type', 'user')->keyBy('id');
+    expect($users["UVIEW$s"])->not->toHaveKey('outside')
+        ->and($users["UBEE$s"]['outside'])->toBeTrue();
+
+    $unknownMembers = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CNOM$s", 'name' => "no-members-$s", 'is_member' => true]);
+    $loose = SlackMessage::create(['slack_channel_id' => $unknownMembers->id, 'ts' => ($this->ts)(5), 'slack_user_id' => "UANN$s", 'text' => "hi <@UBEE$s>", 'sent_at' => now()]);
+    expect(\App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->handle(collect([$loose]))[$loose->id][0]['children'][1])->not->toHaveKey('outside');
+
+    ($this->connectPrivately)($this->viewer, "UVIEW$s");
+    $people = collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->privateWriteState($this->viewer->refresh(), $this->privateChannel)['people'])->keyBy('id');
+    expect($people["UANN$s"])->not->toHaveKey('outside')
+        ->and($people["UBEE$s"]['outside'])->toBeTrue()
+        ->and($people->keys()->search("UANN$s"))->toBeLessThan($people->keys()->search("UBEE$s"));
+
+    $this->channel->members()->create(['slack_user_id' => "UVIEW$s"]);
+    $public = collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->writeState($this->viewer, $this->channel)['people'])->keyBy('id');
+    expect($public["UBEE$s"])->not->toHaveKey('outside');
+    $publicMessage = ($this->post)(6, ['text' => "hi <@UBEE$s>"]);
+    expect(collect(\App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->handle(collect([$publicMessage]))[$publicMessage->id][0]['children'])->firstWhere('type', 'user'))->not->toHaveKey('outside');
+
+    $this->bee->update(['nickname' => "beebee$s"]);
+    $coworkers = collect(actingAs($this->viewer)->getJson(route('grp.chat.staff.coworkers.index', ['people' => 1, 'q' => "beebee$s"]))->assertOk()->json('data'));
+    expect($coworkers->firstWhere('id', $this->bee->id)['handle'])->toBe("beebee$s");
+
+    $foreign = SlackUser::create(['slack_id' => "UFOREIGN$s", 'real_name' => 'Other Workspace', 'data' => ['team_id' => 'TOTHER']]);
+    expect(collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->privateWriteState($this->viewer, $this->privateChannel)['people'])->pluck('id'))->not->toContain($foreign->slack_id);
+});
+
+test('a new Slack DM message between two people who read their Slack DMs in Verba makes or moves their Verba DM to the top for both, by the Slack message time; edits, thread replies and a DM with someone not in aiku leave the chats alone, INI-730', function () {
+    slackDirectSetup($this);
+    $a = "UVIEW{$this->s}";
+    $b = "UBEE{$this->s}";
+    ($this->connectPrivately)($this->viewer, $a);
+    $direct = fn () => \App\Models\Chat\StaffConversation::where('dm_key', \App\Models\Chat\StaffConversation::dmKey([$this->viewer->id, $this->bee->id]))->first();
+    $listed = fn (User $user) => \App\Actions\Chat\Staff\Json\GetStaffConversations::make()->handle($user)->pluck('id')->all();
+
+    ($this->webhook)(($this->dm)($b, 1), $a)->assertOk();
+    $conversation = $direct();
+    expect($conversation)->not->toBeNull()
+        ->and($conversation->type)->toBe('dm')
+        ->and($conversation->last_message_at->timestamp)->toBe((int) ($this->ts)(1))
+        ->and($conversation->messages()->count())->toBe(0)
+        ->and($listed($this->viewer))->toContain($conversation->id)
+        ->and($listed($this->bee))->toContain($conversation->id);
+
+    ($this->webhook)(($this->dm)($a, 3), $a)->assertOk();
+    ($this->webhook)(['type' => 'message', 'subtype' => 'message_changed', 'channel' => "DDM{$this->s}", 'channel_type' => 'im', 'message' => ($this->dm)($a, 3, ['text' => 'edited', 'edited' => ['ts' => ($this->ts)(5)]])], $a)->assertOk();
+    ($this->webhook)(($this->dm)($b, 4, ['thread_ts' => ($this->ts)(1)]), $a)->assertOk();
+    expect($direct()->last_message_at->timestamp)->toBe((int) ($this->ts)(3))
+        ->and(\App\Models\Chat\StaffConversation::where('type', 'dm')->whereHas('participants', fn ($query) => $query->whereKey($this->viewer->id))->count())->toBe(1);
+
+    ($this->webhook)(($this->dm)("UANN{$this->s}", 6, ['channel' => "DANN{$this->s}"]), $a)->assertOk();
+    expect(\App\Models\Chat\StaffConversation::where('type', 'dm')->whereHas('participants', fn ($query) => $query->whereKey($this->viewer->id))->count())->toBe(1);
+});

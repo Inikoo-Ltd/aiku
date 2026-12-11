@@ -949,6 +949,19 @@ class EditShop extends OrgAction
                     ],
                 ] : [],
 
+                [
+                    'label'  => __('Shipping to be confirmed'),
+                    'icon'   => 'fa-light fa-truck',
+                    'fields' => [
+                        'hold_orders_until_shipping_paid' => [
+                            'label'       => __('Hold orders until the shipping is paid'),
+                            'type'        => 'toggle',
+                            'value'       => SendOrderToWarehouse::holdsUntilShippingPaid($shop),
+                            'information' => __('For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.'),
+                        ],
+                    ],
+                ],
+
                 $shop->type === ShopTypeEnum::DROPSHIPPING ? [
                     'label'  => __('Packaging & Inserts'),
                     'icon'   => 'fa-light fa-box-open',

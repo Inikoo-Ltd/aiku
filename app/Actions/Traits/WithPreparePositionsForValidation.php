@@ -13,12 +13,16 @@ use Illuminate\Support\Arr;
 
 trait WithPreparePositionsForValidation
 {
-    public function prepareJobPositionsForValidation(): void
+    /**
+     * Turns what the job positions grid posts, scopes keyed by job position code ({"gi-c": {"warehouses": ["uk"]}}),
+     * into a list of job positions with their slug and scopes, from $from into $to.
+     */
+    public function prepareJobPositionsForValidation(string $from = 'permissions', string $to = 'job_positions'): void
     {
-        if ($this->get('permissions')) {
+        if ($this->get($from)) {
             $newData = [];
 
-            foreach ($this->get('permissions') as $jobPositionCode => $position) {
+            foreach ($this->get($from) as $jobPositionCode => $position) {
                 if (in_array($jobPositionCode, ['shop-admin', 'acc-o'])) {
                     $newData[] = [
                         'code'   => $jobPositionCode,
@@ -67,7 +71,7 @@ trait WithPreparePositionsForValidation
 
 
             $jobPositions = [
-                'job_positions' => $newData
+                $to => $newData
             ];
 
             $this->fill($jobPositions);

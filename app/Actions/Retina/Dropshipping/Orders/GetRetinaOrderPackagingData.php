@@ -195,6 +195,7 @@ class GetRetinaOrderPackagingData
         return ModelHasLeaflet::where('model_type', 'Customer')
             ->where('model_id', $customer->id)
             ->where('shop_id', $shop->id)
+            ->whereNotNull('packaging_id')
             ->whereNotNull('media_id')
             ->with(['media', 'packaging'])
             ->orderByDesc('updated_at')

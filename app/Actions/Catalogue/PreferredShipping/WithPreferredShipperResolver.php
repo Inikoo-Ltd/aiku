@@ -17,6 +17,7 @@ use App\Models\Catalogue\PreferredShipping;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\Shipper;
 use App\Models\Ordering\Order;
+use App\Models\SysAdmin\User;
 use Illuminate\Support\Collection;
 
 trait WithPreferredShipperResolver
@@ -24,7 +25,7 @@ trait WithPreferredShipperResolver
     private const int BOX_WEIGHT_ALLOWANCE = 500;
 
     /**
-     * @return array{locked_shipper_id: int|null, preferred_shipper_id: int|null, locked_by: string|null, locked_scope: string|null, preferred_shipper: array|null, unconfirmed_shipping_order: string|null, shipments_locked: bool, tracking_channel: string|null}
+     * @return array{locked_shipper_id: int|null, preferred_shipper_id: int|null, locked_by: string|null, locked_scope: string|null, preferred_shipper: array|null, unconfirmed_shipping_order: string|null, shipments_locked: bool, tracking_channel: string|null, can_override_lock: bool}
      */
     public function getShipperDirective(DeliveryNote $deliveryNote): array
     {
@@ -33,6 +34,7 @@ trait WithPreferredShipperResolver
             'unconfirmed_shipping_order' => $this->findOrderWithUnconfirmedShipping($deliveryNote)?->reference,
             'shipments_locked'           => $deliveryNote->areShipmentsLocked(),
             'tracking_channel'           => $this->trackingChannel($deliveryNote),
+            'can_override_lock'          => request()->user() instanceof User && $deliveryNote->canOverrideShipperRuleBy(request()->user()),
         ];
     }
 

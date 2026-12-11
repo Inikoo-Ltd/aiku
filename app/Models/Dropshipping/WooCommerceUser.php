@@ -71,6 +71,8 @@ class WooCommerceUser extends Model implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['consumer_key', 'consumer_secret', 'settings'];
+
     protected $casts = [
         'data'      => 'array',
         'settings'  => 'array',

@@ -59,7 +59,7 @@ Viac o stránke objednávky nájdete v [Kontrola vašich objednávok](/docs/revi
 ## Čo posielame späť do Shopify
 
 - Keď sa objednávka odošle, označíme ju v Shopify ako splnenú so sledovacím číslom a odkazom. Shopify o tom informuje vášho zákazníka.
-- Keď sa balík, ktorý sme odoslali cez GLS zo Španielska, doručí, označíme ho v Shopify aj ako <b>Doručené</b>, zvyčajne do hodiny od doručenia GLS. Toto si v Shopify nemôžete nastaviť sami; prichádza od nás.
+- Keď sa balík, ktorý sme odoslali cez GLS alebo CTT zo Španielska, doručí, označíme ho v Shopify aj ako <b>Doručené</b>, zvyčajne do hodiny od doručenia prepravcom. Toto si v Shopify nemôžete nastaviť sami; prichádza od nás.
 - Keď sa objednávka zruší, oznámime Shopify, že ju neodošleme: žiadosť uzavrieme, alebo ju zamietneme, ak sme ju ešte neprijali. Objednávka zostane vo vašom Shopify otvorená a zaplatená, pretože objednávky vo vašom obchode nikdy nerušíme ani nerefundujeme. Ak chcete zákazníkovi vrátiť peniaze, otvorte objednávku v Shopify a vyberte <b>More actions → Cancel order</b>. Pri zrušenej objednávke môžete v prípade potreby stlačiť tlačidlo synchronizácie (<b>Synchronizovať stav objednávky</b>) a poslať zrušenie do Shopify znova.
 
 ## Objednávka nie je v mojich Objednávkach

@@ -6591,4 +6591,106 @@ describe('mailshot content tools', function () {
             ->toThrow(Illuminate\Validation\ValidationException::class);
         expect($this->mailshot->refresh()->subject)->toBe('Winter news');
     });
+
+    test('adds a custom HTML block, saves it as parsed, lists its HTML and replaces it, and the log reverts it', function () {
+        config(['img-proxy.base_url' => 'https://media.aiku.test']);
+        $rows = fn () => $this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'];
+        $html = '<table width="100%"><tr><td style="padding:20px;color:#AA0000" align="center"><img src="https://media.aiku.test/heart.png" alt="Heart"><h1>Love &amp; oils</h1><a href="https://www.instagram.com/aw" target="_blank">Shop</a><div>open';
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'add_row', 'columns' => '12', 'ref' => 'top'], ['action' => 'add_block', 'block' => 'html', 'column_id' => 'top-column-0', 'html' => $html]],
+            'request_text'   => 'yes, put the valentine design in',
+        ]))->assertOk()->assertSee('"changed":2');
+
+        $module = $rows()[0]['columns'][0]['modules'][0];
+        $saved  = '<table width="100%"><tbody><tr><td style="padding:20px;color:#AA0000" align="center"><img src="https://media.aiku.test/heart.png" alt="Heart"><h1>Love &amp; oils</h1><a href="https://www.instagram.com/aw" target="_blank">Shop</a><div>open</div></td></tr></tbody></table>';
+        expect($module['type'])->toBe('mailup-bee-newsletter-modules-html')
+            ->and($module['descriptor']['html']['html'])->toBe($saved)
+            ->and($module['descriptor']['computedStyle'])->toBe(['hideContentOnMobile' => false]);
+
+        $read  = json_decode((string) app(App\Mcp\Tools\MailshotContentTool::class)->handle(new Laravel\Mcp\Request(['shop' => $this->shop->slug, 'mailshot' => $this->mailshot->slug]))->content(), true);
+        $block = $read['layout'][0]['columns'][0]['blocks'][0];
+        expect($block)->toMatchArray(['module_id' => $module['uuid'], 'block' => 'html', 'locked' => false, 'html' => $saved])
+            ->and($read['layout'][1]['columns'][0]['blocks'][2])->toMatchArray(['block' => 'html', 'locked' => true])
+            ->and($read['layout'][1]['columns'][0]['blocks'][2])->not->toHaveKey('html');
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'set_html', 'id' => $module['uuid'], 'html' => '<p style="font-size:1.2em">Roses are red</p>']],
+            'request_text'   => 'yes, swap the design',
+        ]))->assertOk()->assertSee('"changed":1');
+
+        expect($rows()[0]['columns'][0]['modules'][0]['descriptor']['html']['html'])->toBe('<p style="font-size:1.2em">Roses are red</p>');
+        $mcpChange = App\Models\SysAdmin\McpChange::latest('id')->first();
+        expect($mcpChange->data['before_text'])->toContain('html: Love & oils Shop open')
+            ->and($mcpChange->data['after_text'])->toBe('html: Roses are red');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($mcpChange, $this->user);
+        expect($rows()[0]['columns'][0]['modules'][0]['descriptor']['html']['html'])->toBe($saved);
+    });
+
+    test('replaces the whole body with one HTML block and keeps the unsubscribe part and locked rows', function () {
+        $module = fn (string $uuid, string $type, array $descriptor) => ['uuid' => $uuid, 'type' => 'mailup-bee-newsletter-modules-'.$type, 'locked' => false, 'descriptor' => $descriptor];
+        App\Actions\Comms\Mailshot\UpdateWorkshopMailShot::run($this->mailshot, ['layout' => ['page' => ['rows' => [
+            ['uuid' => 'r-logo', 'locked' => true, 'columns' => [['modules' => [$module('m-logo', 'heading', ['heading' => ['text' => 'AW']])]]]],
+            ['uuid' => 'r-hero', 'columns' => [['modules' => [$module('m-heading', 'heading', ['heading' => ['text' => 'Autumn offers']])]]]],
+            ['uuid' => 'r-text', 'columns' => [['modules' => [$module('m-paragraph', 'paragraph', ['paragraph' => ['html' => '<p>Hi</p>']])]]]],
+            ['uuid' => 'r-pasted', 'columns' => [['modules' => [$module('m-pasted', 'html', ['html' => ['html' => '<!-- keep the unsubscribe footer below --><p>Old design</p>']])]]]],
+            ['uuid' => 'r-footer', 'columns' => [['modules' => [$module('m-html', 'html', ['html' => ['html' => '<a href="{{unsubscribe}}">Unsubscribe</a>']])]]]],
+        ]]]]);
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'replace_body', 'html' => '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Love</title></head><body><p>Be mine</p></body></html>']],
+            'request_text'   => 'yes, use only my design',
+        ]))->assertOk()->assertSee('"changed":1');
+
+        $rows = $this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'];
+        expect(collect($rows)->pluck('uuid')->only([0, 2])->values()->all())->toBe(['r-logo', 'r-footer'])
+            ->and($rows)->toHaveCount(3)
+            ->and($rows[1]['columns'][0]['modules'])->toHaveCount(1)
+            ->and($rows[1]['columns'][0]['modules'][0]['descriptor']['html']['html'])->toBe('<p>Be mine</p>')
+            ->and(App\Models\SysAdmin\McpChange::latest('id')->first()->data['after_text'])->toContain('html');
+    });
+
+    test('custom HTML can carry no code, outside links or pictures, hidden text or unsubscribe, and the unsubscribe HTML stays locked', function (array $change) {
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'add_row', 'columns' => '12', 'ref' => 'top'], ['action' => 'add_block', 'block' => 'html', 'column_id' => 'top-column-0', 'html' => '<p>Safe</p>', 'ref' => 'mine'], $change],
+            'request_text'   => 'do it',
+        ]))->assertHasErrors();
+
+        expect($this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'])->toHaveCount(1);
+    })->with([
+        'a script'                 => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p>Hi</p><script>alert(1)</script>']],
+        'an iframe'                => [['action' => 'set_html', 'id' => 'mine', 'html' => '<iframe src="https://aw.test"></iframe>']],
+        'a form'                   => [['action' => 'set_html', 'id' => 'mine', 'html' => '<form action="https://aw.test"><input name="x"></form>']],
+        'a style sheet'            => [['action' => 'set_html', 'id' => 'mine', 'html' => '<style>td{display:none}</style><p>Hi</p>']],
+        'a style sheet in the head' => [['action' => 'replace_body', 'html' => '<html><head><style>p{color:red}</style></head><body><p>Hi</p></body></html>']],
+        'an event handler'         => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p onclick="alert(1)">Hi</p>']],
+        'a comment'                => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p>Hi</p><!--[if mso]><p>Outlook</p><![endif]-->']],
+        'an unclosed comment'      => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p>Hi</p><!--']],
+        'a picture from elsewhere' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<img src="https://evil.test/pixel.gif" alt="x">']],
+        'a background picture'     => [['action' => 'set_html', 'id' => 'mine', 'html' => '<table><tr><td background="https://evil.test/pixel.gif">x</td></tr></table>']],
+        'a picture in a style'     => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="background:url(https://evil.test/pixel.gif)">x</div>']],
+        'an escaped style'         => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="background:\75rl(https://evil.test/x)">x</div>']],
+        'a link to another site'   => [['action' => 'set_html', 'id' => 'mine', 'html' => '<a href="https://evil.test/login">Win</a>']],
+        'a script link'            => [['action' => 'set_html', 'id' => 'mine', 'html' => '<a href="javascript:alert(1)">Win</a>']],
+        'hidden text'              => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="display: none">x</p>']],
+        'tiny text'                => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="font-size:1px">x</p>']],
+        'placed over the footer'   => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="position:absolute;top:900px">x</div>']],
+        'pulled over the footer'   => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="margin-bottom:-300px">x</div>']],
+        'a second unsubscribe'     => [['action' => 'set_html', 'id' => 'mine', 'html' => '<a href="{{unsubscribe}}">Leave</a>']],
+        'the word unsubscribe'     => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p>Unsubscribe anytime</p>']],
+        'unsubscribe as entities'  => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p>&#117;nsubscribe</p>']],
+        'a mobile-hiding class'    => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p class="mobile_hide">x</p>']],
+        'collapsed out of sight'   => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="max-height:0;overflow:hidden">x</div>']],
+        'an outside picture without url()' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="background-image:image-set(\'https://evil.test/p.gif\' 1x)">x</div>']],
+        'painted over the footer'  => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="outline:2000px solid #fff">x</div>']],
+        'a shadow over the footer' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="box-shadow:0 400px 0 400px #fff">x</div>']],
+        'text sized to nothing'    => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="font-size:0em">x</p>']],
+        'invisible text'           => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="color:transparent">x</p>']],
+        'a split unsubscribe'      => [['action' => 'set_html', 'id' => 'mine', 'html' => '<a href="https://www.instagram.com/aw">Un<span></span>sub&shy;scribe</a>']],
+        'an empty block'           => [['action' => 'set_html', 'id' => 'mine', 'html' => '   ']],
+        'the unsubscribe HTML'     => [['action' => 'set_html', 'id' => 'm-html', 'html' => '<p>Gone</p>']],
+        'remove the unsubscribe'   => [['action' => 'remove', 'id' => 'm-html']],
+        'a heading as HTML'        => [['action' => 'set_html', 'id' => 'm-heading', 'html' => '<p>Hi</p>']],
+    ]);
 });

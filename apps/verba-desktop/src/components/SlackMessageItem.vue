@@ -6,14 +6,14 @@ import type { Avatar, SlackMessage } from "../api/types"
 import { editSlackMessage, firstProblemOf, loadOwnSlackText, pinOnSlack, reactOnSlack } from "../api/verba"
 import { markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
 import InlineMessageEditor from "./InlineMessageEditor.vue"
-import { faCommentDots, faCopy, faEllipsisV, faHistory, faPencil, faSmilePlus, faThumbtack, faTrashAlt, faUsers } from "../icons"
+import { faCommentDots, faCopy, faEllipsisV, faExclamationCircle, faHistory, faPaperclip, faPencil, faRedo, faSmilePlus, faThumbtack, faTrashAlt, faUsers } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
 import ReactionHint from "./ReactionHint.vue"
 import ReactionsDialog from "./ReactionsDialog.vue"
 import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
-import { directDeskIds, replaceSlackMessage, verba } from "../state/verba"
+import { directDeskIds, discardSlackLocalMessage, replaceSlackMessage, retrySlackLocalMessage, verba } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -57,7 +57,7 @@ const isOnRight = computed(() => !!props.isBubbles && !!props.ownOnRight && isMi
 const text = computed(() => props.message.text || slackNodesText(props.message.nodes))
 const nodes = computed(() => (Array.isArray(props.message.nodes) && props.message.nodes.length ? props.message.nodes as SlackNode[] : null))
 const sentAt = computed(() => props.message.sent_at ?? new Date(Number(props.message.ts) * 1000).toISOString())
-const canAct = computed(() => !props.message.is_deleted && !props.message.is_system && !props.message.is_gap)
+const canAct = computed(() => !props.message.local_state && !props.message.is_deleted && !props.message.is_system && !props.message.is_gap)
 
 const isMenuOpen = ref(false)
 const reactionGroups = computed<ReactionGroup[]>(() => (props.message.reactions ?? []).map((reaction) => ({ key: reaction.name, emoji: reaction.unicode ?? `:${reaction.name}:`, count: reaction.count, people: reaction.people ?? [] })))
@@ -174,7 +174,7 @@ function onBodyClick(event: MouseEvent) {
 
 <template>
     <article v-if="message.is_gap" class="gap">{{ t("Some messages here could not be brought over from Slack.") }}</article>
-    <article v-else class="message" :class="{ bubbles: isBubbles && !inThread, mine: isMine, right: isOnRight, system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'mentions-me': mentionsMe, 'menu-open': isMenuOpen || isPickerOpen }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
+    <article v-else class="message" :class="{ bubbles: isBubbles && !inThread, mine: isMine, right: isOnRight, system: message.is_system, highlighted: verba.highlightedSlackTs === message.ts, 'mentions-me': mentionsMe, 'menu-open': isMenuOpen || isPickerOpen, 'local-sending': message.local_state === 'sending' }" :data-slack-ts="message.ts" @contextmenu="onContextMenu">
         <PersonAvatar :class="{ hoverable: message.author?.user_id }" :name="authorName" :url="avatarUrl" :colour-id="message.author?.user_id ?? 0" @mouseenter="hoverPerson($event, message.author?.user_id)" @mouseleave="leavePerson" @click="openAuthor" />
         <div class="body">
             <div class="meta">
@@ -193,6 +193,21 @@ function onBodyClick(event: MouseEvent) {
                 <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" :name="file.name" />
                 <FileCard v-else :name="file.name" :url="file.url" :size="file.size" :can-preview="!!previewKindOf(file)" @open="openPreview(previewItems, file.url)" />
             </template>
+            <div v-if="message.local_files?.length" class="local-files">
+                <template v-for="file in message.local_files" :key="file.name">
+                    <span v-if="file.kind !== 'file' && file.url" class="local-media" :class="{ failed: message.local_state === 'failed' }">
+                        <img v-if="file.kind === 'image'" :src="file.url" :alt="file.name">
+                        <video v-else :src="file.url" muted playsinline preload="metadata" />
+                    </span>
+                    <span v-else class="local-file"><Icon :icon="faPaperclip" /> <span class="local-file-name">{{ file.name }}</span></span>
+                </template>
+            </div>
+            <p v-if="message.local_state === 'sending'" class="local-state"><span class="local-spinner" /> {{ t("Sending…") }}</p>
+            <p v-else-if="message.local_state === 'failed'" class="local-state failed">
+                <Icon :icon="faExclamationCircle" /> {{ t("Not sent: :reason", { reason: message.local_error ?? "" }) }}
+                <button type="button" @click="retrySlackLocalMessage(message.id)"><Icon :icon="faRedo" /> {{ t("Retry") }}</button>
+                <button type="button" @click="discardSlackLocalMessage(channelId, message)">{{ t("Delete") }}</button>
+            </p>
             <div v-if="message.reactions?.length" class="footer">
                 <button v-for="reaction in message.reactions" :key="reaction.name" type="button" class="reaction" :class="{ mine: message.my_reactions?.includes(reaction.name) }" @click="toggleReaction(reaction.name, reaction.unicode)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.name))" @mouseleave="hint = null">{{ reaction.unicode ?? `:${reaction.name}:` }} {{ reaction.count }}</button>
             </div>
@@ -233,6 +248,104 @@ function onBodyClick(event: MouseEvent) {
 </template>
 
 <style scoped>
+.message.local-sending {
+    animation: fade-up 0.2s var(--ease-out);
+}
+
+.message.local-sending .text {
+    opacity: 0.6;
+}
+
+.local-files {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.local-media {
+    display: inline-grid;
+    max-width: min(340px, 100%);
+    border-radius: 10px;
+    overflow: hidden;
+    background: var(--surface-soft);
+}
+
+.local-media img,
+.local-media video {
+    display: block;
+    max-width: 100%;
+    max-height: 220px;
+    min-width: 120px;
+    object-fit: cover;
+    opacity: 0.6;
+}
+
+.local-media.failed img,
+.local-media.failed video {
+    opacity: 0.35;
+    filter: grayscale(1);
+}
+
+.local-file {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    border: 1px solid var(--chat-line);
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 13px;
+    color: var(--chat-muted);
+}
+
+.local-file-name {
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.local-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--chat-muted);
+}
+
+.local-state.failed {
+    color: #b4233f;
+}
+
+.local-state button {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    border: 0;
+    background: transparent;
+    color: var(--link);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 0 4px;
+}
+
+.local-spinner {
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--chat-line-strong);
+    border-top-color: var(--desk-accent);
+    border-radius: 999px;
+    animation: local-spin 0.8s linear infinite;
+}
+
+@keyframes local-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 .gap {
     align-self: center;
     font-size: 12px;

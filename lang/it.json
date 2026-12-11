@@ -13639,5 +13639,10 @@
     "Choose which counters to show": "Scelga quali contatori mostrare",
     "Still loading your store's products. Try again in a minute.": "I prodotti del tuo negozio sono ancora in caricamento. Riprova tra un minuto.",
     "The value must be 0.5 or a whole number of days.": "Il valore deve essere 0,5 o un numero intero di giorni.",
-    "A half day leave is for one date only.": "La mezza giornata di ferie è per una sola data."
+    "A half day leave is for one date only.": "La mezza giornata di ferie è per una sola data.",
+    "Not a member of this channel: won't be notified.": "Non è membro di questo canale: non riceverà notifiche.",
+    "You were mentioned in a private channel": "Sei stato menzionato in un canale privato",
+    "Open Verba to read it": "Apri Verba per leggerlo",
+    "My leave": "Le mie assenze",
+    "Team off (darker = more of the team)": "Team assente (più scuro = più membri del team)"
 }

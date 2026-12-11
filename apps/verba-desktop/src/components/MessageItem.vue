@@ -37,7 +37,7 @@ interface CallSummary {
     joined?: string[]
 }
 
-const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean }>()
+const props = defineProps<{ message: Message, isBubbles: boolean, ownOnRight: boolean, isContinuation?: boolean, isLastInGroup?: boolean }>()
 const isFresh = !!props.message.created_at && Date.now() - new Date(props.message.created_at).getTime() < 8000 && !props.message.local_state && props.message.user_id !== verba.myId
 const emit = defineEmits<{ person: [userId: number], reply: [message: Message], forward: [message: Message], record: [kind: "task" | "ticket" | "add", message: Message], remind: [message: Message, when: "hour" | "tomorrow" | "choose"], edit: [message: Message], remove: [message: Message] }>()
 
@@ -215,6 +215,7 @@ const tick = computed(() => {
     }
     return { label: t("Delivered"), isDouble: true, isRead: false }
 })
+const showsFooterTick = computed(() => !!tick.value && !!props.isContinuation && !props.isBubbles && props.isLastInGroup !== false)
 
 const isReceiptsOpen = ref(false)
 const tickButton = ref<HTMLElement | null>(null)
@@ -442,14 +443,15 @@ function onBodyClick(event: MouseEvent) {
                     <span v-else class="local-file"><Icon :icon="faPaperclip" /> <span class="local-file-name">{{ file.name }}</span><span v-if="message.local_state === 'sending'" class="local-spinner small" /></span>
                 </template>
             </div>
-            <p v-if="message.local_state === 'failed'" class="local-state failed">
+            <p v-if="message.local_state === 'sending' && !message.local_files?.length && !message.local_voice" class="local-state"><span class="local-spinner small" /> {{ t("Sending…") }}</p>
+            <p v-else-if="message.local_state === 'failed'" class="local-state failed">
                 <Icon :icon="faExclamationCircle" /> {{ t("Not sent: :reason", { reason: message.local_error ?? "" }) }}
                 <button type="button" @click="retryLocalMessage(message.id)"><Icon :icon="faRedo" /> {{ t("Retry") }}</button>
                 <button type="button" @click="discardLocalMessage(message)">{{ t("Delete") }}</button>
             </p>
-            <div v-if="reactions.length || (tick && isContinuation && !isBubbles)" class="footer">
+            <div v-if="reactions.length || showsFooterTick" class="footer">
                 <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.emoji))" @mouseleave="hint = null">{{ reaction.emoji }} {{ reaction.count }}</button>
-                <button v-if="tick && isContinuation && !isBubbles" ref="footerTickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
+                <button v-if="tick && showsFooterTick" ref="footerTickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
             </div>
             <p v-if="problem" class="problem">{{ problem }}</p>
         </div>
@@ -595,11 +597,14 @@ function onBodyClick(event: MouseEvent) {
 
 .gutter-time {
     width: 36px;
+    height: 22px;
     flex: none;
-    font-size: 11px;
+    display: flex;
+    justify-content: flex-end;
+    font-size: 10px;
     line-height: 22px;
+    white-space: nowrap;
     color: var(--chat-faint);
-    text-align: right;
     visibility: hidden;
 }
 

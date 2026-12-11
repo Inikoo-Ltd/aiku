@@ -4979,6 +4979,19 @@ describe('mailshot link address', function () {
         expect($mailshot->email->refresh()->liveSnapshot->compiled_layout)->toBe('<a href="'.$new.'">x</a>');
     });
 
+    it('checks the unsubscribe link of the layout just published, not the previous one', function () {
+        $mailshot = StoreMailshot::make()->action($this->outbox, Mailshot::factory()->definition());
+        $mailshot->email->liveSnapshot;
+
+        $action = App\Actions\Comms\Mailshot\PublishMailShot::make();
+        $action->handle($mailshot, [
+            'layout'          => ['rows' => []],
+            'compiled_layout' => '<a ses:no-track href="[Unsubscribe Url]">Unsubscribe</a>',
+        ]);
+
+        expect($action->jsonResponse($mailshot)['has_unsubscribelink'])->toBeTrue();
+    });
+
     it('labels the links of a draft that was only auto saved', function () {
         $domain   = createWebsite($this->shop)->domain;
         $mailshot = StoreMailshot::make()->action($this->outbox, Mailshot::factory()->definition());

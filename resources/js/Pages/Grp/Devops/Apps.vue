@@ -37,7 +37,7 @@ type Platform = {
     label: string
     folder: string | null
     folder_url: string | null
-    availability: "released" | "not_released" | "not_started"
+    availability: "released" | "not_released" | "not_started" | "retired"
     live_version: string | null
     released_at: string | null
     minimum_version: string | null
@@ -144,6 +144,7 @@ const availabilityOf = (platform: Platform) => ({
     released: { label: ctrans("Released"), classes: "bg-emerald-50 text-emerald-700" },
     not_released: { label: ctrans("In development"), classes: "bg-amber-50 text-amber-800" },
     not_started: { label: ctrans("Not started"), classes: "bg-gray-100 text-gray-600" },
+    retired: { label: ctrans("Retired"), classes: "bg-gray-100 text-gray-600" },
 }[platform.availability])
 
 const versionLabel = (app: StaffApp, version: string | null) => version ?? (app.kind === "desktop" ? ctrans("Before :version", { version: FIRST_DESKTOP_VERSION_SENT }) : ctrans("Unknown"))

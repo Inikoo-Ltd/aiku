@@ -530,8 +530,6 @@ export const loadDeskDirectory = () => apiRequest<{ data: { id: number, name: st
 
 export const createPublicDesk = (name: string, description?: string) => apiRequest<{ id: number, warning?: string | null }>("POST", "verba/slack-channels", { name, description: description || undefined })
 
-export const createPrivateDesk = (name: string, userIds: number[]) => apiRequest<{ id: number }>("POST", "verba/groups/slack", { name, user_ids: userIds })
-
 export const changeDesk = (channelId: number, operation: "join" | "leave" | "rename" | "topic" | "purpose" | "archive", value?: string) =>
     apiRequest<{ ok: boolean, member_count?: number }>("PATCH", `verba/slack/${channelId}/channel`, { operation, name: operation === "rename" ? value : undefined, text: operation === "topic" || operation === "purpose" ? value : undefined })
 

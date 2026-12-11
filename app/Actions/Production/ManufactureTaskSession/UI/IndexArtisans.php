@@ -238,6 +238,7 @@ class IndexArtisans extends OrgAction
             'quantity_rejected'   => (float)$session->quantity_rejected,
             'preparation_minutes' => $session->movedPreparation ? (int) round($session->movedPreparation->started_at->diffInSeconds($session->movedPreparation->ended_at) / 60) : null,
             'earned'              => $this->canSeePay ? round((float)$session->pay, 2) : null,
+            'is_paid'             => $session->pay !== null,
             'units_per_hour'      => $session->paidHours() > 0 ? round($session->quantity_made / $session->paidHours(), 1) : null,
             'standard_rate'       => $session->standard_rate === null ? null : (float)$session->standard_rate,
             'edited_tiers'        => $session->tier_thresholds,
@@ -432,8 +433,54 @@ class IndexArtisans extends OrgAction
                 'breaks'                    => $this->breakDays($production, $from, $to, $breakTolerance, $breakOverrunOnly),
                 'break_issues'              => $this->breakIssues($production, $breakTolerance, $request->user()->id),
                 'artisans' => $artisans,
+                'product_costs' => $this->canSeePay ? $this->productCosts($sessions) : [],
             ]
         );
+    }
+
+    /**
+     * Labour cost per piece for each product and step across all artisans, with each artisan's own cost to compare them.
+     *
+     * @param Collection<int, ManufactureTaskSession> $sessions
+     */
+    private function productCosts(Collection $sessions): array
+    {
+        $costs = fn (Collection $sessions): array => [
+            'quantity_made' => round((float) $sessions->sum('quantity_made'), 2),
+            'hours'         => round($sessions->sum(fn (ManufactureTaskSession $session) => $session->paidHours()), 2),
+            'earned'        => round((float) $sessions->sum('pay'), 2),
+        ];
+
+        return $sessions
+            ->where('state', ManufactureTaskSessionStateEnum::CLOSED)
+            ->reject(fn (ManufactureTaskSession $session) => $session->isNonProductive() || $session->pay === null)
+            ->groupBy(fn (ManufactureTaskSession $session) => $session->artefactCode().'|'.$session->stepName())
+            ->map(function (Collection $productSessions) use ($costs) {
+                /** @var ManufactureTaskSession $first */
+                $first = $productSessions->first();
+
+                return [
+                    'artefact_code' => $first->artefactCode(),
+                    'task_name'     => $first->stepName(),
+                    'unit'          => $first->jobOrderItemTask->unit(),
+                    'pack_size'     => ArtefactManufactureTask::packSizes()[$first->jobOrderItemTask->artefact_manufacture_task_id] ?? null,
+                    'unit_name'     => $first->is_combined ? null : $first->jobOrderItemTask->unitName(),
+                    'piece_name'    => $first->is_combined ? null : $first->jobOrderItemTask->pieceName(),
+                    'artisans'      => $productSessions
+                        ->groupBy('user_id')
+                        ->map(fn (Collection $artisanSessions) => [
+                            'user_id' => $artisanSessions->first()->user_id,
+                            'worker'  => $artisanSessions->first()->user->contact_name ?: $artisanSessions->first()->user->username,
+                        ] + $costs($artisanSessions))
+                        ->sortBy(fn (array $artisan) => $artisan['quantity_made'] > 0 ? $artisan['earned'] / $artisan['quantity_made'] : PHP_INT_MAX)
+                        ->values()
+                        ->all(),
+                ] + $costs($productSessions);
+            })
+            ->filter(fn (array $product) => $product['quantity_made'] > 0)
+            ->sortBy(['artefact_code', 'task_name'])
+            ->values()
+            ->all();
     }
 
     /**

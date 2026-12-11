@@ -10451,5 +10451,11 @@
     "Choose which counters to show": "Kies welke tellers u wilt zien",
     "Still loading your store's products. Try again in a minute.": "De producten van uw winkel worden nog geladen. Probeer het over een minuut opnieuw.",
     "The value must be 0.5 or a whole number of days.": "De waarde moet 0,5 of een heel aantal dagen zijn.",
-    "A half day leave is for one date only.": "Een halve dag verlof geldt voor één datum."
+    "A half day leave is for one date only.": "Een halve dag verlof geldt voor één datum.",
+    "Not a member of this channel: won't be notified.": "Geen lid van dit kanaal: krijgt geen melding.",
+    "You were mentioned in a private channel": "Je bent genoemd in een privékanaal",
+    "Open Verba to read it": "Open Verba om het te lezen",
+    "My leave": "Mijn verlof",
+    "Team off (darker = more of the team)": "Team afwezig (donkerder = meer van het team)",
+    "Away": "Afwezig"
 }

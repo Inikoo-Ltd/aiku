@@ -3814,6 +3814,37 @@ test('MatchAssetsToMaster links an asset once and skips redundant writes', funct
         ->and($product->refresh()->master_product_id)->toBe($masterAsset->id);
 });
 
+test('creating a master product links the unmastered shop product with the same code in its family shops', function () {
+    $masterShop = createFreshMasterShop();
+    $this->shop->update(['master_shop_id' => $masterShop->id]);
+
+    [, $product] = createProduct($this->shop);
+    $product->updateQuietly(['master_product_id' => null]);
+    $product->asset->updateQuietly(['master_asset_id' => null]);
+
+    $masterFamily = StoreMasterProductCategory::make()->action(
+        parent: $masterShop,
+        modelData: [
+            'code' => 'MFAM'.uniqid(),
+            'name' => 'Master family',
+            'type' => MasterProductCategoryTypeEnum::FAMILY,
+        ],
+        createChildren: false
+    );
+    $product->family->updateQuietly(['master_product_category_id' => $masterFamily->id]);
+
+    $masterAsset = StoreMasterAsset::make()->action($masterFamily, [
+        'code'  => strtolower($product->code),
+        'name'  => $product->name,
+        'type'  => MasterAssetTypeEnum::PRODUCT,
+        'price' => 100,
+        'unit'  => 'piece',
+    ]);
+
+    expect($product->refresh()->master_product_id)->toBe($masterAsset->id)
+        ->and($product->asset->refresh()->master_asset_id)->toBe($masterAsset->id);
+});
+
 test('warehouse packing change recomputes product pick quantity', function () {
     [, $product] = createProduct($this->shop);
     $tradeUnit   = $product->tradeUnits()->first();

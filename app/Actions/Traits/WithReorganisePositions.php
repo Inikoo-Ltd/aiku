@@ -13,12 +13,13 @@ use App\Models\Fulfilment\Fulfilment;
 use App\Models\HumanResources\JobPosition;
 use App\Models\Inventory\Warehouse;
 use App\Models\Production\Production;
+use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Arr;
 
 trait WithReorganisePositions
 {
-    public function reorganisePositionsSlugsToIds($positionsWithSlugs): array
+    public function reorganisePositionsSlugsToIds(array $positionsWithSlugs, Organisation|Group $parent): array
     {
         $positions = [];
 
@@ -27,7 +28,9 @@ trait WithReorganisePositions
         }
 
         foreach ($positionsWithSlugs as $positionData) {
-            $jobPosition = JobPosition::firstWhere('slug', Arr::get($positionData, 'slug'));
+            $jobPosition = JobPosition::where('slug', Arr::get($positionData, 'slug'))
+                ->where($parent instanceof Group ? 'group_id' : 'organisation_id', $parent->id)
+                ->first();
             if (!$jobPosition || ($jobPosition->code === 'group-admin' && !$this->asAction && !request()->user()?->isGroupAdminThemselves())) {
                 continue;
             }

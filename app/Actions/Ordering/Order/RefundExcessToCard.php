@@ -80,9 +80,14 @@ class RefundExcessToCard implements ShouldBeUnique
             return;
         }
 
+        /** HELP-5173: what the move at picking already spent of this credit on the lines sent from the sister company stays spent */
+        $remaining = round($amount - ($staffMode === null ? (float) Arr::get($order->data, 'pick_route_paid', 0) : 0), 2);
+        if ($remaining <= 0) {
+            return;
+        }
+
         $this->record($order, ['state' => 'pending', 'source' => $source, 'amount' => $amount, 'refunded' => 0, 'reason' => null, 'action_ids' => []]);
 
-        $remaining = round($amount, 2);
         $refunded  = 0.0;
         $actionIds = [];
         $reason    = null;

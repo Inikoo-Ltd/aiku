@@ -88,6 +88,8 @@ class PaymentAccount extends Model implements Auditable
 
     protected $guarded = [];
 
+    protected $hidden = ['data'];
+
     public function getRouteKeyName(): string
     {
         return 'slug';

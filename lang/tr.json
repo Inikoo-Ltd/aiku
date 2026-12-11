@@ -12785,6 +12785,9 @@
     "The figure stored on the raw material itself. It is a copy of the stock quantity, refreshed in the background, so it can lag behind. Without a linked stock (SKU) it is the only figure there is.": "Hammaddenin kendisinde saklanan değer. Arka planda yenilenen stok miktarının bir kopyasıdır, bu nedenle geride kalabilir. Bağlı bir stok (SKU) yoksa mevcut tek değer budur.",
     "The file could not be read from storage.": "Dosya depolama alanından okunamadı.",
     "The file from :language is reused unless you pick another one.": "Başka bir dosya seçmediğiniz sürece :language dilindeki dosya yeniden kullanılır.",
+    "The saved file is kept unless you pick another one.": "Başka bir dosya seçmediğiniz sürece kaydedilen dosya korunur.",
+    "The message cannot start with a variable. Put some text before it.": "Mesaj bir değişkenle başlayamaz. Önüne biraz metin ekleyin.",
+    "The message cannot end with a variable. Put some text after it, even a full stop.": "Mesaj bir değişkenle bitemez. Arkasına biraz metin ekleyin, bir nokta bile olur.",
     "The file is too large to upload. Make it smaller, or upload it to the website and link to it in the script.": "Dosya yüklemek için çok büyük. Küçültün veya web sitesine yükleyip betikte ona bağlantı verin.",
     "The final pallet cost is confirmed when the goods arrive.": "Nihai palet maliyeti mallar geldiğinde kesinleşir.",
     "The follow-up order could not be created": "Takip siparişi oluşturulamadı",
@@ -16934,5 +16937,10 @@
     "Choose which counters to show": "Hangi sayaçların gösterileceğini seçin",
     "Still loading your store's products. Try again in a minute.": "Mağazanızın ürünleri hâlâ yükleniyor. Bir dakika sonra tekrar deneyin.",
     "The value must be 0.5 or a whole number of days.": "Değer 0,5 veya tam gün sayısı olmalıdır.",
-    "A half day leave is for one date only.": "Yarım gün izin yalnızca tek bir tarih içindir."
+    "A half day leave is for one date only.": "Yarım gün izin yalnızca tek bir tarih içindir.",
+    "Not a member of this channel: won't be notified.": "Bu kanalın üyesi değil: bildirim almayacak.",
+    "You were mentioned in a private channel": "Özel bir kanalda sizden bahsedildi",
+    "Open Verba to read it": "Okumak için Verba'yı açın",
+    "My leave": "İzinlerim",
+    "Team off (darker = more of the team)": "Ekipten izinde olanlar (koyu = ekipten daha fazla kişi)"
 }

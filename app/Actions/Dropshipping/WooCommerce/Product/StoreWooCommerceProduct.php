@@ -32,6 +32,7 @@ class StoreWooCommerceProduct extends RetinaAction
     use WithAttributes;
     use HasBucketAttachment;
     use WithPortfolioErrorResponse;
+    use WithWooStoreCurrency;
 
     /**
      * The store downloads every product image while it creates the product, so a slow host
@@ -60,6 +61,12 @@ class StoreWooCommerceProduct extends RetinaAction
                         'src' => GetImgProxyUrl::run($image->getImage()->extension('jpg')->resize(1600, 1600))
                     ];
                 }
+            }
+
+            [$regularPrice, $currencyError] = $this->priceInWooStoreCurrency($wooCommerceUser, $customerSalesChannel->shop->currency, $portfolio->customer_price);
+
+            if ($currencyError) {
+                throw new \Exception($currencyError);
             }
 
             $description = $this->descriptionWithAttachments($portfolio);
@@ -119,7 +126,7 @@ class StoreWooCommerceProduct extends RetinaAction
             $wooCommerceProduct = [
                 'name'              => $portfolio->customer_product_name,
                 'type'              => 'simple',
-                'regular_price'     => (string)$portfolio->customer_price,
+                'regular_price'     => (string) $regularPrice,
                 'description'       => $description,
                 'short_description' => $description,
                 'global_unique_id'  => $product->barcode,

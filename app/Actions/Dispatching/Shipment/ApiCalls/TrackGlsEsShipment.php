@@ -8,11 +8,7 @@
 
 namespace App\Actions\Dispatching\Shipment\ApiCalls;
 
-use App\Actions\Dropshipping\Shopify\Fulfilment\MarkShopifyFulfilmentDelivered;
-use App\Enums\Catalogue\Shop\ShopTypeEnum;
-use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\Dispatching\Shipment;
-use Carbon\CarbonInterface;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
@@ -25,12 +21,11 @@ use SimpleXMLElement;
  * the labels). A one_expedition shipment (one booking, every box's Track ID read from the label)
  * is asked by its first code only: GLS's answer for the other boxes' IDs is unverified.
  * The shipment counts as delivered once every parcel is, at the time the last one was.
- * Only a delivery from the last day reaches the store: an older one, such as the backlog the first
- * run finds, is recorded here but would make Shopify email shoppers about long-delivered orders.
  */
 class TrackGlsEsShipment
 {
     use AsAction;
+    use WithShipmentDeliveredToPlatforms;
 
     public const string DELIVERED = '7';
 
@@ -72,9 +67,7 @@ class TrackGlsEsShipment
         $isNewlyDelivered = $shipment->isDirty('delivered_at');
         $shipment->save();
 
-        if ($isNewlyDelivered && $shipment->delivered_at->gt(now()->subDay())) {
-            $this->tellPlatforms($shipment, $shipment->delivered_at);
-        }
+        $this->tellPlatformsIfNewlyDelivered($shipment, $isNewlyDelivered);
 
         return $shipment;
     }
@@ -98,21 +91,5 @@ class TrackGlsEsShipment
         }
 
         return $xml && isset($xml->exp[0]) ? $xml->exp[0] : null;
-    }
-
-    private function tellPlatforms(Shipment $shipment, CarbonInterface $deliveredAt): void
-    {
-        foreach ($shipment->deliveryNotes as $deliveryNote) {
-            if ($deliveryNote->shipments()->whereNull('delivered_at')->exists()) {
-                continue;
-            }
-
-            foreach ($deliveryNote->orders as $order) {
-                if ($order->shop->type == ShopTypeEnum::DROPSHIPPING
-                    && $order->customerSalesChannel?->platform?->type == PlatformTypeEnum::SHOPIFY) {
-                    MarkShopifyFulfilmentDelivered::dispatch($order, $deliveredAt);
-                }
-            }
-        }
     }
 }

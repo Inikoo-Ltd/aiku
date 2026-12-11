@@ -1068,6 +1068,8 @@ test('order numbers are read from bank references as whole words', function () {
         ->and($matcher->orderReferenceTokens('AWFI223 775'))->toBe(['AWFI223', 'AWFI223775'])
         ->and($matcher->orderReferenceTokens('AWFi223 345/290'))->toBe(['AWFI223', 'AWFI223345'])
         ->and($matcher->orderReferenceTokens('PL 31515 123'))->toBe(['PL31515'])
+        ->and($matcher->orderReferenceTokens('/VSSK29298/SS/KS'))->toBe(['SK29298'])
+        ->and($matcher->orderReferenceTokens('/VS29298/SS/KS0308'))->toBe([])
         ->and($matcher->orderReferenceTokens(null))->toBe([]);
 });
 
@@ -3317,6 +3319,38 @@ test('a fio payment whose variable symbol is the order number without its prefix
         ->and($matched->order_id)->toBe($order->id)
         ->and($otherCurrency->refresh()->order_id)->toBeNull()
         ->and($noSymbol->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::UNMATCHED);
+});
+
+test('a payment whose message carries the slovak symbols as /VS…/SS/KS is matched to the order named', function () {
+    $prefixed       = bankMatchingOrder(createCustomer($this->shop), 178.29);
+    $digitsOnly     = bankMatchingOrder(createCustomer($this->shop), 1094.92);
+    $bankConnection = bankMatchingConnection($this->organisation);
+
+    $line = fn (string $id, float $amount, string $reference) => BankTransaction::create([
+        'group_id'                => $bankConnection->group_id,
+        'organisation_id'         => $bankConnection->organisation_id,
+        'bank_connection_id'      => $bankConnection->id,
+        'provider_transaction_id' => $id,
+        'provider_type'           => 'TRANSFER',
+        'direction'               => BankTransactionDirectionEnum::IN,
+        'amount'                  => $amount,
+        'currency_id'             => $prefixed->currency_id,
+        'status'                  => BankTransactionStatusEnum::BOOKED,
+        'counterparty_name'       => 'GLS GENERAL LOGISTICS SYSTEMS SLOVAKIA S .R.O.',
+        'reference'               => $reference,
+        'booked_at'               => now(),
+        'data'                    => ['transaction' => []],
+    ]);
+
+    $withPrefix    = $line('gls1', 178.29, '/VS'.$prefixed->reference.'/SS/KS');
+    $withoutPrefix = $line('gls2', 1094.92, '/VS'.preg_replace('/^[A-Z]+/', '', $digitsOnly->reference).'/SS/KS');
+
+    MatchBankTransactions::run($bankConnection);
+
+    expect($withPrefix->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::MATCHED)
+        ->and($withPrefix->order_id)->toBe($prefixed->id)
+        ->and($withoutPrefix->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::MATCHED)
+        ->and($withoutPrefix->order_id)->toBe($digitsOnly->id);
 });
 
 function tatraTransaction(string $id, float $amount, ?string $debtorIban, ?string $creditorIban, ?string $message, ?string $variableSymbol = null, string $currency = 'EUR'): array

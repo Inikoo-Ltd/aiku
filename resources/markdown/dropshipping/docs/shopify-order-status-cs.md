@@ -59,7 +59,7 @@ Více o stránce objednávky viz [Přehled vašich objednávek](/docs/reviewing-
 ## Co posíláme zpět na Shopify
 
 - Když je objednávka odeslána, označíme ji na Shopify jako vychystanou se sledovacím číslem a odkazem. Shopify o tom informuje vašeho zákazníka.
-- Když je balík, který jsme odeslali přes GLS ze Španělska, doručen, označíme jej na Shopify také jako <b>Doručeno</b>, obvykle do hodiny po doručení GLS. Na Shopify to sami nastavit nemůžete; pochází od nás.
+- Když je balík, který jsme odeslali přes GLS nebo CTT ze Španělska, doručen, označíme jej na Shopify také jako <b>Doručeno</b>, obvykle do hodiny po doručení dopravcem. Na Shopify to sami nastavit nemůžete; pochází od nás.
 - Když je objednávka zrušena, sdělíme Shopify, že ji nepošleme: požadavek uzavřeme, nebo jej zamítneme, pokud jsme jej ještě nepřijali. Objednávka ve vašem Shopify zůstane otevřená a zaplacená, protože ve vašem obchodě objednávky nikdy nerušíme ani nevracíme peníze. Chcete-li vašemu zákazníkovi peníze vrátit, otevřete objednávku na Shopify a zvolte <b>More actions → Cancel order</b>. U zrušené objednávky můžete stisknout tlačítko synchronizace (<b>Synchronizovat stav objednávky</b>), aby se zrušení v případě potřeby znovu odeslalo na Shopify.
 
 ## Objednávka není v mých Objednávkách

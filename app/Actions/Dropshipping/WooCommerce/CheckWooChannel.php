@@ -58,6 +58,14 @@ class CheckWooChannel
                 ]);
             }
 
+            if (blank(Arr::get($wooCommerceUser->settings, 'currency')) && $currency = $wooCommerceUser->getStoreCurrencySetting()) {
+                $this->update($wooCommerceUser, [
+                    'settings' => array_merge($wooCommerceUser->settings, [
+                        'currency' => $currency
+                    ])
+                ]);
+            }
+
             if (blank(Arr::get($wooCommerceUser->settings, 'dimension_option')) && $dimensionOption = $wooCommerceUser->getProductDimensionSettings()) {
                 $this->update($wooCommerceUser, [
                     'settings' => array_merge($wooCommerceUser->settings, [

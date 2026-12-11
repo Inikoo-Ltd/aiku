@@ -514,6 +514,10 @@ class UpdateShop extends OrgAction
 
         // Stock on Iris
 
+        if (Arr::has($modelData, 'hold_orders_until_shipping_paid')) {
+            data_set($modelData, 'settings.orders.hold_until_shipping_paid', (bool)Arr::pull($modelData, 'hold_orders_until_shipping_paid'));
+        }
+
         if (Arr::has($modelData, 'send_orders_before_filled')) {
             data_set($modelData, 'settings.orders.send_before_filled', (bool)Arr::pull($modelData, 'send_orders_before_filled'));
         }
@@ -1401,6 +1405,7 @@ class UpdateShop extends OrgAction
             'family_order_follow_master'                              => ['sometimes', 'boolean'],
             'allow_stocks_to_be_shown_on_iris'                        => ['sometimes', 'boolean'],
             'send_orders_before_filled'                               => ['sometimes', 'boolean'],
+            'hold_orders_until_shipping_paid'                         => ['sometimes', 'boolean'],
             'allow_incoming_stocks_to_be_shown_on_iris'               => ['sometimes', 'boolean'],
             'product_price_currency_exchange'                         => ['sometimes', 'numeric', 'min:0'],
             'proforma_footer'                                         => ['sometimes', 'string', 'max:10000'],

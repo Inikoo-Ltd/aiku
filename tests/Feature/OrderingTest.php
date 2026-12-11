@@ -5228,26 +5228,40 @@ test('a zero-rated UK export the customer courier took is listed until its proof
             ->and($this->user->notifications()->where('type', \App\Notifications\ExportProofNeededNotification::class)->count())->toBe(1)
             ->and($notify::run($order))->toBe(0);
 
-        $exportsPage = route('grp.org.warehouses.show.dispatching.export_proof', [$this->organisation->slug, $deliveryNote->warehouse->slug]);
-        $this->get($exportsPage)->assertOk()->assertInertia(
-            fn (AssertableInertia $page) => $page->where('data.data.0.reference', $order->reference)
-                ->where('data.data.0.proofs', [])
-                ->where('data.data.0.can_attach', true)
-                ->where('data.data.0.due_by', now()->addMonths(3)->toDateString())
-                ->etc()
+        expect($this->user->notifications()->where('type', \App\Notifications\ExportProofNeededNotification::class)->first()->data['route'])
+            ->toBe(route('grp.org.accounting.export_proof.index', [$this->organisation->slug]));
+
+        $exportRow = function (string $url) use ($order): ?array {
+            $props = [];
+            $this->get($url)->assertOk()->assertInertia(function (AssertableInertia $page) use (&$props) {
+                $props = $page->toArray()['props'];
+            });
+
+            return collect(data_get($props, 'data.data'))->firstWhere('reference', $order->reference);
+        };
+        $this->get(route('grp.org.accounting.export_proof.index', [$this->organisation->slug]))->assertOk()->assertInertia(
+            fn (AssertableInertia $page) => $page->where('pageHead.model', 'Accounting')->etc()
         );
+        expect($exportRow(route('grp.org.accounting.export_proof.index', [$this->organisation->slug])))->not->toBeNull();
+        $exportsPage = route('grp.org.shops.show.ordering.export_proof.index', [$this->organisation->slug, $this->shop->slug]);
+        expect($exportRow($exportsPage))->toMatchArray([
+            'proofs'     => [],
+            'can_attach' => true,
+            'due_by'     => now()->addMonths(3)->toDateString(),
+        ]);
 
         $amounts = $order->refresh()->only(['tax_category_id', 'net_amount', 'tax_amount', 'total_amount']);
         $this->post(route('grp.models.order.export_proof.attach', ['order' => $order->id]), [
             'attachments' => [UploadedFile::fake()->create('air-waybill.pdf', 10, 'application/pdf')],
         ])->assertSessionHasNoErrors();
+        $this->post(route('grp.models.order.export_proof.attach', ['order' => $order->id]), [
+            'attachments' => [UploadedFile::fake()->create('too-big.pdf', 51000, 'application/pdf')],
+        ])->assertSessionHasErrors(['attachments.0' => 'Each file must be 50 MB or smaller']);
         expect($order->refresh()->hasExportProof())->toBeTrue()
             ->and($order->only(['tax_category_id', 'net_amount', 'tax_amount', 'total_amount']))->toBe($amounts)
             ->and($isListed())->toBeTrue();
 
-        $this->get($exportsPage)->assertOk()->assertInertia(
-            fn (AssertableInertia $page) => $page->where('data.data.0.proofs.0.caption', 'air-waybill')->etc()
-        );
+        expect(data_get($exportRow($exportsPage), 'proofs.0.caption'))->toBe('air-waybill');
         $this->get(route('grp.media.download', $order->attachments()->wherePivot('scope', Order::EXPORT_PROOF_ATTACHMENT_SCOPE)->first()->ulid))->assertOk();
 
         $shipper = StoreShipper::make()->action($order->organisation, ['code' => 'ini726', 'name' => 'ini726', 'trade_as' => 'ini726']);

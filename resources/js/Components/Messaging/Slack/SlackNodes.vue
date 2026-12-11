@@ -67,6 +67,7 @@ const isHexColour = (colour: unknown) => typeof colour === "string" && /^#[0-9a-
         <s v-else-if="node.type === 'strike'"><SlackNodes :nodes="node.children" :channel-links="channelLinks" /></s>
         <code v-else-if="node.type === 'code'" class="rounded border border-gray-200 bg-gray-50 px-1 font-mono text-[0.85em] text-red-700">{{ node.text }}</code>
         <a v-else-if="node.type === 'link'" :href="node.url" target="_blank" rel="noopener noreferrer nofollow" class="break-all text-[#1264a3] hover:underline">{{ node.text }}</a>
+        <span v-else-if="node.type === 'user' && node.outside" class="rounded bg-gray-100 px-0.5 text-gray-400" v-tooltip="ctrans('Not a member of this channel: won\'t be notified.')">@{{ node.name ?? ctrans("unknown") }}</span>
         <span v-else-if="node.type === 'user'" class="rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]">@{{ node.name ?? ctrans("unknown") }}</span>
         <Link
             v-else-if="node.type === 'channel' && channelLinks?.[node.id]"

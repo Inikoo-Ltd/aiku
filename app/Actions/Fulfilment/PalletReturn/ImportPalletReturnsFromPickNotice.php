@@ -16,6 +16,8 @@ use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\StoredItem;
+use App\Models\Helpers\Address;
+use App\Models\Helpers\Country;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -102,10 +104,25 @@ class ImportPalletReturnsFromPickNotice
      */
     private function storeReturn(FulfilmentCustomer $fulfilmentCustomer, array $order, array $storedItems, ?string $gmailMessageId, string $source): PalletReturn
     {
-        $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, [
-            'is_collection' => true,
-            'data'          => [$source => ['order' => $order['order'], 'gmail_message_id' => $gmailMessageId]],
-        ]);
+        // HELP-5232. An address read from the email makes it a delivery, so the courier can be booked.
+        $delivery = $order['delivery'] ?? null;
+        $country  = $delivery ? Country::where('code', $delivery['address']['country_code'])->first() : null;
+        $data     = [$source => ['order' => $order['order'], 'gmail_message_id' => $gmailMessageId]];
+
+        if ($country) {
+            $names               = preg_split('/\s+/u', $delivery['contact_name'], 2);
+            $data['destination'] = array_filter([
+                ...Arr::except($delivery, 'address'),
+                'first_name' => $names[0],
+                'last_name'  => $names[1] ?? null,
+            ]);
+        }
+
+        $palletReturn = StorePalletReturn::make()->actionWithStoredItems($fulfilmentCustomer, array_filter([
+            'is_collection'    => ! $country,
+            'delivery_address' => $country ? new Address([...$delivery['address'], 'country_id' => $country->id]) : null,
+            'data'             => $data,
+        ], fn ($value) => $value !== null));
 
         $serviceLines = [];
         foreach ($source === 'pick_notice' ? Arr::get($fulfilmentCustomer->data, 'pick_notice.services', []) : [] as $code => $service) {

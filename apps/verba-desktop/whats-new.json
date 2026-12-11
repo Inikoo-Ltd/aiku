@@ -1,5 +1,20 @@
 [
     {
+        "version": "0.2.18",
+        "date": "2026-12-10",
+        "title": "Private V·Desks for everyone",
+        "image": null,
+        "sections": [
+            {
+                "heading": "V·Desks",
+                "tone": "green",
+                "items": [
+                    { "lead": "Add anyone to a new private V·Desk.", "text": "A new private V·Desk now lives in Verba, so you can add any colleague, including people who could not be added before. You find it under Group chats." }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.17",
         "date": "2026-12-10",
         "title": "Who reacted, who is here, and later everywhere",

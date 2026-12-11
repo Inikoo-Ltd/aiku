@@ -19988,6 +19988,9 @@
     "The file could not be read. Use a CSV or Excel file with one keyword per row in the first column.": "Die Datei konnte nicht gelesen werden. Verwenden Sie eine CSV- oder Excel-Datei mit einem Schlüsselwort pro Zeile in der ersten Spalte.",
     "The file could not be uploaded": "Die Datei konnte nicht hochgeladen werden.",
     "The file from :language is reused unless you pick another one.": "Die Datei aus dem Verzeichnis :language wird wiederverwendet, sofern Sie keine andere auswählen.",
+    "The saved file is kept unless you pick another one.": "Die gespeicherte Datei bleibt erhalten, sofern Sie keine andere auswählen.",
+    "The message cannot start with a variable. Put some text before it.": "Die Nachricht darf nicht mit einer Variablen beginnen. Setzen Sie Text davor.",
+    "The message cannot end with a variable. Put some text after it, even a full stop.": "Die Nachricht darf nicht mit einer Variablen enden. Setzen Sie Text dahinter, und sei es nur einen Punkt.",
     "The file is empty: Meta exported no figures for this metric and period": "Die Datei ist leer: Meta hat für diese Metrik und diesen Zeitraum keine Daten exportiert.",
     "The file is too large to upload. Make it smaller, or upload it to the website and link to it in the script.": "Die Datei ist zu groß zum Hochladen. Verkleinern Sie sie oder laden Sie sie auf die Website hoch und verlinken Sie sie im Skript.",
     "The file was refused": "Die Akte wurde abgelehnt.",
@@ -27466,5 +27469,10 @@
     "Where this service is counted in the fulfilment charges report.": "Wo diese Leistung im Fulfilment-Gebührenbericht gezählt wird.",
     "No group": "Keine Gruppe",
     "The value must be 0.5 or a whole number of days.": "Der Wert muss 0,5 oder eine ganze Zahl von Tagen sein.",
-    "A half day leave is for one date only.": "Ein halber Urlaubstag gilt nur für ein Datum."
+    "A half day leave is for one date only.": "Ein halber Urlaubstag gilt nur für ein Datum.",
+    "Not a member of this channel: won't be notified.": "Kein Mitglied dieses Kanals: wird nicht benachrichtigt.",
+    "You were mentioned in a private channel": "Du wurdest in einem privaten Kanal erwähnt",
+    "Open Verba to read it": "Öffne Verba, um es zu lesen",
+    "My leave": "Mein Urlaub",
+    "Team off (darker = more of the team)": "Team abwesend (dunkler = mehr vom Team)"
 }

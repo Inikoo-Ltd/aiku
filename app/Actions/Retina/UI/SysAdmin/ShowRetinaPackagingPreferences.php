@@ -153,7 +153,8 @@ class ShowRetinaPackagingPreferences extends RetinaAction
     {
         return ModelHasLeaflet::where('shop_id', $this->shop->id)
             ->where('model_type', 'Customer')
-            ->where('model_id', $this->customer->id);
+            ->where('model_id', $this->customer->id)
+            ->whereNotNull('packaging_id');
     }
 
     /** @return array<int, int> */

@@ -36,6 +36,8 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
 
     private ?string $shopifyPriceRefusal = null;
 
+    private ?string $wooPriceRefusal = null;
+
     public function handle(Portfolio $portfolio, array $modelData, $isDraft = false): void
     {
         $pricingType  = Arr::pull($modelData, 'pricing_type');
@@ -77,7 +79,7 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
         } elseif (! $isDraft) {
             match ($portfolio->platform->type) {
                 PlatformTypeEnum::EBAY => $this->updateEbayChannel($portfolio, $beforeSave, $setsPrice),
-                PlatformTypeEnum::WOOCOMMERCE => UpdateWooProduct::run($portfolio),
+                PlatformTypeEnum::WOOCOMMERCE => $this->updateWooChannel($portfolio, $beforeSave, $setsPrice),
                 PlatformTypeEnum::SHOPIFY => $this->updateShopifyChannel($portfolio, $beforeSave),
                 PlatformTypeEnum::WIX => UpdateWixProduct::run($portfolio, ...self::changedTexts($portfolio, $beforeSave)),
                 default => null
@@ -127,6 +129,30 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
         }
 
         $this->shopifyPriceRefusal = !$priced && $portfolio->platform_product_id ? $priceMessage : null;
+    }
+
+    /**
+     * Only what this save changed goes to the store: the price when a price was set (never on a "Do not follow" save,
+     * which keeps the price the merchant set in WooCommerce), and a text only when its words changed.
+     */
+    public function updateWooChannel(Portfolio $portfolio, array $beforeSave, bool $setsPrice): void
+    {
+        [$titleChanged, $descriptionChanged] = self::changedTexts($portfolio, $beforeSave);
+
+        $fields = array_keys(array_filter([
+            'regular_price' => $setsPrice,
+            'name'          => $titleChanged,
+            'description'   => $descriptionChanged,
+        ]));
+
+        if (!$fields) {
+            return;
+        }
+
+        $update = UpdateWooProduct::make();
+        $update->handle($portfolio, $fields);
+
+        $this->wooPriceRefusal = $update->priceRefusal;
     }
 
     /**
@@ -190,6 +216,12 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
         if ($this->shopifyPriceRefusal !== null) {
             throw ValidationException::withMessages([
                 'price' => __('Saved, but Shopify did not accept the price: :reason', ['reason' => $this->shopifyPriceRefusal])
+            ]);
+        }
+
+        if ($this->wooPriceRefusal !== null) {
+            throw ValidationException::withMessages([
+                'price' => __('Saved, but the price was not sent to WooCommerce: :reason', ['reason' => $this->wooPriceRefusal])
             ]);
         }
     }

@@ -16,11 +16,11 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faCheck, faExclamationTriangle, faPaperclip } from "@fal"
+import { faCheck, faExclamationTriangle, faPaperclip, faPassport } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { PageHeadingTypes } from "@/types/PageHeading"
 
-library.add(faCheck, faExclamationTriangle, faPaperclip)
+library.add(faCheck, faExclamationTriangle, faPaperclip, faPassport)
 
 interface ExportRow {
     id: number
@@ -60,6 +60,11 @@ const upload = (event: Event) => {
     const input = event.target as HTMLInputElement
     const orderId = pickedOrderId.value
     if (!input.files?.length || orderId === null) {
+        return
+    }
+    if (Array.from(input.files).some(file => file.size > 50000 * 1024)) {
+        errors.value[orderId] = ctrans("Each file must be 50 MB or smaller")
+        input.value = ""
         return
     }
 

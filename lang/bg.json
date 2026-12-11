@@ -9996,5 +9996,11 @@
     "Choose which counters to show": "Изберете кои броячи да се показват",
     "Still loading your store's products. Try again in a minute.": "Продуктите от вашия магазин все още се зареждат. Опитайте отново след минута.",
     "The value must be 0.5 or a whole number of days.": "Стойността трябва да е 0,5 или цял брой дни.",
-    "A half day leave is for one date only.": "Полудневният отпуск е само за една дата."
+    "A half day leave is for one date only.": "Полудневният отпуск е само за една дата.",
+    "Not a member of this channel: won't be notified.": "Не е член на този канал: няма да бъде уведомен.",
+    "You were mentioned in a private channel": "Споменаха ви в частен канал",
+    "Open Verba to read it": "Отворете Verba, за да го прочетете",
+    "My leave": "Моят отпуск",
+    "Team off (darker = more of the team)": "Отсъстващи от екипа (по-тъмно = повече от екипа)",
+    "Away": "Отсъства"
 }

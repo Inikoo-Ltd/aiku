@@ -16,6 +16,8 @@ use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateOrgSupplierPr
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Procurement\OrgSupplierProduct\OrgSupplierProductStateEnum;
 use App\Models\Procurement\OrgSupplierProduct;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -67,5 +69,16 @@ class UpdateOrgSupplierProduct extends OrgAction
         return $this->handle($orgSupplierProduct, $this->validatedData);
     }
 
+    /**
+     * @return array<string, mixed>
+     */
+    public function jsonResponse(OrgSupplierProduct $orgSupplierProduct): array
+    {
+        return $orgSupplierProduct->only(['id', 'slug', 'status', 'state', 'is_available']);
+    }
 
+    public function htmlResponse(): RedirectResponse
+    {
+        return Redirect::back();
+    }
 }

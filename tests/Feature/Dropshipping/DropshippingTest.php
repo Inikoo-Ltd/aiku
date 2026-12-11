@@ -2524,3 +2524,95 @@ test('top-up receipts and packing lists are opened in the customer language, who
 
     app()->setLocale($shopLocale);
 });
+
+test('customer services keep several flyers on a customer, pick one per order and the open delivery note prints it', function () {
+    $shop = $this->shop;
+    $shop->update(['settings' => array_replace_recursive($shop->settings ?? [], ['packaging_and_inserts' => ['enabled' => true]])]);
+
+    $suffix    = strtoupper(Str::random(6));
+    $packaging = \App\Actions\Billables\Packaging\StorePackaging::make()->action($shop, [
+        'code'        => 'FLYPK-'.$suffix,
+        'family_code' => 'FLYPK'.$suffix,
+        'name'        => 'Flyer box',
+        'type'        => \App\Enums\Catalogue\Packaging\PackagingTypeEnum::STANDARD->value,
+        'price'       => 1,
+        'state'       => \App\Enums\Catalogue\Packaging\PackagingStateEnum::ACTIVE->value,
+    ]);
+    $flyer = \App\Actions\Billables\Leaflet\StoreLeaflet::make()->action($shop, ['name' => 'Flyer '.$suffix, 'type' => \App\Enums\Catalogue\Leaflet\LeafletTypeEnum::MARKETING_FLYER->value, 'price' => 1]);
+
+    $customer = StoreCustomer::make()->action($shop, \App\Models\CRM\Customer::factory()->definition());
+    \App\Models\CRM\CustomerHasPackaging::create(['customer_id' => $customer->id, 'packaging_id' => $packaging->id, 'data' => []]);
+
+    $a6 = fn (string $name) => \Illuminate\Http\UploadedFile::fake()->image($name, 1050, 1480);
+
+    $standard  = \App\Actions\CRM\Customer\Inserts\StoreCustomerInsertFile::make()->action($customer, ['leaflet_id' => $flyer->id, 'file' => $a6('standard.png')]);
+    $christmas = \App\Actions\CRM\Customer\Inserts\StoreCustomerInsertFile::make()->action($customer, ['leaflet_id' => $flyer->id, 'file' => $a6('christmas.png'), 'name' => 'Christmas']);
+
+    $files = collect(\App\Actions\CRM\Customer\Inserts\GetCustomerInsertFiles::run($customer))->firstWhere('id', $flyer->id)['files'];
+    expect($files)->toHaveCount(2)
+        ->and(collect($files)->firstWhere('media_id', $standard->media_id)['is_default'])->toBeTrue()
+        ->and(collect($files)->firstWhere('media_id', $christmas->media_id)['is_default'])->toBeFalse();
+
+    $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $customer->id,
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+    ]);
+
+    \App\Actions\Ordering\Order\UpdateOrderInserts::make()->action($order, [
+        'packaging_id' => $packaging->id,
+        'leaflet_ids'  => [$flyer->id],
+        'insert_files' => [$flyer->id => $christmas->id],
+    ]);
+    $order->refresh();
+
+    expect($order->insert_types)->toBe([$flyer->id])
+        ->and(\App\Actions\Ordering\Order\GetOrderInsertsWithoutArtwork::run($order))->toBe([])
+        ->and(\App\Actions\Ordering\Order\UI\GetOrderPackagingInserts::run($order, true)['files_in_use'])->toEqual((object) [$flyer->id => $christmas->media_id]);
+
+    $deliveryNote = \App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote::make()->action($order, [
+        'reference'        => 'FLY'.$suffix,
+        'state'            => \App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum::UNASSIGNED,
+        'email'            => 'test@email.com',
+        'phone'            => '+62081353890000',
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'warehouse_id'     => createWarehouse()->id,
+    ]);
+    $printedFlyers = fn () => \App\Models\Dispatching\DeliveryNoteLeaflet::where('delivery_note_id', $deliveryNote->id)->pluck('media_id')->all();
+
+    expect($printedFlyers())->toBe([$christmas->media_id]);
+
+    \App\Actions\Ordering\Order\UpdateOrderInserts::make()->action($order->refresh(), [
+        'leaflet_ids'  => [$flyer->id],
+        'insert_files' => [$flyer->id => null],
+    ]);
+    expect($printedFlyers())->toBe([$standard->media_id])
+        ->and($order->refresh()->packaging_id)->toBe($packaging->id);
+
+    \App\Actions\CRM\Customer\Inserts\SetDefaultCustomerInsertFile::make()->action($customer, $christmas->refresh());
+    expect($printedFlyers())->toBe([$christmas->media_id]);
+
+    $files = collect(collect(\App\Actions\CRM\Customer\Inserts\GetCustomerInsertFiles::run($customer))->firstWhere('id', $flyer->id)['files']);
+    expect($files)->toHaveCount(2)
+        ->and($files->firstWhere('media_id', $christmas->media_id)['is_default'])->toBeTrue()
+        ->and($files->firstWhere('media_id', $standard->media_id)['is_default'])->toBeFalse();
+
+    \App\Models\Dispatching\DeliveryNoteLeaflet::where('delivery_note_id', $deliveryNote->id)->update(['state' => \App\Enums\Dispatching\DeliveryNoteLeaflet\DeliveryNoteLeafletStateEnum::PRINTED]);
+
+    expect(fn () => \App\Actions\Ordering\Order\UpdateOrderInserts::make()->action($order->refresh(), [
+        'leaflet_ids'  => [$flyer->id],
+        'insert_files' => [$flyer->id => $standard->id],
+    ]))->toThrow(\Illuminate\Validation\ValidationException::class);
+    expect(\Illuminate\Support\Arr::get($order->refresh()->data, "insert_files.$flyer->id"))->toBeNull()
+        ->and($printedFlyers())->toBe([$christmas->media_id]);
+
+    $defaultRow = \App\Models\Billables\ModelHasLeaflet::where('model_id', $customer->id)->where('leaflet_id', $flyer->id)->whereNotNull('packaging_id')->first();
+    \App\Actions\CRM\Customer\Inserts\DeleteCustomerInsertFile::make()->action($customer, $defaultRow);
+    $files = collect(collect(\App\Actions\CRM\Customer\Inserts\GetCustomerInsertFiles::run($customer))->firstWhere('id', $flyer->id)['files']);
+    expect($files)->toHaveCount(1)
+        ->and($files->first()['media_id'])->toBe($standard->media_id)
+        ->and($files->first()['is_default'])->toBeTrue()
+        ->and($printedFlyers())->toBe([$christmas->media_id]);
+});

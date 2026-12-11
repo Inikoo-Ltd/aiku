@@ -36,7 +36,7 @@ class UpdateUserOrganisationPseudoJobPositions extends OrgAction
     {
         setPermissionsTeamId($user->group->id);
         $jobPositions = Arr::pull($modelData, 'job_positions', []);
-        $jobPositions = $this->reorganisePositionsSlugsToIds($jobPositions);
+        $jobPositions = $this->reorganisePositionsSlugsToIds($jobPositions, $organisation);
 
         $employee = $user->employees()->where('employees.organisation_id', $organisation->id)->first();
         if ($employee) {

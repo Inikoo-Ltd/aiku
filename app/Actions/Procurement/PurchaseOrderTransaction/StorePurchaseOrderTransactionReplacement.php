@@ -68,7 +68,7 @@ class StorePurchaseOrderTransactionReplacement extends OrgAction
             $orgStock           = StorePurchaseOrderTransaction::make()->ensureCanBeOrdered($originalPurchaseOrder->organisation, $orgSupplierProduct);
             $supplierProduct    = $orgSupplierProduct->supplierProduct;
 
-            $replacementPurchaseOrder = $this->draftReplacementPurchaseOrder($orgSupplier, $originalPurchaseOrder)
+            $replacementPurchaseOrder = self::draftReplacementPurchaseOrder($orgSupplier, $originalPurchaseOrder, lock: true)
                 ?? $this->newReplacementPurchaseOrder($orgSupplier, $originalPurchaseOrder, $user);
 
             $unitCost = $isFree ? 0.0 : (float) $supplierProduct->cost;
@@ -202,7 +202,22 @@ class StorePurchaseOrderTransactionReplacement extends OrgAction
         return $originalPurchaseOrder->reference.self::REFERENCE_SUFFIX;
     }
 
-    private function draftReplacementPurchaseOrder(OrgSupplier $orgSupplier, PurchaseOrder $originalPurchaseOrder): ?PurchaseOrder
+    /**
+     * The reference of the order the next replacement of this order goes on: its draft replacement order,
+     * or the first free -replacement reference once the earlier ones were submitted.
+     */
+    public static function nextReplacementReferenceOf(PurchaseOrder $originalPurchaseOrder): string
+    {
+        $orgSupplier = $originalPurchaseOrder->parent;
+
+        if ($orgSupplier instanceof OrgSupplier && $draft = self::draftReplacementPurchaseOrder($orgSupplier, $originalPurchaseOrder)) {
+            return $draft->reference;
+        }
+
+        return self::freeReplacementReference($originalPurchaseOrder);
+    }
+
+    private static function draftReplacementPurchaseOrder(OrgSupplier $orgSupplier, PurchaseOrder $originalPurchaseOrder, bool $lock = false): ?PurchaseOrder
     {
         $reference = mb_strtolower(self::replacementReferenceOf($originalPurchaseOrder));
 
@@ -216,14 +231,14 @@ class StorePurchaseOrderTransactionReplacement extends OrgAction
                 ->whereRaw('lower(reference) = ?', [$reference])
                 ->orWhereRaw('lower(reference) ~ ?', ['^'.preg_quote($reference).'-[0-9]+$']))
             ->orderBy('id')
-            ->lockForUpdate()
+            ->when($lock, fn ($query) => $query->lockForUpdate())
             ->first();
     }
 
     private function newReplacementPurchaseOrder(OrgSupplier $orgSupplier, PurchaseOrder $originalPurchaseOrder, ?User $user): PurchaseOrder
     {
         $replacementPurchaseOrder = StorePurchaseOrder::make()->action($orgSupplier, [
-            'reference'   => $this->freeReplacementReference($originalPurchaseOrder),
+            'reference'   => self::freeReplacementReference($originalPurchaseOrder),
             'buyer_id'    => $user?->id ?? $originalPurchaseOrder->buyer_id,
             'currency_id' => $originalPurchaseOrder->currency_id,
         ], strict: false);
@@ -233,7 +248,7 @@ class StorePurchaseOrderTransactionReplacement extends OrgAction
         return $replacementPurchaseOrder;
     }
 
-    private function freeReplacementReference(PurchaseOrder $originalPurchaseOrder): string
+    private static function freeReplacementReference(PurchaseOrder $originalPurchaseOrder): string
     {
         $base      = self::replacementReferenceOf($originalPurchaseOrder);
         $reference = $base;

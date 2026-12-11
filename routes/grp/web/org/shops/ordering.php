@@ -46,6 +46,7 @@ Route::get('/orders/', IndexOrders::class)->name('orders.index');
 Route::post('/orders/fetch-shopify-orders', GetShopifyOrdersInShop::class)->name('orders.fetch_shopify_orders');
 Route::get('/channels', [IndexOrderChannels::class, 'inShop'])->name('channels.index');
 Route::get('/invoices/', IndexInvoices::class)->name('invoices.index');
+Route::get('/exports-without-proof', App\Actions\Dispatching\ExportProof\UI\IndexExportsWithoutOurShipment::class)->name('export_proof.index');
 Route::get('/checkout-abandonments', IndexCheckoutAbandonments::class)->name('checkout_abandonments.index');
 
 

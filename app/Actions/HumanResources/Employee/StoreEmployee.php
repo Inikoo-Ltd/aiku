@@ -78,7 +78,7 @@ class StoreEmployee extends OrgAction
 
         $positions = Arr::get($modelData, 'positions', []);
         data_forget($modelData, 'positions');
-        $positions = $this->reorganisePositionsSlugsToIds($positions);
+        $positions = $this->reorganisePositionsSlugsToIds($positions, $organisation);
         $positions = $this->keepWithheldJobPositionsAsTheyWere($positions, $parent instanceof Workplace ? $parent->organisation : $parent, $this->asAction ? null : request()->user());
 
         $employee = DB::transaction(function () use ($parent, $modelData, $positions, $credentials, $contactAddressData, $contractData) {
@@ -170,7 +170,10 @@ class StoreEmployee extends OrgAction
 
     public function prepareForValidation(ActionRequest $request): void
     {
-        $this->prepareJobPositionsForValidation();
+        $positions = $this->get('positions');
+        if (is_array($positions) && $positions && !array_is_list($positions)) {
+            $this->prepareJobPositionsForValidation('positions', 'positions');
+        }
         if (!$this->get('username')) {
             $this->set('username', null);
         }

@@ -18250,6 +18250,9 @@
     "The file could not be read from storage.": "फाइल भण्डारणबाट पढ्न सकिएन।",
     "The file could not be uploaded": "फाइल अपलोड गर्न सकिएन",
     "The file from :language is reused unless you pick another one.": "तपाईंले अर्को नछानेसम्म :language को फाइल पुनः प्रयोग गरिन्छ।",
+    "The saved file is kept unless you pick another one.": "तपाईंले अर्को फाइल नछानेसम्म सुरक्षित गरिएको फाइल राखिन्छ।",
+    "The message cannot start with a variable. Put some text before it.": "सन्देश कुनै भेरिएबलबाट सुरु हुन सक्दैन। त्यसअघि केही पाठ राख्नुहोस्।",
+    "The message cannot end with a variable. Put some text after it, even a full stop.": "सन्देश कुनै भेरिएबलमा अन्त्य हुन सक्दैन। त्यसपछि केही पाठ राख्नुहोस्, पूर्णविराम मात्र भए पनि।",
     "The file is too large to upload. Make it smaller, or upload it to the website and link to it in the script.": "फाइल अपलोड गर्न धेरै ठूलो छ। यसलाई सानो बनाउनुहोस्, वा वेबसाइटमा अपलोड गरेर स्क्रिप्टमा लिङ्क गर्नुहोस्।",
     "The file was refused": "फाइल अस्वीकार गरियो",
     "The final pallet cost is confirmed when the goods arrive.": "सामान आइपुगेपछि प्यालेटको अन्तिम लागत पुष्टि हुन्छ।",
@@ -23803,5 +23806,10 @@
     "Choose which counters to show": "कुन काउन्टरहरू देखाउने छान्नुहोस्",
     "Still loading your store's products. Try again in a minute.": "तपाईंको स्टोरका उत्पादनहरू अझै लोड हुँदैछन्। एक मिनेटपछि फेरि प्रयास गर्नुहोस्।",
     "The value must be 0.5 or a whole number of days.": "मान ०.५ वा पूरा दिनको संख्या हुनुपर्छ।",
-    "A half day leave is for one date only.": "आधा दिनको बिदा एउटा मितिको लागि मात्र हुन्छ।"
+    "A half day leave is for one date only.": "आधा दिनको बिदा एउटा मितिको लागि मात्र हुन्छ।",
+    "Not a member of this channel: won't be notified.": "यो च्यानलको सदस्य होइन: सूचना पाउने छैन।",
+    "You were mentioned in a private channel": "तपाईंलाई एउटा निजी च्यानलमा उल्लेख गरियो",
+    "Open Verba to read it": "पढ्न Verba खोल्नुहोस्",
+    "My leave": "मेरो बिदा",
+    "Team off (darker = more of the team)": "टोली अनुपस्थित (गाढा = टोलीका धेरै सदस्य)"
 }

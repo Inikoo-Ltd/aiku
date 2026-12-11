@@ -16,10 +16,10 @@ const monthLabel = computed(() => {
 	return new Date(year, month - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })
 })
 
-const scopeOptions = [
+const scopeOptions = computed(() => [
 	{ value: "mine" as const, label: ctrans("My department") },
 	{ value: "all" as const, label: ctrans("Everyone") },
-]
+])
 
 const load = (month: string, scope: string) => {
 	router.reload({

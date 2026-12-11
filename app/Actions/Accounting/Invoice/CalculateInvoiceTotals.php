@@ -61,6 +61,14 @@ class CalculateInvoiceTotals extends OrgAction
             $taxAmount = $invoice->order->getMarketplaceTaxAmount($netAmount) ?? $taxAmount;
         }
 
+        /** HELP-5218. A refund of the whole net credits exactly the VAT its invoice charged: the invoice's
+         * tax may be a marketplace's own figure (Faire rounds per line) a penny off Aiku's rounding */
+        if ($invoice->type == InvoiceTypeEnum::REFUND && $invoice->originalInvoice
+            && abs($netAmount + (float)$invoice->originalInvoice->net_amount) < 0.005
+            && abs($taxAmount + (float)$invoice->originalInvoice->tax_amount) < 0.015) {
+            $taxAmount = -(float)$invoice->originalInvoice->tax_amount;
+        }
+
         $creditNoteAmount = data_get($invoice->data, 'credit_note_amount');
         if ($invoice->type == InvoiceTypeEnum::REFUND && $creditNoteAmount && abs($netAmount + $taxAmount + $creditNoteAmount) < 0.015) {
             $taxAmount = round(-$creditNoteAmount - $netAmount, 2);

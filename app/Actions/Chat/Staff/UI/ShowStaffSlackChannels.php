@@ -233,6 +233,7 @@ class ShowStaffSlackChannels extends OrgAction
         $otherUserIds = $direct ? array_flip(StaffConversationResource::slackDirectMap($user)) : [];
         $directNames  = $direct ? self::directNames($channels->modelKeys(), $user) : [];
         $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
+        $closedIds    = $direct ? array_flip(self::closedDirectIds($channels->modelKeys())) : [];
 
         return $channels
             ->sortBy([['last_message_at', 'desc'], ['name', 'asc']])
@@ -245,6 +246,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'workspace'       => $channel->slack_team_id ? SlackWorkspace::forTeam($channel->slack_team_id)?->name : null,
                 'other_user_id'   => $otherUserIds[$channel->id] ?? null,
                 'is_notes'        => isset($notesIds[$channel->id]),
+                'is_closed'       => $direct && ($channel->is_archived || isset($closedIds[$channel->id])),
                 'in_list'         => !$public || (bool) $channel->in_list,
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,
                 'unread_count'    => $reads[$channel->id]['count'] ?? 0,
@@ -464,7 +466,8 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
-     * A private channel's box (INI-636): as a DM's, plus here, channel and the public channels the person may mention.
+     * A private channel's box (INI-636): as a DM's, plus here, channel and the public channels the person may mention, and
+     * the people of the same workspace outside the channel after its members, marked outside so the box shows them grey (INI-723; never to a Verba guest).
      * Null (read only) where writing is not open: an archived channel, another workspace's, or someone who may not write.
      *
      * @return array<string, mixed>|null
@@ -476,9 +479,19 @@ class ShowStaffSlackChannels extends OrgAction
         }
         $state = $this->directWriteState($user, $slackChannel, SendSlackMessage::privateWorkspaceFor($user, $slackChannel));
 
-        return $state['reason'] ? $state : [
+        if ($state['reason']) {
+            return $state;
+        }
+        $teamId  = SendSlackMessage::privateWorkspaceFor($user, $slackChannel)?->slackTeamId();
+        $outside = $user->isVerbaGuest() || !$teamId ? [] : SlackUser::whereNotIn('slack_id', $slackChannel->members()->select('slack_user_id'))->where('is_bot', false)->where('is_deleted', false)
+            ->where('data->team_id', $teamId)
+            ->get(['slack_id', 'display_name', 'real_name'])
+            ->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $person->display_name ?: $person->real_name ?: $person->slack_id, 'outside' => true])
+            ->sortBy('label')->values()->all();
+
+        return [
             ...$state,
-            'people'   => [['id' => '!here', 'label' => 'here'], ['id' => '!channel', 'label' => 'channel'], ...$state['people']],
+            'people'   => [['id' => '!here', 'label' => 'here'], ['id' => '!channel', 'label' => 'channel'], ...$state['people'], ...$outside],
             'channels' => $this->mentionableChannels($user, $slackChannel),
         ];
     }
@@ -489,6 +502,23 @@ class ShowStaffSlackChannels extends OrgAction
     private function mentionableChannels(User $user, SlackChannel $here): array
     {
         return SlackChannel::visibleTo($user)->where(fn ($query) => $here->slack_team_id === null ? $query->whereNull('slack_team_id') : $query->where('slack_team_id', $here->slack_team_id))->orderBy('name')->get(['slack_id', 'name', 'slack_team_id'])->map(fn (SlackChannel $channel) => ['id' => $channel->slack_id, 'label' => (string) $channel->name])->all();
+    }
+
+    /**
+     * The DMs among these whose other person has left Slack (HELP-5230): they leave the sidebar and are found in People.
+     *
+     * @param list<int> $channelIds
+     * @return list<int>
+     */
+    public static function closedDirectIds(array $channelIds): array
+    {
+        if ($channelIds === []) {
+            return [];
+        }
+
+        return SlackChannelMember::whereIn('slack_channel_id', SlackChannel::whereIn('id', $channelIds)->where('direct_type', 'im')->select('id'))
+            ->whereIn('slack_user_id', SlackUser::where('is_deleted', true)->select('slack_id'))
+            ->distinct()->pluck('slack_channel_id')->all();
     }
 
     public static function isClosedDirect(SlackChannel $slackChannel): bool

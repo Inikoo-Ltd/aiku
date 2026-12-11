@@ -22165,6 +22165,9 @@
     "Template category": "Catégorie du modèle",
     "Text formatting for WhatsApp": "Mise en forme du texte pour WhatsApp",
     "The file from :language is reused unless you pick another one.": "Le fichier de :language est réutilisé, sauf si vous en choisissez un autre.",
+    "The saved file is kept unless you pick another one.": "Le fichier enregistré est conservé, sauf si vous en choisissez un autre.",
+    "The message cannot start with a variable. Put some text before it.": "Le message ne peut pas commencer par une variable. Ajoutez du texte avant.",
+    "The message cannot end with a variable. Put some text after it, even a full stop.": "Le message ne peut pas se terminer par une variable. Ajoutez du texte après, même un simple point.",
     "The link must end with {{1}} — WhatsApp appends the value, it does not replace inside the URL.": "Le lien doit se terminer par {{1}} — WhatsApp ajoute la valeur à la fin, il ne remplace rien à l'intérieur de l'URL.",
     "The name is used for internal purposes only": "Le nom est utilisé uniquement en interne",
     "The real file is chosen when the template is sent.": "Le vrai fichier est choisi lors de l'envoi du modèle.",
@@ -27598,5 +27601,10 @@
     "Where this service is counted in the fulfilment charges report.": "Où ce service est compté dans le rapport des frais de fulfilment.",
     "No group": "Sans groupe",
     "The value must be 0.5 or a whole number of days.": "La valeur doit être 0,5 ou un nombre entier de jours.",
-    "A half day leave is for one date only.": "Un congé d'une demi-journée ne porte que sur une seule date."
+    "A half day leave is for one date only.": "Un congé d'une demi-journée ne porte que sur une seule date.",
+    "Not a member of this channel: won't be notified.": "Pas membre de ce canal : ne sera pas notifié.",
+    "You were mentioned in a private channel": "Vous avez été mentionné dans un canal privé",
+    "Open Verba to read it": "Ouvrez Verba pour le lire",
+    "My leave": "Mes congés",
+    "Team off (darker = more of the team)": "Équipe absente (plus foncé = plus de l'équipe)"
 }

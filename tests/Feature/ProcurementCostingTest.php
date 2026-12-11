@@ -381,6 +381,7 @@ test('every organisation and group top menu subsection carries a label', functio
         'accounting: grp.org.accounting.balances.index',
         'procurement: grp.org.procurement.dashboard',
         'procurement: grp.org.procurement.settings.edit',
+        'verba: grp.chat.staff.people.index',
         'verba: grp.chat.staff.reports',
         'verba: grp.chat.staff.settings.index',
     ];
@@ -5731,4 +5732,111 @@ test('the Aura box on a delivery explains the invoice aiku holds, never a pro-fo
         ->and($explained($file($first), $file($first)))->toBeNull()
         ->and($explained($file([...$proforma, 'applied_at' => now()->toIso8601String()])))->toBeNull()
         ->and($explained($file([...$final, 'applied_at' => now()->toIso8601String()]))['total'])->toBe(150.0);
+});
+
+test('an out of stock product gets an estimated back in stock date once its delivery is in the warehouse or late on the way (INI-727)', function () {
+    $this->freezeTime();
+
+    $stock       = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
+    $orgStock    = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, $stock);
+    $supplier    = StoreSupplier::make()->action($this->group, Supplier::factory()->definition());
+    $orgSupplier = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+
+    $supplierProduct    = StoreSupplierProduct::make()->action($supplier, [
+        'code'             => 'RESTOCK-01',
+        'name'             => 'Restock asset',
+        'cost'             => 100,
+        'stock_id'         => $orgStock->stock_id,
+        'units_per_pack'   => 10,
+        'units_per_carton' => 100,
+    ]);
+    $orgSupplierProduct = StoreOrgSupplierProduct::make()->action($orgSupplier, $supplierProduct);
+
+    $stockDelivery = StoreStockDelivery::make()->action($orgSupplier, ['reference' => 'RESTOCK-DEL-1', 'date' => date('Y-m-d')]);
+    StoreStockDeliveryItem::make()->action(
+        $stockDelivery,
+        $orgSupplierProduct->supplierProduct->historicSupplierProduct,
+        $orgStock,
+        array_merge(StockDeliveryItem::factory()->definition(), ['unit_quantity' => 50])
+    );
+
+    [, $product] = createProduct(StoreShop::run($this->organisation, Shop::factory()->definition()));
+    $product->orgStocks()->sync([$orgStock->id => ['quantity' => 1]]);
+    $product->load('orgStocks');
+
+    $restock = function () use ($product) {
+        \Illuminate\Support\Facades\Cache::flush();
+
+        return GetProductIncomingStock::make()->earliestIncoming($product);
+    };
+    $estimate = fn (int $days) => ['eta' => now()->addDays($days)->toDateString(), 'is_estimate' => true];
+    $history  = function ($orgSupplier, string $prefix, array $durations, string $from, string $to) {
+        foreach ($durations as $i => $days) {
+            $past = StoreStockDelivery::make()->action($orgSupplier, ['reference' => "$prefix-$i", 'date' => date('Y-m-d')]);
+            $past->updateQuietly(['state' => StockDeliveryStateEnum::PLACED, $from => now()->subDays(200)->subMinutes((int) round($days * 1440)), $to => now()->subDays(200)]);
+        }
+    };
+    $onDay = function (int $days) use ($restock) {
+        $this->travel($days)->days();
+        $result = $restock();
+        $this->travelBack();
+
+        return $result;
+    };
+
+    $stockDelivery->updateQuietly([
+        'state'         => StockDeliveryStateEnum::DISPATCHED,
+        'dispatched_at' => now()->subDays(10),
+        'data'          => array_merge($stockDelivery->data ?? [], ['estimated_receiving_date' => now()->subDays(3)->toDateString()]),
+    ]);
+
+    expect($restock())->toBeNull();
+
+    $history($orgSupplier, 'RESTOCK-TRANSIT', [11, 12, 12, 12, 12, 13, 60, 0.01], 'dispatched_at', 'received_at');
+    $line = collect(GetProductIncomingStock::run($product))->firstWhere('reference', 'RESTOCK-DEL-1');
+
+    expect($restock())->toBe($estimate(2))
+        ->and($onDay(1))->toBe($estimate(2))
+        ->and($onDay(3))->toBeNull()
+        ->and($line['is_overdue'])->toBeTrue()
+        ->and($line['eta'])->toBe(now()->addDay()->toDateString())
+        ->and(GetProductIncomingStock::run($product, true)[0])->toBe(['quantity' => 50.0] + $estimate(2))
+        ->and(GetProductIncomingStock::make()->earliestIncomingByProduct([$product->id]))->toBe([$product->id => $estimate(2)]);
+
+    $stockDelivery->updateQuietly(['data' => array_merge($stockDelivery->data, ['estimated_receiving_date' => now()->subDays(11)->toDateString()])]);
+    expect($restock())->toBeNull();
+    $stockDelivery->updateQuietly(['data' => array_merge($stockDelivery->data, ['estimated_receiving_date' => now()->subDays(3)->toDateString()])]);
+
+    $otherOrgSupplier = StoreSupplier::make()->action($this->group, Supplier::factory()->definition())->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+    $newOrgSupplier   = StoreSupplier::make()->action($this->group, Supplier::factory()->definition())->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+    $history($otherOrgSupplier, 'RESTOCK-OTHER', [12, 12, 12, 12, 12], 'dispatched_at', 'received_at');
+    $stockDelivery->updateQuietly(['parent_id' => $newOrgSupplier->id]);
+
+    expect($restock())->toBe($estimate(2));
+
+    $stockDelivery->updateQuietly(['parent_id' => $orgSupplier->id, 'state' => StockDeliveryStateEnum::CHECKED, 'received_at' => now()->subDays(2)]);
+
+    expect($restock())->toBeNull();
+
+    $history($orgSupplier, 'RESTOCK-PLACING', [4, 5, 5, 5, 5, 100, 0.01], 'received_at', 'placed_at');
+
+    expect($restock())->toBe($estimate(3))
+        ->and($onDay(1))->toBe($estimate(3))
+        ->and($onDay(2))->toBe($estimate(3))
+        ->and($onDay(4))->toBeNull();
+
+    foreach (['OrgPartner', 'Production'] as $parentType) {
+        $stockDelivery->updateQuietly(['parent_type' => $parentType]);
+        expect($restock())->toBeNull();
+    }
+    $stockDelivery->updateQuietly(['parent_type' => 'OrgSupplier']);
+
+    $stockDelivery->updateQuietly(['received_at' => now()->subDays(20)]);
+
+    expect($restock())->toBeNull()
+        ->and(GetProductIncomingStock::run($product, true)[0]['eta'])->toBeNull();
+
+    $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::CONFIRMED, 'received_at' => null, 'dispatched_at' => null]);
+
+    expect($restock())->toBeNull();
 });

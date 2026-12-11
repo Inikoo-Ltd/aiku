@@ -43,7 +43,7 @@ import { computed } from "vue"
 import { useDeskSidebar } from "@/Composables/useDeskSidebar"
 import { useAppAccentVariables } from "@/Composables/useAppAccent"
 import VerbaBottomNav from "@/Layouts/Grp/VerbaBottomNav.vue"
-import { useVerbaUnreadBadge } from "@/Composables/useVerbaApp"
+import { reportOldVerbaWebApp, useVerbaUnreadBadge } from "@/Composables/useVerbaApp"
 import { useVerbaPhone } from "@/Composables/useVerbaPhone"
 import AlertToast from "@/Components/Utils/AlertToast.vue"
 import GuruFarewellDialog from "@/Components/Utils/GuruFarewellDialog.vue"
@@ -138,6 +138,7 @@ watch(() => usePage().url, (url) => {
 }, { immediate: true })
 useVerbaFull(isVerbaRoute)
 if (!isEmbedded) useVerbaUnreadBadge(() => useStaffMessaging().fetched ? useStaffMessaging().totalUnread : null)
+if (!isEmbedded) reportOldVerbaWebApp()
 if (!isEmbedded) useVerbaActivity(isVerbaRoute)
 const sidebarOpen = ref(false)
 useAppAccentVariables(() => layout.app?.theme)

@@ -47,7 +47,7 @@ class StoreGuest extends OrgAction
     {
         $positions = Arr::get($modelData, 'positions', []);
         data_forget($modelData, 'positions');
-        $positions = $this->reorganisePositionsSlugsToIds($positions);
+        $positions = $this->reorganisePositionsSlugsToIds($positions, $group);
 
 
         data_set($modelData, 'status', true, overwrite: false);

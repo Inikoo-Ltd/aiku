@@ -2353,6 +2353,12 @@ it('keeps who uses each staff app, on which device, system, version and IP, and 
         ->and($devices->firstWhere('device_key', 'token:'.$desktop->accessToken->id)->only(['app', 'platform', 'device_name', 'app_version']))
         ->toBe(['app' => 'verba', 'platform' => 'windows', 'device_name' => 'Verba Desktop (Win32)', 'app_version' => '0.2.13']);
 
+    $webAppDevice = (string) Illuminate\Support\Str::uuid();
+    $asNewUser();
+    $this->actingAs($phone)->postJson(route('grp.models.profile.verba-web-app'), [], ['X-Aiku-App' => 'verba', 'X-Aiku-Device' => $webAppDevice, 'X-Aiku-Os' => 'Windows'])->assertNoContent();
+    expect(App\Models\DevOps\StaffAppDevice::where('device_key', $webAppDevice)->sole()->only(['user_id', 'app', 'platform', 'os']))
+        ->toBe(['user_id' => $phone->id, 'app' => 'verba', 'platform' => 'web_app', 'os' => 'Windows']);
+
     $asNewUser();
     $this->actingAs($admin);
     $this->get(route('grp.devops.apps'))->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
@@ -2376,7 +2382,11 @@ it('keeps who uses each staff app, on which device, system, version and IP, and 
         ->where('apps.desktop.0.platforms.0.userbase.list.0.version', '0.2.13')
         ->where('apps.desktop.0.platforms.0.userbase.list.0.ip', '127.0.0.1')
         ->where('apps.desktop.0.platforms.1.availability', 'not_released')
-        ->where('apps.desktop.0.platforms.1.userbase.people', 0));
+        ->where('apps.desktop.0.platforms.1.userbase.people', 0)
+        ->where('apps.desktop.0.platforms.3.key', 'web_app')
+        ->where('apps.desktop.0.platforms.3.label', 'Old Chrome app')
+        ->where('apps.desktop.0.platforms.3.availability', 'retired')
+        ->where('apps.desktop.0.platforms.3.userbase.people', 1));
 });
 
 it('splits a parent scoped module into its sections in ui usage', function () {

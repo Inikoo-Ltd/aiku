@@ -256,6 +256,9 @@ export interface SlackMessage {
     text?: string | null
     reactions?: SlackReaction[]
     files?: FileAttachment[]
+    local_state?: "sending" | "failed"
+    local_error?: string | null
+    local_files?: { name: string, kind: "image" | "video" | "file", url: string | null, size: number }[]
 }
 
 export interface SlackBookmark {
