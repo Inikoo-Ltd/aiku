@@ -38261,5 +38261,20 @@
     "This domain points to a private network address, not a public website.": "Este dominio apunta a una dirección de red privada, no a un sitio web público.",
     ":url is not a public internet address.": ":url no es una dirección pública de internet.",
     "Redirected to :url, which is not a public internet address.": "Redirigido a :url, que no es una dirección pública de internet.",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL de :domain que la gente abrió pero que no tienen página. Redirija las que tengan muchas visitas o backlinks a la página que se pretendía alcanzar. Las rutas que no se ven en :days días se eliminan."
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL de :domain que la gente abrió pero que no tienen página. Redirija las que tengan muchas visitas o backlinks a la página que se pretendía alcanzar. Las rutas que no se ven en :days días se eliminan.",
+    "On a delivery note": "En un albarán",
+    "Not matched": "Sin emparejar",
+    "Sent to us": "Enviado a nosotros",
+    "Claim paid": "Reclamación pagada",
+    "by GLS expedition": "por expedición GLS",
+    "another box of the same shipment": "otro bulto del mismo envío",
+    "by the tracking typed": "por el seguimiento escrito",
+    "by the order reference": "por la referencia del pedido",
+    "Billed by the carrier: :amount": "Facturado por el transportista: :amount",
+    "Shipments billed": "Envíos facturados",
+    "This document has no carrier lines": "Este documento no tiene líneas del transportista",
+    "Expedition": "Expedición",
+    "Albarán": "Albarán",
+    "Kg": "Kg",
+    "Shipments billed on :number": "Envíos facturados en :number"
 }

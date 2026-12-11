@@ -56,6 +56,7 @@ class ReceivedEInvoicesResource extends JsonResource
             'original_document_number' => $this->original_document_number,
             'xml_url'                  => $this->xml_sha256 ? route('grp.org.accounting.received_e_invoices.xml', $parameters) : null,
             'pdf_url'                  => $this->pdf_sha256 ? route('grp.org.accounting.received_e_invoices.pdf', $parameters) : null,
+            'carrier_lines_url'        => $this->has_carrier_lines ? route('grp.org.accounting.received_e_invoices.carrier_lines', $parameters) : null,
         ];
     }
 }

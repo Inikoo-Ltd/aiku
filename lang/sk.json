@@ -38278,5 +38278,20 @@
     "This domain points to a private network address, not a public website.": "Táto doména smeruje na adresu v súkromnej sieti, nie na verejnú webovú stránku.",
     ":url is not a public internet address.": ":url nie je verejná internetová adresa.",
     "Redirected to :url, which is not a public internet address.": "Presmerované na :url, čo nie je verejná internetová adresa.",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "Adresy URL na :domain, ktoré ľudia otvorili, ale nemajú stránku. Tie s mnohými zobrazeniami alebo spätnými odkazmi presmerujte na stránku, ktorú ľudia hľadali. Cesty, ktoré neboli videné :days dní, sa odstránia."
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "Adresy URL na :domain, ktoré ľudia otvorili, ale nemajú stránku. Tie s mnohými zobrazeniami alebo spätnými odkazmi presmerujte na stránku, ktorú ľudia hľadali. Cesty, ktoré neboli videné :days dní, sa odstránia.",
+    "On a delivery note": "Na dodacom liste",
+    "Not matched": "Nespárované",
+    "Sent to us": "Poslané nám",
+    "Claim paid": "Reklamácia preplatená",
+    "by GLS expedition": "podľa expedície GLS",
+    "another box of the same shipment": "ďalší balík tej istej zásielky",
+    "by the tracking typed": "podľa zadaného sledovacieho čísla",
+    "by the order reference": "podľa čísla objednávky",
+    "Billed by the carrier: :amount": "Fakturované dopravcom: :amount",
+    "Shipments billed": "Fakturované zásielky",
+    "This document has no carrier lines": "Tento doklad nemá riadky dopravcu",
+    "Expedition": "Expedícia",
+    "Albarán": "Dodací list GLS",
+    "Kg": "Kg",
+    "Shipments billed on :number": "Zásielky fakturované na :number"
 }

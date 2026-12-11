@@ -60,6 +60,8 @@ class ShipmentsResource extends JsonResource
             'is_printable'            => $isPrintable,
             'carrier_status'          => $shipment->carrier_status,
             'delivered_at'            => $shipment->delivered_at,
+            'carrier_cost'            => $shipment->getAttribute('carrier_cost'),
+            'carrier_cost_currency'   => $shipment->getAttribute('carrier_cost') !== null ? $shipment->organisation->currency->code : null,
         ];
     }
 }

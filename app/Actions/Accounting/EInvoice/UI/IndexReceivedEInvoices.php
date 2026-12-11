@@ -26,6 +26,7 @@ use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -88,6 +89,7 @@ class IndexReceivedEInvoices extends OrgAction
                 'bank_payees.category as vendor_category',
                 'received_e_invoices.duplicate_of_id',
                 'originals.document_number as original_document_number',
+                DB::raw('exists (select 1 from carrier_invoice_lines where carrier_invoice_lines.organisation_id = received_e_invoices.organisation_id and (carrier_invoice_lines.received_e_invoice_id = received_e_invoices.id or carrier_invoice_lines.invoice_number = trim(received_e_invoices.document_number))) as has_carrier_lines'),
             ]);
 
         return QueryBuilder::for($query)

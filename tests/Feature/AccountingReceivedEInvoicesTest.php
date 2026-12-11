@@ -14,6 +14,7 @@ use App\Actions\Accounting\EInvoice\ReadUblDocument;
 use App\Actions\Accounting\EInvoice\ResolveReceivedEInvoice;
 use App\Actions\Accounting\EInvoice\SetReceivedEInvoiceVendor;
 use App\Actions\Accounting\RunningCosts\GetRunningCosts;
+use App\Actions\Dispatching\Shipper\StoreShipper;
 use App\Actions\SupplyChain\Supplier\StoreSupplier;
 use App\Enums\Accounting\ReceivedEInvoice\ReceivedEInvoiceMatchStateEnum;
 use App\Models\Accounting\BankPayeeTaxId;
@@ -500,4 +501,124 @@ test('a vendor is given once per VAT number, and the running costs count each do
     get(route('grp.org.accounting.running_costs.index', [$this->organisation->slug]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Org/Accounting/RunningCosts')->has('runningCosts.months', 12));
+});
+
+function glsDetailText(array $records, string $total): string
+{
+    $footer = "De conformidad con lo establecido en el Art. \t13 del Reglamento general\nGENERAL LOGISTICS SYSTEMS SPAIN, S.A. C/Ingeniero Torres Quevedo\nPág: 1\nSoporte factura: 80-900001\nCliente: 292-10000\nFactura: 80-900001\nFecha: 30/09/2026\nExpedición\tCS\tAlbarán\tFecha\tBult.\tKg\tOrg.\tDestinatario/Remitente\tDestino/Origen\tDepartamento\tImporte(EUR)";
+
+    return $footer."\n".implode("\n", $records)."\nTotal Servicios\t9\n120\n,0\n$total\n".$footer;
+}
+
+test('a GLS Spain invoice detail is read line by line only when its lines add up to the total it prints', function () {
+    $records = [
+        " 292-1000000001 74-\n18\n1000012\t01/09/2026\t1\t2,0  \tMAL\tAna Test\tFR Paris Rue Une\n10\n13,78",
+        " 292-1000000002 74-\n18\n120057\t01/09/2026\t1\t12,0  \tMAL\tShop Test CH Zurich Street 1\tAWP00001\t14,97",
+        " 292-1000000003 96-\n18\n120070\t01/09/2026\t3\t30,0\nv\nMAL\tLda Test\tPOR Porto Rua\n71A\nOrder AWP00002\t15,69",
+        "1069-1000000004 91-\n18\n0978821\t11/09/2026\t1\t13,0\nv\nNL \tSender Test\tMAL Malaga Calle\n7,16\nDe conformidad con lo establecido en el Art. \t13\nPág: 2",
+        " 987-1000000005 17-3 \t140661605\t11/09/2026\t0\t0,0  \tPOR\tUs Test\tMAL MALAGA Calle\nAWP00003\t3,00",
+        " 292-1000000006 74-\n18\n1000022\t02/09/2026\t2\t1.020,0  \tMAL\tBig Test\tDE Berlin\n1.234,56",
+    ];
+    $reading = App\Actions\Dispatching\CarrierInvoice\ParseGlsEsInvoiceDetail::parse(glsDetailText($records, '1.289,16'));
+
+    expect($reading['number'])->toBe('80-900001')
+        ->and($reading['client_agency'])->toBe('292')
+        ->and($reading['kind'])->toBe('shipments')
+        ->and(collect($reading['lines'])->pluck('amount')->all())->toBe([13.78, 14.97, 15.69, 7.16, 3.0, 1234.56])
+        ->and(collect($reading['lines'])->pluck('department')->all())->toBe([null, 'AWP00001', 'Order AWP00002', null, 'AWP00003', null])
+        ->and($reading['lines'][2])->toMatchArray(['expedition' => '1000000003', 'albaran' => '120070', 'sent_on' => '2026-09-01', 'parcels' => 3, 'kg' => 30.0])
+        ->and($reading['lines'][4]['agency'])->toBe('987')
+        ->and(App\Actions\Dispatching\CarrierInvoice\ParseGlsEsInvoiceDetail::parse(glsDetailText($records, '1.289,17')))->toBeNull()
+        ->and(App\Actions\Dispatching\CarrierInvoice\ParseGlsEsInvoiceDetail::parse('Courier Logistics invoice'))->toBeNull();
+
+    $claims = "Referencia\tDescripción\tConcepto\tUnidades\tImporte(EUR)\nINDEMNIZACIÓN EXPEDICIÓN 466156021273 - 1000000007\nrefCliente0163022\nSINIESTRO\t1,00\t-38,22\nAbono por acuerdo comercial por pérdida de un bulto en la exp\n1000000008\nSINIESTRO POR ACUERDO\nCOMERCIAL\n-128,14\nTotal Manuales\t-166,36\nGENERAL LOGISTICS SYSTEMS SPAIN, S.A.\nSoporte facturaRectificativa: 65-\n900002\nCliente: 292-10000\nFactura: 65-900002";
+    $credit = App\Actions\Dispatching\CarrierInvoice\ParseGlsEsInvoiceDetail::parse($claims);
+    expect($credit['kind'])->toBe('claims')
+        ->and(collect($credit['lines'])->map(fn ($line) => [$line['expedition'], $line['amount']])->all())->toBe([['1000000007', -38.22], ['1000000008', -128.14]]);
+});
+
+test('each GLS line is put on the one shipment it paid for, and a line that fits none or several stays unmatched', function () {
+    [$organisation, , $shop] = createShop();
+    $warehouse = createWarehouse();
+    $customer  = createCustomer($shop);
+    $api       = StoreShipper::make()->action($organisation, ['code' => 'GLSAPI'.Str::random(4), 'name' => 'GLS', 'trade_as' => 'gls', 'api_shipper' => 'gls-es']);
+    $manual    = StoreShipper::make()->action($organisation, ['code' => 'GLS'.Str::random(4), 'name' => 'GLS manual', 'trade_as' => 'gls']);
+    $base      = random_int(2_000_000_000, 8_000_000_000);
+    $digits    = (string) random_int(100_000, 999_999);
+    $number    = '80-'.$base;
+
+    $shipment = function ($shipper, array $attributes, ?string $deliveryNoteReference = null) use ($organisation, $warehouse, $shop, $customer) {
+        $shipment = App\Models\Dispatching\Shipment::create(array_merge([
+            'group_id'        => $organisation->group_id,
+            'organisation_id' => $organisation->id,
+            'shipper_id'      => $shipper->id,
+            'tracking'        => (string) random_int(10_000_000, 99_999_999),
+            'data'            => [],
+            'created_at'      => '2026-09-01 10:00:00',
+        ], $attributes));
+        if ($deliveryNoteReference) {
+            App\Models\Dispatching\DeliveryNote::create([
+                'group_id'        => $organisation->group_id,
+                'organisation_id' => $organisation->id,
+                'slug'            => Str::lower($deliveryNoteReference),
+                'warehouse_id'    => $warehouse->id,
+                'shop_id'         => $shop->id,
+                'customer_id'     => $customer->id,
+                'reference'       => $deliveryNoteReference,
+                'date'            => '2026-09-01',
+                'data'            => [],
+            ])->shipments()->attach($shipment->id);
+        }
+
+        return $shipment;
+    };
+
+    $single = $shipment($api, ['data' => ['codexp' => (string) ($base + 1)]]);
+    $split  = $shipment($api, ['data' => ['codexp' => (string) ($base + 3)], 'trackings' => ['A1', 'A2'], 'number_parcels' => 2], 'TST'.$digits);
+    $booked = $shipment($api, ['data' => ['codexp' => (string) ($base + 5), 'codexps' => [(string) ($base + 5), (string) ($base + 6)]], 'trackings' => ['B1', 'B2'], 'number_parcels' => 2]);
+    $typed  = $shipment($manual, ['tracking' => '11070460'.substr($digits, 0, 2).'4321']);
+    $shipment($api, ['data' => ['codexp' => (string) ($base + 9)]]);
+    $shipment($api, ['data' => ['codexp' => (string) ($base + 9)]]);
+
+    $line = fn (int $position, int $expedition, array $attributes = []) => App\Models\Dispatching\CarrierInvoiceLine::create(array_merge([
+        'group_id'        => $organisation->group_id,
+        'organisation_id' => $organisation->id,
+        'carrier'         => 'gls-es',
+        'invoice_number'  => $number,
+        'kind'            => 'shipment',
+        'position'        => $position,
+        'agency'          => '292',
+        'expedition'      => (string) ($base + $expedition),
+        'albaran'         => null,
+        'sent_on'         => '2026-09-01',
+        'amount'          => 10,
+    ], $attributes));
+
+    $lines = [
+        'single'      => $line(1, 1),
+        'splitLast'   => $line(2, 3, ['albaran' => $digits.'22']),
+        'splitFirst'  => $line(3, 2, ['albaran' => $digits.'21']),
+        'splitExtra'  => $line(4, 4, ['albaran' => $digits.'23']),
+        'bookedFirst' => $line(5, 5),
+        'bookedOther' => $line(6, 6),
+        'typed'       => $line(7, 7, ['albaran' => substr($digits, 0, 2).'4321']),
+        'ambiguous'   => $line(8, 9),
+        'inbound'     => $line(9, 1, ['kind' => 'inbound', 'agency' => '1069']),
+        'claim'       => $line(10, 1, ['kind' => 'claim', 'agency' => null, 'amount' => -5]),
+    ];
+
+    App\Actions\Dispatching\CarrierInvoice\ReadCarrierInvoiceDetail::make()->match($organisation->id, $number);
+    $on = fn (string $key) => [$lines[$key]->refresh()->shipment_id, $lines[$key]->matched_by];
+
+    expect($on('single'))->toBe([$single->id, 'expedition'])
+        ->and($on('splitLast'))->toBe([$split->id, 'expedition'])
+        ->and($on('splitFirst'))->toBe([$split->id, 'albaran'])
+        ->and($on('splitExtra'))->toBe([null, null])
+        ->and($on('bookedFirst'))->toBe([$booked->id, 'expedition'])
+        ->and($on('bookedOther'))->toBe([$booked->id, 'expedition'])
+        ->and($on('typed'))->toBe([$typed->id, 'tracking'])
+        ->and($on('ambiguous'))->toBe([null, null])
+        ->and($on('inbound'))->toBe([null, null])
+        ->and($on('claim'))->toBe([$single->id, 'expedition'])
+        ->and((float) App\Models\Dispatching\Shipment::whereKey($single->id)->withSum(['carrierInvoiceLines as carrier_cost' => fn ($query) => $query->where('kind', 'shipment')], 'amount')->value('carrier_cost'))->toBe(10.0);
 });

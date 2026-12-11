@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
-import { Head, router } from "@inertiajs/vue3"
+import { Head, Link, router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import Select from "primevue/select"
 import InputText from "primevue/inputtext"
@@ -17,9 +17,9 @@ import { SupplierOptionFields, supplierOptionFilterFields } from "@/types/suppli
 import SupplierSelectOption from "@/Components/SupplyChain/SupplierSelectOption.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faInboxIn, faFileCode, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink } from "@fal"
+import { faInboxIn, faFileCode, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink, faShippingFast } from "@fal"
 import { faFilePdf } from "@fas"
-library.add(faInboxIn, faFileCode, faFilePdf, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink)
+library.add(faInboxIn, faFileCode, faFilePdf, faLink, faTimes, faCheck, faExclamationTriangle, faCopy, faTag, faUnlink, faShippingFast)
 
 interface Supplier extends SupplierOptionFields {
     id: number
@@ -58,6 +58,7 @@ interface ReceivedEInvoice {
     vendor_category: string | null
     duplicate_of_id: number | null
     original_document_number: string | null
+    carrier_lines_url: string | null
 }
 
 interface Vendor {
@@ -196,6 +197,12 @@ const stateClass = (state: string) =>
         <template #cell(document_number)="{ item }">
             <span class="whitespace-nowrap">{{ item.document_number ?? "-" }}</span>
             <span v-if="item.document_type === 'credit_note'" class="ml-1 rounded bg-red-50 px-1 text-xs text-red-600">{{ ctrans("Credit note") }}</span>
+            <div v-if="item.carrier_lines_url">
+                <Link :href="item.carrier_lines_url" class="whitespace-nowrap text-xs font-medium text-gray-600 hover:underline">
+                    <FontAwesomeIcon :icon="faShippingFast" fixed-width aria-hidden="true" />
+                    {{ ctrans("Shipments billed") }}
+                </Link>
+            </div>
             <div v-if="item.parse_error" class="text-xs text-red-500" :title="item.parse_error">
                 <FontAwesomeIcon :icon="faExclamationTriangle" fixed-width aria-hidden="true" />
                 {{ ctrans("Could not be read, open the file") }}
