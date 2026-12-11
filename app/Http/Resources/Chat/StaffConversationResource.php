@@ -57,6 +57,7 @@ class StaffConversationResource extends JsonResource
             'StaffTask'    => route('grp.tasks.show', $context->reference),
             'ChatSession'  => route('grp.org.chat.conversations.detail', ['organisation' => $context->shop?->organisation?->slug, 'chatSession' => $context->id]),
             'PickingSession' => route('grp.org.warehouses.show.dispatching.picking_sessions.show', [$context->organisation->slug, $context->warehouse->slug, $context->slug]),
+            'ReturnDeliveryNote' => route('grp.org.warehouses.show.incoming.return_delivery_notes.show', [$context->organisation->slug, $context->warehouse->slug, $context->slug]),
             default        => null,
         };
     }
@@ -274,7 +275,7 @@ class StaffConversationResource extends JsonResource
         return [
             'ulid'            => $this->ulid,
             'type'            => $this->type,
-            'name'            => in_array($this->context_type, ['Order', 'DeliveryNote', 'PickingSession'], true) ? ($this->context?->reference ?? $this->name) : $this->name,
+            'name'            => in_array($this->context_type, ['Order', 'DeliveryNote', 'PickingSession', 'ReturnDeliveryNote'], true) ? ($this->context?->reference ?? $this->name) : $this->name,
             'purpose'         => $this->purpose,
             'is_open'         => (bool) $this->is_open,
             'is_alerts_feed'  => (bool) $this->is_alerts_feed,
