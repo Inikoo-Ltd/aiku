@@ -604,6 +604,24 @@ final class VerbaStore {
         }
     }
 
+    func slackMembers(_ chatID: String) async -> [VerbaPerson]? {
+        guard let channelID = chat(chatID)?.slackChannelID, let identity else { return nil }
+        guard let members = try? await api.slackMembers(channelID: channelID) else { return nil }
+        return members.map { member in
+            if let userID = member.userId, let known = person(identity.local(userID)) {
+                return known
+            }
+            let name = member.name ?? "Slack"
+            let guestID = Self.slackGuestID(for: name)
+            if let known = person(guestID) {
+                return known
+            }
+            let guest = VerbaPerson(id: guestID, name: name, handle: name.lowercased().replacingOccurrences(of: " ", with: "."), isOnline: false, isApp: member.isBot == true)
+            people.append(guest)
+            return guest
+        }
+    }
+
     func joinOpenChannel(ulid: String) async -> String? {
         do {
             _ = try await api.joinOpenChannel(ulid: ulid)
@@ -929,7 +947,11 @@ final class VerbaStore {
         let localID = pending.id
         Task {
             do {
-                if let channelID = chat.slackChannelID {
+                if let channelID = chat.slackChannelID, !files.isEmpty {
+                    try await api.sendSlackFiles(channelID: channelID, text: body, files: files)
+                    setDelivery(.sent, of: localID, in: chatID)
+                    await loadMessages(chatID)
+                } else if let channelID = chat.slackChannelID {
                     try await api.sendSlack(channelID: channelID, text: body)
                     setDelivery(.sent, of: localID, in: chatID)
                     await loadMessages(chatID)
@@ -984,6 +1006,27 @@ final class VerbaStore {
 
     func raiseTicket(subject: String, description: String, from messageID: Int, in chatID: String) async throws -> String {
         try await api.raiseTicket(source: recordSource(of: chatID), messageID: messageID, subject: subject, description: description)
+    }
+
+    func taskOptions() async throws -> VerbaAPITaskOptions {
+        try await api.taskOptions()
+    }
+
+    func createTask(_ draft: VerbaTaskDraft, from messageID: Int, in chatID: String) async throws -> String {
+        guard let identity else { throw CancellationError() }
+        var fields: [String: Any] = [
+            "subject": draft.subject,
+            "description": draft.description,
+            "priority": draft.priority,
+            "due_at": draft.dueDay,
+            "assignee_id": identity.remote(draft.assigneeID),
+            "confirm_copy": true,
+        ]
+        if let department = draft.department {
+            fields["department"] = department
+        }
+        fields[recordSource(of: chatID) == "slack" ? "source_slack_message_id" : "source_message_id"] = messageID
+        return try await api.createTask(fields)
     }
 
     func addToTicket(_ reference: String, messageID: Int, in chatID: String) async throws -> String {

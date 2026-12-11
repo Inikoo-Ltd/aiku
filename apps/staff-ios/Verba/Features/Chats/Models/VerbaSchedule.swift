@@ -9,17 +9,17 @@ struct VerbaScheduledMessage: Identifiable, Hashable, Sendable {
     var failure: String?
 }
 
-enum VerbaTaskPriority: String, CaseIterable, Hashable, Sendable {
-    case low = "Low"
-    case normal = "Normal"
-    case high = "High"
-    case urgent = "Urgent"
+struct VerbaTaskDraft: Sendable {
+    let subject: String
+    let description: String
+    let priority: String
+    let dueDay: String
+    let assigneeID: Int
+    let department: String?
 }
 
 @MainActor
 enum VerbaSchedule {
-    static let departments = ["Dispatch", "Goods in", "Returns", "Customer service", "Production"]
-
     static func inAnHour(from now: Date = .now) -> Date {
         now.addingTimeInterval(3600)
     }

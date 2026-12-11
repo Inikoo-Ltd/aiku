@@ -135,6 +135,17 @@ struct VerbaAPIInviteAnswer: Decodable, Sendable {
     var notInvited: String?
 }
 
+struct VerbaAPITaskOption: Decodable, Hashable, Sendable {
+    let value: String
+    let label: String
+}
+
+struct VerbaAPITaskOptions: Decodable, Sendable {
+    var departments: [VerbaAPITaskOption]?
+    var myDepartments: [String]?
+    var priorities: [VerbaAPITaskOption]?
+}
+
 struct VerbaAPIOpenChannel: Decodable, Sendable {
     let ulid: String
     var name: String?
@@ -602,6 +613,16 @@ struct VerbaAPIMeeting: Decodable, Sendable {
     var title: String?
 }
 
+struct VerbaAPISlackMember: Decodable, Sendable {
+    var userId: Int?
+    var name: String?
+    var isBot: Bool?
+}
+
+struct VerbaAPISlackUpload: Decodable, Sendable {
+    let fileId: String
+}
+
 struct VerbaUploadFile: Hashable, Sendable {
     let name: String
     let mimeType: String
@@ -917,6 +938,16 @@ struct VerbaAPI: Sendable {
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? ""
     }
 
+    func taskOptions() async throws -> VerbaAPITaskOptions {
+        try await client.send(Endpoint(path: path("tasks/options")), as: VerbaAPITaskOptions.self)
+    }
+
+    func createTask(_ fields: [String: Any]) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("tasks"), method: .post, body: json(fields)))
+        let answer = try? JSONDecoder().decode(VerbaJSON.self, from: data)
+        return answer?["data"]?["reference"]?.string ?? answer?["reference"]?.string ?? ""
+    }
+
     func addToTicket(source: String, messageID: Int, reference: String) async throws -> String {
         let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(["ticket": reference, "confirm_copy": true])))
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? reference
@@ -1002,6 +1033,27 @@ struct VerbaAPI: Sendable {
 
     func slackMessages(channelID: Int) async throws -> VerbaAPISlackMessages {
         try await client.send(Endpoint(path: path("slack/\(channelID)/messages")), as: VerbaAPISlackMessages.self)
+    }
+
+    func slackMembers(channelID: Int) async throws -> [VerbaAPISlackMember] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/members")), as: [VerbaAPISlackMember].self)
+    }
+
+    func sendSlackFiles(channelID: Int, text: String, files: [VerbaUploadFile]) async throws {
+        var fileIDs: [String] = []
+        for file in files {
+            var form = MultipartForm()
+            form.add(files: [UploadFile(name: file.name, mimeType: file.mimeType, data: file.data)], as: "file")
+            var endpoint = form.endpoint(path("slack/\(channelID)/files"))
+            endpoint.timeout = 120
+            let uploaded = try await client.send(endpoint, as: VerbaAPISlackUpload.self)
+            fileIDs.append(uploaded.fileId)
+        }
+        var body: [String: Any] = ["file_ids": fileIDs, "idempotency_key": UUID().uuidString]
+        if !text.isEmpty {
+            body["text"] = text
+        }
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/files/send"), method: .post, body: json(body)))
     }
 
     func sendSlack(channelID: Int, text: String, threadTS: String? = nil, alsoToChannel: Bool = false) async throws {

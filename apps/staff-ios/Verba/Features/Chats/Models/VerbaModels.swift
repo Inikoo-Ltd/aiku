@@ -203,6 +203,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var imageURL: String?
     var fileURL: String?
     var voiceURL: String?
+    var isCallEntry = false
 }
 
 struct VerbaReceipt: Hashable, Sendable {

@@ -325,7 +325,7 @@ struct VerbaChatView: View {
     private func tabs(_ chat: VerbaChat?) -> some View {
         let shown = VerbaChatTab.allCases.filter { item in
             switch item {
-            case .people: chat?.isSlack != true
+            case .people: true
             case .team: chat?.kind == .team
             default: true
             }
@@ -576,9 +576,9 @@ struct VerbaChatView: View {
                 toasts.show(L10n.format("Forwarded to %@", place))
             }, onClose: { sheet = nil })
         case .createTask(let message):
-            VerbaCreateTaskSheet(message: message, authorName: authorName(message.authorID), onCreated: {
+            VerbaCreateTaskSheet(message: message, chatID: chatID, authorName: authorName(message.authorID), onCreated: { reference in
                 sheet = nil
-                toasts.show("Task created")
+                toasts.show(reference.isEmpty ? L10n.text("Task created") : L10n.format("Task %@ created", reference))
             }, onClose: { sheet = nil })
         case .sendLater:
             VerbaSendLaterSheet(chatID: chatID, onPick: scheduleDraft, onShowScheduled: { sheet = .scheduled })

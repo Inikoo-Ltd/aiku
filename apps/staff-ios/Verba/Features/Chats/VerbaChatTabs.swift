@@ -450,9 +450,12 @@ struct VerbaChatPeopleView: View {
     @State private var showsAddPeople = false
     @State private var confirmsLeave = false
     @State private var isWorking = false
+    @State private var deskPeople: [VerbaPerson]?
     private let store = VerbaStore.shared
 
     private var chat: VerbaChat? { store.chat(chatID) }
+
+    private var shown: [VerbaPerson] { deskPeople ?? people }
 
     var body: some View {
         ScrollView {
@@ -460,10 +463,10 @@ struct VerbaChatPeopleView: View {
                 if let chat, chat.canInvite {
                     controls(chat)
                 }
-                Text(L10n.format("%lld people · %lld online", people.count, people.filter(\.isOnline).count))
+                Text(L10n.format("%lld people · %lld online", shown.count, shown.filter(\.isOnline).count))
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)
-                ForEach(people) { person in
+                ForEach(shown) { person in
                     Button {
                         onOpen(person)
                     } label: {
@@ -481,6 +484,11 @@ struct VerbaChatPeopleView: View {
                 }
             }
             .padding(16)
+        }
+        .task(id: chatID) {
+            if chat?.isSlack == true {
+                deskPeople = await store.slackMembers(chatID)
+            }
         }
         .verbaSheet(isPresented: $showsAddPeople) {
             VerbaAddPeopleSheet(chatID: chatID) { showsAddPeople = false }
