@@ -57,13 +57,20 @@ trait WithMailshotLayoutChanges
     {
         [$layout, $aliases] = $this->withUuids($layout);
         $rows               = [];
+        $estimates          = [];
+        $htmlHeight         = self::customHtmlHeight($layout, $estimates);
 
         foreach ($changes as $change) {
-            $target = (string) ($change['id'] ?? $change['ref'] ?? $change['column_id'] ?? $change['action']);
+            $target        = (string) ($change['id'] ?? $change['ref'] ?? $change['column_id'] ?? $change['action']);
+            $layoutBefore  = $layout;
+            $aliasesBefore = $aliases;
             try {
                 $description = $this->applyLayoutChange($layout, $change, $aliases, $context);
+                $htmlHeight  = $this->checkedCustomHtmlHeight($htmlHeight, $layout, $estimates);
                 $status      = 'change';
             } catch (DomainException $exception) {
+                $layout      = $layoutBefore;
+                $aliases     = $aliasesBefore;
                 $description = $change['action'];
                 $status      = 'error: '.$exception->getMessage();
             }
@@ -72,6 +79,22 @@ trait WithMailshotLayoutChanges
         }
 
         return ['layout' => $layout, 'rows' => $rows];
+    }
+
+    /**
+     * Adding, duplicating or growing custom HTML may not take the email's custom HTML past MAX_HTML_HEIGHT; changes that
+     * leave it as tall or shorter pass, so an email already over it can still be edited.
+     *
+     * @param  array<string, float>  $estimates
+     */
+    private function checkedCustomHtmlHeight(float $heightBefore, array $layoutAfter, array &$estimates): float
+    {
+        $heightAfter = self::customHtmlHeight($layoutAfter, $estimates);
+        if ($heightAfter > self::MAX_HTML_HEIGHT && $heightAfter > $heightBefore) {
+            throw new DomainException(self::tooTallMessage());
+        }
+
+        return $heightAfter;
     }
 
     /**

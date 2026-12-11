@@ -6651,6 +6651,37 @@ describe('mailshot content tools', function () {
             ->and(App\Models\SysAdmin\McpChange::latest('id')->first()->data['after_text'])->toContain('html');
     });
 
+    test('custom HTML keeps ordinary email sizes, half-clear colours and small print', function () {
+        $html = '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;border:1px solid #cccccc"><tbody><tr><td align="center" style="padding:32px 24px;font-size:12pt;line-height:1.5;color:rgba(255,255,255,0.8)"><h1 style="margin:0 0 12px 0;font-size:28px;letter-spacing:-0.5px">Spring</h1><p style="font-size:1.2em;line-height:normal">Oils <small>while stocks last</small> H<sub>2</sub>O</p></td></tr></tbody></table>';
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [['action' => 'add_row', 'columns' => '12', 'ref' => 'top'], ['action' => 'add_block', 'block' => 'html', 'column_id' => 'top-column-0', 'html' => $html]],
+            'request_text'   => 'yes, add the spring design',
+        ]))->assertOk()->assertSee('"changed":2');
+
+        expect($this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'][0]['columns'][0]['modules'][0]['descriptor']['html']['html'])->toBe($html);
+    });
+
+    test('the custom HTML of the whole email stays within its height, however it is split or copied', function (string $extra) {
+        $tall = str_repeat('<div style="height:1200px"></div>', 5);
+        $add  = fn (string $ref, string $columns = '12') => [['action' => 'add_row', 'columns' => $columns, 'ref' => "row-$ref"], ['action' => 'add_block', 'block' => 'html', 'column_id' => "row-$ref-column-0", 'html' => $tall, 'ref' => $ref]];
+        $long = '<p>'.str_repeat('Lorem ipsum dolor sit amet ', 900).'</p>';
+
+        $changes = match ($extra) {
+            'a third tall block' => $add('third'),
+            'a copied block'     => [['action' => 'duplicate', 'id' => 'first']],
+            'a copied row'       => [['action' => 'duplicate', 'id' => 'row-first']],
+            'long text in a quarter column' => [['action' => 'add_row', 'columns' => '3-3-3-3', 'ref' => 'narrow'], ['action' => 'add_block', 'block' => 'html', 'column_id' => 'narrow-column-0', 'html' => $long]],
+        };
+
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
+            'layout_changes' => [...$add('first'), ...($extra === 'long text in a quarter column' ? [] : $add('second')), ...$changes],
+            'request_text'   => 'do it',
+        ]))->assertHasErrors()->assertSee('too tall');
+
+        expect($this->mailshot->refresh()->email->unpublishedSnapshot->layout['page']['rows'])->toHaveCount(1);
+    })->with(['a third tall block', 'a copied block', 'a copied row', 'long text in a quarter column']);
+
     test('custom HTML can carry no code, outside links or pictures, hidden text or unsubscribe, and the unsubscribe HTML stays locked', function (array $change) {
         AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MailshotContentWriteTool::class, ($this->args)([
             'layout_changes' => [['action' => 'add_row', 'columns' => '12', 'ref' => 'top'], ['action' => 'add_block', 'block' => 'html', 'column_id' => 'top-column-0', 'html' => '<p>Safe</p>', 'ref' => 'mine'], $change],
@@ -6688,6 +6719,28 @@ describe('mailshot content tools', function () {
         'text sized to nothing'    => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="font-size:0em">x</p>']],
         'invisible text'           => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="color:transparent">x</p>']],
         'a split unsubscribe'      => [['action' => 'set_html', 'id' => 'mine', 'html' => '<a href="https://www.instagram.com/aw">Un<span></span>sub&shy;scribe</a>']],
+        'the footer pushed away'   => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="height:99999px">x</div>']],
+        'padding pushing the footer away' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="padding:0 0 9000px 0">x</div>']],
+        'a border pushing the footer away' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="border-top:5000px solid #fff">x</div>']],
+        'a size in viewport units' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="min-height:900vh">x</div>']],
+        'a giant table'            => [['action' => 'set_html', 'id' => 'mine', 'html' => '<table height="99999"><tr><td>x</td></tr></table>']],
+        'see-through rgba text'    => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="color:rgba(0,0,0,0)">x</p>']],
+        'see-through rgb text'     => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="color:rgb(0 0 0 / 0%)">x</p>']],
+        'see-through hex text'     => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="color:#0000">x</p>']],
+        'text shrunk by nesting'   => [['action' => 'set_html', 'id' => 'mine', 'html' => '<span style="font-size:50%"><span style="font-size:50%">x</span></span>']],
+        'small inside small'       => [['action' => 'set_html', 'id' => 'mine', 'html' => '<small><small><small>x</small></small></small>']],
+        'lines on top of each other' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="line-height:0.001">x</p>']],
+        'letters on top of each other' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="letter-spacing:-20px">x</p>']],
+        'a made-up colour function' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p style="color:xrgb(1,2,3)">x</p>']],
+        'unsubscribe with an invisible separator' => [['action' => 'set_html', 'id' => 'mine', 'html' => "<p>Unsub\u{2063}scribe</p>"]],
+        'unsubscribe with a grapheme joiner' => [['action' => 'set_html', 'id' => 'mine', 'html' => "<p>Unsub\u{034F}scribe</p>"]],
+        'unsubscribe in fullwidth letters' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<p>Ｕｎｓｕｂｓｃｒｉｂｅ</p>']],
+        'the footer pushed away by repeats' => [['action' => 'set_html', 'id' => 'mine', 'html' => str_repeat('<div style="height:1200px"></div>', 13)]],
+        'the footer pushed away by line breaks' => [['action' => 'set_html', 'id' => 'mine', 'html' => str_repeat('<br>', 800)]],
+        'the footer pushed away by kept newlines' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<pre>'.str_repeat("\n", 800).'</pre>']],
+        'the footer pushed away by narrow text' => [['action' => 'set_html', 'id' => 'mine', 'html' => '<div style="width:1%">'.str_repeat('a ', 2000).'</div>']],
+        'a line pushed down'       => [['action' => 'set_html', 'id' => 'mine', 'html' => '<span style="vertical-align:-3000px">x</span>']],
+        'text grown by nesting'    => [['action' => 'set_html', 'id' => 'mine', 'html' => '<span style="font-size:4em"><span style="font-size:4em">x</span></span>']],
         'an empty block'           => [['action' => 'set_html', 'id' => 'mine', 'html' => '   ']],
         'the unsubscribe HTML'     => [['action' => 'set_html', 'id' => 'm-html', 'html' => '<p>Gone</p>']],
         'remove the unsubscribe'   => [['action' => 'remove', 'id' => 'm-html']],
