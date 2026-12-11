@@ -10149,5 +10149,7 @@
     "No purchase orders dispatched to invoice": "Nincs számlázandó feladott beszerzési rendelés",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count rendelés kimaradt, ügynöki díját a konténerére számolták fel: :references|:count rendelés kimaradt, ügynöki díjukat a konténereikre számolták fel: :references",
     "Commission in :currency": "Jutalék :currency pénznemben",
-    "No exchange rate to :currency available": "Nem áll rendelkezésre :currency árfolyam"
+    "No exchange rate to :currency available": "Nem áll rendelkezésre :currency árfolyam",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Húzz egy képet egy médiamezőbe, vagy kattints rá, hogy húzás nélkül helyezd el. A számítógépedről is ráejthetsz egy fájlt közvetlenül egy médiamezőre",
+    "Upload a new image here": "Új kép feltöltése ide"
 }

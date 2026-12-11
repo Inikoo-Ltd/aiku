@@ -79,6 +79,7 @@ struct VerbaActivityView: View {
                 }
             }
             .refreshable { await store.loadActivity() }
+            .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.activity) { await store.loadActivity() }
         }
         .background(VerbaColor.surface)
         .task {

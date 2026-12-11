@@ -174,7 +174,9 @@ use App\Actions\Masters\MasterAsset\Json\PreviewMasterAssetsPricesFromList;
 use App\Actions\Goods\Stock\JSON\ValidateStockTradeUnitChanges;
 use App\Actions\Masters\MasterAsset\Json\GetMasterUpdatedBadge;
 use App\Actions\Catalogue\Product\Json\GetProductsNeedReviewBadge;
+use App\Actions\Masters\MasterAsset\Json\GetOrgStockPackingFixer;
 use App\Actions\Masters\MasterAsset\Json\GetPriceRebelProducts;
+use App\Actions\Masters\MasterAsset\Json\RedirectFromOrgStockCost;
 use App\Actions\Masters\MasterCollection\UI\GetMasterCollections;
 use App\Actions\Masters\MasterCollection\UI\GetMasterDepartments;
 use App\Actions\Masters\MasterCollection\UI\GetMasterFamilies;
@@ -434,6 +436,8 @@ Route::get('product/{product:id}/trade-units/recommended', [GetRecommendedTradeU
 Route::get('master-families/{masterShop}/all-master-family', GetMasterFamilies::class)->name('master-family.all-master-family')->withoutScopedBindings();
 
 Route::get('get-pick-fractional', GetPickFractional::class)->name('product.get-pick-fractional')->withoutScopedBindings();
+Route::get('org-stock/{orgStock:id}/packing-fixer', GetOrgStockPackingFixer::class)->name('org_stock.packing_fixer');
+Route::get('org-stock/{orgStock:id}/cost-source/{target}', RedirectFromOrgStockCost::class)->name('org_stock.cost_source')->whereIn('target', RedirectFromOrgStockCost::TARGETS);
 Route::get('master-assets/open-orders-affected-by-units-change', GetMasterAssetsOpenOrdersAffectedByUnitsChange::class)->name('master_assets.open_orders_affected_by_units_change');
 
 Route::post('{masterAsset:id}/get-price-rebels', GetPriceRebelProducts::class)->name('master_products.get_price_rebels')->withoutScopedBindings();

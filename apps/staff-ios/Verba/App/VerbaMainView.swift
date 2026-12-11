@@ -7,6 +7,7 @@ struct VerbaMainView: View {
     @State private var showsWhatsNew = false
     @Environment(Session.self) private var session
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(AuthStore.self) private var authStore
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -66,9 +67,33 @@ struct VerbaMainView: View {
         .task {
             await store.refresh()
         }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            LiveUpdates.shared.setForeground(phase != .background)
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
-            Task { await store.refresh() }
+            Task {
+                await store.refresh()
+                await calls.refreshLive()
+            }
+        }
+        .onChange(of: authStore.isSignedIn, initial: true) { _, isSignedIn in
+            LiveUpdates.shared.setSignedIn(isSignedIn)
+        }
+        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list) {
+            await store.refresh()
+        }
+        .task(id: store.identity?.myUserID) {
+            guard let userID = store.identity?.myUserID, userID > 0 else { return }
+            await calls.refreshLive()
+            for await event in LiveUpdates.shared.events(on: LiveChannelName.personal(userID: userID)) where event.event == VerbaLiveEvent.call {
+                calls.receive(event)
+            }
+        }
+        .onChange(of: calls.notice) { _, notice in
+            guard let notice else { return }
+            toasts.show(L10n.text(notice), tone: .info)
+            calls.notice = nil
         }
         .task {
             guard VerbaSettings.shared.hasUnseenRelease else { return }

@@ -2687,4 +2687,6 @@
     </plurals>
     <string name="filter_search">Meklēt</string>
     <string name="filter_no_match">Nekas neatbilst</string>
+    <string name="goodsout_extra_crm_sent">Nosūtīts klientu apkalpošanai. Atbildes pienāks Verbā.</string>
+    <string name="goodsout_extra_open_in_verba">Atvērt Verbā</string>
 </resources>

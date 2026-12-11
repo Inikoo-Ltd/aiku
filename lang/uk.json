@@ -8094,5 +8094,7 @@
     "No purchase orders dispatched to invoice": "Немає відвантажених замовлень на закупівлю для виставлення рахунку",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count замовлення виключено, комісію агента за нього стягнуто з контейнера: :references|:count замовлення виключено, комісію агента за них стягнуто з їхніх контейнерів: :references|:count замовлень виключено, комісію агента за них стягнуто з їхніх контейнерів: :references",
     "Commission in :currency": "Комісія в :currency",
-    "No exchange rate to :currency available": "Курс обміну на :currency недоступний"
+    "No exchange rate to :currency available": "Курс обміну на :currency недоступний",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Перетягніть зображення в медіаполе або натисніть на нього, щоб розмістити без перетягування. Також можна перетягнути файл із комп'ютера прямо на медіаполе",
+    "Upload a new image here": "Завантажте сюди нове зображення"
 }

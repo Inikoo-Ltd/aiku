@@ -2980,5 +2980,8 @@
     "No purchase orders dispatched to invoice": "Nav nosūtītu pirkuma pasūtījumu, par kuriem izrakstīt rēķinu",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count pasūtījums izlaists, tā aģenta maksa iekasēta konteinerā: :references|:count pasūtījumi izlaisti, to aģenta maksa iekasēta konteineros: :references",
     "Commission in :currency": "Komisijas maksa valūtā :currency",
-    "No exchange rate to :currency available": "Nav pieejams maiņas kurss uz :currency"
+    "No exchange rate to :currency available": "Nav pieejams maiņas kurss uz :currency",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Velciet attēlu uz multivides lodziņu vai noklikšķiniet uz tā, lai to ievietotu bez vilkšanas. Failu no datora varat nomest arī tieši uz multivides lodziņa",
+    "Upload a new image here": "Augšupielādējiet šeit jaunu attēlu",
+    "Drop or click to upload": "Nometiet vai noklikšķiniet, lai augšupielādētu"
 }

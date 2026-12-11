@@ -559,6 +559,7 @@ use App\Actions\Masters\MasterAsset\UpdateMasterAssetPrices;
 use App\Actions\Masters\MasterAsset\UpdateMasterAssetMainPrices;
 use App\Actions\Masters\MasterAsset\UpdateMasterAssetPartnerPrices;
 use App\Actions\Masters\Competitor\RefreshCompetitorIntel;
+use App\Actions\Masters\Competitor\SearchCompetitorsForMasterAsset;
 use App\Actions\Masters\Competitor\ReviewMasterAssetCompetitorProduct;
 use App\Actions\Masters\Competitor\StoreCompetitor;
 use App\Actions\Masters\Competitor\StoreCompetitorPriceCheck;
@@ -1249,6 +1250,7 @@ Route::patch('master-asset-price-tip/{masterAssetPriceTip:id}/dismiss', DismissM
 Route::post('competitor', StoreCompetitor::class)->name('competitor.store');
 Route::patch('competitor/{competitor:id}', UpdateCompetitor::class)->name('competitor.update');
 Route::post('competitor/{competitor:id}/refresh-intel', RefreshCompetitorIntel::class)->name('competitor.refresh_intel');
+Route::post('master-asset/{masterAsset:id}/search-competitors', SearchCompetitorsForMasterAsset::class)->name('master_asset.search_competitors');
 Route::post('competitor/{competitor:id}/price-check', StoreCompetitorPriceCheck::class)->name('competitor.price_check.store');
 Route::patch('master-asset-competitor-product/{masterAssetCompetitorProduct:id}/review', ReviewMasterAssetCompetitorProduct::class)->name('master_asset_competitor_product.review');
 

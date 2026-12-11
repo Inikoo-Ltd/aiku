@@ -92,6 +92,7 @@ enum VerbaRemote {
             unread: conversation.unreadCount ?? 0,
             hasMention: conversation.hasMention ?? false,
             isMuted: conversation.isMuted ?? false,
+            isWatching: conversation.isWatching ?? false,
             isStarred: starred.contains(starKey(ulid: conversation.ulid)),
             memberIDs: members,
             memberCount: members.count,
@@ -229,7 +230,10 @@ enum VerbaRemote {
             outcome: outcome,
             time: "\(dayLabel(started)) \(time(started))",
             people: others.count > 1 ? others.joined(separator: ", ") : nil,
-            summary: row.summary
+            summary: row.summary,
+            callUlid: row.ulid,
+            conversationUlid: row.conversationUlid,
+            otherPersonID: row.otherUserId.map(identity.local)
         )
     }
 
@@ -367,9 +371,11 @@ enum VerbaRemote {
             body: message.nodes?.plainText.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
             reactions: (message.reactions ?? []).compactMap { reaction in
                 guard let name = reaction.name else { return nil }
-                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name))
+                return VerbaReaction(emoji: reaction.unicode ?? ":\(name):", count: reaction.count ?? 1, isMine: mine.contains(name), slackName: name)
             },
-            replyCount: message.replyCount ?? 0
+            replyCount: message.replyCount ?? 0,
+            isPinned: message.isPinned ?? false,
+            isEdited: message.isEdited ?? false
         )
     }
 }

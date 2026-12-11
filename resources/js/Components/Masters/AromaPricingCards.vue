@@ -9,7 +9,8 @@
 import { computed, inject, ref } from "vue"
 import { Link } from "@inertiajs/vue3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faChevronDown, faPencil, faPercentage, faQuestionCircle, faUserEdit } from "@fal"
+import { faChevronDown, faExclamationTriangle, faPencil, faPercentage, faQuestionCircle, faUserEdit } from "@fal"
+import { Disclosure, DisclosureButton } from "@headlessui/vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
@@ -51,6 +52,8 @@ const props = defineProps<{
 		editPricingRoute?: routeType | null
 		materialCost?: AromaMaterialCost | null
 		partnerPricing?: AromaPartnerPricing | null
+		costBreakdown?: { breakdown: any, currency_code: string } | null
+		masterProduct?: { units?: number | string | null } | null
 	}
 	majorCodes: string[]
 }>()
@@ -60,6 +63,16 @@ const locale = inject('locale', aikuLocaleStructure)
 const localeStore = useLocaleStore()
 
 const THIN_PARTNER_MARGIN = 10
+
+// HELP-5221: the cost card shows on every master product page; the per-organisation list is the short form of the full breakdown card
+const costBreakdown = computed(() => props.data.costBreakdown?.breakdown ?? null)
+const formatPerUnit = (currencyCode: string, value: number) =>
+	new Intl.NumberFormat(undefined, { style: "currency", currency: currencyCode, minimumFractionDigits: 4, maximumFractionDigits: 4 }).format(value)
+const unitHint = computed(() => Number(props.data.masterProduct?.units) > 1 ? Number(props.data.masterProduct?.units) : null)
+const showCostCard = computed(() => Boolean(props.data.partnerPricing || costBreakdown.value))
+const emit = defineEmits<{
+	openCostBreakdown: []
+}>()
 
 const showSiblingMinors = ref(false)
 
@@ -118,14 +131,15 @@ const partnerMarginTooltip = (margin: number | null): string => {
 
 <template>
 	<div class="contents">
-		<div v-if="data.partnerPricing" class="w-full border border-solid border-gray-300 rounded-md px-3 py-1.5">
+		<Disclosure v-if="showCostCard" as="div" v-slot="{ open }" class="w-full border border-solid border-gray-300 rounded-md px-3 py-1.5">
 			<div class="flex items-start justify-between gap-3">
 				<div class="flex items-center gap-1 pt-0.5 text-xs font-semibold text-gray-500">
-					<span>{{ ctrans('Effective cost / Outer') }}</span>
+					<span>{{ unitHint ? ctrans('Effective cost') : ctrans('Effective cost / Outer') }}</span>
+					<FontAwesomeIcon v-if="costBreakdown?.flagged" :icon="faExclamationTriangle" class="text-amber-500" fixed-width aria-hidden="true" />
 					<FontAwesomeIcon
 						:icon="faQuestionCircle"
 						class="text-gray-400 hover:text-gray-600 cursor-help"
-						v-tooltip="ctrans('What one outer costs us. For each organisation that stocks it: its last purchase price per SKO, divided by the units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by how many outers each one has available, so the organisations holding the stock set the cost. With no stock anywhere it is a plain average.')"
+						v-tooltip="ctrans('What one outer costs us. For each organisation that stocks it: its stock value per SKO (FIFO, with freight and duty), or its last purchase price, or the current supplier cost, divided by the units per SKO and multiplied by the trade units in the outer. The organisations are then averaged, weighted by how many outers each one has available; with no stock anywhere it is a plain average. A value above the price and over 3 times the cheapest organisation is left out as a packing mix-up.')"
 						fixed-width
 						aria-hidden="true"
 					/>
@@ -210,13 +224,33 @@ const partnerMarginTooltip = (margin: number | null): string => {
 						</div>
 					</div>
 				</div>
-				<div class="grid grid-cols-[auto] justify-end gap-y-0.5 tabular-nums text-sm font-medium text-gray-700">
-					<span v-for="code in majorCodes" :key="code" class="text-right">
-						{{ data.pricingCosts?.[code] != null ? locale.currencyFormat(code, data.pricingCosts[code]!) : '-' }}
-					</span>
+				<div class="grid justify-end gap-x-2 gap-y-0.5 tabular-nums text-sm font-medium text-gray-700" :class="unitHint ? 'grid-cols-[auto_auto_auto]' : 'grid-cols-[auto]'">
+					<template v-for="code in majorCodes" :key="code">
+						<span class="text-right"><span v-if="unitHint" class="mr-1 text-xs font-normal text-gray-400">{{ ctrans('outer') }}</span>{{ data.pricingCosts?.[code] != null ? locale.currencyFormat(code, data.pricingCosts[code]!) : '-' }}</span>
+						<span v-if="unitHint" class="w-12 self-stretch border-l border-gray-200" />
+						<span v-if="unitHint" class="w-24 self-center text-right font-mono text-[13px] font-normal text-gray-700"><template v-if="data.pricingCosts?.[code] != null">{{ formatPerUnit(code, data.pricingCosts[code]! / unitHint) }}<span class="ml-0.5 font-sans text-xs text-gray-400">/{{ ctrans('u') }}</span></template><template v-else>-</template></span>
+					</template>
+					<DisclosureButton v-if="costBreakdown" class="text-right text-xs font-normal text-gray-400 hover:text-gray-600" :class="unitHint ? 'col-span-3' : ''">
+						{{ ctrans('Where it comes from') }}
+						<FontAwesomeIcon :icon="faChevronDown" class="text-xs transition-transform duration-200" :class="{ '-rotate-90': !open }" fixed-width />
+					</DisclosureButton>
 				</div>
 			</div>
-		</div>
+			<div v-if="open && costBreakdown" class="mt-1 border-t border-gray-100 pt-1 text-xs tabular-nums">
+				<template v-for="unit in costBreakdown.trade_units" :key="unit.code">
+					<div v-if="costBreakdown.trade_units.length > 1" class="mt-1 font-semibold text-gray-500">{{ unit.code }} ×{{ locale.number(unit.quantity) }}</div>
+					<div v-for="line in unit.organisations" :key="`${unit.code}-${line.organisation}-${line.org_stock}`" class="grid grid-cols-[minmax(0,1fr)_3rem_auto] gap-x-2 py-0.5" :class="line.excluded ? 'text-gray-400' : 'text-gray-700'">
+						<span class="truncate">{{ line.organisation }}</span>
+						<span class="text-right">{{ line.excluded ? '' : Math.round(line.share * 100) + '%' }}</span>
+						<span v-if="!line.excluded" class="text-right">{{ locale.currencyFormat(data.costBreakdown!.currency_code, line.cost ?? 0) }}</span>
+						<span v-else class="text-right" :class="line.excluded === 'above_price' ? 'text-amber-600' : ''">{{ line.excluded === 'above_price' ? ctrans('Left out') : '-' }}</span>
+					</div>
+				</template>
+				<button type="button" class="mt-1 w-full text-right text-gray-400 hover:text-gray-600" @click="emit('openCostBreakdown')">
+					{{ ctrans('Full breakdown') }}
+				</button>
+			</div>
+		</Disclosure>
 
 		<slot name="prices" />
 

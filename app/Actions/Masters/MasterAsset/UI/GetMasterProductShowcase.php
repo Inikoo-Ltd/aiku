@@ -10,7 +10,10 @@
 
 namespace App\Actions\Masters\MasterAsset\UI;
 
+use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateEffectiveCost;
+use App\Actions\Masters\Competitor\SearchCompetitorsForMasterAsset;
 use App\Actions\Masters\Competitor\UI\IndexMasterAssetCompetitorProducts;
+use App\Models\Masters\Competitor;
 use App\Actions\SupplyChain\SupplierProduct\UI\GetSupplierProductsShowcaseData;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Masters\MasterAsset\Json\GetPriceRebelProducts;
@@ -106,9 +109,16 @@ class GetMasterProductShowcase
                 ->keys()
                 ->values(),
             'pricingCosts'        => $this->getPricingCosts($masterAsset),
+            'costBreakdown'       => [
+                'breakdown'     => data_get($masterAsset->data, 'effective_cost_breakdown'),
+                'currency_code' => $masterAsset->group->currency->code,
+                'price'         => MasterAssetHydrateEffectiveCost::priceInGroupCurrency($masterAsset),
+                'product_code'  => $masterAsset->code,
+            ],
             'partnerPricing'      => $this->getPartnerPricing($masterAsset),
             'materialCost'        => GetMasterAssetMaterialCost::run($masterAsset),
             'competitors'         => IndexMasterAssetCompetitorProducts::make()->summary($masterAsset),
+            'competitorActions'   => $this->getCompetitorActions($masterAsset),
             'is_dropship'         => $masterAsset->masterShop?->type == ShopTypeEnum::DROPSHIPPING,
             'masterProduct'       => MasterProductResource::make($masterAsset)->resolve(),
             'properties'          => $properties,
@@ -138,6 +148,33 @@ class GetMasterProductShowcase
                 'from_trade_unit'        => $masterAsset->not_for_sale_from_trade_unit,
                 'parentLink'             => $parentLink,
             ],
+        ];
+    }
+
+    /**
+     * What staff can do on a master product to get competitor prices (HELP-5221): search the competitors read
+     * automatically for this product, or record a price they see by hand on any competitor of the master shop.
+     *
+     * @return array{can_edit: bool, search_route: array{name: string, parameters: array<string, int>}, automatic_competitors: int, competitors: list<array{id: int, name: string, currency_code: string|null, prices_by_hand: bool, price_check_route: array{name: string, parameters: array<string, int>}}>}|null
+     */
+    public function getCompetitorActions(MasterAsset $masterAsset): ?array
+    {
+        $competitors = Competitor::where('master_shop_id', $masterAsset->master_shop_id)->with('currency')->orderBy('name')->get();
+        if ($competitors->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'can_edit'              => (bool) request()->user()?->authTo('masters.edit'),
+            'search_route'          => ['name' => 'grp.models.master_asset.search_competitors', 'parameters' => ['masterAsset' => $masterAsset->id]],
+            'automatic_competitors' => SearchCompetitorsForMasterAsset::automaticCompetitors($masterAsset)->count(),
+            'competitors'           => $competitors->map(fn (Competitor $competitor) => [
+                'id'                => $competitor->id,
+                'name'              => $competitor->name,
+                'currency_code'     => $competitor->currency?->code,
+                'prices_by_hand'    => (bool) $competitor->prices_by_hand,
+                'price_check_route' => ['name' => 'grp.models.competitor.price_check.store', 'parameters' => ['competitor' => $competitor->id]],
+            ])->values()->all(),
         ];
     }
 

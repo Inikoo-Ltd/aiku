@@ -210,8 +210,6 @@ struct VerbaReleaseNote: Identifiable, Hashable, Sendable {
 }
 
 enum VerbaReleases {
-    static let available = "0.2.2"
-
     static let notes: [VerbaReleaseNote] = [
         VerbaReleaseNote(
             version: "0.2.1",
@@ -272,7 +270,6 @@ final class VerbaSettings {
     var quietToMinutes: Int { didSet { save(quietToMinutes, "quietToMinutes") } }
     var statusClearAfter: VerbaClearAfter { didSet { save(statusClearAfter.rawValue, "statusClearAfter") } }
     var seenReleaseVersion: String? { didSet { save(seenReleaseVersion, "seenReleaseVersion") } }
-    var dismissedUpdateVersion: String? { didSet { save(dismissedUpdateVersion, "dismissedUpdateVersion") } }
 
     static let popUpSounds = ["Message", "Knock", "Chime", "None"]
     static let wallpaperColours: [UInt32] = [0xFFFFFF, 0xF3EEFB, 0xE8F1FB, 0xE9F7EF, 0xFDF3DF, 0xFDECF2]
@@ -306,7 +303,6 @@ final class VerbaSettings {
         quietToMinutes = int("quietToMinutes") ?? 7 * 60
         statusClearAfter = string("statusClearAfter").flatMap(VerbaClearAfter.init) ?? .today
         seenReleaseVersion = string("seenReleaseVersion")
-        dismissedUpdateVersion = string("dismissedUpdateVersion")
     }
 
     var isDoNotDisturbOn: Bool {
@@ -355,8 +351,6 @@ final class VerbaSettings {
     }
 
     var hasUnseenRelease: Bool { seenReleaseVersion != VerbaReleases.latest.version }
-
-    var showsUpdateCard: Bool { dismissedUpdateVersion != VerbaReleases.available }
 
     private func save(_ value: Any?, _ key: String) {
         if let value {

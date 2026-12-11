@@ -84,6 +84,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
+private const val MAX_DEVICE_NAME_LENGTH = 100
+
+fun deviceNameFor(app: AikuApp, manufacturer: String = Build.MANUFACTURER.orEmpty(), model: String = Build.MODEL.orEmpty()): String {
+    val phone = listOf(manufacturer, model).filter { it.isNotBlank() }.joinToString(" ")
+    return listOf(phone, app.name).filter { it.isNotBlank() }.joinToString(" · ").take(MAX_DEVICE_NAME_LENGTH)
+}
+
 class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
 
     val language = AppLanguageSettings(DeviceAppLocales.store(context))
@@ -202,10 +209,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
 
     val scans = ScanController(preferences = settings.scanPreferences, signals = DeviceScanSignals(context.applicationContext))
 
-    val deviceName: String = listOf(Build.MANUFACTURER, Build.MODEL)
-        .filter { it.isNotBlank() }
-        .joinToString(" ")
-        .take(MAX_DEVICE_NAME_LENGTH)
+    val deviceName: String = deviceNameFor(app)
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -327,7 +331,6 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
         const val SESSION_KEY_ALIAS = "aiku_session_key"
         const val OFFLINE_PREFERENCES = "aiku_offline"
         const val OFFLINE_KEY_ALIAS = "aiku_offline_key"
-        const val MAX_DEVICE_NAME_LENGTH = 100
         const val LIVE_CLIENT_NAME = "aiku-droid"
     }
 }

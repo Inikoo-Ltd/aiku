@@ -27,6 +27,7 @@ import Image from "@/Common/Components/Image.vue"
 import MessageAssistantStatus from "@/Components/Messaging/MessageAssistantStatus.vue"
 import MessageAlertCard from "@/Components/Messaging/MessageAlertCard.vue"
 import MessageRecordChips from "@/Components/Messaging/Records/MessageRecordChips.vue"
+import MessageRecordCards from "@/Components/Messaging/Records/MessageRecordCards.vue"
 import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDialogs.vue"
 import { linkReferences } from "@/Components/Messaging/Records/messageRecords"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
@@ -1916,6 +1917,7 @@ const onReactionPick = (emoji: string) => {
 
                 <MessageAssistantStatus :key="`assistant-${message.id}`" :message="message" />
                 <MessageRecordChips v-if="!message.client_status" source="verba" :message-id="message.id" />
+                <MessageRecordCards v-if="!message.client_status" source="verba" :message-id="message.id" :content="messageText(message)" />
                 <TransitionGroup tag="div" name="reaction-pop" class="verba-reactions flex flex-wrap gap-1 mt-0.5 empty:hidden">
                     <button
                         v-for="[emoji, userIds] in reactionEntries(message)"

@@ -61,7 +61,7 @@ class EditWhatsappMessageTemplate extends OrgAction
                     'buttons'       => Arr::get($components->firstWhere('type', 'BUTTONS') ?? [], 'buttons', []),
                     'merge_tags'    => Arr::get($metaMessageTemplate->data ?? [], 'merge_tags.body', []),
                     'header_media'  => $metaMessageTemplate->headerMedia ? [
-                        'name' => $metaMessageTemplate->headerMedia->file_name,
+                        'name' => $metaMessageTemplate->headerMedia->name,
                         'url'  => $metaMessageTemplate->imageSources(0, 0, 'headerMedia'),
                         'mime' => $metaMessageTemplate->headerMedia->mime_type,
                         'size' => $metaMessageTemplate->headerMedia->size,

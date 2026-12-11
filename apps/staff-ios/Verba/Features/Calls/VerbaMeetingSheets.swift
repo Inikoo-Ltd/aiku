@@ -7,6 +7,7 @@ struct VerbaNewMeetingSheet: View {
     @State private var name = ""
     @State private var query = ""
     @State private var invitedIDs: [Int] = []
+    @State private var isCreatingLink = false
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -144,9 +145,18 @@ struct VerbaNewMeetingSheet: View {
     }
 
     private func copyLink() {
-        let slug = meetingTitle.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: "-")
-        UIPasteboard.general.string = "https://aiku.io/vx/meet/\(slug)"
-        toasts.show("Link copied")
+        guard !isCreatingLink else { return }
+        isCreatingLink = true
+        Task {
+            let link = await calls.meetingLink(title: meetingTitle)
+            isCreatingLink = false
+            if let link {
+                UIPasteboard.general.string = link
+                toasts.show("Link copied")
+            } else {
+                toasts.show("Couldn't create the meeting link", tone: .danger)
+            }
+        }
     }
 
     private func start() {
@@ -161,7 +171,6 @@ struct VerbaJoinMeetingSheet: View {
     @State private var showsError = false
     @FocusState private var isFocused: Bool
     private let calls = VerbaCallCenter.shared
-    private let prefix = "https://aiku.io/vx/meet/"
 
     var body: some View {
         VerbaSheet(title: "Join a meeting") {
@@ -169,7 +178,7 @@ struct VerbaJoinMeetingSheet: View {
                 VerbaFieldLabel(title: "Meeting link")
                 Text(verbatim: "*").foregroundStyle(VerbaColor.badge)
             }
-            TextField(prefix + "…", text: $link)
+            TextField(L10n.text("Paste the meeting link"), text: $link)
                 .font(.system(size: 15))
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
@@ -182,7 +191,7 @@ struct VerbaJoinMeetingSheet: View {
                 .onSubmit(join)
                 .accessibilityIdentifier("verba.meeting.link")
             if showsError {
-                Text(L10n.format("Paste a meeting link that starts with %@", prefix))
+                Text("Paste a meeting link that ends in /meet/ and its code")
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.badge)
             }
@@ -197,21 +206,13 @@ struct VerbaJoinMeetingSheet: View {
         .onAppear { isFocused = true }
     }
 
-    private var meetingSlug: String? {
-        let trimmed = link.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.hasPrefix(prefix) else { return nil }
-        let slug = trimmed.dropFirst(prefix.count).split(separator: "/").first.map(String.init) ?? ""
-        return slug.isEmpty ? nil : slug
-    }
-
     private func join() {
-        guard let slug = meetingSlug else {
+        guard let code = VerbaCallCenter.meetingCode(in: link) else {
             showsError = true
             return
         }
-        let words = slug.split(separator: "-").joined(separator: " ")
         onClose()
-        calls.joinSampleMeeting(title: words.prefix(1).uppercased() + words.dropFirst())
+        calls.joinMeeting(code: code)
     }
 }
 

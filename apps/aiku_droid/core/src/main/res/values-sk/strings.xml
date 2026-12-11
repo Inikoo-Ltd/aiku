@@ -2802,4 +2802,6 @@
     </plurals>
     <string name="filter_search">Hľadať</string>
     <string name="filter_no_match">Nič nezodpovedá</string>
+    <string name="goodsout_extra_crm_sent">Odoslané zákazníckemu servisu. Odpovede prídu vo Verbe.</string>
+    <string name="goodsout_extra_open_in_verba">Otvoriť vo Verbe</string>
 </resources>

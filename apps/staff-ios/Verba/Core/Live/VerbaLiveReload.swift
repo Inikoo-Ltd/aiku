@@ -1,0 +1,89 @@
+import SwiftUI
+
+enum VerbaLiveEvent {
+    static let message = "staff-message"
+    static let messageUpdated = "staff-message-updated"
+    static let messageDeleted = "staff-message-deleted"
+    static let reaction = "staff-message-reaction"
+    static let translated = "staff-message-translated"
+    static let read = "staff-conversation-read"
+    static let delivered = "staff-conversation-delivered"
+    static let archived = "staff-conversation-archived"
+    static let members = "staff-conversation-members"
+    static let slackMessage = "slack-message"
+    static let slackRead = "slack-channel-read"
+    static let call = "staff-call"
+
+    static let list: Set<String> = [message, messageDeleted, read, archived, members, slackMessage, slackRead]
+    static let conversation: Set<String> = [message, messageUpdated, messageDeleted, reaction, translated, read, delivered, members]
+    static let desk: Set<String> = [slackMessage]
+    static let activity: Set<String> = [message, slackMessage]
+    static let calls: Set<String> = [call]
+
+    static func payload(_ event: LiveEvent) -> [String: Any] {
+        guard let data = event.data.data(using: .utf8), let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
+        return object
+    }
+
+    static func isAbout(_ chat: VerbaChat?, _ event: LiveEvent) -> Bool {
+        guard let chat else { return false }
+        let payload = payload(event)
+        if let ulid = chat.ulid {
+            return payload["conversation_ulid"] as? String == ulid
+        }
+        if let channelID = chat.slackChannelID {
+            return (payload["channel_id"] as? Int) == channelID
+        }
+        return false
+    }
+}
+
+private struct VerbaLiveReloadKey: Equatable {
+    let channels: [String]
+    let events: Set<String>
+}
+
+private struct VerbaLiveReloadModifier: ViewModifier {
+    let channels: [String]
+    let events: Set<String>
+    let matches: @MainActor (LiveEvent) -> Bool
+    let action: @MainActor () async -> Void
+
+    func body(content: Content) -> some View {
+        content.task(id: VerbaLiveReloadKey(channels: channels, events: events)) {
+            guard !channels.isEmpty else { return }
+            let live = LiveUpdates.shared
+            let (hints, hint) = AsyncStream.makeStream(of: Void.self, bufferingPolicy: .bufferingNewest(1))
+            let listeners = channels.map { channel in
+                Task { @MainActor in
+                    for await event in live.events(on: channel) where events.contains(event.event) && matches(event) {
+                        hint.yield()
+                    }
+                }
+            }
+            var pending: Task<Void, Never>?
+            for await _ in hints {
+                pending?.cancel()
+                pending = Task { @MainActor in
+                    try? await Task.sleep(for: LiveUpdates.settle)
+                    guard !Task.isCancelled else { return }
+                    await action()
+                }
+            }
+            pending?.cancel()
+            listeners.forEach { $0.cancel() }
+            hint.finish()
+        }
+    }
+}
+
+extension View {
+    func verbaLiveReload(
+        on channels: [String],
+        events: Set<String>,
+        matching matches: @escaping @MainActor (LiveEvent) -> Bool = { _ in true },
+        perform action: @escaping @MainActor () async -> Void
+    ) -> some View {
+        modifier(VerbaLiveReloadModifier(channels: channels, events: events, matches: matches, action: action))
+    }
+}

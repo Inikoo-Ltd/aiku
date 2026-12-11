@@ -10426,5 +10426,7 @@
     "No purchase orders dispatched to invoice": "Няма изпратени поръчки за покупка за фактуриране",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count поръчка е изключена, агентската ѝ такса е начислена върху контейнера ѝ: :references|:count поръчки са изключени, агентската им такса е начислена върху контейнерите им: :references",
     "Commission in :currency": "Комисиона в :currency",
-    "No exchange rate to :currency available": "Няма наличен валутен курс към :currency"
+    "No exchange rate to :currency available": "Няма наличен валутен курс към :currency",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Плъзнете изображение в медийно поле или щракнете върху него, за да го поставите без плъзгане. Можете също да пуснете файл от компютъра си директно върху медийно поле",
+    "Upload a new image here": "Качете ново изображение тук"
 }

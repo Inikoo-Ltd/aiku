@@ -4,12 +4,12 @@ struct VerbaChatListView: View {
     let section: VerbaSection
     @Environment(AppRouter.self) private var router
     @Environment(VerbaTabs.self) private var tabs
+    @Environment(ToastCenter.self) private var toasts
     @State private var filter = ""
     @State private var collapsed: Set<VerbaListGroup> = []
     @State private var actionsChat: VerbaChat?
     @State private var showsNewChat = false
     @State private var showsBrowseDesks = false
-    @State private var showsArchived = false
     private let store = VerbaStore.shared
 
     var body: some View {
@@ -56,9 +56,6 @@ struct VerbaChatListView: View {
                             }
                         }
                     }
-                    if section == .desks, !store.archivedDesks.isEmpty {
-                        archived
-                    }
                     loadState
                 }
                 .padding(.horizontal, 10)
@@ -82,43 +79,6 @@ struct VerbaChatListView: View {
             VerbaNewChatSheet { chatID in
                 showsNewChat = false
                 router.open(VerbaRoute.chat(id: chatID))
-            }
-        }
-    }
-
-    private var archived: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Button {
-                withAnimation { showsArchived.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: showsArchived ? "chevron.down" : "chevron.right").font(.system(size: 10, weight: .semibold))
-                    Text(L10n.format("Archived (%lld)", store.archivedDesks.count))
-                }
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(VerbaColor.sidebarText)
-                .padding(.horizontal, 6)
-                .frame(minHeight: 36)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .padding(.top, 6)
-            if showsArchived {
-                ForEach(store.archivedDesks) { desk in
-                    HStack(spacing: 8) {
-                        Image(systemName: desk.isPrivateDesk ? "lock" : "number").font(.system(size: 13))
-                        Text(verbatim: desk.title).font(.system(size: 15))
-                        Spacer()
-                        Button(L10n.text("Restore")) {
-                            store.unarchive(desk.id)
-                        }
-                        .font(.system(size: 13, weight: .semibold))
-                        .frame(minHeight: 36)
-                    }
-                    .foregroundStyle(VerbaColor.sidebarFaint)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 40)
-                }
             }
         }
     }
@@ -301,13 +261,22 @@ struct VerbaChatListView: View {
                 store.toggleMute(chat.id)
                 actionsChat = nil
             }
-            VerbaSheetRow(systemImage: "eye", title: "Watch: always in my list") {
-                actionsChat = nil
-            }
-            VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "archivebox", title: "Archive") {
-                store.archive(chat.id)
-                actionsChat = nil
+            if chat.ulid != nil {
+                VerbaSheetRow(systemImage: chat.isWatching ? "eye.slash" : "eye", title: chat.isWatching ? "Stop watching" : "Watch: always in my list") {
+                    store.toggleWatching(chat.id)
+                    actionsChat = nil
+                }
+                VerbaSheetDivider()
+                VerbaSheetRow(systemImage: "archivebox", title: "Archive") {
+                    actionsChat = nil
+                    Task {
+                        if let problem = await store.archiveConversation(chat.id) {
+                            toasts.show(problem, tone: .danger)
+                        } else {
+                            toasts.show(L10n.format("%@ archived. It comes back when someone writes.", store.title(of: chat)))
+                        }
+                    }
+                }
             }
         }
     }

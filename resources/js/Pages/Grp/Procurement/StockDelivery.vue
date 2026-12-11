@@ -248,6 +248,8 @@ const props = defineProps<{
 	costing: {
 		is_costed: boolean
 		is_partner: boolean
+		costed_in_aurora?: boolean
+		partner_needs_landed_costs?: boolean
 		viewed_by_agent: boolean
 		can_edit: boolean
 		can_edit_payments: boolean
@@ -452,7 +454,8 @@ const costBlocks = computed(() => {
 	})
 
 	const goods = Number(items) || 0
-	const orgGoods = sameCurrency ? goods : Number(org_items)
+	// HELP-5221: a delivery costed in Aurora values its goods at the line costs and Aurora's rate, not at the order amounts
+	const orgGoods = sameCurrency ? goods : (costing.costed_in_aurora ? goods * rate : Number(org_items))
 	const goodsRow = (label: string, isTotal = false) => ({ label, value: money(orgCurrency, orgGoods), sub: sameCurrency ? null : money(currency, goods), isTotal })
 
 	const firstBlock = agentInvoice
@@ -479,7 +482,7 @@ const costBlocks = computed(() => {
 			columns: sameCurrency ? null : [orgCurrency ?? "", currency ?? ""],
 			title: ctrans("Agent or supplier invoice"),
 			reference: "",
-			badge: ctrans("Not entered"),
+			badge: costing.costed_in_aurora ? null : ctrans("Not entered"),
 			badgeTooltip: ctrans("The invoice of this delivery has not been entered yet; the goods are valued at what the delivery recorded"),
 			rows: [goodsRow(ctrans("Goods"))],
 		}
@@ -488,7 +491,9 @@ const costBlocks = computed(() => {
 	const agentInvoiceInDelivery = costs_include_agent_charges && agentInvoice?.currency === currency && agentInvoice.source !== "estimated"
 		? Math.min(agentInvoice.charges, deliveryAmount("shipping") + deliveryAmount("extra"))
 		: 0
-	const localCosts = [
+	const localCosts = costing.costed_in_aurora ? [
+		{ label: ctrans("Aurora landed costs (freight, duty and extras together)"), amount: deliveryAmount("duties") + deliveryAmount("tax") + deliveryAmount("shipping") + deliveryAmount("extra") },
+	].filter(row => Math.abs(row.amount) > 0.005) : [
 		{ label: ctrans("Customs duties"), amount: deliveryAmount("duties") },
 		{ label: ctrans("Import tax"), amount: deliveryAmount("tax") },
 		{ label: ctrans("Local shipping and other"), amount: deliveryAmount("shipping") + deliveryAmount("extra") - agentInvoiceInDelivery },
@@ -510,7 +515,7 @@ const costBlocks = computed(() => {
 		.filter(row => !row.paid_at)
 		.reduce((sum, row) => sum + (row.allocations.find(allocation => allocation.stock_delivery_id === props.service_invoices?.stock_delivery_id)?.amount ?? 0) * Number(row.exchange), 0)
 	const invoiceBalance = agentInvoice && agentInvoice.balance_due !== null && agentInvoiceRate !== null ? agentInvoice.balance_due * agentInvoiceRate : null
-	const pendingLocalCosts = costing.checklist.filter(row => row.type !== "agent_invoice" && !row.received_at && !row.is_na && (!costing.is_partner || !!row.id))
+	const pendingLocalCosts = costing.checklist.filter(row => row.type !== "agent_invoice" && !row.received_at && !row.is_na && (!costing.is_partner || !!row.id || (!!costing.partner_needs_landed_costs && ["shipping", "duty"].includes(row.type))))
 	const waiting = (rows: typeof pendingLocalCosts) => rows.filter(row => row.is_waiting_for_invoice).map(row => `${row.label}: ${row.waiting_label}`)
 	const missingLocalCosts = pendingLocalCosts.filter(row => !row.is_waiting_for_invoice).map(row => row.label)
 	const localCostsStatus = [
@@ -535,7 +540,9 @@ const costBlocks = computed(() => {
 		detail: "",
 		balance: invoiceBalance === null ? "" : money(orgCurrency, invoiceBalance),
 		balanceSub: agentInvoice && agentInvoice.balance_due !== null && agentInvoice.currency !== agentInvoice.org_currency ? money(agentInvoice.currency, agentInvoice.balance_due) : "",
-		status: status(costing.agent_invoice_missing ? (costing.agent_invoice_waiting ?? waitingInvoice ?? ctrans("Invoice not received yet")) : (invoiceEstimate ?? null), ctrans("Invoice received")),
+		status: costing.costed_in_aurora
+			? status(null, ctrans("Costed in Aurora"))
+			: status(costing.agent_invoice_missing ? (costing.agent_invoice_waiting ?? waitingInvoice ?? ctrans("Invoice not received yet")) : (invoiceEstimate ?? null), ctrans("Invoice received")),
 	}
 
 	if (costing.viewed_by_agent) {
@@ -553,7 +560,9 @@ const costBlocks = computed(() => {
 				...(serviceInvoiceRows.length ? [ctrans(":count service invoices, :unpaid unpaid", { count: String(serviceInvoiceRows.length), unpaid: String(serviceInvoiceRows.filter(row => !row.paid_at).length) })] : []),
 				...(localEstimates.length ? [ctrans(":count estimated", { count: String(localEstimates.length) })] : []),
 			].join(" · "),
-			status: status([localCostsStatus, ...localEstimates].filter(Boolean).join(" · ") || null, ctrans("Local costs complete"), true),
+			status: costing.costed_in_aurora
+				? status(null, ctrans("Costed in Aurora"), true)
+				: status([localCostsStatus, ...localEstimates].filter(Boolean).join(" · ") || null, ctrans("Local costs complete"), true),
 			title: ctrans("Landed costs"),
 			rows: localCosts.map(row => ({
 				label: row.label,

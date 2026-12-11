@@ -2802,4 +2802,6 @@
     </plurals>
     <string name="filter_search">Пошук</string>
     <string name="filter_no_match">Нічого не знайдено</string>
+    <string name="goodsout_extra_crm_sent">Надіслано до служби підтримки клієнтів. Відповіді надходять у Verba.</string>
+    <string name="goodsout_extra_open_in_verba">Відкрити у Verba</string>
 </resources>

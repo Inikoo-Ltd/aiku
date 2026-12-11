@@ -129,6 +129,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
         Route::post('/messages/{staffMessage}/reminders', [\App\Actions\Chat\Staff\Scheduled\StoreStaffMessageReminder::class, 'inStaffMessage'])->name('messages.reminders.store');
     });
     Route::get('/scheduled', \App\Actions\Chat\Staff\Scheduled\GetStaffMessageSchedules::class)->name('scheduled.index');
+    Route::post('/record-cards', \App\Actions\Chat\Staff\Records\GetStaffMessageRecordCards::class)->middleware('throttle:120,1,verba-record-cards')->name('record-cards');
     Route::prefix('/message-records/{source}')->whereIn('source', ['verba', 'slack'])->name('message-records.')->group(function () {
         Route::post('/links', \App\Actions\Chat\Staff\Records\GetStaffMessageLinks::class)->name('links');
         Route::get('/{id}/draft', \App\Actions\Chat\Staff\Records\GetStaffMessageDraft::class)->whereNumber('id')->name('draft');

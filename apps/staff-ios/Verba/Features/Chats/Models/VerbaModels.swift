@@ -67,6 +67,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var unread: Int = 0
     var hasMention = false
     var isMuted = false
+    var isWatching = false
     var isStarred = false
     var memberIDs: [Int] = []
     var memberCount: Int = 0
@@ -117,6 +118,7 @@ struct VerbaReaction: Hashable, Sendable {
     let emoji: String
     var count: Int
     var isMine: Bool
+    var slackName: String?
 }
 
 struct VerbaQuote: Hashable, Sendable {
@@ -234,6 +236,9 @@ struct VerbaCallEntry: Identifiable, Hashable, Sendable {
     var summary: String?
     var isSummaryPending = false
     var transcript: [VerbaTranscriptLine] = []
+    var callUlid: String?
+    var conversationUlid: String?
+    var otherPersonID: Int?
 }
 
 struct VerbaTranscriptLine: Hashable, Sendable {

@@ -15,6 +15,8 @@ struct VerbaMessageRow: View {
     var onDownload: (() -> Void)?
     var onAlertAction: ((VerbaAlertAction) -> Void)?
     var onOpenReceipts: (() -> Void)?
+    var onRetry: (() -> Void)?
+    var onDiscard: (() -> Void)?
     var replyAuthors: [VerbaPerson] = []
     private let settings = VerbaSettings.shared
 
@@ -227,10 +229,26 @@ struct VerbaMessageRow: View {
             }
             if message.delivery == .failed {
                 HStack(spacing: 8) {
-                    Label("Not sent: no connection", systemImage: "exclamationmark.circle")
+                    Label("Not sent", systemImage: "exclamationmark.circle")
                         .foregroundStyle(VerbaColor.badge)
-                    Label("Retry", systemImage: "arrow.clockwise").foregroundStyle(VerbaColor.link)
-                    Text("Delete").foregroundStyle(VerbaColor.link)
+                    if let onRetry {
+                        Button(action: onRetry) {
+                            Label("Retry", systemImage: "arrow.clockwise")
+                                .foregroundStyle(VerbaColor.link)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    if let onDiscard {
+                        Button(action: onDiscard) {
+                            Text("Delete")
+                                .foregroundStyle(VerbaColor.link)
+                                .frame(minHeight: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
                 .font(.system(size: 12))
             }
