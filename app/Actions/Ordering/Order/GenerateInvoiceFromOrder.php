@@ -44,6 +44,7 @@ use App\Models\Helpers\Address;
 use App\Models\Helpers\TaxCategory;
 use App\Models\Ordering\Adjustment;
 use App\Models\Ordering\Order;
+use App\Models\Accounting\CreditTransaction;
 use App\Models\Ordering\PreOrder;
 use App\Models\Ordering\Transaction;
 use Illuminate\Http\RedirectResponse;
@@ -64,6 +65,12 @@ class GenerateInvoiceFromOrder extends OrgAction
     use WithLineTaxCategories;
     use HasOrderHydrators;
     use WithOrderPaymentAuthorisation;
+    /** HELP-5173: FinaliseOrder holds the customer's credit notice while the missing lines may still go out from the sister company's warehouse */
+    public bool $holdCreditNotice = false;
+
+    public bool $heldCreditNotice = false;
+
+    public ?CreditTransaction $heldCreditTransaction = null;
 
     /** @var array<int, array{parts: Collection, sale: object|null, isIndivisible: bool}> */
     private array $loadedLines = [];
@@ -243,7 +250,8 @@ class GenerateInvoiceFromOrder extends OrgAction
                     'amount' => $creditPayment->amount,
                 ]);
 
-                StoreCreditTransaction::make()->action($invoice->customer, [
+                $this->heldCreditNotice = $this->holdCreditNotice;
+                $creditTransaction = StoreCreditTransaction::make()->action($invoice->customer, [
                     'amount'     => $amountToCredit,
                     'type'       => CreditTransactionTypeEnum::FROM_EXCESS,
                     'reason'     => CreditTransactionReasonEnum::OTHER,
@@ -252,7 +260,8 @@ class GenerateInvoiceFromOrder extends OrgAction
                         : __('Overpayment on order :reference', ['reference' => $order->reference], $order->shop->language?->code),
                     'payment_id' => $creditPayment->id,
                     'date'       => now()
-                ]);
+                ], notifyCustomer: !$this->heldCreditNotice);
+                $this->heldCreditTransaction = $this->heldCreditNotice ? $creditTransaction : null;
                 RefundExcessToCard::dispatchIfRefund($order, $amountToCredit);
             }
             $order->refresh();

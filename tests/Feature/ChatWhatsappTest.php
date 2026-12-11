@@ -26,6 +26,8 @@ use App\Enums\CRM\Livechat\ChatMessageTypeEnum;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
 use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
+use App\Enums\Comms\Outbox\OutboxCodeEnum;
+use App\Enums\CRM\Livechat\WhatsappTemplateTagEnum;
 use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use App\Models\Chat\ChatAgent;
 use App\Models\Chat\MetaChannel;
@@ -2306,6 +2308,136 @@ test('a whatsapp template draft whose message starts with a variable is not subm
 
     $this->post(route('grp.org.shops.show.chat.whatsapp_templates.draft.submit', [...$shopParameters, $draft->id]))
         ->assertSessionHas('notification.description', 'The message cannot start with a variable. Put some text before it.');
+
+    Http::assertNothingSent();
+    expect($draft->refresh()->status)->toBe('DRAFT');
+
+    $draft->forceDelete();
+});
+
+test('each automatic notification offers customer and shop variables plus only the ones it can fill', function () {
+    $tagsFor = fn (OutboxCodeEnum $code) => array_map(fn (WhatsappTemplateTagEnum $tag) => $tag->value, WhatsappTemplateTagEnum::forOutbox($code));
+
+    foreach (\App\Actions\Comms\WhatsappOutbox\SeedShopWhatsappOutboxes::codes() as $code) {
+        expect($tagsFor($code))->toContain('Customer First Name', 'Shop Name')
+            ->not->toContain('Agent Name');
+    }
+
+    expect($tagsFor(OutboxCodeEnum::ORDER_DISPATCHED))->toContain('Tracking Number', 'Order Number')
+        ->not->toContain('Chat Url', 'Credit Amount')
+        ->and($tagsFor(OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER))->toContain('Chat Url')
+        ->not->toContain('Order Number', 'Tracking Number')
+        ->and($tagsFor(OutboxCodeEnum::OOS_NOTIFICATION))->toContain('Product Names')
+        ->not->toContain('Order Number')
+        ->and($tagsFor(OutboxCodeEnum::CREDIT_BALANCE_NOTIFICATION_FOR_CUSTOMER))->toContain('Credit Amount', 'Credit Reason')
+        ->and($tagsFor(OutboxCodeEnum::ORDER_CONFIRMATION))->not->toContain('Invoice Number', 'Delivery Address', 'Tracking Number')
+        ->and($tagsFor(OutboxCodeEnum::ORDER_DISPATCHED))->not->toContain('Invoice Number', 'Delivery Address')
+        ->and($tagsFor(OutboxCodeEnum::REVIEW_REMINDER))->not->toContain('Order Dispatch Date');
+});
+
+test('every variable the WhatsApp outboxes guide uses in its example templates is offered for that notification', function (OutboxCodeEnum $code, array $guideVariables) {
+    $tags = array_map(fn (WhatsappTemplateTagEnum $tag) => $tag->value, WhatsappTemplateTagEnum::forOutbox($code));
+
+    expect($tags)->toContain(...$guideVariables);
+})->with([
+    'order confirmation'     => [OutboxCodeEnum::ORDER_CONFIRMATION, ['Customer Name', 'Order Number', 'Order Date', 'Order Time', 'Order Total', 'Order Items Count', 'Order Url']],
+    'order payment reminder' => [OutboxCodeEnum::ORDER_PAYMENT_REMINDER, ['Customer First Name', 'Order Number', 'Order Amount Due', 'Order Payment Deadline', 'Shop Bank Details']],
+    'order dispatched'       => [OutboxCodeEnum::ORDER_DISPATCHED, ['Customer First Name', 'Order Number', 'Shop Name', 'Order Dispatch Date', 'Tracking Carrier', 'Tracking Parcels', 'Tracking Page Url']],
+    'out of stock in order'  => [OutboxCodeEnum::OOS_IN_ORDER_NOTIFICATION, ['Customer First Name', 'Order Number', 'Product Names']],
+    'back in stock'          => [OutboxCodeEnum::OOS_NOTIFICATION, ['Customer First Name', 'Shop Name', 'Product Names With Links']],
+    'pre-order update'       => [OutboxCodeEnum::PRE_ORDER_UPDATE, ['Customer First Name', 'Order Number', 'Pre-order Update', 'Shop Name']],
+    'credit balance'         => [OutboxCodeEnum::CREDIT_BALANCE_NOTIFICATION_FOR_CUSTOMER, ['Customer First Name', 'Shop Name', 'Credit Amount', 'Credit Reason']],
+    'chat notification'      => [OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER, ['Customer First Name', 'Shop Name', 'Chat Url']],
+    'review reminder'        => [OutboxCodeEnum::REVIEW_REMINDER, ['Customer First Name', 'Order Number', 'Shop Name', 'Order Review Url']],
+    'gold reward reminder'   => [OutboxCodeEnum::GOLD_REWARD_REMINDER_1, ['Customer First Name', 'Shop Name', 'Customer Last Invoice Date', 'Gold Reward Deadline']],
+]);
+
+test('the variables of a notification template can only be mapped to what that notification fills', function () {
+    actingAs($this->user);
+    $shopParameters = [$this->organisation->slug, $this->shop->slug];
+
+    $template = MetaMessageTemplate::create([
+        'group_id'        => $this->shop->group_id,
+        'organisation_id' => $this->shop->organisation_id,
+        'shop_id'         => $this->shop->id,
+        'meta_channel_id' => MetaChannel::firstOrCreate(['code' => 'whatsapp'], ['name' => 'WhatsApp'])->id,
+        'template_id'     => 'chat_notice_'.strtolower(Str::random(8)),
+        'name'            => 'chat_notice_'.strtolower(Str::random(6)),
+        'language'        => 'en_GB',
+        'category'        => 'UTILITY',
+        'status'          => 'APPROVED',
+        'data'            => [
+            'outbox_code' => OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER->value,
+            'components'  => [['type' => 'BODY', 'text' => 'Hi {{1}}, read the reply here: {{2}} thanks.']],
+        ],
+    ]);
+
+    $this->get(route('grp.org.shops.show.chat.whatsapp_templates.edit', [...$shopParameters, $template->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('mergeTags', fn ($tags) => collect($tags)->pluck('value')->contains('[Chat Url]')
+                && !collect($tags)->pluck('value')->contains('[Order Number]')));
+
+    $this->patch(route('grp.org.shops.show.chat.whatsapp_templates.variables', [...$shopParameters, $template->id]), [
+        'merge_tags' => ['Customer First Name', 'Order Number'],
+    ])->assertSessionHasErrors('merge_tags.1');
+
+    $this->patch(route('grp.org.shops.show.chat.whatsapp_templates.variables', [...$shopParameters, $template->id]), [
+        'merge_tags' => ['Customer First Name', 'Chat Url'],
+    ])->assertSessionHasNoErrors();
+
+    expect(Arr::get($template->refresh()->data, 'merge_tags.body'))->toBe(['Customer First Name', 'Chat Url']);
+
+    $template->forceDelete();
+});
+
+test('a whatsapp template for an automatic notification is refused when it uses a variable that notification cannot fill', function () {
+    Http::fake();
+    actingAs($this->user);
+    $shopParameters = [$this->organisation->slug, $this->shop->slug];
+    $name           = 'notification_tags_'.strtolower(Str::random(6));
+
+    $this->post(route('grp.org.shops.show.chat.whatsapp_templates.store', $shopParameters), [
+        'name'          => $name,
+        'language'      => 'en_GB',
+        'category'      => 'UTILITY',
+        'outbox_code'   => OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER->value,
+        'header_format' => 'NONE',
+        'body'          => 'Hi [Customer First Name], your order [Order Number] has a new reply: [Chat Url] thanks.',
+    ])->assertSessionHasErrors(['body' => '[Order Number] cannot be filled in by the Chat notification to customer notification.']);
+
+    Http::assertNothingSent();
+});
+
+test('a whatsapp template draft keeps its automatic notification and the builder lists what each notification can fill', function () {
+    Http::fake();
+    actingAs($this->user);
+    $shopParameters = [$this->organisation->slug, $this->shop->slug];
+    $name           = 'notification_draft_'.strtolower(Str::random(6));
+
+    $this->post(route('grp.org.shops.show.chat.whatsapp_templates.draft.store', $shopParameters), [
+        'name'          => $name,
+        'language'      => 'en_GB',
+        'category'      => 'UTILITY',
+        'outbox_code'   => OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER->value,
+        'header_format' => 'NONE',
+        'body'          => 'Hi there, your order [Order Number] has a reply.',
+    ])->assertRedirect();
+
+    $draft = MetaMessageTemplate::where('shop_id', $this->shop->id)->where('name', $name)->firstOrFail();
+
+    expect(Arr::get($draft->data, 'outbox_code'))->toBe(OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER->value);
+
+    $this->get(route('grp.org.shops.show.chat.whatsapp_templates.draft.edit', [...$shopParameters, $draft->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('draft.outbox_code', OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER->value)
+            ->where('notificationOutboxes', fn ($outboxes) => in_array(
+                '[Chat Url]',
+                collect($outboxes)->firstWhere('value', OutboxCodeEnum::CHAT_NOTIFICATION_TO_CUSTOMER->value)['tags'],
+                true
+            )));
+
+    $this->post(route('grp.org.shops.show.chat.whatsapp_templates.draft.submit', [...$shopParameters, $draft->id]))
+        ->assertSessionHas('notification.description', '[Order Number] cannot be filled in by the Chat notification to customer notification.');
 
     Http::assertNothingSent();
     expect($draft->refresh()->status)->toBe('DRAFT');

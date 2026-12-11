@@ -38,6 +38,7 @@ class GetWhatsappTemplateBuilderInput
 
         return [
             'category'      => $metaMessageTemplate->category,
+            'outbox_code'   => Arr::get($data, 'outbox_code'),
             'header_format' => Arr::get($header ?? [], 'format', 'NONE'),
             'header_text'   => $this->restoreTags(Arr::get($header ?? [], 'text'), Arr::get($tags, 'header', [])),
             'body'          => $this->restoreTags(

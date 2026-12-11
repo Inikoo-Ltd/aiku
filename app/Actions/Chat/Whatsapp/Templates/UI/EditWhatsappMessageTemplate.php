@@ -9,6 +9,7 @@ namespace App\Actions\Chat\Whatsapp\Templates\UI;
 
 use App\Actions\Chat\Whatsapp\Templates\GetWhatsappTemplateTags;
 use App\Actions\OrgAction;
+use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Enums\CRM\Livechat\WhatsappMediaTypeEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Chat\MetaMessageTemplate;
@@ -72,7 +73,10 @@ class EditWhatsappMessageTemplate extends OrgAction
                     ] : null,
                     'synchronize_at' => $metaMessageTemplate->synchronize_at,
                 ],
-                'mergeTags'    => GetWhatsappTemplateTags::run($shop),
+                'mergeTags'    => GetWhatsappTemplateTags::run(
+                    $shop,
+                    OutboxCodeEnum::tryFrom((string) Arr::get($metaMessageTemplate->data ?? [], 'outbox_code'))
+                ),
                 'businessName' => $shop->name,
                 'updateRoute'  => $this->route('update', $shop, $metaMessageTemplate),
                 'variablesRoute' => $this->route('variables', $shop, $metaMessageTemplate),

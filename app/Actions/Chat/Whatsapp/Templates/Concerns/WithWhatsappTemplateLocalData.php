@@ -28,7 +28,7 @@ trait WithWhatsappTemplateLocalData
 
         $local = $existing->data ?? [];
 
-        foreach (['label', 'rejected_reason'] as $key) {
+        foreach (['label', 'rejected_reason', 'outbox_code'] as $key) {
             if (filled(Arr::get($local, $key))) {
                 $template[$key] = Arr::get($local, $key);
             }

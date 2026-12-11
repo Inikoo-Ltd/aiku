@@ -279,7 +279,7 @@ class ShowSupplierProduct extends InertiaAction
     {
         $query = SupplierProduct::query()->where('supplier_products.group_id', $supplierProduct->group_id);
 
-        match ($request->route()->getName()) {
+        match (preg_replace('/edit$/', 'show', $request->route()->getName())) {
             'grp.supply-chain.agents.show.supplier_products.show' => $query->where('supplier_products.agent_id', $supplierProduct->agent_id),
             'grp.supply-chain.agents.show.suppliers.supplier_products.show',
             'grp.supply-chain.suppliers.supplier_products.show' => $query->where('supplier_products.supplier_id', $supplierProduct->supplier_id),
@@ -311,7 +311,7 @@ class ShowSupplierProduct extends InertiaAction
             return null;
         }
 
-        $parameters = match ($routeName) {
+        $parameters = match (preg_replace('/edit$/', 'show', $routeName)) {
             'grp.supply-chain.supplier_products.show' => [
                 'supplierProduct' => $supplierProduct->slug,
             ],

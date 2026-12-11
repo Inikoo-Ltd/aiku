@@ -1,5 +1,49 @@
 [
     {
+        "version": "0.2.19",
+        "date": "2026-12-11",
+        "title": "Threads that keep up, edits in place",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Threads",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "The same message box in threads.",
+                        "text": "Replying in a thread now has formatting, emoji and @mentions, just like the chat. Tick Also send to channel to post it there as well."
+                    },
+                    {
+                        "lead": "New replies appear on their own.",
+                        "text": "An open thread shows new replies as they arrive, without closing and opening it again."
+                    },
+                    {
+                        "lead": "See which thread a reply answers.",
+                        "text": "A reply also sent to the channel shows the thread it belongs to above it. Click it to open the thread."
+                    }
+                ]
+            },
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Edit right where the message is.",
+                        "text": "Editing a message opens it in place with the formatting bar. Enter saves, Shift+Enter adds a line and Esc cancels."
+                    },
+                    {
+                        "lead": "Know when a message is on its way.",
+                        "text": "A message shows while it is sending, and if it fails you can try again. Files you attach show a preview straight away."
+                    },
+                    {
+                        "lead": "Private channel links make sense.",
+                        "text": "A link to a private channel shows its name if you are in it, and private channel if you are not, instead of unknown."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.18",
         "date": "2026-12-10",
         "title": "Private V·Desks for everyone",

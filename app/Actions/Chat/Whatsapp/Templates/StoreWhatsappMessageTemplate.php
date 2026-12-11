@@ -9,6 +9,8 @@ namespace App\Actions\Chat\Whatsapp\Templates;
 
 use App\Actions\Chat\Whatsapp\Concerns\WithWhatsappCredentials;
 use App\Actions\Chat\Whatsapp\NormaliseWhatsappVideo;
+use App\Actions\Comms\WhatsappOutbox\SeedShopWhatsappOutboxes;
+use App\Enums\Comms\Outbox\OutboxCodeEnum;
 use App\Actions\Helpers\Media\StoreMediaFromFile;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWhatsappTemplateEditAuthorisation;
@@ -45,6 +47,7 @@ class StoreWhatsappMessageTemplate extends OrgAction
             'name'                  => ['required', 'string', 'max:512', 'regex:/^[a-z0-9_]+$/'],
             'source_template_id'    => ['sometimes', 'nullable', 'integer', 'exists:meta_message_templates,id'],
             'category'              => ['required', Rule::in(self::CATEGORIES)],
+            'outbox_code'           => ['nullable', Rule::in(self::notificationOutboxCodes())],
             'language'              => ['required', 'string', 'max:10'],
 
             'header_format'         => ['sometimes', Rule::in(self::HEADER_FORMATS)],
@@ -91,6 +94,12 @@ class StoreWhatsappMessageTemplate extends OrgAction
 
         if ($bodyPlacementError = $this->bodyVariablePlacementError(Arr::get($data, 'body'))) {
             $validator->errors()->add('body', $bodyPlacementError);
+        }
+
+        foreach (['body', 'header_text'] as $field) {
+            if ($outboxTagError = $this->outboxTagError(Arr::get($data, 'outbox_code'), Arr::get($data, $field))) {
+                $validator->errors()->add($field, $outboxTagError);
+            }
         }
 
         if (count($this->tagsIn(Arr::get($data, 'header_text', ''))) > 1) {
@@ -149,6 +158,39 @@ class StoreWhatsappMessageTemplate extends OrgAction
         preg_match_all('/\{\{(\d+)\}\}/', (string) $text, $matches);
 
         return array_map('intval', $matches[1]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function notificationOutboxCodes(): array
+    {
+        return array_map(fn (OutboxCodeEnum $code) => $code->value, SeedShopWhatsappOutboxes::codes());
+    }
+
+    protected function outboxTagError(?string $outboxCode, ?string $text): ?string
+    {
+        $outbox = $outboxCode ? OutboxCodeEnum::tryFrom($outboxCode) : null;
+
+        if (!$outbox) {
+            return null;
+        }
+
+        $available = array_map(fn (WhatsappTemplateTagEnum $tag) => $tag->value, WhatsappTemplateTagEnum::forOutbox($outbox));
+
+        $unavailable = array_values(array_unique(array_filter(
+            $this->tagsIn($text),
+            fn (string $tag) => WhatsappTemplateTagEnum::tryFrom($tag) && !in_array($tag, $available, true)
+        )));
+
+        if (!$unavailable) {
+            return null;
+        }
+
+        return __(':tags cannot be filled in by the :notification notification.', [
+            'tags'         => implode(', ', array_map(fn (string $tag) => '['.$tag.']', $unavailable)),
+            'notification' => __(SeedShopWhatsappOutboxes::name($outbox)),
+        ]);
     }
 
     protected function bodyVariablePlacementError(?string $body): ?string
@@ -469,6 +511,7 @@ class StoreWhatsappMessageTemplate extends OrgAction
                     'category'   => Arr::get($response, 'category', $modelData['category']),
                     'status'     => Arr::get($response, 'status', 'PENDING'),
                     'components' => $components,
+                    'outbox_code' => Arr::get($modelData, 'outbox_code'),
                 ],
                 'synchronize_at'  => now(),
         ];

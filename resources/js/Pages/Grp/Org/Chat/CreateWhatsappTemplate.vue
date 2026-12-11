@@ -26,7 +26,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import PureMultiselect from "@/Components/Pure/PureMultiselect.vue"
 import WhatsappTemplatePreview from "@/Components/Chat/WhatsappTemplatePreview.vue"
-import { Textarea, Dialog, Message } from "primevue"
+import { Textarea, Dialog, Message, Select } from "primevue"
 import { capitalize } from "@/Composables/capitalize"
 import { useCopyText } from "@/Composables/useCopyText"
 import { notify } from "@kyvg/vue3-notification"
@@ -38,6 +38,7 @@ const props = defineProps<{
     pageHead: object
     languages: { value: string; label: string; flag?: string | null; is_active?: boolean }[]
     mergeTags: { name: string; value: string; example: string; group: string }[]
+    notificationOutboxes: { value: string; label: string; tags: string[] }[]
     mediaRules: Record<string, { mime_types: string[]; extensions: string[]; max_kb: number; accept: string }>
     submitRoute: { name: string; parameters: (string | number)[] | Record<string, any> }
     draftRoute: { name: string; parameters: (string | number)[] | Record<string, any> }
@@ -53,6 +54,7 @@ const props = defineProps<{
         id: number
         name: string
         category?: "MARKETING" | "UTILITY" | null
+        outbox_code?: string | null
         language?: string | null
         header_format?: "NONE" | "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT" | null
         header_text?: string | null
@@ -95,6 +97,7 @@ const seed: Record<string, any> = props.draft ?? (props.variantOf ? { name: prop
 const form = useForm<{
     name: string
     category: "MARKETING" | "UTILITY"
+    outbox_code: string | null
     language: string
     header_format: "NONE" | "TEXT" | "IMAGE" | "VIDEO" | "DOCUMENT"
     header_text: string
@@ -107,6 +110,7 @@ const form = useForm<{
 }>({
     name: seed.name ?? "",
     category: seed.category ?? "MARKETING",
+    outbox_code: seed.outbox_code ?? null,
     language: props.draft?.language ?? props.languages[0]?.value ?? "en_GB",
     header_format: seed.header_format ?? "NONE",
     header_text: seed.header_text ?? "",
@@ -213,10 +217,31 @@ const isTagPickerOpen = ref(false)
 const tagSearch = ref("")
 const tagPickerContainer = ref<HTMLElement | null>(null)
 
+const selectedNotification = computed(() =>
+    props.notificationOutboxes.find((outbox) => outbox.value === form.outbox_code) ?? null
+)
+
+const availableTags = computed(() =>
+    selectedNotification.value
+        ? props.mergeTags.filter((tag) => selectedNotification.value!.tags.includes(tag.value))
+        : props.mergeTags
+)
+
 const filteredTags = computed(() => {
     const term = tagSearch.value.trim().toLowerCase()
 
-    return term ? props.mergeTags.filter((tag) => tag.name.toLowerCase().includes(term)) : props.mergeTags
+    return term ? availableTags.value.filter((tag) => tag.name.toLowerCase().includes(term)) : availableTags.value
+})
+
+const unavailableTags = computed(() => {
+    if (!selectedNotification.value) return []
+
+    const found = [...`${form.body} ${form.header_format === "TEXT" ? form.header_text : ""}`.matchAll(/\[([^\[\]]+)\]/g)]
+        .map((match) => `[${match[1]}]`)
+
+    return [...new Set(found)].filter((token) =>
+        props.mergeTags.some((tag) => tag.value === token) && !selectedNotification.value!.tags.includes(token)
+    )
 })
 
 // With this many tags a flat list is hard to scan, so the picker keeps the grouping the
@@ -472,6 +497,7 @@ const canSubmit = computed(() =>
     && !!form.body.trim()
     && unknownTags.value.length === 0
     && !bodyVariablePlacementError.value
+    && unavailableTags.value.length === 0
     && linkButtonCount.value <= 2
     && form.buttons.every((button) =>
         !!button.text.trim()
@@ -522,6 +548,7 @@ const saveDraft = () => {
 // template, so they are built here and only referenced above.
 const COPY = {
     dynamicUrlHint: ctrans("The link must end with {{1}} — WhatsApp appends the value, it does not replace inside the URL."),
+    notificationTooltip: ctrans("Aiku sends some messages by itself, such as the order confirmation or the dispatch notice. Each one only knows its own details: a dispatch notice has tracking, a back in stock notice has the products. Choosing one here hides the variables it cannot fill, so the template never sends with an empty value. Leave it empty for templates you send by hand or in campaigns. You still link the approved template to the notification under Customer notifications > WhatsApp."),
     tagsExplainer: ctrans("WhatsApp only understands numbered slots, so Aiku turns the names above into {{1}}, {{2}} when submitting. The samples are what Meta's reviewer sees."),
 }
 
@@ -589,6 +616,23 @@ const themeActiveCard = {
                                 <div class="text-xs text-gray-500 mt-1 leading-snug">{{ category.hint }}</div>
                             </button>
                         </div>
+                    </div>
+
+                    <div v-if="notificationOutboxes.length">
+                        <label class="flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+                            {{ ctrans("Use for automatic notification") }}
+                            <FontAwesomeIcon :icon="faCircleInfo" class="text-xs text-gray-400 cursor-help" fixed-width
+                                v-tooltip="COPY.notificationTooltip" />
+                        </label>
+                        <p class="text-xs text-gray-400 mt-0.5 mb-2">
+                            {{ ctrans("Pick the customer notification this template will be sent by, so only the variables it can fill in are offered") }}
+                        </p>
+                        <Select v-model="form.outbox_code" :options="notificationOutboxes" optionLabel="label"
+                            optionValue="value" showClear class="w-full"
+                            :placeholder="ctrans('Not used for automatic notifications')" />
+                        <p v-if="selectedNotification && form.category !== 'UTILITY'" class="mt-1.5 text-xs text-amber-600">
+                            {{ ctrans("Automatic notifications only send UTILITY templates. Choose Utility above.") }}
+                        </p>
                     </div>
 
                     <div>
@@ -759,6 +803,13 @@ const themeActiveCard = {
 
                     <Message v-if="bodyVariablePlacementError" severity="error" :closable="false" class="text-xs">
                         {{ bodyVariablePlacementError }}
+                    </Message>
+
+                    <Message v-if="unavailableTags.length" severity="error" :closable="false" class="text-xs">
+                        {{ ctrans(":tags cannot be filled in by the :notification notification.", {
+                            tags: unavailableTags.join(", "),
+                            notification: selectedNotification!.label,
+                        }) }}
                     </Message>
 
                     <div v-if="usedTags.length" class="rounded-xl bg-gray-50 p-4 space-y-2">
