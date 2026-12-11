@@ -49,7 +49,7 @@ import { faWarning } from "@fortawesome/free-solid-svg-icons"
 import AromaPricingCards from "@/Components/Masters/AromaPricingCards.vue"
 import EffectiveCostBreakdown, { type CostFixTask } from "@/Components/Masters/EffectiveCostBreakdown.vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
-import { createReusableTemplate } from "@vueuse/core"
+import { createReusableTemplate, useLocalStorage } from "@vueuse/core"
 import { Disclosure, DisclosureButton } from "@headlessui/vue"
 
 
@@ -209,6 +209,17 @@ const props = defineProps<{
 const StaffTaskDialog = defineAsyncComponent(() => import("@/Components/Tasks/StaffTaskDialog.vue"))
 const costFixTask = ref<CostFixTask | null>(null);
 const isCostBreakdownOpen = ref(false)
+
+// The composition triangle folds into one line of its numbers; whether it is open is remembered in this browser
+const isCompositionOpen = useLocalStorage("master-product-composition-open", false)
+const compositionNumbers = computed(() => {
+	const tradeUnit = props.data?.trade_units?.[0] ?? {}
+	const perOuter = Number(tradeUnit.quantity) || null
+	const orgPacking = [...new Set((tradeUnit.packed_in_by_org ?? []).map((org: { packed_in: number }) => Number(org.packed_in)))]
+	const perSko = (orgPacking.length === 1 && orgPacking[0]) ? orgPacking[0] : (Number(tradeUnit.packed_in) || null)
+	const packs = perOuter && perSko ? perOuter / perSko : null
+	return { perSko, perOuter, skoPerOuter: packs === null ? null : (Number.isInteger(packs) ? packs : packs.toFixed(2)) }
+})
 
 // HELP-5221: getting competitor prices from the product itself: search the competitors read automatically, or add one seen by hand
 const CompetitorPriceCheckDialog = defineAsyncComponent(() => import("@/Components/Masters/CompetitorPriceCheckDialog.vue"))
@@ -537,14 +548,27 @@ const isModalProductForSale = ref(false)
 
 			<!-- Product Summary -->
 			<div class="min-w-0 flex-1">
-				<div v-if="data.trade_units?.length" class="mb-4">
-					<CompositionTriangle
-						:tradeUnits="data.trade_units"
-						:productsCount="data.availability_status?.total_products"
-						:mood="triangleMood"
-					/>
+				<div v-if="data.trade_units?.length" class="mb-4 rounded-md border border-solid border-gray-200">
+					<button type="button" class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-gray-50" @click="isCompositionOpen = !isCompositionOpen">
+						<span class="text-xs font-semibold text-gray-500">{{ ctrans('Composition') }}</span>
+						<span class="flex flex-1 flex-wrap items-baseline gap-x-3 tabular-nums text-gray-700">
+							<span><span class="text-xs text-gray-400">{{ ctrans('TU/SKO') }}</span> {{ compositionNumbers.perSko ?? '-' }}</span>
+							<span><span class="text-xs text-gray-400">{{ ctrans('TU/outer') }}</span> {{ compositionNumbers.perOuter ?? '-' }}</span>
+							<span><span class="text-xs text-gray-400">{{ ctrans('SKO/outer') }}</span> {{ compositionNumbers.skoPerOuter ?? '-' }}</span>
+						</span>
+						<FontAwesomeIcon v-if="triangleMood" :icon="faWarning" :class="triangleMood === 'crying' ? 'text-red-500' : 'text-amber-500'" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon :icon="faChevronDown" class="text-xs text-gray-400 transition-transform duration-200" :class="{ '-rotate-90': !isCompositionOpen }" fixed-width />
+					</button>
+					<div v-if="isCompositionOpen" class="border-t border-gray-100 px-3 pb-3 pt-2">
+						<CompositionTriangle
+							:tradeUnits="data.trade_units"
+							:productsCount="data.availability_status?.total_products"
+							:mood="triangleMood"
+						/>
+						<SupplierProductsShowcaseBox v-if="data.supplier_products?.length" discreet :supplierProducts="data.supplier_products" class="mt-3 px-2 text-center" />
+					</div>
 				</div>
-				<SupplierProductsShowcaseBox v-if="data.supplier_products?.length" discreet :supplierProducts="data.supplier_products" class="mb-4 px-2 text-center" />
+				<SupplierProductsShowcaseBox v-else-if="data.supplier_products?.length" discreet :supplierProducts="data.supplier_products" class="mb-4 px-2 text-center" />
 				<SummaryCard>
 					<TradeUnitMasterProductSummary
 						:data="{...data.masterProduct, tags : tradeUnitTags, brands : tradeUnitBrands}"
