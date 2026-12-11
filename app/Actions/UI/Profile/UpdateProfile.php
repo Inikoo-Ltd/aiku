@@ -22,6 +22,7 @@ use App\Actions\UI\Grp\BreakUserUiProps;
 use App\Events\BroadcastUserOrderAlertsChanged;
 use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
+use App\Events\StaffChatCategoriesChanged;
 use App\Events\StaffPresenceChanged;
 use App\Models\Helpers\Language;
 use App\Models\Helpers\Timezone;
@@ -57,6 +58,77 @@ class UpdateProfile extends OrgAction
     ];
 
     public const array RAIL_BADGES = ['online', 'notifications', 'tickets_queue', 'tickets_mine', 'tasks', 'tasks_created', 'tasks_review', 'developments', 'dispatching_waiting', 'dispatching_production', 'crm_waiting', 'crm_return', 'faire_skipped', 'master_updated', 'products_need_review'];
+
+    public const array CHAT_CATEGORY_SECTIONS = ['verbs', 'desks', 'ops'];
+
+    public const int CHAT_CATEGORIES_PER_SECTION = 30;
+
+    public const int CHAT_CATEGORY_NAME_LENGTH = 40;
+
+    private const string CHAT_KEY_PATTERN = '/^(slack-\d+|dm-[0-9A-Za-z]{26})$/';
+
+    /**
+     * @return array<string, array<int, mixed>>
+     */
+    public static function chatCategoryRules(): array
+    {
+        return [
+            'chat_categories'           => ['sometimes', 'nullable', 'array', 'max:'.(count(self::CHAT_CATEGORY_SECTIONS) * self::CHAT_CATEGORIES_PER_SECTION)],
+            'chat_categories.*'         => ['array'],
+            'chat_categories.*.id'      => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{1,24}$/'],
+            'chat_categories.*.section' => ['required', Rule::in(self::CHAT_CATEGORY_SECTIONS)],
+            'chat_categories.*.name'    => ['required', 'string', 'max:'.self::CHAT_CATEGORY_NAME_LENGTH],
+            'chat_categories.*.items'   => ['sometimes', 'array', 'max:300'],
+            'chat_categories.*.items.*' => ['string', 'regex:'.self::CHAT_KEY_PATTERN],
+        ];
+    }
+
+    /**
+     * Each person's own categories for Verbs, V·Desks and V·Ops, in their order: a known section, a name, at most
+     * CHAT_CATEGORIES_PER_SECTION a section, and every chat in one category at most (the first one keeps it).
+     *
+     * @param  array<int, mixed>  $categories
+     * @return list<array{id: string, section: string, name: string, items: list<string>}>
+     */
+    public static function normaliseChatCategories(array $categories): array
+    {
+        $kept       = [];
+        $ids        = [];
+        $placed     = [];
+        $perSection = [];
+        foreach ($categories as $category) {
+            if (!is_array($category)) {
+                continue;
+            }
+            $id      = (string) ($category['id'] ?? '');
+            $section = (string) ($category['section'] ?? '');
+            $name    = trim(mb_substr(trim((string) ($category['name'] ?? '')), 0, self::CHAT_CATEGORY_NAME_LENGTH));
+            if ($id === '' || isset($ids[$id]) || $name === '' || !in_array($section, self::CHAT_CATEGORY_SECTIONS, true)
+                || ($perSection[$section] ?? 0) >= self::CHAT_CATEGORIES_PER_SECTION) {
+                continue;
+            }
+            $items = [];
+            foreach ((array) ($category['items'] ?? []) as $item) {
+                if (is_string($item) && preg_match(self::CHAT_KEY_PATTERN, $item) && !isset($placed[$item])) {
+                    $placed[$item] = true;
+                    $items[]       = $item;
+                }
+            }
+            $ids[$id]             = true;
+            $perSection[$section] = ($perSection[$section] ?? 0) + 1;
+            $kept[]               = ['id' => $id, 'section' => $section, 'name' => $name, 'items' => $items];
+        }
+
+        return $kept;
+    }
+
+    /**
+     * @return list<array{id: string, section: string, name: string, items: list<string>}>
+     */
+    public static function chatCategoriesOf(User $user): array
+    {
+        return self::normaliseChatCategories((array) (Arr::get($user->settings, 'chat_categories') ?? []));
+    }
 
     public function handle(User $user, array $modelData): User
     {
@@ -172,8 +244,14 @@ class UpdateProfile extends OrgAction
             $modelData['settings']['tickets_list_mine'] = (string) Arr::pull($modelData, 'tickets_list_mine');
         }
 
+        $chatListsSubmitted = Arr::exists($modelData, 'desk_starred') || Arr::exists($modelData, 'chat_categories');
+
         if (Arr::exists($modelData, 'desk_starred')) {
             $modelData['settings']['desk_starred'] = array_values(array_unique(Arr::pull($modelData, 'desk_starred') ?? []));
+        }
+
+        if (Arr::exists($modelData, 'chat_categories')) {
+            $modelData['settings']['chat_categories'] = self::normaliseChatCategories((array) (Arr::pull($modelData, 'chat_categories') ?? []));
         }
 
         if (Arr::exists($modelData, 'projects_view')) {
@@ -352,6 +430,10 @@ class UpdateProfile extends OrgAction
             StaffPresenceChanged::dispatch($user);
         }
 
+        if ($chatListsSubmitted) {
+            StaffChatCategoriesChanged::dispatch($user);
+        }
+
         /*
          * The avatar is saved by SaveModelImage before the update above, so image_id never appears
          * in getChanges() and has to be tracked on its own. Without the recache the cached first
@@ -495,6 +577,7 @@ class UpdateProfile extends OrgAction
             'po_stages_view'                      => ['sometimes', 'string', Rule::in(['compact', 'full'])],
             'desk_starred'                        => ['sometimes', 'nullable', 'array', 'max:200'],
             'desk_starred.*'                      => ['string', 'regex:/^(slack-\d+|dm-[0-9A-Za-z]{26})$/'],
+            ...self::chatCategoryRules(),
             'rail_hidden_badges'                  => ['sometimes', 'nullable', 'array'],
             'rail_hidden_badges.*'                => ['string', Rule::in(self::RAIL_BADGES)],
             'rail_parts'                          => ['sometimes', 'array', 'max:50'],

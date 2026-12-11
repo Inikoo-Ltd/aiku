@@ -70,6 +70,7 @@ class GetMobileVerbaSettings
             'polish_button'       => Arr::get($user->settings, 'verba_polish_button') ?? 'polish_and_send',
             'chat_auto_translate' => (bool) Arr::get($user->settings, 'chat_auto_translate', true),
             'starred'             => array_values((array) (Arr::get($user->settings, 'desk_starred') ?? [])),
+            'categories'          => \App\Actions\UI\Profile\UpdateProfile::chatCategoriesOf($user),
             'chat_alert_sound'      => Arr::get($user->settings, 'alert_sounds.chat') ?? 'chime',
             'colleague_alert_sound' => Arr::get($user->settings, 'alert_sounds.colleague') ?? 'silent',
             'alert_sounds'          => collect(self::ALERT_SOUND_LABELS)->map(fn (string $label, string $sound) => ['key' => $sound, 'label' => __($label)])->values()->all(),
