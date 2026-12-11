@@ -3154,6 +3154,45 @@ describe('production reward pay bands', function () {
                 ->where('missed_session.artisans', fn ($artisans) => collect($artisans)->contains('id', $employee->id)));
     });
 
+    test('a supervisor\'s assistant previews and adds a missed session only when enrolled and allowed (INI-738)', function () {
+        $monday = now()->addYears(7)->addWeeks(rand(1, 40))->startOfWeek();
+        $this->travelTo($monday->copy()->addDays(3)->setTime(20, 0));
+        $employee   = employeeOnDayShift($this->organisation);
+        $worker     = stepTestSecondOperator($this->group);
+        $supervisor = stepTestSecondOperator($this->group);
+        \Illuminate\Support\Facades\DB::table('user_has_models')->insert(['group_id' => $this->organisation->group_id, 'organisation_id' => $this->organisation->id, 'user_id' => $worker->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'status' => true]);
+        $date = $monday->toDateString();
+        clockedTimesheet($employee, $date, 480, 30);
+
+        $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 20]);
+        ConfirmJobOrder::make()->action($jobOrder);
+        $task = $item->tasks()->first();
+
+        $tool    = fn (array $arguments) => \App\Mcp\Servers\AikuServer::actingAs($supervisor->fresh())->tool(\App\Mcp\Tools\ProductionMissedSessionTool::class, ['production' => $this->production->slug, ...$arguments]);
+        $session = ['artisan' => $employee->contact_name, 'step_id' => $task->id, 'started_at' => "$date 09:00", 'ended_at' => "$date 11:00", 'quantity_made' => 15];
+
+        $supervisor->update(['can_use_mcp' => true, 'can_use_mcp_production' => false]);
+        $tool([])->assertHasErrors(['not enabled for this user']);
+        $supervisor->update(['can_use_mcp_production' => true]);
+        $outsider = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->production->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $outsider->update(['can_use_mcp' => true, 'can_use_mcp_production' => true]);
+        \App\Mcp\Servers\AikuServer::actingAs($outsider)->tool(\App\Mcp\Tools\ProductionMissedSessionTool::class, ['production' => $this->production->slug])->assertHasErrors(['production']);
+
+        $tool([])->assertOk()->assertSee(['"id":'.$task->id, '"quantity_left":20']);
+
+        $tool($session)->assertOk()->assertSee(['"saved":false', '"hours":2', '"band":"0"', '"pay":25.42']);
+        expect(ManufactureTaskSession::where('job_order_item_task_id', $task->id)->exists())->toBeFalse()
+            ->and((float) $task->refresh()->quantity_made)->toBe(0.0);
+
+        $tool(['started_at' => "$date 12:00", 'ended_at' => "$date 21:00"] + $session)->assertHasErrors(['accept: ["not_paid"]']);
+        $tool($session + ['confirm' => true])->assertHasErrors(['request text']);
+        $tool($session + ['confirm' => true, 'request_text' => 'add 15 for him 9 to 11'])->assertOk()->assertSee(['"session_id":', '"left_on_step":5']);
+        expect((float) $task->refresh()->quantity_made)->toBe(15.0)
+            ->and(ManufactureTaskSession::where('job_order_item_task_id', $task->id)->sole()->time_edited_by)->toBe($supervisor->id);
+    });
+
 });
 
 describe('reward sheet import', function () {

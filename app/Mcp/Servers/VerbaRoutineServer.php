@@ -8,6 +8,7 @@
 
 namespace App\Mcp\Servers;
 
+use App\Mcp\Tools\ProductionMissedSessionTool;
 use App\Mcp\Tools\AiChangesTool;
 use App\Mcp\Tools\CompetitorMatchReviewTool;
 use App\Mcp\Tools\CustomerServiceChatWriteTool;
@@ -51,6 +52,7 @@ class VerbaRoutineServer extends AikuServer
         CustomerServiceChatWriteTool::class,
         CustomerServiceClaimTool::class,
         CustomerServiceOrderTool::class,
+        ProductionMissedSessionTool::class,
     ];
 
     /**
