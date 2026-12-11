@@ -72,9 +72,7 @@ class PdfPurchaseOrderLabels
                     'code'    => $code,
                     'level'   => $level,
                     'labels'  => $this->count($line, $level, $isInProcess),
-                    'skipped' => $level === 'carton' && !$this->unitsPerCarton($line, $isInProcess)
-                        ? __('This product has no units per carton, so its cartons cannot be counted')
-                        : $this->skipReason($line, $level, $standard, $batch),
+                    'skipped' => $this->skipReason($line, $level, $isInProcess, $standard, $batch),
                 ];
             }
         }
@@ -103,8 +101,12 @@ class PdfPurchaseOrderLabels
         return (($isInProcess ? null : $line->historicSupplierProduct?->units_per_carton) ?? $line->supplierProduct?->units_per_carton) ?: null;
     }
 
-    private function skipReason(PurchaseOrderTransaction $line, string $level, string $standard, ?string $batch): ?string
+    private function skipReason(PurchaseOrderTransaction $line, string $level, bool $isInProcess, string $standard, ?string $batch): ?string
     {
+        if ($level === 'carton' && !$this->unitsPerCarton($line, $isInProcess)) {
+            return __('This product has no units per carton, so its cartons cannot be counted');
+        }
+
         if (!$line->orgStock) {
             return __('This product has no SKO yet');
         }
@@ -144,7 +146,7 @@ class PdfPurchaseOrderLabels
         $merged->SetTitle($this->filename($purchaseOrder));
 
         if ($skipped) {
-            $this->addMissingLabelsNotice($merged, $purchaseOrder, $printable, $skipped);
+            $this->addMissingLabelsNotice($merged, $purchaseOrder, $printable, $skipped, $standard, $batch);
         }
 
         foreach ($printable as $item) {
@@ -172,13 +174,16 @@ class PdfPurchaseOrderLabels
 
     /**
      * HELP-5185. A first page saying which products got no label and why, so a missing SKO barcode is not taken for a
-     * broken file. Written in English and in the language usually read where the agent, else the supplier, is.
+     * broken file. Written in English and in the language usually read where the agent, else the supplier, is; the
+     * reasons are worked out again in each of those languages, as the plan holds them in the language of whoever opened
+     * the link.
      *
      * @param  array<int, array{line: PurchaseOrderTransaction, code: string, level: string, labels: int, skipped: string|null}>  $printable
      * @param  array<int, array{line: PurchaseOrderTransaction, code: string, level: string, labels: int, skipped: string|null}>  $skipped
      */
-    private function addMissingLabelsNotice(Mpdf $merged, PurchaseOrder $purchaseOrder, array $printable, array $skipped): void
+    private function addMissingLabelsNotice(Mpdf $merged, PurchaseOrder $purchaseOrder, array $printable, array $skipped, string $standard, ?string $batch): void
     {
+        $isInProcess = $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS;
         $merged->autoScriptToLang = true;
         $merged->autoLangToFont   = true;
         $merged->AddPageByArray(['sheet-size' => [100, 150], 'orientation' => 'P', 'margin-left' => 5, 'margin-right' => 5, 'margin-top' => 5, 'margin-bottom' => 5]);
@@ -186,7 +191,7 @@ class PdfPurchaseOrderLabels
         foreach (array_unique(['en', $this->readerLanguage($purchaseOrder)]) as $index => $language) {
             $merged->WriteHTML($this->withLocale($language, fn () => view('procurement.templates.pdf.labels-missing-notice', [
                 'printed'   => count(array_unique(array_column($printable, 'code'))),
-                'skipped'   => $skipped,
+                'skipped'   => array_map(fn (array $item) => [...$item, 'skipped' => $this->skipReason($item['line'], $item['level'], $isInProcess, $standard, $batch)], $skipped),
                 'separated' => $index > 0,
             ])->render()));
         }

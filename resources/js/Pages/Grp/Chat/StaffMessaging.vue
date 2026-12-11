@@ -33,7 +33,7 @@ import StaffDeskRoom from "@/Components/Messaging/StaffDeskRoom.vue"
 import StaffProfileCard from "@/Components/Messaging/StaffProfileCard.vue"
 import { isStatusDialogOpen } from "@/Composables/useStaffStatus"
 import { nameFor } from "@/Composables/useStaffNicknames"
-import { useIdle, useOnline } from "@vueuse/core"
+import { useIdle, useNow, useOnline } from "@vueuse/core"
 import { isFocusOn, isQuietAt, myStatus } from "@/Composables/useFocusMode"
 import DeskSidebarRow from "@/Components/Messaging/DeskSidebarRow.vue"
 import { draftChannelIds } from "@/Components/Messaging/deskDrafts"
@@ -713,7 +713,7 @@ const homeTab = computed(() => (isChannelsTab.value ? "desks" : "directs"))
 const isNothingSelected = computed(() => !selectedUlid.value && !showSlackChannel.value)
 const tabConversations = computed(() => isOpsTab.value ? [] : isChannelsTab.value
     ? (isGroups.value ? messagingConversations.value.filter((conversation) => isVerbration(conversation) && !conversation.team) : [])
-    : messagingConversations.value.filter((conversation) => !isVerbration(conversation) && !keptSlackDirectUserIds.value.includes(otherUserIdOf(conversation) ?? 0)).sort((a, b) => lastActivityOf(b) - lastActivityOf(a)))
+    : messagingConversations.value.filter((conversation) => !isVerbration(conversation) && !keptSlackDirectUserIds.value.includes(otherUserIdOf(conversation) ?? 0)).sort((a, b) => Number(unreadOfConversation(b) > 0) - Number(unreadOfConversation(a) > 0) || lastActivityOf(b) - lastActivityOf(a)))
 const teamConversations = computed(() => (isChannelsTab.value
     ? messagingConversations.value.filter((conversation) => conversation.team && !conversation.team.is_archived && !conversation.my_left_at && (!filterText.value || matchesFilter(conversationTitle(conversation))))
     : []))
@@ -734,7 +734,7 @@ const toggleStar = (key: string) => {
 const starredChannels = computed(() => [...activeSlackChannels.value, ...archivedSlackChannels.value].filter((channel) => isStarred("slack-" + channel.id)))
 const starredConversations = computed(() => tabConversations.value.filter((conversation) => isStarred("dm-" + conversation.ulid)))
 const shownStarredChannels = computed(() => starredChannels.value.filter((channel) => (filterText.value ? matchesFilter(channel.name) : !isCollapsed("starred") || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)))
-const shownStarredConversations = computed(() => starredConversations.value.filter((conversation) => (filterText.value ? matchesFilter(conversationTitle(conversation)) : !isCollapsed("starred") || selectedUlid.value === conversation.ulid || conversation.unread_count > 0)))
+const shownStarredConversations = computed(() => starredConversations.value.filter((conversation) => (filterText.value ? matchesFilter(conversationTitle(conversation)) : !isCollapsed("starred") || selectedUlid.value === conversation.ulid || unreadOfConversation(conversation) > 0)))
 const starredPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => isStarred("slack-" + channel.id)) : []))
 const shownStarredPrivateChannels = computed(() => starredPrivateChannels.value.filter((channel) => (filterText.value ? matchesFilter(channel.name) : !isCollapsed("starred") || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)))
 const hasStarred = computed(() =>
@@ -747,7 +747,7 @@ const isPrivateFolded = computed(() => isGroups.value && isCollapsed("private"))
 const isDirectsFolded = computed(() => isDirectsTab.value && isCollapsed("directs"))
 const shownActiveChannels = computed(() => activeSlackChannels.value.filter(isInSidebarList).filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isCollapsed("general") || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)))
 const shownArchivedChannels = computed(() => listedArchivedChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : showArchived.value)))
-const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !(isPrivateFolded.value || isDirectsFolded.value) || selectedUlid.value === conversation.ulid || conversation.unread_count > 0)))
+const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !(isPrivateFolded.value || isDirectsFolded.value) || selectedUlid.value === conversation.ulid || unreadOfConversation(conversation) > 0)))
 const shownPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isPrivateFolded.value || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)) : []))
 const hasNoFilterMatch = computed(() => !!filterText.value && !hasStarred.value && !(isDesks.value && (shownActiveChannels.value.length || shownArchivedChannels.value.length)) && !shownConversations.value.length && !shownPrivateChannels.value.length && !shownDirectChannels.value.length && !shownOpsConversations.value.length)
 
@@ -757,10 +757,13 @@ const compactChannels = computed(() => isDesks.value
 const compactStarredChannels = computed(() => [...(isDesks.value ? starredChannels.value : []), ...starredPrivateChannels.value])
 const isDirectsTab = computed(() => !isChannelsTab.value && !isOpsTab.value)
 const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => (filterText.value ? matchesFilter(channel.name) : !isDirectsFolded.value || isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) || directChannelUnread(channel) > 0)) : []))
-const compactDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value : []))
+const RAIL_KEEPS_READ_MS = 3 * 24 * 60 * 60 * 1000
+const railNow = useNow({ interval: 60_000 })
+const isRecentForRail = (lastMessageAt: number) => railNow.value.getTime() - lastMessageAt < RAIL_KEEPS_READ_MS
+const compactDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => directChannelUnread(channel) > 0 || isSelectedChannel(channel.id) || isRecentForRail(Date.parse(channel.last_message_at ?? "") || 0)) : []))
 const compactPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id)) : []))
 const compactStarredConversations = computed(() => starredConversations.value)
-const compactConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid)))
+const compactConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (!isDirectsTab.value || unreadOfConversation(conversation) > 0 || selectedUlid.value === conversation.ulid || isRecentForRail(lastActivityOf(conversation)))))
 
 const sidebarOrder = computed(() => [
     ...(isDesks.value ? shownStarredChannels.value : []).map((channel) => ({ channelId: channel.id })),
@@ -1285,6 +1288,7 @@ onUnmounted(() => {
                         :avatar="avatarOfUser(channel.other_user_id)"
                         icon="fab fa-slack"
                         :unread="directChannelUnread(channel)"
+                        :last-at="channel.last_message_at"
                         :mentions="mentionsOf(channel.id)"
                         :is-active="isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id)" />
                     <DeskSidebarRow
@@ -1317,6 +1321,7 @@ onUnmounted(() => {
                         :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
                         :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                         :unread="unreadOfConversation(conversation)"
+                        :last-at="lastActivityOf(conversation) ? new Date(lastActivityOf(conversation)).toISOString() : null"
                         :is-active="selectedUlid === conversation.ulid"
                         @select="selectConversation(conversation.ulid)" />
                 </div>

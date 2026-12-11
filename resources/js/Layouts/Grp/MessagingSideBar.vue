@@ -498,7 +498,10 @@ const READ_DM_SHOWN_MS = 4 * 60 * 60 * 1000
 const shownDirects = computed(() => {
     nowTick.value
     const since = Date.now() - READ_DM_SHOWN_MS
-    return directChats.value.filter((conversation) => store.unreadOf(conversation) > 0 || conversation.last_message_user_id === myId.value || (Date.parse(conversation.last_message_at ?? "") || 0) > since).slice(0, GROUP_ROWS)
+    const unread = directChats.value.filter((conversation) => store.unreadOf(conversation) > 0)
+    const recent = directChats.value.filter((conversation) => store.unreadOf(conversation) === 0 && (conversation.last_message_user_id === myId.value || (Date.parse(conversation.last_message_at ?? "") || 0) > since))
+    const picked = new Set([...unread.slice(0, GROUP_ROWS), ...recent].slice(0, GROUP_ROWS))
+    return directChats.value.filter((conversation) => picked.has(conversation))
 })
 const hiddenDirects = computed(() => directChats.value.filter((conversation) => !shownDirects.value.includes(conversation)))
 const shownOps = computed(() => (outsideVerba.value ? opsChats.value : opsChats.value.slice(0, ASK_ROWS)))
@@ -508,6 +511,11 @@ const shownDesks = computed(() => sortedDesks.value.slice(0, GROUP_ROWS))
 const unreadCircles = (counts: number[]) => counts.filter((count) => count > 0).slice(0, 5).map((count) => Math.min(1, 0.35 + count * 0.13))
 const hiddenDeskCircles = computed(() => unreadCircles(sortedDesks.value.slice(GROUP_ROWS).map((desk) => desk.mentions)))
 const hiddenDirectsUnread = computed(() => hiddenDirects.value.filter((conversation) => store.unreadOf(conversation) > 0).length)
+const openHiddenDirects = () => {
+    const unread = hiddenDirects.value.find((conversation) => store.unreadOf(conversation) > 0)
+    if (unread) store.openConversation(unread.ulid)
+    else router.visit(route('grp.chat.staff.index'))
+}
 const hiddenDirectCircles = computed(() => unreadCircles(hiddenDirects.value.map((conversation) => store.unreadOf(conversation))))
 const hiddenAskCircles = computed(() => unreadCircles(opsChats.value.slice(ASK_ROWS).map((conversation) => store.unreadOf(conversation))))
 const moreDesks = computed(() => sortedDesks.value.length - shownDesks.value.length)
@@ -896,7 +904,7 @@ onUnmounted(() => {
                     </div>
                 </div>
                 <div v-else-if="!directChats.length" class="px-3 py-1 text-xxs text-[var(--chat-muted)]">{{ ctrans('No messages yet') }}</div>
-                <a v-if="hiddenDirects.length && shownDirects.length" data-rail="more_verbs" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.index'))">{{ hiddenDirectsUnread ? ctrans(':count more in Verba', { count: hiddenDirectsUnread }) : ctrans('Verbs history') }}<span v-if="hiddenDirectCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDirectCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                <a v-if="hiddenDirects.length && shownDirects.length" data-rail="more_verbs" :href="route('grp.chat.staff.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="openHiddenDirects">{{ hiddenDirectsUnread ? ctrans(':count more in Verba', { count: hiddenDirectsUnread }) : ctrans('Verbs history') }}<span v-if="hiddenDirectCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDirectCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>
 
                 <template v-if="store.slackDesks.length && !outsideVerba">
