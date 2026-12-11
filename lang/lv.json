@@ -2665,5 +2665,17 @@
     "This order can not be moved.": "Šo pasūtījumu nevar pārvietot.",
     "This order is already there.": "Šis pasūtījums jau ir tur.",
     "This order is on hold.": "Šis pasūtījums ir aizturēts.",
-    "This order is paid when it is invoiced, so it can not be sent in parts.": "Šis pasūtījums tiek apmaksāts, izrakstot rēķinu, tāpēc to nevar sūtīt pa daļām."
+    "This order is paid when it is invoiced, so it can not be sent in parts.": "Šis pasūtījums tiek apmaksāts, izrakstot rēķinu, tāpēc to nevar sūtīt pa daļām.",
+    "Choose on the map": "Izvēlieties kartē",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "Piegāde uz Packeta saņemšanas punktu šim pasūtījumam nav pieejama. Noņemiet saņemšanas punktu, lai to nosūtītu uz piegādes adresi.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "Nav obligāti. Bez saņemšanas punkta sūtījums tiek nosūtīts uz piegādes adresi.",
+    "Packeta pickup point or Z-BOX": "Packeta saņemšanas punkts vai Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Packeta saņemšanas punkti nepieņem pēcmaksu. Izvēlieties citu maksājuma veidu vai noņemiet saņemšanas punktu grozā.",
+    "Packeta's map could not be opened, please try again.": "Packeta karti neizdevās atvērt, lūdzu, mēģiniet vēlreiz.",
+    "Send to the delivery address": "Sūtīt uz piegādes adresi",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Packeta saņemšanas punktu saraksts pašlaik nav pieejams, lūdzu, mēģiniet vēlreiz pēc dažām minūtēm.",
+    "The pickup point could not be saved, please try again.": "Saņemšanas punktu neizdevās saglabāt, lūdzu, mēģiniet vēlreiz.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Šis Packeta saņemšanas punkts neatrodas piegādes adreses valstī, lūdzu, izvēlieties punktu šeit: :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Šis Packeta saņemšanas punkts netika atrasts, lūdzu, izvēlieties citu.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Šis pasūtījums sver aptuveni :weight kg, bet šis saņemšanas punkts pieņem sūtījumus līdz :max kg."
 }

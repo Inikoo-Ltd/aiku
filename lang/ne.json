@@ -23929,5 +23929,17 @@
     "This order can not be moved.": "यो अर्डर सार्न सकिँदैन।",
     "This order is already there.": "यो अर्डर पहिल्यै त्यहाँ छ।",
     "This order is on hold.": "यो अर्डर होल्डमा छ।",
-    "This order is paid when it is invoiced, so it can not be sent in parts.": "यो अर्डरको भुक्तानी इनभ्वाइस गर्दा हुन्छ, त्यसैले यसलाई भागभाग गरेर पठाउन सकिँदैन।"
+    "This order is paid when it is invoiced, so it can not be sent in parts.": "यो अर्डरको भुक्तानी इनभ्वाइस गर्दा हुन्छ, त्यसैले यसलाई भागभाग गरेर पठाउन सकिँदैन।",
+    "Choose on the map": "नक्सामा छान्नुहोस्",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "यो अर्डरका लागि Packeta पिकअप पोइन्टमा डेलिभरी उपलब्ध छैन। डेलिभरी ठेगानामा पठाउन पिकअप पोइन्ट हटाउनुहोस्।",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "ऐच्छिक। पिकअप पोइन्ट बिना पार्सल डेलिभरी ठेगानामा जान्छ।",
+    "Packeta pickup point or Z-BOX": "Packeta पिकअप पोइन्ट वा Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Packeta पिकअप पोइन्टहरूले क्यास अन डेलिभरी स्वीकार गर्दैनन्। अर्को भुक्तानी विधि छान्नुहोस्, वा बास्केटमा पिकअप पोइन्ट हटाउनुहोस्।",
+    "Packeta's map could not be opened, please try again.": "Packeta को नक्सा खोल्न सकिएन, कृपया फेरि प्रयास गर्नुहोस्।",
+    "Send to the delivery address": "डेलिभरी ठेगानामा पठाउनुहोस्",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Packeta पिकअप पोइन्टहरूको सूची अहिले उपलब्ध छैन, कृपया केही मिनेटपछि फेरि प्रयास गर्नुहोस्।",
+    "The pickup point could not be saved, please try again.": "पिकअप पोइन्ट सुरक्षित गर्न सकिएन, कृपया फेरि प्रयास गर्नुहोस्।",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "यो Packeta पिकअप पोइन्ट डेलिभरी ठेगानाको देशमा छैन, कृपया :country मा एउटा छान्नुहोस्।",
+    "This Packeta pickup point was not found, please choose another one.": "यो Packeta पिकअप पोइन्ट फेला परेन, कृपया अर्को छान्नुहोस्।",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "यो अर्डरको तौल लगभग :weight kg छ र यो पिकअप पोइन्टले :max kg सम्मका पार्सल लिन्छ।"
 }

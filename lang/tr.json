@@ -17061,5 +17061,17 @@
     "This order can not be moved.": "Bu sipariş taşınamaz.",
     "This order is already there.": "Bu sipariş zaten orada.",
     "This order is on hold.": "Bu sipariş beklemede.",
-    "This order is paid when it is invoiced, so it can not be sent in parts.": "Bu sipariş faturalandığında ödenir, bu yüzden parça parça gönderilemez."
+    "This order is paid when it is invoiced, so it can not be sent in parts.": "Bu sipariş faturalandığında ödenir, bu yüzden parça parça gönderilemez.",
+    "Choose on the map": "Haritada seçin",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "Bu sipariş için Packeta teslim noktasına teslimat kullanılamıyor. Teslimat adresine göndermek için teslim noktasını kaldırın.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "İsteğe bağlı. Teslim noktası olmadan paket teslimat adresine gider.",
+    "Packeta pickup point or Z-BOX": "Packeta teslim noktası veya Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Packeta teslim noktaları kapıda ödeme kabul etmez. Başka bir ödeme yöntemi seçin veya sepette teslim noktasını kaldırın.",
+    "Packeta's map could not be opened, please try again.": "Packeta haritası açılamadı, lütfen tekrar deneyin.",
+    "Send to the delivery address": "Teslimat adresine gönder",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Packeta teslim noktaları listesi şu anda kullanılamıyor, lütfen birkaç dakika sonra tekrar deneyin.",
+    "The pickup point could not be saved, please try again.": "Teslim noktası kaydedilemedi, lütfen tekrar deneyin.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Bu Packeta teslim noktası teslimat adresinin ülkesinde değil, lütfen :country içinde bir nokta seçin.",
+    "This Packeta pickup point was not found, please choose another one.": "Bu Packeta teslim noktası bulunamadı, lütfen başka bir tane seçin.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Bu sipariş yaklaşık :weight kg ağırlığında ve bu teslim noktası en fazla :max kg'lık paketleri kabul ediyor."
 }

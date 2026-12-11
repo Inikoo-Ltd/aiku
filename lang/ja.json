@@ -2123,5 +2123,17 @@
     "This order can not be moved.": "この注文は移動できません。",
     "This order is already there.": "この注文はすでにそちらにあります。",
     "This order is on hold.": "この注文は保留中です。",
-    "This order is paid when it is invoiced, so it can not be sent in parts.": "この注文は請求時に支払われるため、分割して送ることはできません。"
+    "This order is paid when it is invoiced, so it can not be sent in parts.": "この注文は請求時に支払われるため、分割して送ることはできません。",
+    "Choose on the map": "地図で選択",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "この注文ではPacketaの受取ポイントへの配送はご利用いただけません。配送先住所に送るには受取ポイントを削除してください。",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "任意です。受取ポイントを選ばない場合、荷物は配送先住所に届きます。",
+    "Packeta pickup point or Z-BOX": "Packeta受取ポイントまたはZ-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Packetaの受取ポイントは代金引換に対応していません。別の支払い方法を選ぶか、カートで受取ポイントを削除してください。",
+    "Packeta's map could not be opened, please try again.": "Packetaの地図を開けませんでした。もう一度お試しください。",
+    "Send to the delivery address": "配送先住所に送る",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Packetaの受取ポイント一覧は現在利用できません。数分後にもう一度お試しください。",
+    "The pickup point could not be saved, please try again.": "受取ポイントを保存できませんでした。もう一度お試しください。",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "このPacketa受取ポイントは配送先住所の国にありません。:countryの受取ポイントを選んでください。",
+    "This Packeta pickup point was not found, please choose another one.": "このPacketa受取ポイントが見つかりませんでした。別のポイントを選んでください。",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "この注文の重さは約:weight kgですが、この受取ポイントは:max kgまでの荷物しか受け付けません。"
 }

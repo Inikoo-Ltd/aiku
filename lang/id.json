@@ -24220,5 +24220,17 @@
     "This order can not be moved.": "Pesanan ini tidak dapat dipindahkan.",
     "This order is already there.": "Pesanan ini sudah ada di sana.",
     "This order is on hold.": "Pesanan ini ditahan.",
-    "This order is paid when it is invoiced, so it can not be sent in parts.": "Pesanan ini dibayar saat ditagihkan, sehingga tidak dapat dikirim sebagian."
+    "This order is paid when it is invoiced, so it can not be sent in parts.": "Pesanan ini dibayar saat ditagihkan, sehingga tidak dapat dikirim sebagian.",
+    "Choose on the map": "Pilih di peta",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "Pengiriman ke titik pengambilan Packeta tidak tersedia untuk pesanan ini. Hapus titik pengambilan untuk mengirimnya ke alamat pengiriman.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "Opsional. Tanpa titik pengambilan, paket dikirim ke alamat pengiriman.",
+    "Packeta pickup point or Z-BOX": "Titik pengambilan Packeta atau Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Titik pengambilan Packeta tidak menerima bayar di tempat. Pilih metode pembayaran lain, atau hapus titik pengambilan di keranjang.",
+    "Packeta's map could not be opened, please try again.": "Peta Packeta tidak dapat dibuka, silakan coba lagi.",
+    "Send to the delivery address": "Kirim ke alamat pengiriman",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Daftar titik pengambilan Packeta sedang tidak tersedia, silakan coba lagi dalam beberapa menit.",
+    "The pickup point could not be saved, please try again.": "Titik pengambilan tidak dapat disimpan, silakan coba lagi.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Titik pengambilan Packeta ini tidak berada di negara alamat pengiriman, silakan pilih satu di :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Titik pengambilan Packeta ini tidak ditemukan, silakan pilih yang lain.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Pesanan ini beratnya sekitar :weight kg dan titik pengambilan ini menerima paket hingga :max kg."
 }

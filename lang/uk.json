@@ -7781,5 +7781,17 @@
     "This order can not be moved.": "Це замовлення не можна перенести.",
     "This order is already there.": "Це замовлення вже там.",
     "This order is on hold.": "Це замовлення призупинено.",
-    "This order is paid when it is invoiced, so it can not be sent in parts.": "Це замовлення оплачується під час виставлення рахунку, тому його не можна відправляти частинами."
+    "This order is paid when it is invoiced, so it can not be sent in parts.": "Це замовлення оплачується під час виставлення рахунку, тому його не можна відправляти частинами.",
+    "Choose on the map": "Вибрати на карті",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "Доставка до пункту видачі Packeta недоступна для цього замовлення. Видаліть пункт видачі, щоб надіслати його на адресу доставки.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "Необов'язково. Без пункту видачі посилка їде на адресу доставки.",
+    "Packeta pickup point or Z-BOX": "Пункт видачі Packeta або Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Пункти видачі Packeta не приймають накладений платіж. Виберіть інший спосіб оплати або видаліть пункт видачі в кошику.",
+    "Packeta's map could not be opened, please try again.": "Не вдалося відкрити карту Packeta, спробуйте ще раз.",
+    "Send to the delivery address": "Надіслати на адресу доставки",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Список пунктів видачі Packeta зараз недоступний, спробуйте ще раз за кілька хвилин.",
+    "The pickup point could not be saved, please try again.": "Не вдалося зберегти пункт видачі, спробуйте ще раз.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Цей пункт видачі Packeta не в країні адреси доставки, виберіть пункт у :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Цей пункт видачі Packeta не знайдено, виберіть інший.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Це замовлення важить приблизно :weight кг, а цей пункт видачі приймає посилки до :max кг."
 }
