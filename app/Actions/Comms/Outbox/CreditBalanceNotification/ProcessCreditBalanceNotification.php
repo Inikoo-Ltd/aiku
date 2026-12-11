@@ -8,6 +8,7 @@
 
 namespace App\Actions\Comms\Outbox\CreditBalanceNotification;
 
+use App\Models\Accounting\CreditTransaction;
 use App\Actions\OrgAction;
 use App\Actions\Comms\Email\SendCreditBalanceEmailToCustomer;
 use App\Actions\Comms\Email\SendCreditBalanceEmailToUser;
@@ -18,10 +19,12 @@ use App\Models\CRM\Customer;
 
 class ProcessCreditBalanceNotification extends OrgAction
 {
-    public function handle(Customer $customer, bool $notifyCustomer = true): void
+    public function handle(Customer $customer, bool $notifyCustomer = true, bool $notifyUser = true, ?CreditTransaction $creditTransaction = null): void
     {
-        // get last 2 credit transactions
-        $creditBalances = $customer->creditTransactions()->orderBy('id', 'desc')->limit(2)->get();
+        // get last 2 credit transactions, or the given one and the one before it
+        $creditBalances = $customer->creditTransactions()
+            ->when($creditTransaction, fn ($query) => $query->where('id', '<=', $creditTransaction->id))
+            ->orderBy('id', 'desc')->limit(2)->get();
         $previousCreditBalance = null;
         $currentCreditBalance = null;
         if ($creditBalances->count() === 1) {
@@ -125,6 +128,8 @@ class ProcessCreditBalanceNotification extends OrgAction
                 ['credit_transaction_id' => $currentCreditBalance->id]
             );
         }
-        SendCreditBalanceEmailToUser::dispatch($customer, $additionalDataForUser);
+        if ($notifyUser) {
+            SendCreditBalanceEmailToUser::dispatch($customer, $additionalDataForUser);
+        }
     }
 }

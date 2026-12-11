@@ -4209,7 +4209,9 @@ test('with pick time routing on, the lines home pickers could not find go on a l
         return [$order->fresh(), $paid, $balance];
     };
 
+    $creditNotice = \App\Actions\Comms\Email\SendCreditBalanceEmailToCustomer::spy();
     [$order, $paid, $balanceBefore] = $invoiceShort(1);
+    $creditNotice->shouldNotHaveReceived('handle');
     $split   = \App\Models\Ordering\Order::find($order->data['pick_route_order_id'] ?? 0);
     $invoice = $order->invoices()->where('type', \App\Enums\Accounting\Invoice\InvoiceTypeEnum::INVOICE)->sole();
     expect($split)->not->toBeNull()
@@ -4221,13 +4223,15 @@ test('with pick time routing on, the lines home pickers could not find go on a l
         ->and(round((float) $this->customer->fresh()->balance, 2))->toBe(round($balanceBefore, 2))
         ->and($split->deliveryNotes()->sole()->organisation_id)->toBe($dispatcher->id)
         ->and((float) $order->data['pick_route_paid'])->toBe(round((float) $split->total_amount, 2))
-        ->and(\App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse::make()->send($order, $invoice))->toBeNull();
+        ->and(\App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse::make()->send($order, $invoice))->toBeNull()
+        ->and(\App\Actions\Comms\Email\SendDispatchedOrderEmailToCustomer::make()->separateParcelRow($order))->toContain($split->reference);
 
     [$waited] = $invoiceShort(1, true);
     expect($waited->data['pick_route_order_id'] ?? null)->toBeNull();
 
     DB::table('org_stocks')->where('id', $theirSko->id)->update(['quantity_available' => 0]);
     [$refused, $paidRefused, $balanceRefused] = $invoiceShort(1);
+    $creditNotice->shouldHaveReceived('handle')->twice();
     $refusedInvoice = $refused->invoices()->where('type', \App\Enums\Accounting\Invoice\InvoiceTypeEnum::INVOICE)->sole();
     expect($refused->data['pick_route_order_id'] ?? null)->toBeNull()
         ->and(round((float) $this->customer->fresh()->balance - $balanceRefused, 2))->toBe(round($paidRefused - (float) $refusedInvoice->total_amount, 2));
