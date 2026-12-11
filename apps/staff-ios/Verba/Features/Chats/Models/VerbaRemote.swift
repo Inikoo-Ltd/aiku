@@ -92,6 +92,7 @@ enum VerbaRemote {
             unread: conversation.unreadCount ?? 0,
             hasMention: conversation.hasMention ?? false,
             isMuted: conversation.isMuted ?? false,
+            isWatching: conversation.isWatching ?? false,
             isStarred: starred.contains(starKey(ulid: conversation.ulid)),
             memberIDs: members,
             memberCount: members.count,

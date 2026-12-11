@@ -44,6 +44,9 @@ final class VerbaStore {
     var isLoading = false
     var hasLoaded = false
     var loadProblem: String?
+    var deskDirectory: [VerbaDeskListing] = []
+    var canCreateDesks = false
+    var deskDirectoryProblem: String?
     var loadingChatIDs: Set<String> = []
     var chatProblems: [String: String] = [:]
     var deskCanWrite: [String: Bool] = [:]
@@ -99,6 +102,7 @@ final class VerbaStore {
         let identity = VerbaRemoteIdentity(myUserID: settings.userId)
         self.identity = identity
         starredKeys = settings.starred ?? []
+        canCreateDesks = desks?.isVerbaAdmin ?? false
         slackLiveChannels = ([desks?.slackLiveChannel].compactMap { $0 } + (desks?.slackLiveTeamChannels ?? [])).map { "private-\($0)" }
         callsEnabled = settings.callsEnabled ?? true
         let starred = Set(starredKeys)
@@ -415,6 +419,24 @@ final class VerbaStore {
         run({ try await $0.toggleMute(ulid: ulid) }, failure: { [weak self] in self?.update(chatID) { $0.isMuted = chat.isMuted } })
     }
 
+    func toggleWatching(_ chatID: String) {
+        guard let chat = chat(chatID), let ulid = chat.ulid else { return }
+        let isWatching = !chat.isWatching
+        update(chatID) { $0.isWatching = isWatching }
+        run({ try await $0.setWatching(ulid: ulid, isWatching: isWatching) }, failure: { [weak self] in self?.update(chatID) { $0.isWatching = chat.isWatching } })
+    }
+
+    func archiveConversation(_ chatID: String) async -> String? {
+        guard let ulid = chat(chatID)?.ulid else { return nil }
+        do {
+            try await api.archive(ulid: ulid)
+        } catch {
+            return error.localizedDescription
+        }
+        update(chatID) { $0.isArchived = true }
+        return nil
+    }
+
     func markRead(_ chatID: String) {
         guard let chat = chat(chatID) else { return }
         update(chatID) {
@@ -428,66 +450,91 @@ final class VerbaStore {
         }
     }
 
-    func archive(_ chatID: String) {
-        update(chatID) { $0.isArchived = true }
-    }
-
-    func unarchive(_ chatID: String) {
-        update(chatID) { $0.isArchived = false }
-    }
-
-    var archivedDesks: [VerbaChat] {
-        chats.filter { $0.isDesk && $0.isArchived && $0.isMember }
-    }
-
-    var publicDesks: [VerbaChat] {
-        chats.filter { $0.isDesk && !$0.isPrivateDesk && !$0.isArchived }
-            .sorted { $0.memberCount > $1.memberCount }
-    }
-
-    func join(_ chatID: String) {
-        update(chatID) {
-            $0.isMember = true
-            $0.memberCount += 1
-            if !$0.memberIDs.contains(Self.meID) {
-                $0.memberIDs.append(Self.meID)
+    func loadDeskDirectory() async {
+        do {
+            deskDirectory = try await api.slackDirectory().map { desk in
+                VerbaDeskListing(
+                    chatID: "slack-\(desk.id)",
+                    slackChannelID: desk.id,
+                    title: desk.name ?? "",
+                    topic: desk.topic,
+                    memberCount: desk.memberCount ?? 0,
+                    isMember: desk.isMine ?? false
+                )
             }
+            deskDirectoryProblem = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            deskDirectoryProblem = error.localizedDescription
         }
     }
 
-    func leave(_ chatID: String) {
-        update(chatID) {
+    func joinDesk(slackChannelID: Int) async -> String? {
+        await changeDesk(slackChannelID, operation: "join") { $0.isMember = true }
+    }
+
+    func leaveDesk(_ chatID: String) async -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        return await changeDesk(channelID, operation: "leave") {
             $0.isMember = false
             $0.isStarred = false
-            $0.memberCount = max(0, $0.memberCount - 1)
-            $0.memberIDs.removeAll { $0 == Self.meID }
         }
     }
 
-    func rename(_ chatID: String, to title: String) {
-        let trimmed = Self.deskName(title)
-        guard !trimmed.isEmpty else { return }
-        update(chatID) { $0.title = trimmed }
+    func renameDesk(_ chatID: String, to name: String) async -> String? {
+        let title = Self.deskName(name)
+        guard !title.isEmpty, let channelID = chat(chatID)?.slackChannelID else { return nil }
+        return await changeDesk(channelID, operation: "rename", name: title) { $0.title = title }
     }
 
-    func changeTopic(_ chatID: String, to topic: String) {
+    func changeDeskTopic(_ chatID: String, to topic: String) async -> String? {
         let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-        update(chatID) { $0.topic = trimmed.isEmpty ? nil : trimmed }
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        return await changeDesk(channelID, operation: "topic", text: trimmed) { $0.topic = trimmed.isEmpty ? nil : trimmed }
     }
 
-    func createDesk(name: String, topic: String, isPrivate: Bool) -> String? {
+    func archiveDesk(_ chatID: String) async -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        return await changeDesk(channelID, operation: "archive") { $0.isArchived = true }
+    }
+
+    func createDesk(name: String, topic: String, isPrivate: Bool, personIDs: [Int]) async -> VerbaDeskCreation {
         let title = Self.deskName(name)
-        guard !title.isEmpty else { return nil }
         let trimmedTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
-        let id = "desk-\(title)-\(nextMessageID)"
-        nextMessageID += 1
-        chats.append(VerbaChat(id: id, title: title, kind: .desk(isPrivate: isPrivate), memberIDs: [Self.meID], memberCount: 1, topic: trimmedTopic.isEmpty ? nil : trimmedTopic))
-        return id
+        do {
+            let created: VerbaAPICreatedDesk
+            if isPrivate {
+                let identity = identity
+                created = try await api.createPrivateDesk(name: title, userIDs: personIDs.map { identity?.remote($0) ?? $0 })
+            } else {
+                created = try await api.createPublicDesk(name: title, description: trimmedTopic.isEmpty ? nil : trimmedTopic)
+            }
+            await refresh()
+            return VerbaDeskCreation(chatID: "slack-\(created.id)", problem: nil, warning: created.warning)
+        } catch {
+            return VerbaDeskCreation(chatID: nil, problem: error.localizedDescription, warning: nil)
+        }
     }
 
-    func isDeskNameTaken(_ name: String) -> Bool {
-        let title = Self.deskName(name)
-        return chats.contains { $0.isDesk && $0.title == title }
+    private func changeDesk(_ channelID: Int, operation: String, name: String? = nil, text: String? = nil, apply: (inout VerbaChat) -> Void) async -> String? {
+        do {
+            try await api.updateSlackChannel(channelID, operation: operation, name: name, text: text)
+        } catch {
+            return error.localizedDescription
+        }
+        let chatID = "slack-\(channelID)"
+        update(chatID, apply)
+        if let index = deskDirectory.firstIndex(where: { $0.slackChannelID == channelID }) {
+            switch operation {
+            case "join": deskDirectory[index].isMember = true
+            case "leave": deskDirectory[index].isMember = false
+            case "archive": deskDirectory.remove(at: index)
+            default: break
+            }
+        }
+        await refresh()
+        return nil
     }
 
     static func deskName(_ name: String) -> String {
@@ -910,4 +957,20 @@ final class VerbaStore {
         guard let index = chats.firstIndex(where: { $0.id == chatID }) else { return }
         change(&chats[index])
     }
+}
+
+struct VerbaDeskListing: Identifiable, Hashable, Sendable {
+    var id: String { chatID }
+    let chatID: String
+    let slackChannelID: Int
+    var title: String
+    var topic: String?
+    var memberCount: Int
+    var isMember: Bool
+}
+
+struct VerbaDeskCreation: Sendable {
+    let chatID: String?
+    let problem: String?
+    let warning: String?
 }

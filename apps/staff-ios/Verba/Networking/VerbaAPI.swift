@@ -116,6 +116,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var unreadCount: Int?
     var hasMention: Bool?
     var isMuted: Bool?
+    var isWatching: Bool?
     var team: VerbaAPITeam?
 }
 
@@ -257,6 +258,24 @@ struct VerbaAPISlackDesks: Decodable, Sendable {
     var slackPrivateChannels: [VerbaAPISlackChannel]?
     var slackLiveChannel: String?
     var slackLiveTeamChannels: [String]?
+    var isVerbaAdmin: Bool?
+}
+
+struct VerbaAPISlackDirectoryDesk: Decodable, Hashable, Sendable {
+    let id: Int
+    var name: String?
+    var topic: String?
+    var memberCount: Int?
+    var isMine: Bool?
+}
+
+struct VerbaAPISlackDirectory: Decodable, Sendable {
+    var data: [VerbaAPISlackDirectoryDesk]?
+}
+
+struct VerbaAPICreatedDesk: Decodable, Sendable {
+    let id: Int
+    var warning: String?
 }
 
 struct VerbaAPISlackDesksEnvelope: Decodable, Sendable {
@@ -595,6 +614,27 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("slack-desks")), as: VerbaAPISlackDesksEnvelope.self).data
     }
 
+    func slackDirectory() async throws -> [VerbaAPISlackDirectoryDesk] {
+        try await client.send(Endpoint(path: path("slack-channels")), as: VerbaAPISlackDirectory.self).data ?? []
+    }
+
+    func updateSlackChannel(_ channelID: Int, operation: String, name: String? = nil, text: String? = nil) async throws {
+        var body: [String: Any] = ["operation": operation]
+        if let name { body["name"] = name }
+        if let text { body["text"] = text }
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/channel"), method: .patch, body: json(body)))
+    }
+
+    func createPublicDesk(name: String, description: String?) async throws -> VerbaAPICreatedDesk {
+        var body: [String: Any] = ["name": name]
+        if let description { body["description"] = description }
+        return try await client.send(Endpoint(path: path("slack-channels"), method: .post, body: json(body)), as: VerbaAPICreatedDesk.self)
+    }
+
+    func createPrivateDesk(name: String, userIDs: [Int]) async throws -> VerbaAPICreatedDesk {
+        try await client.send(Endpoint(path: path("groups/slack"), method: .post, body: json(["name": name, "user_ids": userIDs])), as: VerbaAPICreatedDesk.self)
+    }
+
     func messages(ulid: String, beforeID: Int? = nil) async throws -> [VerbaAPIMessage] {
         let query = beforeID.map { [URLQueryItem(name: "before_id", value: String($0))] } ?? []
         return try await client.send(Endpoint(path: path("conversations/\(ulid)/messages"), queryItems: query), as: VerbaAPIMessages.self).data ?? []
@@ -616,6 +656,14 @@ struct VerbaAPI: Sendable {
 
     func markDelivered() async throws {
         _ = try await client.send(Endpoint(path: path("delivered"), method: .post))
+    }
+
+    func archive(ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/archive"), method: .post))
+    }
+
+    func setWatching(ulid: String, isWatching: Bool) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/watch"), method: .post, body: json(["is_watching": isWatching])))
     }
 
     func toggleMute(ulid: String) async throws {

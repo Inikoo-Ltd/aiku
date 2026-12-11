@@ -67,6 +67,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var unread: Int = 0
     var hasMention = false
     var isMuted = false
+    var isWatching = false
     var isStarred = false
     var memberIDs: [Int] = []
     var memberCount: Int = 0

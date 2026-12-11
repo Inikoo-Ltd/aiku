@@ -12,6 +12,9 @@ struct VerbaChatView: View {
     @State private var pendingFiles: [VerbaPendingFile] = []
     @State private var replyingTo: VerbaQuote?
     @State private var sheet: VerbaChatSheet?
+    @State private var deskProblem: String?
+    @State private var isSavingDesk = false
+    @State private var confirmsArchive = false
     @State private var showsOriginal: Set<Int> = []
     @State private var preview: VerbaPreviewStart?
     @FocusState private var isComposing: Bool
@@ -78,6 +81,14 @@ struct VerbaChatView: View {
         .verbaSheet(item: $sheet) { current in
             sheetContent(current, chat: chat)
         }
+        .aikuConfirm(
+            L10n.format("Archive #%@?", chat?.title ?? ""),
+            isPresented: $confirmsArchive,
+            message: L10n.text("Nobody can write in it any more, in Slack or Verba. Its messages stay readable."),
+            confirmTitle: "Archive",
+            isDestructive: true,
+            onConfirm: archiveDesk
+        )
         .fullScreenCover(item: $preview) { start in
             VerbaFilePreview(files: start.files, index: start.index) { preview = nil }
         }
@@ -428,19 +439,20 @@ struct VerbaChatView: View {
                     onChangeTopic: { sheet = .changeTopic },
                     onRename: { sheet = .rename },
                     onLeave: { leaveDesk(chat) },
-                    onArchive: { archiveDesk(chat) }
+                    onArchive: {
+                        sheet = nil
+                        confirmsArchive = true
+                    }
                 )
             }
         case .changeTopic:
-            VerbaTextEditSheet(title: "Change topic", label: "Topic", initial: chat?.topic ?? "", allowsEmpty: true, onSave: { topic in
-                store.changeTopic(chatID, to: topic)
-                sheet = nil
-                toasts.show("Topic changed")
-            }, onClose: { sheet = nil })
+            VerbaTextEditSheet(title: "Change topic", label: "Topic", initial: chat?.topic ?? "", allowsEmpty: true, problem: deskProblem, isSaving: isSavingDesk, onSave: { topic in
+                saveDesk(success: L10n.text("Topic changed")) { await store.changeDeskTopic(chatID, to: topic) }
+            }, onClose: closeDeskEdit)
         case .rename:
-            VerbaTextEditSheet(title: "Rename", label: "Name", initial: chat?.title ?? "", onSave: { name in
+            VerbaTextEditSheet(title: "Rename", label: "Name", initial: chat?.title ?? "", problem: deskProblem, isSaving: isSavingDesk, onSave: { name in
                 renameDesk(to: name)
-            }, onClose: { sheet = nil })
+            }, onClose: closeDeskEdit)
         case .pinned:
             VerbaPinnedSheet(chatID: chatID, onOpen: { _ in sheet = nil }, onUnpin: { messageID in
                 store.togglePin(messageID, in: chatID)
@@ -544,33 +556,61 @@ struct VerbaChatView: View {
         guard let chat = store.chat(chatID) else { return }
         let newName = VerbaStore.deskName(name)
         guard newName != chat.title else {
-            sheet = nil
+            closeDeskEdit()
             return
         }
-        guard !store.isDeskNameTaken(newName) else {
-            toasts.show("A V·Desk with this name already exists.", tone: .danger)
-            return
+        saveDesk(success: L10n.format("Renamed to #%@", newName)) { await store.renameDesk(chatID, to: newName) }
+    }
+
+    private func saveDesk(success: String, _ change: @escaping () async -> String?) {
+        guard !isSavingDesk else { return }
+        isSavingDesk = true
+        deskProblem = nil
+        Task {
+            let problem = await change()
+            isSavingDesk = false
+            if let problem {
+                deskProblem = problem
+            } else {
+                closeDeskEdit()
+                toasts.show(success)
+            }
         }
-        store.rename(chatID, to: newName)
+    }
+
+    private func closeDeskEdit() {
         sheet = nil
-        toasts.show(L10n.format("Renamed to #%@", newName))
+        deskProblem = nil
     }
 
     private func leaveDesk(_ chat: VerbaChat) {
         sheet = nil
-        store.leave(chat.id)
-        router.back()
-        toasts.show(L10n.format("You left #%@", chat.title), actionTitle: L10n.text("Undo")) {
-            VerbaStore.shared.join(chat.id)
+        Task {
+            if let problem = await store.leaveDesk(chat.id) {
+                toasts.show(problem, tone: .danger)
+                return
+            }
+            router.back()
+            guard let channelID = chat.slackChannelID else { return }
+            toasts.show(L10n.format("You left #%@", chat.title), actionTitle: L10n.text("Undo")) {
+                Task {
+                    if let problem = await VerbaStore.shared.joinDesk(slackChannelID: channelID) {
+                        toasts.show(problem, tone: .danger)
+                    }
+                }
+            }
         }
     }
 
-    private func archiveDesk(_ chat: VerbaChat) {
-        sheet = nil
-        store.archive(chat.id)
-        router.back()
-        toasts.show(L10n.format("#%@ archived", chat.title), actionTitle: L10n.text("Undo")) {
-            VerbaStore.shared.unarchive(chat.id)
+    private func archiveDesk() {
+        guard let chat = store.chat(chatID) else { return }
+        Task {
+            if let problem = await store.archiveDesk(chat.id) {
+                toasts.show(problem, tone: .danger)
+                return
+            }
+            router.back()
+            toasts.show(L10n.format("#%@ archived", chat.title))
         }
     }
 
