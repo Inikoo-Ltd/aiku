@@ -571,7 +571,7 @@ class PurchaseOrderTransactionResource extends JsonResource
             'max_quantity'     => $maxQuantity,
             'unit_cost'        => $supplierProduct?->cost === null ? null : (float) $supplierProduct->cost,
             'currency_code'    => $supplierProduct?->currency?->code,
-            'purchase_order'   => StorePurchaseOrderTransactionReplacement::replacementReferenceOf($transaction->purchaseOrder),
+            'purchase_order'   => StorePurchaseOrderTransactionReplacement::nextReplacementReferenceOf($transaction->purchaseOrder),
             'blocked_reason'   => $maxQuantity <= 0 ? __('Every checked unit of this line already has a replacement') : null,
         ];
     }
