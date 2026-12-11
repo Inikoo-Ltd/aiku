@@ -9,7 +9,6 @@ namespace App\Models\Web;
 
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
-use App\Models\Catalogue\Shop;
 use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\SysAdmin\User;
@@ -21,7 +20,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property int|null $seo_site_id
- * @property int $shop_id
  * @property string $keyword
  * @property string $country_code
  * @property string $language_code
@@ -42,7 +40,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array<array-key, mixed>|null $serp_features_owned
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read Shop $shop
  * @property-read \App\Models\Web\Webpage|null $targetWebpage
  * @property-read \App\Models\Web\Webpage|null $rankingWebpage
  * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoKeywordRanking> $rankings
@@ -97,11 +94,6 @@ class SeoTrackedKeyword extends Model
         return static::query()
             ->where('seo_site_id', $this->seo_site_id)
             ->where('keyword', $this->keyword);
-    }
-
-    public function shop(): BelongsTo
-    {
-        return $this->belongsTo(Shop::class);
     }
 
     public function targetWebpage(): BelongsTo

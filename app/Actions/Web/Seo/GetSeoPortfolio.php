@@ -39,16 +39,16 @@ class GetSeoPortfolio
             ->get();
 
         $websiteIds = $sites->pluck('website_id')->filter()->values()->all();
-        $shopIds    = $sites->pluck('shop_id')->filter()->values()->all();
+        $siteIds    = $sites->pluck('id')->all();
 
         $trafficTo   = today()->subDay();
         $searchTo    = ($lastSearchDay = DB::table('search_console_website_days')->max('date')) ? Carbon::parse($lastSearchDay) : null;
         $visitors    = $this->visitors($websiteIds, $trafficTo);
         $search      = $searchTo ? $this->search($websiteIds, $searchTo) : collect();
         $audits      = $this->audits($websiteIds);
-        $keywords    = $this->trackedKeywords($shopIds);
+        $keywords    = $this->trackedKeywords($siteIds);
         $backlinks   = $this->backlinks($sites->pluck('domain')->all());
-        $ai          = $this->aiAnswers($shopIds);
+        $ai          = $this->aiAnswers($siteIds);
         $lastAudits  = SeoAudit::query()->distinct('seo_site_id')->orderBy('seo_site_id')->orderByDesc('id')
             ->get(['seo_site_id', 'state', 'cost', 'started_at', 'finished_at'])->keyBy('seo_site_id');
 
@@ -88,15 +88,15 @@ class GetSeoPortfolio
                     'clicks'            => isset($search[$websiteId]) ? (int) $search[$websiteId]->clicks : null,
                     'previous_clicks'   => isset($search[$websiteId]) ? (int) $search[$websiteId]->previous_clicks : null,
                     'position'          => isset($search[$websiteId]) && $search[$websiteId]->position !== null ? round((float) $search[$websiteId]->position, 1) : null,
-                    'tracked_keywords'  => (int) ($keywords->get($site->shop_id)->tracked ?? 0),
-                    'checked_keywords'  => (int) ($keywords->get($site->shop_id)->checked ?? 0),
-                    'top_10'            => (int) ($keywords->get($site->shop_id)->top_10 ?? 0),
+                    'tracked_keywords'  => (int) ($keywords->get($site->id)->tracked ?? 0),
+                    'checked_keywords'  => (int) ($keywords->get($site->id)->checked ?? 0),
+                    'top_10'            => (int) ($keywords->get($site->id)->top_10 ?? 0),
                     'referring_domains' => $backlinks->get($site->domain)?->referring_domains,
                     'new_referring'     => $backlinks->get($site->domain)?->new_referring_domains,
                     'lost_referring'    => $backlinks->get($site->domain)?->lost_referring_domains,
                     'rank'              => $backlinks->get($site->domain)?->rank,
-                    'ai_answers'        => (int) ($ai->get($site->shop_id)->answers ?? 0),
-                    'ai_mentioned'      => (int) ($ai->get($site->shop_id)->mentioned ?? 0),
+                    'ai_answers'        => (int) ($ai->get($site->id)->answers ?? 0),
+                    'ai_mentioned'      => (int) ($ai->get($site->id)->mentioned ?? 0),
                 ];
             })->all(),
         ];
@@ -170,33 +170,33 @@ class GetSeoPortfolio
             ]);
     }
 
-    private function trackedKeywords(array $shopIds): Collection
+    private function trackedKeywords(array $siteIds): Collection
     {
         return DB::table('seo_tracked_keywords')
-            ->whereIn('shop_id', $shopIds)
+            ->whereIn('seo_site_id', $siteIds)
             ->where('is_active', true)
             ->whereIn('device', array_column(SeoKeywordDeviceEnum::tracked(), 'value'))
-            ->groupBy('shop_id')
-            ->select('shop_id')
+            ->groupBy('seo_site_id')
+            ->select('seo_site_id')
             ->selectRaw('COUNT(*) AS tracked')
             ->selectRaw('COUNT(last_checked_at) AS checked')
             ->selectRaw('COUNT(*) FILTER (WHERE position <= 10) AS top_10')
             ->get()
-            ->keyBy('shop_id');
+            ->keyBy('seo_site_id');
     }
 
-    private function aiAnswers(array $shopIds): Collection
+    private function aiAnswers(array $siteIds): Collection
     {
         return DB::table('seo_ai_answers')
             ->join('seo_ai_prompts', 'seo_ai_prompts.id', '=', 'seo_ai_answers.prompt_id')
-            ->whereIn('seo_ai_prompts.shop_id', $shopIds)
+            ->whereIn('seo_ai_prompts.seo_site_id', $siteIds)
             ->where('seo_ai_answers.date', '>=', today()->subDays(GetSeoAiVisibility::DAYS - 1)->toDateString())
-            ->groupBy('seo_ai_prompts.shop_id')
-            ->select('seo_ai_prompts.shop_id')
+            ->groupBy('seo_ai_prompts.seo_site_id')
+            ->select('seo_ai_prompts.seo_site_id')
             ->selectRaw('COUNT(*) AS answers')
             ->selectRaw('COUNT(*) FILTER (WHERE seo_ai_answers.is_mentioned) AS mentioned')
             ->get()
-            ->keyBy('shop_id');
+            ->keyBy('seo_site_id');
     }
 
     /**

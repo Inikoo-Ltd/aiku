@@ -16,7 +16,6 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property int|null $seo_site_id
- * @property int $shop_id
  * @property \Illuminate\Support\Carbon $date
  * @property string $platform
  * @property int $location_code

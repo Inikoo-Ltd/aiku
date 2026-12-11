@@ -78,18 +78,6 @@ class SeoSite extends Model
     }
 
     /**
-     * The SEO site of a shop or a website, for code that still writes shop_id / website_id.
-     */
-    public static function idFor(?int $shopId = null, ?int $websiteId = null): ?int
-    {
-        return match (true) {
-            $websiteId !== null => static::where('website_id', $websiteId)->value('id'),
-            $shopId !== null    => static::where('shop_id', $shopId)->orderBy('id')->value('id'),
-            default             => null,
-        };
-    }
-
-    /**
      * The sites the scheduled fetches cover: our live websites. External sites are audited on demand (INI-669).
      */
     public function scopeOnSchedule(Builder $query): Builder

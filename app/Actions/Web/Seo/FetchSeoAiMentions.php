@@ -127,7 +127,6 @@ class FetchSeoAiMentions
         $now  = now();
 
         SeoAiMention::upsert($domains->map(fn (array $domain) => [
-            'shop_id'          => $site->shop_id,
             'seo_site_id'      => $site->id,
             'date'             => $date,
             'platform'         => $platform,
@@ -139,7 +138,7 @@ class FetchSeoAiMentions
             'ai_search_volume' => (int) ($totals[$domain['domain']]['ai_search_volume'] ?? 0),
             'created_at'       => $now,
             'updated_at'       => $now,
-        ])->all(), ['seo_site_id', 'platform', 'date', 'domain'], ['shop_id', 'location_code', 'language_code', 'competitor_id', 'mentions', 'ai_search_volume', 'updated_at']);
+        ])->all(), ['seo_site_id', 'platform', 'date', 'domain'], ['location_code', 'language_code', 'competitor_id', 'mentions', 'ai_search_volume', 'updated_at']);
     }
 
     /**

@@ -38,7 +38,7 @@ class ToggleSeoReportSubscription extends OrgAction
             return false;
         }
 
-        SeoReportSubscription::create(['user_id' => $user->id, 'seo_site_id' => $site?->id, 'shop_id' => $site?->shop_id]);
+        SeoReportSubscription::create(['user_id' => $user->id, 'seo_site_id' => $site?->id]);
 
         return true;
     }

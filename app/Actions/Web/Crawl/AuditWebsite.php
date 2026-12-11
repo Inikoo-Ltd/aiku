@@ -1595,6 +1595,7 @@ class AuditWebsite implements ShouldBeUnique
     {
         /** @var Crawl $crawl */
         $crawl = $website->crawls()->create([
+            'seo_site_id' => $website->seoSite?->id,
             'type'        => CrawlTypeEnum::AUDIT,
             'state'       => CrawlStateEnum::READY,
             'trigger'     => $trigger,

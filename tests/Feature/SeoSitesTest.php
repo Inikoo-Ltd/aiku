@@ -81,18 +81,22 @@ test('brand terms are guessed from the domain name', function () {
         ->and(SyncSeoSites::brandTerms('aw-dropship.eu'))->toBe(['aw-dropship', 'aw dropship']);
 });
 
-test('new SEO rows get the SEO site of their shop or website', function () {
+test('new SEO rows are keyed on their SEO site, which is required, INI-720', function () {
     $site = SyncSeoSites::make()->syncWebsite($this->website);
-    $this->shop->seoCompetitors()->where('domain', 'aw-test-rival.co.uk')->delete();
+    App\Models\Web\SeoCompetitor::where('domain', 'aw-test-rival.co.uk')->delete();
     $this->website->crawlSchedule()->delete();
 
     $competitor = StoreSeoCompetitor::make()->handle($site, ['domain' => 'aw-test-rival.co.uk']);
-    $schedule   = $this->website->crawlSchedule()->create(['frequency' => 'weekly', 'hour' => 3, 'is_active' => false]);
+    $schedule   = App\Actions\Web\Crawl\SaveCrawlSchedule::make()->handle($this->website, ['frequency' => 'weekly', 'weekday' => 1, 'hour' => 3, 'is_active' => false]);
+    $audit      = App\Actions\Web\Crawl\AuditWebsite::startFor($this->website, CrawlTriggerEnum::USER);
 
     expect($competitor->seo_site_id)->toBe($site->id)
-        ->and($competitor->shop_id)->toBe($this->shop->id)
         ->and($competitor->brand_terms)->toBe(['aw-test-rival', 'aw test rival'])
-        ->and($schedule->seo_site_id)->toBe($site->id);
+        ->and($schedule->seo_site_id)->toBe($site->id)
+        ->and($audit->seo_site_id)->toBe($site->id)
+        ->and(fn () => App\Models\Web\SeoCompetitor::create(['domain' => 'aw-test-no-site.co.uk']))->toThrow(Illuminate\Database\QueryException::class);
+
+    $audit->delete();
 });
 
 test('scheduled fetches cover our live websites only; an external site keeps competitors without a shop', function () {
@@ -109,8 +113,7 @@ test('scheduled fetches cover our live websites only; an external site keeps com
 
     expect($onSchedule)->toContain($internal->id)
         ->not->toContain($external->id)
-        ->and(SeoSite::where('domain', 'hatinest.co.uk')->value('id'))->not->toBeIn($onSchedule->all())
-        ->and($external->competitors()->value('shop_id'))->toBeNull();
+        ->and(SeoSite::where('domain', 'hatinest.co.uk')->value('id'))->not->toBeIn($onSchedule->all());
 });
 
 test('the SEO team adds an external site, listed with its labels in the portfolio', function () {
@@ -291,8 +294,8 @@ test('Visibility leaves out brand traffic, scores share of voice and AI Overview
     $language = $site->language_code;
     $site->update(['brand_terms' => ['awtestbrand']]);
     $site->competitors()->delete();
-    $this->shop->seoTrackedKeywords()->where('keyword', 'like', 'aw test vis%')->delete();
-    App\Models\Web\SeoKeyword::where('shop_id', $this->shop->id)->where('keyword', 'like', 'aw test vis%')->delete();
+    $site->trackedKeywords()->where('keyword', 'like', 'aw test vis%')->delete();
+    App\Models\Web\SeoKeyword::where('seo_site_id', $site->id)->where('keyword', 'like', 'aw test vis%')->delete();
 
     $overview = fn (string $domain, float $traffic, int $top10) => App\Models\Web\SeoDomainOverview::updateOrCreate(
         ['domain' => $domain, 'country_code' => $country, 'language_code' => $language, 'date' => today()],
@@ -312,8 +315,8 @@ test('Visibility leaves out brand traffic, scores share of voice and AI Overview
     }
 
     foreach ([['aw test vis one', 1, true], ['aw test vis two', 30, false]] as [$keyword, $position, $inAiOverview]) {
-        $this->shop->seoTrackedKeywords()->create(['keyword' => $keyword, 'country_code' => $country, 'language_code' => $language, 'device' => 'desktop', 'frequency' => 'weekly', 'is_active' => true, 'last_checked_at' => now(), 'position' => $position, 'serp_features' => ['ai_overview'], 'in_ai_overview' => $inAiOverview]);
-        App\Models\Web\SeoKeyword::create(['shop_id' => $this->shop->id, 'keyword' => $keyword, 'country_code' => $country, 'language_code' => $language, 'avg_monthly_searches' => 100, 'source' => 'test', 'fetched_at' => now()]);
+        $site->trackedKeywords()->create(['keyword' => $keyword, 'country_code' => $country, 'language_code' => $language, 'device' => 'desktop', 'frequency' => 'weekly', 'is_active' => true, 'last_checked_at' => now(), 'position' => $position, 'serp_features' => ['ai_overview'], 'in_ai_overview' => $inAiOverview]);
+        App\Models\Web\SeoKeyword::create(['seo_site_id' => $site->id, 'keyword' => $keyword, 'country_code' => $country, 'language_code' => $language, 'avg_monthly_searches' => 100, 'source' => 'test', 'fetched_at' => now()]);
     }
 
     $audit = $site->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
@@ -332,7 +335,7 @@ test('Visibility leaves out brand traffic, scores share of voice and AI Overview
 
 test('Site Health weighs pages by depth, its points lost add up, clearing an issue restores its share, and gates cap it', function () {
     $site  = SyncSeoSites::make()->syncWebsite($this->website->refresh());
-    $crawl = App\Models\Web\Crawl::create(['website_id' => $this->website->id, 'type' => 'audit', 'state' => 'finish', 'finish_reason' => 'completed', 'trigger' => 'user', 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
+    $crawl = App\Models\Web\Crawl::create(['website_id' => $this->website->id, 'seo_site_id' => $site->id, 'type' => 'audit', 'state' => 'finish', 'finish_reason' => 'completed', 'trigger' => 'user', 'depth' => 0, 'concurrency' => 1, 'is_full_audit' => true]);
 
     $page = fn (string $path, int $depth, int $status = 200) => DB::table('crawl_pages')->insertGetId(['crawl_id' => $crawl->id, 'url' => 'https://'.$site->domain.$path, 'url_hash' => md5('https://'.$site->domain.$path), 'depth' => $depth, 'status_code' => $status, 'is_indexable' => true]);
 
@@ -679,7 +682,6 @@ test('the SEO team manages the competitors of any SEO site from its Competitors 
     $competitor = $site->competitors()->where('domain', 'rival-one.co.uk')->sole();
 
     expect($site->competitors()->count())->toBe(5)
-        ->and($competitor->shop_id)->toBeNull()
         ->and($competitor->brand_terms)->toBe(['rival-one', 'rival one']);
 
     Pest\Laravel\patch(route('grp.models.seo_competitor.update', $competitor->id), ['label' => 'Rival', 'brand_terms' => 'Rival One, RIVAL, rival'])->assertSessionHasNoErrors();
@@ -770,8 +772,7 @@ test('the AI visibility tab works for any SEO site: prompts, brand names, answer
 
     $prompt = $site->aiPrompts()->sole();
 
-    expect($prompt->shop_id)->toBeNull()
-        ->and($site->refresh()->ai_brand_names)->toBe(['AI Test Candles'])
+    expect($site->refresh()->ai_brand_names)->toBe(['AI Test Candles'])
         ->and(App\Actions\Web\Seo\StoreSeoAiAnswer::brandNames($site))->toBe(['AI Test Candles']);
 
     App\Actions\Web\Seo\StoreSeoAiAnswer::make()->handle($prompt, [

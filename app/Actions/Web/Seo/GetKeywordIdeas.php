@@ -240,7 +240,6 @@ class GetKeywordIdeas
         foreach (array_chunk($ideas, 500) as $chunk) {
             SeoKeyword::upsert(
                 array_map(fn (array $idea) => [
-                    'shop_id'              => $site->shop_id,
                     'seo_site_id'          => $site->id,
                     'keyword'              => $idea['keyword'],
                     'country_code'         => $countryCode,

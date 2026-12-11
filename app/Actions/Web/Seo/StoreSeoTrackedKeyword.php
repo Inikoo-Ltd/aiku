@@ -58,7 +58,7 @@ class StoreSeoTrackedKeyword extends OrgAction
                     'country_code'  => $countryCode,
                     'language_code' => $this->languageFor($countryCode, $modelData['language_code']),
                     'device'        => $device,
-                ], ['shop_id' => $site->shop_id, ...Arr::only($modelData, ['frequency', 'target_webpage_id'])]));
+                ], Arr::only($modelData, ['frequency', 'target_webpage_id'])));
             }
         }
 

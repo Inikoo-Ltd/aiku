@@ -35,7 +35,6 @@ class StoreSeoCompetitor extends OrgAction
     {
         /** @var SeoCompetitor $competitor */
         $competitor = $site->competitors()->create([
-            'shop_id'     => $site->shop_id,
             'brand_terms' => SyncSeoSites::brandTerms($modelData['domain']),
             ...$modelData,
         ]);

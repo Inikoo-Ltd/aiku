@@ -7,15 +7,12 @@
 
 namespace App\Models\Web;
 
-use App\Models\Catalogue\Shop;
 use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * @property int $id
  * @property int|null $seo_site_id
- * @property int $shop_id
  * @property string $keyword
  * @property string $country_code
  * @property string $language_code
@@ -34,7 +31,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property \Illuminate\Support\Carbon $fetched_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
- * @property-read Shop $shop
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoKeyword newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoKeyword newQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoKeyword query()
@@ -55,10 +51,5 @@ class SeoKeyword extends Model
             'secondary_intents' => 'array',
             'fetched_at'        => 'datetime',
         ];
-    }
-
-    public function shop(): BelongsTo
-    {
-        return $this->belongsTo(Shop::class);
     }
 }

@@ -51,7 +51,7 @@ beforeEach(function () {
 function trackSeoKeyword(Shop $shop, string $keyword, array $check = [], array $data = []): void
 {
     foreach (['mobile', 'desktop'] as $device) {
-        $shop->seoTrackedKeywords()->create([
+        $shop->seoSite->trackedKeywords()->create([
             'keyword'       => $keyword,
             'country_code'  => 'ES',
             'language_code' => 'es',
@@ -63,8 +63,7 @@ function trackSeoKeyword(Shop $shop, string $keyword, array $check = [], array $
 
     if ($data) {
         DB::table('seo_keywords')->insert([
-            'shop_id'       => $shop->id,
-            'seo_site_id'   => $shop->seoSite?->id,
+            'seo_site_id'   => $shop->seoSite->id,
             'keyword'       => $keyword,
             'country_code'  => 'ES',
             'language_code' => 'es',
@@ -94,8 +93,8 @@ function seoKeywordsMatching(Shop $shop, string $tab, string $token, array $filt
 test('bulk add previews the list, then tracks the new keywords with their tags and skips the rest, HELP-4115', function () {
     $t = $this->token;
     trackSeoKeyword($this->shop, "$t tracked");
-    $this->shop->seoTrackedKeywords()->create(['keyword' => "$t mobile only", 'country_code' => 'ES', 'language_code' => 'es', 'device' => 'mobile', 'frequency' => 'weekly']);
-    $tag = $this->shop->seoKeywordTags()->create(['name' => "campaign $t"]);
+    $this->site->trackedKeywords()->create(['keyword' => "$t mobile only", 'country_code' => 'ES', 'language_code' => 'es', 'device' => 'mobile', 'frequency' => 'weekly']);
+    $tag = $this->site->keywordTags()->create(['name' => "campaign $t"]);
 
     $request = [
         'lines'         => ["$t one", '  '.strtoupper("$t one").'  ', "$t   two", "$t tracked", '!!!', str_repeat('a', 256), '', "$t mobile only"],
@@ -109,13 +108,13 @@ test('bulk add previews the list, then tracks the new keywords with their tags a
 
     expect(collect($preview['rows'])->pluck('status', 'line')->all())->toBe([1 => 'new', 2 => 'duplicate', 3 => 'new', 4 => 'tracked', 5 => 'invalid', 6 => 'invalid', 8 => 'new'])
         ->and($preview['summary']['new'])->toBe(3)
-        ->and($this->shop->seoTrackedKeywords()->where('keyword', "$t one")->exists())->toBeFalse();
+        ->and($this->site->trackedKeywords()->where('keyword', "$t one")->exists())->toBeFalse();
 
     $result = postJson(route('grp.models.group.seo_site.tracked_keywords.bulk_store', $this->site->id), $request)->assertOk()->json();
 
     expect($result['summary'])->toMatchArray(['new' => 3, 'add_countries' => 0, 'duplicate' => 1, 'tracked' => 1, 'invalid' => 2, 'failed' => 0])
-        ->and($this->shop->seoTrackedKeywords()->where('keyword', "$t two")->where('frequency', 'weekly')->pluck('device')->all())->toBe([SeoKeywordDeviceEnum::DESKTOP])
-        ->and($this->shop->seoTrackedKeywords()->where('keyword', "$t mobile only")->count())->toBe(2)
+        ->and($this->site->trackedKeywords()->where('keyword', "$t two")->where('frequency', 'weekly')->pluck('device')->all())->toBe([SeoKeywordDeviceEnum::DESKTOP])
+        ->and($this->site->trackedKeywords()->where('keyword', "$t mobile only")->count())->toBe(2)
         ->and(DB::table('seo_keyword_tag_keyword')->where('tag_id', $tag->id)->orderBy('keyword')->pluck('keyword')->all())->toBe(["$t mobile only", "$t one", "$t tracked", "$t two"]);
 });
 
@@ -128,7 +127,7 @@ test('keyword tags are created, renamed, put on and taken off keywords, and dele
     post(route('grp.models.group.seo_site.keyword_tag.store', $this->site->id), ['name' => "oils $t"])->assertSessionHasErrors('name');
 
     $tag = SeoKeywordTag::where('seo_site_id', $this->site->id)->where('name', "oils $t")->firstOrFail();
-    expect($tag->shop_id)->toBe($this->shop->id);
+    expect($tag->seo_site_id)->toBe($this->site->id);
 
     patch(route('grp.models.seo_keyword_tag.update', $tag->id), ['name' => "essential oils $t"])->assertSessionHasNoErrors();
     expect($tag->refresh()->name)->toBe("essential oils $t");
@@ -143,7 +142,7 @@ test('keyword tags are created, renamed, put on and taken off keywords, and dele
 
     expect(SeoKeywordTag::find($tag->id))->toBeNull()
         ->and(DB::table('seo_keyword_tag_keyword')->where('tag_id', $tag->id)->count())->toBe(0)
-        ->and($this->shop->seoTrackedKeywords()->where('keyword', "$t alpha")->count())->toBe(2);
+        ->and($this->site->trackedKeywords()->where('keyword', "$t alpha")->count())->toBe(2);
 });
 
 test('rankings filter by position, change, SERP feature, tags, intent, volume, difficulty and keyword conditions, HELP-4115', function () {
@@ -155,7 +154,7 @@ test('rankings filter by position, change, SERP feature, tags, intent, volume, d
     trackSeoKeyword($this->shop, "$t lost", [...$checked, 'position' => null, 'previous_position' => 8], ['avg_monthly_searches' => 50]);
     trackSeoKeyword($this->shop, "$t new", [...$checked, 'position' => 20, 'previous_position' => null]);
 
-    $tag = $this->shop->seoKeywordTags()->create(['name' => "tag $t"]);
+    $tag = $this->site->keywordTags()->create(['name' => "tag $t"]);
     DB::table('seo_keyword_tag_keyword')->insert(['tag_id' => $tag->id, 'keyword' => "$t top"]);
 
     $rankings = fn (array $filters) => seoKeywordsMatching($this->shop, SeoKeywordsTabsEnum::RANKINGS->value, $t, $filters);
@@ -192,7 +191,7 @@ test('a SERP check records the result-page features that show our website, HELP-
     $website = createWebsite($this->shop);
     trackSeoKeyword($this->shop, "$this->token serp");
 
-    $trackedKeyword = SeoTrackedKeyword::where('shop_id', $this->shop->id)->where('keyword', "$this->token serp")->where('device', 'mobile')->firstOrFail();
+    $trackedKeyword = SeoTrackedKeyword::where('seo_site_id', $this->site->id)->where('keyword', "$this->token serp")->where('device', 'mobile')->firstOrFail();
 
     StoreSerpResult::run($trackedKeyword, [
         'datetime' => now()->toDateTimeString(),
@@ -219,8 +218,7 @@ test('an external site tracks rankings on the Paid plan only, a check reads its 
     $rankings       = fn () => get(route('grp.seo.sites.keywords', [$site->id, 'tab' => 'rankings']))->assertOk()->viewData('page')['props'];
 
     // Free: no SERP checks, the tab says so
-    expect($trackedKeyword->shop_id)->toBeNull()
-        ->and(array_keys($rankings()['tabs']['navigation']))->toBe(['research', 'tracked_keywords', 'rankings'])
+    expect(array_keys($rankings()['tabs']['navigation']))->toBe(['research', 'tracked_keywords', 'rankings'])
         ->and($rankings()['rankings'])->toBe(['paid_only' => true])
         ->and(App\Actions\Web\Seo\PostSerpTasks::make()->requestableKeywords($site)->count())->toBe(0);
     post(route('grp.models.group.seo_site.keyword_checks.store', $site->id))->assertSessionHasErrors('checks');

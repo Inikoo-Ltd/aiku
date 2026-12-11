@@ -24,7 +24,7 @@ class StoreSeoKeywordTag extends OrgAction
      */
     public function handle(SeoSite $site, array $modelData): SeoKeywordTag
     {
-        return $site->keywordTags()->create([...$modelData, 'shop_id' => $site->shop_id]);
+        return $site->keywordTags()->create($modelData);
     }
 
     public function prepareForValidation(ActionRequest $request): void

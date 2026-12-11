@@ -23,7 +23,7 @@ class StoreSeoAiPrompt extends OrgAction
     public function handle(SeoSite $site, array $modelData): SeoAiPrompt
     {
         /** @var SeoAiPrompt $prompt */
-        $prompt = $site->aiPrompts()->create(['shop_id' => $site->shop_id, ...$modelData]);
+        $prompt = $site->aiPrompts()->create($modelData);
 
         return $prompt;
     }
