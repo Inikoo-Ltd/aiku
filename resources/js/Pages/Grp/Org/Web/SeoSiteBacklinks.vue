@@ -9,7 +9,7 @@ import { Head, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import Tabs from "@/Components/Navigation/Tabs.vue"
+import SeoSubNav from "@/Components/Seo/Ui/SeoSubNav.vue"
 import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import SeoBacklinksOverview from "@/Components/Seo/SeoBacklinksOverview.vue"
 import SeoBacklinkGap from "@/Components/Seo/SeoBacklinkGap.vue"
@@ -86,7 +86,7 @@ const fetchNow = () => {
         </template>
     </PageHeading>
     <SeoSiteWorkspace :site="site" :tabs="workspace" />
-    <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
+    <SeoSubNav :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
     <p v-if="fetchError" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">
         {{ fetchError }}

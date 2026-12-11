@@ -10,7 +10,7 @@ import { route } from "ziggy-js"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChartLine, faComments, faLink, faSyncAlt } from "@fal"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import Tabs from "@/Components/Navigation/Tabs.vue"
+import SeoSubNav from "@/Components/Seo/Ui/SeoSubNav.vue"
 import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SeoAiVisibilityOverview from "@/Components/Seo/SeoAiVisibilityOverview.vue"
@@ -84,7 +84,7 @@ const run = () => {
         </template>
     </PageHeading>
     <SeoSiteWorkspace :site="site" :tabs="workspace" />
-    <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
+    <SeoSubNav :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
     <p v-if="runError" role="alert" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">
         {{ runError }}

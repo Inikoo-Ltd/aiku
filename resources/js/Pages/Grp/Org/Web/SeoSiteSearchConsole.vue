@@ -7,7 +7,7 @@
 import { computed, provide, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import Tabs from "@/Components/Navigation/Tabs.vue"
+import SeoSubNav from "@/Components/Seo/Ui/SeoSubNav.vue"
 import DashboardSettings from "@/Components/DataDisplay/Dashboard/DashboardSettings.vue"
 import ComparePeriod from "@/Components/DataDisplay/Dashboard/ComparePeriod.vue"
 import { type CompareProp, keepCompareQuery } from "@/Components/DataDisplay/Dashboard/comparePeriod"
@@ -104,7 +104,7 @@ provide("isLoadingOnTable", isLoadingOnTable)
             <LoadingIcon class="text-3xl text-[--app-accent-strong]" />
         </div>
 
-        <Tabs :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
+        <SeoSubNav :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
 
         <div class="pt-3">
             <component :is="tabComponent" v-if="props[currentTab as keyof typeof props]" :key="currentTab" :data="props[currentTab as keyof typeof props]" :tab="currentTab" />
