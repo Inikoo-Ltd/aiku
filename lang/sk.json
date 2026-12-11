@@ -37860,5 +37860,17 @@
     "Minimum stock": "Minimálna zásoba",
     "Below minimum, not on order": "Pod minimom, neobjednané",
     "Below minimum, on order": "Pod minimom, objednané",
-    "SKOs whose stock fell below the minimum set on them": "SKO, ktorých zásoba klesla pod nastavené minimum"
+    "SKOs whose stock fell below the minimum set on them": "SKO, ktorých zásoba klesla pod nastavené minimum",
+    "Add another time": "Pridať ďalší čas",
+    "Each overtime time must end after it starts on the same day: enter a time running past midnight on its own": "Každý čas nadčasu musí skončiť po svojom začiatku v ten istý deň: čas, ktorý prechádza cez polnoc, zadajte samostatne",
+    "Leave the times empty to keep each day's own times": "Ak necháte časy prázdne, každý deň si ponechá svoje vlastné časy",
+    "Normal rate": "Bežná sadzba",
+    "Overtime at 1.5x": "Nadčas za 1,5x",
+    "Overtime slots cannot overlap": "Časy nadčasu sa nemôžu prekrývať",
+    "Overtime: 1.5 × Band 0": "Nadčas: 1,5 × Pásmo 0",
+    "Paid: each time at the rate you choose. Overtime approved with no times is paid at 1.5 × Band 0 on Saturday and Sunday and as normal hours on weekdays.": "Platené: každý čas sadzbou, ktorú zvolíte. Nadčas schválený bez časov sa v sobotu a nedeľu platí sadzbou 1,5 × Pásmo 0 a v pracovné dni ako bežné hodiny.",
+    "Paid: weekend and weekday days are selected together, so Saturday and Sunday are paid at 1.5 × Band 0 and weekdays as normal hours. To choose the rate of each time, save weekend and weekday days separately.": "Platené: víkendové a pracovné dni sú vybrané spolu, preto sa sobota a nedeľa platia sadzbou 1,5 × Pásmo 0 a pracovné dni ako bežné hodiny. Ak chcete zvoliť sadzbu pre každý čas, uložte víkendové a pracovné dni oddelene.",
+    "Pay rate": "Sadzba",
+    "The planned overtime must end after it starts": "Plánovaný nadčas musí skončiť po svojom začiatku",
+    "Clocked hours (clocked breaks left out) are paid at the National Living Wage (band 0). The tablet hours are split into bands, and clocked time not on the tablet is band 0. Each band adds what it pays above the National Living Wage, for its hours. Tablet time beyond the clocked time is not paid. Hourly workers are paid their clocked hours at band 0, apart from machine maintenance (band 2) and development, which keep their own rate. Jobs left running after the end of the shift are not counted until their times are checked. Overtime at 1.5x (weekend overtime approved as paid, and overtime clocked in a time the manager set at 1.5 × Band 0 on any day) is paid at 1.5 × Band 0 instead, with no band or Guru bonus (its band split is shown under it, for information). Overtime approved as time off in lieu is not paid: it is shown under TOIL hours and added to the balance.": "Hodiny podľa dochádzky (bez zaznamenaných prestávok) sa platia zákonnou minimálnou mzdou National Living Wage (pásmo 0). Hodiny na tablete sa delia do pásiem a čas z dochádzky, ktorý nie je na tablete, patrí do pásma 0. Každé pásmo pridáva za svoje hodiny to, čo platí nad National Living Wage. Čas na tablete nad rámec dochádzky sa neplatí. Pracovníci s hodinovou mzdou dostávajú hodiny podľa dochádzky v pásme 0, okrem údržby strojov (pásmo 2) a vývoja, ktoré si ponechávajú vlastnú sadzbu. Práce ponechané spustené po skončení zmeny sa nepočítajú, kým sa ich časy neskontrolujú. Nadčas za 1,5x (víkendový nadčas schválený ako platený a nadčas odpracovaný v čase, ktorý vedúci v ktorýkoľvek deň nastavil na 1,5 × Pásmo 0) sa namiesto toho platí sadzbou 1,5 × Pásmo 0, bez bonusu za pásmo a bez bonusu Guru (jeho rozdelenie do pásiem je pre informáciu zobrazené pod ním). Nadčas schválený ako náhradné voľno sa neplatí: zobrazuje sa v položke Hodiny náhradného voľna a pripočíta sa k zostatku."
 }
