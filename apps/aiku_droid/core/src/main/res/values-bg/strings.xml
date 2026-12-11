@@ -2572,4 +2572,6 @@
     </plurals>
     <string name="filter_search">Търсене</string>
     <string name="filter_no_match">Няма съвпадения</string>
+    <string name="goodsout_extra_crm_sent">Изпратено до обслужване на клиенти. Отговорите им идват във Verba.</string>
+    <string name="goodsout_extra_open_in_verba">Отвори във Verba</string>
 </resources>

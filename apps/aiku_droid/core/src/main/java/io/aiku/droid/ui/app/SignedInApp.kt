@@ -142,6 +142,7 @@ import io.aiku.droid.ui.goodsout.GoodsOutBacklogScreen
 import io.aiku.droid.ui.goodsout.GoodsOutBacklogViewModel
 import io.aiku.droid.ui.goodsout.ScanToPickScreen
 import io.aiku.droid.ui.goodsout.SessionTarget
+import io.aiku.droid.ui.goodsout.extra.AskCrmSendScreen
 import io.aiku.droid.ui.goodsout.extra.AskCrmScreen
 import io.aiku.droid.ui.goodsout.extra.DeliveryNoteCancelledScreen
 import io.aiku.droid.ui.goodsout.extra.EquipmentListViewModel
@@ -677,6 +678,10 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             }
         }
         if (app.hasWarehouseWork) {
+            composable<AskCrmRoute> { entry ->
+                val route = entry.toRoute<AskCrmRoute>()
+                AskCrmSendScreen(client = container.verbaClient, kind = ChatContextKind.ofKey(route.context) ?: ChatContextKind.DeliveryNote, contextId = route.id, reference = route.reference)
+            }
             composable<SearchRoute> {
                 val search: SearchViewModel = viewModel(
                     key = "search-$currentWarehouseId",

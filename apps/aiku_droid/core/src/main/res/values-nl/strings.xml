@@ -2572,4 +2572,6 @@
     </plurals>
     <string name="filter_search">Zoeken</string>
     <string name="filter_no_match">Niets gevonden</string>
+    <string name="goodsout_extra_crm_sent">Verstuurd naar de klantenservice. Antwoorden komen binnen in Verba.</string>
+    <string name="goodsout_extra_open_in_verba">Openen in Verba</string>
 </resources>

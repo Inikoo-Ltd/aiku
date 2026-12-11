@@ -2572,4 +2572,6 @@
     </plurals>
     <string name="filter_search">Keresés</string>
     <string name="filter_no_match">Nincs találat</string>
+    <string name="goodsout_extra_crm_sent">Elküldve az ügyfélszolgálatnak. A válaszok a Verbában érkeznek.</string>
+    <string name="goodsout_extra_open_in_verba">Megnyitás a Verbában</string>
 </resources>

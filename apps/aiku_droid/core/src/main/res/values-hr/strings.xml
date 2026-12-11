@@ -2687,4 +2687,6 @@
     </plurals>
     <string name="filter_search">Pretraži</string>
     <string name="filter_no_match">Nema podudaranja</string>
+    <string name="goodsout_extra_crm_sent">Poslano službi za korisnike. Odgovori stižu u Verbu.</string>
+    <string name="goodsout_extra_open_in_verba">Otvori u Verbi</string>
 </resources>

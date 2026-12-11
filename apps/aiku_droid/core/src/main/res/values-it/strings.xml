@@ -2687,4 +2687,6 @@
     </plurals>
     <string name="filter_search">Cerca</string>
     <string name="filter_no_match">Nessun risultato</string>
+    <string name="goodsout_extra_crm_sent">Inviato al servizio clienti. Le risposte arrivano in Verba.</string>
+    <string name="goodsout_extra_open_in_verba">Apri in Verba</string>
 </resources>
