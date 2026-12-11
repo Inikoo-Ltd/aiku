@@ -37856,5 +37856,11 @@
     "Supplier short of stock": "Dodávateľ nemá dosť zásob",
     "The agent already received :units units of this line, it can not order fewer": "Agent už z tohto riadku prijal :units kusov, nedá sa objednať menej",
     "To fill the container": "Na naplnenie kontajnera",
-    "Zero cancels this line": "Nula zruší tento riadok"
+    "Zero cancels this line": "Nula zruší tento riadok",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Súbor :name nemožno odoslať. Posielajte obrázky, videá, PDF, Word, Excel, CSV, PowerPoint, textové súbory alebo ZIP.",
+    ":name is over 1 GB.": "Súbor :name má viac ako 1 GB.",
+    "The video did not finish uploading. Send it again.": "Video sa nedokončilo nahrávať. Pošlite ho znova.",
+    "Too many videos are still uploading. Send those first.": "Príliš veľa videí sa ešte nahráva. Najprv pošlite tie.",
+    "This piece of the video came out of order. Send the video again.": "Táto časť videa prišla v nesprávnom poradí. Pošlite video znova.",
+    "A video can be up to :size.": "Video môže mať najviac :size."
 }

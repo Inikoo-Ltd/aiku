@@ -37839,5 +37839,11 @@
     "Supplier short of stock": "El proveedor no tiene suficiente stock",
     "The agent already received :units units of this line, it can not order fewer": "El agente ya recibió :units unidades de esta línea, no se puede pedir menos",
     "To fill the container": "Para llenar el contenedor",
-    "Zero cancels this line": "Cero cancela esta línea"
+    "Zero cancels this line": "Cero cancela esta línea",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name no se puede enviar. Envíe imágenes, vídeos o archivos PDF, Word, Excel, CSV, PowerPoint, de texto o ZIP.",
+    ":name is over 1 GB.": ":name supera 1 GB.",
+    "The video did not finish uploading. Send it again.": "El vídeo no terminó de subirse. Envíelo de nuevo.",
+    "Too many videos are still uploading. Send those first.": "Todavía se están subiendo demasiados vídeos. Envíe esos primero.",
+    "This piece of the video came out of order. Send the video again.": "Esta parte del vídeo llegó desordenada. Envíe el vídeo de nuevo.",
+    "A video can be up to :size.": "Un vídeo puede tener hasta :size."
 }

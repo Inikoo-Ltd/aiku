@@ -23879,5 +23879,11 @@
     "The pickup point could not be saved, please try again.": "पिकअप पोइन्ट सुरक्षित गर्न सकिएन, कृपया फेरि प्रयास गर्नुहोस्।",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "यो Packeta पिकअप पोइन्ट डेलिभरी ठेगानाको देशमा छैन, कृपया :country मा एउटा छान्नुहोस्।",
     "This Packeta pickup point was not found, please choose another one.": "यो Packeta पिकअप पोइन्ट फेला परेन, कृपया अर्को छान्नुहोस्।",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "यो अर्डरको तौल लगभग :weight kg छ र यो पिकअप पोइन्टले :max kg सम्मका पार्सल लिन्छ।"
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "यो अर्डरको तौल लगभग :weight kg छ र यो पिकअप पोइन्टले :max kg सम्मका पार्सल लिन्छ।",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name पठाउन सकिँदैन। तस्बिर, भिडियो, PDF, Word, Excel, CSV, PowerPoint, पाठ वा ZIP फाइलहरू पठाउनुहोस्।",
+    ":name is over 1 GB.": ":name 1 GB भन्दा ठूलो छ।",
+    "The video did not finish uploading. Send it again.": "भिडियो अपलोड पूरा भएन। फेरि पठाउनुहोस्।",
+    "Too many videos are still uploading. Send those first.": "धेरै भिडियोहरू अझै अपलोड हुँदैछन्। पहिले ती पठाउनुहोस्।",
+    "This piece of the video came out of order. Send the video again.": "भिडियोको यो भाग क्रम बाहिर आयो। भिडियो फेरि पठाउनुहोस्।",
+    "A video can be up to :size.": "भिडियो बढीमा :size सम्म हुन सक्छ।"
 }

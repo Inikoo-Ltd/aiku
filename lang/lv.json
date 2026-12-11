@@ -2613,5 +2613,11 @@
     "The pickup point could not be saved, please try again.": "Saņemšanas punktu neizdevās saglabāt, lūdzu, mēģiniet vēlreiz.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Šis Packeta saņemšanas punkts neatrodas piegādes adreses valstī, lūdzu, izvēlieties punktu šeit: :country.",
     "This Packeta pickup point was not found, please choose another one.": "Šis Packeta saņemšanas punkts netika atrasts, lūdzu, izvēlieties citu.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Šis pasūtījums sver aptuveni :weight kg, bet šis saņemšanas punkts pieņem sūtījumus līdz :max kg."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Šis pasūtījums sver aptuveni :weight kg, bet šis saņemšanas punkts pieņem sūtījumus līdz :max kg.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Failu :name nevar nosūtīt. Sūtiet attēlus, video, PDF, Word, Excel, CSV, PowerPoint, teksta vai ZIP failus.",
+    ":name is over 1 GB.": "Fails :name ir lielāks par 1 GB.",
+    "The video did not finish uploading. Send it again.": "Video augšupielāde netika pabeigta. Nosūtiet to vēlreiz.",
+    "Too many videos are still uploading. Send those first.": "Joprojām tiek augšupielādēts pārāk daudz video. Vispirms nosūtiet tos.",
+    "This piece of the video came out of order. Send the video again.": "Šī video daļa pienāca nepareizā secībā. Nosūtiet video vēlreiz.",
+    "A video can be up to :size.": "Video var būt līdz :size."
 }

@@ -2070,5 +2070,11 @@
     "The pickup point could not be saved, please try again.": "受取ポイントを保存できませんでした。もう一度お試しください。",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "このPacketa受取ポイントは配送先住所の国にありません。:countryの受取ポイントを選んでください。",
     "This Packeta pickup point was not found, please choose another one.": "このPacketa受取ポイントが見つかりませんでした。別のポイントを選んでください。",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "この注文の重さは約:weight kgですが、この受取ポイントは:max kgまでの荷物しか受け付けません。"
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "この注文の重さは約:weight kgですが、この受取ポイントは:max kgまでの荷物しか受け付けません。",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name は送信できません。画像、動画、PDF、Word、Excel、CSV、PowerPoint、テキスト、ZIP ファイルを送信してください。",
+    ":name is over 1 GB.": ":name は 1 GB を超えています。",
+    "The video did not finish uploading. Send it again.": "動画のアップロードが完了しませんでした。もう一度送信してください。",
+    "Too many videos are still uploading. Send those first.": "アップロード中の動画が多すぎます。先にそれらを送信してください。",
+    "This piece of the video came out of order. Send the video again.": "動画のこの部分が順番どおりに届きませんでした。動画をもう一度送信してください。",
+    "A video can be up to :size.": "動画は最大 :size までです。"
 }

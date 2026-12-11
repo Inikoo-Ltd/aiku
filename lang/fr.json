@@ -27674,5 +27674,11 @@
     "The pickup point could not be saved, please try again.": "Le point relais n'a pas pu être enregistré, veuillez réessayer.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Ce point relais Packeta n'est pas dans le pays de l'adresse de livraison, veuillez en choisir un en :country.",
     "This Packeta pickup point was not found, please choose another one.": "Ce point relais Packeta est introuvable, veuillez en choisir un autre.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Cette commande pèse environ :weight kg et ce point relais accepte les colis jusqu'à :max kg."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Cette commande pèse environ :weight kg et ce point relais accepte les colis jusqu'à :max kg.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name ne peut pas être envoyé. Envoyez des images, des vidéos ou des fichiers PDF, Word, Excel, CSV, PowerPoint, texte ou ZIP.",
+    ":name is over 1 GB.": ":name dépasse 1 Go.",
+    "The video did not finish uploading. Send it again.": "La vidéo n'a pas fini d'être téléversée. Envoyez-la à nouveau.",
+    "Too many videos are still uploading. Send those first.": "Trop de vidéos sont encore en cours de téléversement. Envoyez-les d'abord.",
+    "This piece of the video came out of order. Send the video again.": "Cette partie de la vidéo est arrivée dans le désordre. Envoyez à nouveau la vidéo.",
+    "A video can be up to :size.": "Une vidéo peut faire jusqu'à :size."
 }

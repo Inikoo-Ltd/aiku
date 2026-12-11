@@ -10515,5 +10515,11 @@
     "The pickup point could not be saved, please try again.": "Het afhaalpunt kon niet worden opgeslagen, probeer het opnieuw.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Dit Packeta-afhaalpunt ligt niet in het land van het bezorgadres, kies er een in :country.",
     "This Packeta pickup point was not found, please choose another one.": "Dit Packeta-afhaalpunt is niet gevonden, kies een ander.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Deze bestelling weegt ongeveer :weight kg en dit afhaalpunt neemt pakketten tot :max kg aan."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Deze bestelling weegt ongeveer :weight kg en dit afhaalpunt neemt pakketten tot :max kg aan.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name kan niet worden verzonden. Verstuur afbeeldingen, video's of PDF-, Word-, Excel-, CSV-, PowerPoint-, tekst- of ZIP-bestanden.",
+    ":name is over 1 GB.": ":name is groter dan 1 GB.",
+    "The video did not finish uploading. Send it again.": "De video is niet volledig geüpload. Verstuur hem opnieuw.",
+    "Too many videos are still uploading. Send those first.": "Er worden nog te veel video's geüpload. Verstuur die eerst.",
+    "This piece of the video came out of order. Send the video again.": "Dit deel van de video kwam in de verkeerde volgorde binnen. Verstuur de video opnieuw.",
+    "A video can be up to :size.": "Een video mag maximaal :size zijn."
 }

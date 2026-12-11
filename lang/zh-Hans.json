@@ -37944,5 +37944,11 @@
     "Supplier short of stock": "供应商库存不足",
     "The agent already received :units units of this line, it can not order fewer": "代理已收到此行的 :units 件，不能订购更少",
     "To fill the container": "为了装满集装箱",
-    "Zero cancels this line": "填 0 将取消此行"
+    "Zero cancels this line": "填 0 将取消此行",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "无法发送 :name。请发送图片、视频、PDF、Word、Excel、CSV、PowerPoint、文本或 ZIP 文件。",
+    ":name is over 1 GB.": ":name 超过 1 GB。",
+    "The video did not finish uploading. Send it again.": "视频未上传完成。请重新发送。",
+    "Too many videos are still uploading. Send those first.": "仍有太多视频正在上传。请先发送它们。",
+    "This piece of the video came out of order. Send the video again.": "视频的这一部分顺序错乱。请重新发送视频。",
+    "A video can be up to :size.": "视频最大为 :size。"
 }

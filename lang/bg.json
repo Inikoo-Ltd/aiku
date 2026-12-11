@@ -10060,5 +10060,11 @@
     "The pickup point could not be saved, please try again.": "Пунктът за получаване не можа да бъде запазен, моля, опитайте отново.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Този пункт за получаване на Packeta не е в държавата на адреса за доставка, моля, изберете пункт в :country.",
     "This Packeta pickup point was not found, please choose another one.": "Този пункт за получаване на Packeta не е намерен, моля, изберете друг.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Тази поръчка тежи около :weight кг, а този пункт за получаване приема пратки до :max кг."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Тази поръчка тежи около :weight кг, а този пункт за получаване приема пратки до :max кг.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name не може да бъде изпратен. Изпращайте снимки, видеоклипове, PDF, Word, Excel, CSV, PowerPoint, текстови или ZIP файлове.",
+    ":name is over 1 GB.": ":name е над 1 GB.",
+    "The video did not finish uploading. Send it again.": "Видеото не завърши качването. Изпратете го отново.",
+    "Too many videos are still uploading. Send those first.": "Твърде много видеоклипове все още се качват. Първо изпратете тях.",
+    "This piece of the video came out of order. Send the video again.": "Тази част от видеото пристигна в грешен ред. Изпратете видеото отново.",
+    "A video can be up to :size.": "Видеото може да бъде до :size."
 }

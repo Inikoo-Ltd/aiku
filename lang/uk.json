@@ -7728,5 +7728,11 @@
     "The pickup point could not be saved, please try again.": "Не вдалося зберегти пункт видачі, спробуйте ще раз.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Цей пункт видачі Packeta не в країні адреси доставки, виберіть пункт у :country.",
     "This Packeta pickup point was not found, please choose another one.": "Цей пункт видачі Packeta не знайдено, виберіть інший.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Це замовлення важить приблизно :weight кг, а цей пункт видачі приймає посилки до :max кг."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Це замовлення важить приблизно :weight кг, а цей пункт видачі приймає посилки до :max кг.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Файл :name не можна надіслати. Надсилайте зображення, відео, PDF, Word, Excel, CSV, PowerPoint, текстові або ZIP-файли.",
+    ":name is over 1 GB.": "Файл :name більший за 1 ГБ.",
+    "The video did not finish uploading. Send it again.": "Відео не завантажилося до кінця. Надішліть його ще раз.",
+    "Too many videos are still uploading. Send those first.": "Ще завантажується забагато відео. Спочатку надішліть їх.",
+    "This piece of the video came out of order. Send the video again.": "Ця частина відео надійшла не по порядку. Надішліть відео ще раз.",
+    "A video can be up to :size.": "Відео може бути не більше :size."
 }

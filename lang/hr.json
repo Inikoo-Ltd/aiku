@@ -9666,5 +9666,11 @@
     "The pickup point could not be saved, please try again.": "Točka preuzimanja nije se mogla spremiti, pokušajte ponovno.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Ova Packeta točka preuzimanja nije u zemlji adrese dostave, odaberite jednu u :country.",
     "This Packeta pickup point was not found, please choose another one.": "Ova Packeta točka preuzimanja nije pronađena, odaberite drugu.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Ova narudžba teži oko :weight kg, a ova točka preuzimanja prima pakete do :max kg."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Ova narudžba teži oko :weight kg, a ova točka preuzimanja prima pakete do :max kg.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": "Datoteku :name nije moguće poslati. Šaljite slike, videozapise, PDF, Word, Excel, CSV, PowerPoint, tekstualne ili ZIP datoteke.",
+    ":name is over 1 GB.": "Datoteka :name veća je od 1 GB.",
+    "The video did not finish uploading. Send it again.": "Videozapis nije do kraja učitan. Pošaljite ga ponovno.",
+    "Too many videos are still uploading. Send those first.": "Još se učitava previše videozapisa. Najprije pošaljite njih.",
+    "This piece of the video came out of order. Send the video again.": "Ovaj dio videozapisa stigao je pogrešnim redoslijedom. Pošaljite videozapis ponovno.",
+    "A video can be up to :size.": "Videozapis može imati najviše :size."
 }

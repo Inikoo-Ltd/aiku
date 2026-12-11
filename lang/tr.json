@@ -17011,5 +17011,11 @@
     "The pickup point could not be saved, please try again.": "Teslim noktası kaydedilemedi, lütfen tekrar deneyin.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Bu Packeta teslim noktası teslimat adresinin ülkesinde değil, lütfen :country içinde bir nokta seçin.",
     "This Packeta pickup point was not found, please choose another one.": "Bu Packeta teslim noktası bulunamadı, lütfen başka bir tane seçin.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Bu sipariş yaklaşık :weight kg ağırlığında ve bu teslim noktası en fazla :max kg'lık paketleri kabul ediyor."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Bu sipariş yaklaşık :weight kg ağırlığında ve bu teslim noktası en fazla :max kg'lık paketleri kabul ediyor.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name gönderilemez. Resim, video, PDF, Word, Excel, CSV, PowerPoint, metin veya ZIP dosyaları gönderin.",
+    ":name is over 1 GB.": ":name 1 GB'ın üzerinde.",
+    "The video did not finish uploading. Send it again.": "Videonun yüklenmesi tamamlanmadı. Tekrar gönderin.",
+    "Too many videos are still uploading. Send those first.": "Hâlâ çok fazla video yükleniyor. Önce onları gönderin.",
+    "This piece of the video came out of order. Send the video again.": "Videonun bu parçası sırasız geldi. Videoyu tekrar gönderin.",
+    "A video can be up to :size.": "Bir video en fazla :size olabilir."
 }

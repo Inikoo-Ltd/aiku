@@ -27542,5 +27542,11 @@
     "The pickup point could not be saved, please try again.": "Die Abholstelle konnte nicht gespeichert werden, bitte versuchen Sie es erneut.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Diese Packeta-Abholstelle liegt nicht im Land der Lieferadresse, bitte wählen Sie eine in :country.",
     "This Packeta pickup point was not found, please choose another one.": "Diese Packeta-Abholstelle wurde nicht gefunden, bitte wählen Sie eine andere.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Diese Bestellung wiegt etwa :weight kg und diese Abholstelle nimmt Pakete bis :max kg an."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Diese Bestellung wiegt etwa :weight kg und diese Abholstelle nimmt Pakete bis :max kg an.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name kann nicht gesendet werden. Sende Bilder, Videos, PDF-, Word-, Excel-, CSV-, PowerPoint-, Text- oder ZIP-Dateien.",
+    ":name is over 1 GB.": ":name ist größer als 1 GB.",
+    "The video did not finish uploading. Send it again.": "Das Video wurde nicht vollständig hochgeladen. Sende es erneut.",
+    "Too many videos are still uploading. Send those first.": "Es werden noch zu viele Videos hochgeladen. Sende zuerst diese.",
+    "This piece of the video came out of order. Send the video again.": "Dieser Teil des Videos kam in falscher Reihenfolge an. Sende das Video erneut.",
+    "A video can be up to :size.": "Ein Video darf bis zu :size groß sein."
 }

@@ -24170,5 +24170,11 @@
     "The pickup point could not be saved, please try again.": "Titik pengambilan tidak dapat disimpan, silakan coba lagi.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Titik pengambilan Packeta ini tidak berada di negara alamat pengiriman, silakan pilih satu di :country.",
     "This Packeta pickup point was not found, please choose another one.": "Titik pengambilan Packeta ini tidak ditemukan, silakan pilih yang lain.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Pesanan ini beratnya sekitar :weight kg dan titik pengambilan ini menerima paket hingga :max kg."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Pesanan ini beratnya sekitar :weight kg dan titik pengambilan ini menerima paket hingga :max kg.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name tidak dapat dikirim. Kirim gambar, video, PDF, Word, Excel, CSV, PowerPoint, teks, atau file ZIP.",
+    ":name is over 1 GB.": ":name lebih dari 1 GB.",
+    "The video did not finish uploading. Send it again.": "Video belum selesai diunggah. Kirim lagi.",
+    "Too many videos are still uploading. Send those first.": "Terlalu banyak video yang masih diunggah. Kirim yang itu dulu.",
+    "This piece of the video came out of order. Send the video again.": "Bagian video ini datang tidak berurutan. Kirim ulang videonya.",
+    "A video can be up to :size.": "Video maksimal :size."
 }

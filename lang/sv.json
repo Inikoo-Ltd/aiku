@@ -10529,5 +10529,11 @@
     "The pickup point could not be saved, please try again.": "Utlämningsstället kunde inte sparas, försök igen.",
     "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Det här Packeta-utlämningsstället ligger inte i leveransadressens land, välj ett i :country.",
     "This Packeta pickup point was not found, please choose another one.": "Det här Packeta-utlämningsstället hittades inte, välj ett annat.",
-    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Den här beställningen väger cirka :weight kg och det här utlämningsstället tar emot paket upp till :max kg."
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Den här beställningen väger cirka :weight kg och det här utlämningsstället tar emot paket upp till :max kg.",
+    ":name cannot be sent. Send pictures, videos, PDF, Word, Excel, CSV, PowerPoint, text or ZIP files.": ":name kan inte skickas. Skicka bilder, videor, PDF-, Word-, Excel-, CSV-, PowerPoint-, text- eller ZIP-filer.",
+    ":name is over 1 GB.": ":name är större än 1 GB.",
+    "The video did not finish uploading. Send it again.": "Videon laddades inte upp helt. Skicka den igen.",
+    "Too many videos are still uploading. Send those first.": "För många videor laddas fortfarande upp. Skicka dem först.",
+    "This piece of the video came out of order. Send the video again.": "Den här delen av videon kom i fel ordning. Skicka videon igen.",
+    "A video can be up to :size.": "En video får vara högst :size."
 }
