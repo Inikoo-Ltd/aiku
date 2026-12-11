@@ -6,7 +6,7 @@ source_date: 2026-09-25
 tags: registrácia, prihlásenie, účet, google, login
 category: account
 shops: awd, dssk, dse
-videos: 1126154599
+videos: https://v.awreels.com/v/fd6329ba38b3bb793a252e75469a7cb7.mp4
 ---
 
 <aside class="tldr">

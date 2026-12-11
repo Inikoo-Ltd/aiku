@@ -6,7 +6,7 @@ import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/
 import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
 import { replaceText } from "../state/textField"
-import { firstProblemOf, polishText, postSlackMessage, scheduleMessage, scheduleSlackMessage, searchSlackPeople } from "../api/verba"
+import { firstProblemOf, polishText, postSlackMessage, scheduleMessage, scheduleSlackMessage, searchSlackPeople, sendSlackFiles, uploadSlackFile } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
@@ -447,7 +447,13 @@ async function sendInThread(channelId: number, body: string) {
     isSending.value = true
     problem.value = null
     try {
-        await postSlackMessage(channelId, withSlackMentions(body), { threadTs: props.threadTs, alsoToChannel: alsoToChannel.value, notifyEveryone: notifiesEveryone(body) })
+        if (files.value.length) {
+            const fileIds = await Promise.all(files.value.map((file) => uploadSlackFile(channelId, file)))
+            await sendSlackFiles(channelId, { fileIds, text: withSlackMentions(body), notifyEveryone: notifiesEveryone(body), threadTs: props.threadTs })
+            files.value = []
+        } else {
+            await postSlackMessage(channelId, withSlackMentions(body), { threadTs: props.threadTs, alsoToChannel: alsoToChannel.value, notifyEveryone: notifiesEveryone(body) })
+        }
         slackMentionIds.clear()
         if (body === draft.value) {
             draft.value = ""
@@ -707,7 +713,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     <button v-for="participant in mentionChoices" :key="participant.id" type="button" class="mention-choice" @click="chooseMention(participant.handle!, participant.slackId)"><PersonAvatar :name="participant.name" :url="participant.userId ? avatarUrlOf(participant.userId) : typeof participant.id === 'number' ? avatarUrlOf(participant.id) : null" :colour-id="participant.userId ?? (typeof participant.id === 'number' ? participant.id : 0)" :size="22" :radius="999" /><span class="mention-name">{{ participant.name }}</span> <span v-if="!participant.slackId || participant.slackId.startsWith('!')" class="muted-text">@{{ participant.handle }}<template v-if="participant.detail"> · {{ participant.detail }}</template></span></button>
                 </div>
                 <div class="tools">
-                    <template v-if="!!verba.active && !threadTs">
+                    <template v-if="!!verba.active && (!threadTs || threadChannelId !== null)">
                         <button type="button" class="tool round" :title="t('Attach files')" :aria-label="t('Attach files')" @click="fileInput?.click()"><Icon :icon="faPlus" /></button>
                         <input ref="fileInput" type="file" multiple hidden @change="addFiles(($event.target as HTMLInputElement).files ?? []); ($event.target as HTMLInputElement).value = ''">
                     </template>
@@ -745,7 +751,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 <button type="button" @click="isScheduledOpen = true; openPanel = null"><Icon :icon="faList" /> {{ t("Scheduled messages") }}</button>
             </div>
         </FloatingLayer>
-        <label v-if="threadTs && !writeBlockedReason" class="also-to-channel"><input v-model="alsoToChannel" type="checkbox"> {{ t("Also send to channel") }}</label>
+        <label v-if="threadTs && !writeBlockedReason && !files.length" class="also-to-channel"><input v-model="alsoToChannel" type="checkbox"> {{ t("Also send to channel") }}</label>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <p v-if="notice" class="muted-text">{{ notice }}</p>
         <TimeDialog v-if="isChoosingTime" :title="t('Send later')" :action-label="t('Schedule')" @choose="sendLater" @close="isChoosingTime = false" />

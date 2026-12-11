@@ -12,6 +12,11 @@ import { useHostedVideoUpload } from "@/Composables/useHostedVideoUpload"
 
 type HostedVideo = { url: string; poster: string | null; title: string | null }
 
+const props = defineProps<{
+	chooseOnly?: boolean
+	disabled?: boolean
+}>()
+
 const emits = defineEmits<{
 	(e: "chosen", url: string): void
 }>()
@@ -69,19 +74,19 @@ const onFileChosen = async (event: Event) => {
 <template>
 	<div class="space-y-2">
 		<div class="flex flex-wrap items-center gap-2">
-			<Button type="tertiary" :label="ctrans('Upload video')" :disabled="progress !== null || isConverting" @click="fileInput?.click()">
+			<Button v-if="!props.chooseOnly" type="tertiary" :label="ctrans('Upload video')" :disabled="props.disabled || progress !== null || isConverting" @click="fileInput?.click()">
 				<template #icon>
 					<FontAwesomeIcon :icon="faUpload" fixed-width />
 				</template>
 			</Button>
-			<Button type="tertiary" :label="ctrans('Choose from our videos')" :disabled="progress !== null || isConverting" @click="openGallery">
+			<Button type="tertiary" :label="ctrans('Choose from our videos')" :disabled="props.disabled || progress !== null || isConverting" @click="openGallery">
 				<template #icon>
 					<FontAwesomeIcon :icon="faFilm" fixed-width />
 				</template>
 			</Button>
-			<input ref="fileInput" type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" class="hidden" @change="onFileChosen" />
+			<input v-if="!props.chooseOnly" ref="fileInput" type="file" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,.mp4,.mov,.m4v,.webm" class="hidden" @change="onFileChosen" />
 		</div>
-		<p class="text-xs text-gray-400">{{ ctrans("MP4, MOV, M4V or WebM, up to 2 GB") }}</p>
+		<p v-if="!props.chooseOnly" class="text-xs text-gray-400">{{ ctrans("MP4, MOV, M4V or WebM, up to 2 GB") }}</p>
 
 		<div v-if="progress !== null" class="space-y-1">
 			<div class="h-1.5 overflow-hidden rounded bg-gray-100">

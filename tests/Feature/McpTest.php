@@ -3173,6 +3173,10 @@ describe('master prices tool', function () {
 
         $tool(['items' => [['code' => str_replace('-', '', $stand->code), 'quantity' => 1]]])->assertHasErrors(['did you mean '.$stand->code]);
 
+        $packWithoutRrpCode = 'SPX-'.uniqid();
+        $tool(['code' => $packWithoutRrpCode, 'request_text' => 'yes, create it'])->assertOk()->assertSee('change_log_id');
+        expect(App\Models\Masters\MasterAsset::where('code', $packWithoutRrpCode)->firstOrFail()->master_rrps)->toBeEmpty();
+
         $stand->updateQuietly(['master_rrps' => ['GBP' => ['value' => 250, 'independent' => false], 'EUR' => ['value' => 300, 'independent' => false]]]);
         $tool([])->assertOk()->assertSee('"pack_rrp":{"EUR":384,"GBP":322}');
 

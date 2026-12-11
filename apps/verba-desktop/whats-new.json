@@ -1,5 +1,41 @@
 [
     {
+        "version": "0.2.22",
+        "date": "2026-12-11",
+        "title": "Files in threads, saving that works",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Files",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Save and copy pictures again.",
+                        "text": "Downloading an attachment or copying a picture works again, wherever it was sent."
+                    },
+                    {
+                        "lead": "Files in threads.",
+                        "text": "Attach, paste or drop files into a thread reply, and they go into that thread."
+                    },
+                    {
+                        "lead": "The drop box goes away.",
+                        "text": "The Drop to attach box closes when you drag away, leave the window or switch to another app."
+                    }
+                ]
+            },
+            {
+                "heading": "Updates",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "Updates on slower connections.",
+                        "text": "An update now has time to download on a slow line, instead of stopping halfway and asking you to try again later."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.21",
         "date": "2026-12-11",
         "title": "Your own categories",

@@ -437,9 +437,10 @@ class AskShoppingAssistant
             $flags[]     = 'added_to_hand_over';
             $groups      = ['must_haves' => collect(), 'add_ons' => collect()];
         } elseif ($offerReason) {
-            $reply   = $repeated && $known ? $known : $withKnown($this->offerSentence($conversation, $customer, $offerReason, $repeated, !empty($turn['team_told']), $known !== null));
-            $isFixed = true;
-            $groups  = ['must_haves' => collect(), 'add_ons' => collect()];
+            $lineAnswers = ($turn['line_answers'] ?? false) && !($repeated && str_contains((string) $previous?->body, implode("\n", array_unique($turn['facts']))));
+            $reply       = $repeated && $known ? $known : $withKnown($this->offerSentence($conversation, $customer, $offerReason, $repeated, !empty($turn['team_told']), $known !== null || $lineAnswers));
+            $isFixed     = true;
+            $groups      = ['must_haves' => collect(), 'add_ons' => collect()];
         } elseif ($reply === '' && $turn['basket']) {
             $reply = __('I have added the products to your basket.', [], $conversation->language_code);
         }
@@ -886,7 +887,8 @@ class AskShoppingAssistant
             unset($result['fact']);
             $result['content'] = ['available' => false, 'note' => self::NEW_ORDER_ESTIMATE_NOT_SHOWN];
         }
-        $turn['team_told'] = !empty($turn['team_told']) || !empty($result['team_told']);
+        $turn['team_told']    = !empty($turn['team_told']) || !empty($result['team_told']);
+        $turn['line_answers'] = !empty($turn['line_answers']) || !empty($result['line_answers']);
         if (isset($result['fact'])) {
             $fact            = $this->withoutRepeatedBusySentence($turn['facts'], $result['fact'], $conversation->language_code);
             $turn['facts'][] = $fact;
@@ -1467,6 +1469,8 @@ class AskShoppingAssistant
     /**
      * A stuck order's own line already says our team has been told: the button to ask them stays
      * (hand_over_offer), but "our team will need to help, would you like to ask them?" is not said under it.
+     * INI-691: an order line with an estimate or tracking answers the question by itself, so even when
+     * Merlin's own words are refused the softer "if you need more help with this order" is offered.
      */
     private function offerSentence(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantHandOverReasonEnum $reason, bool $repeated = false, bool $teamTold = false, bool $answered = false): string
     {

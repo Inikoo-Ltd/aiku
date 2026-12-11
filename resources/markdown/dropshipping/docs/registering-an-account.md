@@ -6,7 +6,7 @@ tags: register, sign up, account, google, login
 category: account
 help_routes: retina.register, retina.register_standalone, retina.register_from_google, retina.login.show, retina.sysadmin.settings.edit
 shops: awd, dssk, dse
-videos: 1126154599
+videos: https://v.awreels.com/v/fd6329ba38b3bb793a252e75469a7cb7.mp4
 ---
 
 <aside class="tldr">

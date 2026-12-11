@@ -1556,6 +1556,7 @@ test('a task carries returns with a cancel button that only its worker presses, 
         ->assertJsonPath('data.row_actions.0.done.by_name', $worker->chatName());
 
     expect($kept->refresh()->state)->toBe(\App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum::CANCEL)
+        ->and(\App\Actions\Tasks\RunStaffTaskRowAction::refusal($kept, $worker))->toBe('Already cancelled')
         ->and($task->refresh()->conversation->messages()->latest('id')->first()->body)->toBe("Cancelled return $kept->reference");
 
     $this->actingAs($worker)->postJson(route('grp.tasks.row_actions.run', [$task->reference, 0]))->assertJsonValidationErrors('row');

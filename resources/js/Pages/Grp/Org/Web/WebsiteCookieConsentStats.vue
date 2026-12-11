@@ -68,10 +68,10 @@ const rangeFrom = dateModel("from")
 const rangeTo = dateModel("to")
 
 const today = new Date()
-const presets = [
+const presets = computed(() => [
     { label: ctrans("This month"), from: new Date(today.getFullYear(), today.getMonth(), 1), to: today },
     { label: ctrans("Last month"), from: new Date(today.getFullYear(), today.getMonth() - 1, 1), to: new Date(today.getFullYear(), today.getMonth(), 0) },
-]
+])
 
 const percent = (value: number | null) => (value === null ? "–" : `${locale.number(value)}%`)
 const shortDate = (iso: string) => useFormatTime(iso, { formatTime: "PP" })
