@@ -8,6 +8,7 @@
 
 namespace App\Actions\Fulfilment\PalletReturn;
 
+use App\Actions\Fulfilment\FulfilmentTransaction\DeleteFulfilmentTransaction;
 use App\Actions\Fulfilment\FulfilmentTransaction\StoreFulfilmentTransaction;
 use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
 use App\Models\Fulfilment\PalletReturn;
@@ -21,7 +22,8 @@ use RuntimeException;
  * settings.platform_order_charges holds the date orders are charged from and the codes of the fulfilment
  * services for the parcel, each item picked and each free gift; the price and the customer's discount
  * come from the service and the rental agreement. A charge that cannot be billed throws, so the order
- * stays open and the next sweep tries again.
+ * stays open and the next sweep tries again. These charges replace the automatic ones the shop set when the
+ * order's items were attached (AWSF-08 pick per item, HELP-5057): those are removed, so an item is never picked twice.
  */
 class ChargePlatformFulfilmentOrder
 {
@@ -49,6 +51,13 @@ class ChargePlatformFulfilmentOrder
         if ($palletReturn->recurringBill?->status !== RecurringBillStatusEnum::CURRENT) {
             $palletReturn->update(['recurring_bill_id' => $currentRecurringBill->id]);
             $palletReturn->refresh();
+        }
+
+        foreach ($palletReturn->transactions()->where('is_auto_assign', true)->get() as $automaticCharge) {
+            $bill = $automaticCharge->recurringBillTransaction?->recurringBill;
+            if (!$bill || $bill->status === RecurringBillStatusEnum::CURRENT) {
+                DeleteFulfilmentTransaction::make()->action($automaticCharge);
+            }
         }
 
         foreach ($quantities as $charge => $quantity) {
