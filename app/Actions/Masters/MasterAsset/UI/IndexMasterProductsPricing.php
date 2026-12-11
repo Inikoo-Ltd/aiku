@@ -8,6 +8,7 @@
 
 namespace App\Actions\Masters\MasterAsset\UI;
 
+use App\Actions\Masters\Competitor\UI\WithCompetitorPriceComparison;
 use App\Actions\Masters\MasterAsset\GetMasterAssetPriceOutlier;
 use App\Actions\Masters\MasterAsset\Json\GetMasterProductsPricingSales;
 use App\Actions\OrgAction;
@@ -38,6 +39,7 @@ class IndexMasterProductsPricing extends OrgAction
 {
     use AsObject;
     use WithMastersAuthorisation;
+    use WithCompetitorPriceComparison;
 
     public function handle(MasterShop|MasterProductCategory|MasterVariant $parent, $prefix = null): LengthAwarePaginator
     {
@@ -156,6 +158,7 @@ class IndexMasterProductsPricing extends OrgAction
                 'trade_units_label'
             )
             ->selectSub(GetMasterAssetPriceOutlier::familyUnitPriceMedianSql(), 'family_unit_price_median')
+            ->selectSub($this->competitorPricesSql(), 'competitor_prices')
             ->defaultSort($priceTipSort)
             ->allowedSorts([
                 'code',
@@ -254,5 +257,29 @@ class IndexMasterProductsPricing extends OrgAction
                 ->column(key: 'price_tip', label: '', sortable: true, align: 'right')
                 ->defaultSort('-price_tip');
         };
+    }
+
+    /**
+     * What others sell the same item for (HELP-5221): every confirmed same-item competitor price of the row, per unit in
+     * group currency, with how far it is from ours, for the price range and its pop-up on the pricing list.
+     */
+    private function competitorPricesSql(): string
+    {
+        $sql = $this->competitorPriceSql(group());
+
+        return "select jsonb_agg(jsonb_build_object(
+                    'competitor', competitors.name,
+                    'competitor_slug', competitors.slug,
+                    'retail', competitors.sells_to = 'consumer',
+                    'price', {$sql['theirs_in_group']},
+                    'difference', {$sql['difference']},
+                    'url', competitor_products.url
+                ) order by {$sql['theirs_in_group']})
+                from master_asset_competitor_products
+                join competitor_products on competitor_products.id = master_asset_competitor_products.competitor_product_id
+                join competitors on competitors.id = competitor_products.competitor_id
+                where master_asset_competitor_products.master_asset_id = master_assets.id
+                  and master_asset_competitor_products.status = 'confirmed'
+                  and master_asset_competitor_products.is_same_item";
     }
 }

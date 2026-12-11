@@ -21,6 +21,7 @@ import Image from "@common/Components/Image.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import PureMultiplePriceCurrency from "@/Components/Pure/PureMultiplePriceCurrency.vue"
 import EffectiveCostBreakdownPopover from "@/Components/Masters/EffectiveCostBreakdownPopover.vue"
+import CompetitorPriceRange from "@/Components/Masters/CompetitorPriceRange.vue"
 import { useForm, router } from "@inertiajs/vue3"
 import { faPencil, faSave, faLink } from "@fal"
 library.add(faExclamationTriangle, faSpinnerThird, faPencil, faSave)
@@ -44,6 +45,7 @@ interface MasterProductPricing {
     unit: string | null
     effective_cost: string | number | null
     effective_cost_breakdown?: { flagged: boolean, trade_units: any[] } | null
+    competitor_prices?: { competitor: string, competitor_slug: string, retail: boolean, price: number | null, difference: number | null, url: string | null }[]
     image_thumbnail: object | null
     trade_units_label: string | null
     price: string | number | null
@@ -519,6 +521,12 @@ const cycleInterval = async () => {
 
 const locale = inject("locale", aikuLocaleStructure)
 
+// HELP-5221: our price or RRP per unit in group currency, next to what competitors sell the same item for
+const ourPerUnit = (masterProduct: MasterProductPricing, field: "master_prices" | "master_rrps") => {
+    const outer = Number(masterProduct[field]?.[masterProduct.currency_code]?.value ?? 0)
+    return outer ? outer / (Number(masterProduct.units) || 1) : null
+}
+
 const productRoute = (masterProduct: MasterProductPricing) => {
     return route("grp.masters.master_shops.show.master_products.show", {
         masterShop: (route().params as RouteParams).masterShop,
@@ -755,12 +763,12 @@ const marginPct = (masterProduct: MasterProductPricing, code: string): string | 
                             </button>
                         </template>
                     </span>
-                    <span class="tabular-nums text-right text-xs self-center text-gray-400" v-tooltip="ctrans('Margin vs effective cost')">{{ priceMarginPct(masterProduct, code) ?? '' }}</span>
+                    <span class="tabular-nums text-right text-xs self-center text-gray-400">{{ priceMarginPct(masterProduct, code) ?? '' }}</span>
                     <span class="tabular-nums text-right" :class="{ 'font-semibold text-red-600': priceWarning(masterProduct) }">{{ formatMoney(masterProduct.master_prices?.[code]?.value ?? null, code) }}</span>
                 </template>
                 <template v-for="code in independentMinors(masterProduct.master_prices)" :key="code">
                     <span />
-                    <span class="tabular-nums text-right text-xs self-center text-gray-400" v-tooltip="ctrans('Margin vs effective cost')">{{ priceMarginPct(masterProduct, code) ?? '' }}</span>
+                    <span class="tabular-nums text-right text-xs self-center text-gray-400">{{ priceMarginPct(masterProduct, code) ?? '' }}</span>
                     <span class="tabular-nums text-right text-green-600" v-tooltip="ctrans('Independent price')">
                         {{ formatMoney(masterProduct.master_prices?.[code]?.value ?? null, code) }}
                     </span>
@@ -776,7 +784,7 @@ const marginPct = (masterProduct: MasterProductPricing, code: string): string | 
                 <template v-if="expandedMinors[`${masterProduct.id}-price`]">
                     <template v-for="code in derivedMinors(masterProduct.master_prices)" :key="code">
                         <span />
-                        <span class="tabular-nums text-right text-xs self-center text-gray-400" v-tooltip="ctrans('Margin vs effective cost')">{{ priceMarginPct(masterProduct, code) ?? '' }}</span>
+                        <span class="tabular-nums text-right text-xs self-center text-gray-400">{{ priceMarginPct(masterProduct, code) ?? '' }}</span>
                         <span class="tabular-nums text-right text-gray-400">
                             {{ formatMoney(masterProduct.master_prices?.[code]?.value ?? null, code) }}
                         </span>
@@ -854,7 +862,7 @@ const marginPct = (masterProduct: MasterProductPricing, code: string): string | 
                 <div class="grid grid-cols-[auto_auto_auto] items-center gap-x-2 gap-y-0.5 whitespace-nowrap">
                     <template v-for="code in siblingMajors(masterProduct.partner_pricing)" :key="code">
                         <span class="text-xs font-semibold text-gray-500">{{ code }}</span>
-                        <span class="text-right text-xs tabular-nums text-gray-400" v-tooltip="ctrans('Margin vs price')">{{ siblingRrpMargin(masterProduct.partner_pricing, code) }}</span>
+                        <span class="text-right text-xs tabular-nums text-gray-400">{{ siblingRrpMargin(masterProduct.partner_pricing, code) }}</span>
                         <span class="text-right tabular-nums">{{ formatRrpPerUnit(masterProduct.partner_pricing.sibling.master_rrps?.[code]?.value ?? null, code, masterProduct.partner_pricing.sibling.units) }}</span>
                     </template>
                     <button v-if="siblingMinors(masterProduct.partner_pricing).length" type="button" class="col-span-3 text-left text-xs text-gray-400 hover:text-gray-600" @click="toggleMinors(`${masterProduct.id}-sibling-rrp`)">
@@ -885,6 +893,15 @@ const marginPct = (masterProduct: MasterProductPricing, code: string): string | 
             <div v-else-if="masterProduct.price_tip_note" class="ml-auto w-36 text-right text-xs text-gray-400">
                 {{ masterProduct.price_tip_note }}
             </div>
+            <CompetitorPriceRange
+                v-if="masterProduct.competitor_prices?.length"
+                class="mt-1"
+                :prices="masterProduct.competitor_prices"
+                :currency-code="masterProduct.currency_code"
+                :our-price="ourPerUnit(masterProduct, 'master_prices')"
+                :our-rrp="ourPerUnit(masterProduct, 'master_rrps')"
+                :competitors-url="`${productRoute(masterProduct)}?tab=competitors`"
+            />
         </template>
 
         <template #cell(rrp)="{ item: masterProduct }">
@@ -909,12 +926,12 @@ const marginPct = (masterProduct: MasterProductPricing, code: string): string | 
                             </button>
                         </template>
                     </span>
-                    <span class="tabular-nums text-right text-xs self-center text-gray-400" v-tooltip="ctrans('Margin vs price')">{{ marginPct(masterProduct, code) ?? '' }}</span>
+                    <span class="tabular-nums text-right text-xs self-center text-gray-400">{{ marginPct(masterProduct, code) ?? '' }}</span>
                     <span class="tabular-nums text-right">{{ formatRrpPerUnit(masterProduct.master_rrps?.[code]?.value ?? null, code, masterProduct.units) }}</span>
                 </template>
                 <template v-for="code in independentMinors(masterProduct.master_rrps)" :key="code">
                     <span />
-                    <span class="tabular-nums text-right text-xs self-center text-gray-400" v-tooltip="ctrans('Margin vs price')">{{ marginPct(masterProduct, code) ?? '' }}</span>
+                    <span class="tabular-nums text-right text-xs self-center text-gray-400">{{ marginPct(masterProduct, code) ?? '' }}</span>
                     <span class="tabular-nums text-right text-green-600" v-tooltip="ctrans('Independent price')">
                         {{ formatRrpPerUnit(masterProduct.master_rrps?.[code]?.value ?? null, code, masterProduct.units) }}
                     </span>
@@ -930,7 +947,7 @@ const marginPct = (masterProduct: MasterProductPricing, code: string): string | 
                 <template v-if="expandedMinors[`${masterProduct.id}-rrp`]">
                     <template v-for="code in derivedMinors(masterProduct.master_rrps)" :key="code">
                         <span />
-                        <span class="tabular-nums text-right text-xs self-center text-gray-400" v-tooltip="ctrans('Margin vs price')">{{ marginPct(masterProduct, code) ?? '' }}</span>
+                        <span class="tabular-nums text-right text-xs self-center text-gray-400">{{ marginPct(masterProduct, code) ?? '' }}</span>
                         <span class="tabular-nums text-right text-gray-400">
                             {{ formatRrpPerUnit(masterProduct.master_rrps?.[code]?.value ?? null, code, masterProduct.units) }}
                         </span>

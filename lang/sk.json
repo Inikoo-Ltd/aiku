@@ -1,4 +1,10 @@
 {
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Presuňte obrázok do mediálneho poľa, alebo naň kliknite a umiestnite ho bez presúvania. Súbor z počítača môžete pustiť aj priamo na mediálne pole",
+    "Upload a new image here": "Sem nahrajte nový obrázok",
+    "Upload video": "Nahrať video",
+    "Save link": "Uložiť odkaz",
+    "The video could not be uploaded. Please try again.": "Video sa nepodarilo nahrať. Skúste to znova.",
+    "The video could not be saved. Please try again.": "Video sa nepodarilo uložiť. Skúste to znova.",
     "Converting video": "Konvertuje sa video",
     "Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.": "Nahrané. Video sa konvertuje a o niekoľko minút sa tu zobrazí. Toto okno môžete zavrieť, video sa zobrazí v poli videa, keď bude pripravené.",
     "The conversion is taking longer than usual. If the video does not appear, please upload it again.": "Konverzia trvá dlhšie ako zvyčajne. Ak sa video nezobrazí, nahrajte ho znova.",

@@ -1,4 +1,10 @@
 {
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "किसी छवि को मीडिया बॉक्स में खींचें, या बिना खींचे रखने के लिए उस पर क्लिक करें। आप अपने कंप्यूटर से कोई फ़ाइल सीधे मीडिया बॉक्स पर भी छोड़ सकते हैं",
+    "Upload a new image here": "यहाँ नई छवि अपलोड करें",
+    "Upload video": "वीडियो अपलोड करें",
+    "Save link": "लिंक सहेजें",
+    "The video could not be uploaded. Please try again.": "वीडियो अपलोड नहीं हो सका। कृपया फिर से प्रयास करें।",
+    "The video could not be saved. Please try again.": "वीडियो सहेजा नहीं जा सका। कृपया फिर से प्रयास करें।",
     "Converting video": "वीडियो परिवर्तित हो रहा है",
     "Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.": "अपलोड हो गया। वीडियो परिवर्तित हो रहा है और कुछ मिनटों में यहाँ दिखाई देगा। आप यह विंडो बंद कर सकते हैं, तैयार होने पर वीडियो बॉक्स इसे दिखाएगा।",
     "The conversion is taking longer than usual. If the video does not appear, please upload it again.": "रूपांतरण में सामान्य से अधिक समय लग रहा है। यदि वीडियो दिखाई नहीं देता है, तो कृपया इसे फिर से अपलोड करें।",

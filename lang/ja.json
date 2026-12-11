@@ -2413,5 +2413,8 @@
     "No purchase orders dispatched to invoice": "請求対象の出荷済み注文はありません",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": "注文 :count 件を除外しました。エージェント手数料がコンテナ側で請求されています: :references|注文 :count 件を除外しました。エージェント手数料がコンテナ側で請求されています: :references",
     "Commission in :currency": ":currency建てのコミッション",
-    "No exchange rate to :currency available": ":currency への為替レートがありません"
+    "No exchange rate to :currency available": ":currency への為替レートがありません",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "画像をメディアボックスにドラッグするか、クリックしてドラッグせずに配置します。パソコンのファイルをメディアボックスに直接ドロップすることもできます",
+    "Upload a new image here": "ここに新しい画像をアップロード",
+    "Drop or click to upload": "ドロップまたはクリックしてアップロード"
 }

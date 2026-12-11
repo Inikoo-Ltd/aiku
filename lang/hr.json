@@ -10006,5 +10006,7 @@
     "No purchase orders dispatched to invoice": "Nema otpremljenih narudžbenica za fakturiranje",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count narudžbenica izostavljena, njezina agentska naknada naplaćena je na njezinu kontejneru: :references|:count narudžbenica izostavljeno, njihova agentska naknada naplaćena je na njihovim kontejnerima: :references",
     "Commission in :currency": "Provizija u valuti :currency",
-    "No exchange rate to :currency available": "Tečaj za :currency nije dostupan"
+    "No exchange rate to :currency available": "Tečaj za :currency nije dostupan",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Povucite sliku u medijski okvir ili kliknite na nju da je postavite bez povlačenja. Datoteku s računala možete ispustiti i izravno na medijski okvir",
+    "Upload a new image here": "Ovdje prenesite novu sliku"
 }

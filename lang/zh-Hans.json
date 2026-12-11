@@ -1,4 +1,10 @@
 {
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "将图片拖到媒体框中，或点击图片以不拖动的方式放置。您也可以将电脑中的文件直接拖放到媒体框上",
+    "Upload a new image here": "在此上传新图片",
+    "Upload video": "上传视频",
+    "Save link": "保存链接",
+    "The video could not be uploaded. Please try again.": "视频无法上传，请重试。",
+    "The video could not be saved. Please try again.": "视频无法保存，请重试。",
     "Converting video": "正在转换视频",
     "Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.": "已上传。视频正在转换，几分钟后将显示在这里。您可以关闭此窗口，视频准备好后会显示在视频框中。",
     "The conversion is taking longer than usual. If the video does not appear, please upload it again.": "转换时间比平时长。如果视频没有出现，请重新上传。",

@@ -14038,5 +14038,7 @@
     "No purchase orders dispatched to invoice": "Nessun ordine di acquisto spedito da fatturare",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count ordine escluso, il suo compenso dell'agente è stato addebitato sul relativo container: :references|:count ordini esclusi, il loro compenso dell'agente è stato addebitato sui relativi container: :references",
     "Commission in :currency": "Commissione in :currency",
-    "No exchange rate to :currency available": "Nessun tasso di cambio in :currency disponibile"
+    "No exchange rate to :currency available": "Nessun tasso di cambio in :currency disponibile",
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Trascina un'immagine in un riquadro multimediale, oppure cliccala per posizionarla senza trascinare. Puoi anche rilasciare un file dal tuo computer direttamente su un riquadro multimediale",
+    "Upload a new image here": "Carica qui una nuova immagine"
 }

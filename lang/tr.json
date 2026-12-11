@@ -1,4 +1,10 @@
 {
+    "Drag an image to a media box, or click it to place it without dragging. You can also drop a file from your computer straight on a media box": "Bir görseli medya kutusuna sürükleyin veya sürüklemeden yerleştirmek için üzerine tıklayın. Bilgisayarınızdaki bir dosyayı doğrudan medya kutusuna da bırakabilirsiniz",
+    "Upload a new image here": "Buraya yeni bir görsel yükleyin",
+    "Upload video": "Video yükle",
+    "Save link": "Bağlantıyı kaydet",
+    "The video could not be uploaded. Please try again.": "Video yüklenemedi. Lütfen tekrar deneyin.",
+    "The video could not be saved. Please try again.": "Video kaydedilemedi. Lütfen tekrar deneyin.",
     "Converting video": "Video dönüştürülüyor",
     "Uploaded. The video is being converted and will appear here in a few minutes. You can close this window, the video box shows when it is ready.": "Yüklendi. Video dönüştürülüyor ve birkaç dakika içinde burada görünecek. Bu pencereyi kapatabilirsiniz, hazır olduğunda video kutusunda gösterilir.",
     "The conversion is taking longer than usual. If the video does not appear, please upload it again.": "Dönüştürme her zamankinden uzun sürüyor. Video görünmezse lütfen yeniden yükleyin.",
