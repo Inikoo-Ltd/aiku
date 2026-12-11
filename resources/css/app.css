@@ -134,6 +134,10 @@ p span.country {
     max-width: 20rem;
 }
 
+.v-popper__popper.v-popper--theme-tooltip {
+    pointer-events: none;
+}
+
 /* Flashes the message a reply quote jumped to, so the eye lands on it after the scroll. */
 .chat-jump-highlight {
     background-color: rgb(253 224 71 / 0.35);

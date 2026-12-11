@@ -125,8 +125,8 @@ trait WithStaffTeamAdmin
         return User::where('group_id', $groupId)->where('status', true)
             ->whereIn('id', DB::table('user_has_models')->where('model_type', 'Employee')->where('status', true)->select('user_id')
                 ->union(DB::table('user_has_pseudo_job_positions')->select('user_id')))
-            ->get(['id', 'contact_name', 'username'])
-            ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->contact_name ?: $user->username])
+            ->get(['id', 'contact_name', 'username', 'nickname'])
+            ->map(fn (User $user) => ['id' => $user->id, 'name' => $user->chatName()])
             ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
             ->values()
             ->all();

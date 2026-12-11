@@ -8,6 +8,7 @@
 
 namespace App\Actions\Ordering\Order\UpdateState;
 
+use App\Actions\Comms\Outbox\CreditBalanceNotification\ProcessCreditBalanceNotification;
 use App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStatePacked;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\FinaliseDeliveryNote;
@@ -22,6 +23,7 @@ use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\Transaction\TransactionStateEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Ordering\Order;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Throwable;
@@ -56,12 +58,22 @@ class FinaliseOrder extends OrgAction
                     UpdateDeliveryNoteStatePacked::make()->ensurePicksMatchInvoice($deliveryNote, $order, $sharedInvoice);
                 }
             } else {
-                $invoice = GenerateInvoiceFromOrder::make()->action($order);
+                $invoiceGenerator                   = GenerateInvoiceFromOrder::make();
+                $invoiceGenerator->holdCreditNotice = !Arr::has($order->data ?? [], 'pick_route_order_id') && rescue(function () use ($order) {
+                    $decision = RouteNotPickedLinesToOtherWarehouse::make()->handle($order, live: true);
+
+                    return ($decision['decision'] ?? null) === 'send' && count($decision['lines']) === $decision['missing_lines'];
+                }, false, false);
+                $invoice                            = $invoiceGenerator->action($order);
                 rescue(
                     fn () => DB::transaction(fn () => RouteNotPickedLinesToOtherWarehouse::make()->send($order->refresh(), $invoice)),
                     report: fn (Throwable $exception) => !$exception instanceof ValidationException
                 );
                 $order->refresh();
+                $heldCredit = $invoiceGenerator->heldCreditTransaction;
+                if ($heldCredit && round((float) Arr::get($order->data ?? [], 'pick_route_paid', 0), 2) < round((float) $heldCredit->amount, 2)) {
+                    ProcessCreditBalanceNotification::run($order->customer, notifyUser: false, creditTransaction: $heldCredit);
+                }
             }
         });
 

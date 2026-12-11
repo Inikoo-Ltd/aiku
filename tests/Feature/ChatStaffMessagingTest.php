@@ -2265,7 +2265,7 @@ test('Slack markup in a message becomes display nodes: styles, code, quotes, lis
     ])->and($plain($withEmoji))->toBe("Done ✅ 👍🏼 :our_logo: at 10:30:45\n");
 });
 
-test('Slack mentions and channel references are named from slack_users and slack_channels in one query each for a page of messages; a public channel moved to Verba keeps its name, a private one is marked but never named, INI-432', function () {
+test('Slack mentions and channel references are named from slack_users and slack_channels in one query each for a page of messages; someone linked to aiku by their chat nickname, else full name; a public channel moved to Verba keeps its name, a private one is marked but never named, INI-432', function () {
     $s     = strtoupper(Str::random(6));
     $group = $this->organisation->group;
     \App\Models\Chat\SlackUser::create(['slack_id' => "UFMTA$s", 'name' => 'ann.handle', 'real_name' => 'Ann Example', 'display_name' => 'Annie']);
@@ -2296,6 +2296,17 @@ test('Slack mentions and channel references are named from slack_users and slack
         ->and(json_encode($formatted))->not->toContain('private-pay-talk')
         ->and($formatted[2][0]['children'][0])->toEqual(['type' => 'user', 'id' => "UNOBODY$s", 'name' => null, 'user_id' => null])
         ->and($plain(3))->toBe("@Annie see #warehouse-news@group@here\n");
+
+    $this->user->update(['nickname' => 'Bossy']);
+    \App\Models\Chat\SlackUser::create(['slack_id' => "UFMTL$s", 'user_id' => $this->user->id, 'name' => 'slack.handle', 'display_name' => 'Slack Display']);
+    \App\Models\Chat\SlackUser::create(['slack_id' => "UFMTN$s", 'user_id' => $this->user->id, 'name' => 'other.handle', 'display_name' => 'Other Display']);
+    $this->user->refresh();
+    $linked = \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->handle([new SlackMessage(['id' => 9, 'text' => "<@UFMTL$s> and <@UFMTN$s>", 'data' => []])]);
+    expect(\App\Actions\Chat\Staff\Slack\FormatSlackMessages::plainText($linked[9]))->toBe("@Bossy and @Bossy\n");
+    $this->user->update(['nickname' => null]);
+    $byFullName = \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->handle([new SlackMessage(['id' => 9, 'text' => "<@UFMTL$s>", 'data' => []])]);
+    expect(\App\Actions\Chat\Staff\Slack\FormatSlackMessages::plainText($byFullName[9]))->toBe('@'.$this->user->fresh()->chatName()."\n")
+        ->and($this->user->fresh()->chatName())->toBe($this->user->contact_name ?: $this->user->username);
 
     $qa        = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'gp-qa', 'scopes' => []]]]))->getUser();
     $forQa     = \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->namingPrivateChannelsFor($qa)->handle($messages);

@@ -43,6 +43,32 @@ class SlackUser extends Model
         ];
     }
 
+    /**
+     * How Verba names each of these Slack people: their aiku chat nickname, else their aiku full name, else their Slack
+     * name, and the aiku username only when there is nothing else. Apps put the nickname the reader set for them first.
+     * Each needs slack_id, user_id, is_bot, display_name, real_name and name loaded.
+     *
+     * @param  iterable<SlackUser>  $slackUsers
+     * @return array<string, string>
+     */
+    public static function shownNames(iterable $slackUsers): array
+    {
+        $slackUsers = collect($slackUsers);
+        $userIds    = $slackUsers->filter(fn (SlackUser $slackUser) => !$slackUser->is_bot && $slackUser->user_id)->pluck('user_id')->unique()->values()->all();
+        $users      = $userIds === [] ? collect() : User::whereIn('id', $userIds)->get(['id', 'username', 'nickname', 'contact_name'])->keyBy('id');
+
+        return $slackUsers->mapWithKeys(function (SlackUser $slackUser) use ($users) {
+            $user = !$slackUser->is_bot && $slackUser->user_id ? $users->get($slackUser->user_id) : null;
+
+            return [$slackUser->slack_id => self::shownName($user, $slackUser->display_name ?: $slackUser->real_name ?: $slackUser->name) ?? $slackUser->slack_id];
+        })->all();
+    }
+
+    public static function shownName(?User $user, ?string $slackName): ?string
+    {
+        return ($user?->nickname ?: $user?->contact_name ?: $slackName ?: $user?->username) ?: null;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

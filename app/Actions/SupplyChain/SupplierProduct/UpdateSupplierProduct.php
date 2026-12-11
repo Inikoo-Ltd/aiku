@@ -97,6 +97,11 @@ class UpdateSupplierProduct extends OrgAction
             $modelData['units_per_pack'] = $skoPackedIn;
         }
 
+        if (Arr::exists($modelData, 'extra_costs_percentage')) {
+            $percentage               = Arr::pull($modelData, 'extra_costs_percentage');
+            $modelData['extra_costs'] = $percentage === null ? null : round((float) $percentage / 100, 3);
+        }
+
         $modelData = $this->syncAvailability($supplierProduct, $modelData);
         $modelData = $this->fillCbmFromCartonDimensions($modelData);
         $modelData = $this->stampLeadTimeConfirmation($supplierProduct, $modelData);
@@ -318,6 +323,7 @@ class UpdateSupplierProduct extends OrgAction
             'units_per_carton'         => ['sometimes', 'nullable', 'integer', 'min:1'],
             'cbm'                      => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'extra_costs'              => ['sometimes', 'nullable', 'numeric', 'min:0'],
+            'extra_costs_percentage'   => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'estimated_lead_time_days' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:365'],
             'carton_weight'            => ['sometimes', 'nullable', 'integer', 'min:0'],
             'carton_net_weight'        => ['sometimes', 'nullable', 'integer', 'min:0'],

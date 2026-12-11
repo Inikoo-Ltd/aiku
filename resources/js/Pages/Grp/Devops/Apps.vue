@@ -12,18 +12,18 @@ import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
-import { faMobile, faDesktop, faCodeCommit, faRocket, faCodeBranch, faSearch, faInfoCircle, faCheckCircle, faExclamationTriangle } from "@fal"
+import { faMobile, faDesktop, faCodeCommit, faRocket, faCodeBranch, faSearch, faInfoCircle, faCheckCircle, faExclamationTriangle, faChevronRight } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 
-library.add(faMobile, faDesktop, faCodeCommit, faRocket, faCodeBranch, faSearch, faInfoCircle, faCheckCircle, faExclamationTriangle)
+library.add(faMobile, faDesktop, faCodeCommit, faRocket, faCodeBranch, faSearch, faInfoCircle, faCheckCircle, faExclamationTriangle, faChevronRight)
 
 type Build = { status: string, conclusion: string | null, title: string | null, branch: string | null, url: string | null, run_number: number | null, at: string | null }
 type Change = { message: string, author: string | null, url: string | null, sha: string, at: string | null }
 type WhatsNew = { version: string, date: string, title: string, sections: { heading: string, items: { lead?: string | null, text?: string | null }[] }[] }
 type VersionChoice = { version: string, built_at: string | null, whats_new: WhatsNew | null }
 type VersionStatus = "latest" | "outdated" | "blocked" | "unknown"
-type DeviceRow = { user: string, device: string | null, os: string | null, version: string | null, version_status: VersionStatus, ip: string | null, first_seen_at: string, last_seen_at: string }
+type DeviceRow = { user_id?: number | null, user: string, device: string | null, os: string | null, version: string | null, version_status: VersionStatus, ip: string | null, first_seen_at: string, last_seen_at: string }
 type Userbase = {
     people: number
     people_this_week: number
@@ -260,6 +260,46 @@ const rowsOf = (app: StaffApp) => {
         .sort((one, other) => other.last_seen_at.localeCompare(one.last_seen_at))
 }
 
+const STALE_DAYS = 7
+
+const openPeople = reactive<Record<string, boolean>>({})
+
+const personRowsOf = (app: StaffApp) => {
+    const isSearching = !!(searchFor[app.key] ?? "").trim()
+    const people = new Map<string, ReturnType<typeof rowsOf>>()
+    for (const row of rowsOf(app)) {
+        const key = row.user_id ? `id:${row.user_id}` : `name:${row.user}`
+        people.set(key, [...(people.get(key) ?? []), row])
+    }
+    return [...people.entries()].map(([key, rows]) => {
+        const newest = rows[0]
+        const openKey = `${app.key}:${key}`
+        const staleBefore = Date.now() - STALE_DAYS * 86400 * 1000
+        const olderVersions = [...new Set(rows.slice(1).map((row) => versionLabel(app, row.version)))].filter((version) => version !== versionLabel(app, newest.version))
+        return {
+            key,
+            openKey,
+            user: newest.user,
+            newest,
+            rows: rows.map((row, index) => ({ ...row, isInUse: index === 0, isOld: index > 0 && new Date(row.last_seen_at).getTime() < staleBefore })),
+            hasSeveral: rows.length > 1,
+            isOpen: rows.length > 1 && (isSearching || !!openPeople[openKey]),
+            olderVersions,
+            addresses: new Set(rows.map((row) => row.ip).filter(Boolean)).size,
+            systems: [...new Set(rows.map((row) => row.platformLabel))].join(", "),
+        }
+    })
+}
+
+const severalOf = (app: StaffApp) => personRowsOf(app).filter((person) => person.hasSeveral)
+
+const areAllOpen = (app: StaffApp) => severalOf(app).every((person) => openPeople[person.openKey])
+
+const toggleAllPeople = (app: StaffApp) => {
+    const open = !areAllOpen(app)
+    severalOf(app).forEach((person) => (openPeople[person.openKey] = open))
+}
+
 const barWidth = (people: number, total: number) => `${total ? Math.max(4, Math.round((people / total) * 100)) : 0}%`
 </script>
 
@@ -408,9 +448,10 @@ const barWidth = (people: number, total: number) => `${total ? Math.max(4, Math.
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-sm font-semibold text-gray-900">{{ ctrans("Who uses it") }}</h3>
-                        <p class="text-xs text-gray-500">{{ app.kind === "desktop" ? ctrans("Everyone seen in the last 90 days, one row per computer") : ctrans("Everyone seen in the last 90 days, one row per phone") }}</p>
+                        <p class="text-xs text-gray-500">{{ app.kind === "desktop" ? ctrans("Everyone seen in the last 90 days, one row per person. Open a person to see each computer.") : ctrans("Everyone seen in the last 90 days, one row per person. Open a person to see each phone.") }}</p>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
+                        <Button v-if="severalOf(app).length" type="tertiary" size="s" :label="areAllOpen(app) ? ctrans('Close all') : ctrans('Open all')" @click="toggleAllPeople(app)" />
                         <SegmentedToggle :modelValue="shownSystem[app.key] ?? 'all'" :options="systemOptions(app)" :ariaLabel="ctrans('Operating system')" @update:modelValue="(value) => (shownSystem[app.key] = value as string)" />
                         <IconField>
                             <InputIcon><FontAwesomeIcon :icon="faSearch" fixed-width aria-hidden="true" /></InputIcon>
@@ -430,21 +471,73 @@ const barWidth = (people: number, total: number) => `${total ? Math.max(4, Math.
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-100">
-                            <tr v-for="(row, index) in rowsOf(app)" :key="index">
-                                <th scope="row" class="px-4 py-2.5 text-left font-semibold text-gray-900">{{ row.user }}</th>
-                                <td class="px-4 py-2.5">
-                                    <div class="flex flex-wrap items-center gap-2">
-                                        <span :class="row.version ? 'font-mono text-xs text-gray-900' : 'text-gray-900'">{{ versionLabel(app, row.version) }}</span>
-                                        <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="versionBadge(app, row.version_status).classes">{{ versionBadge(app, row.version_status).label }}</span>
-                                    </div>
-                                </td>
-                                <td class="px-4 py-2.5 text-gray-600">
-                                    <p>{{ row.platformLabel }}<template v-if="row.os"> · {{ row.os }}</template></p>
-                                    <p v-if="row.device" class="truncate text-xs text-gray-400" :title="row.device">{{ row.device }}</p>
-                                </td>
-                                <td class="whitespace-nowrap px-4 py-2.5 text-gray-600" :title="ctrans('First seen :date', { date: shortDate(row.first_seen_at) })">{{ ago(row.last_seen_at) }}</td>
-                                <td class="px-4 py-2.5"><span class="block max-w-[16rem] truncate font-mono text-xs text-gray-600" :title="row.ip ?? ''">{{ row.ip ?? "-" }}</span></td>
-                            </tr>
+                            <template v-for="person in personRowsOf(app)" :key="person.key">
+                                <tr :class="person.isOpen ? 'bg-gray-50' : ''">
+                                    <th scope="row" class="px-4 py-2.5 text-left font-semibold text-gray-900">
+                                        <div class="flex items-center gap-2">
+                                            <button
+                                                v-if="person.hasSeveral"
+                                                type="button"
+                                                class="grid h-6 w-6 shrink-0 place-items-center rounded-md text-gray-500 hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
+                                                :aria-expanded="person.isOpen"
+                                                :aria-label="person.isOpen ? ctrans('Hide the devices of :name', { name: person.user }) : ctrans('Show the devices of :name', { name: person.user })"
+                                                @click="openPeople[person.openKey] = !person.isOpen">
+                                                <FontAwesomeIcon :icon="faChevronRight" fixed-width class="text-xs transition-transform" :class="person.isOpen ? 'rotate-90' : ''" aria-hidden="true" />
+                                            </button>
+                                            <span v-else class="w-6 shrink-0" aria-hidden="true" />
+                                            <span>{{ person.user }}</span>
+                                            <span v-if="person.hasSeveral" class="whitespace-nowrap rounded-full bg-[var(--app-accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--app-accent-strong)]">
+                                                {{ app.kind === "desktop" ? ctrans(":count computers", { count: String(person.rows.length) }) : ctrans(":count phones", { count: String(person.rows.length) }) }}
+                                            </span>
+                                        </div>
+                                    </th>
+                                    <td class="px-4 py-2.5">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span :class="person.newest.version ? 'font-mono text-xs text-gray-900' : 'text-gray-900'">{{ versionLabel(app, person.newest.version) }}</span>
+                                            <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="versionBadge(app, person.newest.version_status).classes">{{ versionBadge(app, person.newest.version_status).label }}</span>
+                                        </div>
+                                        <p v-if="person.olderVersions.length" class="text-xs text-gray-500">{{ ctrans("Older: :versions", { versions: person.olderVersions.join(", ") }) }}</p>
+                                    </td>
+                                    <td class="px-4 py-2.5 text-gray-600">
+                                        <template v-if="person.hasSeveral">
+                                            <p>{{ app.kind === "desktop" ? ctrans(":count computers", { count: String(person.rows.length) }) : ctrans(":count phones", { count: String(person.rows.length) }) }}</p>
+                                            <p class="truncate text-xs text-gray-400">{{ person.systems }}</p>
+                                        </template>
+                                        <template v-else>
+                                            <p>{{ person.newest.platformLabel }}<template v-if="person.newest.os"> · {{ person.newest.os }}</template></p>
+                                            <p v-if="person.newest.device" class="truncate text-xs text-gray-400" :title="person.newest.device">{{ person.newest.device }}</p>
+                                        </template>
+                                    </td>
+                                    <td class="whitespace-nowrap px-4 py-2.5 text-gray-600" :title="ctrans('First seen :date', { date: shortDate(person.newest.first_seen_at) })">{{ ago(person.newest.last_seen_at) }}</td>
+                                    <td class="px-4 py-2.5">
+                                        <span class="block max-w-[16rem] truncate font-mono text-xs text-gray-600" :title="person.newest.ip ?? ''">{{ person.newest.ip ?? "-" }}</span>
+                                        <span v-if="person.addresses > 1" class="text-xs text-gray-500">{{ ctrans(":count addresses", { count: String(person.addresses) }) }}</span>
+                                    </td>
+                                </tr>
+                                <template v-if="person.isOpen">
+                                    <tr v-for="(row, index) in person.rows" :key="`${person.key}-${index}`" class="bg-gray-50/70">
+                                        <th scope="row" class="py-2 pl-12 pr-4 text-left text-xs font-medium text-gray-600">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span>{{ app.kind === "desktop" ? ctrans("Computer :number", { number: String(index + 1) }) : ctrans("Phone :number", { number: String(index + 1) }) }}</span>
+                                                <span v-if="row.isInUse" class="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">{{ ctrans("In use") }}</span>
+                                                <span v-else-if="row.isOld" class="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold text-gray-600">{{ ctrans("Old entry") }}</span>
+                                            </div>
+                                        </th>
+                                        <td class="px-4 py-2" :class="row.isOld ? 'opacity-60' : ''">
+                                            <div class="flex flex-wrap items-center gap-2">
+                                                <span :class="row.version ? 'font-mono text-xs text-gray-900' : 'text-xs text-gray-900'">{{ versionLabel(app, row.version) }}</span>
+                                                <span class="rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="versionBadge(app, row.version_status).classes">{{ versionBadge(app, row.version_status).label }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-4 py-2 text-xs text-gray-600" :class="row.isOld ? 'opacity-60' : ''">
+                                            <p>{{ row.platformLabel }}<template v-if="row.os"> · {{ row.os }}</template></p>
+                                            <p v-if="row.device" class="truncate text-gray-400" :title="row.device">{{ row.device }}</p>
+                                        </td>
+                                        <td class="whitespace-nowrap px-4 py-2 text-xs text-gray-600" :class="row.isOld ? 'opacity-60' : ''" :title="ctrans('First seen :date', { date: shortDate(row.first_seen_at) })">{{ ago(row.last_seen_at) }}</td>
+                                        <td class="px-4 py-2" :class="row.isOld ? 'opacity-60' : ''"><span class="block max-w-[16rem] truncate font-mono text-xs text-gray-600" :title="row.ip ?? ''">{{ row.ip ?? "-" }}</span></td>
+                                    </tr>
+                                </template>
+                            </template>
                         </tbody>
                     </table>
                 </div>
