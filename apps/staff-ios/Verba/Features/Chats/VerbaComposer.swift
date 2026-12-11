@@ -4,7 +4,8 @@ struct VerbaComposer: View {
     let placeholder: String
     @Binding var draft: String
     @Binding var replyingTo: VerbaQuote?
-    var showsPolish = false
+    var onPolish: (() -> Void)?
+    var isPolishing = false
     var isFocused: FocusState<Bool>.Binding
     var onSendLater: (() -> Void)?
     var onAttach: (() -> Void)?
@@ -257,7 +258,7 @@ struct VerbaComposer: View {
             Rectangle().fill(VerbaColor.line).frame(width: 1, height: 18)
             composerIcon("mic", label: "Record a voice note") { isRecording = true }
             Spacer(minLength: 4)
-            if showsPolish {
+            if onPolish != nil {
                 polishButton(showsLabel: showsPolishLabel)
             }
             sendButton
@@ -290,9 +291,15 @@ struct VerbaComposer: View {
     }
 
     private func polishButton(showsLabel: Bool) -> some View {
-        Button {} label: {
+        Button {
+            onPolish?()
+        } label: {
             Group {
-                if showsLabel {
+                if isPolishing {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 32)
+                } else if showsLabel {
                     Text("Polish & send")
                         .font(.system(size: 12, weight: .semibold))
                         .lineLimit(1)
@@ -309,6 +316,7 @@ struct VerbaComposer: View {
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
         }
         .buttonStyle(.plain)
+        .disabled(isPolishing || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .accessibilityLabel("Polish & send")
     }
 

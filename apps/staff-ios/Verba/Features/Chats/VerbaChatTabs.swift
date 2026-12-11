@@ -172,19 +172,11 @@ struct VerbaChatFilesView: View {
         downloadingID = item.id
         Task {
             defer { downloadingID = nil }
-            guard let data = await VerbaImageLoader.data(for: item.url) else {
+            guard let file = await VerbaSharedFile.download(item.url, named: item.fileName ?? item.title) else {
                 problem = L10n.text("The file could not be downloaded.")
                 return
             }
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-            do {
-                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                let file = folder.appendingPathComponent(item.fileName ?? item.title)
-                try data.write(to: file, options: .completeFileProtection)
-                sharedFile = VerbaSharedFile(url: file)
-            } catch {
-                problem = error.localizedDescription
-            }
+            sharedFile = file
         }
     }
 
@@ -274,6 +266,20 @@ struct VerbaChatFilesView: View {
 struct VerbaSharedFile: Identifiable {
     let id = UUID()
     let url: URL
+
+    static func download(_ link: String, named name: String) async -> VerbaSharedFile? {
+        guard let data = await VerbaImageLoader.data(for: link) else { return nil }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let fileName = name.isEmpty ? (URL(string: link)?.lastPathComponent ?? "file") : name
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let file = folder.appendingPathComponent(fileName.replacingOccurrences(of: "/", with: "-"))
+            try data.write(to: file, options: .completeFileProtection)
+            return VerbaSharedFile(url: file)
+        } catch {
+            return nil
+        }
+    }
 }
 
 struct VerbaShareSheet: UIViewControllerRepresentable {

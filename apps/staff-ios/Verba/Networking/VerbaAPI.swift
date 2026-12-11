@@ -117,6 +117,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var hasMention: Bool?
     var isMuted: Bool?
     var isWatching: Bool?
+    var pinnedCount: Int?
     var team: VerbaAPITeam?
 }
 
@@ -187,6 +188,15 @@ struct VerbaAPIAlert: Decodable, Hashable, Sendable {
     var resolvedBy: String?
     var resolvedAt: String?
     var resolutionNote: String?
+}
+
+struct VerbaAPIPinAnswer: Decodable, Sendable {
+    var pinnedCount: Int?
+}
+
+struct VerbaAPIPolish: Decodable, Sendable {
+    var status: String?
+    var text: String?
 }
 
 struct VerbaAPIApprovalDecision: Decodable, Sendable {
@@ -697,6 +707,10 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/archive"), method: .post))
     }
 
+    func polish(_ text: String) async throws -> VerbaAPIPolish {
+        try await client.send(Endpoint(path: path("polish"), method: .post, body: json(["text": text, "channel": "verba"])), as: VerbaAPIPolish.self)
+    }
+
     func acknowledgeAlert(id: Int) async throws -> VerbaAPIAlert {
         try await client.send(Endpoint(path: path("alerts/\(id)/acknowledge"), method: .post), as: VerbaAPIAlert.self)
     }
@@ -733,8 +747,8 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("messages/\(messageID)"), method: .delete))
     }
 
-    func togglePin(messageID: Int) async throws {
-        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/pin"), method: .post))
+    func pin(messageID: Int, pinned: Bool) async throws -> Int? {
+        try await client.send(Endpoint(path: path("messages/\(messageID)/pin"), method: .post, body: json(["pinned": pinned])), as: VerbaAPIPinAnswer.self).pinnedCount
     }
 
     func startDirect(userID: Int) async throws -> VerbaAPIConversation {
@@ -840,6 +854,14 @@ struct VerbaAPI: Sendable {
             body["also_to_channel"] = alsoToChannel
         }
         _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .post, body: json(body)))
+    }
+
+    func pins(ulid: String) async throws -> [VerbaAPIMessage] {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/pins")), as: VerbaAPIMessages.self).data ?? []
+    }
+
+    func slackPins(channelID: Int) async throws -> [VerbaAPISlackMessage] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/pins")), as: [VerbaAPISlackMessage].self)
     }
 
     func slackThread(channelID: Int, ts: String) async throws -> VerbaAPISlackThread {

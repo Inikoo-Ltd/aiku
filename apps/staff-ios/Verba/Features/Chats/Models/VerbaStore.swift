@@ -23,6 +23,8 @@ final class VerbaStore {
     var threadProblems: [Int: String] = [:]
     var writeProblem: VerbaWriteProblem?
     var workingCards: Set<Int> = []
+    var pinnedMessages: [String: [VerbaMessage]] = [:]
+    var pinnedProblems: [String: String] = [:]
     var activity: [VerbaActivityItem] = []
     var calls: [VerbaCallEntry] = []
     var searchResults: [(chatID: String, message: VerbaMessage)] = []
@@ -600,23 +602,77 @@ final class VerbaStore {
     }
 
     func togglePin(_ messageID: Int, in chatID: String) {
-        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
-        list[index].isPinned.toggle()
-        let isPinned = list[index].isPinned
-        messages[chatID] = list
+        guard let current = message(messageID, in: chatID) ?? pinnedMessages[chatID]?.first(where: { $0.id == messageID }) else { return }
+        let isPinned = !current.isPinned
+        setPinned(isPinned, messageID, in: chatID)
         if let target = slackTarget(messageID, in: chatID) {
             runDesk({ try await $0.pinSlack(channelID: target.channelID, ts: target.ts, pinned: isPinned) }, revert: { [weak self] in
-                guard let at = self?.messages[chatID]?.firstIndex(where: { $0.id == messageID }) else { return }
-                self?.messages[chatID]?[at].isPinned = !isPinned
+                self?.setPinned(!isPinned, messageID, in: chatID)
             })
             return
         }
         guard chat(chatID)?.ulid != nil else { return }
-        run { try await $0.togglePin(messageID: messageID) }
+        update(chatID) { $0.pinnedCount = max(0, $0.pinnedCount + (isPinned ? 1 : -1)) }
+        let api = api
+        Task {
+            do {
+                if let count = try await api.pin(messageID: messageID, pinned: isPinned) {
+                    update(chatID) { $0.pinnedCount = count }
+                }
+            } catch {
+                setPinned(!isPinned, messageID, in: chatID)
+                update(chatID) { $0.pinnedCount = max(0, $0.pinnedCount + (isPinned ? -1 : 1)) }
+                writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+            }
+        }
+    }
+
+    private func setPinned(_ isPinned: Bool, _ messageID: Int, in chatID: String) {
+        if let at = messages[chatID]?.firstIndex(where: { $0.id == messageID }) {
+            messages[chatID]?[at].isPinned = isPinned
+        }
+        if let at = pinnedMessages[chatID]?.firstIndex(where: { $0.id == messageID }) {
+            pinnedMessages[chatID]?[at].isPinned = isPinned
+        }
     }
 
     func pinned(in chatID: String) -> [VerbaMessage] {
-        (messages[chatID] ?? []).filter { $0.isPinned && !$0.isDeleted }
+        let loaded = messages[chatID] ?? []
+        let fromServer = (pinnedMessages[chatID] ?? []).map { pin in loaded.first { $0.id == pin.id } ?? pin }
+        let pinnedHere = loaded.filter { message in !fromServer.contains { $0.id == message.id } }
+        return (fromServer + pinnedHere).filter { $0.isPinned && !$0.isDeleted }
+    }
+
+    func loadPinned(in chatID: String) async {
+        guard let chat = chat(chatID), let identity else { return }
+        do {
+            if let channelID = chat.slackChannelID {
+                let rows = try await api.slackPins(channelID: channelID)
+                var guests: [Int: VerbaPerson] = [:]
+                let list = rows.compactMap { VerbaRemote.slackMessage($0, identity: identity, people: &guests) }
+                for guest in guests.values where person(guest.id) == nil {
+                    people.append(guest)
+                }
+                for row in rows {
+                    if let ts = row.ts {
+                        slackTSByMessageID[row.id] = ts
+                    }
+                }
+                pinnedMessages[chatID] = list.map { message in
+                    var pinned = message
+                    pinned.isPinned = true
+                    return pinned
+                }
+            } else if let ulid = chat.ulid {
+                let members = participants[ulid] ?? []
+                pinnedMessages[chatID] = try await api.pins(ulid: ulid).map { VerbaRemote.message($0, identity: identity, participants: members) }
+            }
+            pinnedProblems[chatID] = nil
+        } catch is CancellationError {
+            return
+        } catch {
+            pinnedProblems[chatID] = error.localizedDescription
+        }
     }
 
     func markAllActivityRead() {
@@ -1015,6 +1071,10 @@ final class VerbaStore {
             reactions.append(VerbaReaction(emoji: emoji, count: 1, isMine: true))
         }
         return reactions
+    }
+
+    func polish(_ text: String) async throws -> VerbaAPIPolish {
+        try await api.polish(text)
     }
 
     func decideApproval(of messageID: Int, in chatID: String, approve: Bool) {

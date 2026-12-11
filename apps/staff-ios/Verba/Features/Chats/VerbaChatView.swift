@@ -17,6 +17,8 @@ struct VerbaChatView: View {
     @State private var confirmsArchive = false
     @State private var showsOriginal: Set<Int> = []
     @State private var preview: VerbaPreviewStart?
+    @State private var sharedFile: VerbaSharedFile?
+    @State private var isPolishing = false
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
     private let settings = VerbaSettings.shared
@@ -39,7 +41,8 @@ struct VerbaChatView: View {
                         placeholder: L10n.format("Message %@", composerName(chat)),
                         draft: $draft,
                         replyingTo: $replyingTo,
-                        showsPolish: chat?.kind == .ops,
+                        onPolish: polishAction,
+                        isPolishing: isPolishing,
                         isFocused: $isComposing,
                         onSendLater: {
                             sheet = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .scheduled : .sendLater
@@ -54,14 +57,7 @@ struct VerbaChatView: View {
                             store.send(L10n.text(reply), to: chatID, quote: nil)
                         }
                     ) {
-                        if pendingFiles.isEmpty {
-                            store.send(draft, to: chatID, quote: replyingTo)
-                        } else {
-                            store.send(draft, files: pendingFiles, to: chatID, quote: replyingTo)
-                        }
-                        draft = ""
-                        pendingFiles = []
-                        replyingTo = nil
+                        sendDraft()
                     }
                 }
             case .files:
@@ -96,6 +92,9 @@ struct VerbaChatView: View {
         )
         .fullScreenCover(item: $preview) { start in
             VerbaFilePreview(files: start.files, index: start.index) { preview = nil }
+        }
+        .sheet(item: $sharedFile) { file in
+            VerbaShareSheet(url: file.url)
         }
         .onAppear {
             tabs.visibleChatID = chatID
@@ -159,6 +158,12 @@ struct VerbaChatView: View {
                     }
                     .frame(width: 34)
                 }
+            }
+            if let chat, !chat.isDesk, chat.pinnedCount > 0 || !store.pinned(in: chatID).isEmpty {
+                VerbaIconButton(systemName: "pin", label: "Pinned messages", tint: VerbaColor.muted) {
+                    sheet = .pinned
+                }
+                .frame(width: 34)
             }
             if chat?.isDesk != true {
                 VerbaIconButton(systemName: "magnifyingglass", label: "Search in chat", tint: VerbaColor.muted) {
@@ -341,7 +346,7 @@ struct VerbaChatView: View {
                             onOpenProfile: { tabs.showProfile(message.authorID) },
                             onOpenThread: { openThread(message.id) },
                             onOpenAttachment: { openPreview(message.id) },
-                            onDownload: { toasts.show(L10n.format("Saved %@ to the phone.", attachmentName(message))) },
+                            onDownload: { download(message) },
                             onAlertAction: { action in alertAction(action, on: message) },
                             onOpenReceipts: { sheet = .receipts(message) },
                             onRetry: { store.retry(message.id, in: chatID) },
@@ -639,8 +644,59 @@ struct VerbaChatView: View {
         preview = VerbaPreviewStart(files: files, index: index)
     }
 
-    private func attachmentName(_ message: VerbaMessage) -> String {
-        VerbaPickerItems.previewFiles(in: [message]).first?.name ?? ""
+    private var polishAction: (() -> Void)? {
+        guard let chat = store.chat(chatID) else { return nil }
+        if case .direct = chat.kind {
+            return { polishAndSend() }
+        }
+        guard chat.isSlack else { return nil }
+        return { polishAndSend() }
+    }
+
+    private func sendDraft() {
+        if pendingFiles.isEmpty {
+            store.send(draft, to: chatID, quote: replyingTo)
+        } else {
+            store.send(draft, files: pendingFiles, to: chatID, quote: replyingTo)
+        }
+        draft = ""
+        pendingFiles = []
+        replyingTo = nil
+    }
+
+    private func polishAndSend() {
+        let text = draft
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !isPolishing else { return }
+        isPolishing = true
+        Task {
+            defer { isPolishing = false }
+            do {
+                let result = try await store.polish(text)
+                guard draft == text else { return }
+                if result.status == "polished", let polished = result.text, !polished.isEmpty {
+                    draft = polished
+                } else if result.status == "kept" {
+                    toasts.show(L10n.text("Could not polish this without changing what it says, so it stays as you wrote it."), tone: .info)
+                }
+                sendDraft()
+            } catch {
+                toasts.show(error.localizedDescription, tone: .danger)
+            }
+        }
+    }
+
+    private func download(_ message: VerbaMessage) {
+        guard let file = VerbaPickerItems.previewFiles(in: [message]).first, let url = file.url else {
+            toasts.show(L10n.text("The file could not be downloaded."), tone: .danger)
+            return
+        }
+        Task {
+            if let downloaded = await VerbaSharedFile.download(url, named: file.name) {
+                sharedFile = downloaded
+            } else {
+                toasts.show(L10n.text("The file could not be downloaded."), tone: .danger)
+            }
+        }
     }
 
     private func alertAction(_ action: VerbaAlertAction, on message: VerbaMessage) {

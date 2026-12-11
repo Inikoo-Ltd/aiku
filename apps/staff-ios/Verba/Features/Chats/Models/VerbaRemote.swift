@@ -98,7 +98,8 @@ enum VerbaRemote {
             memberCount: members.count,
             topic: conversation.purpose,
             ulid: conversation.ulid,
-            canCall: conversation.canCall ?? false
+            canCall: conversation.canCall ?? false,
+            pinnedCount: conversation.pinnedCount ?? 0
         )
     }
 
@@ -159,6 +160,7 @@ enum VerbaRemote {
             deliveredTo: receivers,
             imageURL: imageURL(of: message)
         )
+        mapped.fileURL = (message.attachments?.first ?? message.file)?.url
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)
         return mapped

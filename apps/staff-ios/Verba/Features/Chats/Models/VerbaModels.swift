@@ -78,6 +78,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var ulid: String?
     var canCall = false
     var slackChannelID: Int?
+    var pinnedCount = 0
 
     var isSlack: Bool {
         slackChannelID != nil
@@ -204,6 +205,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var readBy: [VerbaReceipt] = []
     var deliveredTo: [VerbaReceipt] = []
     var imageURL: String?
+    var fileURL: String?
 }
 
 struct VerbaReceipt: Hashable, Sendable {

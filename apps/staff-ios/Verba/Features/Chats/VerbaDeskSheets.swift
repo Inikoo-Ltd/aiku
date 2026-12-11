@@ -413,6 +413,7 @@ struct VerbaPinnedSheet: View {
     let onUnpin: (Int) -> Void
     let onClose: () -> Void
     private let store = VerbaStore.shared
+    @State private var isLoading = true
 
     var body: some View {
         let pinned = store.pinned(in: chatID)
@@ -424,7 +425,17 @@ struct VerbaPinnedSheet: View {
                 Spacer()
                 VerbaIconButton(systemName: "xmark", label: "Close", tint: VerbaColor.muted, action: onClose)
             }
-            if pinned.isEmpty {
+            if let problem = store.pinnedProblems[chatID] {
+                Text(verbatim: problem)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.badge)
+                    .padding(.vertical, 4)
+            }
+            if pinned.isEmpty, isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            } else if pinned.isEmpty {
                 Text("Nothing is pinned here yet. Hold a message and choose Pin to channel.")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
@@ -462,5 +473,9 @@ struct VerbaPinnedSheet: View {
         .padding(.horizontal, 20)
         .padding(.top, 20)
         .padding(.bottom, 12)
+        .task {
+            await store.loadPinned(in: chatID)
+            isLoading = false
+        }
     }
 }
