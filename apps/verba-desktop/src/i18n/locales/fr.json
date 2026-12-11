@@ -1192,5 +1192,26 @@
     "Your camera is in use by another app or could not be started.": "Votre caméra est utilisée par une autre application ou n'a pas pu démarrer.",
     "Your microphone could not be turned on.": "Impossible d'allumer votre micro.",
     "Your microphone is in use by another app or could not be started.": "Votre micro est utilisé par une autre application ou n'a pas pu démarrer.",
-    "Your screen could not be shared.": "Impossible de partager votre écran."
+    "Your screen could not be shared.": "Impossible de partager votre écran.",
+    "Category name": "Nom de la catégorie",
+    "Category options": "Options de la catégorie",
+    "Could not save your categories: :problem": "Vos catégories n’ont pas été enregistrées : :problem",
+    "Create": "Créer",
+    "Delete “:name”?": "Supprimer « :name » ?",
+    "Delete category": "Supprimer la catégorie",
+    "Drag chats here, or right-click a chat to move it.": "Glissez des discussions ici, ou faites un clic droit sur une discussion pour la déplacer.",
+    "Move down": "Descendre",
+    "Move to category": "Déplacer vers une catégorie",
+    "Move up": "Monter",
+    "New category": "Nouvelle catégorie",
+    "New category in :section": "Nouvelle catégorie dans :section",
+    "New category…": "Nouvelle catégorie…",
+    "Only you see your categories, on every device you use Verba on.": "Vous seul voyez vos catégories, sur chaque appareil où vous utilisez Verba.",
+    "Options for :name": "Options de :name",
+    "Remove from category": "Retirer de la catégorie",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Sa discussion retourne à sa place habituelle. Aucune discussion ni aucun message n’est supprimé.",
+        "many": "Ses :count discussions retournent à leur place habituelle. Aucune discussion ni aucun message n’est supprimé.",
+        "other": "Ses :count discussions retournent à leur place habituelle. Aucune discussion ni aucun message n’est supprimé."
+    }
 }

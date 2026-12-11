@@ -135,6 +135,7 @@ export interface VerbaSettings {
     polish_button: "polish_and_send" | "polish"
     chat_auto_translate: boolean
     starred: string[]
+    categories?: ChatCategory[]
     nicknames: Record<string, string>
     calls_enabled: boolean
     is_verba_admin?: boolean
@@ -235,6 +236,15 @@ export interface SlackReaction {
     url?: string | null
     count: number
     people?: string[]
+}
+
+export type ChatCategorySection = "verbs" | "desks" | "ops"
+
+export interface ChatCategory {
+    id: string
+    section: ChatCategorySection
+    name: string
+    items: string[]
 }
 
 export interface SlackMessage {

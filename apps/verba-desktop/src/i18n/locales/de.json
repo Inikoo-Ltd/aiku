@@ -1174,5 +1174,25 @@
     "Your camera is in use by another app or could not be started.": "Deine Kamera wird von einer anderen App verwendet oder konnte nicht gestartet werden.",
     "Your microphone could not be turned on.": "Dein Mikrofon konnte nicht eingeschaltet werden.",
     "Your microphone is in use by another app or could not be started.": "Dein Mikrofon wird von einer anderen App verwendet oder konnte nicht gestartet werden.",
-    "Your screen could not be shared.": "Dein Bildschirm konnte nicht geteilt werden."
+    "Your screen could not be shared.": "Dein Bildschirm konnte nicht geteilt werden.",
+    "Category name": "Name der Kategorie",
+    "Category options": "Optionen der Kategorie",
+    "Could not save your categories: :problem": "Deine Kategorien wurden nicht gespeichert: :problem",
+    "Create": "Erstellen",
+    "Delete “:name”?": "„:name“ löschen?",
+    "Delete category": "Kategorie löschen",
+    "Drag chats here, or right-click a chat to move it.": "Chats hierher ziehen oder per Rechtsklick verschieben.",
+    "Move down": "Nach unten",
+    "Move to category": "In Kategorie verschieben",
+    "Move up": "Nach oben",
+    "New category": "Neue Kategorie",
+    "New category in :section": "Neue Kategorie in :section",
+    "New category…": "Neue Kategorie…",
+    "Only you see your categories, on every device you use Verba on.": "Nur du siehst deine Kategorien, auf jedem Gerät, auf dem du Verba nutzt.",
+    "Options for :name": "Optionen für :name",
+    "Remove from category": "Aus Kategorie entfernen",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Ihr Chat kommt an seinen üblichen Platz zurück. Kein Chat und keine Nachricht wird gelöscht.",
+        "other": "Ihre :count Chats kommen an ihren üblichen Platz zurück. Kein Chat und keine Nachricht wird gelöscht."
+    }
 }

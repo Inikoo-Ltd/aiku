@@ -1210,5 +1210,27 @@
     "Your camera is in use by another app or could not be started.": "Kamera jest używana przez inną aplikację lub nie udało się jej uruchomić.",
     "Your microphone could not be turned on.": "Nie udało się włączyć mikrofonu.",
     "Your microphone is in use by another app or could not be started.": "Mikrofon jest używany przez inną aplikację lub nie udało się go uruchomić.",
-    "Your screen could not be shared.": "Nie udało się udostępnić ekranu."
+    "Your screen could not be shared.": "Nie udało się udostępnić ekranu.",
+    "Category name": "Nazwa kategorii",
+    "Category options": "Opcje kategorii",
+    "Could not save your categories: :problem": "Nie udało się zapisać kategorii: :problem",
+    "Create": "Utwórz",
+    "Delete “:name”?": "Usunąć „:name”?",
+    "Delete category": "Usuń kategorię",
+    "Drag chats here, or right-click a chat to move it.": "Przeciągnij tu czaty albo kliknij czat prawym przyciskiem, aby go przenieść.",
+    "Move down": "Przesuń w dół",
+    "Move to category": "Przenieś do kategorii",
+    "Move up": "Przesuń w górę",
+    "New category": "Nowa kategoria",
+    "New category in :section": "Nowa kategoria w :section",
+    "New category…": "Nowa kategoria…",
+    "Only you see your categories, on every device you use Verba on.": "Swoje kategorie widzisz tylko ty, na każdym urządzeniu, na którym używasz Verby.",
+    "Options for :name": "Opcje dla :name",
+    "Remove from category": "Usuń z kategorii",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Jej czat wraca na zwykłe miejsce. Żaden czat ani wiadomość nie zostanie usunięta.",
+        "few": "Jej :count czaty wracają na zwykłe miejsce. Żaden czat ani wiadomość nie zostanie usunięta.",
+        "many": "Jej :count czatów wraca na zwykłe miejsce. Żaden czat ani wiadomość nie zostanie usunięta.",
+        "other": "Jej :count czatu wraca na zwykłe miejsce. Żaden czat ani wiadomość nie zostanie usunięta."
+    }
 }

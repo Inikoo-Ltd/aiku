@@ -1174,5 +1174,25 @@
     "Your camera is in use by another app or could not be started.": "आपका कैमरा किसी दूसरे ऐप में इस्तेमाल हो रहा है या शुरू नहीं हो सका।",
     "Your microphone could not be turned on.": "आपका माइक्रोफ़ोन चालू नहीं हो सका।",
     "Your microphone is in use by another app or could not be started.": "आपका माइक्रोफ़ोन किसी दूसरे ऐप में इस्तेमाल हो रहा है या शुरू नहीं हो सका।",
-    "Your screen could not be shared.": "आपकी स्क्रीन शेयर नहीं हो सकी।"
+    "Your screen could not be shared.": "आपकी स्क्रीन शेयर नहीं हो सकी।",
+    "Category name": "श्रेणी का नाम",
+    "Category options": "श्रेणी के विकल्प",
+    "Could not save your categories: :problem": "आपकी श्रेणियाँ सहेजी नहीं जा सकीं: :problem",
+    "Create": "बनाएँ",
+    "Delete “:name”?": "“:name” हटाएँ?",
+    "Delete category": "श्रेणी हटाएँ",
+    "Drag chats here, or right-click a chat to move it.": "चैट यहाँ खींचें, या किसी चैट पर राइट-क्लिक करके उसे ले जाएँ।",
+    "Move down": "नीचे ले जाएँ",
+    "Move to category": "श्रेणी में ले जाएँ",
+    "Move up": "ऊपर ले जाएँ",
+    "New category": "नई श्रेणी",
+    "New category in :section": ":section में नई श्रेणी",
+    "New category…": "नई श्रेणी…",
+    "Only you see your categories, on every device you use Verba on.": "आपकी श्रेणियाँ सिर्फ़ आप देखते हैं, हर उस डिवाइस पर जहाँ आप Verba इस्तेमाल करते हैं।",
+    "Options for :name": ":name के विकल्प",
+    "Remove from category": "श्रेणी से हटाएँ",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "इसकी चैट अपनी सामान्य जगह पर लौट जाती है। कोई चैट या संदेश नहीं हटता।",
+        "other": "इसकी :count चैट अपनी सामान्य जगह पर लौट जाती हैं। कोई चैट या संदेश नहीं हटता।"
+    }
 }

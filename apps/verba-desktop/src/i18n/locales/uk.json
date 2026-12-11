@@ -1210,5 +1210,27 @@
     "Your camera is in use by another app or could not be started.": "Камеру використовує інший застосунок або її не вдалося запустити.",
     "Your microphone could not be turned on.": "Не вдалося ввімкнути мікрофон.",
     "Your microphone is in use by another app or could not be started.": "Мікрофон використовує інший застосунок або його не вдалося запустити.",
-    "Your screen could not be shared.": "Не вдалося показати екран."
+    "Your screen could not be shared.": "Не вдалося показати екран.",
+    "Category name": "Назва категорії",
+    "Category options": "Параметри категорії",
+    "Could not save your categories: :problem": "Не вдалося зберегти категорії: :problem",
+    "Create": "Створити",
+    "Delete “:name”?": "Видалити «:name»?",
+    "Delete category": "Видалити категорію",
+    "Drag chats here, or right-click a chat to move it.": "Перетягніть сюди чати або клацніть чат правою кнопкою, щоб перемістити.",
+    "Move down": "Нижче",
+    "Move to category": "Перемістити до категорії",
+    "Move up": "Вище",
+    "New category": "Нова категорія",
+    "New category in :section": "Нова категорія в :section",
+    "New category…": "Нова категорія…",
+    "Only you see your categories, on every device you use Verba on.": "Свої категорії бачите лише ви, на кожному пристрої, де користуєтеся Verba.",
+    "Options for :name": "Параметри для :name",
+    "Remove from category": "Прибрати з категорії",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Її :count чат повернеться на звичне місце. Жоден чат чи повідомлення не буде видалено.",
+        "few": "Її :count чати повернуться на звичне місце. Жоден чат чи повідомлення не буде видалено.",
+        "many": "Її :count чатів повернуться на звичне місце. Жоден чат чи повідомлення не буде видалено.",
+        "other": "Її :count чату повернуться на звичне місце. Жоден чат чи повідомлення не буде видалено."
+    }
 }

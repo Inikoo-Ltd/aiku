@@ -1192,5 +1192,26 @@
     "Your camera is in use by another app or could not be started.": "Camera este folosită de altă aplicație sau nu a putut fi pornită.",
     "Your microphone could not be turned on.": "Microfonul nu a putut fi pornit.",
     "Your microphone is in use by another app or could not be started.": "Microfonul este folosit de altă aplicație sau nu a putut fi pornit.",
-    "Your screen could not be shared.": "Ecranul nu a putut fi partajat."
+    "Your screen could not be shared.": "Ecranul nu a putut fi partajat.",
+    "Category name": "Numele categoriei",
+    "Category options": "Opțiunile categoriei",
+    "Could not save your categories: :problem": "Categoriile tale nu au fost salvate: :problem",
+    "Create": "Creează",
+    "Delete “:name”?": "Ștergi „:name”?",
+    "Delete category": "Șterge categoria",
+    "Drag chats here, or right-click a chat to move it.": "Trage conversații aici sau dă clic dreapta pe o conversație ca s-o muți.",
+    "Move down": "Mută în jos",
+    "Move to category": "Mută în categorie",
+    "Move up": "Mută în sus",
+    "New category": "Categorie nouă",
+    "New category in :section": "Categorie nouă în :section",
+    "New category…": "Categorie nouă…",
+    "Only you see your categories, on every device you use Verba on.": "Doar tu vezi categoriile tale, pe fiecare dispozitiv pe care folosești Verba.",
+    "Options for :name": "Opțiuni pentru :name",
+    "Remove from category": "Scoate din categorie",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Conversația ei revine la locul obișnuit. Nicio conversație și niciun mesaj nu se șterg.",
+        "few": "Cele :count conversații ale ei revin la locul obișnuit. Nicio conversație și niciun mesaj nu se șterg.",
+        "other": "Cele :count de conversații ale ei revin la locul obișnuit. Nicio conversație și niciun mesaj nu se șterg."
+    }
 }

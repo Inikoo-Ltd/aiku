@@ -1174,5 +1174,25 @@
     "Your camera is in use by another app or could not be started.": "Je camera wordt door een andere app gebruikt of kon niet worden gestart.",
     "Your microphone could not be turned on.": "Je microfoon kon niet worden ingeschakeld.",
     "Your microphone is in use by another app or could not be started.": "Je microfoon wordt door een andere app gebruikt of kon niet worden gestart.",
-    "Your screen could not be shared.": "Je scherm kon niet worden gedeeld."
+    "Your screen could not be shared.": "Je scherm kon niet worden gedeeld.",
+    "Category name": "Naam van de categorie",
+    "Category options": "Opties van de categorie",
+    "Could not save your categories: :problem": "Je categorieën zijn niet opgeslagen: :problem",
+    "Create": "Maken",
+    "Delete “:name”?": "„:name” verwijderen?",
+    "Delete category": "Categorie verwijderen",
+    "Drag chats here, or right-click a chat to move it.": "Sleep chats hierheen, of klik met rechts op een chat om hem te verplaatsen.",
+    "Move down": "Omlaag",
+    "Move to category": "Naar categorie verplaatsen",
+    "Move up": "Omhoog",
+    "New category": "Nieuwe categorie",
+    "New category in :section": "Nieuwe categorie in :section",
+    "New category…": "Nieuwe categorie…",
+    "Only you see your categories, on every device you use Verba on.": "Alleen jij ziet je categorieën, op elk apparaat waarop je Verba gebruikt.",
+    "Options for :name": "Opties voor :name",
+    "Remove from category": "Uit categorie halen",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "De chat gaat terug naar zijn gewone plek. Er wordt geen chat of bericht verwijderd.",
+        "other": "De :count chats gaan terug naar hun gewone plek. Er wordt geen chat of bericht verwijderd."
+    }
 }

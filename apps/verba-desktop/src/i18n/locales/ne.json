@@ -1174,5 +1174,25 @@
     "Your camera is in use by another app or could not be started.": "तपाईंको क्यामेरा अर्को एपले प्रयोग गरिरहेको छ वा सुरु हुन सकेन।",
     "Your microphone could not be turned on.": "तपाईंको माइक्रोफोन खोल्न सकिएन।",
     "Your microphone is in use by another app or could not be started.": "तपाईंको माइक्रोफोन अर्को एपले प्रयोग गरिरहेको छ वा सुरु हुन सकेन।",
-    "Your screen could not be shared.": "तपाईंको स्क्रिन साझा गर्न सकिएन।"
+    "Your screen could not be shared.": "तपाईंको स्क्रिन साझा गर्न सकिएन।",
+    "Category name": "श्रेणीको नाम",
+    "Category options": "श्रेणीका विकल्पहरू",
+    "Could not save your categories: :problem": "तपाईंका श्रेणीहरू सुरक्षित भएनन्: :problem",
+    "Create": "बनाउनुहोस्",
+    "Delete “:name”?": "“:name” मेटाउने?",
+    "Delete category": "श्रेणी मेटाउनुहोस्",
+    "Drag chats here, or right-click a chat to move it.": "च्याटहरू यहाँ तान्नुहोस्, वा सार्न च्याटमा दायाँ-क्लिक गर्नुहोस्।",
+    "Move down": "तल सार्नुहोस्",
+    "Move to category": "श्रेणीमा सार्नुहोस्",
+    "Move up": "माथि सार्नुहोस्",
+    "New category": "नयाँ श्रेणी",
+    "New category in :section": ":section मा नयाँ श्रेणी",
+    "New category…": "नयाँ श्रेणी…",
+    "Only you see your categories, on every device you use Verba on.": "तपाईंका श्रेणीहरू तपाईं मात्र देख्नुहुन्छ, Verba चलाउने हरेक उपकरणमा।",
+    "Options for :name": ":name का विकल्पहरू",
+    "Remove from category": "श्रेणीबाट हटाउनुहोस्",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "यसको च्याट आफ्नो सामान्य ठाउँमा फर्किन्छ। कुनै च्याट वा सन्देश मेटिँदैन।",
+        "other": "यसका :count च्याटहरू आफ्नो सामान्य ठाउँमा फर्किन्छन्। कुनै च्याट वा सन्देश मेटिँदैन।"
+    }
 }

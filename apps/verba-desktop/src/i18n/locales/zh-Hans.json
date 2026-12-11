@@ -1156,5 +1156,24 @@
     "Your camera is in use by another app or could not be started.": "摄像头正被其他应用使用，或无法启动。",
     "Your microphone could not be turned on.": "无法打开麦克风。",
     "Your microphone is in use by another app or could not be started.": "麦克风正被其他应用使用，或无法启动。",
-    "Your screen could not be shared.": "无法共享屏幕。"
+    "Your screen could not be shared.": "无法共享屏幕。",
+    "Category name": "分类名称",
+    "Category options": "分类选项",
+    "Could not save your categories: :problem": "无法保存你的分类：:problem",
+    "Create": "创建",
+    "Delete “:name”?": "删除“:name”？",
+    "Delete category": "删除分类",
+    "Drag chats here, or right-click a chat to move it.": "把聊天拖到这里，或右键点击聊天来移动。",
+    "Move down": "下移",
+    "Move to category": "移到分类",
+    "Move up": "上移",
+    "New category": "新建分类",
+    "New category in :section": ":section 中的新分类",
+    "New category…": "新建分类…",
+    "Only you see your categories, on every device you use Verba on.": "只有你能看到你的分类，在你使用 Verba 的每台设备上都一样。",
+    "Options for :name": ":name 的选项",
+    "Remove from category": "移出分类",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "other": "其中的 :count 个聊天会回到原来的位置。不会删除任何聊天或消息。"
+    }
 }

@@ -1174,5 +1174,25 @@
     "Your camera is in use by another app or could not be started.": "Камерата ви се използва от друго приложение или не можа да се стартира.",
     "Your microphone could not be turned on.": "Микрофонът ви не можа да се включи.",
     "Your microphone is in use by another app or could not be started.": "Микрофонът ви се използва от друго приложение или не можа да се стартира.",
-    "Your screen could not be shared.": "Екранът ви не можа да се сподели."
+    "Your screen could not be shared.": "Екранът ви не можа да се сподели.",
+    "Category name": "Име на категорията",
+    "Category options": "Настройки на категорията",
+    "Could not save your categories: :problem": "Категориите ви не бяха запазени: :problem",
+    "Create": "Създай",
+    "Delete “:name”?": "Да се изтрие ли „:name“?",
+    "Delete category": "Изтрий категорията",
+    "Drag chats here, or right-click a chat to move it.": "Плъзнете чатове тук или щракнете с десния бутон върху чат, за да го преместите.",
+    "Move down": "Надолу",
+    "Move to category": "Премести в категория",
+    "Move up": "Нагоре",
+    "New category": "Нова категория",
+    "New category in :section": "Нова категория в :section",
+    "New category…": "Нова категория…",
+    "Only you see your categories, on every device you use Verba on.": "Само вие виждате категориите си, на всяко устройство, на което ползвате Verba.",
+    "Options for :name": "Настройки за :name",
+    "Remove from category": "Премахни от категорията",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Чатът се връща на обичайното си място. Нито чат, нито съобщение се изтрива.",
+        "other": "Неговите :count чата се връщат на обичайното си място. Нито чат, нито съобщение се изтрива."
+    }
 }

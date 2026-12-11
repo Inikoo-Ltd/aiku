@@ -1210,5 +1210,27 @@
     "Your camera is in use by another app or could not be started.": "Kamero uporablja druga aplikacija ali je ni bilo mogoče zagnati.",
     "Your microphone could not be turned on.": "Mikrofona ni bilo mogoče vklopiti.",
     "Your microphone is in use by another app or could not be started.": "Mikrofon uporablja druga aplikacija ali ga ni bilo mogoče zagnati.",
-    "Your screen could not be shared.": "Zaslona ni bilo mogoče deliti."
+    "Your screen could not be shared.": "Zaslona ni bilo mogoče deliti.",
+    "Category name": "Ime kategorije",
+    "Category options": "Možnosti kategorije",
+    "Could not save your categories: :problem": "Kategorij ni bilo mogoče shraniti: :problem",
+    "Create": "Ustvari",
+    "Delete “:name”?": "Izbrišem »:name«?",
+    "Delete category": "Izbriši kategorijo",
+    "Drag chats here, or right-click a chat to move it.": "Povlecite pogovore sem ali pogovor premaknite z desnim klikom.",
+    "Move down": "Premakni dol",
+    "Move to category": "Premakni v kategorijo",
+    "Move up": "Premakni gor",
+    "New category": "Nova kategorija",
+    "New category in :section": "Nova kategorija v :section",
+    "New category…": "Nova kategorija…",
+    "Only you see your categories, on every device you use Verba on.": "Svoje kategorije vidite samo vi, na vsaki napravi, kjer uporabljate Verbo.",
+    "Options for :name": "Možnosti za :name",
+    "Remove from category": "Odstrani iz kategorije",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Njen :count pogovor se vrne na običajno mesto. Noben pogovor ali sporočilo se ne izbriše.",
+        "two": "Njena :count pogovora se vrneta na običajno mesto. Noben pogovor ali sporočilo se ne izbriše.",
+        "few": "Njeni :count pogovori se vrnejo na običajno mesto. Noben pogovor ali sporočilo se ne izbriše.",
+        "other": "Njenih :count pogovorov se vrne na običajno mesto. Noben pogovor ali sporočilo se ne izbriše."
+    }
 }

@@ -1156,5 +1156,24 @@
     "Your camera is in use by another app or could not be started.": "カメラが別のアプリで使用中か、起動できませんでした。",
     "Your microphone could not be turned on.": "マイクをオンにできませんでした。",
     "Your microphone is in use by another app or could not be started.": "マイクが別のアプリで使用中か、起動できませんでした。",
-    "Your screen could not be shared.": "画面を共有できませんでした。"
+    "Your screen could not be shared.": "画面を共有できませんでした。",
+    "Category name": "カテゴリ名",
+    "Category options": "カテゴリのオプション",
+    "Could not save your categories: :problem": "カテゴリを保存できませんでした: :problem",
+    "Create": "作成",
+    "Delete “:name”?": "「:name」を削除しますか?",
+    "Delete category": "カテゴリを削除",
+    "Drag chats here, or right-click a chat to move it.": "ここにチャットをドラッグするか、チャットを右クリックして移動します。",
+    "Move down": "下へ移動",
+    "Move to category": "カテゴリに移動",
+    "Move up": "上へ移動",
+    "New category": "新しいカテゴリ",
+    "New category in :section": ":section の新しいカテゴリ",
+    "New category…": "新しいカテゴリ…",
+    "Only you see your categories, on every device you use Verba on.": "カテゴリはあなただけに表示され、Verba を使うすべての端末で同じです。",
+    "Options for :name": ":name のオプション",
+    "Remove from category": "カテゴリから外す",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "other": "このカテゴリの :count 件のチャットは元の場所に戻ります。チャットやメッセージは削除されません。"
+    }
 }

@@ -1174,5 +1174,25 @@
     "Your camera is in use by another app or could not be started.": "A kamerát egy másik alkalmazás használja, vagy nem sikerült elindítani.",
     "Your microphone could not be turned on.": "Nem sikerült bekapcsolni a mikrofont.",
     "Your microphone is in use by another app or could not be started.": "A mikrofont egy másik alkalmazás használja, vagy nem sikerült elindítani.",
-    "Your screen could not be shared.": "Nem sikerült megosztani a képernyőt."
+    "Your screen could not be shared.": "Nem sikerült megosztani a képernyőt.",
+    "Category name": "Kategória neve",
+    "Category options": "Kategória beállításai",
+    "Could not save your categories: :problem": "A kategóriáidat nem sikerült menteni: :problem",
+    "Create": "Létrehozás",
+    "Delete “:name”?": "Törlöd ezt: „:name”?",
+    "Delete category": "Kategória törlése",
+    "Drag chats here, or right-click a chat to move it.": "Húzd ide a csevegéseket, vagy jobb kattintással helyezz át egyet.",
+    "Move down": "Lejjebb",
+    "Move to category": "Áthelyezés kategóriába",
+    "Move up": "Feljebb",
+    "New category": "Új kategória",
+    "New category in :section": "Új kategória itt: :section",
+    "New category…": "Új kategória…",
+    "Only you see your categories, on every device you use Verba on.": "A kategóriáidat csak te látod, minden eszközön, ahol a Verbát használod.",
+    "Options for :name": ":name beállításai",
+    "Remove from category": "Eltávolítás a kategóriából",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "A csevegése visszakerül a szokott helyére. Egy csevegés vagy üzenet sem törlődik.",
+        "other": "A :count csevegése visszakerül a szokott helyére. Egy csevegés vagy üzenet sem törlődik."
+    }
 }

@@ -1,7 +1,7 @@
 import { t } from "../i18n"
 import { UserFacingError } from "../api/http"
 import { computed, reactive, watch } from "vue"
-import type { Avatar, Conversation, Coworker, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings } from "../api/types"
+import type { Avatar, Conversation, Coworker, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
 import {
     archiveConversation,
     firstProblemOf,
@@ -40,7 +40,7 @@ import {
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
 import { notifiesEveryone } from "./slackMentions"
-import { eraseLocalStore, openLocalStore, readStoredMessages, storeMessages } from "./localStore"
+import { eraseLocalStore, openLocalStore, readPreference, readStoredMessages, storeMessages, writePreference } from "./localStore"
 import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
 import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
@@ -74,6 +74,7 @@ const MAX_PAGES_WHEN_JUMPING = 40
 export const verba = reactive({
     myId: 0,
     settings: null as VerbaSettings | null,
+    categories: [] as ChatCategory[],
     conversations: [] as Conversation[],
     avatars: {} as Record<string, Avatar | null>,
     desks: null as SlackDesks | null,
@@ -783,6 +784,9 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
         case "my-presence":
             rememberMyPresence(payload as MyPresence)
             break
+        case "my-chat-lists":
+            receiveChatLists(payload)
+            break
         case "verba-desktop-minimum-version":
             void checkForUpdatesNow()
             break
@@ -792,6 +796,9 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
 async function loadSettingsIntoState() {
     await whileSignedIn(loadVerbaSettings(), (settings) => {
         verba.settings = settings
+        if (Array.isArray(settings.categories)) {
+            applyCategories(settings.categories)
+        }
         applySidebarTheme(settings.chat_theme)
     })
 }
@@ -809,6 +816,10 @@ export async function startVerba(myId: number) {
     if (cached) {
         verba.conversations = cached.data
         verba.avatars = cached.avatars
+    }
+    await restoreCategories()
+    if (!isCurrent()) {
+        return
     }
     const cachedSettings = await readEncrypted<VerbaSettings>("settings")
     if (!isCurrent()) {
@@ -1300,6 +1311,132 @@ export async function toggleStar(target: ChatTarget) {
     const starred = verba.settings.starred.includes(key) ? verba.settings.starred.filter((existing) => existing !== key) : [...verba.settings.starred, key]
     verba.settings.starred = starred
     verba.settings = await updateVerbaSettings({ desk_starred: starred })
+}
+
+const CATEGORIES_PREFERENCE = "chat-categories.v1"
+export const CATEGORY_SECTIONS: ChatCategorySection[] = ["verbs", "desks", "ops"]
+export const CATEGORIES_PER_SECTION = 30
+export const CATEGORY_NAME_LENGTH = 40
+
+function cleanCategories(value: unknown): ChatCategory[] {
+    if (!Array.isArray(value)) {
+        return []
+    }
+    const placed = new Set<string>()
+    return value.flatMap((entry) => {
+        const candidate = entry as Partial<ChatCategory> | null
+        if (!candidate || typeof candidate.id !== "string" || typeof candidate.name !== "string" || !CATEGORY_SECTIONS.includes(candidate.section as ChatCategorySection)) {
+            return []
+        }
+        const items = (Array.isArray(candidate.items) ? candidate.items : []).filter((item): item is string => typeof item === "string" && !placed.has(item))
+        items.forEach((item) => placed.add(item))
+        return [{ id: candidate.id, section: candidate.section as ChatCategorySection, name: candidate.name, items }]
+    })
+}
+
+function applyCategories(categories: unknown) {
+    verba.categories = cleanCategories(categories)
+    void writePreference(CATEGORIES_PREFERENCE, JSON.stringify(verba.categories))
+}
+
+async function restoreCategories() {
+    const stored = await readPreference(CATEGORIES_PREFERENCE)
+    if (stored === null) {
+        return
+    }
+    try {
+        verba.categories = cleanCategories(JSON.parse(stored))
+    } catch {
+        verba.categories = []
+    }
+}
+
+function receiveChatLists(payload: Record<string, unknown>) {
+    if (verba.settings && Array.isArray(payload.starred)) {
+        verba.settings.starred = payload.starred.filter((key): key is string => typeof key === "string")
+    }
+    if (Array.isArray(payload.categories)) {
+        applyCategories(payload.categories)
+    }
+}
+
+let categorySaving: Promise<void> = Promise.resolve()
+
+function saveCategories(next: ChatCategory[]): Promise<void> {
+    const previous = verba.categories
+    applyCategories(next)
+    const saving = categorySaving.then(async () => {
+        try {
+            const settings = await updateVerbaSettings({ chat_categories: verba.categories })
+            verba.settings = settings
+            if (Array.isArray(settings.categories)) {
+                applyCategories(settings.categories)
+            }
+        } catch (error) {
+            applyCategories(previous)
+            throw error
+        }
+    })
+    categorySaving = saving.catch(() => undefined)
+    return saving
+}
+
+export const categoriesIn = (section: ChatCategorySection) => verba.categories.filter((category) => category.section === section)
+
+export const categoryOf = (target: ChatTarget) => verba.categories.find((category) => category.items.includes(starKeyOf(target)))
+
+export const canAddCategory = (section: ChatCategorySection) => categoriesIn(section).length < CATEGORIES_PER_SECTION
+
+function newCategoryId() {
+    return `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`
+}
+
+export function createCategory(section: ChatCategorySection, name: string, target?: ChatTarget) {
+    const trimmed = name.trim().slice(0, CATEGORY_NAME_LENGTH)
+    if (!trimmed || !canAddCategory(section)) {
+        return Promise.resolve()
+    }
+    const key = target ? starKeyOf(target) : null
+    const others = verba.categories.map((category) => ({ ...category, items: category.items.filter((item) => item !== key) }))
+    return saveCategories([...others, { id: newCategoryId(), section, name: trimmed, items: key ? [key] : [] }])
+}
+
+export function renameCategory(id: string, name: string) {
+    const trimmed = name.trim().slice(0, CATEGORY_NAME_LENGTH)
+    if (!trimmed) {
+        return Promise.resolve()
+    }
+    return saveCategories(verba.categories.map((category) => (category.id === id ? { ...category, name: trimmed } : category)))
+}
+
+export function moveCategory(id: string, step: -1 | 1) {
+    const category = verba.categories.find((candidate) => candidate.id === id)
+    if (!category) {
+        return Promise.resolve()
+    }
+    const sameSection = categoriesIn(category.section)
+    const swapWith = sameSection[sameSection.indexOf(category) + step]
+    if (!swapWith) {
+        return Promise.resolve()
+    }
+    const order = [...verba.categories]
+    const from = order.indexOf(category)
+    const to = order.indexOf(swapWith)
+    order[from] = swapWith
+    order[to] = category
+    return saveCategories(order)
+}
+
+export function deleteCategory(id: string) {
+    return saveCategories(verba.categories.filter((category) => category.id !== id))
+}
+
+export function moveToCategory(target: ChatTarget, categoryId: string | null) {
+    const key = starKeyOf(target)
+    return saveCategories(verba.categories.map((category) => {
+        const items = category.items.filter((item) => item !== key)
+        return category.id === categoryId ? { ...category, items: [...items, key] } : { ...category, items }
+    }))
 }
 
 export async function toggleMute(conversation: Conversation) {

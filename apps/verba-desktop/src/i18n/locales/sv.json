@@ -1174,5 +1174,25 @@
     "Your camera is in use by another app or could not be started.": "Kameran används av en annan app eller kunde inte startas.",
     "Your microphone could not be turned on.": "Det gick inte att slå på mikrofonen.",
     "Your microphone is in use by another app or could not be started.": "Mikrofonen används av en annan app eller kunde inte startas.",
-    "Your screen could not be shared.": "Det gick inte att dela skärmen."
+    "Your screen could not be shared.": "Det gick inte att dela skärmen.",
+    "Category name": "Kategorins namn",
+    "Category options": "Kategorialternativ",
+    "Could not save your categories: :problem": "Dina kategorier sparades inte: :problem",
+    "Create": "Skapa",
+    "Delete “:name”?": "Ta bort ”:name”?",
+    "Delete category": "Ta bort kategori",
+    "Drag chats here, or right-click a chat to move it.": "Dra chattar hit, eller högerklicka på en chatt för att flytta den.",
+    "Move down": "Flytta ned",
+    "Move to category": "Flytta till kategori",
+    "Move up": "Flytta upp",
+    "New category": "Ny kategori",
+    "New category in :section": "Ny kategori i :section",
+    "New category…": "Ny kategori…",
+    "Only you see your categories, on every device you use Verba on.": "Bara du ser dina kategorier, på alla enheter där du använder Verba.",
+    "Options for :name": "Alternativ för :name",
+    "Remove from category": "Ta bort från kategori",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Dess chatt går tillbaka till sin vanliga plats. Ingen chatt eller inget meddelande tas bort.",
+        "other": "Dess :count chattar går tillbaka till sin vanliga plats. Ingen chatt eller inget meddelande tas bort."
+    }
 }

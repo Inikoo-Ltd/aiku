@@ -1156,5 +1156,24 @@
     "Your camera is in use by another app or could not be started.": "Kamera Anda sedang dipakai aplikasi lain atau tidak bisa dimulai.",
     "Your microphone could not be turned on.": "Mikrofon Anda tidak bisa dinyalakan.",
     "Your microphone is in use by another app or could not be started.": "Mikrofon Anda sedang dipakai aplikasi lain atau tidak bisa dimulai.",
-    "Your screen could not be shared.": "Layar Anda tidak bisa dibagikan."
+    "Your screen could not be shared.": "Layar Anda tidak bisa dibagikan.",
+    "Category name": "Nama kategori",
+    "Category options": "Opsi kategori",
+    "Could not save your categories: :problem": "Kategori Anda tidak tersimpan: :problem",
+    "Create": "Buat",
+    "Delete “:name”?": "Hapus “:name”?",
+    "Delete category": "Hapus kategori",
+    "Drag chats here, or right-click a chat to move it.": "Seret obrolan ke sini, atau klik kanan obrolan untuk memindahkannya.",
+    "Move down": "Turunkan",
+    "Move to category": "Pindahkan ke kategori",
+    "Move up": "Naikkan",
+    "New category": "Kategori baru",
+    "New category in :section": "Kategori baru di :section",
+    "New category…": "Kategori baru…",
+    "Only you see your categories, on every device you use Verba on.": "Hanya Anda yang melihat kategori Anda, di setiap perangkat tempat Anda memakai Verba.",
+    "Options for :name": "Opsi untuk :name",
+    "Remove from category": "Keluarkan dari kategori",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "other": ":count obrolannya kembali ke tempat biasanya. Tidak ada obrolan atau pesan yang dihapus."
+    }
 }

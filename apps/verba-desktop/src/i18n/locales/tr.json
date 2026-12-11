@@ -1174,5 +1174,25 @@
     "Your camera is in use by another app or could not be started.": "Kameranız başka bir uygulama tarafından kullanılıyor ya da başlatılamadı.",
     "Your microphone could not be turned on.": "Mikrofonunuz açılamadı.",
     "Your microphone is in use by another app or could not be started.": "Mikrofonunuz başka bir uygulama tarafından kullanılıyor ya da başlatılamadı.",
-    "Your screen could not be shared.": "Ekranınız paylaşılamadı."
+    "Your screen could not be shared.": "Ekranınız paylaşılamadı.",
+    "Category name": "Kategori adı",
+    "Category options": "Kategori seçenekleri",
+    "Could not save your categories: :problem": "Kategorileriniz kaydedilemedi: :problem",
+    "Create": "Oluştur",
+    "Delete “:name”?": "“:name” silinsin mi?",
+    "Delete category": "Kategoriyi sil",
+    "Drag chats here, or right-click a chat to move it.": "Sohbetleri buraya sürükleyin veya taşımak için sohbete sağ tıklayın.",
+    "Move down": "Aşağı taşı",
+    "Move to category": "Kategoriye taşı",
+    "Move up": "Yukarı taşı",
+    "New category": "Yeni kategori",
+    "New category in :section": ":section içinde yeni kategori",
+    "New category…": "Yeni kategori…",
+    "Only you see your categories, on every device you use Verba on.": "Kategorilerinizi yalnızca siz görürsünüz, Verba kullandığınız her cihazda.",
+    "Options for :name": ":name seçenekleri",
+    "Remove from category": "Kategoriden çıkar",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Sohbeti olağan yerine döner. Hiçbir sohbet veya mesaj silinmez.",
+        "other": ":count sohbeti olağan yerine döner. Hiçbir sohbet veya mesaj silinmez."
+    }
 }

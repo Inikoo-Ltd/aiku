@@ -1210,5 +1210,27 @@
     "Your camera is in use by another app or could not be started.": "Kameru používa iná aplikácia alebo sa ju nepodarilo spustiť.",
     "Your microphone could not be turned on.": "Mikrofón sa nepodarilo zapnúť.",
     "Your microphone is in use by another app or could not be started.": "Mikrofón používa iná aplikácia alebo sa ho nepodarilo spustiť.",
-    "Your screen could not be shared.": "Obrazovku sa nepodarilo zdieľať."
+    "Your screen could not be shared.": "Obrazovku sa nepodarilo zdieľať.",
+    "Category name": "Názov kategórie",
+    "Category options": "Možnosti kategórie",
+    "Could not save your categories: :problem": "Kategórie sa nepodarilo uložiť: :problem",
+    "Create": "Vytvoriť",
+    "Delete “:name”?": "Odstrániť „:name“?",
+    "Delete category": "Odstrániť kategóriu",
+    "Drag chats here, or right-click a chat to move it.": "Presuňte sem chaty alebo chat presuňte kliknutím pravým tlačidlom.",
+    "Move down": "Posunúť nižšie",
+    "Move to category": "Presunúť do kategórie",
+    "Move up": "Posunúť vyššie",
+    "New category": "Nová kategória",
+    "New category in :section": "Nová kategória v :section",
+    "New category…": "Nová kategória…",
+    "Only you see your categories, on every device you use Verba on.": "Svoje kategórie vidíte iba vy, na každom zariadení, kde používate Verbu.",
+    "Options for :name": "Možnosti pre :name",
+    "Remove from category": "Odstrániť z kategórie",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "one": "Jej chat sa vráti na obvyklé miesto. Žiadny chat ani správa sa neodstráni.",
+        "few": "Jej :count chaty sa vrátia na obvyklé miesto. Žiadny chat ani správa sa neodstráni.",
+        "many": "Jej :count chatu sa vráti na obvyklé miesto. Žiadny chat ani správa sa neodstráni.",
+        "other": "Jej :count chatov sa vráti na obvyklé miesto. Žiadny chat ani správa sa neodstráni."
+    }
 }

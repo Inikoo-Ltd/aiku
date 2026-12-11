@@ -1192,5 +1192,26 @@
     "Your camera is in use by another app or could not be started.": "Kameru izmanto cita lietotne, vai to neizdevās palaist.",
     "Your microphone could not be turned on.": "Mikrofonu neizdevās ieslēgt.",
     "Your microphone is in use by another app or could not be started.": "Mikrofonu izmanto cita lietotne, vai to neizdevās palaist.",
-    "Your screen could not be shared.": "Ekrānu neizdevās kopīgot."
+    "Your screen could not be shared.": "Ekrānu neizdevās kopīgot.",
+    "Category name": "Kategorijas nosaukums",
+    "Category options": "Kategorijas iespējas",
+    "Could not save your categories: :problem": "Jūsu kategorijas netika saglabātas: :problem",
+    "Create": "Izveidot",
+    "Delete “:name”?": "Dzēst “:name”?",
+    "Delete category": "Dzēst kategoriju",
+    "Drag chats here, or right-click a chat to move it.": "Velciet sarunas šeit vai ar peles labo pogu pārvietojiet sarunu.",
+    "Move down": "Pārvietot uz leju",
+    "Move to category": "Pārvietot uz kategoriju",
+    "Move up": "Pārvietot uz augšu",
+    "New category": "Jauna kategorija",
+    "New category in :section": "Jauna kategorija sadaļā :section",
+    "New category…": "Jauna kategorija…",
+    "Only you see your categories, on every device you use Verba on.": "Savas kategorijas redzat tikai jūs, katrā ierīcē, kurā izmantojat Verba.",
+    "Options for :name": ":name iespējas",
+    "Remove from category": "Noņemt no kategorijas",
+    "Its :count chats go back to their usual place. No chat or message is deleted.": {
+        "zero": "Tās :count sarunas atgriežas ierastajā vietā. Neviena saruna vai ziņa netiek dzēsta.",
+        "one": "Tās :count saruna atgriežas ierastajā vietā. Neviena saruna vai ziņa netiek dzēsta.",
+        "other": "Tās :count sarunas atgriežas ierastajā vietā. Neviena saruna vai ziņa netiek dzēsta."
+    }
 }

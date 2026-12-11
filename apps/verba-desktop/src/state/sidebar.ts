@@ -1,9 +1,10 @@
 import { t } from "../i18n"
 import { computed } from "vue"
-import type { Conversation, SlackDesk } from "../api/types"
+import type { ChatCategorySection, Conversation, SlackDesk } from "../api/types"
 import { avatarColourFor, initialsOf } from "./messageText"
 import {
     allDesks,
+    categoriesIn,
     listedDesks,
     conversationTitle,
     coworkerById,
@@ -40,6 +41,8 @@ export interface SidebarSection {
     title: string
     rows: SidebarRow[]
     startsClosed?: boolean
+    categoryId?: string
+    sectionOf?: ChatCategorySection
 }
 
 export function conversationRow(conversation: Conversation): SidebarRow {
@@ -106,6 +109,19 @@ function listedRow(desk: SlackDesk): SidebarRow {
 const byNewest = (first: SidebarRow, second: SidebarRow) => second.lastAt.localeCompare(first.lastAt)
 const byTitle = (first: SidebarRow, second: SidebarRow) => first.title.localeCompare(second.title)
 
+function inCategories(part: ChatCategorySection, candidates: SidebarRow[], order: (first: SidebarRow, second: SidebarRow) => number) {
+    const isFiltering = !!verba.filter.trim()
+    const placed = new Set<string>()
+    const sections: SidebarSection[] = categoriesIn(part).map((category) => {
+        const rows = candidates.filter((row) => category.items.includes(row.key))
+        rows.forEach((row) => placed.add(row.key))
+        return { key: `category-${category.id}`, title: category.name, rows: rows.filter(matchesFilter).sort(order), categoryId: category.id, sectionOf: part }
+    }).filter((section) => !isFiltering || section.rows.length > 0)
+    return { sections, isPlaced: (row: SidebarRow) => placed.has(row.key) }
+}
+
+const isShown = (section: SidebarSection) => section.rows.length > 0 || !!section.categoryId
+
 function matchesFilter(row: SidebarRow) {
     const filter = verba.filter.trim().toLowerCase()
     return !filter || row.title.toLowerCase().includes(filter)
@@ -121,10 +137,13 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
 
     if (verba.section === "ops") {
         const opsRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && isOpsConversation(row.conversation))
+        const opsUnstarred = opsRows.filter((row) => !isStarred(row.target))
+        const opsCategories = inCategories("ops", opsUnstarred, byNewest)
         return [
             { key: "ops-starred", title: t("Starred"), rows: keep(opsRows.filter((row) => isStarred(row.target))) },
-            { key: "ops-chats", title: t("Chats about work"), rows: keep(opsRows.filter((row) => !isStarred(row.target)).sort(byNewest)) },
-        ].filter((section) => section.rows.length)
+            ...opsCategories.sections,
+            { key: "ops-chats", title: t("Chats about work"), rows: keep(opsUnstarred.filter((row) => !opsCategories.isPlaced(row)).sort(byNewest)) },
+        ].filter(isShown)
     }
 
     if (verba.section === "desks") {
@@ -133,14 +152,18 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
         const archived = deskRows.filter((row) => !open.includes(row))
         const privateIds = new Set((verba.desks?.slack_private_channels ?? []).map((desk) => desk.id))
         const teamRows = verbaRows.filter((row) => row.conversation?.team && !row.conversation.team.is_archived && !row.conversation.is_alerts_feed)
+        const openUnstarred = open.filter((row) => !isStarred(row.target))
+        const deskCategories = inCategories("desks", openUnstarred, byTitle)
+        const uncategorised = openUnstarred.filter((row) => !deskCategories.isPlaced(row))
         return [
             { key: "desks-teams", title: t("V·Teams"), rows: keep(teamRows.sort(byTitle)) },
             { key: "desks-starred", title: t("Starred"), rows: keep(open.filter((row) => isStarred(row.target)).sort(byTitle)) },
-            { key: "desks-general", title: t("General"), rows: keep(open.filter((row) => !isStarred(row.target) && !privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
-            { key: "desks-private", title: t("Private channels"), rows: keep(open.filter((row) => !isStarred(row.target) && privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
+            ...deskCategories.sections,
+            { key: "desks-general", title: t("General"), rows: keep(uncategorised.filter((row) => !privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
+            { key: "desks-private", title: t("Private channels"), rows: keep(uncategorised.filter((row) => privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
             { key: "desks-listed", title: t("Other private channels"), rows: keep(listedDesks.value.map(listedRow).sort(byTitle)) },
             { key: "desks-archived", title: t("Archived (:count)", { count: archived.length }), rows: keep(archived.sort(byTitle)), startsClosed: true },
-        ].filter((section) => section.rows.length)
+        ].filter(isShown)
     }
 
     const chatRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && !isOpsConversation(row.conversation))
@@ -148,14 +171,17 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
     const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) && !pairedDeskIds.has(desk.id)).map(deskRow)
     const notesRows = directDeskRows.filter((row) => row.mark === "notes")
     const everyRow = [...chatRows, ...directDeskRows.filter((row) => row.mark !== "notes")]
-    const unstarred = everyRow.filter((row) => !isStarred(row.target))
+    const unstarredAll = everyRow.filter((row) => !isStarred(row.target) && !row.conversation?.team)
+    const verbCategories = inCategories("verbs", unstarredAll, byNewest)
+    const unstarred = unstarredAll.filter((row) => !verbCategories.isPlaced(row))
     return [
         { key: "notes", title: "", rows: keep(notesRows) },
         { key: "teams", title: t("V·Teams"), rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
         { key: "starred", title: t("Starred"), rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
-        { key: "groups", title: t("Group chats"), rows: keep(unstarred.filter((row) => !!row.conversation && !row.conversation.team && row.conversation.type !== "dm").sort(byNewest)) },
-        { key: "verbs", title: t("Verbs"), rows: keep(unstarred.filter((row) => !row.conversation?.team && (row.target.kind === "slack" || row.conversation?.type === "dm")).sort(byNewest)) },
-    ].filter((section) => section.rows.length)
+        ...verbCategories.sections,
+        { key: "groups", title: t("Group chats"), rows: keep(unstarred.filter((row) => !!row.conversation && row.conversation.type !== "dm").sort(byNewest)) },
+        { key: "verbs", title: t("Verbs"), rows: keep(unstarred.filter((row) => row.target.kind === "slack" || row.conversation?.type === "dm").sort(byNewest)) },
+    ].filter(isShown)
 })
 
 export const orderedRows = computed(() => sidebarSections.value.filter((section) => !section.startsClosed).flatMap((section) => section.rows))
