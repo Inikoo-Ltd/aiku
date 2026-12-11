@@ -1446,6 +1446,8 @@ class ShowStockDelivery extends OrgAction
         return [
             'is_costed'                  => $stockDelivery->is_costed,
             'is_partner'                 => $stockDelivery->parent_type === 'OrgPartner',
+            'costed_in_aurora'           => $stockDelivery->wasCostedInAurora(),
+            'partner_needs_landed_costs' => $stockDelivery->needsPartnerLandedCosts(),
             'viewed_by_agent'            => $this->viewedByAgent,
             'can_edit'                   => $this->isCostingEditable($stockDelivery, $this->canEditPayments, $this->canUpdateCosting),
             'reopened'                   => $this->getCostingReopened($stockDelivery),

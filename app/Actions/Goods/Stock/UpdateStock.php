@@ -53,6 +53,9 @@ class UpdateStock extends OrgAction
             if (!$stockStrategy) {
                 $this->ensureStockedWarehousesAreDecided($stock, $tradeUnitData);
             }
+            if ($stockStrategy === 'convert') {
+                $this->ensureConversionKeepsValues($stock, $tradeUnitData);
+            }
         }
 
         $stock   = $this->update($stock, $modelData, ['data', 'settings']);
@@ -113,6 +116,27 @@ class UpdateStock extends OrgAction
                 'stock_recount_required' => __(
                     ':code holds stock in :count warehouses. Changing its packing re-means those counts: decide whether to keep them (locations get flagged for recount) or convert them to the new packing.',
                     ['code' => $stock->code, 'count' => $stockedOrgStocks->count()]
+                ),
+            ]);
+        }
+    }
+
+    /**
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function ensureConversionKeepsValues(Stock $stock, array $tradeUnitData): void
+    {
+        $misvalued = $stock->orgStocks()
+            ->whereHas('locationOrgStocks', fn ($query) => $query->where('quantity', '!=', 0))
+            ->with('organisation')
+            ->get()
+            ->filter(fn ($orgStock) => SyncOrgStockTradeUnits::conversionMisvalues($orgStock, $tradeUnitData));
+
+        if ($misvalued->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'stock_strategy' => __(
+                    'Converting would put the value of :code in :organisations far from what the other organisations pay for the same item: their counts already look like they are in the new packing. Keep the counts instead.',
+                    ['code' => $stock->code, 'organisations' => $misvalued->map(fn ($orgStock) => $orgStock->organisation->code)->implode(', ')]
                 ),
             ]);
         }

@@ -263,11 +263,15 @@ class EvaluateStockDeliveryCosting
      * A partner delivery costs its goods from the partner order, so it needs no invoice, shipping or duty row. The
      * receiving organisation's own landed costs (import duty, freight, extras) go on top (INI-399): the costing closes
      * by itself when the delivery is placed, with every local row it has received or N/A, and is open until then so
-     * the duty paid at customs can be added.
+     * the duty paid at customs can be added. Across a customs border, from PARTNER_LANDED_COSTS_REQUIRED_FROM, it also
+     * needs its shipping and duty rows (HELP-5221).
      */
     private function isPartnerCosted(StockDelivery $stockDelivery, Collection $costs, bool $finishing): bool
     {
+        $needsLandedCosts = $stockDelivery->needsPartnerLandedCosts();
+
         return ($finishing || $stockDelivery->state === StockDeliveryStateEnum::PLACED)
+            && (!$needsLandedCosts || ($costs->contains('type', StockDeliveryCostTypeEnum::SHIPPING) && $costs->contains('type', StockDeliveryCostTypeEnum::DUTY)))
             && $costs
                 ->where('type', '!=', StockDeliveryCostTypeEnum::AGENT_INVOICE)
                 ->every(fn (StockDeliveryCost $cost) => $cost->received_at || $cost->is_na);

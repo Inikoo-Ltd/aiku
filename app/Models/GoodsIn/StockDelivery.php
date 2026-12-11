@@ -32,6 +32,7 @@ use App\Models\Traits\HasSearch;
 use App\Models\Traits\HasStageMarks;
 use Eloquent;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -145,6 +146,16 @@ class StockDelivery extends Model implements HasMedia, Auditable
     use HasStageMarks;
 
     public const string COSTS_REQUIRED_FROM = '2026-10-12';
+
+    /**
+     * HELP-5221 (Raul, 11 Dec 2026): from this day a partner delivery that crosses a customs border (UK and an EU
+     * country, or any two countries not both in the EU) needs its shipping and duty like a supplier delivery: an
+     * amount, an estimate or N/A, entered as soon as the bills arrive. Until then it is not costed and shows as
+     * costs missing. Partner deliveries inside one country or inside the EU keep them optional (INI-399).
+     */
+    public const string PARTNER_LANDED_COSTS_REQUIRED_FROM = '2026-12-11';
+
+    public const array EU_COUNTRIES = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK'];
 
     public const int TO_COST_ACTIVITY_DAYS = 120;
 
@@ -384,6 +395,15 @@ class StockDelivery extends Model implements HasMedia, Auditable
             && $this->costs()->where('is_estimate', true)->exists();
     }
 
+    /**
+     * Costed in Aurora before aiku (HELP-5221): aiku has no checklist rows for it, and Aurora gave its freight, duty and
+     * extras as one landed amount, kept in cost_extra. The page must not read that as invoice or shipping missing.
+     */
+    public function wasCostedInAurora(): bool
+    {
+        return $this->source_id !== null && $this->is_costed && !$this->costs()->exists();
+    }
+
     public function isCostingReopenable(): bool
     {
         return $this->is_costed
@@ -451,6 +471,35 @@ class StockDelivery extends Model implements HasMedia, Auditable
      *
      * @return array<int, string> labels of the costs still missing
      */
+    /**
+     * The org partners whose deliveries cross a customs border: the two organisations are in different countries,
+     * and not both in the EU.
+     *
+     * @return array<int, int>
+     */
+    public static function customsOrgPartnerIds(): array
+    {
+        return once(fn () => DB::table('org_partners')
+            ->join('organisations as receiving', 'receiving.id', '=', 'org_partners.organisation_id')
+            ->join('organisations as sending', 'sending.id', '=', 'org_partners.partner_id')
+            ->join('countries as receiving_country', 'receiving_country.id', '=', 'receiving.country_id')
+            ->join('countries as sending_country', 'sending_country.id', '=', 'sending.country_id')
+            ->get(['org_partners.id', 'receiving_country.code as receiving', 'sending_country.code as sending'])
+            ->filter(fn ($row) => $row->receiving !== $row->sending
+                && !(in_array($row->receiving, self::EU_COUNTRIES, true) && in_array($row->sending, self::EU_COUNTRIES, true)))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all());
+    }
+
+    public function needsPartnerLandedCosts(): bool
+    {
+        return $this->parent_type === 'OrgPartner'
+            && $this->created_at?->gte(self::PARTNER_LANDED_COSTS_REQUIRED_FROM)
+            && in_array((int) $this->parent_id, self::customsOrgPartnerIds(), true);
+    }
+
     public function costsMissing(): array
     {
         if ($this->is_costed || in_array($this->state, self::STATES_WITHOUT_COSTS, true) || $this->created_at?->lt(self::COSTS_REQUIRED_FROM)) {
@@ -460,11 +509,20 @@ class StockDelivery extends Model implements HasMedia, Auditable
         $costs   = $this->costs()->get();
 
         if ($this->parent_type === 'OrgPartner') {
-            return $costs
+            $missing = $costs
                 ->reject(fn (StockDeliveryCost $cost) => $cost->type === StockDeliveryCostTypeEnum::AGENT_INVOICE || $cost->received_at || $cost->is_na)
                 ->map(fn (StockDeliveryCost $cost) => $cost->label ?: StockDeliveryCostTypeEnum::labels()[$cost->type->value])
-                ->values()
-                ->all();
+                ->values();
+
+            if ($this->needsPartnerLandedCosts()) {
+                foreach ([StockDeliveryCostTypeEnum::SHIPPING, StockDeliveryCostTypeEnum::DUTY] as $type) {
+                    if (!$costs->contains(fn (StockDeliveryCost $cost) => $cost->type === $type)) {
+                        $missing->push(StockDeliveryCostTypeEnum::labels()[$type->value]);
+                    }
+                }
+            }
+
+            return $missing->all();
         }
 
         $isReady = fn (StockDeliveryCostTypeEnum $type) => (bool) $costs->first(fn (StockDeliveryCost $cost) => $cost->type === $type && ($cost->received_at || $cost->is_na));
@@ -521,10 +579,17 @@ class StockDelivery extends Model implements HasMedia, Auditable
             ->where(fn ($query) => $query
                 ->where(fn ($query) => $query
                     ->where('stock_deliveries.parent_type', 'OrgPartner')
-                    ->whereHas('costs', fn ($query) => $query
-                        ->where('type', '!=', StockDeliveryCostTypeEnum::AGENT_INVOICE)
-                        ->whereNull('received_at')
-                        ->where('is_na', false)))
+                    ->where(fn ($query) => $query
+                        ->whereHas('costs', fn ($query) => $query
+                            ->where('type', '!=', StockDeliveryCostTypeEnum::AGENT_INVOICE)
+                            ->whereNull('received_at')
+                            ->where('is_na', false))
+                        ->orWhere(fn ($query) => $query
+                            ->where('stock_deliveries.created_at', '>=', self::PARTNER_LANDED_COSTS_REQUIRED_FROM)
+                            ->whereIn('stock_deliveries.parent_id', self::customsOrgPartnerIds() ?: [0])
+                            ->where(fn ($query) => $query
+                                ->whereDoesntHave('costs', fn ($query) => $query->where('type', StockDeliveryCostTypeEnum::SHIPPING))
+                                ->orWhereDoesntHave('costs', fn ($query) => $query->where('type', StockDeliveryCostTypeEnum::DUTY))))))
                 ->orWhere(fn ($query) => $query
                     ->where('stock_deliveries.parent_type', '!=', 'OrgPartner')
                     ->where(fn ($query) => $query

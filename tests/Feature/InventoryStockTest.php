@@ -482,6 +482,45 @@ describe('packing change guard', function () {
             ->and((float) $orgStock->sku_value)->toBe(9.053333);
     });
 
+    test('converting is refused when the sko is already valued as the new pack, HELP-5221', function () {
+        $tradeUnit = StoreTradeUnit::make()->action($this->group, TradeUnit::factory()->definition());
+
+        $boxCounted = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $boxCounted->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 1]]);
+        $boxCounted->updateQuietly(['sku_value' => 8.33]);
+
+        $bottleCounted = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+        $bottleCounted->tradeUnits()->sync([$tradeUnit->id => ['quantity' => 1]]);
+        $bottleCounted->updateQuietly(['sku_value' => 0.075]);
+
+        $location         = StoreLocation::make()->action(createWarehouse(), Location::factory()->definition());
+        $locationOrgStock = StoreLocationOrgStock::make()->action($boxCounted, $location, []);
+        UpdateLocationOrgStock::make()->action($locationOrgStock, ['quantity' => 6]);
+
+        $payload = ['trade_units' => [['id' => $tradeUnit->id, 'quantity' => 110]]];
+
+        try {
+            \App\Actions\Inventory\OrgStock\UpdateOrgStockTradeUnits::make()->handle($boxCounted->refresh(), $payload);
+            $this->fail('Expected a stock strategy to be required');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            expect($exception->errors()['stock_conversion_preview'][0])->toContain('Value per SKO: 8.33 → 916.3');
+        }
+
+        try {
+            \App\Actions\Inventory\OrgStock\UpdateOrgStockTradeUnits::make()->handle($boxCounted, array_merge($payload, ['stock_strategy' => 'convert']));
+            $this->fail('Expected the conversion to be refused');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            expect($exception->errors())->toHaveKey('stock_strategy');
+        }
+        expect((float) $boxCounted->tradeUnits()->first()->pivot->quantity)->toBe(1.0)
+            ->and((float) $locationOrgStock->refresh()->quantity)->toBe(6.0);
+
+        \App\Actions\Inventory\OrgStock\UpdateOrgStockTradeUnits::make()->handle($boxCounted, array_merge($payload, ['stock_strategy' => 'keep']));
+
+        expect((float) $boxCounted->refresh()->tradeUnits->first()->pivot->quantity)->toBe(110.0)
+            ->and((float) $locationOrgStock->refresh()->quantity)->toBe(6.0);
+    });
+
     test('a packing change rescales the sko value by the change of the count', function (array $movements, float $expectedPerSku) {
         $this->organisation->update(['wac_calculations_start_date' => now()->subYear()->toDateString()]);
 
