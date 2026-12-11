@@ -2353,7 +2353,7 @@ const onReactionPick = (emoji: string) => {
         <template #footer>
             <div class="flex w-full gap-2">
                 <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="isLeaveOpen = false" />
-                <Button type="tertiary" full :label="ctrans('Leave')" :loading="isLeaving" @click="leave" />
+                <Button type="tertiary" full :label="ctrans('Leave V·Desk')" :loading="isLeaving" @click="leave" />
             </div>
         </template>
     </Dialog>
