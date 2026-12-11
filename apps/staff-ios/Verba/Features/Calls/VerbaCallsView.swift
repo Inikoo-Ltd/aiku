@@ -80,6 +80,7 @@ struct VerbaCallsView: View {
             await store.loadCalls()
         }
         .refreshable { await store.loadCalls() }
+        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.calls) { await store.loadCalls() }
         .verbaStatusBar(onDarkHeader: false)
         .verbaSheet(item: $summaryCall) { call in
             VerbaCallSummarySheet(call: call) { summaryCall = nil }

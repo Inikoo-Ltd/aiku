@@ -7,6 +7,7 @@ struct VerbaMainView: View {
     @State private var showsWhatsNew = false
     @Environment(Session.self) private var session
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(AuthStore.self) private var authStore
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -66,9 +67,18 @@ struct VerbaMainView: View {
         .task {
             await store.refresh()
         }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            LiveUpdates.shared.setForeground(phase != .background)
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await store.refresh() }
+        }
+        .onChange(of: authStore.isSignedIn, initial: true) { _, isSignedIn in
+            LiveUpdates.shared.setSignedIn(isSignedIn)
+        }
+        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list) {
+            await store.refresh()
         }
         .task {
             guard VerbaSettings.shared.hasUnseenRelease else { return }

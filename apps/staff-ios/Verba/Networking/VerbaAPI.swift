@@ -255,6 +255,8 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
 struct VerbaAPISlackDesks: Decodable, Sendable {
     var slackChannels: [VerbaAPISlackChannel]?
     var slackPrivateChannels: [VerbaAPISlackChannel]?
+    var slackLiveChannel: String?
+    var slackLiveTeamChannels: [String]?
 }
 
 struct VerbaAPISlackDesksEnvelope: Decodable, Sendable {

@@ -50,6 +50,7 @@ final class VerbaStore {
     private(set) var identity: VerbaRemoteIdentity?
     private var participants: [String: [VerbaAPIParticipant]] = [:]
     private var starredKeys: [String] = []
+    private(set) var slackLiveChannels: [String] = []
     private var latestSlackTS: [String: String] = [:]
     private var slackTSByMessageID: [Int: String] = [:]
     private let api = VerbaAPI()
@@ -98,6 +99,7 @@ final class VerbaStore {
         let identity = VerbaRemoteIdentity(myUserID: settings.userId)
         self.identity = identity
         starredKeys = settings.starred ?? []
+        slackLiveChannels = ([desks?.slackLiveChannel].compactMap { $0 } + (desks?.slackLiveTeamChannels ?? [])).map { "private-\($0)" }
         callsEnabled = settings.callsEnabled ?? true
         let starred = Set(starredKeys)
         let now = Date()
@@ -170,6 +172,11 @@ final class VerbaStore {
         } catch {
             chatProblems[chatID] = error.localizedDescription
         }
+    }
+
+    var liveChannels: [String] {
+        guard let userID = identity?.myUserID, userID > 0 else { return [] }
+        return [LiveChannelName.personal(userID: userID), "private-grp.slack-direct.\(userID)"] + slackLiveChannels
     }
 
     private var ulidToChatID: [String: String] {

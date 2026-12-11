@@ -93,6 +93,10 @@ struct VerbaChatView: View {
         .refreshable {
             await store.loadMessages(chatID)
         }
+        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.conversation.union(VerbaLiveEvent.desk), matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) }) {
+            await store.refresh()
+            await store.loadMessages(chatID)
+        }
         .onDisappear {
             if tabs.visibleChatID == chatID {
                 tabs.visibleChatID = nil
@@ -339,9 +343,10 @@ struct VerbaChatView: View {
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
             .background(VerbaWallpaper(pattern: settings.wallpaperPattern, colourHex: settings.wallpaperHex))
-            .onChange(of: list.count) { _, _ in
-                if let last = list.last {
-                    withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+            .onChange(of: list.last?.id) { _, lastID in
+                guard let lastID else { return }
+                Task { @MainActor in
+                    withAnimation { proxy.scrollTo(lastID, anchor: .bottom) }
                 }
             }
         }
