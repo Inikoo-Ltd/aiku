@@ -3735,6 +3735,8 @@
     "Employees who reach this age during the calendar year, or are older, get the days below. Leave empty if the law has no age rule.": "Angajații care ating această vârstă în cursul anului calendaristic, sau sunt mai în vârstă, primesc zilele de mai jos. Lăsați gol dacă legea nu prevede o regulă de vârstă.",
     "For employees marked as permanently caring for a child, whatever their age. Leave empty if the law has no such rule.": "Pentru angajații marcați ca îngrijind permanent un copil, indiferent de vârstă. Lăsați gol dacă legea nu prevede o astfel de regulă.",
     "Already :state": "Deja :state",
+    "Already cancelled": "Deja anulat",
+    "Already dispatched": "Deja expediat",
     "Already done by :name.": "Deja efectuat de :name.",
     "Cancel return": "Anulați returul",
     "Cancelled return :reference": "Retur anulat :reference",

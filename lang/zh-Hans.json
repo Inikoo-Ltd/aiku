@@ -9457,6 +9457,8 @@
     "Employees who reach this age during the calendar year, or are older, get the days below. Leave empty if the law has no age rule.": "在日历年内达到此年龄或年龄更大的员工，可享受下方的天数。如果法律没有年龄规定，请留空。",
     "For employees marked as permanently caring for a child, whatever their age. Leave empty if the law has no such rule.": "适用于标记为长期照顾子女的员工，不论年龄。如果法律没有此类规定，请留空。",
     "Already :state": "已是 :state 状态",
+    "Already cancelled": "已取消",
+    "Already dispatched": "已发货",
     "Already done by :name.": "已由 :name 完成。",
     "Cancel return": "取消退货",
     "Cancelled return :reference": "已取消退货 :reference",

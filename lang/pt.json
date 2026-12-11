@@ -9424,6 +9424,8 @@
     "Employees who reach this age during the calendar year, or are older, get the days below. Leave empty if the law has no age rule.": "Os funcionários que atingem esta idade durante o ano civil, ou que são mais velhos, recebem os dias indicados abaixo. Deixe vazio se a lei não tiver regra de idade.",
     "For employees marked as permanently caring for a child, whatever their age. Leave empty if the law has no such rule.": "Para os funcionários marcados como cuidadores permanentes de um filho, independentemente da idade. Deixe vazio se a lei não tiver essa regra.",
     "Already :state": "Já :state",
+    "Already cancelled": "Já cancelada",
+    "Already dispatched": "Já enviada",
     "Already done by :name.": "Já concluído por :name.",
     "Cancel return": "Cancelar devolução",
     "Cancelled return :reference": "Devolução cancelada: :reference",

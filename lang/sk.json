@@ -9476,6 +9476,8 @@
     "Employees who reach this age during the calendar year, or are older, get the days below. Leave empty if the law has no age rule.": "Zamestnanci, ktorí v kalendárnom roku dosiahnu tento vek alebo sú starší, dostanú dni uvedené nižšie. Nechajte prázdne, ak zákon žiadne pravidlo o veku nemá.",
     "For employees marked as permanently caring for a child, whatever their age. Leave empty if the law has no such rule.": "Pre zamestnancov označených ako trvalo sa starajúcich o dieťa, bez ohľadu na vek. Nechajte prázdne, ak zákon takéto pravidlo nemá.",
     "Already :state": "Stav je už: :state",
+    "Already cancelled": "Už zrušené",
+    "Already dispatched": "Už odoslané",
     "Already done by :name.": "Už vykonal(a) :name.",
     "Cancel return": "Zrušiť vrátenie",
     "Cancelled return :reference": "Vrátenie :reference bolo zrušené",
