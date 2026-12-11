@@ -13689,5 +13689,17 @@
     "Supplier short of stock": "Il fornitore ha poche scorte",
     "The agent already received :units units of this line, it can not order fewer": "L'agente ha già ricevuto :units unità di questa riga, non si può ordinare di meno",
     "To fill the container": "Per riempire il container",
-    "Zero cancels this line": "Zero annulla questa riga"
+    "Zero cancels this line": "Zero annulla questa riga",
+    "Choose on the map": "Scegli sulla mappa",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "La consegna a un punto di ritiro Packeta non è disponibile per questo ordine. Rimuovi il punto di ritiro per spedirlo all'indirizzo di consegna.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "Facoltativo. Senza punto di ritiro, il pacco va all'indirizzo di consegna.",
+    "Packeta pickup point or Z-BOX": "Punto di ritiro Packeta o Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "I punti di ritiro Packeta non accettano il contrassegno. Scegli un altro metodo di pagamento o rimuovi il punto di ritiro nel carrello.",
+    "Packeta's map could not be opened, please try again.": "Non è stato possibile aprire la mappa di Packeta, riprova.",
+    "Send to the delivery address": "Spedisci all'indirizzo di consegna",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "L'elenco dei punti di ritiro Packeta non è disponibile al momento, riprova tra qualche minuto.",
+    "The pickup point could not be saved, please try again.": "Non è stato possibile salvare il punto di ritiro, riprova.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Questo punto di ritiro Packeta non si trova nel paese dell'indirizzo di consegna, scegline uno in :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Questo punto di ritiro Packeta non è stato trovato, scegline un altro.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Questo ordine pesa circa :weight kg e questo punto di ritiro accetta pacchi fino a :max kg."
 }

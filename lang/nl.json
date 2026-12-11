@@ -10503,5 +10503,17 @@
     "Supplier short of stock": "Leverancier heeft te weinig voorraad",
     "The agent already received :units units of this line, it can not order fewer": "De agent heeft al :units eenheden van deze regel ontvangen, er kan niet minder besteld worden",
     "To fill the container": "Om de container te vullen",
-    "Zero cancels this line": "Nul annuleert deze regel"
+    "Zero cancels this line": "Nul annuleert deze regel",
+    "Choose on the map": "Kies op de kaart",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "Levering aan een Packeta-afhaalpunt is niet beschikbaar voor deze bestelling. Verwijder het afhaalpunt om naar het bezorgadres te verzenden.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "Optioneel. Zonder afhaalpunt gaat het pakket naar het bezorgadres.",
+    "Packeta pickup point or Z-BOX": "Packeta-afhaalpunt of Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Packeta-afhaalpunten accepteren geen rembours. Kies een andere betaalmethode of verwijder het afhaalpunt in de winkelwagen.",
+    "Packeta's map could not be opened, please try again.": "De kaart van Packeta kon niet worden geopend, probeer het opnieuw.",
+    "Send to the delivery address": "Naar het bezorgadres verzenden",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "De lijst met Packeta-afhaalpunten is momenteel niet beschikbaar, probeer het over een paar minuten opnieuw.",
+    "The pickup point could not be saved, please try again.": "Het afhaalpunt kon niet worden opgeslagen, probeer het opnieuw.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Dit Packeta-afhaalpunt ligt niet in het land van het bezorgadres, kies er een in :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Dit Packeta-afhaalpunt is niet gevonden, kies een ander.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Deze bestelling weegt ongeveer :weight kg en dit afhaalpunt neemt pakketten tot :max kg aan."
 }

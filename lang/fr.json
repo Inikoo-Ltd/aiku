@@ -27662,5 +27662,17 @@
     "Supplier short of stock": "Le fournisseur manque de stock",
     "The agent already received :units units of this line, it can not order fewer": "L'agent a déjà reçu :units unités de cette ligne, impossible de commander moins",
     "To fill the container": "Pour remplir le conteneur",
-    "Zero cancels this line": "Zéro annule cette ligne"
+    "Zero cancels this line": "Zéro annule cette ligne",
+    "Choose on the map": "Choisir sur la carte",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "La livraison en point relais Packeta n'est pas disponible pour cette commande. Retirez le point relais pour l'envoyer à l'adresse de livraison.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "Facultatif. Sans point relais, le colis est envoyé à l'adresse de livraison.",
+    "Packeta pickup point or Z-BOX": "Point relais Packeta ou Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Les points relais Packeta n'acceptent pas le paiement à la livraison. Choisissez un autre moyen de paiement ou retirez le point relais dans le panier.",
+    "Packeta's map could not be opened, please try again.": "La carte Packeta n'a pas pu être ouverte, veuillez réessayer.",
+    "Send to the delivery address": "Envoyer à l'adresse de livraison",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "La liste des points relais Packeta n'est pas disponible pour le moment, veuillez réessayer dans quelques minutes.",
+    "The pickup point could not be saved, please try again.": "Le point relais n'a pas pu être enregistré, veuillez réessayer.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Ce point relais Packeta n'est pas dans le pays de l'adresse de livraison, veuillez en choisir un en :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Ce point relais Packeta est introuvable, veuillez en choisir un autre.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Cette commande pèse environ :weight kg et ce point relais accepte les colis jusqu'à :max kg."
 }

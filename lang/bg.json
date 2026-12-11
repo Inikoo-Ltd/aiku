@@ -10048,5 +10048,17 @@
     "Supplier short of stock": "Доставчикът няма достатъчно наличност",
     "The agent already received :units units of this line, it can not order fewer": "Агентът вече е получил :units бройки от този ред, не може да се поръчат по-малко",
     "To fill the container": "За да се напълни контейнерът",
-    "Zero cancels this line": "Нула анулира този ред"
+    "Zero cancels this line": "Нула анулира този ред",
+    "Choose on the map": "Изберете на картата",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "Доставката до пункт за получаване на Packeta не е възможна за тази поръчка. Премахнете пункта за получаване, за да я изпратите до адреса за доставка.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "По избор. Без пункт за получаване пратката отива до адреса за доставка.",
+    "Packeta pickup point or Z-BOX": "Пункт за получаване на Packeta или Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Пунктовете за получаване на Packeta не приемат наложен платеж. Изберете друг начин на плащане или премахнете пункта за получаване в кошницата.",
+    "Packeta's map could not be opened, please try again.": "Картата на Packeta не можа да се отвори, моля, опитайте отново.",
+    "Send to the delivery address": "Изпращане до адреса за доставка",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Списъкът с пунктове за получаване на Packeta в момента не е наличен, моля, опитайте отново след няколко минути.",
+    "The pickup point could not be saved, please try again.": "Пунктът за получаване не можа да бъде запазен, моля, опитайте отново.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Този пункт за получаване на Packeta не е в държавата на адреса за доставка, моля, изберете пункт в :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Този пункт за получаване на Packeta не е намерен, моля, изберете друг.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Тази поръчка тежи около :weight кг, а този пункт за получаване приема пратки до :max кг."
 }

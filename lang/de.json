@@ -27530,5 +27530,17 @@
     "Supplier short of stock": "Lieferant hat zu wenig Bestand",
     "The agent already received :units units of this line, it can not order fewer": "Der Agent hat bereits :units Einheiten dieser Position erhalten, es kann nicht weniger bestellt werden",
     "To fill the container": "Um den Container zu füllen",
-    "Zero cancels this line": "Null storniert diese Position"
+    "Zero cancels this line": "Null storniert diese Position",
+    "Choose on the map": "Auf der Karte auswählen",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "Die Lieferung an eine Packeta-Abholstelle ist für diese Bestellung nicht verfügbar. Entfernen Sie die Abholstelle, um an die Lieferadresse zu senden.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "Optional. Ohne Abholstelle geht das Paket an die Lieferadresse.",
+    "Packeta pickup point or Z-BOX": "Packeta-Abholstelle oder Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Packeta-Abholstellen nehmen keine Nachnahme an. Wählen Sie eine andere Zahlungsart oder entfernen Sie die Abholstelle im Warenkorb.",
+    "Packeta's map could not be opened, please try again.": "Die Packeta-Karte konnte nicht geöffnet werden, bitte versuchen Sie es erneut.",
+    "Send to the delivery address": "An die Lieferadresse senden",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Die Liste der Packeta-Abholstellen ist gerade nicht verfügbar, bitte versuchen Sie es in einigen Minuten erneut.",
+    "The pickup point could not be saved, please try again.": "Die Abholstelle konnte nicht gespeichert werden, bitte versuchen Sie es erneut.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Diese Packeta-Abholstelle liegt nicht im Land der Lieferadresse, bitte wählen Sie eine in :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Diese Packeta-Abholstelle wurde nicht gefunden, bitte wählen Sie eine andere.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Diese Bestellung wiegt etwa :weight kg und diese Abholstelle nimmt Pakete bis :max kg an."
 }

@@ -9654,5 +9654,17 @@
     "Supplier short of stock": "Dobavljaču nedostaje zaliha",
     "The agent already received :units units of this line, it can not order fewer": "Agent je već primio :units komada ove stavke, ne može se naručiti manje",
     "To fill the container": "Za punjenje kontejnera",
-    "Zero cancels this line": "Nula otkazuje ovu stavku"
+    "Zero cancels this line": "Nula otkazuje ovu stavku",
+    "Choose on the map": "Odaberite na karti",
+    "Delivery to a Packeta pickup point is not available for this order. Remove the pickup point to send it to the delivery address.": "Dostava na Packeta točku preuzimanja nije dostupna za ovu narudžbu. Uklonite točku preuzimanja kako bi se poslala na adresu dostave.",
+    "Optional. Without a pickup point the parcel goes to the delivery address.": "Neobavezno. Bez točke preuzimanja paket ide na adresu dostave.",
+    "Packeta pickup point or Z-BOX": "Packeta točka preuzimanja ili Z-BOX",
+    "Packeta pickup points do not take cash on delivery. Choose another payment method, or remove the pickup point in the basket.": "Packeta točke preuzimanja ne primaju plaćanje pouzećem. Odaberite drugi način plaćanja ili uklonite točku preuzimanja u košarici.",
+    "Packeta's map could not be opened, please try again.": "Packeta karta se nije mogla otvoriti, pokušajte ponovno.",
+    "Send to the delivery address": "Pošalji na adresu dostave",
+    "The list of Packeta pickup points is not available right now, please try again in a few minutes.": "Popis Packeta točaka preuzimanja trenutačno nije dostupan, pokušajte ponovno za nekoliko minuta.",
+    "The pickup point could not be saved, please try again.": "Točka preuzimanja nije se mogla spremiti, pokušajte ponovno.",
+    "This Packeta pickup point is not in the country of the delivery address, please choose one in :country.": "Ova Packeta točka preuzimanja nije u zemlji adrese dostave, odaberite jednu u :country.",
+    "This Packeta pickup point was not found, please choose another one.": "Ova Packeta točka preuzimanja nije pronađena, odaberite drugu.",
+    "This order weighs about :weight kg and this pickup point takes parcels up to :max kg.": "Ova narudžba teži oko :weight kg, a ova točka preuzimanja prima pakete do :max kg."
 }
