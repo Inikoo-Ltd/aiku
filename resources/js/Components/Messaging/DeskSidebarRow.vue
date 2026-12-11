@@ -14,14 +14,15 @@ import { formatChatAge } from "@/Composables/chatTime"
 import type { VisitOptions } from "@inertiajs/core"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPencil, faStar } from "@fal"
+import { faEllipsisH, faPencil, faStar } from "@fal"
 import { faStar as faStarSolid } from "@fas"
+import { CHAT_DRAG_TYPE } from "@/Composables/useChatCategories"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import type { Image as ImageProxy } from "@/types/Image"
 import StaffTeamCrest, { type StaffTeamCrestData } from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 
-library.add(faPencil, faStar, faStarSolid)
+library.add(faEllipsisH, faPencil, faStar, faStarSolid)
 
 const props = defineProps<{
     label: string
@@ -45,9 +46,26 @@ const props = defineProps<{
     workspace?: string | null
     team?: { crest: StaffTeamCrestData; logo: object | null; region: string | null } | null
     lastAt?: string | null
+    hasMenu?: boolean
+    dragKey?: string
 }>()
 
-const emit = defineEmits<{ select: []; toggleStar: [] }>()
+const emit = defineEmits<{ select: []; toggleStar: []; menu: [event: MouseEvent] }>()
+
+const hasStarButton = computed(() => !props.noStar)
+const linkPadding = computed(() => (props.hasMenu && hasStarButton.value ? "pr-14" : "pr-8"))
+
+const onDragStart = (event: DragEvent) => {
+    if (!props.dragKey || !event.dataTransfer) return
+    event.dataTransfer.setData(CHAT_DRAG_TYPE, props.dragKey)
+    event.dataTransfer.effectAllowed = "move"
+}
+
+const onContextMenu = (event: MouseEvent) => {
+    if (!props.hasMenu) return
+    event.preventDefault()
+    emit("menu", event)
+}
 
 const hasDot = () => (props.mentions ?? props.unread ?? 0) > 0
 const unreadText = () => ((props.unread ?? 0) > 99 ? "99+" : String(props.unread))
@@ -124,12 +142,12 @@ const onClick = (event: MouseEvent) => {
             <template v-if="(unread ?? 0) > 0">{{ unreadText() }} · </template>{{ railAge }}
         </span>
     </component>
-    <div v-else class="verba-row group/row relative mx-2 my-[4px]">
+    <div v-else class="verba-row group/row relative mx-2 my-[4px]" :draggable="dragKey ? 'true' : undefined" @dragstart="onDragStart" @contextmenu="onContextMenu">
         <component
             :is="linkAs()"
             v-bind="linkProps()"
-            class="flex h-[28px] w-full items-center gap-x-2 rounded-md pl-4 pr-8 text-left"
-            :class="isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : unread ? 'font-bold text-[var(--desk-strong)] hover:bg-[var(--desk-hover)]' : [isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']"
+            class="flex h-[28px] w-full items-center gap-x-2 rounded-md pl-4 text-left"
+            :class="[linkPadding, isActive ? 'bg-[var(--desk-active)] text-[var(--desk-active-text)]' : unread ? 'font-bold text-[var(--desk-strong)] hover:bg-[var(--desk-hover)]' : [isMuted && 'opacity-70', 'hover:bg-[var(--desk-hover)]']]"
             @click="onClick"
             @mouseenter="startPrefetch"
             @mouseleave="stopPrefetch">
@@ -162,9 +180,20 @@ const onClick = (event: MouseEvent) => {
                 :aria-label="ctrans(':count unread', { count: unreadText() })" />
         </component>
         <button
-            v-if="!noStar"
+            v-if="hasMenu"
             type="button"
             class="absolute right-1 top-1 flex h-5 w-6 items-center justify-center rounded opacity-0 hover:bg-[var(--desk-chip-strong)] focus:opacity-100 group-hover/row:opacity-100"
+            :aria-label="ctrans('Chat options')"
+            v-tooltip="ctrans('Chat options')"
+            aria-haspopup="menu"
+            @click="(event: MouseEvent) => emit('menu', event)">
+            <FontAwesomeIcon icon="fal fa-ellipsis-h" class="text-xs" fixed-width aria-hidden="true" />
+        </button>
+        <button
+            v-if="!noStar"
+            type="button"
+            :class="hasMenu ? 'right-7' : 'right-1'"
+            class="absolute top-1 flex h-5 w-6 items-center justify-center rounded opacity-0 hover:bg-[var(--desk-chip-strong)] focus:opacity-100 group-hover/row:opacity-100"
             :aria-label="isStarred ? ctrans('Remove from Starred') : ctrans('Add to Starred')"
             v-tooltip="isStarred ? ctrans('Remove from Starred') : ctrans('Add to Starred')"
             @click="emit('toggleStar')">

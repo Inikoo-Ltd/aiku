@@ -54,8 +54,13 @@ import { deskShortcutList, isMac, useDeskShortcuts } from "@/Composables/useDesk
 import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackChannelStream.vue"
 import SlackMessageSearch from "@/Components/Messaging/Slack/SlackMessageSearch.vue"
 import { FETCHED_SLACK_LIVE, fetchSlackLive, isInSlackStream, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import TieredMenu from "primevue/tieredmenu"
+import ChatCategoryHeading from "@/Components/Messaging/ChatCategoryHeading.vue"
+import NewChatCategoryDialog from "@/Components/Messaging/NewChatCategoryDialog.vue"
+import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory, isChatStarred, moveChatCategory, moveChatToCategory, myChatCategories, renameChatCategory, startChatLists, toggleChatStar, type ChatCategory, type ChatCategorySection } from "@/Composables/useChatCategories"
+import { faCheck, faFolder, faFolderMinus, faFolderPlus, faStar } from "@fal"
 
-library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn)
+library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faFolder, faFolderMinus, faFolderPlus, faStar)
 
 interface SlackChannelListItem {
     other_user_id?: number | null
@@ -97,6 +102,7 @@ const props = defineProps<{
     slack_around_ts?: string | null
     slack_reply_ts?: string | null
     desk_starred?: string[]
+    chat_categories?: ChatCategory[]
     aiku_user_id?: number | null
     is_verba_admin?: boolean
     slack_private_opt_in?: { workspace: string | null; consent_version: string; terms_version: string; start_route: { name: string; parameters?: Record<string, string> }; unavailable_reason: string | null } | null
@@ -360,7 +366,7 @@ const messagingConversations = computed(() => store.conversations.filter((c) => 
 const alertsFeed = computed(() => store.conversations.find((c) => c.is_alerts_feed && !c.my_left_at) ?? null)
 const OPS_ICONS: Record<string, string> = { Order: "fal fa-shopping-cart", DeliveryNote: "fal fa-truck", PickingSession: "fal fa-cube", ChatSession: "fal fa-comment-alt", StaffTask: "fal fa-tasks" }
 const opsConversations = computed(() => store.conversations.filter((conversation) => !!conversation.context_type).sort((a, b) => Number((b.unread_count ?? 0) > 0) - Number((a.unread_count ?? 0) > 0) || (Date.parse(b.last_message_at ?? "") || 0) - (Date.parse(a.last_message_at ?? "") || 0)))
-const shownOpsConversations = computed(() => (isOpsTab.value ? opsConversations.value.filter((conversation) => !filterText.value || matchesFilter(conversationTitle(conversation))) : []))
+const shownOpsConversations = computed(() => (isOpsTab.value ? opsConversations.value.filter((conversation) => !isCategorized("dm-" + conversation.ulid) && (!filterText.value || matchesFilter(conversationTitle(conversation)))) : []))
 type DirectRow = { type?: string; last_message_at?: string | null; unread_count?: number; participants: { id: number }[] }
 const otherUserIdOf = (conversation: DirectRow) => (conversation.type === "dm" ? conversation.participants.find((participant) => participant.id !== myId.value)?.id ?? null : null)
 const slackDirectByUserId = computed(() => new Map(knownDirectChannels.value.filter((channel) => channel.other_user_id).map((channel) => [channel.other_user_id as number, channel])))
@@ -723,13 +729,17 @@ const isPrivateConsentOpen = ref(false)
 const filterLabel = computed(() => (isOpsTab.value ? ctrans("Filter V·Ops") : isChannelsTab.value ? ctrans("Filter V·Desks") : ctrans("Filter Verbs")))
 
 
-const starredKeys = ref<string[]>(props.desk_starred ?? [])
-const isStarred = (key: string) => starredKeys.value.includes(key)
-const toggleStar = (key: string) => {
-    const before = starredKeys.value
-    starredKeys.value = isStarred(key) ? before.filter((starred) => starred !== key) : [...before, key]
-    axios.patch(route("grp.models.profile.update"), { desk_starred: starredKeys.value }).catch(() => (starredKeys.value = before))
-}
+startChatLists({ starred: props.desk_starred, categories: props.chat_categories }, cacheUserId())
+watch(() => [props.desk_starred, props.chat_categories] as const, ([starred, categories]) => startChatLists({ starred, categories }, cacheUserId()))
+const isStarred = isChatStarred
+const toggleStar = toggleChatStar
+
+const categorySection = computed<ChatCategorySection>(() => (isOpsTab.value ? "ops" : isChannelsTab.value ? "desks" : "verbs"))
+const categorySectionLabel = computed(() => (categorySection.value === "ops" ? ctrans("V·Ops") : categorySection.value === "desks" ? ctrans("V·Desks") : ctrans("Verbs")))
+const sectionCategories = computed(() => myChatCategories.value.filter((category) => category.section === categorySection.value))
+const categoryIdByKey = computed(() => new Map(sectionCategories.value.flatMap((category) => category.items.map((key) => [key, category.id] as const))))
+const isCategorized = (key: string) => categoryIdByKey.value.has(key)
+const categoryCollapseKey = (id: string) => "category-" + id
 
 const starredChannels = computed(() => [...activeSlackChannels.value, ...archivedSlackChannels.value].filter((channel) => isStarred("slack-" + channel.id)))
 const starredConversations = computed(() => tabConversations.value.filter((conversation) => isStarred("dm-" + conversation.ulid)))
@@ -745,18 +755,18 @@ const hasStarred = computed(() =>
 
 const isPrivateFolded = computed(() => isGroups.value && isCollapsed("private"))
 const isDirectsFolded = computed(() => isDirectsTab.value && isCollapsed("directs"))
-const shownActiveChannels = computed(() => activeSlackChannels.value.filter(isInSidebarList).filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isCollapsed("general") || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)))
-const shownArchivedChannels = computed(() => listedArchivedChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : showArchived.value)))
-const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !(isPrivateFolded.value || isDirectsFolded.value) || selectedUlid.value === conversation.ulid || unreadOfConversation(conversation) > 0)))
-const shownPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isPrivateFolded.value || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)) : []))
-const hasNoFilterMatch = computed(() => !!filterText.value && !hasStarred.value && !(isDesks.value && (shownActiveChannels.value.length || shownArchivedChannels.value.length)) && !shownConversations.value.length && !shownPrivateChannels.value.length && !shownDirectChannels.value.length && !shownOpsConversations.value.length)
+const shownActiveChannels = computed(() => activeSlackChannels.value.filter(isInSidebarList).filter((channel) => !isStarred("slack-" + channel.id) && !isCategorized("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isCollapsed("general") || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)))
+const shownArchivedChannels = computed(() => listedArchivedChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && !isCategorized("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : showArchived.value)))
+const shownConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && !isCategorized("dm-" + conversation.ulid) && (filterText.value ? matchesFilter(conversationTitle(conversation)) : !(isPrivateFolded.value || isDirectsFolded.value) || selectedUlid.value === conversation.ulid || unreadOfConversation(conversation) > 0)))
+const shownPrivateChannels = computed(() => (isGroups.value ? privateChannels.value.filter((channel) => !isStarred("slack-" + channel.id) && !isCategorized("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isPrivateFolded.value || isSelectedChannel(channel.id) || unreadOf(channel.id) > 0)) : []))
+const hasNoFilterMatch = computed(() => !!filterText.value && !hasStarred.value && !(isDesks.value && (shownActiveChannels.value.length || shownArchivedChannels.value.length)) && !shownConversations.value.length && !shownPrivateChannels.value.length && !shownDirectChannels.value.length && !shownOpsConversations.value.length && !categoryBlocks.value.some((block) => block.shown.length))
 
 const compactChannels = computed(() => isDesks.value
     ? [...activeSlackChannels.value.filter(isInSidebarList), ...archivedSlackChannels.value.filter((channel) => isSelectedChannel(channel.id))].filter((channel) => !isStarred("slack-" + channel.id))
     : [])
 const compactStarredChannels = computed(() => [...(isDesks.value ? starredChannels.value : []), ...starredPrivateChannels.value])
 const isDirectsTab = computed(() => !isChannelsTab.value && !isOpsTab.value)
-const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => (filterText.value ? matchesFilter(channel.name) : !isDirectsFolded.value || isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) || directChannelUnread(channel) > 0)) : []))
+const shownDirectChannels = computed(() => (isDirectsTab.value ? separateDirectChannels.value.filter((channel) => !isCategorized("slack-" + channel.id) && (filterText.value ? matchesFilter(channel.name) : !isDirectsFolded.value || isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) || directChannelUnread(channel) > 0)) : []))
 const RAIL_KEEPS_READ_MS = 3 * 24 * 60 * 60 * 1000
 const railNow = useNow({ interval: 60_000 })
 const isRecentForRail = (lastMessageAt: number) => railNow.value.getTime() - lastMessageAt < RAIL_KEEPS_READ_MS
@@ -765,10 +775,154 @@ const compactPrivateChannels = computed(() => (isGroups.value ? privateChannels.
 const compactStarredConversations = computed(() => starredConversations.value)
 const compactConversations = computed(() => tabConversations.value.filter((conversation) => !isStarred("dm-" + conversation.ulid) && (!isDirectsTab.value || unreadOfConversation(conversation) > 0 || selectedUlid.value === conversation.ulid || isRecentForRail(lastActivityOf(conversation)))))
 
+type SidebarNav = { ulid: string } | { channelId: number }
+type CategoryRow = { key: string; label: string; unread: number; isActive: boolean; canStar: boolean; nav: SidebarNav | null; bind: Record<string, unknown>; select?: () => void }
+const publicChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
+    key: "slack-" + channel.id,
+    label: channelLabel(channel),
+    unread: unreadOf(channel.id),
+    isActive: isSelectedChannel(channel.id),
+    canStar: true,
+    nav: { channelId: channel.id },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived },
+})
+const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
+    key: "slack-" + channel.id,
+    label: channelLabel(channel),
+    unread: unreadOf(channel.id),
+    isActive: isSelectedChannel(channel.id),
+    canStar: true,
+    nav: { channelId: channel.id },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.groups.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: "fal fa-lock", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived },
+})
+const directChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
+    key: "slack-" + channel.id,
+    label: channelLabel(channel),
+    unread: directChannelUnread(channel),
+    isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id),
+    canStar: false,
+    nav: null,
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
+    select: () => openDirect(channel),
+})
+const conversationRow = (conversation: StaffConversation): CategoryRow => ({
+    key: "dm-" + conversation.ulid,
+    label: conversationTitle(conversation),
+    unread: unreadOfConversation(conversation),
+    isActive: selectedUlid.value === conversation.ulid,
+    canStar: true,
+    nav: { ulid: conversation.ulid },
+    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), isActive: selectedUlid.value === conversation.ulid },
+    select: () => selectConversation(conversation.ulid),
+})
+const opsRow = (conversation: StaffConversation): CategoryRow => ({
+    key: "dm-" + conversation.ulid,
+    label: conversationTitle(conversation),
+    unread: conversation.unread_count ?? 0,
+    isActive: selectedUlid.value === conversation.ulid,
+    canStar: false,
+    nav: { ulid: conversation.ulid },
+    bind: { label: conversationTitle(conversation), icon: OPS_ICONS[conversation.context_type ?? ""] ?? "fal fa-comments", unread: conversation.unread_count, isActive: selectedUlid.value === conversation.ulid },
+    select: () => selectConversation(conversation.ulid),
+})
+const categoryCandidateRows = computed<CategoryRow[]>(() => {
+    if (!sectionCategories.value.length) return []
+    if (isOpsTab.value) return opsConversations.value.filter((conversation) => isCategorized("dm-" + conversation.ulid)).map(opsRow)
+    const isCandidate = (key: string) => isCategorized(key) && !isStarred(key)
+    if (isChannelsTab.value) {
+        return [
+            ...(isDesks.value ? [...activeSlackChannels.value, ...archivedSlackChannels.value].filter((channel) => isCandidate("slack-" + channel.id)).map(publicChannelRow) : []),
+            ...(isGroups.value ? privateChannels.value.filter((channel) => isCandidate("slack-" + channel.id)).map(privateChannelRow) : []),
+            ...tabConversations.value.filter((conversation) => isCandidate("dm-" + conversation.ulid)).map(conversationRow),
+        ]
+    }
+    return [
+        ...separateDirectChannels.value.filter((channel) => isCandidate("slack-" + channel.id)).map(directChannelRow),
+        ...tabConversations.value.filter((conversation) => isCandidate("dm-" + conversation.ulid)).map(conversationRow),
+    ]
+})
+const categoryBlocks = computed(() => sectionCategories.value.map((category, index, all) => {
+    const rows = categoryCandidateRows.value.filter((row) => categoryIdByKey.value.get(row.key) === category.id)
+    const isFolded = isCollapsed(categoryCollapseKey(category.id))
+    return {
+        category,
+        rows,
+        shown: rows.filter((row) => (filterText.value ? matchesFilter(row.label) : !isFolded || row.isActive || row.unread > 0)),
+        unread: rows.reduce((total, row) => total + row.unread, 0),
+        isFolded,
+        isFirst: index === 0,
+        isLast: index === all.length - 1,
+    }
+}))
+const shownCategoryBlocks = computed(() => categoryBlocks.value.filter((block) => !filterText.value || block.shown.length))
+
+const isNewCategoryOpen = ref(false)
+const newCategoryKey = ref<string | null>(null)
+const openNewCategory = (key: string | null = null) => {
+    newCategoryKey.value = key
+    isNewCategoryOpen.value = true
+}
+const createCategory = (name: string) => createChatCategory(categorySection.value, name, newCategoryKey.value)
+
+const isChatDrag = (event: DragEvent) => !!event.dataTransfer?.types.includes(CHAT_DRAG_TYPE)
+const dropOnCategory = (key: string, id: string) => {
+    if (sidebarRowKeys.value.includes(key)) moveChatToCategory(key, id)
+}
+const uncategorizeDrop = {
+    dragover: (event: DragEvent) => {
+        if (isChatDrag(event)) event.preventDefault()
+    },
+    drop: (event: DragEvent) => {
+        const key = event.dataTransfer?.getData(CHAT_DRAG_TYPE)
+        if (!key) return
+        event.preventDefault()
+        if (isCategorized(key)) moveChatToCategory(key, null)
+    },
+}
+
+const sidebarRowKeys = computed(() => [
+    ...(isDesks.value ? [...activeSlackChannels.value, ...archivedSlackChannels.value].map((channel) => "slack-" + channel.id) : []),
+    ...(isGroups.value ? privateChannels.value.map((channel) => "slack-" + channel.id) : []),
+    ...(isDirectsTab.value ? separateDirectChannels.value.map((channel) => "slack-" + channel.id) : []),
+    ...tabConversations.value.map((conversation) => "dm-" + conversation.ulid),
+    ...(isOpsTab.value ? opsConversations.value.map((conversation) => "dm-" + conversation.ulid) : []),
+])
+
+const rowMenu = ref()
+const rowMenuKey = ref<string | null>(null)
+const rowMenuCanStar = ref(false)
+const rowMenuModel = computed(() => {
+    const key = rowMenuKey.value
+    if (!key) return []
+    const currentId = categoryIdByKey.value.get(key) ?? null
+    return [
+        ...(rowMenuCanStar.value ? [{ key: "star", label: isStarred(key) ? ctrans("Remove from Starred") : ctrans("Add to Starred"), icon: isStarred(key) ? "fas fa-star" : "fal fa-star", command: () => toggleStar(key) }] : []),
+        {
+            key: "move",
+            label: ctrans("Move to category"),
+            icon: "fal fa-folder",
+            items: [
+                ...sectionCategories.value.map((category) => ({ key: "category-" + category.id, label: category.name, isCurrent: category.id === currentId, command: () => moveChatToCategory(key, category.id) })),
+                { separator: true },
+                { key: "new", label: ctrans("New category…"), icon: "fal fa-folder-plus", command: () => setTimeout(() => openNewCategory(key)) },
+                ...(currentId ? [{ key: "remove", label: ctrans("Remove from category"), icon: "fal fa-folder-minus", command: () => moveChatToCategory(key, null) }] : []),
+            ],
+        },
+    ]
+})
+const openRowMenu = (key: string, canStar: boolean, event: MouseEvent) => {
+    const target = event.currentTarget as HTMLElement | null
+    rowMenu.value?.hide()
+    rowMenuKey.value = key
+    rowMenuCanStar.value = canStar
+    nextTick(() => rowMenu.value?.show(event, target ?? undefined))
+}
+
 const sidebarOrder = computed(() => [
     ...(isDesks.value ? shownStarredChannels.value : []).map((channel) => ({ channelId: channel.id })),
     ...shownStarredConversations.value.map((conversation) => ({ ulid: conversation.ulid })),
     ...shownStarredPrivateChannels.value.map((channel) => ({ channelId: channel.id })),
+    ...shownCategoryBlocks.value.flatMap((block) => block.shown.map((row) => row.nav).filter((nav): nav is SidebarNav => !!nav)),
     ...shownPrivateChannels.value.map((channel) => ({ channelId: channel.id })),
     ...shownConversations.value.map((conversation) => ({ ulid: conversation.ulid })),
     ...(isDesks.value ? [...shownActiveChannels.value, ...shownArchivedChannels.value] : []).map((channel) => ({ channelId: channel.id })),
@@ -890,6 +1044,15 @@ onUnmounted(() => {
                             <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                         </button>
                         <button
+                            v-if="!sidebarFilter"
+                            type="button"
+                            class="flex h-5 w-5 items-center justify-center rounded hover:bg-[var(--desk-hover)]"
+                            :aria-label="ctrans('New category')"
+                            v-tooltip="ctrans('New category')"
+                            @click.prevent="openNewCategory()">
+                            <FontAwesomeIcon icon="fal fa-folder-plus" fixed-width aria-hidden="true" />
+                        </button>
+                        <button
                             v-if="isDesks && hasSlackUnread && !sidebarFilter"
                             type="button"
                             class="flex h-5 w-5 items-center justify-center rounded hover:bg-[var(--desk-hover)]"
@@ -942,6 +1105,7 @@ onUnmounted(() => {
                     <p v-if="hasNoFilterMatch" class="px-4 py-2 text-[13px]">{{ isOpsTab ? ctrans("No work chats match “:filter”", { filter: sidebarFilter.trim() }) : isChannelsTab ? ctrans("No V·Desks match “:filter”", { filter: sidebarFilter.trim() }) : ctrans("No people match “:filter”", { filter: sidebarFilter.trim() }) }}</p>
     
                     <div v-if="slackReadError" class="px-4 py-1 text-[13px] text-red-300">{{ slackReadError }}</div>
+                    <div v-if="chatListsError" class="px-4 py-1 text-[13px] text-red-300" role="alert">{{ chatListsError === "categories" ? ctrans("Your categories could not be saved. Try again.") : ctrans("Your starred chats could not be saved. Try again.") }}</div>
     
                     <div v-if="isChannelsTab && isSlackLoading" class="space-y-2 px-4 pt-3" aria-hidden="true">
                         <div class="h-3 w-20 rounded bg-[var(--desk-chip)]" />
@@ -985,7 +1149,7 @@ onUnmounted(() => {
                     </section>
 
                     <section v-if="hasStarred" class="mt-1 mb-3">
-                        <div class="flex h-7 items-center pr-2">
+                        <div class="flex h-7 items-center pr-2" v-on="uncategorizeDrop">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('starred')" @click="toggleSection('starred')">
                                 <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('starred') && '-rotate-90'" fixed-width aria-hidden="true" />
                                 <span>{{ ctrans("Starred") }}</span>
@@ -1006,6 +1170,9 @@ onUnmounted(() => {
                             :is-active="isSelectedChannel(channel.id)"
                             :is-muted="channel.is_archived"
                             is-starred
+                            has-menu
+                            :drag-key="'slack-' + channel.id"
+                            @menu="(event: MouseEvent) => openRowMenu('slack-' + channel.id, true, event)"
                             @toggle-star="toggleStar('slack-' + channel.id)" />
                         <DeskSidebarRow
                             v-for="channel in shownStarredPrivateChannels"
@@ -1019,6 +1186,9 @@ onUnmounted(() => {
                             :mentions="mentionsOf(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             is-starred
+                            has-menu
+                            :drag-key="'slack-' + channel.id"
+                            @menu="(event: MouseEvent) => openRowMenu('slack-' + channel.id, true, event)"
                             @toggle-star="toggleStar('slack-' + channel.id)" />
                         <DeskSidebarRow
                             v-for="conversation in shownStarredConversations"
@@ -1031,18 +1201,48 @@ onUnmounted(() => {
                             :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             is-starred
+                            has-menu
+                            :drag-key="'dm-' + conversation.ulid"
+                            @menu="(event: MouseEvent) => openRowMenu('dm-' + conversation.ulid, true, event)"
                             @select="selectConversation(conversation.ulid)"
                             @toggle-star="toggleStar('dm-' + conversation.ulid)" />
                     </section>
+
+                    <section v-for="block in shownCategoryBlocks" :key="'category-' + block.category.id" class="mt-1 mb-3">
+                        <ChatCategoryHeading
+                            :name="block.category.name"
+                            :count="block.category.items.length"
+                            :unread="block.unread"
+                            :is-collapsed="block.isFolded"
+                            :is-first="block.isFirst"
+                            :is-last="block.isLast"
+                            @toggle="toggleSection(categoryCollapseKey(block.category.id))"
+                            @rename="(name: string) => renameChatCategory(block.category.id, name)"
+                            @move="(step: 1 | -1) => moveChatCategory(block.category.id, step)"
+                            @delete="deleteChatCategory(block.category.id)"
+                            @drop-chat="(key: string) => dropOnCategory(key, block.category.id)" />
+                        <DeskSidebarRow
+                            v-for="row in block.shown"
+                            :key="'category-row-' + row.key"
+                            v-bind="row.bind"
+                            :is-starred="false"
+                            :no-star="!row.canStar"
+                            has-menu
+                            :drag-key="row.key"
+                            @menu="(event: MouseEvent) => openRowMenu(row.key, row.canStar, event)"
+                            @select="row.select?.()"
+                            @toggle-star="toggleStar(row.key)" />
+                        <p v-if="!block.category.items.length && !block.isFolded && !filterText" class="px-4 py-1 text-xs opacity-60">{{ ctrans("Drag a chat here, or move it from its menu.") }}</p>
+                    </section>
     
                     <section v-if="(isGroups || isDirectsTab) && (!filterText || shownConversations.length || shownPrivateChannels.length || shownDirectChannels.length)" class="mt-1" :class="isGroups && 'mb-3'">
-                        <div v-if="isGroups" class="flex h-7 items-center pr-2">
+                        <div v-if="isGroups" class="flex h-7 items-center pr-2" v-on="uncategorizeDrop">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('private')" @click="toggleSection('private')">
                                 <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('private') && '-rotate-90'" fixed-width aria-hidden="true" />
                                 <span>{{ ctrans("Private") }}</span>
                             </button>
                         </div>
-                        <div v-else-if="isDirectsTab" class="flex h-7 items-center pr-2">
+                        <div v-else-if="isDirectsTab" class="flex h-7 items-center pr-2" v-on="uncategorizeDrop">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('directs')" @click="toggleSection('directs')">
                                 <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('directs') && '-rotate-90'" fixed-width aria-hidden="true" />
                                 <span>{{ ctrans("Direct messages") }}</span>
@@ -1061,7 +1261,10 @@ onUnmounted(() => {
                             :unread="directChannelUnread(channel)"
                             :mentions="mentionsOf(channel.id)"
                             :is-active="isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id)"
-                            :is-starred="false" />
+                            :is-starred="false"
+                            has-menu
+                            :drag-key="'slack-' + channel.id"
+                            @menu="(event: MouseEvent) => openRowMenu('slack-' + channel.id, false, event)" />
                         <DeskSidebarRow
                             v-for="channel in shownPrivateChannels"
                             :key="'private-' + channel.id"
@@ -1075,6 +1278,9 @@ onUnmounted(() => {
                             :is-active="isSelectedChannel(channel.id)"
                             :is-muted="channel.is_archived"
                             :is-starred="false"
+                            has-menu
+                            :drag-key="'slack-' + channel.id"
+                            @menu="(event: MouseEvent) => openRowMenu('slack-' + channel.id, true, event)"
                             @toggle-star="toggleStar('slack-' + channel.id)" />
                         <DeskSidebarRow
                             v-for="conversation in shownConversations"
@@ -1087,6 +1293,9 @@ onUnmounted(() => {
                             :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             :is-starred="false"
+                            has-menu
+                            :drag-key="'dm-' + conversation.ulid"
+                            @menu="(event: MouseEvent) => openRowMenu('dm-' + conversation.ulid, true, event)"
                             @select="selectConversation(conversation.ulid)"
                             @toggle-star="toggleStar('dm-' + conversation.ulid)" />
                         <template v-if="isGroups && knownListedChannels.length && !filterText && !isPrivateFolded">
@@ -1130,7 +1339,7 @@ onUnmounted(() => {
                     </section>
 
                     <section v-if="isDesks && hasSlack && (!filterText || shownActiveChannels.length)" class="mt-1">
-                        <div class="flex h-7 items-center pr-2">
+                        <div class="flex h-7 items-center pr-2" v-on="uncategorizeDrop">
                             <button type="button" class="flex flex-1 items-center gap-x-1 rounded px-2 py-0.5 text-left hover:bg-[var(--desk-hover)]" :aria-expanded="!isCollapsed('general')" @click="toggleSection('general')">
                                 <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="isCollapsed('general') && '-rotate-90'" fixed-width aria-hidden="true" />
                                 <span>{{ ctrans("General") }}</span>
@@ -1149,11 +1358,14 @@ onUnmounted(() => {
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
                             :is-starred="false"
+                            has-menu
+                            :drag-key="'slack-' + channel.id"
+                            @menu="(event: MouseEvent) => openRowMenu('slack-' + channel.id, true, event)"
                             @toggle-star="toggleStar('slack-' + channel.id)" />
                     </section>
     
                     <section v-if="isDesks && hasSlack && (filterText ? shownArchivedChannels.length : listedArchivedChannels.length)" class="mt-3">
-                        <button type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-1 rounded px-2 text-left hover:bg-[var(--desk-hover)]" v-if="!filterText" :aria-expanded="showArchived" @click="toggleSection('archived')">
+                        <button type="button" class="mx-2 flex h-7 w-[calc(100%-1rem)] items-center gap-x-1 rounded px-2 text-left hover:bg-[var(--desk-hover)]" v-if="!filterText" :aria-expanded="showArchived" v-on="uncategorizeDrop" @click="toggleSection('archived')">
                             <FontAwesomeIcon icon="fal fa-caret-down" class="text-xs transition-transform" :class="!showArchived && '-rotate-90'" fixed-width aria-hidden="true" />
                             <span>{{ ctrans("Archived (:count)", { count: String(listedArchivedChannels.length) }) }}</span>
                         </button>
@@ -1171,11 +1383,14 @@ onUnmounted(() => {
                                 :is-active="isSelectedChannel(channel.id)"
                                 is-muted
                                 :is-starred="false"
+                                has-menu
+                                :drag-key="'slack-' + channel.id"
+                                @menu="(event: MouseEvent) => openRowMenu('slack-' + channel.id, true, event)"
                                 @toggle-star="toggleStar('slack-' + channel.id)" />
                         </template>
                     </section>
     
-                    <section v-if="isOpsTab" class="mt-1">
+                    <section v-if="isOpsTab" class="mt-1" v-on="uncategorizeDrop">
                         <DeskSidebarRow
                             v-for="conversation in shownOpsConversations"
                             :key="'ops-' + conversation.ulid"
@@ -1184,6 +1399,9 @@ onUnmounted(() => {
                             :unread="conversation.unread_count"
                             :is-active="selectedUlid === conversation.ulid"
                             no-star
+                            has-menu
+                            :drag-key="'dm-' + conversation.ulid"
+                            @menu="(event: MouseEvent) => openRowMenu('dm-' + conversation.ulid, false, event)"
                             @select="selectConversation(conversation.ulid)" />
                         <p v-if="store.fetched && !opsConversations.length" class="px-4 py-2 text-[13px]">{{ ctrans("No work chats yet. Chats about orders, deliveries, picking, customers and tasks show here.") }}</p>
                     </section>
@@ -1426,6 +1644,17 @@ onUnmounted(() => {
             :workspace="slack_private_opt_in.workspace"
             :unavailable-reason="slack_private_opt_in.unavailable_reason" />
         <NewVerbrationDialog v-model:visible="isNewVerbrationOpen" @conversation="openNewConversation" />
+        <NewChatCategoryDialog v-model:visible="isNewCategoryOpen" :section-label="categorySectionLabel" :create="createCategory" />
+        <TieredMenu ref="rowMenu" :model="rowMenuModel" popup>
+            <template #item="{ item, props: itemProps, hasSubmenu }">
+                <a v-bind="itemProps.action" class="flex items-center gap-x-2 text-sm">
+                    <FontAwesomeIcon v-if="item.icon" :icon="(item.icon as string)" class="text-gray-500" fixed-width aria-hidden="true" />
+                    <span class="flex-1 truncate" :class="item.isCurrent && 'font-semibold'">{{ item.label }}</span>
+                    <FontAwesomeIcon v-if="item.isCurrent" icon="fal fa-check" class="text-[var(--app-accent)]" fixed-width :aria-label="ctrans('Current category')" />
+                    <FontAwesomeIcon v-if="hasSubmenu" icon="fal fa-chevron-right" class="text-gray-400" fixed-width aria-hidden="true" />
+                </a>
+            </template>
+        </TieredMenu>
         <SlackChannelDirectoryDialog :can-create="!!is_verba_admin" :visible="directoryMode !== null" :start-creating="directoryMode === 'create'" @update:visible="(open) => !open && (directoryMode = null)" @created="(url) => router.visit(url)" @joined="router.reload({ only: ['slack_channel'] })" />
         <StaffProfileCard />
 

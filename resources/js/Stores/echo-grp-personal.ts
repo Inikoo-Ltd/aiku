@@ -18,6 +18,7 @@ import { openChatPane } from "@/Composables/useChatPane"
 import { applyMyPresence, type MyPresence } from "@/Composables/useFocusMode"
 import { trimRailNotifications } from "@/Composables/useRailNotifications"
 import { applyCallSummariesUpdate } from "@/Composables/useVerbaActivity"
+import { applyMyChatLists, type MyChatLists } from "@/Composables/useChatCategories"
 
 const ticketAlertSpokenLines = (): Record<string, string> => ({ raised: ctrans('New ticket'), answered: ctrans('Ticket answered'), qa: ctrans('Ticket QA') })
 
@@ -133,7 +134,8 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
                 layout.crm_waiting_count = eventData.crm_waiting_count
             })
             .listen('.my-presence', (mine: MyPresence) => applyMyPresence(mine))
-            .listen('.slack-channel-read', (eventData: { channel_ids: number[] | null; ts: string | null }) => window.dispatchEvent(new CustomEvent('verba:slack-read', { detail: eventData })))
+            .listen('.my-chat-lists', (eventData: MyChatLists) => applyMyChatLists(eventData))
+            .listen('.slack-channel-read',(eventData: { channel_ids: number[] | null; ts: string | null }) => window.dispatchEvent(new CustomEvent('verba:slack-read', { detail: eventData })))
             .listen('.call-summaries-update', (eventData: { call_summaries_unread: number; activity_unread: number }) => applyCallSummariesUpdate(eventData))
             .listen('.order-alerts-changed', (eventData: { order_alerts: ReturnType<typeof useLayoutStore>['order_alerts'] }) => {
                 if (eventData.order_alerts) useLayoutStore().order_alerts = eventData.order_alerts
