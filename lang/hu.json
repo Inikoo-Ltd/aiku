@@ -9757,5 +9757,7 @@
     "Set aside: the PDF read is not an invoice": "Félretéve: a beolvasott PDF nem számla",
     "Saved, but the price was not sent to WooCommerce: :reason": "Mentve, de az ár nem lett elküldve a WooCommerce-nek: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "A WooCommerce áruház :currency pénznemben árul, amelyet nem ismerünk",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "A WooCommerce áruház :currency pénznemben árul, és a :from – :currency árfolyam nem érhető el"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "A WooCommerce áruház :currency pénznemben árul, és a :from – :currency árfolyam nem érhető el",
+    "Ex-staff": "Volt munkatársak",
+    "Last DM": "Utolsó közvetlen üzenet"
 }

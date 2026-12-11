@@ -37918,5 +37918,7 @@
     "Set aside: the PDF read is not an invoice": "已搁置：读取的 PDF 不是发票",
     "Saved, but the price was not sent to WooCommerce: :reason": "已保存，但价格未发送到 WooCommerce：:reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "该 WooCommerce 商店以 :currency 销售，这是我们不认识的货币",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "该 WooCommerce 商店以 :currency 销售，且没有 :from 兑 :currency 的汇率"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "该 WooCommerce 商店以 :currency 销售，且没有 :from 兑 :currency 的汇率",
+    "Ex-staff": "前员工",
+    "Last DM": "最近私信"
 }

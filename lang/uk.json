@@ -7702,5 +7702,7 @@
     "Set aside: the PDF read is not an invoice": "Відкладено: зчитаний PDF не є рахунком",
     "Saved, but the price was not sent to WooCommerce: :reason": "Збережено, але ціну не надіслано до WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "Магазин WooCommerce продає в :currency, валюті, якої ми не знаємо",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Магазин WooCommerce продає в :currency, а курс обміну з :from на :currency недоступний"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Магазин WooCommerce продає в :currency, а курс обміну з :from на :currency недоступний",
+    "Ex-staff": "Колишні працівники",
+    "Last DM": "Останнє особисте повідомлення"
 }

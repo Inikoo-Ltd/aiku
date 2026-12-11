@@ -37830,5 +37830,7 @@
     "Set aside: the PDF read is not an invoice": "Odložené: prečítané PDF nie je faktúra",
     "Saved, but the price was not sent to WooCommerce: :reason": "Uložené, ale cena nebola odoslaná do WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "Obchod WooCommerce predáva v mene :currency, ktorú nepoznáme",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Obchod WooCommerce predáva v mene :currency a výmenný kurz z :from na :currency nie je k dispozícii"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Obchod WooCommerce predáva v mene :currency a výmenný kurz z :from na :currency nie je k dispozícii",
+    "Ex-staff": "Bývalí zamestnanci",
+    "Last DM": "Posledná súkromná správa"
 }

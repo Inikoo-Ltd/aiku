@@ -37112,5 +37112,7 @@
     "Set aside: the PDF read is not an invoice": "Pus deoparte: PDF-ul citit nu este o factură",
     "Saved, but the price was not sent to WooCommerce: :reason": "Salvat, dar prețul nu a fost trimis la WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "Magazinul WooCommerce vinde în :currency, o monedă pe care nu o cunoaștem",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Magazinul WooCommerce vinde în :currency, iar cursul de schimb din :from în :currency nu este disponibil"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Magazinul WooCommerce vinde în :currency, iar cursul de schimb din :from în :currency nu este disponibil",
+    "Ex-staff": "Foști angajați",
+    "Last DM": "Ultimul mesaj direct"
 }

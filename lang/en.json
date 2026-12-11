@@ -27475,5 +27475,7 @@
     "waiting for the customer to pay the shipping": "waiting for the customer to pay the shipping",
     "Saved, but the price was not sent to WooCommerce: :reason": "Saved, but the price was not sent to WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "The WooCommerce store sells in :currency, a currency we do not know",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available",
+    "Ex-staff": "Ex-staff",
+    "Last DM": "Last DM"
 }

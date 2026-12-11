@@ -24144,5 +24144,7 @@
     "Set aside: the PDF read is not an invoice": "Disisihkan: PDF yang dibaca bukan faktur",
     "Saved, but the price was not sent to WooCommerce: :reason": "Tersimpan, tetapi harga tidak dikirim ke WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "Toko WooCommerce menjual dalam :currency, mata uang yang tidak kami kenal",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Toko WooCommerce menjual dalam :currency dan kurs :from ke :currency tidak tersedia"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Toko WooCommerce menjual dalam :currency dan kurs :from ke :currency tidak tersedia",
+    "Ex-staff": "Mantan staf",
+    "Last DM": "DM terakhir"
 }

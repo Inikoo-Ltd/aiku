@@ -10489,5 +10489,7 @@
     "Set aside: the PDF read is not an invoice": "Opzijgezet: de gelezen pdf is geen factuur",
     "Saved, but the price was not sent to WooCommerce: :reason": "Opgeslagen, maar de prijs is niet naar WooCommerce verzonden: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "De WooCommerce-winkel verkoopt in :currency, een valuta die we niet kennen",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "De WooCommerce-winkel verkoopt in :currency en de wisselkoers van :from naar :currency is niet beschikbaar"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "De WooCommerce-winkel verkoopt in :currency en de wisselkoers van :from naar :currency is niet beschikbaar",
+    "Ex-staff": "Oud-medewerkers",
+    "Last DM": "Laatste direct bericht"
 }

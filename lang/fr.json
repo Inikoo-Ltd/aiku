@@ -27648,5 +27648,7 @@
     "Set aside: the PDF read is not an invoice": "Mis de côté : le PDF lu n'est pas une facture",
     "Saved, but the price was not sent to WooCommerce: :reason": "Enregistré, mais le prix n'a pas été envoyé à WooCommerce : :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "La boutique WooCommerce vend en :currency, une devise que nous ne connaissons pas",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "La boutique WooCommerce vend en :currency et le taux de change de :from vers :currency n'est pas disponible"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "La boutique WooCommerce vend en :currency et le taux de change de :from vers :currency n'est pas disponible",
+    "Ex-staff": "Anciens employés",
+    "Last DM": "Dernier message direct"
 }

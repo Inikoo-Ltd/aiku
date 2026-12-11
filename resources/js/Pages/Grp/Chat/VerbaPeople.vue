@@ -62,7 +62,7 @@ const message = async (person: PersonRow) => {
             <template #cell(name)="{ item }">
                 <span class="whitespace-nowrap" :class="item.is_current ? 'text-gray-800' : 'text-gray-500'">
                     {{ item.name }}
-                    <span v-if="!item.is_current" class="ml-1 text-xs text-gray-400">{{ ctrans("Left") }}</span>
+                    <span v-if="!item.is_current" class="ml-1 text-xs text-gray-400">{{ ctrans("Ex-staff") }}</span>
                 </span>
             </template>
             <template #cell(last_dm)="{ item }">

@@ -2587,5 +2587,7 @@
     "Set aside: the PDF read is not an invoice": "Atlikts malā: nolasītais PDF nav rēķins",
     "Saved, but the price was not sent to WooCommerce: :reason": "Saglabāts, bet cena netika nosūtīta uz WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce veikals pārdod valūtā :currency, kuru mēs nepazīstam",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce veikals pārdod valūtā :currency, un maiņas kurss no :from uz :currency nav pieejams"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce veikals pārdod valūtā :currency, un maiņas kurss no :from uz :currency nav pieejams",
+    "Ex-staff": "Bijušie darbinieki",
+    "Last DM": "Pēdējā tiešā ziņa"
 }

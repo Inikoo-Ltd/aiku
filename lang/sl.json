@@ -398,5 +398,7 @@
     "Set aside: the PDF read is not an invoice": "Odloženo: prebrani PDF ni račun",
     "Saved, but the price was not sent to WooCommerce: :reason": "Shranjeno, vendar cena ni bila poslana v WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "Trgovina WooCommerce prodaja v valuti :currency, ki je ne poznamo",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Trgovina WooCommerce prodaja v valuti :currency, menjalni tečaj iz :from v :currency pa ni na voljo"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Trgovina WooCommerce prodaja v valuti :currency, menjalni tečaj iz :from v :currency pa ni na voljo",
+    "Ex-staff": "Nekdanji zaposleni",
+    "Last DM": "Zadnje neposredno sporočilo"
 }

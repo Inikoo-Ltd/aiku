@@ -23853,5 +23853,7 @@
     "Set aside: the PDF read is not an invoice": "अलग राखिएको: पढिएको PDF बिल होइन",
     "Saved, but the price was not sent to WooCommerce: :reason": "सुरक्षित गरियो, तर मूल्य WooCommerce मा पठाइएन: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce स्टोरले :currency मा बेच्छ, जुन मुद्रा हामीलाई थाहा छैन",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce स्टोरले :currency मा बेच्छ र :from बाट :currency को विनिमय दर उपलब्ध छैन"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce स्टोरले :currency मा बेच्छ र :from बाट :currency को विनिमय दर उपलब्ध छैन",
+    "Ex-staff": "पूर्व कर्मचारी",
+    "Last DM": "अन्तिम प्रत्यक्ष सन्देश"
 }

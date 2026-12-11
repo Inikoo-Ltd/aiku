@@ -10034,5 +10034,7 @@
     "Set aside: the PDF read is not an invoice": "Оставено настрана: прочетеният PDF не е фактура",
     "Saved, but the price was not sent to WooCommerce: :reason": "Запазено, но цената не беше изпратена към WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce магазинът продава в :currency, валута, която не познаваме",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce магазинът продава в :currency, а обменният курс от :from към :currency не е наличен"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce магазинът продава в :currency, а обменният курс от :from към :currency не е наличен",
+    "Ex-staff": "Бивши служители",
+    "Last DM": "Последно лично съобщение"
 }

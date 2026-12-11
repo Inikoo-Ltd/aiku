@@ -10503,5 +10503,7 @@
     "Set aside: the PDF read is not an invoice": "Undanlagd: den lästa PDF-filen är ingen faktura",
     "Saved, but the price was not sent to WooCommerce: :reason": "Sparat, men priset skickades inte till WooCommerce: :reason",
     "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce-butiken säljer i :currency, en valuta vi inte känner till",
-    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce-butiken säljer i :currency och växelkursen från :from till :currency är inte tillgänglig"
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce-butiken säljer i :currency och växelkursen från :from till :currency är inte tillgänglig",
+    "Ex-staff": "Tidigare anställda",
+    "Last DM": "Senaste direktmeddelande"
 }
