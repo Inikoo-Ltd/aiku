@@ -55,7 +55,9 @@ const message = async (person: PersonRow) => {
 
 <template>
     <Head :title="capitalize(title)" />
-    <PageHeading :data="pageHead" />
+    <div class="verba-people-heading bg-[var(--vx-sidebar,#3f0e40)] text-[var(--vx-sidebar-strong,#ffffff)]">
+        <PageHeading :data="pageHead" />
+    </div>
 
     <div class="px-4 pb-8">
         <Table :resource="people" name="people">
@@ -86,3 +88,9 @@ const message = async (person: PersonRow) => {
         </Table>
     </div>
 </template>
+
+<style scoped>
+.verba-people-heading :deep(*) {
+    color: inherit;
+}
+</style>

@@ -28,6 +28,7 @@ import { slackTextToBox } from "@/Components/Messaging/deskMarkup"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import SlackNodes, { type SlackNode } from "@/Components/Messaging/Slack/SlackNodes.vue"
 import MessageRecordChips from "@/Components/Messaging/Records/MessageRecordChips.vue"
+import MessageRecordCards from "@/Components/Messaging/Records/MessageRecordCards.vue"
 import MessageRecordDialogs from "@/Components/Messaging/Records/MessageRecordDialogs.vue"
 import SlackMessageVersions from "@/Components/Messaging/Slack/SlackMessageVersions.vue"
 import SlackMessageFiles, { type SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
@@ -448,6 +449,7 @@ const confirmDelete = async () => {
                 <SlackMessageFiles v-if="shown.files.length" :files="shown.files" :voice-listened="voiceListened" @voice-play="markVoiceListened" />
 
                 <MessageRecordChips source="slack" :message-id="shown.id" />
+                <MessageRecordCards v-if="!shown.is_deleted" source="slack" :message-id="shown.id" :content="shown.nodes" />
 
                 <div v-if="shown.reactions.length" class="verba-reactions mt-1 flex flex-wrap gap-1">
                     <component
