@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dropshipping\Shopify\Fulfilment;
 
+use App\Actions\Dispatching\Shipment\ApiCalls\CallApiCttEsShipping;
 use App\Actions\Dropshipping\WithPlatformFulfilmentFailure;
 use App\Actions\Dropshipping\Shopify\WithShopifyApi;
 use App\Actions\OrgAction;
@@ -73,7 +74,7 @@ class FulfillOrderToShopify extends OrgAction
         }
 
         $shipper            = $shipments->first()?->shipper;
-        $shipperCompanyName = $shipper?->trade_as ?? $shipper?->name;
+        $shipperCompanyName = $shipper?->api_shipper == 'ctt-es' ? CallApiCttEsShipping::CARRIER_NAME : ($shipper?->trade_as ?? $shipper?->name);
 
 
         $numbers = [];
@@ -81,7 +82,11 @@ class FulfillOrderToShopify extends OrgAction
         foreach ($shipments as $shipment) {
             $trackingNumbers = array_map(fn ($num) => (string)$num, $shipment->trackings);
             $numbers         = array_merge($numbers, $trackingNumbers);
-            $urls            = array_merge($urls, $shipment->tracking_urls);
+            $shipmentUrls    = $shipment->tracking_urls ?: [];
+            if (!$shipmentUrls && $shipment->shipper?->api_shipper == 'ctt-es') {
+                $shipmentUrls = CallApiCttEsShipping::trackingUrls($trackingNumbers);
+            }
+            $urls = array_merge($urls, $shipmentUrls);
         }
 
 

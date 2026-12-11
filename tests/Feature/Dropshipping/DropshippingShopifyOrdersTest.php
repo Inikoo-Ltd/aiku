@@ -1163,6 +1163,15 @@ test('dispatching sends the fulfilment to shopify with the tracking of the deliv
         ->and($variables['fulfillment']['trackingInfo'])->toBe(['numbers' => ['RM123'], 'company' => 'Royal Mail', 'urls' => ['https://track.example/RM123']])
         ->and($variables['message'])->toBe('Shipper: Royal Mail, RM123');
 
+    $shipper->update(['name' => 'CTT', 'trade_as' => 'CTT', 'api_shipper' => 'ctt-es']);
+    $deliveryNote->shipments()->first()->update(['tracking_urls' => []]);
+    ShopifyFake::fake([
+        'fulfillmentCreate' => ShopifyFake::graphql(['fulfillmentCreate' => ['fulfillment' => ['id' => 'gid://shopify/Fulfillment/2'], 'userErrors' => []]]),
+    ]);
+    FulfillOrderToShopify::run($order, $deliveryNote->refresh());
+    expect(ShopifyFake::calls('fulfillmentCreate')[0]['variables']['fulfillment']['trackingInfo'])
+        ->toBe(['numbers' => ['RM123'], 'company' => 'CTT Express', 'urls' => ['https://www.cttexpress.com/localizador-de-envios/?sc=RM123']]);
+
     ShopifyFake::fake([
         'fulfillmentCreate' => ShopifyFake::graphql(['fulfillmentCreate' => ['fulfillment' => null, 'userErrors' => [['field' => ['fulfillment'], 'message' => 'Fulfillment order is already fulfilled']]]]),
     ]);
