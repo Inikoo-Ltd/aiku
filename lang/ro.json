@@ -37487,5 +37487,22 @@
     "No purchase orders dispatched to invoice": "Nicio comandă de achiziție expediată de facturat",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count comandă exclusă, taxa agentului a fost percepută pe containerul acesteia: :references|:count comenzi excluse, taxa agentului a fost percepută pe containerele acestora: :references|:count de comenzi excluse, taxa agentului a fost percepută pe containerele acestora: :references",
     "Commission in :currency": "Comision în :currency",
-    "No exchange rate to :currency available": "Niciun curs de schimb către :currency disponibil"
+    "No exchange rate to :currency available": "Niciun curs de schimb către :currency disponibil",
+    "Allow Vimeo videos": "Permiteți videoclipuri Vimeo",
+    "Choose from our videos": "Alegeți dintre videoclipurile noastre",
+    "Converting the video, this can take a few minutes. Keep this page open.": "Videoclipul se convertește, poate dura câteva minute. Păstrați această pagină deschisă.",
+    "Embed HTML": "Cod HTML de încorporare",
+    "MP4, MOV, M4V or WebM, up to 2 GB": "MP4, MOV, M4V sau WebM, până la 2 GB",
+    "No videos found": "Nu s-au găsit videoclipuri",
+    "Off: staff upload videos to our own video hosting, and no new Vimeo video can be added. Vimeo videos already on the websites keep playing.": "Dezactivat: personalul încarcă videoclipurile pe găzduirea noastră video și nu se mai poate adăuga niciun videoclip Vimeo nou. Videoclipurile Vimeo aflate deja pe site-uri continuă să ruleze.",
+    "Our video": "Videoclipul nostru",
+    "Our videos": "Videoclipurile noastre",
+    "Paste a YouTube embed code here": "Lipiți aici codul de încorporare YouTube",
+    "Search by title or Vimeo id": "Căutați după titlu sau ID Vimeo",
+    "This video is already being converted.": "Acest videoclip se convertește deja.",
+    "Untitled video": "Videoclip fără titlu",
+    "Uploading :percent%": "Se încarcă :percent%",
+    "Video link": "Link videoclip",
+    "Video source": "Sursa videoclipului",
+    "Vimeo videos are no longer used. Upload the video instead.": "Videoclipurile Vimeo nu mai sunt folosite. Încărcați videoclipul în schimb."
 }

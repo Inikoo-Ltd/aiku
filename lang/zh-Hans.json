@@ -38293,5 +38293,22 @@
     "No purchase orders dispatched to invoice": "没有可开票的已发运采购订单",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count 个订单未计入,其代理费已在其集装箱上收取::references|:count 个订单未计入,其代理费已在其集装箱上收取::references",
     "Commission in :currency": "以 :currency 计的佣金",
-    "No exchange rate to :currency available": "暂无兑换为 :currency 的汇率"
+    "No exchange rate to :currency available": "暂无兑换为 :currency 的汇率",
+    "Allow Vimeo videos": "允许 Vimeo 视频",
+    "Choose from our videos": "从我们的视频中选择",
+    "Converting the video, this can take a few minutes. Keep this page open.": "正在转换视频，可能需要几分钟。请保持此页面打开。",
+    "Embed HTML": "嵌入 HTML",
+    "MP4, MOV, M4V or WebM, up to 2 GB": "MP4、MOV、M4V 或 WebM，最大 2 GB",
+    "No videos found": "未找到视频",
+    "Off: staff upload videos to our own video hosting, and no new Vimeo video can be added. Vimeo videos already on the websites keep playing.": "关闭：员工将视频上传到我们自己的视频托管，不能再添加新的 Vimeo 视频。网站上已有的 Vimeo 视频会继续播放。",
+    "Our video": "我们的视频",
+    "Our videos": "我们的视频",
+    "Paste a YouTube embed code here": "在此粘贴 YouTube 嵌入代码",
+    "Search by title or Vimeo id": "按标题或 Vimeo ID 搜索",
+    "This video is already being converted.": "此视频已在转换中。",
+    "Untitled video": "无标题视频",
+    "Uploading :percent%": "正在上传 :percent%",
+    "Video link": "视频链接",
+    "Video source": "视频来源",
+    "Vimeo videos are no longer used. Upload the video instead.": "已不再使用 Vimeo 视频。请改为上传视频。"
 }

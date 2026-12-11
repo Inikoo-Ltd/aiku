@@ -38188,5 +38188,22 @@
     "No purchase orders dispatched to invoice": "No hay pedidos de compra despachados que facturar",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count pedido excluido, sus honorarios de agente se cobraron en su contenedor: :references|:count pedidos excluidos, sus honorarios de agente se cobraron en sus contenedores: :references",
     "Commission in :currency": "Comisión en :currency",
-    "No exchange rate to :currency available": "No hay tipo de cambio a :currency disponible"
+    "No exchange rate to :currency available": "No hay tipo de cambio a :currency disponible",
+    "Allow Vimeo videos": "Permitir vídeos de Vimeo",
+    "Choose from our videos": "Elegir entre nuestros vídeos",
+    "Converting the video, this can take a few minutes. Keep this page open.": "Convirtiendo el vídeo, puede tardar unos minutos. Mantén esta página abierta.",
+    "Embed HTML": "HTML incrustado",
+    "MP4, MOV, M4V or WebM, up to 2 GB": "MP4, MOV, M4V o WebM, hasta 2 GB",
+    "No videos found": "No se encontraron vídeos",
+    "Off: staff upload videos to our own video hosting, and no new Vimeo video can be added. Vimeo videos already on the websites keep playing.": "Desactivado: el personal sube los vídeos a nuestro propio alojamiento de vídeos y no se puede añadir ningún vídeo nuevo de Vimeo. Los vídeos de Vimeo que ya están en las webs se siguen reproduciendo.",
+    "Our video": "Nuestro vídeo",
+    "Our videos": "Nuestros vídeos",
+    "Paste a YouTube embed code here": "Pega aquí el código de inserción de YouTube",
+    "Search by title or Vimeo id": "Buscar por título o ID de Vimeo",
+    "This video is already being converted.": "Este vídeo ya se está convirtiendo.",
+    "Untitled video": "Vídeo sin título",
+    "Uploading :percent%": "Subiendo :percent %",
+    "Video link": "Enlace del vídeo",
+    "Video source": "Origen del vídeo",
+    "Vimeo videos are no longer used. Upload the video instead.": "Ya no se usan vídeos de Vimeo. Sube el vídeo en su lugar."
 }

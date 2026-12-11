@@ -38205,5 +38205,22 @@
     "No purchase orders dispatched to invoice": "Žiadne odoslané nákupné objednávky na fakturáciu",
     ":count order left out, its agent fee was charged on its container: :references|:count orders left out, their agent fee was charged on their containers: :references": ":count objednávka vynechaná, jej poplatok agenta bol účtovaný na jej kontajneri: :references|:count objednávky vynechané, ich poplatok agenta bol účtovaný na ich kontajneroch: :references|:count objednávok vynechaných, ich poplatok agenta bol účtovaný na ich kontajneroch: :references",
     "Commission in :currency": "Provízia v mene :currency",
-    "No exchange rate to :currency available": "Výmenný kurz do meny :currency nie je k dispozícii"
+    "No exchange rate to :currency available": "Výmenný kurz do meny :currency nie je k dispozícii",
+    "Allow Vimeo videos": "Povoliť videá z Vimea",
+    "Choose from our videos": "Vybrať z našich videí",
+    "Converting the video, this can take a few minutes. Keep this page open.": "Video sa konvertuje, môže to trvať niekoľko minút. Nechajte túto stránku otvorenú.",
+    "Embed HTML": "Vložený HTML kód",
+    "MP4, MOV, M4V or WebM, up to 2 GB": "MP4, MOV, M4V alebo WebM, najviac 2 GB",
+    "No videos found": "Nenašli sa žiadne videá",
+    "Off: staff upload videos to our own video hosting, and no new Vimeo video can be added. Vimeo videos already on the websites keep playing.": "Vypnuté: zamestnanci nahrávajú videá na náš vlastný videohosting a žiadne nové video z Vimea sa nedá pridať. Videá z Vimea, ktoré už sú na webových stránkach, sa naďalej prehrávajú.",
+    "Our video": "Naše video",
+    "Our videos": "Naše videá",
+    "Paste a YouTube embed code here": "Sem vložte kód na vloženie z YouTube",
+    "Search by title or Vimeo id": "Hľadať podľa názvu alebo ID z Vimea",
+    "This video is already being converted.": "Toto video sa už konvertuje.",
+    "Untitled video": "Video bez názvu",
+    "Uploading :percent%": "Nahráva sa :percent %",
+    "Video link": "Odkaz na video",
+    "Video source": "Zdroj videa",
+    "Vimeo videos are no longer used. Upload the video instead.": "Videá z Vimea sa už nepoužívajú. Namiesto toho video nahrajte."
 }
