@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { t } from "../i18n"
+import { channelLabelOf } from "../state/slackChannelNames"
 
 export type SlackNode = { type: string, [key: string]: any }
 
@@ -46,7 +47,7 @@ const isWebLink = (url: unknown) => typeof url === "string" && /^https?:\/\//i.t
         <template v-else-if="node.type === 'user' && plainMentions">@{{ node.user_name ?? node.name ?? t("unknown") }}</template>
         <button v-else-if="node.type === 'user' && typeof node.user_id === 'number'" type="button" class="mention" :class="{ 'mention-me': node.user_id === myId }" :data-user-id="node.user_id">@{{ node.user_name ?? node.name ?? t("unknown") }}</button>
         <span v-else-if="node.type === 'user'" class="mention">@{{ node.user_name ?? node.name ?? t("unknown") }}</span>
-        <span v-else-if="node.type === 'channel'" class="slack-tag">#{{ node.channel_name ?? node.name ?? t("unknown") }}</span>
+        <span v-else-if="node.type === 'channel'" class="slack-tag">#{{ channelLabelOf(node) }}</span>
         <span v-else-if="node.type === 'group'" class="slack-tag">{{ node.label ?? `@${t("group")}` }}</span>
         <span v-else-if="node.type === 'broadcast'" class="slack-tag broadcast">@{{ node.range }}</span>
         <template v-else-if="node.type === 'emoji'">

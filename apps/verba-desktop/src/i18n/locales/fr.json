@@ -1,4 +1,5 @@
 {
+    "private channel": "canal privé",
     "replied to a thread:": "a répondu dans un fil :",
     "Enter saves, Shift+Enter adds a new line, Esc cancels": "Entrée enregistre, Maj+Entrée ajoute une ligne, Échap annule",
     "They are in this channel on Slack but have no aiku account linked, so only their Slack name is known.": "Ils sont dans ce canal sur Slack mais n’ont pas de compte aiku associé, seul leur nom Slack est donc connu.",
