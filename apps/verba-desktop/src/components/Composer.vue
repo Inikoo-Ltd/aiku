@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { MENTION_MARK, markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
-import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
 import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
 import { fileTypeOf } from "../state/fileTypes"
@@ -81,6 +81,22 @@ watch(files, (current) => {
 }, { deep: true })
 
 onBeforeUnmount(() => localUrls.forEach((url) => URL.revokeObjectURL(url)))
+
+function fitToText() {
+    const element = textarea.value
+    if (!element) {
+        return
+    }
+    element.style.height = "auto"
+    element.style.height = `${element.scrollHeight}px`
+}
+
+watch(draft, () => void nextTick(fitToText))
+onMounted(() => {
+    fitToText()
+    window.addEventListener("resize", fitToText)
+})
+onBeforeUnmount(() => window.removeEventListener("resize", fitToText))
 const isSending = ref(false)
 const problem = ref<string | null>(null)
 const openPanel = ref<"emoji" | "gif" | "format" | "later" | null>(null)
@@ -1010,7 +1026,8 @@ textarea {
     padding: 10px 14px 4px;
     min-height: 44px;
     color: var(--chat-text);
-    max-height: 200px;
+    max-height: 50vh;
+    overflow-y: auto;
     font-size: 15px;
     line-height: 1.46;
 }
