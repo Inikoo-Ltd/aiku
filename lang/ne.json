@@ -23850,5 +23850,8 @@
     "This organisation's accounts payable mailbox is now connected.": "यस संस्थाको भुक्तानी गर्नुपर्ने खाताको मेलबक्स अब जोडिएको छ।",
     "Disconnect the accounts payable mailbox?": "भुक्तानी गर्नुपर्ने खाताको मेलबक्स विच्छेद गर्ने?",
     "Too large to be read: enter it by hand.": "पढ्न धेरै ठूलो: यसलाई हातैले प्रविष्ट गर्नुहोस्।",
-    "Set aside: the PDF read is not an invoice": "अलग राखिएको: पढिएको PDF बिल होइन"
+    "Set aside: the PDF read is not an invoice": "अलग राखिएको: पढिएको PDF बिल होइन",
+    "Saved, but the price was not sent to WooCommerce: :reason": "सुरक्षित गरियो, तर मूल्य WooCommerce मा पठाइएन: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce स्टोरले :currency मा बेच्छ, जुन मुद्रा हामीलाई थाहा छैन",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce स्टोरले :currency मा बेच्छ र :from बाट :currency को विनिमय दर उपलब्ध छैन"
 }

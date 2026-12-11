@@ -37827,5 +37827,8 @@
     "This organisation's accounts payable mailbox is now connected.": "Poštová schránka pre záväzky tejto organizácie je teraz pripojená.",
     "Disconnect the accounts payable mailbox?": "Odpojiť poštovú schránku pre záväzky?",
     "Too large to be read: enter it by hand.": "Príliš veľké na prečítanie: zadajte faktúru ručne.",
-    "Set aside: the PDF read is not an invoice": "Odložené: prečítané PDF nie je faktúra"
+    "Set aside: the PDF read is not an invoice": "Odložené: prečítané PDF nie je faktúra",
+    "Saved, but the price was not sent to WooCommerce: :reason": "Uložené, ale cena nebola odoslaná do WooCommerce: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "Obchod WooCommerce predáva v mene :currency, ktorú nepoznáme",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Obchod WooCommerce predáva v mene :currency a výmenný kurz z :from na :currency nie je k dispozícii"
 }

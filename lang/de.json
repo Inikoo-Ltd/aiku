@@ -27513,5 +27513,8 @@
     "This organisation's accounts payable mailbox is now connected.": "Das Postfach für Kreditorenrechnungen dieser Organisation ist jetzt verbunden.",
     "Disconnect the accounts payable mailbox?": "Postfach für Kreditorenrechnungen trennen?",
     "Too large to be read: enter it by hand.": "Zu groß zum Auslesen: Bitte geben Sie die Rechnung manuell ein.",
-    "Set aside: the PDF read is not an invoice": "Zurückgestellt: Das gelesene PDF ist keine Rechnung"
+    "Set aside: the PDF read is not an invoice": "Zurückgestellt: Das gelesene PDF ist keine Rechnung",
+    "Saved, but the price was not sent to WooCommerce: :reason": "Gespeichert, aber der Preis wurde nicht an WooCommerce gesendet: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "Der WooCommerce-Shop verkauft in :currency, einer Währung, die wir nicht kennen",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Der WooCommerce-Shop verkauft in :currency und der Wechselkurs von :from zu :currency ist nicht verfügbar"
 }

@@ -2040,5 +2040,8 @@
     "This organisation's accounts payable mailbox is now connected.": "この組織の買掛金用メールボックスが接続されました。",
     "Disconnect the accounts payable mailbox?": "買掛金用メールボックスの接続を解除しますか？",
     "Too large to be read: enter it by hand.": "大きすぎて読み取れません：手動で入力してください。",
-    "Set aside: the PDF read is not an invoice": "保留：読み取ったPDFは請求書ではありません"
+    "Set aside: the PDF read is not an invoice": "保留：読み取ったPDFは請求書ではありません",
+    "Saved, but the price was not sent to WooCommerce: :reason": "保存しましたが、価格は WooCommerce に送信されませんでした: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce ストアは当社が把握していない通貨 :currency で販売しています",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce ストアは :currency で販売していますが、:from から :currency への為替レートがありません"
 }

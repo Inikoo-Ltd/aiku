@@ -37731,5 +37731,8 @@
     "This organisation's accounts payable mailbox is now connected.": "A caixa de correio de contas a pagar desta organização está agora ligada.",
     "Disconnect the accounts payable mailbox?": "Desligar a caixa de correio de contas a pagar?",
     "Too large to be read: enter it by hand.": "Demasiado grande para ser lido: introduza a fatura manualmente.",
-    "Set aside: the PDF read is not an invoice": "Posto de parte: o PDF lido não é uma fatura"
+    "Set aside: the PDF read is not an invoice": "Posto de parte: o PDF lido não é uma fatura",
+    "Saved, but the price was not sent to WooCommerce: :reason": "Guardado, mas o preço não foi enviado para o WooCommerce: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "A loja WooCommerce vende em :currency, uma moeda que não conhecemos",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "A loja WooCommerce vende em :currency e a taxa de câmbio de :from para :currency não está disponível"
 }

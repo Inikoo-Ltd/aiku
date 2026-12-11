@@ -23111,5 +23111,8 @@
     "This organisation's accounts payable mailbox is now connected.": "इस संगठन का देय खातों का मेलबॉक्स अब कनेक्ट है।",
     "Disconnect the accounts payable mailbox?": "देय खातों का मेलबॉक्स डिस्कनेक्ट करें?",
     "Too large to be read: enter it by hand.": "पढ़ने के लिए बहुत बड़ा: इसे हाथ से दर्ज करें।",
-    "Set aside: the PDF read is not an invoice": "अलग रखा गया: पढ़ा गया PDF चालान नहीं है"
+    "Set aside: the PDF read is not an invoice": "अलग रखा गया: पढ़ा गया PDF चालान नहीं है",
+    "Saved, but the price was not sent to WooCommerce: :reason": "सहेजा गया, लेकिन कीमत WooCommerce को नहीं भेजी गई: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce स्टोर :currency में बेचता है, जो मुद्रा हम नहीं जानते",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce स्टोर :currency में बेचता है और :from से :currency की विनिमय दर उपलब्ध नहीं है"
 }

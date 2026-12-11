@@ -37109,5 +37109,8 @@
     "This organisation's accounts payable mailbox is now connected.": "Căsuța de e-mail pentru facturile furnizorilor a acestei organizații este acum conectată.",
     "Disconnect the accounts payable mailbox?": "Deconectați căsuța de e-mail pentru facturile furnizorilor?",
     "Too large to be read: enter it by hand.": "Prea mare pentru a fi citit: introduceți factura manual.",
-    "Set aside: the PDF read is not an invoice": "Pus deoparte: PDF-ul citit nu este o factură"
+    "Set aside: the PDF read is not an invoice": "Pus deoparte: PDF-ul citit nu este o factură",
+    "Saved, but the price was not sent to WooCommerce: :reason": "Salvat, dar prețul nu a fost trimis la WooCommerce: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "Magazinul WooCommerce vinde în :currency, o monedă pe care nu o cunoaștem",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "Magazinul WooCommerce vinde în :currency, iar cursul de schimb din :from în :currency nu este disponibil"
 }

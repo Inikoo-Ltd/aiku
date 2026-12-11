@@ -2584,5 +2584,8 @@
     "This organisation's accounts payable mailbox is now connected.": "Šīs organizācijas kreditoru pastkaste tagad ir pievienota.",
     "Disconnect the accounts payable mailbox?": "Atvienot kreditoru pastkasti?",
     "Too large to be read: enter it by hand.": "Pārāk liels, lai nolasītu: ievadiet rēķinu manuāli.",
-    "Set aside: the PDF read is not an invoice": "Atlikts malā: nolasītais PDF nav rēķins"
+    "Set aside: the PDF read is not an invoice": "Atlikts malā: nolasītais PDF nav rēķins",
+    "Saved, but the price was not sent to WooCommerce: :reason": "Saglabāts, bet cena netika nosūtīta uz WooCommerce: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce veikals pārdod valūtā :currency, kuru mēs nepazīstam",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce veikals pārdod valūtā :currency, un maiņas kurss no :from uz :currency nav pieejams"
 }

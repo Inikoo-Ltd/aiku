@@ -27472,5 +27472,8 @@
     "Hold orders until the shipping is paid": "Hold orders until the shipping is paid",
     "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.": "For delivery zones whose shipping is to be confirmed. On: the order waits in submitted until you enter the shipping agreed with the customer and they pay it, then it goes to the warehouse by itself. Off: it goes to the warehouse when the goods are paid and you enter the shipping before invoicing.",
     "shipping to be confirmed, quote it to the customer and enter it before picking": "shipping to be confirmed, quote it to the customer and enter it before picking",
-    "waiting for the customer to pay the shipping": "waiting for the customer to pay the shipping"
+    "waiting for the customer to pay the shipping": "waiting for the customer to pay the shipping",
+    "Saved, but the price was not sent to WooCommerce: :reason": "Saved, but the price was not sent to WooCommerce: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "The WooCommerce store sells in :currency, a currency we do not know",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available"
 }

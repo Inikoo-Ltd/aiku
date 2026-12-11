@@ -16982,5 +16982,8 @@
     "This organisation's accounts payable mailbox is now connected.": "Bu kuruluşun borç faturaları posta kutusu artık bağlı.",
     "Disconnect the accounts payable mailbox?": "Borç faturaları posta kutusunun bağlantısı kesilsin mi?",
     "Too large to be read: enter it by hand.": "Okunamayacak kadar büyük: faturayı elle girin.",
-    "Set aside: the PDF read is not an invoice": "Kenara ayrıldı: okunan PDF bir fatura değil"
+    "Set aside: the PDF read is not an invoice": "Kenara ayrıldı: okunan PDF bir fatura değil",
+    "Saved, but the price was not sent to WooCommerce: :reason": "Kaydedildi, ancak fiyat WooCommerce'e gönderilmedi: :reason",
+    "The WooCommerce store sells in :currency, a currency we do not know": "WooCommerce mağazası bilmediğimiz bir para birimi olan :currency ile satış yapıyor",
+    "The WooCommerce store sells in :currency and the :from to :currency exchange rate is not available": "WooCommerce mağazası :currency ile satış yapıyor ve :from - :currency döviz kuru mevcut değil"
 }
