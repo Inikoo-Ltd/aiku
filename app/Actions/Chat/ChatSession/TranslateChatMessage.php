@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\ChatSession;
 
+use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
 use App\Actions\Helpers\Translations\DetectLanguageWithJev;
 use App\Actions\Helpers\Translations\Translate;
 use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
@@ -53,9 +54,11 @@ class TranslateChatMessage
         }
         $session = $message->chatSession;
 
-        $this->detectOriginalLanguage($message, $textToProcess);
+        $writtenNow = $this->writtenNow($message, $session, $textToProcess);
 
-        if ($this->isUserMessage($message) && $message->original_language_id && $this->hasEnoughWordsToSetLanguage($textToProcess)) {
+        $this->detectOriginalLanguage($message, $writtenNow !== '' ? $writtenNow : $textToProcess);
+
+        if ($this->isUserMessage($message) && $message->original_language_id && $this->mayMoveSessionLanguage($session, $writtenNow, $textToProcess)) {
             $this->updateSessionLanguage($session, $message->original_language_id);
         }
 
@@ -99,6 +102,45 @@ class TranslateChatMessage
     {
         // ponytail: 12 letters ~ two short words; raise it if one-word replies still flip conversations
         return preg_match_all('/\p{L}/u', $text) >= 12;
+    }
+
+    /**
+     * An email reply carries the thread under it, and the quote decides the language as much as the
+     * reply does: a carrier's Slovak reply quoting our request with a Romanian delivery address was
+     * read as Romanian on a Romanian shop (HELP-5251), and the agent's Slovak answer went out in
+     * Romanian. A reply with nothing above the quote does not move the conversation.
+     */
+    protected function writtenNow(ChatMessage $message, ChatSession $session, string $text): string
+    {
+        if ($session->channel !== ChatChannelEnum::EMAIL || !$this->isUserMessage($message)) {
+            return $text;
+        }
+
+        if (preg_match(self::QUOTE_START, $text, $match, PREG_OFFSET_CAPTURE)) {
+            $text = substr($text, 0, $match[0][1]);
+        }
+
+        return ImportPalletReturnFromAiOrderEmail::withoutQuotedText($text);
+    }
+
+    /**
+     * Quote starts the shared order-email cut does not know: a forward banner ("---------- Forwarded
+     * message ---------", which left alone is read as English), and the Czech, Slovak and Romanian
+     * headers ("Od: / Komu:", "De la: / Trimis:") our carriers and customers reply under.
+     */
+    private const string QUOTE_START = '/^[ \t]*(-{2,}[^\n]{3,60}?-{2,}[ \t]*$|\**[ \t]*(Od|De la)[ \t]*:\**[^\n]*\n[ \t]*\**[ \t]*(Komu|Odoslan\S*|Odeslán\S*|Dátum|Datum|Trimis|Către|Catre|Data)[ \t]*:)/imu';
+
+    /**
+     * A conversation with no language yet takes the whole email's when nothing was written above
+     * the quote (a bare forward), or the agent's replies would go out untranslated.
+     */
+    protected function mayMoveSessionLanguage(ChatSession $session, string $writtenNow, string $text): bool
+    {
+        if ($this->hasEnoughWordsToSetLanguage($writtenNow)) {
+            return true;
+        }
+
+        return !$session->active_user_language_id && !$session->user_language_id && $this->hasEnoughWordsToSetLanguage($text);
     }
 
     protected function detectOriginalLanguage(ChatMessage $message, string $text): void
