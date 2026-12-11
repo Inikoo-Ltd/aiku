@@ -256,6 +256,58 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var starred: [String]?
     var callsEnabled: Bool?
     var wallpaper: VerbaAPIWallpaperCatalogue?
+    var nicknames: [String: String]?
+}
+
+struct VerbaAPINicknames: Decodable, Sendable {
+    var nicknames: [String: String]?
+}
+
+struct VerbaAPIVoiceTranscript: Decodable, Sendable {
+    var text: String?
+}
+
+struct VerbaAPIRecordChip: Decodable, Sendable {
+    var reference: String
+    var statusLabel: String?
+    var subject: String?
+    var url: String?
+    var isTicket: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case reference, subject, url
+        case statusLabel = "status_label"
+        case isTicket = "is_ticket"
+    }
+}
+
+struct VerbaAPIRecordLinks: Decodable, Sendable {
+    var links: [String: [VerbaAPIRecordChip]]?
+}
+
+struct VerbaAPIRecordAmount: Decodable, Sendable {
+    var value: Double
+    var currency: String?
+}
+
+struct VerbaAPIRecordFigure: Decodable, Sendable {
+    var label: String
+    var value: Double?
+}
+
+struct VerbaAPIRecordCard: Decodable, Sendable {
+    var kind: String
+    var title: String?
+    var subtitle: String?
+    var context: String?
+    var status: String?
+    var amount: VerbaAPIRecordAmount?
+    var date: String?
+    var figures: [VerbaAPIRecordFigure]?
+}
+
+struct VerbaAPIRecordCards: Decodable, Sendable {
+    var cards: [String: VerbaAPIRecordCard]?
 }
 
 struct VerbaAPISettingsEnvelope: Decodable, Sendable {
@@ -1071,6 +1123,33 @@ struct VerbaAPI: Sendable {
 
     func callSummary(callUlid: String) async throws -> VerbaAPICallSummary {
         try await client.send(Endpoint(path: path("calls/\(callUlid)/summary")), as: VerbaAPICallSummary.self)
+    }
+
+    func recordLinks(source: String, messageIDs: [Int]) async throws -> [Int: [VerbaAPIRecordChip]] {
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/links"), method: .post, body: json(["ids": messageIDs])))
+        let answer = try JSONDecoder().decode(VerbaAPIRecordLinks.self, from: data)
+        return Dictionary((answer.links ?? [:]).compactMap { key, chips in Int(key).map { ($0, chips) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func recordCards(urls: [String]) async throws -> [String: VerbaAPIRecordCard] {
+        let data = try await client.send(Endpoint(path: path("record-cards"), method: .post, body: json(["urls": urls])))
+        return try JSONDecoder().decode(VerbaAPIRecordCards.self, from: data).cards ?? [:]
+    }
+
+    func setNickname(userID: Int, nickname: String?) async throws -> [String: String] {
+        let answer = try await client.send(
+            Endpoint(path: path("people/\(userID)/nickname"), method: .post, body: json(["nickname": nickname ?? NSNull()])),
+            as: VerbaAPINicknames.self
+        )
+        return answer.nicknames ?? [:]
+    }
+
+    func transcribeVoice(_ voice: VerbaRecordedVoice) async throws -> String {
+        var form = MultipartForm()
+        form.add(files: [UploadFile(name: "voice-note.m4a", mimeType: "audio/mp4", data: voice.data)], as: "voice")
+        var endpoint = form.endpoint(path("voice/transcribe"))
+        endpoint.timeout = 60
+        return try await client.send(endpoint, as: VerbaAPIVoiceTranscript.self).text ?? ""
     }
 
     func profileCard(userID: Int) async throws -> VerbaAPIProfileCard {

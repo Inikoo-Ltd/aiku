@@ -8,6 +8,10 @@ struct VerbaProfileSheet: View {
     @Environment(ToastCenter.self) private var toasts
     private let store = VerbaStore.shared
     @State private var card: VerbaAPIProfileCard?
+    @State private var isEditingNickname = false
+    @State private var nicknameDraft = ""
+    @State private var nicknameProblem: String?
+    @State private var isSavingNickname = false
 
     var body: some View {
         if let person = store.person(personID) {
@@ -29,6 +33,9 @@ struct VerbaProfileSheet: View {
                     }
                 } else {
                     actions(person)
+                    if isEditingNickname {
+                        nicknameEditor(person)
+                    }
                 }
                 details(person)
             }
@@ -71,7 +78,23 @@ struct VerbaProfileSheet: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Edit your status")
+                    } else if !person.isApp {
+                        Button {
+                            startNickname()
+                        } label: {
+                            Image(systemName: "pencil")
+                                .font(.system(size: 13))
+                                .foregroundStyle(VerbaColor.muted)
+                                .frame(width: 28, height: 28)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Set a nickname")
                     }
+                }
+                if let ownName = store.ownName(of: personID) {
+                    Text(verbatim: ownName)
+                        .font(.system(size: 13))
+                        .foregroundStyle(VerbaColor.textSoft)
                 }
                 if let organisation {
                     HStack(spacing: 6) {
@@ -218,6 +241,69 @@ struct VerbaProfileSheet: View {
             Rectangle().fill(VerbaColor.line).frame(height: 1)
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func nicknameEditor(_ person: VerbaPerson) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Nickname (only you see it)")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(VerbaColor.textSoft)
+            HStack(spacing: 8) {
+                TextField(store.ownName(of: personID) ?? person.name, text: $nicknameDraft)
+                    .font(.system(size: 15))
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .onSubmit { saveNickname(nicknameDraft) }
+                    .onChange(of: nicknameDraft) { _, value in
+                        if value.count > 40 {
+                            nicknameDraft = String(value.prefix(40))
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(height: 42)
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(nicknameProblem == nil ? VerbaColor.lineStrong : VerbaColor.badge))
+                    .accessibilityIdentifier("verba.profile.nickname")
+                VerbaPrimaryButton(title: "Save", isCompact: true) { saveNickname(nicknameDraft) }
+                    .disabled(isSavingNickname)
+            }
+            HStack(spacing: 12) {
+                if store.ownName(of: personID) != nil {
+                    Button("Use their own name") { saveNickname(nil) }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(VerbaColor.accent)
+                        .disabled(isSavingNickname)
+                }
+                Button("Cancel") { isEditingNickname = false }
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.textSoft)
+            }
+            if let nicknameProblem {
+                Text(verbatim: nicknameProblem)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.badge)
+            }
+        }
+    }
+
+    private func startNickname() {
+        nicknameDraft = store.nicknames[personID] ?? ""
+        nicknameProblem = nil
+        isEditingNickname = true
+    }
+
+    private func saveNickname(_ nickname: String?) {
+        guard !isSavingNickname else { return }
+        isSavingNickname = true
+        nicknameProblem = nil
+        Task {
+            defer { isSavingNickname = false }
+            do {
+                try await store.setNickname(nickname, for: personID)
+                isEditingNickname = false
+            } catch {
+                nicknameProblem = L10n.text("Could not save the nickname. Try again.")
+            }
+        }
     }
 
     private func startCall(isVideo: Bool) {

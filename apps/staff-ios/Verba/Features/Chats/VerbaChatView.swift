@@ -407,7 +407,9 @@ struct VerbaChatView: View {
                             onRetry: { store.retry(message.id, in: chatID) },
                             onDiscard: { store.discardUnsent(message.id, in: chatID) },
                             isWorking: store.workingCards.contains(message.id),
-                            replyAuthors: replyAuthors(of: message.id)
+                            replyAuthors: replyAuthors(of: message.id),
+                            recordChips: store.recordChips(for: message.id, in: chatID),
+                            recordCards: store.recordCards(for: message, in: chatID)
                         )
                         .id(message.id)
                     }
@@ -705,7 +707,7 @@ struct VerbaChatView: View {
     }
 
     private var voiceAction: ((VerbaRecordedVoice) -> Void)? {
-        guard let chat = store.chat(chatID), chat.ulid != nil, !chat.isSlack else { return nil }
+        guard let chat = store.chat(chatID), chat.isSlack || chat.ulid != nil else { return nil }
         return { voice in
             store.sendVoice(voice, to: chatID, quote: replyingTo)
             replyingTo = nil

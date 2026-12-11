@@ -46,6 +46,10 @@ final class VerbaStore {
     private var scheduleTimeZone = TimeZone.current
     var myStatusEmoji: String?
     var myStatusText: String?
+    private(set) var nicknames: [Int: String] = [:]
+    private(set) var recordChips: [String: [VerbaRecordChip]] = [:]
+    private(set) var recordCards: [String: VerbaRecordCard] = [:]
+    private var ownNames: [Int: String] = [:]
     private var nextMessageID = -1
 
     var isLoading = false
@@ -141,6 +145,36 @@ final class VerbaStore {
             + (desks?.slackPrivateChannels ?? []).map { VerbaRemote.chat($0, isPrivate: true, starred: starred) }
         var seen = Set<String>()
         chats = (conversationChats + deskChats).filter { seen.insert($0.id).inserted }
+        ownNames = Dictionary(people.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        applyNicknames(settings.nicknames ?? [:])
+    }
+
+    func ownName(of personID: Int) -> String? {
+        nicknames[personID] == nil ? nil : ownNames[personID]
+    }
+
+    func setNickname(_ nickname: String?, for personID: Int) async throws {
+        let trimmed = nickname?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let saved = try await api.setNickname(userID: personID, nickname: trimmed?.isEmpty == false ? trimmed : nil)
+        applyNicknames(saved)
+    }
+
+    private func applyNicknames(_ stored: [String: String]) {
+        let fresh = Dictionary(stored.compactMap { key, value in Int(key).map { ($0, value) } }, uniquingKeysWith: { first, _ in first })
+        let touched = Set(nicknames.keys).union(fresh.keys)
+        nicknames = fresh
+        for personID in touched {
+            guard let ownName = ownNames[personID] else { continue }
+            let shown = fresh[personID] ?? ownName
+            if let index = people.firstIndex(where: { $0.id == personID }) {
+                people[index].name = shown
+            }
+            for index in chats.indices {
+                if case .direct(let otherID) = chats[index].kind, otherID == personID {
+                    chats[index].title = shown
+                }
+            }
+        }
     }
 
     func loadMessages(_ chatID: String) async {
@@ -179,11 +213,67 @@ final class VerbaStore {
             }
             chatProblems[chatID] = nil
             markRead(chatID)
+            Task { await loadRecords(chatID) }
         } catch is CancellationError {
             return
         } catch {
             chatProblems[chatID] = error.localizedDescription
         }
+    }
+
+    func recordChips(for messageID: Int, in chatID: String) -> [VerbaRecordChip] {
+        recordChips[recordKey(messageID, in: chatID)] ?? []
+    }
+
+    func recordCards(for message: VerbaMessage, in chatID: String) -> [VerbaRecordCard] {
+        let chipReferences = Set(recordChips(for: message.id, in: chatID).map(\.reference))
+        var seen = Set<String>()
+        let cards = VerbaRecordLinks.urls(in: message.body, webBase: VerbaRecordLinks.webBase)
+            .compactMap { recordCards[$0] }
+            .filter { !($0.isTicketOrTask && chipReferences.contains($0.title)) }
+            .filter { seen.insert("\($0.kind):\($0.title)").inserted }
+        return Array(cards.prefix(VerbaRecordLinks.cardsPerMessage))
+    }
+
+    func loadRecords(_ chatID: String, only: [VerbaMessage]? = nil) async {
+        guard let chat = chat(chatID), let list = only ?? messages[chatID] else { return }
+        let source = chat.isSlack ? "slack" : "verba"
+        let base = VerbaRecordLinks.webBase
+        var urls: [String] = []
+        for message in list {
+            for url in VerbaRecordLinks.urls(in: message.body, webBase: base) where !urls.contains(url) {
+                urls.append(url)
+            }
+        }
+        async let chips: Void = loadRecordChips(list.map(\.id).filter { $0 > 0 }, source: source, in: chatID)
+        async let cards: Void = loadRecordCards(urls)
+        _ = await (chips, cards)
+    }
+
+    private func loadRecordChips(_ ids: [Int], source: String, in chatID: String) async {
+        let api = api
+        for start in stride(from: 0, to: ids.count, by: VerbaRecordLinks.idsPerRequest) {
+            let batch = Array(ids[start..<min(start + VerbaRecordLinks.idsPerRequest, ids.count)])
+            guard let answer = try? await api.recordLinks(source: source, messageIDs: batch) else { return }
+            for id in batch {
+                recordChips[recordKey(id, in: chatID)] = (answer[id] ?? []).map(VerbaRemote.recordChip)
+            }
+        }
+    }
+
+    private func loadRecordCards(_ urls: [String]) async {
+        let api = api
+        for start in stride(from: 0, to: urls.count, by: VerbaRecordLinks.urlsPerRequest) {
+            let batch = Array(urls[start..<min(start + VerbaRecordLinks.urlsPerRequest, urls.count)])
+            guard let answer = try? await api.recordCards(urls: batch) else { return }
+            for url in batch {
+                recordCards[url] = answer[url].map { VerbaRemote.recordCard($0, url: url) }
+            }
+        }
+    }
+
+    private func recordKey(_ messageID: Int, in chatID: String) -> String {
+        "\(chat(chatID)?.isSlack == true ? "slack" : "verba"):\(messageID)"
     }
 
     var liveChannels: [String] {
@@ -876,6 +966,10 @@ final class VerbaStore {
     }
 
     func sendVoice(_ voice: VerbaRecordedVoice, to chatID: String, quote: VerbaQuote?) {
+        if let channelID = chat(chatID)?.slackChannelID {
+            sendSlackVoice(voice, to: chatID, channelID: channelID)
+            return
+        }
         guard let ulid = chat(chatID)?.ulid else { return }
         let localID = takeLocalID()
         messages[chatID, default: []].append(VerbaMessage(id: localID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", quote: quote, attachment: .voice(seconds: Int(voice.seconds.rounded())), delivery: .sending))
@@ -884,6 +978,23 @@ final class VerbaStore {
             do {
                 let sent = try await api.sendVoice(ulid: ulid, voice: voice, parentID: quote?.messageID)
                 replace(localID, in: chatID, with: sent)
+            } catch {
+                setDelivery(.failed, of: localID, in: chatID)
+                writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+            }
+        }
+    }
+
+    private func sendSlackVoice(_ voice: VerbaRecordedVoice, to chatID: String, channelID: Int) {
+        let localID = takeLocalID()
+        messages[chatID, default: []].append(VerbaMessage(id: localID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: .voice(seconds: Int(voice.seconds.rounded())), delivery: .sending))
+        let api = api
+        Task {
+            let transcript = (try? await api.transcribeVoice(voice)) ?? ""
+            do {
+                try await api.sendSlackFiles(channelID: channelID, text: transcript, files: [VerbaUploadFile(name: "voice-note.m4a", mimeType: "audio/mp4", data: voice.data)])
+                setDelivery(.sent, of: localID, in: chatID)
+                await loadMessages(chatID)
             } catch {
                 setDelivery(.failed, of: localID, in: chatID)
                 writeProblem = VerbaWriteProblem(text: error.localizedDescription)
@@ -982,6 +1093,7 @@ final class VerbaStore {
         } else {
             messages[chatID]?[index] = message
         }
+        Task { await loadRecords(chatID, only: [message]) }
     }
 
     func remind(about messageID: Int, in chatID: String, at date: Date) async -> String? {

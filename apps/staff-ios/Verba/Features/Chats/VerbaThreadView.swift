@@ -149,7 +149,9 @@ struct VerbaThreadView: View {
             },
             onRetry: isParent ? nil : { store.retryReply(message.id, to: messageID, in: chatID) },
             onDiscard: isParent ? nil : { store.discardUnsentReply(message.id, to: messageID) },
-            isWorking: store.workingCards.contains(message.id)
+            isWorking: store.workingCards.contains(message.id),
+            recordChips: store.recordChips(for: message.id, in: chatID),
+            recordCards: store.recordCards(for: message, in: chatID)
         )
     }
 

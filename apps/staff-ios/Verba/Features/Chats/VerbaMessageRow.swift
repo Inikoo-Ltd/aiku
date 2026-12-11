@@ -19,6 +19,9 @@ struct VerbaMessageRow: View {
     var onDiscard: (() -> Void)?
     var isWorking = false
     var replyAuthors: [VerbaPerson] = []
+    var recordChips: [VerbaRecordChip] = []
+    var recordCards: [VerbaRecordCard] = []
+    @Environment(\.openURL) private var openURL
     private let settings = VerbaSettings.shared
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
@@ -213,6 +216,14 @@ struct VerbaMessageRow: View {
             }
             if let attachment = message.attachment {
                 attachmentView(attachment)
+            }
+            if !recordCards.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(recordCards, id: \.url) { recordCard($0) }
+                }
+            }
+            if !recordChips.isEmpty {
+                recordChipRow
             }
             if let note = message.note {
                 Text(L10n.text(note))
@@ -419,6 +430,122 @@ struct VerbaMessageRow: View {
         .padding(.vertical, 4)
         .frame(maxWidth: 300, alignment: .leading)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+    }
+
+    private var recordChipRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { recordChipButtons }
+            VStack(alignment: .leading, spacing: 4) { recordChipButtons }
+        }
+    }
+
+    private var recordChipButtons: some View {
+        ForEach(recordChips, id: \.reference) { chip in
+            Button {
+                if let url = chip.url { openURL(url) }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: chip.isTicket ? "ticket" : "checklist")
+                        .foregroundStyle(VerbaColor.muted)
+                    Text(verbatim: chip.reference)
+                        .fontWeight(.medium)
+                        .foregroundStyle(VerbaColor.text)
+                    if let status = chip.statusLabel {
+                        Text(verbatim: status)
+                            .foregroundStyle(VerbaColor.muted)
+                    }
+                }
+                .font(.system(size: 12))
+                .lineLimit(1)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(VerbaColor.lineStrong))
+            }
+            .buttonStyle(.plain)
+            .disabled(chip.url == nil)
+            .accessibilityLabel(Text(verbatim: [chip.reference, chip.statusLabel, chip.subject].compactMap { $0 }.joined(separator: ", ")))
+        }
+    }
+
+    private func recordCard(_ card: VerbaRecordCard) -> some View {
+        Button {
+            if let url = URL(string: card.url) { openURL(url) }
+        } label: {
+            HStack(spacing: 0) {
+                Rectangle()
+                    .fill(VerbaColor.lineStrong)
+                    .frame(width: 3)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Image(systemName: card.systemImage)
+                            .font(.system(size: 11))
+                            .foregroundStyle(VerbaColor.muted)
+                        Text(verbatim: card.title)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(VerbaColor.text)
+                            .lineLimit(1)
+                        if let status = card.status {
+                            Text(verbatim: status)
+                                .font(.system(size: 11))
+                                .foregroundStyle(VerbaColor.textSoft)
+                                .padding(.horizontal, 5)
+                                .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 3))
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        if let amount = card.amount {
+                            Text(verbatim: Self.money(amount, currency: card.currency))
+                                .font(.system(size: 13, weight: .medium).monospacedDigit())
+                                .foregroundStyle(VerbaColor.text)
+                                .lineLimit(1)
+                        }
+                    }
+                    if let subtitle = card.subtitle, !subtitle.isEmpty {
+                        Text(verbatim: subtitle)
+                            .font(.system(size: 13))
+                            .foregroundStyle(VerbaColor.textSoft)
+                            .lineLimit(1)
+                    }
+                    let details = recordDetails(card)
+                    if !details.isEmpty {
+                        Text(verbatim: details.joined(separator: "   "))
+                            .font(.system(size: 12).monospacedDigit())
+                            .foregroundStyle(VerbaColor.muted)
+                            .lineLimit(2)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+            }
+            .frame(maxWidth: 320, alignment: .leading)
+            .background(VerbaColor.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.line))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func recordDetails(_ card: VerbaRecordCard) -> [String] {
+        var details: [String] = []
+        if let context = card.context, !context.isEmpty {
+            details.append(context)
+        }
+        if let date = card.date {
+            details.append(date.formatted(.dateTime.day().month(.abbreviated).year().locale(L10n.formatLocale)))
+        }
+        for figure in card.figures {
+            let value = figure.value.map { $0.formatted(.number.precision(.fractionLength(0...2)).locale(L10n.formatLocale)) } ?? "—"
+            details.append("\(L10n.text(figure.label)) \(value)")
+        }
+        return details
+    }
+
+    private static func money(_ value: Double, currency: String?) -> String {
+        guard let currency, !currency.isEmpty else {
+            return value.formatted(.number.precision(.fractionLength(0...2)))
+        }
+        return value.formatted(.currency(code: currency).locale(Locale(identifier: "en_GB")))
     }
 
     private func approvalCard(_ approval: VerbaApproval) -> some View {
