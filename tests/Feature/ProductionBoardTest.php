@@ -1931,9 +1931,13 @@ test('both job orders of a carried job keep a card on the to produce board, whic
         ['quantity_made' => 6, 'outcome' => 'carry_over']
     );
     $carried = \App\Models\Production\JobOrder::where('data->carried_from', $jobOrder->id)->firstOrFail();
+    expect($carried->date)->not->toBeNull();
 
     actingAs($this->guest->getUser());
     $routeParameters = [$this->organisation->slug, $this->production->slug];
+    $jobOrders = get(route('grp.org.productions.show.operations.job-orders.index', [...$routeParameters, 'filter' => ['global' => $this->artefact->code]]))->assertOk()->viewData('page')['props']['data']['data'];
+    expect(collect($jobOrders)->pluck('products')->unique()->all())->toBe([$this->artefact->code])
+        ->and(collect($jobOrders)->pluck('id')->sort()->values()->all())->toBe([$jobOrder->id, $carried->id]);
     $cardsOf = fn () => collect(get(route('grp.org.productions.show.to_produce.index', $routeParameters))->assertOk()->viewData('page')['props']['groups'])
         ->flatMap(fn (array $lane) => $lane['items'])
         ->filter(fn ($item) => in_array(data_get($item, 'job_order_id'), [$jobOrder->id, $carried->id]))
