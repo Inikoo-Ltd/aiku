@@ -66,8 +66,9 @@ class ReceiveJobOrderIntoStock extends OrgAction
         $location = Location::findOrFail($modelData['location_id']);
 
         $allocations = $modelData['allocations'] ?? null;
+        $note        = $modelData['note'] ?? null;
 
-        DB::transaction(function () use ($jobOrder, $location, $allocations, $userId) {
+        DB::transaction(function () use ($jobOrder, $location, $allocations, $userId, $note) {
             $lockedJobOrder = JobOrder::lockForUpdate()->find($jobOrder->id);
             if ($lockedJobOrder->state != JobOrderStateEnum::CONFIRMED) {
                 throw ValidationException::withMessages([
@@ -143,6 +144,9 @@ class ReceiveJobOrderIntoStock extends OrgAction
                     'quantity'                => $producedSkos,
                     'type'                    => OrgStockMovementTypeEnum::PRODUCTION,
                     'user_id'                 => $userId,
+                    'parent_type'             => class_basename(JobOrder::class),
+                    'parent_id'               => $jobOrder->id,
+                    'note'                    => $note,
                     'production_cost_per_sku' => $booksRecipeCost ? GetJobOrderItemRecipeCost::run($item) : null,
                     'batches'                 => [['batch_code_id' => $batchCode->id, 'quantity' => $producedSkos]],
                 ]);
@@ -362,6 +366,7 @@ class ReceiveJobOrderIntoStock extends OrgAction
         return [
             'allocations' => ['sometimes', 'array'],
             'user_id'     => ['sometimes', 'nullable', 'integer'],
+            'note'        => ['sometimes', 'nullable', 'string', 'max:255'],
             'location_id' => [
                 $this->jobOrder->isTrialRun() ? 'prohibited' : 'required',
                 Rule::exists('locations', 'id')->where(

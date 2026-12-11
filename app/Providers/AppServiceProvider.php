@@ -496,6 +496,7 @@ class AppServiceProvider extends ServiceProvider
 
                 //Production
                 'Production'                       => 'App\Models\Production\Production',
+                'JobOrder'                         => 'App\Models\Production\JobOrder',
                 'RawMaterial'                      => 'App\Models\Production\RawMaterial',
                 'ProductionMaterialRequestItem'    => 'App\Models\Production\ProductionMaterialRequestItem',
                 'ManufactureTask'                  => 'App\Models\Production\ManufactureTask',

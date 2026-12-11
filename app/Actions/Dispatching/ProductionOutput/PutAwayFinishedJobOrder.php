@@ -47,6 +47,7 @@ class PutAwayFinishedJobOrder extends OrgAction
                 ->groupBy('code')->map(fn ($rows) => $rows->pluck('item_id')->all())->all();
 
         $this->poolRequestedQuantities($itemIdsByCode, $quantities);
+        $note = $this->putAwayNote($quantities);
 
         $jobOrders = JobOrder::whereIn('id', $jobOrderIds)->orderBy('id')->get();
 
@@ -66,7 +67,7 @@ class PutAwayFinishedJobOrder extends OrgAction
                 ?? throw ValidationException::withMessages(['location_code' => __('No location :code in this warehouse', ['code' => mb_strtoupper((string) $code)])]);
         }
 
-        return DB::transaction(function () use ($jobOrders, $itemIdsByCode, $locationsByCode, $allowNewLocations) {
+        return DB::transaction(function () use ($jobOrders, $itemIdsByCode, $locationsByCode, $allowNewLocations, $note) {
             $received = [];
 
             foreach ($itemIdsByCode as $code => $itemIds) {
@@ -82,6 +83,7 @@ class PutAwayFinishedJobOrder extends OrgAction
                         'location_id' => $location->id,
                         'allocations' => $allocations,
                         'user_id'     => $this->userId,
+                        'note'        => $note,
                     ]);
                 }
             }
@@ -106,6 +108,21 @@ class PutAwayFinishedJobOrder extends OrgAction
 
     /** @var array<int, string> */
     private array $poolOfItem = [];
+
+    /**
+     * Says on each stock movement what the person asked for, so a put away that books several jobs of one row
+     * can be told apart from one that booked more than was typed (HELP-5245).
+     *
+     * @param  array<int, float>  $quantities
+     */
+    private function putAwayNote(array $quantities): string
+    {
+        if (!$quantities) {
+            return __('Production output: put away all');
+        }
+
+        return __('Production output: :quantity SKOs typed, shared by the jobs of the row, oldest first', ['quantity' => trimDecimalZeros(array_sum($quantities))]);
+    }
 
     /**
      * A quantity typed on a row covers every line of that row (the parts of a carried job, HELP-5123):
