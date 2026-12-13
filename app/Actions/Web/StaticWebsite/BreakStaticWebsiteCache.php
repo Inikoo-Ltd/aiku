@@ -22,6 +22,8 @@ use Lorisleiva\Actions\ActionRequest;
  * page is banned by its host and path instead, on every Varnish host. Cloudflare does not keep these
  * pages, so there is no edge to purge. A page answers with and without a trailing slash and Varnish
  * keeps each URL as its own copy while a ban matches the URL exactly, so both forms are banned.
+ * At launch the bare domain is banned too: before launch Varnish kept the 404s it answered there, and
+ * once launched it only redirects to www, so nothing else would ever drop those copies.
  */
 class BreakStaticWebsiteCache extends OrgAction
 {
@@ -31,25 +33,27 @@ class BreakStaticWebsiteCache extends OrgAction
 
     /**
      * @param list<string>|null $paths the pages to drop, with the sitemap whose dates they change; null drops every page
+     * @param bool $withBareDomain also drop them on the domain without www, as at launch
      */
-    public function handle(StaticWebsite $staticWebsite, ?array $paths = null): StaticWebsite
+    public function handle(StaticWebsite $staticWebsite, ?array $paths = null, bool $withBareDomain = false): StaticWebsite
     {
         if (!config('iris.cache.varnish')) {
             return $staticWebsite;
         }
 
-        $host      = 'www.'.strtolower($staticWebsite->domain);
+        $domain    = strtolower($staticWebsite->domain);
+        $hosts     = $withBareDomain ? ['www.'.$domain, $domain] : ['www.'.$domain];
         $pagePaths = collect($paths ?? $staticWebsite->webpages()->pluck('path'))
             ->flatMap(fn (string $path) => $path === '/' ? [$path] : [$path, $path.'/']);
         $paths     = $pagePaths->merge($paths === null ? self::SERVED_FILES : ['/sitemap.xml']);
 
         $this->sendVarnishBansHttpPool(
-            $paths->unique()
-                ->map(fn (string $path) => [
-                    'x-ban-host' => $host,
-                    'x-ban-url'  => implode('/', array_map('rawurlencode', explode('/', $path))),
+            collect($hosts)
+                ->crossJoin($paths->unique()->values())
+                ->map(fn (array $hostAndPath) => [
+                    'x-ban-host' => $hostAndPath[0],
+                    'x-ban-url'  => implode('/', array_map('rawurlencode', explode('/', $hostAndPath[1]))),
                 ])
-                ->values()
                 ->all()
         );
 

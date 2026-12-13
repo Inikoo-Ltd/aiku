@@ -5681,6 +5681,22 @@ describe('browsing and restoring an info website', function () {
         expect($bans())->toBe(["$domain/", "$domain/sitemap.xml"]);
     });
 
+    it('drops what varnish kept for the domain before launch, on www and on the bare domain', function () {
+        config()->set('iris.cache.varnish', true);
+        config()->set('iris.cache.varnish_hosts', ['http://varnish-a.test']);
+        Illuminate\Support\Facades\Http::fake();
+
+        App\Actions\Web\StaticWebsite\LaunchStaticWebsite::run($this->staticWebsite);
+
+        $banned = collect(Illuminate\Support\Facades\Http::recorded())
+            ->map(fn ($pair) => $pair[0]->header('x-ban-host')[0].$pair[0]->header('x-ban-url')[0]);
+        $domain = $this->staticWebsite->domain;
+
+        expect($banned)->toContain("www.$domain/", "www.$domain/robots.txt", "$domain/", "$domain/robots.txt")
+            ->and($banned->filter(fn (string $page) => str_starts_with($page, "$domain/"))->count())
+            ->toBe($banned->filter(fn (string $page) => str_starts_with($page, "www.$domain/"))->count());
+    });
+
     it('shows a webpage on a showcase with its preview, its search and sharing tags and its page speed deferred', function () {
         Pest\Laravel\actingAs($this->user);
 
