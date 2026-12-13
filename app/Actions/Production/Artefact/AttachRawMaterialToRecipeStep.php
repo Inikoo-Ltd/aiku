@@ -8,7 +8,6 @@
 
 namespace App\Actions\Production\Artefact;
 
-use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
 use App\Actions\OrgAction;
 use App\Actions\Production\RawMaterial\Hydrators\RawMaterialHydrateFromOrgStock;
 use App\Models\Production\ArtefactManufactureTask;
@@ -16,7 +15,6 @@ use App\Models\Production\RecipeStepRawMaterial;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 class AttachRawMaterialToRecipeStep extends OrgAction
@@ -49,17 +47,6 @@ class AttachRawMaterialToRecipeStep extends OrgAction
             ],
             'quantity_per_unit'  => ['required', 'numeric', 'gt:0'],
         ];
-    }
-
-    public function afterValidator(Validator $validator): void
-    {
-        if ($validator->errors()->isNotEmpty() || ProductDevelopmentRecipes::isPackingStep($this->recipeStep)) {
-            return;
-        }
-
-        if ($codes = ProductDevelopmentRecipes::packagingCodes($this->recipeStep->artefact_id, [(int) $this->get('raw_material_id')])) {
-            $validator->errors()->add('raw_material_id', ProductDevelopmentRecipes::packagingInFormulationMessage($codes));
-        }
     }
 
     public function authorize(ActionRequest $request): bool

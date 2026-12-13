@@ -186,8 +186,9 @@ class GetProductDevelopmentFormulation
     }
 
     /**
-     * The packaging on the Packing step of the SKU's recipe, and whether it still has to be sent there from
-     * Packaging & Components: the last step once the trial runs are approved (HELP-5248).
+     * The packaging in the SKU's recipe, on its Packing step or on the step Production uses it (HELP-5253), and
+     * whether it still has to be sent there from Packaging & Components: the last step once the trial runs are
+     * approved (HELP-5248).
      *
      * @return array<string, mixed>|null
      */
@@ -203,7 +204,7 @@ class GetProductDevelopmentFormulation
         }
 
         $components = SendProductDevelopmentPackagingToRecipe::rawMaterialsOf($item, $artefact);
-        $onStep     = collect($lines)->pluck('raw_material_id');
+        $onStep     = collect($lines)->pluck('raw_material_id')->unique();
         $isUpToDate = $components->count() === $item->components->count()
             && $components->pluck('id')->diff($onStep)->isEmpty()
             && $onStep->diff($components->pluck('id'))->isEmpty();

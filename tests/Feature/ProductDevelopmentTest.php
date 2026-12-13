@@ -3607,14 +3607,8 @@ test('HELP-5248 packaging stays out of the trial formulations and goes on the Pa
     \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action($similarStep, ['raw_material_id' => $oil->id, 'quantity_per_unit' => 0.1]);
     \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action($similarStep, ['raw_material_id' => $bottleMaterial->id, 'quantity_per_unit' => 1]);
     \App\Actions\Production\Artefact\BranchArtefact::copyRecipe($similar, $copied->artefact);
-    expect(collect($recipes::recipe($copied->artefact->fresh())['ingredients'])->pluck('code')->all())->toBe(['OIL'.$suffix]);
-
-    expect(fn () => \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::make()->action($step, ['raw_material_id' => $bottleMaterial->id, 'quantity_per_unit' => 1]))
-        ->toThrow(ValidationException::class, 'BTL'.$suffix.': listed in Packaging & Components')
-        ->and(fn () => \App\Actions\Production\Artefact\SetArtefactsRecipe::make()->action($production, ['artefacts' => [$artefact->id], 'steps' => [[
-            'manufacture_task_id' => $step->manufacture_task_id, 'position' => 1, 'units_per_artefact' => 1,
-            'raw_materials'       => [['raw_material_id' => $oil->id, 'quantity_per_unit' => 0.1], ['raw_material_id' => $bottleMaterial->id, 'quantity_per_unit' => 1]],
-        ]]]))->toThrow(ValidationException::class, $artefact->code.': BTL'.$suffix.': listed in Packaging & Components');
+    expect(collect($recipes::recipe($copied->artefact->fresh())['ingredients'])->pluck('code')->all())->toBe(['OIL'.$suffix])
+        ->and(\App\Models\Production\RecipeStepRawMaterial::whereIn('artefact_manufacture_task_id', $copied->artefact->recipeSteps()->select('id'))->pluck('raw_material_id')->all())->not->toContain($bottleMaterial->id);
 
     $jobOrder = \App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob::make()->action($productDevelopment->fresh(), $this->user, ['item_ids' => [$item->id], 'quantity' => 2])[0];
     \App\Actions\Production\JobOrder\ConfirmJobOrder::make()->action($jobOrder);
@@ -3659,10 +3653,63 @@ test('HELP-5248 packaging stays out of the trial formulations and goes on the Pa
     \App\Actions\Goods\ProductDevelopment\Recipe\DeleteProductDevelopmentComponent::make()->action($bottleComponent->fresh());
     $send::make()->action($item->fresh());
     expect($onPacking())->toEqual([$capMaterial->id => 1.0])
-        ->and($recipes::packaging($artefact->fresh()))->toBe([['raw_material_id' => $capMaterial->id, 'code' => 'CAP'.$suffix, 'description' => 'CAP'.$suffix, 'quantity' => 1.0]]);
+        ->and($recipes::packaging($artefact->fresh()))->toBe([['raw_material_id' => $capMaterial->id, 'code' => 'CAP'.$suffix, 'description' => 'CAP'.$suffix, 'quantity' => 1.0, 'step' => $packingStep->name()]]);
 
     $artefact->update(['branched_from_id' => $similar->id]);
     expect($recipes::packagingCodes($artefact->id, [$capMaterial->id]))->toBe([])
         ->and(fn () => $send::make()->action($item->fresh()))->toThrow(ValidationException::class, 'redesigns a launched product')
         ->and($tab())->toBeNull();
+});
+test('HELP-5253 packaging can go on the step where it is used and stays out of the trial formulation there', function () {
+    [$productDevelopment, $production] = inHouseDevelopment($this, 1);
+    $item     = $productDevelopment->items()->with(['artefact', 'tradeUnit'])->firstOrFail();
+    $artefact = $item->artefact;
+    $making   = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $artefact->id)->firstOrFail();
+    $suffix   = Str::upper(Str::random(5));
+    $recipes  = \App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes::class;
+    $attach   = \App\Actions\Production\Artefact\AttachRawMaterialToRecipeStep::class;
+
+    $storeRawMaterial = fn (string $code, ?int $tradeUnitId = null) => \App\Actions\Production\RawMaterial\StoreRawMaterial::make()->action($production, ['type' => 'stock', 'code' => $code, 'description' => $code, 'unit' => 'unit', 'trade_unit_id' => $tradeUnitId]);
+    $bottle           = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'BTL-'.$suffix, 'name' => 'Spray bottle']);
+    $cap              = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'CAP-'.$suffix, 'name' => 'Spray top']);
+    $oil              = $storeRawMaterial('OIL'.$suffix);
+    $bottleMaterial   = $storeRawMaterial('BTL'.$suffix, $bottle->id);
+    $capMaterial      = $storeRawMaterial('CAP'.$suffix, $cap->id);
+    \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($item, ['trade_unit_id' => $bottle->id, 'quantity' => 1000]);
+    \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($item->fresh(), ['trade_unit_id' => $cap->id, 'quantity' => 1000]);
+
+    $attach::make()->action($making, ['raw_material_id' => $oil->id, 'quantity_per_unit' => 0.1]);
+    $attach::make()->action($making, ['raw_material_id' => $bottleMaterial->id, 'quantity_per_unit' => 1]);
+    \App\Actions\Production\Artefact\SetArtefactsRecipe::make()->action($production, ['artefacts' => [$artefact->id], 'steps' => [[
+        'manufacture_task_id' => $making->manufacture_task_id, 'position' => 1, 'units_per_artefact' => 1,
+        'raw_materials'       => [['raw_material_id' => $oil->id, 'quantity_per_unit' => 0.1], ['raw_material_id' => $bottleMaterial->id, 'quantity_per_unit' => 1], ['raw_material_id' => $capMaterial->id, 'quantity_per_unit' => 1]],
+    ]]]);
+    $making   = \App\Models\Production\ArtefactManufactureTask::where('artefact_id', $artefact->id)->firstOrFail();
+    $onMaking = fn () => \App\Models\Production\RecipeStepRawMaterial::where('artefact_manufacture_task_id', $making->id)->pluck('quantity_per_unit', 'raw_material_id')->map(fn ($quantity) => (float) $quantity)->all();
+
+    expect(collect($recipes::recipe($artefact->fresh())['ingredients'])->pluck('code')->all())->toBe(['OIL'.$suffix])
+        ->and(collect($recipes::packaging($artefact->fresh()))->pluck('step', 'code')->all())->toBe(['BTL'.$suffix => $making->name(), 'CAP'.$suffix => $making->name()])
+        ->and(collect(\App\Actions\Goods\ProductDevelopment\Recipe\RecordTrialRunFormulation::formSteps($artefact->fresh())[0]['raw_materials'])->pluck('code')->all())->toBe(['OIL'.$suffix]);
+
+    $jobOrder = \App\Actions\Goods\ProductDevelopment\Recipe\CreateProductDevelopmentSampleJob::make()->action($productDevelopment->fresh(), $this->user, ['item_ids' => [$item->id], 'quantity' => 2])[0];
+    \App\Actions\Production\JobOrder\ConfirmJobOrder::make()->action($jobOrder);
+    post(route('grp.models.job-order.trial_run_formulation', ['jobOrder' => $jobOrder->id]), ['steps' => [['recipe_step_id' => $making->id, 'raw_materials' => [['raw_material_id' => $oil->id, 'quantity_per_unit' => 0.12]]]]])
+        ->assertSessionHasNoErrors();
+
+    $sample = $item->samples()->firstOrFail();
+    expect($onMaking())->toEqual([$oil->id => 0.12, $bottleMaterial->id => 1.0, $capMaterial->id => 1.0])
+        ->and(collect($sample->fresh()->recipe['ingredients'])->pluck('code')->all())->toBe(['OIL'.$suffix]);
+
+    \App\Actions\Goods\ProductDevelopment\Recipe\SubmitProductDevelopmentSample::make()->action($sample->fresh(), $this->user);
+    \App\Actions\Goods\ProductDevelopment\Recipe\ReviewProductDevelopmentSample::make()->action($sample->fresh(), $this->user, ['operation' => 'approve']);
+
+    $tab = fn () => collect(get(route('grp.product_developments.show', [$productDevelopment->slug, 'tab' => 'formulation']))->viewData('page')['props']['formulation']['skus'])->firstWhere('id', $item->id)['packaging'];
+    expect($tab())->toMatchArray(['is_sent' => true, 'is_up_to_date' => true, 'can_send' => false]);
+
+    \App\Actions\Goods\ProductDevelopment\Recipe\SendProductDevelopmentPackagingToRecipe::make()->action($item->fresh());
+    expect($onMaking())->toEqual([$oil->id => 0.12, $bottleMaterial->id => 1.0, $capMaterial->id => 1.0])
+        ->and(\App\Actions\Goods\ProductDevelopment\Recipe\SendProductDevelopmentPackagingToRecipe::packingStep($artefact->fresh()))->toBeNull();
+
+    $productDevelopment->update(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum::COMPLETED]);
+    expect(collect($recipes::recipe($artefact->fresh())['ingredients'])->pluck('code')->all())->toBe(['OIL'.$suffix]);
 });

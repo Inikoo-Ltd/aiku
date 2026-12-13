@@ -133,6 +133,7 @@ class ProductDevelopmentRecipes
     {
         $recipeSteps = $artefact->recipeSteps()->with('manufactureTask')->get()->reject(fn (ArtefactManufactureTask $step) => self::isPackingStep($step));
         $linesByStep = RecipeStepRawMaterial::whereIn('artefact_manufacture_task_id', $recipeSteps->pluck('id'))
+            ->whereNotIn('raw_material_id', self::packagingIdsOf($artefact->id))
             ->with('rawMaterial')
             ->orderBy('id')
             ->get()
@@ -195,29 +196,51 @@ class ProductDevelopmentRecipes
     }
 
     /**
-     * The raw materials on the artefact's Packing step, per piece.
+     * The packaging in the artefact's recipe, per piece: everything on its Packing step, and what Packaging &
+     * Components lists on whichever other step it is used, e.g. a spray bottle filled on Making (HELP-5253).
      *
-     * @return array<int, array{raw_material_id: int, code: string, description: string|null, quantity: float}>
+     * @return array<int, array{raw_material_id: int, code: string, description: string|null, quantity: float, step: string}>
      */
     public static function packaging(Artefact $artefact): array
     {
-        $packingStepIds = $artefact->recipeSteps()->with('manufactureTask')->get()->filter(fn (ArtefactManufactureTask $step) => self::isPackingStep($step))->pluck('id');
+        $steps     = $artefact->recipeSteps()->with('manufactureTask')->orderBy('position')->get()->keyBy('id');
+        $packingIds = $steps->filter(fn (ArtefactManufactureTask $step) => self::isPackingStep($step))->keys();
+        $listedIds = self::packagingIdsOf($artefact->id);
 
-        return RecipeStepRawMaterial::whereIn('artefact_manufacture_task_id', $packingStepIds)
+        return RecipeStepRawMaterial::whereIn('artefact_manufacture_task_id', $steps->keys())
+            ->where(fn ($query) => $query->whereIn('artefact_manufacture_task_id', $packingIds)->orWhereIn('raw_material_id', $listedIds))
             ->with('rawMaterial')
             ->orderBy('id')
             ->get()
+            ->sortBy(fn (RecipeStepRawMaterial $line) => [$steps->get($line->artefact_manufacture_task_id)->position, $line->id])
             ->map(fn (RecipeStepRawMaterial $line) => [
                 'raw_material_id' => $line->raw_material_id,
                 'code'            => $line->rawMaterial->code,
                 'description'     => $line->rawMaterial->description,
                 'quantity'        => (float) $line->quantity_per_unit,
+                'step'            => $steps->get($line->artefact_manufacture_task_id)->name(),
             ])->values()->all();
     }
 
     /**
+     * The raw materials in the artefact's recipe, on any step, that Packaging & Components lists: they are packaging,
+     * never an ingredient of the formulation, wherever Production uses them, also once the development is completed
+     * or cancelled, so its approved snapshot still matches the recipe (HELP-5253).
+     *
+     * @return array<int, int>
+     */
+    public static function packagingIdsOf(int $artefactId): array
+    {
+        $onRecipe = RecipeStepRawMaterial::whereIn('artefact_manufacture_task_id', ArtefactManufactureTask::where('artefact_id', $artefactId)->select('id'))
+            ->distinct()->pluck('raw_material_id')->map(fn ($id) => (int) $id)->all();
+
+        return self::packagingRawMaterials($artefactId, $onRecipe, openDevelopmentsOnly: false)->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    /**
      * The codes of the raw materials among these that are listed in Packaging & Components of an open development
-     * of a SKU made on this artefact: they go on its Packing step, never into a trial formulation (HELP-5248).
+     * of a SKU made on this artefact: never an ingredient of a trial formulation (HELP-5248). Production puts them on
+     * the step where they are used (HELP-5253).
      *
      * @param array<int, int> $rawMaterialIds
      *
@@ -236,7 +259,7 @@ class ProductDevelopmentRecipes
      *
      * @return \Illuminate\Database\Eloquent\Builder<RawMaterial>
      */
-    public static function packagingRawMaterials(int $artefactId, array $rawMaterialIds)
+    public static function packagingRawMaterials(int $artefactId, array $rawMaterialIds, bool $openDevelopmentsOnly = true)
     {
         if ($rawMaterialIds === [] || !Artefact::whereKey($artefactId)->whereNull('branched_from_id')->exists()) {
             return RawMaterial::whereRaw('false');
@@ -246,7 +269,7 @@ class ProductDevelopmentRecipes
             ->join('product_development_items', 'product_development_items.id', 'product_development_components.product_development_item_id')
             ->join('product_developments', 'product_developments.id', 'product_development_items.product_development_id')
             ->where('product_development_items.artefact_id', $artefactId)
-            ->whereIn('product_developments.status', [ProductDevelopmentStatusEnum::ACTIVE, ProductDevelopmentStatusEnum::ON_HOLD])
+            ->when($openDevelopmentsOnly, fn ($query) => $query->whereIn('product_developments.status', [ProductDevelopmentStatusEnum::ACTIVE, ProductDevelopmentStatusEnum::ON_HOLD]))
             ->select('product_development_components.trade_unit_id');
 
         return RawMaterial::whereIn('id', $rawMaterialIds)
@@ -260,7 +283,7 @@ class ProductDevelopmentRecipes
      */
     public static function packagingInFormulationMessage(array $codes): string
     {
-        return __(':codes: listed in Packaging & Components. Packaging goes on the Packing step once the trial runs are approved, not in the formulation', ['codes' => implode(', ', $codes)]);
+        return __(':codes: listed in Packaging & Components. Packaging is not an ingredient of the formulation', ['codes' => implode(', ', $codes)]);
     }
 
     /**

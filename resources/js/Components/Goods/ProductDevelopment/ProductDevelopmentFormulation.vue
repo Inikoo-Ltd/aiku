@@ -160,7 +160,7 @@ interface Sku {
 }
 
 interface Packaging {
-    lines: { raw_material_id: number, code: string, description: string | null, quantity: number }[]
+    lines: { raw_material_id: number, code: string, description: string | null, quantity: number, step: string }[]
     is_sent: boolean
     is_up_to_date: boolean
     can_send: boolean
@@ -942,8 +942,8 @@ const skusWithRecipe = computed(() => (props.data?.skus ?? []).filter((sku) => s
                             <p v-if="!componentDialog && Object.keys(componentErrors).length" class="mt-1 text-xs text-red-600">{{ firstError(componentErrors) }}</p>
                             <div v-if="selected.packaging" class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border px-3 py-2" :class="selected.packaging.is_up_to_date ? 'border-gray-200' : 'border-amber-200 bg-amber-50'">
                                 <div class="min-w-0 text-sm">
-                                    <span class="font-medium text-gray-800">{{ ctrans("Packing step of the recipe") }}</span>
-                                    <span v-if="selected.packaging.lines.length" class="ml-1.5 text-gray-600">{{ selected.packaging.lines.map((line) => `${line.code} × ${formatQuantity(line.quantity)}`).join(", ") }}</span>
+                                    <span class="font-medium text-gray-800">{{ ctrans("Packaging in the recipe") }}</span>
+                                    <span v-if="selected.packaging.lines.length" class="ml-1.5 text-gray-600">{{ selected.packaging.lines.map((line) => `${line.code} × ${formatQuantity(line.quantity)} (${line.step})`).join(", ") }}</span>
                                     <span v-else class="ml-1.5 text-gray-400">{{ ctrans("No packaging yet") }}</span>
                                     <div v-if="!selected.packaging.is_up_to_date" class="text-xs text-amber-700">
                                         {{ selected.packaging.is_sent ? ctrans("Packaging & components changed since it was sent") : selected.packaging.can_send ? ctrans("The trial runs are approved: send the packaging to the recipe") : ctrans("Not sent to the recipe yet") }}

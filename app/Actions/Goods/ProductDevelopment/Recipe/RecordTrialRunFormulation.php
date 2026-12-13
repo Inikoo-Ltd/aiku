@@ -163,12 +163,13 @@ class RecordTrialRunFormulation extends OrgAction
 
             $formulation = FormulationPercentages::isForSample($sample) ? $this->recordPercentages($jobOrder, $sample, $artefact, $modelData) : null;
             $steps       = $artefact->recipeSteps()->with('rawMaterials')->get()->keyBy('id');
+            $packaging   = ProductDevelopmentRecipes::packagingIdsOf($artefact->id);
 
             foreach ($formulation ? [] : $modelData['steps'] as $stepData) {
                 $recipeStep = $steps->get((int) $stepData['recipe_step_id']);
                 $lines      = collect($stepData['raw_materials'] ?? [])->keyBy(fn (array $line) => (int) $line['raw_material_id']);
 
-                foreach ($recipeStep->rawMaterials->whereNotIn('raw_material_id', $lines->keys()) as $removed) {
+                foreach ($recipeStep->rawMaterials->whereNotIn('raw_material_id', [...$lines->keys(), ...$packaging]) as $removed) {
                     DetachRawMaterialFromRecipeStep::make()->action($recipeStep, RawMaterial::withTrashed()->findOrFail($removed->raw_material_id));
                 }
 
@@ -252,7 +253,7 @@ class RecordTrialRunFormulation extends OrgAction
         })->values();
 
         $withUnits = $lines->filter(fn (array $line) => $line['units_per_kg'] !== null)->keyBy('raw_material_id');
-        foreach ($recipeStep->rawMaterials->whereNotIn('raw_material_id', $withUnits->keys()) as $removed) {
+        foreach ($recipeStep->rawMaterials->whereNotIn('raw_material_id', [...$withUnits->keys(), ...ProductDevelopmentRecipes::packagingIdsOf($artefact->id)]) as $removed) {
             DetachRawMaterialFromRecipeStep::make()->action($recipeStep, RawMaterial::withTrashed()->findOrFail($removed->raw_material_id));
         }
         foreach ($withUnits as $line) {
@@ -400,16 +401,19 @@ class RecordTrialRunFormulation extends OrgAction
     }
 
     /**
-     * The recipe as the form edits it: every step of the experiment with the raw materials it has now.
+     * The recipe as the form edits it: every step of the experiment with the raw materials it has now, packaging
+     * left out wherever Production put it; recording keeps it on its step (HELP-5253).
      *
      * @return array<int, array<string, mixed>>
      */
     public static function formSteps(Artefact $artefact): array
     {
+        $packaging = ProductDevelopmentRecipes::packagingIdsOf($artefact->id);
+
         return self::formulationSteps($artefact)->load('rawMaterials.rawMaterial')->map(fn ($step) => [
             'id'            => $step->id,
             'name'          => $step->name(),
-            'raw_materials' => $step->rawMaterials->map(fn ($line) => [
+            'raw_materials' => $step->rawMaterials->whereNotIn('raw_material_id', $packaging)->map(fn ($line) => [
                 'raw_material_id'   => $line->raw_material_id,
                 'code'              => $line->rawMaterial?->code,
                 'description'       => $line->rawMaterial?->description,
@@ -446,6 +450,9 @@ class RecordTrialRunFormulation extends OrgAction
         $earlier  = self::earlierRun($sample);
         $previous = $recorded ?? $earlier?->recipe['formulation'] ?? null;
         $step     = $sample->workingArtefact()?->recipeSteps()->with('rawMaterials.rawMaterial.orgStock.tradeUnits', 'rawMaterials.rawMaterial.tradeUnit')->orderBy('position')->first();
+        if ($step) {
+            $step->setRelation('rawMaterials', $step->rawMaterials->whereNotIn('raw_material_id', ProductDevelopmentRecipes::packagingIdsOf($step->artefact_id))->values());
+        }
         $lines    = $previous['lines'] ?? null;
 
         if ($lines === null && $step && $step->rawMaterials->isNotEmpty()) {

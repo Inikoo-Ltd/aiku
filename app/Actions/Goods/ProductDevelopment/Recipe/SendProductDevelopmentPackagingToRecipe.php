@@ -32,7 +32,8 @@ use Lorisleiva\Actions\ActionRequest;
  * recipe gets what Packaging & Components lists on its Packing step, so the artefact holds everything that goes into
  * the product. The trial formulations never carry packaging. Sent again after the packaging changes, the Packing
  * step follows the list: new components go on at one per piece, those taken off the list come off the step, and the
- * quantities of the others stay as Production set them. Only for a new experiment, never a branch of a launched
+ * quantities of the others stay as Production set them. A component Production moved to the step where it is used
+ * (a bottle filled on Making) stays there (HELP-5253). Only for a new experiment, never a branch of a launched
  * product.
  */
 class SendProductDevelopmentPackagingToRecipe extends OrgAction
@@ -58,14 +59,18 @@ class SendProductDevelopmentPackagingToRecipe extends OrgAction
         $artefact = $item->artefact;
 
         DB::transaction(function () use ($item, $artefact) {
-            $packingStep  = self::packingStep($artefact) ?? self::addPackingStep($artefact);
+            $packingStep  = self::packingStep($artefact);
             $rawMaterials = self::rawMaterialsOf($item, $artefact);
-            $onStep       = $packingStep->rawMaterials()->pluck('raw_material_id');
+            $onStep       = $packingStep ? $packingStep->rawMaterials()->pluck('raw_material_id') : collect();
+            $toAdd        = self::toAdd($item, $artefact);
 
             foreach ($onStep->diff($rawMaterials->pluck('id')) as $removedId) {
                 DetachRawMaterialFromRecipeStep::make()->action($packingStep, RawMaterial::withTrashed()->findOrFail($removedId));
             }
-            foreach ($rawMaterials->reject(fn (RawMaterial $rawMaterial) => $onStep->contains($rawMaterial->id)) as $rawMaterial) {
+            if ($toAdd->isNotEmpty()) {
+                $packingStep ??= self::addPackingStep($artefact);
+            }
+            foreach ($toAdd as $rawMaterial) {
                 AttachRawMaterialToRecipeStep::make()->action($packingStep, ['raw_material_id' => $rawMaterial->id, 'quantity_per_unit' => 1]);
             }
 
@@ -77,6 +82,21 @@ class SendProductDevelopmentPackagingToRecipe extends OrgAction
         });
 
         return $artefact;
+    }
+
+    /**
+     * The components not yet anywhere in the recipe: they go on the Packing step. One Production already uses on
+     * another step, e.g. a spray bottle filled on Making, stays there and is never doubled on Packing (HELP-5253).
+     *
+     * @return Collection<int, RawMaterial>
+     */
+    public static function toAdd(ProductDevelopmentItem $item, Artefact $artefact): Collection
+    {
+        $inRecipe = DB::table('recipe_step_raw_materials')
+            ->whereIn('artefact_manufacture_task_id', $artefact->recipeSteps()->select('artefacts_manufacture_tasks.id'))
+            ->pluck('raw_material_id')->map(fn ($id) => (int) $id);
+
+        return self::rawMaterialsOf($item, $artefact)->reject(fn (RawMaterial $rawMaterial) => $inRecipe->contains($rawMaterial->id));
     }
 
     public static function packingStep(Artefact $artefact): ?ArtefactManufactureTask
@@ -164,7 +184,7 @@ class SendProductDevelopmentPackagingToRecipe extends OrgAction
             return;
         }
 
-        if (!self::packingStep($artefact) && !self::packingTask($artefact)) {
+        if (!self::packingStep($artefact) && !self::packingTask($artefact) && self::toAdd($this->item, $artefact)->isNotEmpty()) {
             $validator->errors()->add('packaging', __(':production has no Packing task to put the packaging on', ['production' => $artefact->production->name]));
 
             return;
