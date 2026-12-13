@@ -27841,5 +27841,11 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights returned no measures.",
     "This domain points to a private network address, not a public website.": "This domain points to a private network address, not a public website.",
     ":url is not a public internet address.": ":url is not a public internet address.",
-    "Redirected to :url, which is not a public internet address.": "Redirected to :url, which is not a public internet address."
+    "Redirected to :url, which is not a public internet address.": "Redirected to :url, which is not a public internet address.",
+    "Good morning, these tasks need you:": "Good morning, these tasks need you:",
+    "due today": "due today",
+    "overdue :count day|overdue :count days": "overdue :count day|overdue :count days",
+    "quiet for :count day|quiet for :count days": "quiet for :count day|quiet for :count days",
+    "nobody has taken it for :count day|nobody has taken it for :count days": "nobody has taken it for :count day|nobody has taken it for :count days",
+    "And :count more in [your tasks](:url)": "And :count more in [your tasks](:url)"
 }

@@ -131,7 +131,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('tickets:cancel_stale')->everyFifteenMinutes()->onOneServer();
         $schedule->command('fulfilment:confirm-ai-order-email-returns')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->call(fn () => StoreTicketUpload::pruneAbandoned())->name('ticket-uploads:prune')->daily()->onOneServer();
-        $schedule->command('staff-tasks:nudge')->hourly()->onOneServer();
+        $schedule->command('staff-tasks:morning-nudge')->hourlyAt(1)->onOneServer()->withoutOverlapping();
         $schedule->command('static_website:check_live_domain')->hourlyAt(35)->onOneServer()->withoutOverlapping(30);
         $schedule->command('staff-calls:close-stale')->everyMinute()->onOneServer()->withoutOverlapping();
         $schedule->command('staff-calls:sweep-recordings')->everyFiveMinutes()->onOneServer()->withoutOverlapping();

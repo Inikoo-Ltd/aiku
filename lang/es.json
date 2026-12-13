@@ -38276,5 +38276,11 @@
     "Expedition": "Expedición",
     "Albarán": "Albarán",
     "Kg": "Kg",
-    "Shipments billed on :number": "Envíos facturados en :number"
+    "Shipments billed on :number": "Envíos facturados en :number",
+    "Good morning, these tasks need you:": "Buenos días, estas tareas te necesitan:",
+    "due today": "vence hoy",
+    "overdue :count day|overdue :count days": "atrasada :count día|atrasada :count días",
+    "quiet for :count day|quiet for :count days": "sin movimiento :count día|sin movimiento :count días",
+    "nobody has taken it for :count day|nobody has taken it for :count days": "nadie la ha cogido en :count día|nadie la ha cogido en :count días",
+    "And :count more in [your tasks](:url)": "Y :count más en [tus tareas](:url)"
 }

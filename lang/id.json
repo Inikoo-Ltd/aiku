@@ -24547,5 +24547,11 @@
     "This domain points to a private network address, not a public website.": "Domain ini mengarah ke alamat jaringan privat, bukan situs web publik.",
     ":url is not a public internet address.": ":url bukan alamat internet publik.",
     "Redirected to :url, which is not a public internet address.": "Dialihkan ke :url, yang bukan alamat internet publik.",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL di :domain yang dibuka orang tetapi tidak memiliki halaman. Alihkan yang memiliki banyak kunjungan atau backlink ke halaman yang seharusnya dituju. Jalur yang tidak terlihat selama :days hari akan dihapus."
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL di :domain yang dibuka orang tetapi tidak memiliki halaman. Alihkan yang memiliki banyak kunjungan atau backlink ke halaman yang seharusnya dituju. Jalur yang tidak terlihat selama :days hari akan dihapus.",
+    "Good morning, these tasks need you:": "Selamat pagi, tugas-tugas ini menunggu Anda:",
+    "due today": "jatuh tempo hari ini",
+    "overdue :count day|overdue :count days": "terlambat :count hari|terlambat :count hari",
+    "quiet for :count day|quiet for :count days": "tidak ada kabar :count hari|tidak ada kabar :count hari",
+    "nobody has taken it for :count day|nobody has taken it for :count days": "belum diambil siapa pun selama :count hari|belum diambil siapa pun selama :count hari",
+    "And :count more in [your tasks](:url)": "Dan :count lagi di [tugas Anda](:url)"
 }

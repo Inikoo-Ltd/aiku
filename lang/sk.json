@@ -38293,5 +38293,11 @@
     "Expedition": "Expedícia",
     "Albarán": "Dodací list GLS",
     "Kg": "Kg",
-    "Shipments billed on :number": "Zásielky fakturované na :number"
+    "Shipments billed on :number": "Zásielky fakturované na :number",
+    "Good morning, these tasks need you:": "Dobré ráno, tieto úlohy na vás čakajú:",
+    "due today": "termín dnes",
+    "overdue :count day|overdue :count days": "{1} po termíne :count deň|[2,4] po termíne :count dni|[5,*] po termíne :count dní",
+    "quiet for :count day|quiet for :count days": "{1} bez odozvy :count deň|[2,4] bez odozvy :count dni|[5,*] bez odozvy :count dní",
+    "nobody has taken it for :count day|nobody has taken it for :count days": "{1} nikto si ju nevzal :count deň|[2,4] nikto si ju nevzal :count dni|[5,*] nikto si ju nevzal :count dní",
+    "And :count more in [your tasks](:url)": "A ďalšie :count vo [vašich úlohách](:url)"
 }
