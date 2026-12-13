@@ -12,7 +12,6 @@ defineProps<{
     description: string
   },
   datetime: string
-  routeName: string
   navigations: {
     route: routeType
     button: ButtonTS
@@ -25,11 +24,11 @@ defineProps<{
 <template>
   <main class="grid min-h-full place-items-center bg-white px-6 py-24 sm:py-32 lg:px-8">
     <div class="text-center">
-      <p class="text-6xl font-semibold text-indigo-600">{{ error.status || 404 }}</p>
+      <p class="text-6xl font-semibold text-[var(--app-accent)]">{{ error.status || 404 }}</p>
       <h1 class="mt-4 text-3xl font-bold tracking-tight text-gray-900 sm:text-5xl">{{ error.title || ctrans("Page not found") }}</h1>
       <p class="mt-6 text-base leading-7 text-gray-600">{{ error.description || ctrans("Sorry, we could not find the page you’re looking for.") }}</p>
 
-      <p class="mt-12 text-sm leading-7 text-gray-600 border border-gray-300 p-2 rounded-md font-mono">{{routeName}}<br/>{{ datetime }}</p>
+      <p class="mt-12 text-sm leading-7 text-gray-600 border border-gray-300 p-2 rounded-md font-mono">{{ datetime }}</p>
       <div class="mt-10 flex items-center justify-center gap-x-6">
         <component v-for="nav in navigations"
                    :is="nav.route?.name ? Link : 'div'"
