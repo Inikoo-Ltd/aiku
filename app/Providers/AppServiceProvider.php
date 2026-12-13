@@ -385,6 +385,7 @@ class AppServiceProvider extends ServiceProvider
                 'EmailTrackingEvent'               => 'App\Models\Comms\EmailTrackingEvent',
                 'PostRoom'                         => 'App\Models\Comms\PostRoom',
                 'Mailshot'                         => 'App\Models\Comms\Mailshot',
+                'HostedVideo'                      => 'App\Models\Helpers\HostedVideo',
                 'Outbox'                           => 'App\Models\Comms\Outbox',
                 'SenderEmail'                      => 'App\Models\Comms\SenderEmail',
                 'SesNotification'                  => 'App\Models\Comms\SesNotification',

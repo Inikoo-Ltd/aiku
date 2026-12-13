@@ -3,13 +3,13 @@ import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPlaneDeparture, faBookOpen, faChartBar, faPlug, faBoxes } from "@fal"
+import { faPlaneDeparture, faBookOpen, faChartBar, faPlug, faBoxes, faVideo } from "@fal"
 import Image from "@common/Components/Image.vue"
 import type { BlogCategory } from "@/types/Iris/Blog"
 import { getBlogCategoryDisplayName } from "@/Iris/Composables/useBlogCategoryDisplayName"
 import { getStyles } from "@/Composables/styles"
 
-library.add(faPlaneDeparture, faBookOpen, faChartBar, faPlug, faBoxes)
+library.add(faPlaneDeparture, faBookOpen, faChartBar, faPlug, faBoxes, faVideo)
 
 const props = withDefaults(
 	defineProps<{

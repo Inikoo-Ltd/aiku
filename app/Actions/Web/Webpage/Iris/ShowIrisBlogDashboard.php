@@ -62,14 +62,15 @@ class ShowIrisBlogDashboard
         }
 
         /** @var Website $website */
-        $website = $request->input('website');
+        $website    = $request->input('website');
+        $categories = $this->getCategories($website);
 
         return Inertia::render(
             'BlogDashboard',
             [
                 'breadcrumbs' => $this->getIrisBlogDashboardBreadcrumbs(),
-                'subtitle'   => __("Three ways to explore — choose what you're here for."),
-                'categories' => $this->getCategories($website),
+                'subtitle'   => count($categories) === 3 ? __("Three ways to explore — choose what you're here for.") : __("Choose what you're here for."),
+                'categories' => $categories,
                 'newsletter' => [
                     'eyebrow'     => __('Stay in the loop'),
                     'title'       => __('Get the newsletter'),
@@ -106,6 +107,10 @@ class ShowIrisBlogDashboard
 
         $categories = [];
         foreach (WebpageSubTypeEnum::blogCategoryValues($shopType) as $value) {
+            if ($value === WebpageSubTypeEnum::VIDEOS->value && !Arr::get($counts, $value)) {
+                continue;
+            }
+
             $presentation = $presentations[$value];
 
             $categories[] = array_merge(
@@ -165,6 +170,13 @@ class ShowIrisBlogDashboard
                 'url'            => WebpageSubTypeEnum::DROPSHIPPING_GUIDES->blogCategoryUrl(),
                 'icon'           => 'fal fa-boxes',
                 'fallback_image' => '/art/blog/dropshipping-guides.webp',
+            ],
+            WebpageSubTypeEnum::VIDEOS->value => [
+                'label'          => __('Videos'),
+                'description'    => __('Short videos of our products, so you can see them in use before you order.'),
+                'url'            => WebpageSubTypeEnum::VIDEOS->blogCategoryUrl(),
+                'icon'           => 'fal fa-video',
+                'fallback_image' => '/art/blog/videos.webp',
             ],
         ];
     }

@@ -104,7 +104,7 @@ const onSubmitSubscribe = async () => {
 		</section>
 
 		<section v-if="categories?.length" class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+			<div class="grid grid-cols-1 gap-6 sm:grid-cols-2" :class="categories.length === 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-3'">
 				<BlogCategoryCardIris
 					v-for="(category, index) in categories"
 					:key="category.value"

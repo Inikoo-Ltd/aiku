@@ -1,0 +1,48 @@
+{
+    "http_request_transform": {
+        "rules": [
+            {
+                "description": "aiku video: drop the query string on video files and posters, so a request with ?anything still gets the edge copy instead of reading the bucket (HELP-5255)",
+                "expression": "(http.host eq \"__HOST__\") and (http.request.uri.query ne \"\")",
+                "action": "rewrite",
+                "action_parameters": {
+                    "uri": {
+                        "query": {
+                            "value": ""
+                        }
+                    }
+                },
+                "enabled": true
+            }
+        ]
+    },
+    "http_request_firewall_custom": {
+        "rules": [
+            {
+                "description": "aiku video: blocked crawlers, the same list as the storefront zones (INI-193, HELP-5255)",
+                "expression": "(http.host eq \"__HOST__\") and (lower(http.user_agent) contains \"screaming frog\" or lower(http.user_agent) contains \"ahrefs\" or lower(http.user_agent) contains \"dotbot\" or lower(http.user_agent) contains \"mj12bot\" or lower(http.user_agent) contains \"awariobot\" or lower(http.user_agent) contains \"barkrowler\" or lower(http.user_agent) contains \"dataforseobot\" or lower(http.user_agent) contains \"bytespider\" or lower(http.user_agent) contains \"sqlspider\" or lower(http.user_agent) contains \"shapbot\" or lower(http.user_agent) contains \"tphotobot\" or lower(http.user_agent) contains \"elevenlabscrawler\")",
+                "action": "block",
+                "enabled": true
+            }
+        ]
+    },
+    "http_ratelimit": {
+        "rules": [
+            {
+                "description": "aiku video: one address may ask for at most 150 video file requests in 10 seconds (a play or a seek is one range request; an office shares one address); posters are not counted, a gallery loads dozens (HELP-5255)",
+                "expression": "(http.host eq \"__HOST__\") and (starts_with(http.request.uri.path, \"/v/\")) and (ends_with(http.request.uri.path, \".mp4\"))",
+                "action": "block",
+                "ratelimit": {
+                    "characteristics": [
+                        "cf.colo.id",
+                        "ip.src"
+                    ],
+                    "period": 10,
+                    "requests_per_period": 150,
+                    "mitigation_timeout": 10
+                },
+                "enabled": true
+            }
+        ]
+    }
+}

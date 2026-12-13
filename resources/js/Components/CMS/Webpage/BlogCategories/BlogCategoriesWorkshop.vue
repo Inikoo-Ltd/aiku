@@ -64,6 +64,11 @@ const placeholderContent: Record<string, { description: string; url: string; ico
 		url: "/dropshipping-guides",
 		icon: "fal fa-boxes",
 	},
+	videos: {
+		description: ctrans("Short videos of our products, so you can see them in use before you order."),
+		url: "/videos",
+		icon: "fal fa-video",
+	},
 }
 
 const placeholderCategories = computed<BlogCategory[]>(() =>

@@ -27,6 +27,7 @@ use App\Actions\Web\Webpage\Iris\ShowIrisBlogDashboard;
 use App\Actions\Web\Webpage\Iris\ShowIrisNewslettersDashboard;
 use App\Actions\Web\Webpage\Iris\ShowIrisProductGuidesDashboard;
 use App\Actions\Web\Webpage\Iris\ShowIrisBusinessTipsDashboard;
+use App\Actions\Web\Webpage\Iris\ShowIrisVideosDashboard;
 use App\Actions\Web\Webpage\Iris\ShowIrisDropshippingGuidesDashboard;
 use App\Actions\Web\Webpage\Iris\ShowIrisIntegrationsGuidesDashboard;
 use App\Actions\Comms\Unsubscribe\ShowUnsubscribeFromAurora;
@@ -123,6 +124,7 @@ Route::middleware(["iris-relax-auth:retina", HideRetailPricesFromIrisVisitors::c
         Route::get('/docs', ShowIrisDocs::class)->name('iris_docs');
         Route::get('/docs/{slug}', ShowIrisDoc::class)->name('iris_doc')->where('slug', '[a-z0-9-]+');
         Route::get('/business-tips', ShowIrisBusinessTipsDashboard::class)->name('iris_business_tips');
+        Route::get('/videos', ShowIrisVideosDashboard::class)->name('iris_videos');
         Route::get('/integrations-guides', ShowIrisIntegrationsGuidesDashboard::class)->name('iris_integrations_guides');
         Route::get('/dropshipping-guides', ShowIrisDropshippingGuidesDashboard::class)->name('iris_dropshipping_guides');
 
