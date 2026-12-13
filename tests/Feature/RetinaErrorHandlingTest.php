@@ -142,3 +142,26 @@ test('a customer gets a record back without its relations, staff notes or margin
     $this->patchJson('/app/bare-record-for-staff')->assertOk()->assertJsonPath('internal_notes', 'STAFF NOTE')->assertJsonPath('customer.id', $this->customer->id);
     $this->postJson('/app/shaped-record')->assertOk()->assertJsonPath('data.internal_notes', 'STAFF NOTE')->assertJsonPath('data.customer.id', $this->customer->id);
 });
+
+test('a sub-user refused a main user only page is told which login opens it', function () {
+    $mainUsername = $this->customer->webUsers()->where('is_root', true)->value('username');
+    $subUser      = \App\Actions\CRM\WebUser\StoreWebUser::make()->action($this->customer, [
+        'username' => 'sub-user-403',
+        'email'    => 'sub-user-403@testmail.com',
+        'password' => 'test',
+        'is_root'  => false,
+    ]);
+
+    actingAs($subUser, 'retina');
+    app()->detectEnvironment(fn () => 'production');
+
+    try {
+        $response = $this->get(route('retina.sysadmin.settings.edit'));
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    $response->assertForbidden()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Errors/Error')
+            ->where('error.description', fn (string $description) => str_contains($description, $mainUsername) && str_contains($description, 'sub-user-403')));
+});

@@ -239,7 +239,7 @@ class Handler extends ExceptionHandler
         return array_merge(
             $firstLoadOnlyProps,
             [
-                'error'     => $this->getBaseErrorData($response, $e),
+                'error'     => $this->explainMainUserOnlyPage($this->getBaseErrorData($response, $e), $user),
                 'datetime'  => now()->tz('UTC')->toDateTimeString(),
                 'routeName' => $routeName,
                 'auth'      => [
@@ -277,6 +277,31 @@ class Handler extends ExceptionHandler
             ],
             default => $this->getExceptionInfo($e)
         };
+    }
+
+    /**
+     * Retina pages a sub-user is refused are the ones kept for the account's main user,
+     * so the page names the login that opens them instead of a bare Forbidden.
+     */
+    private function explainMainUserOnlyPage(array $error, User|WebUser|null $user): array
+    {
+        if ($error['status'] !== 403 || !$user instanceof WebUser || $user->is_root) {
+            return $error;
+        }
+
+        $mainUsername = $user->customer?->webUsers()->where('is_root', true)->value('username');
+        if (!$mainUsername) {
+            return $error;
+        }
+
+        return [
+            ...$error,
+            'title'       => __('Only for the main user'),
+            'description' => __('This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.', [
+                'main'     => $mainUsername,
+                'username' => $user->username,
+            ]),
+        ];
     }
 
     public function getExceptionInfo(Throwable $e): array
