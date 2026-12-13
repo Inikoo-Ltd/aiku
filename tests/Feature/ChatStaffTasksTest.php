@@ -809,6 +809,53 @@ test('stale staff task nudges its assignee once per window', function () {
         ->and($task->fresh()->data['nudged_at'])->not->toBeNull();
 });
 
+test('stale staff task stops nudging after three quiet windows and starts again after a new message', function () {
+    $assignee = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    $task     = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Forgotten task', 'assignee_id' => $assignee->id]);
+    $task->conversation->update(['last_message_at' => now()->subHours(50)]);
+
+    $nudgesReceived = fn () => $assignee->notifications()->where('type', \App\Notifications\StaffTaskNotification::class)->where('data', 'like', '%Forgotten task, quiet%')->count();
+
+    $nudgesOverTime = collect(range(1, 4))->map(function () use ($nudgesReceived) {
+        $this->travel(49)->hours();
+        \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
+
+        return $nudgesReceived();
+    });
+
+    expect($nudgesOverTime->all())->toBe([1, 2, 3, 3])
+        ->and($task->fresh()->data['nudges'])->toBe(\App\Actions\Tasks\NudgeStaleStaffTasks::MAX_NUDGES);
+
+    $task->conversation->update(['last_message_at' => now()]);
+    $this->travel(49)->hours();
+    \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
+
+    expect($nudgesReceived())->toBe(4)
+        ->and($task->fresh()->data['nudges'])->toBe(1);
+});
+
+test('reminders about unclaimed department tasks go to supervisors employed in the position, not to those given it on top of their job', function () {
+    $position = \Illuminate\Support\Facades\DB::table('job_positions')->where('group_id', $this->organisation->group_id)->where('department', 'warehouse')->where('code', 'like', '%-m')
+        ->where(fn ($query) => $query->whereNull('organisation_id')->orWhere('organisation_id', $this->organisation->id))->value('id');
+    $newUser  = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+
+    $director = $newUser();
+    \Illuminate\Support\Facades\DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $director->id, 'job_position_id' => $position, 'group_id' => $director->group_id, 'scopes' => '{}']);
+
+    expect(\App\Models\Tasks\StaffTask::departmentReminderSupervisors($this->user, 'warehouse', $this->organisation->id)->pluck('id'))->toContain($director->id);
+
+    $supervisor = $newUser();
+    $employee   = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, \App\Models\HumanResources\Employee::factory()->definition());
+    \Illuminate\Support\Facades\DB::table('user_has_models')->insert(['group_id' => $supervisor->group_id, 'organisation_id' => $this->organisation->id, 'user_id' => $supervisor->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'status' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $employee->jobPositions()->attach($position, ['group_id' => $employee->group_id, 'organisation_id' => $this->organisation->id, 'scopes' => '{}']);
+
+    $recipients = \App\Models\Tasks\StaffTask::departmentReminderSupervisors($this->user, 'warehouse', $this->organisation->id)->pluck('id');
+
+    expect($recipients)->toContain($supervisor->id)
+        ->and($recipients)->not->toContain($director->id)
+        ->and(\App\Models\Tasks\StaffTask::departmentSupervisors($this->user, 'warehouse', $this->organisation->id)->pluck('id'))->toContain($director->id);
+});
+
 test('engineers and qa see staff tasks but cannot be assigned one', function () {
     $engineer = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'gp-hd', 'scopes' => []]]]))->getUser();
 
