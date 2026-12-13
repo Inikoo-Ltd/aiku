@@ -1,8 +1,8 @@
 ---
 title: Uw TikTok Shop koppelen
 summary: Koppel uw TikTok Shop-verkopersaccount aan uw dropshippingaccount, kies de shop, en herstel de berichten die u mogelijk ziet tijdens het koppelen of uploaden van producten.
-date: 2026-11-02
-source_date: 2026-11-02
+date: 2026-12-13
+source_date: 2026-12-13
 tags: tiktok, verkoopkanaal, verbinden, seller center
 category: sales-channels
 series: tiktok
@@ -82,6 +82,10 @@ U factureert uw eigen koper. Wij factureren uw koper nooit.
 
 Vraagt TikTok om bewijs dat u onze producten mag doorverkopen, vraag ons dan in de chat op onze website om een machtigingsbrief.
 
+## Meer dan één TikTok-winkel
+
+Eén TikTok-verkopersaccount kan in meerdere landen een winkel hebben (Sell Across Europe). Elke winkel is hier een eigen kanaal. Voor de volgende opent u <b>Channels</b>, drukt u op <b>Add Sales Channel</b>, drukt u op <b>Auth Store</b> op de TikTok-kaart, doorloopt u de stappen in TikTok en drukt u dan op <b>Next</b>. De lijst toont alleen winkels die nog niet gekoppeld zijn, en uw andere TikTok-kanalen blijven werken. Bestellingen uit een winkel die niet gekoppeld is, worden niet geïmporteerd.
+
 ## Een kanaal opnieuw koppelen dat u heeft gesloten
 
 Sluit u uw TikTok-kanaal en koppelt u hetzelfde TikTok-account opnieuw met <b>Auth Store</b>, dan krijgt u het oude kanaal terug met zijn producten. U krijgt geen tweede kanaal.
@@ -89,6 +93,8 @@ Sluit u uw TikTok-kanaal en koppelt u hetzelfde TikTok-account opnieuw met <b>Au
 ## Als er iets misgaat
 
 <b>No authenticated TikTok channel found.</b> U drukte op <b>Next</b> voordat TikTok klaar was. Druk opnieuw op <b>Auth Store</b>, doorloop alle stappen in TikTok, en druk dan op <b>Next</b>. Let op: de pagina <b>Congrats!</b> kan verschijnen zelfs wanneer TikTok niet klaar was, dus ziet u dit bericht, doorloop dan de TikTok-stappen opnieuw.
+
+<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> Alle winkels van uw TikTok-account die wij kunnen koppelen, zijn al kanalen. Heeft u net een winkel toegevoegd in TikTok, druk dan opnieuw op <b>Auth Store</b>, doorloop alle stappen in TikTok en druk dan op <b>Next</b>.
 
 <b>Your TikTok channel is not authorized yet. Please contact support.</b> TikTok gaf ons geen shop voor uw account. Controleer in Seller Center dat uw shop is ingesteld en actief, en probeer het opnieuw. Blijft het mislukken, vraag het ons dan in de chat op onze website.
 

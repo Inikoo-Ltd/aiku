@@ -30,10 +30,13 @@ use App\Actions\Dropshipping\Tiktok\Product\StoreProductToTiktok;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateInventoryTiktokProducts;
 use App\Actions\Dropshipping\Tiktok\Product\UpdateTiktokInventory;
 use App\Actions\Dropshipping\Allegro\User\AuthenticateAllegroAccount;
+use App\Actions\Dropshipping\Tiktok\User\AuthCheckCreateTiktokChannel;
 use App\Actions\Dropshipping\Tiktok\User\AuthenticateTiktokAccount;
 use App\Actions\Dropshipping\Tiktok\User\ProcessUnregisterCustomerTiktokUser;
 use App\Actions\Dropshipping\Tiktok\User\CheckTiktokChannel;
+use App\Actions\Dropshipping\Tiktok\User\ReconnectTiktokUser;
 use App\Actions\Dropshipping\Tiktok\User\StoreTiktokUser;
+use App\Actions\Dropshipping\Tiktok\User\UI\ShowTiktokUser;
 use App\Actions\Dropshipping\Tiktok\User\UpdateTiktokUser;
 use App\Actions\Dropshipping\Tiktok\Webhooks\HandleOrderIncomingTiktok;
 use App\Actions\Dropshipping\Tiktok\Fulfilment\SyncTiktokFulfilmentOrderStatus;
@@ -1136,6 +1139,7 @@ test('a multi region account talks to the chosen shop and a warehouse that shop 
 test('picking a shop tiktok holds no warehouse for keeps the channel incomplete and tells the customer why', function () {
     $tiktokUser = tiktokChannel($this->customer, ['tiktok_shop_id' => null, 'tiktok_shop_chiper' => null, 'tiktok_warehouse_id' => null]);
     UpdateCustomerSalesChannel::run($tiktokUser->customerSalesChannel, ['state' => CustomerSalesChannelStateEnum::AUTHENTICATED, 'platform_status' => false]);
+    $tiktokUser->update(['data' => ['authorized_shop' => Arr::get(tiktokShopFixtures($tiktokUser), '/authorization/.data.shops')]]);
 
     $channelResource = fn () => RetinaCustomerSalesChannelResource::make($tiktokUser->customerSalesChannel->refresh())->resolve();
     expect($channelResource()['tiktok_shop_has_no_warehouse'])->toBeFalse();
@@ -1766,4 +1770,103 @@ test('a seller who authorised before having an account is claimed only with the 
     expect($orphan->customer_id)->toBe($this->customer->id)
         ->and($orphan->customerSalesChannel->customer_id)->toBe($this->customer->id)
         ->and($this->customer->customerSalesChannels()->count())->toBe(1);
+});
+
+/**
+ * @return array<string, array>
+ */
+function tiktokSellAcrossEuropeFixtures(string $openId): array
+{
+    return [
+        '/api/v2/token/get' => ['code' => 0, 'message' => 'success', 'request_id' => 'r', 'data' => [
+            'access_token' => 'fresh-access',
+            'access_token_expire_in' => now()->addDay()->timestamp,
+            'refresh_token' => 'fresh-refresh',
+            'refresh_token_expire_in' => now()->addYear()->timestamp,
+            'open_id' => $openId,
+            'seller_name' => 'GeekShop',
+        ]],
+        '/authorization/' => tiktokOk(['shops' => [
+            ['id' => 'SHOP-ES', 'name' => 'GeekShop_Spain', 'region' => 'ES', 'seller_type' => 'LOCAL', 'cipher' => 'CIPHER-ES'],
+            ['id' => 'SHOP-DE', 'name' => 'GeekShop_Germany', 'region' => 'DE', 'seller_type' => 'LOCAL', 'cipher' => 'CIPHER-DE'],
+        ]]),
+        '/logistics/' => tiktokOk(['warehouses' => [['id' => 'WH-DEFAULT', 'name' => 'Main', 'effect_status' => 'ENABLED', 'type' => 'SALES_WAREHOUSE', 'is_default' => true]]]),
+        '/event/' => tiktokOk([]),
+    ];
+}
+
+function tiktokSignedReconnectState(Customer $customer, TiktokUser $tiktokUser): string
+{
+    parse_str((string) parse_url(AuthenticateTiktokAccount::make()->redirectToTikTok($customer, $tiktokUser->customerSalesChannel), PHP_URL_QUERY), $query);
+
+    return $query['state'];
+}
+
+test('a second shop of the same tiktok account gets its own channel and the connected shop keeps its own, INI-740', function () {
+    $openId = 'OPEN-SAE-'.Str::random(6);
+    $spain  = tiktokChannel($this->customer, ['tiktok_id' => $openId, 'tiktok_shop_id' => 'SHOP-ES', 'tiktok_shop_chiper' => 'CIPHER-ES', 'tiktok_warehouse_id' => 'WH-DEFAULT']);
+
+    fakeTiktok(tiktokSellAcrossEuropeFixtures($openId));
+    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => tiktokSignedState($this->customer)]);
+
+    $germany = TiktokUser::where('customer_id', $this->customer->id)->whereNot('id', $spain->id)->sole();
+    $spain->refresh();
+
+    expect($spain->tiktok_shop_id)->toBe('SHOP-ES')
+        ->and($spain->tiktok_shop_chiper)->toBe('CIPHER-ES')
+        ->and($spain->access_token)->toBe('fresh-access')
+        ->and($spain->customerSalesChannel->state)->toBe(CustomerSalesChannelStateEnum::READY)
+        ->and($germany->tiktok_id)->toBe($openId)
+        ->and($germany->tiktok_shop_id)->toBeNull()
+        ->and($germany->customerSalesChannel->state)->toBe(CustomerSalesChannelStateEnum::AUTHENTICATED)
+        ->and(AuthCheckCreateTiktokChannel::make()->handle($this->customer)->id)->toBe($germany->customer_sales_channel_id)
+        ->and(Arr::pluck(ShowTiktokUser::make()->handle($germany)['data']['authorized_shop'], 'id'))->toBe(['SHOP-DE'])
+        ->and(fn () => UpdateTiktokUser::make()->action($germany, ['tiktok_shop_id' => 'SHOP-ES']))->toThrow(ValidationException::class);
+
+    $germany = UpdateTiktokUser::make()->action($germany, ['tiktok_shop_id' => 'SHOP-DE', 'tiktok_shop_chiper' => 'CIPHER-FORGED']);
+
+    expect($germany->refresh()->tiktok_shop_chiper)->toBe('CIPHER-DE')
+        ->and($germany->customerSalesChannel->refresh()->state)->toBe(CustomerSalesChannelStateEnum::READY)
+        ->and($germany->customerSalesChannel->name)->toBe('GeekShop_Germany')
+        ->and($spain->refresh()->tiktok_shop_id)->toBe('SHOP-ES')
+        ->and($spain->customerSalesChannel->refresh()->name)->not->toBe('GeekShop_Germany');
+
+    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code-2', 'state' => tiktokSignedState($this->customer)]);
+
+    expect(TiktokUser::where('customer_id', $this->customer->id)->count())->toBe(2)
+        ->and(fn () => AuthCheckCreateTiktokChannel::make()->handle($this->customer))->toThrow(ValidationException::class, 'No new TikTok shop to connect');
+});
+
+test('reconnecting one expired shop of a tiktok account reuses its channel and brings its expired sibling back, INI-740', function () {
+    $openId  = 'OPEN-SAE-'.Str::random(6);
+    $expired = ['tiktok_id' => $openId, 'tiktok_warehouse_id' => 'WH-DEFAULT', 'refresh_token_expire_in' => (string) now()->subDay()->timestamp];
+    $spain   = tiktokChannel($this->customer, array_merge($expired, ['tiktok_shop_id' => 'SHOP-ES', 'tiktok_shop_chiper' => 'CIPHER-ES']));
+    $germany = tiktokChannel($this->customer, array_merge($expired, ['tiktok_shop_id' => 'SHOP-DE', 'tiktok_shop_chiper' => 'CIPHER-DE']));
+    foreach ([$spain, $germany] as $tiktokUser) {
+        UpdateCustomerSalesChannel::run($tiktokUser->customerSalesChannel, ['platform_status' => false]);
+    }
+
+    fakeTiktok(tiktokSellAcrossEuropeFixtures($openId));
+    AuthenticateTiktokAccount::make()->handle(['code' => 'auth-code', 'state' => tiktokSignedReconnectState($this->customer, $spain)]);
+
+    expect(TiktokUser::where('customer_id', $this->customer->id)->count())->toBe(2)
+        ->and($spain->refresh()->tiktok_shop_id)->toBe('SHOP-ES')
+        ->and($spain->customerSalesChannel->refresh()->platform_status)->toBeTrue()
+        ->and($germany->refresh()->tiktok_shop_id)->toBe('SHOP-DE')
+        ->and($germany->refresh_token)->toBe('fresh-refresh')
+        ->and($germany->customerSalesChannel->refresh()->platform_status)->toBeTrue()
+        ->and($germany->customerSalesChannel->state)->toBe(CustomerSalesChannelStateEnum::READY);
+});
+
+test('a closed channel whose shop another live channel now has comes back without that shop, INI-740', function () {
+    $openId = 'OPEN-SAE-'.Str::random(6);
+    $closed = tiktokChannel($this->customer, ['tiktok_id' => $openId, 'tiktok_shop_id' => 'SHOP-ES', 'tiktok_shop_chiper' => 'CIPHER-ES']);
+    $closed->delete();
+    tiktokChannel($this->customer, ['tiktok_id' => $openId, 'tiktok_shop_id' => 'SHOP-ES', 'tiktok_shop_chiper' => 'CIPHER-ES']);
+
+    $restored = ReconnectTiktokUser::run($closed);
+
+    expect($restored->trashed())->toBeFalse()
+        ->and($restored->tiktok_shop_id)->toBeNull()
+        ->and($restored->tiktok_shop_chiper)->toBeNull();
 });

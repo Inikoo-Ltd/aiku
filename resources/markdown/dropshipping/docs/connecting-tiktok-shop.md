@@ -1,7 +1,7 @@
 ---
 title: Connecting your TikTok Shop
 summary: Link your TikTok Shop seller account to your dropshipping account, choose the shop, and fix the messages you may see while connecting or uploading products.
-date: 2026-11-02
+date: 2026-12-13
 tags: tiktok, sales channel, connect, seller center
 category: sales-channels
 series: tiktok
@@ -82,6 +82,10 @@ You invoice your own buyer. We never invoice your buyer.
 
 If TikTok asks for proof that you may resell our products, ask us in the chat on our website for a letter of authorisation.
 
+## More than one TikTok shop
+
+One TikTok seller account can hold a shop in several countries (Sell Across Europe). Each shop is its own channel here. To add the next one, go to <b>Channels</b>, press <b>Add Sales Channel</b>, press <b>Auth Store</b> on the TikTok card, finish the steps in TikTok, then press <b>Next</b>. The list shows only the shops that are not connected yet, and your other TikTok channels keep working. Orders from a shop that is not connected are not imported.
+
 ## Reconnecting a channel you closed
 
 If you closed your TikTok channel and connect the same TikTok account again with <b>Auth Store</b>, you get the old channel back with its products. You do not get a second channel.
@@ -89,6 +93,8 @@ If you closed your TikTok channel and connect the same TikTok account again with
 ## When something goes wrong
 
 <b>No authenticated TikTok channel found.</b> You pressed <b>Next</b> before TikTok finished. Press <b>Auth Store</b> again, finish all the steps in TikTok, then press <b>Next</b>. Note: the <b>Congrats!</b> page can show even when TikTok did not finish, so if you see this message, do the TikTok steps again.
+
+<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> Every shop of your TikTok account that we can connect is already a channel. If you just added a shop in TikTok, press <b>Auth Store</b> again, finish all the steps in TikTok, then press <b>Next</b>.
 
 <b>Your TikTok channel is not authorized yet. Please contact support.</b> TikTok gave us no shop for your account. Check in Seller Center that your shop is set up and active, then try again. If it still fails, ask us in the chat on our website.
 

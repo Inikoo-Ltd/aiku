@@ -1,8 +1,8 @@
 ---
 title: Collegare il tuo TikTok Shop
 summary: Collega il tuo account venditore TikTok Shop al tuo account dropshipping, scegli il negozio e risolvi i messaggi che potresti vedere durante il collegamento o il caricamento dei prodotti.
-date: 2026-11-02
-source_date: 2026-11-02
+date: 2026-12-13
+source_date: 2026-12-13
 tags: tiktok, canale di vendita, connessione, seller center
 category: sales-channels
 series: tiktok
@@ -82,6 +82,10 @@ Sei tu a fatturare al tuo acquirente. Noi non fatturiamo mai al tuo acquirente.
 
 Se TikTok chiede una prova che tu possa rivendere i nostri prodotti, chiedici nella chat del nostro sito una lettera di autorizzazione.
 
+## Più di un negozio TikTok
+
+Un account venditore TikTok può avere un negozio in più paesi (Sell Across Europe). Ogni negozio qui è un canale a sé. Per aggiungere il successivo, apri <b>Channels</b>, premi <b>Add Sales Channel</b>, premi <b>Auth Store</b> sulla scheda TikTok, completa i passaggi in TikTok, poi premi <b>Next</b>. L'elenco mostra solo i negozi non ancora collegati e gli altri tuoi canali TikTok continuano a funzionare. Gli ordini di un negozio non collegato non vengono importati.
+
 ## Ricollegare un canale che hai chiuso
 
 Se hai chiuso il tuo canale TikTok e colleghi di nuovo lo stesso account TikTok con <b>Auth Store</b>, riottieni il vecchio canale con i suoi prodotti. Non ottieni un secondo canale.
@@ -89,6 +93,8 @@ Se hai chiuso il tuo canale TikTok e colleghi di nuovo lo stesso account TikTok 
 ## Quando qualcosa non funziona
 
 <b>No authenticated TikTok channel found.</b> Hai premuto <b>Next</b> prima che TikTok finisse. Premi di nuovo <b>Auth Store</b>, completa tutti i passaggi in TikTok, poi premi <b>Next</b>. Nota: la pagina <b>Congrats!</b> può comparire anche se TikTok non ha finito, quindi se vedi questo messaggio, rifai i passaggi in TikTok.
+
+<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> Tutti i negozi del tuo account TikTok che possiamo collegare sono già canali. Se hai appena aggiunto un negozio in TikTok, premi di nuovo <b>Auth Store</b>, completa tutti i passaggi in TikTok, poi premi <b>Next</b>.
 
 <b>Your TikTok channel is not authorized yet. Please contact support.</b> TikTok non ci ha dato nessun negozio per il tuo account. Controlla nel Seller Center che il tuo negozio sia configurato e attivo, poi riprova. Se continua a fallire, chiedici nella chat del nostro sito.
 

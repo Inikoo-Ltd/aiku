@@ -8,10 +8,10 @@
 
 namespace App\Actions\Dropshipping\Tiktok\User\UI;
 
+use App\Actions\Dropshipping\Tiktok\User\UpdateTiktokUser;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Dropshipping\TiktokUser;
-use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
@@ -26,7 +26,7 @@ class ShowTiktokUser extends RetinaAction
     {
         return [
             'data' => [
-                'authorized_shop' => Arr::get($tiktokUser->data, 'authorized_shop', []),
+                'authorized_shop' => UpdateTiktokUser::availableShops($tiktokUser)->all(),
             ],
         ];
     }

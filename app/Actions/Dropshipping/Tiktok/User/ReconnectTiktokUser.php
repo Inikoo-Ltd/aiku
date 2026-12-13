@@ -27,6 +27,15 @@ class ReconnectTiktokUser
     {
         $tiktokUser->restore();
 
+        $shopTakenByLiveChannel = $tiktokUser->tiktok_shop_id && TiktokUser::where('customer_id', $tiktokUser->customer_id)
+            ->whereNot('id', $tiktokUser->id)
+            ->where('tiktok_shop_id', $tiktokUser->tiktok_shop_id)
+            ->exists();
+
+        if ($shopTakenByLiveChannel) {
+            $tiktokUser->update(['tiktok_shop_id' => null, 'tiktok_shop_chiper' => null]);
+        }
+
         $customerSalesChannel = $tiktokUser->customerSalesChannel;
 
         if ($customerSalesChannel) {
