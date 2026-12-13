@@ -18,6 +18,7 @@ use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use Carbon\CarbonInterface;
 use App\Actions\Helpers\Images\GetPictureSources;
 use App\Models\Helpers\Media;
 use App\Models\Helpers\Ticket;
@@ -513,6 +514,16 @@ class StaffTask extends Model implements Auditable, HasMedia
     public static function departmentSupervisors(User $requester, string $department, ?int $organisationId = null): Collection
     {
         return self::departmentPeople($requester, $department, true, $organisationId);
+    }
+
+    /**
+     * Reminders about tasks reach people Monday to Friday, 8:00 to 18:00 in their own time zone; the hourly jobs try again later.
+     */
+    public static function isWithinReminderHours(User $user, ?CarbonInterface $at = null): bool
+    {
+        $local = ($at ?? now())->copy()->setTimezone($user->timezone_name);
+
+        return $local->isWeekday() && $local->hour >= 8 && $local->hour < 18;
     }
 
     /**

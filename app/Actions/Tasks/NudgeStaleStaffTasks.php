@@ -8,6 +8,7 @@
 
 namespace App\Actions\Tasks;
 
+use App\Models\SysAdmin\User;
 use App\Models\Tasks\StaffTask;
 use App\Notifications\StaffTaskNotification;
 use Illuminate\Console\Command;
@@ -18,7 +19,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Open tasks whose thread has been quiet for 48 hours get one nudge, then another every 48 hours, at most
  * MAX_NUDGES while the thread stays quiet: the assignee if there is one, otherwise the supervisors of the
- * department the task was sent to who hold that position as their job. A new message in the thread starts the count again.
+ * department the task was sent to who hold that position as their job, only within their working hours.
+ * A new message in the thread starts the count again.
  * No SLA configuration by design, one clock for everything.
  */
 class NudgeStaleStaffTasks
@@ -48,6 +50,7 @@ class NudgeStaleStaffTasks
                 $recipients = $task->assignee
                     ? collect([$task->assignee])
                     : ($task->department ? StaffTask::departmentReminderSupervisors($task->requester, $task->department, $task->data['organisation_id'] ?? null) : collect());
+                $recipients = $recipients->filter(fn (User $recipient) => StaffTask::isWithinReminderHours($recipient))->values();
 
                 if ($recipients->isEmpty()) {
                     return;

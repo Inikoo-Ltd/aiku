@@ -51,6 +51,12 @@ class RemindStaffTaskDueDates
                 }
 
                 $recipients = $this->recipients($task, $stage);
+                $atWork     = $recipients->filter(fn (User $recipient) => StaffTask::isWithinReminderHours($recipient))->values();
+                if ($recipients->isNotEmpty() && $atWork->isEmpty()) {
+                    return;
+                }
+
+                $recipients = $atWork;
                 if ($recipients->isNotEmpty()) {
                     Notification::send($recipients, new StaffTaskNotification($task, $this->title($task, $stage), $task->subject));
                     SendStaffTaskBadgeUpdateToUsers::run($recipients->pluck('id')->all());

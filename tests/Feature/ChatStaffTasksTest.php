@@ -400,6 +400,7 @@ test('a task goes to a person and a department at once, and only the department 
 });
 
 test('open tasks are reminded the day before they are due and once they are late, once per due date', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('next wednesday 09:30', 'UTC'));
     $worker = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
     $task   = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Ship the samples', 'assignee_id' => $worker->id, 'due_at' => now()->addDay()->toDateString()]);
     $notified = fn (\App\Models\SysAdmin\User $user, string $text) => $user->notifications()->where('data', 'like', '%'.$task->reference.' '.$text.'%')->count();
@@ -793,31 +794,34 @@ test('people offered for a task on a record are the colleagues who can open it',
 });
 
 test('stale staff task nudges its assignee once per window', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('next wednesday 09:30', 'UTC'));
     $requester = $this->user;
     $assignee  = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
 
     $task = \App\Actions\Tasks\StoreStaffTask::run($requester, ['subject' => 'Quiet task', 'assignee_id' => $assignee->id]);
 
-    expect(\App\Actions\Tasks\NudgeStaleStaffTasks::run(48))->toBe(0);
+    $notificationsBeforeNudge = $assignee->notifications()->count();
+    \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
+    expect($assignee->notifications()->count())->toBe($notificationsBeforeNudge);
 
     $task->conversation->update(['last_message_at' => now()->subHours(50)]);
-    $notificationsBeforeNudge = $assignee->notifications()->count();
+    \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
+    \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
 
-    expect(\App\Actions\Tasks\NudgeStaleStaffTasks::run(48))->toBe(1)
-        ->and(\App\Actions\Tasks\NudgeStaleStaffTasks::run(48))->toBe(0)
-        ->and($assignee->notifications()->count())->toBe($notificationsBeforeNudge + 1)
+    expect($assignee->notifications()->count())->toBe($notificationsBeforeNudge + 1)
         ->and($task->fresh()->data['nudged_at'])->not->toBeNull();
 });
 
 test('stale staff task stops nudging after three quiet windows and starts again after a new message', function () {
     $assignee = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
     $task     = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Forgotten task', 'assignee_id' => $assignee->id]);
-    $task->conversation->update(['last_message_at' => now()->subHours(50)]);
+    $monday = \Illuminate\Support\Carbon::parse('next monday 09:30', 'UTC');
+    $task->conversation->update(['last_message_at' => $monday->copy()->subDays(3)]);
 
     $nudgesReceived = fn () => $assignee->notifications()->where('type', \App\Notifications\StaffTaskNotification::class)->where('data', 'like', '%Forgotten task, quiet%')->count();
 
-    $nudgesOverTime = collect(range(1, 4))->map(function () use ($nudgesReceived) {
-        $this->travel(49)->hours();
+    $nudgesOverTime = collect([0, 3, 7, 10])->map(function (int $days) use ($monday, $nudgesReceived) {
+        $this->travelTo($monday->copy()->addDays($days));
         \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
 
         return $nudgesReceived();
@@ -827,11 +831,35 @@ test('stale staff task stops nudging after three quiet windows and starts again 
         ->and($task->fresh()->data['nudges'])->toBe(\App\Actions\Tasks\NudgeStaleStaffTasks::MAX_NUDGES);
 
     $task->conversation->update(['last_message_at' => now()]);
-    $this->travel(49)->hours();
+    $this->travelTo($monday->copy()->addDays(14));
     \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
 
     expect($nudgesReceived())->toBe(4)
         ->and($task->fresh()->data['nudges'])->toBe(1);
+});
+
+test('task reminders wait for working hours on a weekday', function () {
+    $assignee = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    $saturday = \Illuminate\Support\Carbon::parse('next saturday 09:30', 'UTC');
+    $this->travelTo($saturday);
+    $task = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Weekend quiet task', 'assignee_id' => $assignee->id, 'due_at' => $saturday->copy()->addDay()->toDateString()]);
+    $task->conversation->update(['last_message_at' => $saturday->copy()->subDays(3)]);
+    $received = fn () => $assignee->notifications()->where('data', 'like', '%'.$task->reference.'%')->count();
+    $before   = $received();
+
+    \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
+    \App\Actions\Tasks\RemindStaffTaskDueDates::run();
+    expect($received())->toBe($before);
+
+    $this->travelTo($saturday->copy()->addDays(2)->setTime(3, 0));
+    \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
+    expect($received())->toBe($before);
+
+    $this->travelTo($saturday->copy()->addDays(2));
+    \App\Actions\Tasks\NudgeStaleStaffTasks::run(48);
+    \App\Actions\Tasks\RemindStaffTaskDueDates::run();
+    expect($received())->toBe($before + 2)
+        ->and(\App\Models\Tasks\StaffTask::isWithinReminderHours($assignee, \Illuminate\Support\Carbon::parse('next sunday 10:00', $assignee->timezone_name)))->toBeFalse();
 });
 
 test('reminders about unclaimed department tasks go to supervisors employed in the position, not to those given it on top of their job', function () {
