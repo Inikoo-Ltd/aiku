@@ -36,7 +36,10 @@
     <string name="verba_profile_last_seen">Utoljára látva: %1$s</string>
     <string name="verba_profile_minutes_ago">%1$d perce</string>
     <string name="verba_profile_hours_ago">%1$d órája</string>
-    <string name="verba_profile_days_ago">%1$d napja</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">%1$d napja</item>
+        <item quantity="other">%1$d napja</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s helyi idő</string>
     <string name="verba_profile_nickname_row">Csak Ön által látott becenév</string>
     <string name="verba_profile_no_nickname">Nincs</string>
@@ -57,9 +60,20 @@
     <string name="verba_desk_failed">Ez a V·Desk nem tölthető be</string>
     <string name="verba_desk_public">Nyilvános</string>
     <string name="verba_desk_from_slack_note">A céges Slackből áthozva. Az itt írt üzenetek a Slackben is megjelennek.</string>
-    <string name="verba_desk_this_week">Ezen a héten: %1$d üzenet %2$d személytől</string>
+    <string name="verba_desk_this_week">Ezen a héten: %1$s %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d üzenet</item>
+        <item quantity="other">%1$d üzenet</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d személytől</item>
+        <item quantity="other">%1$d személytől</item>
+    </plurals>
     <string name="verba_desk_members">Tagok (%1$d)</string>
-    <string name="verba_desk_slack_member_count">%1$d tag a Slackben</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d tag a Slackben</item>
+        <item quantity="other">%1$d tag a Slackben</item>
+    </plurals>
     <string name="verba_desk_no_member_list">A Slack nem osztja meg, kik vannak a Verbába áthozott csatornákban, ezért itt nincs taglista, csak a létszám.</string>
     <string name="verba_desk_search_members">Tagok keresése</string>
     <string name="verba_desk_see_all">Mind a(z) %1$d tag megtekintése</string>

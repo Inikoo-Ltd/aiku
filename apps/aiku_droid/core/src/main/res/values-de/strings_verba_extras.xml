@@ -36,7 +36,10 @@
     <string name="verba_profile_last_seen">Zuletzt gesehen %1$s</string>
     <string name="verba_profile_minutes_ago">vor %1$d Min.</string>
     <string name="verba_profile_hours_ago">vor %1$d Std.</string>
-    <string name="verba_profile_days_ago">vor %1$d Tagen</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">vor %1$d Tag</item>
+        <item quantity="other">vor %1$d Tagen</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s Ortszeit</string>
     <string name="verba_profile_nickname_row">Spitzname, den nur Sie sehen</string>
     <string name="verba_profile_no_nickname">Keiner</string>
@@ -57,9 +60,20 @@
     <string name="verba_desk_failed">Dieser V·Desk konnte nicht geladen werden</string>
     <string name="verba_desk_public">Öffentlich</string>
     <string name="verba_desk_from_slack_note">Aus dem Firmen-Slack übernommen. Hier geschriebene Nachrichten erscheinen auch in Slack.</string>
-    <string name="verba_desk_this_week">Diese Woche: %1$d Nachrichten von %2$d Personen</string>
+    <string name="verba_desk_this_week">Diese Woche: %1$s von %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d Nachricht</item>
+        <item quantity="other">%1$d Nachrichten</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d Person</item>
+        <item quantity="other">%1$d Personen</item>
+    </plurals>
     <string name="verba_desk_members">Mitglieder (%1$d)</string>
-    <string name="verba_desk_slack_member_count">%1$d Mitglieder in Slack</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d Mitglied in Slack</item>
+        <item quantity="other">%1$d Mitglieder in Slack</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack teilt nicht mit, wer in Kanälen ist, die zu Verba übernommen wurden. Daher gibt es hier keine Mitgliederliste, nur die Anzahl.</string>
     <string name="verba_desk_search_members">Mitglieder suchen</string>
     <string name="verba_desk_see_all">Alle %1$d Mitglieder anzeigen</string>

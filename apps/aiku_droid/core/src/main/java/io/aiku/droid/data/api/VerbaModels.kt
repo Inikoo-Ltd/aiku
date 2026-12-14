@@ -139,6 +139,7 @@ data class VerbaMessage(
     val hasQuestion: Boolean get() = question != null && question !is JsonNull
     val reactionsByEmoji: Map<String, List<Long>> get() = VerbaJson.longListsOf(reactions)
     val translationsByLanguage: Map<String, String> get() = VerbaJson.stringsOf(translations)
+    fun translationFor(languageId: Long?): String? = languageId?.let { translationsByLanguage[it.toString()] }?.takeIf { it != body }
     val isCallEntry: Boolean get() = call != null
 }
 
@@ -185,6 +186,7 @@ data class VerbaJoinState(
 data class VerbaSettings(
     @SerialName("user_id") val userId: Long = 0,
     @SerialName("chat_name") val chatName: String = "",
+    @SerialName("language_id") val languageId: Long? = null,
     val nickname: String? = null,
     @SerialName("chat_theme") val chatTheme: String = "classic",
     @SerialName("chat_themes") val chatThemes: List<String> = emptyList(),

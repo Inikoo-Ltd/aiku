@@ -36,7 +36,10 @@
     <string name="verba_profile_last_seen">Последно видян %1$s</string>
     <string name="verba_profile_minutes_ago">преди %1$d мин</string>
     <string name="verba_profile_hours_ago">преди %1$d ч</string>
-    <string name="verba_profile_days_ago">преди %1$d дни</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">преди %1$d ден</item>
+        <item quantity="other">преди %1$d дни</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s местно време</string>
     <string name="verba_profile_nickname_row">Прякор, който виждате само вие</string>
     <string name="verba_profile_no_nickname">Без</string>
@@ -57,9 +60,20 @@
     <string name="verba_desk_failed">Този V·Desk не можа да се зареди</string>
     <string name="verba_desk_public">Публичен</string>
     <string name="verba_desk_from_slack_note">Пренесен от Slack на компанията. Съобщенията, написани тук, се появяват и в Slack.</string>
-    <string name="verba_desk_this_week">Тази седмица: съобщения %1$d, хора %2$d</string>
+    <string name="verba_desk_this_week">Тази седмица: %1$s от %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d съобщение</item>
+        <item quantity="other">%1$d съобщения</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d човек</item>
+        <item quantity="other">%1$d души</item>
+    </plurals>
     <string name="verba_desk_members">Членове (%1$d)</string>
-    <string name="verba_desk_slack_member_count">Членове в Slack: %1$d</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d член в Slack</item>
+        <item quantity="other">%1$d членове в Slack</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack не споделя кой е в каналите, пренесени във Verba, затова тук няма списък с членове, само броят им.</string>
     <string name="verba_desk_search_members">Търсене на членове</string>
     <string name="verba_desk_see_all">Виж всички членове (%1$d)</string>

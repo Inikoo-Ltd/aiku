@@ -36,7 +36,9 @@
     <string name="verba_profile_last_seen">最后在线 %1$s</string>
     <string name="verba_profile_minutes_ago">%1$d 分钟前</string>
     <string name="verba_profile_hours_ago">%1$d 小时前</string>
-    <string name="verba_profile_days_ago">%1$d 天前</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="other">%1$d 天前</item>
+    </plurals>
     <string name="verba_profile_local_time">当地时间 %1$s</string>
     <string name="verba_profile_nickname_row">仅您可见的昵称</string>
     <string name="verba_profile_no_nickname">无</string>
@@ -57,9 +59,17 @@
     <string name="verba_desk_failed">无法加载此 V·Desk</string>
     <string name="verba_desk_public">公开</string>
     <string name="verba_desk_from_slack_note">从公司 Slack 导入。在这里发送的消息也会显示在 Slack 中。</string>
-    <string name="verba_desk_this_week">本周：%2$d 人发了 %1$d 条消息</string>
+    <string name="verba_desk_this_week">本周：%2$s发了 %1$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="other">%1$d 条消息</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="other">%1$d 人</item>
+    </plurals>
     <string name="verba_desk_members">成员（%1$d）</string>
-    <string name="verba_desk_slack_member_count">Slack 中有 %1$d 位成员</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="other">Slack 中有 %1$d 位成员</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack 不会共享导入 Verba 的频道中有哪些人，因此这里没有成员列表，只有人数。</string>
     <string name="verba_desk_search_members">搜索成员</string>
     <string name="verba_desk_see_all">查看全部 %1$d 位成员</string>

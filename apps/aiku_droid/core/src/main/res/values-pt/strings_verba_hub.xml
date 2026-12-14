@@ -31,7 +31,11 @@
     <string name="verba_new_desk_failed">Não foi possível criar o V·Desk</string>
     <string name="verba_new_desk_on_web">Ligue o seu Slack na web para criar V·Desks.</string>
 
-    <string name="verba_activity_kicker">Últimos 30 dias · %1$d novos</string>
+    <plurals name="verba_activity_kicker">
+        <item quantity="one">Últimos 30 dias · %1$d novo</item>
+        <item quantity="many">Últimos 30 dias · %1$d novos</item>
+        <item quantity="other">Últimos 30 dias · %1$d novos</item>
+    </plurals>
     <string name="verba_activity_all">Tudo</string>
     <string name="verba_activity_dms">MD</string>
     <string name="verba_activity_mentions">Menções</string>

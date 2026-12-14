@@ -68,7 +68,11 @@
     <string name="verba_chat_closed">Nu puteți scrie în acest chat</string>
     <string name="verba_chat_typing">%1$s scrie…</string>
     <string name="verba_chat_online">Online</string>
-    <string name="verba_chat_members">Membri: %1$d</string>
+    <plurals name="verba_chat_members">
+        <item quantity="one">%1$d membru</item>
+        <item quantity="few">%1$d membri</item>
+        <item quantity="other">%1$d de membri</item>
+    </plurals>
     <string name="verba_chat_open_record">Deschideți</string>
     <string name="verba_chat_replying_to">Răspuns către %1$s</string>
     <string name="verba_chat_cancel_reply">Anulați răspunsul</string>
@@ -85,7 +89,11 @@
     <string name="verba_chat_video_call">Apel video</string>
     <string name="verba_chat_add">Adăugați fotografii sau fișiere</string>
     <string name="verba_chat_empty">Încă nu există mesaje. Salutați.</string>
-    <string name="verba_chat_replies">Răspunsuri: %1$d</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="one">%1$d răspuns</item>
+        <item quantity="few">%1$d răspunsuri</item>
+        <item quantity="other">%1$d de răspunsuri</item>
+    </plurals>
     <string name="verba_slack_deleted">Acest mesaj a fost șters</string>
 
     <string name="verba_message_actions">Acțiuni pentru mesaj</string>

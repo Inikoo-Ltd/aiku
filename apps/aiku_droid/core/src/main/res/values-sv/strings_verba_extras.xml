@@ -36,7 +36,10 @@
     <string name="verba_profile_last_seen">Senast sedd %1$s</string>
     <string name="verba_profile_minutes_ago">för %1$d min sedan</string>
     <string name="verba_profile_hours_ago">för %1$d tim sedan</string>
-    <string name="verba_profile_days_ago">för %1$d dagar sedan</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">för %1$d dag sedan</item>
+        <item quantity="other">för %1$d dagar sedan</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s lokal tid</string>
     <string name="verba_profile_nickname_row">Smeknamn som bara du ser</string>
     <string name="verba_profile_no_nickname">Inget</string>
@@ -57,9 +60,20 @@
     <string name="verba_desk_failed">Den här V·Desken kunde inte läsas in</string>
     <string name="verba_desk_public">Offentlig</string>
     <string name="verba_desk_from_slack_note">Hämtad från företagets Slack. Meddelanden som skrivs här visas också i Slack.</string>
-    <string name="verba_desk_this_week">Den här veckan: %1$d meddelanden från %2$d personer</string>
+    <string name="verba_desk_this_week">Den här veckan: %1$s från %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d meddelande</item>
+        <item quantity="other">%1$d meddelanden</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d personer</item>
+    </plurals>
     <string name="verba_desk_members">Medlemmar (%1$d)</string>
-    <string name="verba_desk_slack_member_count">%1$d medlemmar i Slack</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d medlem i Slack</item>
+        <item quantity="other">%1$d medlemmar i Slack</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack delar inte vilka som är med i kanaler som hämtats till Verba, så här finns ingen medlemslista, bara antalet.</string>
     <string name="verba_desk_search_members">Sök medlemmar</string>
     <string name="verba_desk_see_all">Visa alla %1$d medlemmar</string>

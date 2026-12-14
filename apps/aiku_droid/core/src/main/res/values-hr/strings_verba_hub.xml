@@ -31,7 +31,11 @@
     <string name="verba_new_desk_failed">V·Desk se nije mogao stvoriti</string>
     <string name="verba_new_desk_on_web">Povežite svoj Slack na webu da biste stvarali V·Deskove.</string>
 
-    <string name="verba_activity_kicker">Zadnjih 30 dana · novo: %1$d</string>
+    <plurals name="verba_activity_kicker">
+        <item quantity="one">Zadnjih 30 dana · novo: %1$d</item>
+        <item quantity="few">Zadnjih 30 dana · novo: %1$d</item>
+        <item quantity="other">Zadnjih 30 dana · novo: %1$d</item>
+    </plurals>
     <string name="verba_activity_all">Sve</string>
     <string name="verba_activity_dms">IP</string>
     <string name="verba_activity_mentions">Spominjanja</string>

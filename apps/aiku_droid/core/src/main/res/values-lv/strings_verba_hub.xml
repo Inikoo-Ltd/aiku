@@ -31,7 +31,11 @@
     <string name="verba_new_desk_failed">V·Desk nevarēja izveidot</string>
     <string name="verba_new_desk_on_web">Savienojiet savu Slack tīmeklī, lai veidotu V·Desk.</string>
 
-    <string name="verba_activity_kicker">Pēdējās 30 dienas · jauni: %1$d</string>
+    <plurals name="verba_activity_kicker">
+        <item quantity="zero">Pēdējās 30 dienas · jauni: %1$d</item>
+        <item quantity="one">Pēdējās 30 dienas · jauni: %1$d</item>
+        <item quantity="other">Pēdējās 30 dienas · jauni: %1$d</item>
+    </plurals>
     <string name="verba_activity_all">Visi</string>
     <string name="verba_activity_dms">TZ</string>
     <string name="verba_activity_mentions">Pieminējumi</string>

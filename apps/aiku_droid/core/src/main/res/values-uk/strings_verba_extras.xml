@@ -36,7 +36,12 @@
     <string name="verba_profile_last_seen">Востаннє в мережі %1$s</string>
     <string name="verba_profile_minutes_ago">%1$d хв тому</string>
     <string name="verba_profile_hours_ago">%1$d год тому</string>
-    <string name="verba_profile_days_ago">днів тому: %1$d</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">%1$d день тому</item>
+        <item quantity="few">%1$d дні тому</item>
+        <item quantity="many">%1$d днів тому</item>
+        <item quantity="other">%1$d дня тому</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s за місцевим часом</string>
     <string name="verba_profile_nickname_row">Псевдонім, який бачите лише ви</string>
     <string name="verba_profile_no_nickname">Немає</string>
@@ -57,9 +62,26 @@
     <string name="verba_desk_failed">Не вдалося завантажити цей V·Desk</string>
     <string name="verba_desk_public">Публічний</string>
     <string name="verba_desk_from_slack_note">Перенесено зі Slack компанії. Повідомлення, написані тут, з\'являються і в Slack.</string>
-    <string name="verba_desk_this_week">Цього тижня: повідомлень %1$d, людей %2$d</string>
+    <string name="verba_desk_this_week">Цього тижня: %1$s від %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d повідомлення</item>
+        <item quantity="few">%1$d повідомлення</item>
+        <item quantity="many">%1$d повідомлень</item>
+        <item quantity="other">%1$d повідомлення</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d людини</item>
+        <item quantity="few">%1$d людей</item>
+        <item quantity="many">%1$d людей</item>
+        <item quantity="other">%1$d людини</item>
+    </plurals>
     <string name="verba_desk_members">Учасники (%1$d)</string>
-    <string name="verba_desk_slack_member_count">Учасники в Slack: %1$d</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d учасник у Slack</item>
+        <item quantity="few">%1$d учасники у Slack</item>
+        <item quantity="many">%1$d учасників у Slack</item>
+        <item quantity="other">%1$d учасника у Slack</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack не показує, хто є в каналах, перенесених у Verba, тому тут немає списку учасників, лише їх кількість.</string>
     <string name="verba_desk_search_members">Пошук учасників</string>
     <string name="verba_desk_see_all">Усі учасники (%1$d)</string>

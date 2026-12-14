@@ -68,7 +68,11 @@
     <string name="verba_chat_closed">Šajā čatā nevarat rakstīt</string>
     <string name="verba_chat_typing">%1$s raksta…</string>
     <string name="verba_chat_online">Tiešsaistē</string>
-    <string name="verba_chat_members">Dalībnieki: %1$d</string>
+    <plurals name="verba_chat_members">
+        <item quantity="zero">%1$d dalībnieku</item>
+        <item quantity="one">%1$d dalībnieks</item>
+        <item quantity="other">%1$d dalībnieki</item>
+    </plurals>
     <string name="verba_chat_open_record">Atvērt</string>
     <string name="verba_chat_replying_to">Atbilde: %1$s</string>
     <string name="verba_chat_cancel_reply">Atcelt atbildi</string>
@@ -85,7 +89,11 @@
     <string name="verba_chat_video_call">Video zvans</string>
     <string name="verba_chat_add">Pievienot fotoattēlus vai failus</string>
     <string name="verba_chat_empty">Vēl nav ziņu. Pasveiciniet.</string>
-    <string name="verba_chat_replies">Atbildes: %1$d</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="zero">%1$d atbilžu</item>
+        <item quantity="one">%1$d atbilde</item>
+        <item quantity="other">%1$d atbildes</item>
+    </plurals>
     <string name="verba_slack_deleted">Šī ziņa tika izdzēsta</string>
 
     <string name="verba_message_actions">Ziņas darbības</string>

@@ -36,7 +36,11 @@
     <string name="verba_profile_last_seen">Văzut ultima dată %1$s</string>
     <string name="verba_profile_minutes_ago">acum %1$d min</string>
     <string name="verba_profile_hours_ago">acum %1$d h</string>
-    <string name="verba_profile_days_ago">acum %1$d zile</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">acum %1$d zi</item>
+        <item quantity="few">acum %1$d zile</item>
+        <item quantity="other">acum %1$d de zile</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s ora locală</string>
     <string name="verba_profile_nickname_row">Poreclă pe care doar dvs. o vedeți</string>
     <string name="verba_profile_no_nickname">Niciuna</string>
@@ -57,9 +61,23 @@
     <string name="verba_desk_failed">Acest V·Desk nu a putut fi încărcat</string>
     <string name="verba_desk_public">Public</string>
     <string name="verba_desk_from_slack_note">Preluat din Slack-ul companiei. Mesajele scrise aici apar și în Slack.</string>
-    <string name="verba_desk_this_week">Săptămâna aceasta: %1$d mesaje de la %2$d persoane</string>
+    <string name="verba_desk_this_week">Săptămâna aceasta: %1$s de la %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d mesaj</item>
+        <item quantity="few">%1$d mesaje</item>
+        <item quantity="other">%1$d de mesaje</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d persoană</item>
+        <item quantity="few">%1$d persoane</item>
+        <item quantity="other">%1$d de persoane</item>
+    </plurals>
     <string name="verba_desk_members">Membri (%1$d)</string>
-    <string name="verba_desk_slack_member_count">Membri în Slack: %1$d</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d membru în Slack</item>
+        <item quantity="few">%1$d membri în Slack</item>
+        <item quantity="other">%1$d de membri în Slack</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack nu arată cine este în canalele preluate în Verba, așa că aici nu există listă de membri, doar numărul.</string>
     <string name="verba_desk_search_members">Căutați membri</string>
     <string name="verba_desk_see_all">Vedeți toți membrii (%1$d)</string>

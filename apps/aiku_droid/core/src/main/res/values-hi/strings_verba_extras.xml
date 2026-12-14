@@ -36,7 +36,10 @@
     <string name="verba_profile_last_seen">आख़िरी बार देखा गया %1$s</string>
     <string name="verba_profile_minutes_ago">%1$d मिनट पहले</string>
     <string name="verba_profile_hours_ago">%1$d घंटे पहले</string>
-    <string name="verba_profile_days_ago">%1$d दिन पहले</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">%1$d दिन पहले</item>
+        <item quantity="other">%1$d दिन पहले</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s स्थानीय समय</string>
     <string name="verba_profile_nickname_row">उपनाम जो केवल आप देखते हैं</string>
     <string name="verba_profile_no_nickname">कोई नहीं</string>
@@ -57,9 +60,20 @@
     <string name="verba_desk_failed">यह V·Desk लोड नहीं हो सका</string>
     <string name="verba_desk_public">सार्वजनिक</string>
     <string name="verba_desk_from_slack_note">कंपनी के Slack से लाया गया। यहाँ लिखे संदेश Slack में भी दिखते हैं।</string>
-    <string name="verba_desk_this_week">इस सप्ताह: %2$d लोगों से %1$d संदेश</string>
+    <string name="verba_desk_this_week">इस सप्ताह: %2$s %1$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d संदेश</item>
+        <item quantity="other">%1$d संदेश</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d व्यक्ति से</item>
+        <item quantity="other">%1$d लोगों से</item>
+    </plurals>
     <string name="verba_desk_members">सदस्य (%1$d)</string>
-    <string name="verba_desk_slack_member_count">Slack में %1$d सदस्य</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">Slack में %1$d सदस्य</item>
+        <item quantity="other">Slack में %1$d सदस्य</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack यह साझा नहीं करता कि Verba में लाए गए चैनलों में कौन है, इसलिए यहाँ सदस्य सूची नहीं है, केवल संख्या है।</string>
     <string name="verba_desk_search_members">सदस्य खोजें</string>
     <string name="verba_desk_see_all">सभी %1$d सदस्य देखें</string>

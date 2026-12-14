@@ -65,7 +65,7 @@ class StaffMessageResource extends JsonResource
             'mentions'          => $this->mentions ?? [],
             'mentioned_me'      => in_array($request?->user()?->id ?? auth()->id(), $this->mentions ?? []),
             'language_id'       => $this->language_id,
-            'translations'      => $translations,
+            'translations'      => (object) $translations,
             'reactions'         => $reactions,
             'image'             => $this->hasImage() ? $this->imageSources(0, 0, 'attachment') : null,
             'file'              => self::fileOf($this->resource),

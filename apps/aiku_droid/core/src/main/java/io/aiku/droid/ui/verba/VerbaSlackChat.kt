@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -284,7 +285,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String) {
             kicker = channel?.let { header ->
                 listOfNotNull(
                     stringResource(if (header.isPrivate) R.string.verba_desks_private_tag else R.string.verba_desks_slack_tag),
-                    header.memberCount.takeIf { it > 0 }?.let { stringResource(R.string.verba_chat_members, it) },
+                    header.memberCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.verba_chat_members, it, it) },
                 ).joinToString(" · ")
             },
             leading = channel?.let { header ->
@@ -535,7 +536,7 @@ fun SlackMessageRow(
             }
             if (message.replyCount > 0) {
                 Text(
-                    text = stringResource(R.string.verba_chat_replies, message.replyCount),
+                    text = pluralStringResource(R.plurals.verba_chat_replies, message.replyCount, message.replyCount),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = colors.link,

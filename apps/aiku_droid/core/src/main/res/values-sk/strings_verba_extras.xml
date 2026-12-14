@@ -36,7 +36,12 @@
     <string name="verba_profile_last_seen">Naposledy videný %1$s</string>
     <string name="verba_profile_minutes_ago">pred %1$d min</string>
     <string name="verba_profile_hours_ago">pred %1$d h</string>
-    <string name="verba_profile_days_ago">pred %1$d dňami</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">pred %1$d dňom</item>
+        <item quantity="few">pred %1$d dňami</item>
+        <item quantity="many">pred %1$d dňa</item>
+        <item quantity="other">pred %1$d dňami</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s miestneho času</string>
     <string name="verba_profile_nickname_row">Prezývka, ktorú vidíte len vy</string>
     <string name="verba_profile_no_nickname">Žiadna</string>
@@ -57,9 +62,26 @@
     <string name="verba_desk_failed">Tento V·Desk sa nepodarilo načítať</string>
     <string name="verba_desk_public">Verejný</string>
     <string name="verba_desk_from_slack_note">Prevzaté z firemného Slacku. Správy napísané tu sa zobrazia aj v Slacku.</string>
-    <string name="verba_desk_this_week">Tento týždeň: správy %1$d, ľudia %2$d</string>
+    <string name="verba_desk_this_week">Tento týždeň: %1$s od %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d správa</item>
+        <item quantity="few">%1$d správy</item>
+        <item quantity="many">%1$d správy</item>
+        <item quantity="other">%1$d správ</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d človeka</item>
+        <item quantity="few">%1$d ľudí</item>
+        <item quantity="many">%1$d človeka</item>
+        <item quantity="other">%1$d ľudí</item>
+    </plurals>
     <string name="verba_desk_members">Členovia (%1$d)</string>
-    <string name="verba_desk_slack_member_count">Členovia v Slacku: %1$d</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d člen v Slacku</item>
+        <item quantity="few">%1$d členovia v Slacku</item>
+        <item quantity="many">%1$d člena v Slacku</item>
+        <item quantity="other">%1$d členov v Slacku</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack nezdieľa, kto je v kanáloch prevzatých do Verba, preto tu nie je zoznam členov, len ich počet.</string>
     <string name="verba_desk_search_members">Hľadať členov</string>
     <string name="verba_desk_see_all">Zobraziť všetkých členov (%1$d)</string>

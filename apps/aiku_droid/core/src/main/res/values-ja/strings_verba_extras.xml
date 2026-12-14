@@ -36,7 +36,9 @@
     <string name="verba_profile_last_seen">最終ログイン %1$s</string>
     <string name="verba_profile_minutes_ago">%1$d分前</string>
     <string name="verba_profile_hours_ago">%1$d時間前</string>
-    <string name="verba_profile_days_ago">%1$d日前</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="other">%1$d日前</item>
+    </plurals>
     <string name="verba_profile_local_time">現地時間 %1$s</string>
     <string name="verba_profile_nickname_row">あなただけに見えるニックネーム</string>
     <string name="verba_profile_no_nickname">なし</string>
@@ -57,9 +59,17 @@
     <string name="verba_desk_failed">このV·Deskを読み込めませんでした</string>
     <string name="verba_desk_public">公開</string>
     <string name="verba_desk_from_slack_note">社内のSlackから取り込まれました。ここで書いたメッセージはSlackにも表示されます。</string>
-    <string name="verba_desk_this_week">今週: %2$d人から%1$d件のメッセージ</string>
+    <string name="verba_desk_this_week">今週: %2$sから%1$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="other">%1$d件のメッセージ</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="other">%1$d人</item>
+    </plurals>
     <string name="verba_desk_members">メンバー (%1$d)</string>
-    <string name="verba_desk_slack_member_count">Slackのメンバー %1$d人</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="other">Slackのメンバー %1$d人</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Verbaに取り込まれたチャンネルのメンバーはSlackから共有されないため、ここにはメンバー一覧はなく人数だけが表示されます。</string>
     <string name="verba_desk_search_members">メンバーを検索</string>
     <string name="verba_desk_see_all">メンバー%1$d人をすべて表示</string>
