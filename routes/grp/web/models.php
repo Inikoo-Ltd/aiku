@@ -31,6 +31,10 @@ use App\Actions\Goods\ProductDevelopment\Recipe\UploadProductDevelopmentSamplePh
 use App\Actions\Goods\ProductDevelopment\Design\UploadProductDevelopmentPackagingSamplePhotos;
 use App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentPackagingSample;
 use App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit;
+use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentArtworkPrice;
+use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionSupplier;
+use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionPrices;
+use App\Actions\Goods\ProductDevelopment\Design\StoreProductDevelopmentDesignSectionPurchaseOrder;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItem;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemOnLabel;
 use App\Actions\Goods\ProductDevelopment\SetProductDevelopmentComplianceTemplate;
@@ -2567,6 +2571,9 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('{productDevelopment:id}/design-section', StoreProductDevelopmentDesignSection::class)->name('design_section.store')->withoutScopedBindings();
     Route::patch('design-section/{productDevelopmentDesignSection:id}', UpdateProductDevelopmentDesignSection::class)->name('design_section.update')->withoutScopedBindings();
     Route::delete('design-section/{productDevelopmentDesignSection:id}', DeleteProductDevelopmentDesignSection::class)->name('design_section.delete')->withoutScopedBindings();
+    Route::patch('design-section/{productDevelopmentDesignSection:id}/supplier', SetProductDevelopmentDesignSectionSupplier::class)->name('design_section.supplier')->withoutScopedBindings();
+    Route::patch('design-section/{productDevelopmentDesignSection:id}/prices', SetProductDevelopmentDesignSectionPrices::class)->name('design_section.prices')->withoutScopedBindings();
+    Route::post('design-section/{productDevelopmentDesignSection:id}/purchase-order', StoreProductDevelopmentDesignSectionPurchaseOrder::class)->name('design_section.purchase_order')->withoutScopedBindings();
     Route::post('design-section/{productDevelopmentDesignSection:id}/artwork', UploadProductDevelopmentArtwork::class)->name('design_section.artwork.upload')->withoutScopedBindings();
     Route::post('design-section/{productDevelopmentDesignSection:id}/artwork/aiku', StartProductDevelopmentArtworkInAiku::class)->name('design_section.artwork.aiku')->withoutScopedBindings();
     Route::patch('artwork/{productDevelopmentArtwork:id}/layout', UpdateProductDevelopmentArtworkLayout::class)->name('artwork.layout')->withoutScopedBindings();
@@ -2578,6 +2585,7 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('artwork/{productDevelopmentArtwork:id}/packaging-sample/photos', UploadProductDevelopmentPackagingSamplePhotos::class)->name('artwork.packaging_sample.photos')->withoutScopedBindings();
     Route::patch('artwork/{productDevelopmentArtwork:id}/packaging-sample', ReviewProductDevelopmentPackagingSample::class)->name('artwork.packaging_sample.review')->withoutScopedBindings();
     Route::post('artwork/{productDevelopmentArtwork:id}/trade-unit', CreateProductDevelopmentArtworkTradeUnit::class)->name('artwork.trade_unit')->withoutScopedBindings();
+    Route::patch('artwork/{productDevelopmentArtwork:id}/price', SetProductDevelopmentArtworkPrice::class)->name('artwork.price')->withoutScopedBindings();
     Route::post('artwork/{productDevelopmentArtwork:id}/ai-check', CheckProductDevelopmentArtworkWithAi::class)->name('artwork.ai_check')->withoutScopedBindings();
     Route::post('item/{productDevelopmentItem:id}/label-translation', TranslateProductDevelopmentLabel::class)->name('item.label_translation.store')->withoutScopedBindings();
     Route::delete('label-translation/{labelTranslation:id}', DeleteProductDevelopmentLabelTranslation::class)->name('label_translation.delete')->withoutScopedBindings();

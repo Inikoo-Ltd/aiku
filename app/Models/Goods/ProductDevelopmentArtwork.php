@@ -11,6 +11,7 @@ namespace App\Models\Goods;
 
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentArtworkStatusEnum;
 use App\Models\Helpers\Media;
+use App\Models\SupplyChain\SupplierProduct;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -42,6 +43,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $compliance_ok_at
  * @property string|null $approved_label_hash fingerprint of the SKU's label information when it was approved
  * @property int|null $trade_unit_id the printed item (box, label, tag) made from this artwork, once it is a trade unit
+ * @property int|null $supplier_product_id what the printed item is bought as from the section's packaging supplier
  * @property string|null $packaging_sample_status approved or changes_required, set by the designer on the physical box or label
  * @property string|null $packaging_sample_note
  * @property int|null $packaging_sample_reviewed_by_id
@@ -62,6 +64,7 @@ use Illuminate\Support\Carbon;
  * @property-read \Illuminate\Database\Eloquent\Collection<int, ProductDevelopmentFile> $earlierSamplePhotos
  * @property-read User|null $packagingSampleReviewedBy
  * @property-read TradeUnit|null $tradeUnit
+ * @property-read SupplierProduct|null $supplierProduct
  * @mixin \Eloquent
  */
 class ProductDevelopmentArtwork extends Model
@@ -157,6 +160,11 @@ class ProductDevelopmentArtwork extends Model
     public function tradeUnit(): BelongsTo
     {
         return $this->belongsTo(TradeUnit::class);
+    }
+
+    public function supplierProduct(): BelongsTo
+    {
+        return $this->belongsTo(SupplierProduct::class);
     }
 
     public function packagingSampleReviewedBy(): BelongsTo

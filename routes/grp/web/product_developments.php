@@ -19,6 +19,7 @@ use App\Actions\Goods\ProductDevelopment\Json\GetProductDevelopmentItemLabelCont
 use App\Actions\Goods\ProductDevelopment\Json\GetProductDevelopmentArtworkCheck;
 use App\Actions\Goods\ProductDevelopment\Json\GetProductDevelopmentSampleComments;
 use App\Actions\Goods\ProductDevelopment\Json\SearchProductDevelopmentPurchaseOrders;
+use App\Actions\Goods\ProductDevelopment\Json\GetProductDevelopmentPackagingSupplierOptions;
 use App\Actions\Goods\ProductDevelopment\Json\SearchProductDevelopmentSupplierProducts;
 use App\Actions\Goods\ProductDevelopment\UI\CreateProductDevelopment;
 use App\Actions\Goods\ProductDevelopment\UI\EditProductDevelopment;
@@ -43,6 +44,7 @@ Route::get('/{productDevelopment:slug}/json/artwork/{artwork:id}/ai-check', GetP
 Route::get('/{productDevelopment:slug}/json/artwork/{artwork:id}/comments', GetProductDevelopmentArtworkComments::class)->name('json.artwork_comments')->withoutScopedBindings();
 Route::get('/{productDevelopment:slug}/json/sample/{sample:id}/comments', GetProductDevelopmentSampleComments::class)->name('json.sample_comments')->withoutScopedBindings();
 Route::get('/{productDevelopment:slug}/json/supplier-products', SearchProductDevelopmentSupplierProducts::class)->name('json.supplier_products');
+Route::get('/{productDevelopment:slug}/json/packaging-suppliers', GetProductDevelopmentPackagingSupplierOptions::class)->name('json.packaging_suppliers');
 Route::get('/{productDevelopment:slug}/artwork/{artwork:id}/pdf', DownloadProductDevelopmentArtwork::class)->name('artwork.pdf')->withoutScopedBindings();
 Route::get('/{productDevelopment:slug}/artwork/{artwork:id}', ShowProductDevelopmentArtwork::class)->name('artwork')->withoutScopedBindings();
 Route::get('/{productDevelopment:slug}/design-section/{section:id}/zip', DownloadProductDevelopmentDesignSection::class)->name('design_section.zip')->withoutScopedBindings();

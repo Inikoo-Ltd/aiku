@@ -22,20 +22,28 @@ import TicketAttachmentPreview, { type TicketAttachment } from "@/Components/Tic
 import ProductDevelopmentPhotoStrip from "@/Components/Goods/ProductDevelopment/ProductDevelopmentPhotoStrip.vue"
 import DesignArtworkMarkup from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkMarkup.vue"
 import DesignSampleCheck from "@/Components/Goods/ProductDevelopment/Design/DesignSampleCheck.vue"
+import DesignPackagingSupplierDialog from "@/Components/Goods/ProductDevelopment/Design/DesignPackagingSupplierDialog.vue"
+import DesignArtworkPriceDialog from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkPriceDialog.vue"
+import DesignSectionOrderDialog from "@/Components/Goods/ProductDevelopment/Design/DesignSectionOrderDialog.vue"
+import DesignSectionPricesDialog from "@/Components/Goods/ProductDevelopment/Design/DesignSectionPricesDialog.vue"
+import type { SectionPurchasing } from "@/Components/Goods/ProductDevelopment/Design/packagingPurchasing"
+import { useLocaleStore } from "@/Stores/locale"
 import { productDevelopmentColor } from "@/Components/Goods/ProductDevelopment/productDevelopmentColors"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faLightbulbOn, faBoxOpen, faTag, faLock, faPlus, faPencil, faChevronDown, faEye, faDownload, faEllipsisH, faFilePdf, faCloudUpload, faPencilRuler, faCheck, faUndo, faTimes, faTrashAlt, faSpinner, faCircle, faClock, faExclamationCircle, faCheckCircle, faArrowRight, faImage, faShieldCheck, faComments } from "@fal"
-library.add(faLightbulbOn, faBoxOpen, faTag, faLock, faPlus, faPencil, faChevronDown, faEye, faDownload, faEllipsisH, faFilePdf, faCloudUpload, faPencilRuler, faCheck, faUndo, faTimes, faTrashAlt, faSpinner, faCircle, faClock, faExclamationCircle, faCheckCircle, faArrowRight, faImage, faShieldCheck, faComments)
+import { faLightbulbOn, faBoxOpen, faTag, faLock, faPlus, faPencil, faChevronDown, faEye, faDownload, faEllipsisH, faFilePdf, faCloudUpload, faPencilRuler, faCheck, faUndo, faTimes, faTrashAlt, faSpinner, faCircle, faClock, faExclamationCircle, faCheckCircle, faArrowRight, faImage, faShieldCheck, faComments, faShoppingCart, faTags } from "@fal"
+library.add(faShoppingCart, faTags, faLightbulbOn, faBoxOpen, faTag, faLock, faPlus, faPencil, faChevronDown, faEye, faDownload, faEllipsisH, faFilePdf, faCloudUpload, faPencilRuler, faCheck, faUndo, faTimes, faTrashAlt, faSpinner, faCircle, faClock, faExclamationCircle, faCheckCircle, faArrowRight, faImage, faShieldCheck, faComments)
 
 interface Section {
     id: number
     name: string
     description: string | null
     packaging_supplier: string | null
+    packaging_supplier_id: number | null
+    purchasing: SectionPurchasing | null
     editor_kind: "box" | "sheet"
     needs_compliance_text: boolean
     progress: { done: number, total: number }
@@ -105,7 +113,7 @@ function previewConcept() {
 
 /* Section add / edit / remove */
 
-const sectionDialog = ref<{ section: Section | null, name: string, description: string, packaging_supplier: string, editor_kind: "box" | "sheet", needs_compliance_text: boolean } | null>(null)
+const sectionDialog = ref<{ section: Section | null, name: string, description: string, editor_kind: "box" | "sheet", needs_compliance_text: boolean } | null>(null)
 const sectionErrors = ref<Record<string, string>>({})
 const savingSection = ref(false)
 const editorKinds = computed(() => [
@@ -119,7 +127,6 @@ function openSection(section: Section | null) {
         section,
         name: section?.name ?? "",
         description: section?.description ?? "",
-        packaging_supplier: section?.packaging_supplier ?? "",
         editor_kind: section?.editor_kind ?? "sheet",
         needs_compliance_text: section?.needs_compliance_text ?? false,
     }
@@ -130,7 +137,7 @@ function saveSection() {
     if (!dialog) {
         return
     }
-    const payload = { name: dialog.name, description: dialog.description || null, packaging_supplier: dialog.packaging_supplier || null, needs_compliance_text: dialog.needs_compliance_text }
+    const payload = { name: dialog.name, description: dialog.description || null, needs_compliance_text: dialog.needs_compliance_text }
     const options = {
         preserveScroll: true,
         onStart: () => savingSection.value = true,
@@ -168,6 +175,32 @@ function removeSection() {
         onError: (errors) => removeSectionError.value = firstError(errors),
     })
 }
+
+/* Buying the section's pieces from its packaging supplier */
+
+const locale = useLocaleStore()
+const supplierFor = ref<Section | null>(null)
+const priceFor = ref<{ sectionId: number, itemId: number } | null>(null)
+const orderFor = ref<number | null>(null)
+const pricesFor = ref<number | null>(null)
+const priceTarget = computed(() => {
+    const target = priceFor.value
+    const section = target ? props.data.sections.find((candidate) => candidate.id === target.sectionId) : null
+    const row = section?.rows.find((candidate) => candidate.item_id === target?.itemId)
+
+    return section?.purchasing && row ? { section: { name: section.name, packaging_supplier: section.packaging_supplier, purchasing: section.purchasing }, row } : null
+})
+const purchasingSection = (sectionId: number | null) => {
+    const section = props.data.sections.find((candidate) => candidate.id === sectionId)
+
+    return section?.purchasing ? { name: section.name, packaging_supplier: section.packaging_supplier, purchasing: section.purchasing, rows: section.rows } : null
+}
+const orderSection = computed(() => purchasingSection(orderFor.value))
+const pricesSection = computed(() => purchasingSection(pricesFor.value))
+const canPriceAll = (section: Section) => !!section.purchasing?.can_price && section.rows.filter((row) => row.artwork?.set_price).length > 1
+const supplierSection = computed(() => supplierFor.value?.purchasing ? { name: supplierFor.value.name, packaging_supplier: supplierFor.value.packaging_supplier, packaging_supplier_id: supplierFor.value.packaging_supplier_id, purchasing: supplierFor.value.purchasing } : null)
+const canOrder = (section: Section) => !!section.purchasing?.can_order && section.rows.some((row) => row.artwork?.price)
+const ordersTooltip = (row: Row) => row.artwork?.price?.orders.map((order) => `${order.reference} · ${order.state} · ${locale.number(order.quantity)}`).join("\n") || undefined
 
 /* Row actions menu */
 
@@ -424,7 +457,7 @@ function startReview(section: Section, row: Row) {
             <header class="flex flex-wrap items-center gap-3 px-4 py-3">
                 <FontAwesomeIcon :icon="sectionIcon(section)" class="text-xl text-gray-500" fixed-width aria-hidden="true" />
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <h3 class="text-base font-semibold text-gray-900">{{ section.name }}</h3>
                         <button v-if="data.can_manage" type="button" class="flex h-6 w-6 items-center justify-center rounded text-[var(--app-accent)] hover:bg-[var(--app-accent-soft)]" :aria-label="ctrans('Edit section')" @click="openSection(section)">
                             <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
@@ -434,7 +467,7 @@ function startReview(section: Section, row: Row) {
                                 <FontAwesomeIcon icon="fal fa-trash-alt" fixed-width aria-hidden="true" />
                             </button>
                         </span>
-                        <span class="rounded-full px-2 py-0.5 text-xs font-medium tabular-nums" :class="section.progress.total && section.progress.done === section.progress.total ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'">
+                        <span class="whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium tabular-nums" :class="section.progress.total && section.progress.done === section.progress.total ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-600'">
                             {{ ctrans(":done of :total approved", { done: String(section.progress.done), total: String(section.progress.total) }) }}
                         </span>
                         <span v-if="section.needs_compliance_text" class="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800" v-tooltip="ctrans('Artwork is only approved once the SKU\'s compliance text is approved')">
@@ -446,17 +479,23 @@ function startReview(section: Section, row: Row) {
                     <p v-if="editorErrors[section.id]" class="text-xs text-red-600">{{ editorErrors[section.id] }}</p>
                 </div>
                 <div class="flex items-center gap-2 text-sm">
-                    <span class="text-xs text-gray-500">{{ ctrans("Packaging supplier") }}</span>
+                    <span class="whitespace-nowrap text-xs text-gray-500">{{ ctrans("Packaging supplier") }}</span>
                     <button
                         type="button"
                         class="flex min-w-[10rem] items-center justify-between gap-2 rounded-md border border-gray-200 px-2.5 py-1.5 text-left"
-                        :class="data.can_manage ? 'hover:border-[var(--app-accent)]' : 'cursor-default'"
-                        :disabled="!data.can_manage"
-                        @click="openSection(section)"
+                        :class="section.purchasing ? 'hover:border-[var(--app-accent)]' : 'cursor-default'"
+                        :disabled="!section.purchasing"
+                        @click="supplierFor = section"
                     >
-                        <span :class="section.packaging_supplier ? 'text-gray-800' : 'text-gray-400'">{{ section.packaging_supplier || "—" }}</span>
-                        <FontAwesomeIcon v-if="data.can_manage" icon="fal fa-pencil" class="text-xs text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+                        <span :class="section.packaging_supplier_id ? 'text-gray-800' : 'text-gray-400'">{{ section.packaging_supplier || "—" }}</span>
+                        <FontAwesomeIcon v-if="section.purchasing" icon="fal fa-pencil" class="text-xs text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     </button>
+                    <Button v-if="canPriceAll(section)" type="tertiary" size="xs" class="whitespace-nowrap" :label="ctrans('Set prices')" data-track="action:design_section_set_prices" @click="pricesFor = section.id">
+                        <template #icon><FontAwesomeIcon icon="fal fa-tags" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button v-if="canOrder(section)" class="whitespace-nowrap" type="tertiary" size="xs" :label="ctrans('Place order')" data-track="action:design_section_place_order" @click="orderFor = section.id">
+                        <template #icon><FontAwesomeIcon icon="fal fa-shopping-cart" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                    </Button>
                 </div>
                 <button type="button" class="flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:bg-gray-100" :aria-expanded="!collapsed[section.id]" :aria-label="collapsed[section.id] ? ctrans('Expand') : ctrans('Collapse')" @click="toggle(section)">
                     <FontAwesomeIcon icon="fal fa-chevron-down" class="transition-transform" :class="collapsed[section.id] ? '-rotate-90' : 'rotate-180'" fixed-width aria-hidden="true" />
@@ -472,6 +511,7 @@ function startReview(section: Section, row: Row) {
                                 <th class="px-2 py-2">{{ ctrans("Artwork file") }}</th>
                                 <th class="px-2 py-2">{{ ctrans("Design status") }}</th>
                                 <th class="px-2 py-2">{{ ctrans("Sample") }}</th>
+                                <th class="px-2 py-2">{{ ctrans("Price") }}</th>
                                 <th class="px-4 py-2 text-right">{{ ctrans("Actions") }}</th>
                             </tr>
                         </thead>
@@ -557,6 +597,27 @@ function startReview(section: Section, row: Row) {
                                     </button>
                                     <span v-else class="text-xs text-gray-400" v-tooltip="ctrans('The sample is checked once the design is approved')">—</span>
                                 </td>
+                                <td class="px-2 py-2">
+                                    <button
+                                        v-if="row.artwork?.price"
+                                        type="button"
+                                        class="text-left disabled:cursor-default"
+                                        :disabled="!row.artwork.set_price"
+                                        v-tooltip="row.artwork.set_price ? ctrans('Change the price') : undefined"
+                                        @click="priceFor = { sectionId: section.id, itemId: row.item_id }"
+                                    >
+                                        <span class="block whitespace-nowrap font-medium tabular-nums text-gray-900">{{ locale.currencyFormatUnitCost(row.artwork.price.currency, row.artwork.price.cost) }}</span>
+                                        <span class="block whitespace-nowrap text-xs text-gray-500">{{ row.artwork.price.code }}</span>
+                                    </button>
+                                    <Button v-else-if="row.artwork?.set_price" type="tertiary" size="xs" class="whitespace-nowrap" :label="ctrans('Set price')" data-track="action:design_artwork_set_price" @click="priceFor = { sectionId: section.id, itemId: row.item_id }">
+                                        <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
+                                    </Button>
+                                    <span v-else class="text-xs text-gray-400" v-tooltip="section.packaging_supplier_id ? ctrans('Priced once the design is approved') : ctrans('Choose the packaging supplier first')">—</span>
+                                    <p v-if="row.artwork?.price?.orders.length" class="mt-0.5 whitespace-nowrap text-xs text-green-700" v-tooltip="ordersTooltip(row)">
+                                        <Link :href="route(row.artwork.price.orders[0].route.name, row.artwork.price.orders[0].route.parameters)" class="hover:underline">{{ row.artwork.price.orders[0].reference }}</Link>
+                                        <span v-if="row.artwork.price.orders.length > 1"> +{{ row.artwork.price.orders.length - 1 }}</span>
+                                    </p>
+                                </td>
                                 <td class="px-4 py-2">
                                     <div class="flex items-center justify-end gap-1">
                                         <button v-if="row.artwork?.pdf_route" type="button" class="flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:bg-gray-100 hover:text-gray-800" v-tooltip="ctrans('Open and mark up')" :aria-label="ctrans('Open and mark up')" @click="previewArtwork(section, row)">
@@ -583,7 +644,7 @@ function startReview(section: Section, row: Row) {
                                 </td>
                             </tr>
                             <tr v-if="!section.rows.length">
-                                <td colspan="5" class="px-4 py-3 text-sm text-gray-400">{{ ctrans("This development has no SKUs yet") }}</td>
+                                <td colspan="6" class="px-4 py-3 text-sm text-gray-400">{{ ctrans("This development has no SKUs yet") }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -638,10 +699,6 @@ function startReview(section: Section, row: Row) {
                 <div>
                     <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Description") }}</label>
                     <Textarea v-model="sectionDialog.description" rows="2" autoResize class="w-full" maxlength="255" />
-                </div>
-                <div>
-                    <label class="mb-1 block text-xs text-gray-500">{{ ctrans("Packaging supplier") }}</label>
-                    <InputText v-model="sectionDialog.packaging_supplier" class="w-full" maxlength="255" :placeholder="ctrans('Who prints or makes it')" />
                 </div>
                 <label class="flex items-start gap-2">
                     <Checkbox v-model="sectionDialog.needs_compliance_text" binary inputId="section-needs-compliance" class="mt-0.5" />
@@ -804,5 +861,9 @@ function startReview(section: Section, row: Row) {
             :initialTab="markupFor?.tab"
             @update:visible="(visible) => !visible && (markupFor = null)"
         />
+        <DesignPackagingSupplierDialog :section="supplierSection" @close="supplierFor = null" />
+        <DesignArtworkPriceDialog :target="priceTarget" @close="priceFor = null" />
+        <DesignSectionOrderDialog :section="orderSection" @close="orderFor = null" />
+        <DesignSectionPricesDialog :section="pricesSection" @close="pricesFor = null" />
     </div>
 </template>
