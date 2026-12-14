@@ -28,6 +28,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -299,6 +300,18 @@ class ShowSeoSiteKeywords extends OrgAction
                 ),
             ]
         )->table(IndexSeoTrackedKeywords::make()->tableStructure(prefix: SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value))
-            ->table(IndexSeoRankings::make()->tableStructure(prefix: SeoKeywordsTabsEnum::RANKINGS->value));
+            ->table(IndexSeoRankings::make()->tableStructure(prefix: SeoKeywordsTabsEnum::RANKINGS->value))
+            ->table(fn (InertiaTable $table) => $table->name('rankings_competitors')
+                ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
+                ->column(key: 'top_3', label: __('Top 3'), canBeHidden: false, align: 'right')
+                ->column(key: 'top_10', label: __('Top 10'), canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('rankings_countries')
+                ->column(key: 'country', label: __('Country'), canBeHidden: false)
+                ->column(key: 'position', label: __('Position'), canBeHidden: false, align: 'right')
+                ->column(key: 'change', label: __('Change'), canBeHidden: false, align: 'right')
+                ->column(key: 'ranking_url', label: __('Ranking page'), canBeHidden: false)
+                ->column(key: 'avg_monthly_searches', label: __('Monthly searches'), canBeHidden: false, align: 'right')
+                ->column(key: 'serp_features', label: __('On the results page'), canBeHidden: false)
+                ->column(key: 'actions', label: '', canBeHidden: false, align: 'right'));
     }
 }

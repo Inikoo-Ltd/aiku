@@ -20,7 +20,7 @@ import { featureLabel } from "@/Components/Seo/serpFeatures"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Table from "@/Components/Table/Table.vue"
 import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
-import { positionClass, youTag } from "@/Components/Seo/Ui/seoUi"
+import { positionClass, staticTable, youTag } from "@/Components/Seo/Ui/seoUi"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
@@ -199,6 +199,11 @@ const intentHref = (intent: string | null) => {
     return url.pathname + qs.stringify(query, { addQueryPrefix: true, encodeValuesOnly: true })
 }
 
+const competitorTable = computed(() => staticTable([
+    { domain: props.data?.domain ?? ctrans("Our website"), label: null, ours: true, checked: summary.value.checked, top_3: summary.value.top_3, top_10: summary.value.top_10 },
+    ...(props.data?.competitors ?? []).map((competitor) => ({ ...competitor, ours: false })),
+]))
+
 const total = computed(() => (props.data?.table as { meta?: { total?: number } } | undefined)?.meta?.total ?? null)
 
 const positionText = (ranking: RankingRow) => {
@@ -373,40 +378,23 @@ const urlPath = (url: string) => {
                     <p v-if="!data.competitors.length" class="px-5 py-4 text-sm text-gray-600">
                         {{ ctrans("No competitors yet. Add their domains in the Competitors tab, and their positions are read from the same checks at no extra cost.") }}
                     </p>
-                    <table v-else class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                                <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Domain") }}</th>
-                                <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Top 3") }}</th>
-                                <th scope="col" class="px-5 py-2 text-right font-medium">{{ ctrans("Top 10") }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            <tr class="bg-[var(--app-accent-soft)]/40">
-                                <td class="px-5 py-2 font-semibold text-gray-900">{{ data.domain ?? ctrans("Our website") }}<span :class="youTag">{{ ctrans("You") }}</span></td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ share(summary.top_3, summary.checked) }}%</td>
-                                <td class="px-5 py-2">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <span class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${share(summary.top_10, summary.checked)}%` }" /></span>
-                                        <span class="w-10 text-right font-semibold tabular-nums">{{ share(summary.top_10, summary.checked) }}%</span>
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr v-for="competitor in data.competitors" :key="competitor.domain">
-                                <td class="px-5 py-2 text-gray-900">
-                                    {{ competitor.domain }}
-                                    <span v-if="competitor.label" class="text-xs text-gray-500">{{ competitor.label }}</span>
-                                </td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ competitor.checked ? `${share(competitor.top_3, competitor.checked)}%` : "-" }}</td>
-                                <td class="px-5 py-2">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <span v-if="competitor.checked" class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-gray-400" :style="{ width: `${share(competitor.top_10, competitor.checked)}%` }" /></span>
-                                        <span class="w-10 text-right tabular-nums">{{ competitor.checked ? `${share(competitor.top_10, competitor.checked)}%` : "-" }}</span>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <Table v-else :resource="competitorTable" name="rankings_competitors">
+                        <template #pagination><span /></template>
+                        <template #cell(domain)="{ item: row }">
+                            <span :class="row.ours ? 'font-semibold text-gray-900' : 'text-gray-900'">{{ row.domain }}</span>
+                            <span v-if="row.ours" :class="youTag">{{ ctrans("You") }}</span>
+                            <span v-else-if="row.label" class="ml-1 text-xs text-gray-500">{{ row.label }}</span>
+                        </template>
+                        <template #cell(top_3)="{ item: row }">
+                            <span class="tabular-nums">{{ row.checked ? `${share(row.top_3, row.checked)}%` : "-" }}</span>
+                        </template>
+                        <template #cell(top_10)="{ item: row }">
+                            <div class="flex items-center justify-end gap-2">
+                                <span v-if="row.checked" class="hidden h-1.5 w-20 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full" :class="row.ours ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: `${share(row.top_10, row.checked)}%` }" /></span>
+                                <span class="w-10 text-right tabular-nums" :class="{ 'font-semibold': row.ours }">{{ row.checked ? `${share(row.top_10, row.checked)}%` : "-" }}</span>
+                            </div>
+                        </template>
+                    </Table>
                 </section>
             </div>
 
@@ -543,92 +531,80 @@ const urlPath = (url: string) => {
                         <div
                             v-if="records[item.rowIndex]?.other_countries.length && expandedKeywords[records[item.rowIndex].id]"
                             class="border-y border-gray-200 bg-gray-50 px-4 py-2">
-                            <table class="w-full whitespace-nowrap text-xs">
-                                <thead>
-                                    <tr class="text-gray-500">
-                                        <th scope="col" class="py-1 pl-6 text-left font-medium">{{ ctrans("Country") }}</th>
-                                        <th scope="col" class="py-1 pr-3 text-right font-medium">{{ ctrans("Position") }}</th>
-                                        <th scope="col" class="py-1 pr-3 text-right font-medium">{{ ctrans("Change") }}</th>
-                                        <th scope="col" class="py-1 pr-3 text-left font-medium">{{ ctrans("Ranking page") }}</th>
-                                        <th scope="col" class="py-1 pr-3 text-right font-medium">{{ ctrans("Monthly searches") }}</th>
-                                        <th scope="col" class="py-1 pr-3 text-left font-medium">{{ ctrans("On the results page") }}</th>
-                                        <th scope="col" class="py-1" />
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-gray-200">
-                                    <tr v-for="other in records[item.rowIndex].other_countries" :key="other.id">
-                                        <td class="py-1.5 pl-6 text-gray-700">
-                                            <button
-                                                type="button"
-                                                class="text-left underline-offset-2 hover:underline focus-visible:underline"
-                                                v-tooltip="ctrans('Position history')"
-                                                @click="historyFor = other">
-                                                {{ countryName(other.country_code) }}
-                                            </button>
-                                            <span class="ml-1 text-gray-500">{{ frequencyLabels[other.frequency] ?? other.frequency }}</span>
-                                        </td>
-                                        <td class="py-1.5 pr-3 text-right">
-                                            <span :class="other.position !== null ? 'font-medium tabular-nums text-gray-900' : 'text-gray-500'">{{ positionText(other) }}</span>
-                                        </td>
-                                        <td class="py-1.5 pr-3 text-right">
-                                            <span v-if="change(other)" class="tabular-nums" :class="change(other)!.class">{{ change(other)!.text }}</span>
-                                            <span v-else class="text-gray-400">-</span>
-                                            <span v-if="other.alert" class="ml-1 rounded bg-red-50 px-1.5 py-0.5 text-red-700">{{ alertLabels[other.alert] ?? other.alert }}</span>
-                                        </td>
-                                        <td class="py-1.5 pr-3">
-                                            <a
-                                                v-if="other.ranking_url"
-                                                :href="other.ranking_url"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                class="block max-w-xs truncate text-[var(--app-accent)] underline-offset-2 hover:underline focus-visible:underline"
-                                                :title="other.ranking_url">
-                                                {{ urlPath(other.ranking_url) }}
-                                            </a>
-                                            <span v-else class="text-gray-400">-</span>
-                                        </td>
-                                        <td class="py-1.5 pr-3 text-right tabular-nums text-gray-700">{{ other.avg_monthly_searches === null ? "-" : locale.number(other.avg_monthly_searches) }}</td>
-                                        <td class="py-1.5 pr-3">
-                                            <div class="flex gap-1">
-                                                <span
-                                                    v-for="feature in other.serp_features"
-                                                    :key="feature"
-                                                    class="whitespace-nowrap rounded px-1.5 py-0.5"
-                                                    :class="isFeatureOurs(other, feature) ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-700'">
-                                                    {{ featureLabel(feature) }}
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td class="py-1.5 pr-2 text-right">
-                                            <span class="inline-flex items-center gap-2">
-                                                <button
-                                                    type="button"
-                                                    :aria-pressed="other.is_watched"
-                                                    :disabled="watching === other.id"
-                                                    :aria-label="other.is_watched ? ctrans('Stop watching :keyword', { keyword: countryName(other.country_code) }) : ctrans('Watch :keyword', { keyword: countryName(other.country_code) })"
-                                                    v-tooltip="other.is_watched ? ctrans('You are told when it falls. Click to stop.') : ctrans('Watch: be told by notification and email when it leaves the top 10 or drops :places places', { places: 5 })"
-                                                    class="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
-                                                    :class="other.is_watched ? 'text-[var(--app-accent)]' : 'text-gray-300 hover:text-gray-500'"
-                                                    @click="toggleWatch(other)">
-                                                    <FontAwesomeIcon :icon="other.is_watched ? fasBell : faBell" fixed-width aria-hidden="true" />
-                                                </button>
-                                                <button
-                                                    v-if="data.checkNow"
-                                                    type="button"
-                                                    :disabled="!other.can_check_now || checking !== null"
-                                                    :aria-label="ctrans('Check :keyword now', { keyword: countryName(other.country_code) })"
-                                                    v-tooltip="other.can_check_now
-                                                        ? ctrans('Check now, about :cost of DataForSEO credit', { cost: usd(costOf(other)) })
-                                                        : (other.is_pending ? ctrans('Waiting for the Google result') : ctrans('Already checked today'))"
-                                                    class="rounded text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] enabled:hover:text-gray-500 disabled:cursor-not-allowed disabled:opacity-50"
-                                                    @click="checkNow(other)">
-                                                    <FontAwesomeIcon icon="fal fa-sync-alt" fixed-width aria-hidden="true" :spin="checking === other.id" />
-                                                </button>
-                                            </span>
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
+                            <Table :resource="staticTable(records[item.rowIndex].other_countries)" name="rankings_countries">
+                                <template #pagination><span /></template>
+                                <template #cell(country)="{ item: other }">
+                                    <button
+                                        type="button"
+                                        class="text-left underline-offset-2 hover:underline focus-visible:underline"
+                                        v-tooltip="ctrans('Position history')"
+                                        @click="historyFor = other">
+                                        {{ countryName(other.country_code) }}
+                                    </button>
+                                    <span class="ml-1 text-gray-500">{{ frequencyLabels[other.frequency] ?? other.frequency }}</span>
+                                </template>
+                                <template #cell(position)="{ item: other }">
+                                    <span :class="other.position !== null ? 'font-medium tabular-nums text-gray-900' : 'text-gray-500'">{{ positionText(other) }}</span>
+                                </template>
+                                <template #cell(change)="{ item: other }">
+                                    <span v-if="change(other)" class="tabular-nums" :class="change(other)!.class">{{ change(other)!.text }}</span>
+                                    <span v-else class="text-gray-400">-</span>
+                                    <span v-if="other.alert" class="ml-1 rounded bg-red-50 px-1.5 py-0.5 text-red-700">{{ alertLabels[other.alert] ?? other.alert }}</span>
+                                </template>
+                                <template #cell(ranking_url)="{ item: other }">
+                                    <a
+                                        v-if="other.ranking_url"
+                                        :href="other.ranking_url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="block max-w-xs truncate text-[var(--app-accent)] underline-offset-2 hover:underline focus-visible:underline"
+                                        :title="other.ranking_url">
+                                        {{ urlPath(other.ranking_url) }}
+                                    </a>
+                                    <span v-else class="text-gray-400">-</span>
+                                </template>
+                                <template #cell(avg_monthly_searches)="{ item: other }">
+                                    {{ other.avg_monthly_searches === null ? "-" : locale.number(other.avg_monthly_searches) }}
+                                </template>
+                                <template #cell(serp_features)="{ item: other }">
+                                    <div class="flex gap-1">
+                                        <span
+                                            v-for="feature in other.serp_features"
+                                            :key="feature"
+                                            class="whitespace-nowrap rounded px-1.5 py-0.5"
+                                            :class="isFeatureOurs(other, feature) ? 'bg-green-50 text-green-700' : 'bg-gray-100 text-gray-700'">
+                                            {{ featureLabel(feature) }}
+                                        </span>
+                                    </div>
+                                </template>
+                                <template #cell(actions)="{ item: other }">
+                                    <span class="inline-flex items-center gap-2">
+                                        <button
+                                            type="button"
+                                            :aria-pressed="other.is_watched"
+                                            :disabled="watching === other.id"
+                                            :aria-label="other.is_watched ? ctrans('Stop watching :keyword', { keyword: countryName(other.country_code) }) : ctrans('Watch :keyword', { keyword: countryName(other.country_code) })"
+                                            v-tooltip="other.is_watched ? ctrans('You are told when it falls. Click to stop.') : ctrans('Watch: be told by notification and email when it leaves the top 10 or drops :places places', { places: 5 })"
+                                            class="rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
+                                            :class="other.is_watched ? 'text-[var(--app-accent)]' : 'text-gray-300 hover:text-gray-500'"
+                                            @click="toggleWatch(other)">
+                                            <FontAwesomeIcon :icon="other.is_watched ? fasBell : faBell" fixed-width aria-hidden="true" />
+                                        </button>
+                                        <button
+                                            v-if="data.checkNow"
+                                            type="button"
+                                            :disabled="!other.can_check_now || checking !== null"
+                                            :aria-label="ctrans('Check :keyword now', { keyword: countryName(other.country_code) })"
+                                            v-tooltip="other.can_check_now
+                                                ? ctrans('Check now, about :cost of DataForSEO credit', { cost: usd(costOf(other)) })
+                                                : (other.is_pending ? ctrans('Waiting for the Google result') : ctrans('Already checked today'))"
+                                            class="rounded text-gray-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)] enabled:hover:text-gray-500 disabled:cursor-not-allowed disabled:opacity-50"
+                                            @click="checkNow(other)">
+                                            <FontAwesomeIcon icon="fal fa-sync-alt" fixed-width aria-hidden="true" :spin="checking === other.id" />
+                                        </button>
+                                    </span>
+                                </template>
+                            </Table>
                         </div>
                     </template>
                 </Table>

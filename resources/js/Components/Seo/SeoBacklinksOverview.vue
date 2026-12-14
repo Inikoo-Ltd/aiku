@@ -11,7 +11,8 @@ import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
-import { youTag } from "@/Components/Seo/Ui/seoUi"
+import { staticTable, youTag } from "@/Components/Seo/Ui/seoUi"
+import Table from "@/Components/Table/Table.vue"
 
 type Summary = {
     date: string
@@ -39,6 +40,11 @@ const props = defineProps<{
 }>()
 
 const locale = useLocaleStore()
+
+const competitorTable = computed(() => staticTable([
+    { domain: props.domain, label: null, summary: props.data?.latest ?? null, ours: true },
+    ...(props.data?.competitors ?? []).map((competitor) => ({ ...competitor, ours: false })),
+]))
 
 const metrics = computed(() => {
     const latest = props.data?.latest
@@ -147,42 +153,26 @@ const trendOptions = {
                 <div class="border-b border-gray-100 px-5 py-3">
                     <h2 id="backlinks-competitors" class="text-sm font-semibold text-gray-900">{{ ctrans("Compared with competitors") }}</h2>
                 </div>
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                            <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Domain") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Rank") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Referring domains") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Backlinks") }}</th>
-                            <th scope="col" class="px-5 py-2 text-right font-medium">{{ ctrans("Broken backlinks") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr class="bg-[var(--app-accent-soft)]/40">
-                            <td class="px-5 py-2 font-semibold text-gray-900">{{ domain }}<span :class="youTag">{{ ctrans("You") }}</span></td>
-                            <td class="px-3 py-2"><div class="flex items-center justify-end gap-2"><span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${data.latest.rank ?? 0}%` }" /></span><span class="w-8 text-right font-semibold tabular-nums">{{ data.latest.rank ?? "-" }}</span></div></td>
-                            <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(data.latest.referring_domains) }}</td>
-                            <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(data.latest.backlinks) }}</td>
-                            <td class="px-5 py-2 text-right tabular-nums">{{ locale.number(data.latest.broken_backlinks) }}</td>
-                        </tr>
-                        <tr v-for="competitor in data.competitors" :key="competitor.domain">
-                            <td class="px-5 py-2 text-gray-900">
-                                {{ competitor.domain }}
-                                <span v-if="competitor.label" class="text-xs text-gray-500">{{ competitor.label }}</span>
-                            </td>
-                            <template v-if="competitor.summary">
-                                <td class="px-3 py-2"><div class="flex items-center justify-end gap-2"><span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-gray-400" :style="{ width: `${competitor.summary.rank ?? 0}%` }" /></span><span class="w-8 text-right tabular-nums">{{ competitor.summary.rank ?? "-" }}</span></div></td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(competitor.summary.referring_domains) }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(competitor.summary.backlinks) }}</td>
-                                <td class="px-5 py-2 text-right tabular-nums">{{ locale.number(competitor.summary.broken_backlinks) }}</td>
-                            </template>
-                            <td v-else colspan="4" class="px-5 py-2 text-right text-xs text-gray-500">{{ ctrans("Fetched on the next weekly run") }}</td>
-                        </tr>
-                        <tr v-if="!data.competitors.length">
-                            <td colspan="5" class="px-5 py-3 text-sm text-gray-600">{{ ctrans("No competitors yet. Add their domains in the Competitors tab.") }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <Table :resource="competitorTable" name="backlink_competitors">
+                    <template #pagination><span /></template>
+                    <template #cell(domain)="{ item: row }">
+                        <span :class="row.ours ? 'font-semibold text-gray-900' : 'text-gray-900'">{{ row.domain }}</span>
+                        <span v-if="row.ours" :class="youTag">{{ ctrans("You") }}</span>
+                        <span v-else-if="row.label" class="ml-1 text-xs text-gray-500">{{ row.label }}</span>
+                        <span v-if="!row.summary" class="block text-xs text-gray-500">{{ ctrans("Fetched on the next weekly run") }}</span>
+                    </template>
+                    <template #cell(rank)="{ item: row }">
+                        <div v-if="row.summary" class="flex items-center justify-end gap-2">
+                            <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full" :class="row.ours ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: `${row.summary.rank ?? 0}%` }" /></span>
+                            <span class="w-8 text-right tabular-nums" :class="{ 'font-semibold': row.ours }">{{ row.summary.rank ?? "-" }}</span>
+                        </div>
+                        <span v-else class="text-gray-400">-</span>
+                    </template>
+                    <template v-for="key in ['referring_domains', 'backlinks', 'broken_backlinks'] as const" :key="key" #[`cell(${key})`]="{ item: row }">
+                        <span class="tabular-nums">{{ row.summary ? locale.number(row.summary[key]) : "-" }}</span>
+                    </template>
+                </Table>
+                <p v-if="!data.competitors.length" class="border-t border-gray-100 px-5 py-3 text-sm text-gray-600">{{ ctrans("No competitors yet. Add their domains in the Competitors tab.") }}</p>
             </section>
         </template>
     </div>

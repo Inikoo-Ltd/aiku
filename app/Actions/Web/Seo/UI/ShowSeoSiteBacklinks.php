@@ -25,6 +25,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -192,6 +193,12 @@ class ShowSeoSiteBacklinks extends OrgAction
                 ),
             ]
         )->table(IndexSeoReferringDomains::make()->tableStructure(prefix: SeoBacklinksTabsEnum::REFERRING_DOMAINS->value, withShop: (bool) $site->shop))
-            ->table(IndexSeoBacklinks::make()->tableStructure(prefix: SeoBacklinksTabsEnum::BACKLINKS->value));
+            ->table(IndexSeoBacklinks::make()->tableStructure(prefix: SeoBacklinksTabsEnum::BACKLINKS->value))
+            ->table(fn (InertiaTable $table) => $table->name('backlink_competitors')
+                ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
+                ->column(key: 'rank', label: __('Rank'), canBeHidden: false, align: 'right')
+                ->column(key: 'referring_domains', label: __('Referring domains'), canBeHidden: false, align: 'right')
+                ->column(key: 'backlinks', label: __('Backlinks'), canBeHidden: false, align: 'right')
+                ->column(key: 'broken_backlinks', label: __('Broken backlinks'), canBeHidden: false, align: 'right'));
     }
 }
