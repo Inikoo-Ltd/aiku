@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Avslagen ledighet kan inte redigeras.",
+    "Export failed. Please try again.": "Exporten misslyckades. Försök igen.",
+    "The leave could not be deleted.": "Ledigheten kunde inte tas bort.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Den här ledigheten är redan godkänd. Dina ändringar gäller direkt, utan nytt godkännande, och dess dagar i ledighetssaldot räknas om.",
     "Mark unread": "Markera som oläst",
     "Could not mark as unread, try again": "Kunde inte markera som oläst, försök igen",
     "Only for the main user": "Endast för huvudanvändaren",

@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Odbijeni dopusti ne mogu se uređivati.",
+    "Export failed. Please try again.": "Izvoz nije uspio. Pokušajte ponovno.",
+    "The leave could not be deleted.": "Dopust nije moguće izbrisati.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Ovaj dopust je već odobren. Vaše promjene primjenjuju se odmah, bez novog odobrenja, a njegovi dani u stanju dopusta ponovno se računaju.",
     "Mark unread": "Označi kao nepročitano",
     "Could not mark as unread, try again": "Nije moguće označiti kao nepročitano, pokušajte ponovno",
     "Only for the main user": "Samo za glavnog korisnika",

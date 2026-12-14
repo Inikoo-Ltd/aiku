@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Zamietnuté dovolenky nie je možné upravovať.",
+    "Export failed. Please try again.": "Export zlyhal. Skúste to prosím znova.",
+    "The leave could not be deleted.": "Dovolenku sa nepodarilo vymazať.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Táto dovolenka je už schválená. Vaše zmeny platia okamžite, bez nového schválenia, a jej dni v zostatku dovolenky sa prepočítajú.",
     "Mark unread": "Označiť ako neprečítané",
     "Could not mark as unread, try again": "Nepodarilo sa označiť ako neprečítané, skúste to znova",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "Úroveň 1 dostane žiadosť ako prvá. Vyššie úrovne sú zástupcovia, ktorí sú oslovení, keď na predchádzajúcej úrovni nie je nikto k dispozícii. Jedno schválenie z ktorejkoľvek úrovne žiadosť uzavrie.",

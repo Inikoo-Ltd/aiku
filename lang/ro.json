@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Concediile respinse nu pot fi editate.",
+    "Export failed. Please try again.": "Exportul a eșuat. Vă rugăm să încercați din nou.",
+    "The leave could not be deleted.": "Concediul nu a putut fi șters.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Acest concediu este deja aprobat. Modificările dvs. se aplică imediat, fără o nouă aprobare, iar zilele sale din soldul de concediu sunt recalculate.",
     "Mark unread": "Marchează ca necitit",
     "Could not mark as unread, try again": "Nu s-a putut marca ca necitit, încearcă din nou",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "Nivelul 1 primește cererea primul. Nivelurile superioare sunt înlocuitori, anunțați când nimeni de la nivelul anterior nu este disponibil. O singură aprobare, de la orice nivel, rezolvă cererea.",

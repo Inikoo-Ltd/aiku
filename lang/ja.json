@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "却下された休暇は編集できません。",
+    "Export failed. Please try again.": "エクスポートに失敗しました。もう一度お試しください。",
+    "The leave could not be deleted.": "休暇を削除できませんでした。",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "この休暇はすでに承認されています。変更は新たな承認なしですぐに反映され、休暇残日数も再計算されます。",
     "Mark unread": "未読にする",
     "Could not mark as unread, try again": "未読にできませんでした。もう一度お試しください",
     "Auth Store": "ストアを認可",

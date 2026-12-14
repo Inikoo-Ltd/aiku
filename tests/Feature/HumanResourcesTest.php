@@ -7236,6 +7236,62 @@ test('a department leave approver decides and sees only the leave of that depart
     $this->get(route('grp.media.download', createAttachedMedia($officeLeave->getMorphClass(), $officeLeave->id, 'OfficeSickNote')->ulid))->assertNotFound();
 });
 
+test('an approver edits or deletes an approved leave from the leave dashboard, and a rejected leave stays as it is', function () {
+    $leave = createPendingLeaveFixture($this->organisation, $this->group);
+    $leave->employee->update(['department' => 'Office']);
+    $leave->update(['status' => LeaveStatusEnum::APPROVED, 'start_date' => '2026-07-06', 'end_date' => '2026-07-07', 'duration_days' => 2]);
+
+    $rejectedLeave = createPendingLeaveFixture($this->organisation, $this->group);
+    $rejectedLeave->update(['status' => LeaveStatusEnum::REJECTED]);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $hrApprover = createLeaveApproverFixture($this->organisation, 1);
+    $hrApprover->user->update(['status' => true]);
+    $hrApprover->user->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $hrApprover->user->forgetWildcardPermissionIndex();
+
+    $warehouseApprover = createLeaveApproverFixture($this->organisation, 1);
+    $warehouseApprover->update(['department' => 'Warehouse']);
+    $warehouseApprover->user->update(['status' => true]);
+    $warehouseApprover->user->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $warehouseApprover->user->forgetWildcardPermissionIndex();
+
+    $dashboardQuery = ['year' => 2026, 'month' => 7, 'employee_id' => $leave->employee_id];
+    $leaveIsEditable = fn (bool $canEdit) => fn (AssertableInertia $page) => $page
+        ->where('can_delete', true)
+        ->where('calendarData', fn ($rows) => collect($rows)->flatMap(fn ($row) => $row['leaves'])->firstWhere('id', $leave->id)['can_edit'] === $canEdit)
+        ->where('monthGrid.rows', fn ($rows) => collect($rows)->flatMap(fn ($row) => $row['cells'])->pluck('leave')->filter()->firstWhere('id', $leave->id)['can_edit'] === $canEdit)
+        ->etc();
+
+    actingAs($warehouseApprover->user);
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))
+        ->assertOk()
+        ->assertInertia($leaveIsEditable(false));
+
+    actingAs($hrApprover->user);
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))
+        ->assertOk()
+        ->assertInertia($leaveIsEditable(true));
+
+    $this->patch(route('grp.org.hr.leaves.admin.update', [$this->organisation->slug, $leave->id]), [
+        'end_date' => '2026-07-08',
+        'reason'   => 'One more day',
+    ])->assertSessionHasNoErrors();
+
+    $leave->refresh();
+    expect($leave->status)->toBe(LeaveStatusEnum::APPROVED)
+        ->and($leave->end_date->toDateString())->toBe('2026-07-08')
+        ->and($leave->duration_days)->toEqual(3)
+        ->and($leave->reason)->toBe('One more day');
+
+    $this->patch(route('grp.org.hr.leaves.admin.update', [$this->organisation->slug, $rejectedLeave->id]), ['reason' => 'Changed after rejection'])
+        ->assertForbidden();
+    expect($rejectedLeave->refresh()->reason)->toBe('Family trip');
+
+    $this->delete(route('grp.org.hr.leaves.delete', [$this->organisation->slug, $leave->id]))->assertRedirect();
+    expect(Leave::find($leave->id))->toBeNull();
+});
+
 test('a leave request is sent to the approver of the department, and to the approvers of every department only when that one cannot take it', function () {
     Notification::fake();
 

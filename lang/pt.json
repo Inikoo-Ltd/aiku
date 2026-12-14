@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "As ausências rejeitadas não podem ser editadas.",
+    "Export failed. Please try again.": "A exportação falhou. Tente novamente.",
+    "The leave could not be deleted.": "Não foi possível eliminar a ausência.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Esta ausência já está aprovada. As suas alterações aplicam-se de imediato, sem nova aprovação, e os seus dias no saldo de ausências são recalculados.",
     "Mark unread": "Marcar como não lido",
     "Could not mark as unread, try again": "Não foi possível marcar como não lido, tente novamente",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "O nível 1 recebe o pedido primeiro. Os níveis superiores são suplentes, avisados quando não há ninguém disponível no nível anterior. Uma única aprovação, de qualquer nível, resolve o pedido.",

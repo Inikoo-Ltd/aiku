@@ -233,9 +233,27 @@ const submitRecord = () => {
 	)
 }
 
+const canEditLeave = (leave: any): boolean => props.can_edit_admin && ["pending", "approved"].includes(leave.status)
+
 onMounted(() => {
-	if (props.can_record && new URLSearchParams(window.location.search).get("record")) {
+	const query = new URLSearchParams(window.location.search)
+
+	if (props.can_record && query.get("record")) {
 		isRecordModalOpen.value = true
+	}
+
+	const leaveIdToEdit = query.get("edit")
+	if (!leaveIdToEdit) {
+		return
+	}
+
+	const urlWithoutEdit = new URL(window.location.href)
+	urlWithoutEdit.searchParams.delete("edit")
+	window.history.replaceState(window.history.state, "", urlWithoutEdit.toString())
+
+	const leaveToEdit = (props.leaves?.data ?? []).find((leave: any) => String(leave.id) === leaveIdToEdit)
+	if (leaveToEdit && canEditLeave(leaveToEdit)) {
+		openEditModal(leaveToEdit)
 	}
 })
 
@@ -699,12 +717,12 @@ const confirmDeleteLeave = (leave: any) => {
 								<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width :aria-label="ctrans('Reject')" />
 							</template>
 						</Button>
-						<Button v-if="props.can_edit_admin" type="tertiary" size="xs" :tooltip="ctrans('Edit')" @click="() => openEditModal(leave)">
-							<template #icon>
-								<FontAwesomeIcon :icon="faEdit" class="text-gray-600" fixed-width :aria-label="ctrans('Edit')" />
-							</template>
-						</Button>
 					</template>
+					<Button v-if="canEditLeave(leave)" type="tertiary" size="xs" :tooltip="ctrans('Edit')" @click="() => openEditModal(leave)">
+						<template #icon>
+							<FontAwesomeIcon :icon="faEdit" class="text-gray-600" fixed-width :aria-label="ctrans('Edit')" />
+						</template>
+					</Button>
 					<Button
 						v-if="can_delete !== false"
 						type="tertiary"
@@ -732,6 +750,10 @@ const confirmDeleteLeave = (leave: any) => {
 			<div class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-900">
 				{{ selectedLeave.employee_name }}
 			</div>
+
+			<p v-if="selectedLeave.status === 'approved'" class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+				{{ ctrans("This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.") }}
+			</p>
 
 			<div>
 				<label for="edit-leave-type" class="mb-1 block text-sm font-medium text-gray-700">{{ ctrans("Leave Type") }}</label>
@@ -832,7 +854,7 @@ const confirmDeleteLeave = (leave: any) => {
 						:href="attachment.url"
 						target="_blank"
 						rel="noopener"
-						class="inline-flex items-center gap-1 rounded bg-[--app-accent-soft] px-2 py-0.5 text-xs font-medium text-[--app-accent-strong] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]">
+						class="inline-flex items-center gap-1 rounded bg-[var(--app-accent-soft)] px-2 py-0.5 text-xs font-medium text-[var(--app-accent-strong)] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]">
 						<FontAwesomeIcon :icon="faPaperclip" fixed-width aria-hidden="true" />
 						{{ attachment.name }}
 					</a>
@@ -850,7 +872,7 @@ const confirmDeleteLeave = (leave: any) => {
 					<template #header="{ chooseCallback }">
 						<Button type="tertiary" :label="ctrans('Choose file')" @click.prevent="chooseCallback">
 							<template #icon>
-								<FontAwesomeIcon :icon="faPaperclip" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+								<FontAwesomeIcon :icon="faPaperclip" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 							</template>
 						</Button>
 					</template>
@@ -875,15 +897,15 @@ const confirmDeleteLeave = (leave: any) => {
 				<p v-if="editForm.errors.attachments" class="mt-1 text-sm text-red-500">{{ editForm.errors.attachments }}</p>
 			</div>
 
-			<div class="flex justify-end gap-2 pt-2">
-				<Button type="tertiary" :label="ctrans('Cancel')" @click.prevent="closeEditModal">
+			<div class="flex w-full gap-2 pt-2">
+				<Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click.prevent="closeEditModal">
 					<template #icon>
 						<FontAwesomeIcon :icon="faTimes" class="text-red-500" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
-				<Button type="tertiary" nativeType="submit" :label="ctrans('Save')" :loading="isSubmitting">
+				<Button type="primary" full nativeType="submit" :label="ctrans('Save')" :loading="isSubmitting">
 					<template #icon>
-						<FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
+						<FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
 					</template>
 				</Button>
 			</div>

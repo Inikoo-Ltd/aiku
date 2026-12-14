@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Відхилені відпустки не можна редагувати.",
+    "Export failed. Please try again.": "Не вдалося експортувати. Спробуйте ще раз.",
+    "The leave could not be deleted.": "Не вдалося видалити відпустку.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Цю відпустку вже схвалено. Ваші зміни діють одразу, без нового схвалення, а її дні в балансі відпусток перераховуються.",
     "Mark unread": "Позначити як непрочитане",
     "Could not mark as unread, try again": "Не вдалося позначити як непрочитане, спробуйте ще раз",
     "Only for the main user": "Лише для основного користувача",

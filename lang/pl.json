@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Odrzuconych urlopów nie można edytować.",
+    "Export failed. Please try again.": "Eksport nie powiódł się. Spróbuj ponownie.",
+    "The leave could not be deleted.": "Nie udało się usunąć urlopu.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Ten urlop jest już zatwierdzony. Twoje zmiany obowiązują od razu, bez nowego zatwierdzenia, a jego dni w saldzie urlopowym są przeliczane ponownie.",
     "Mark unread": "Oznacz jako nieprzeczytane",
     "Could not mark as unread, try again": "Nie udało się oznaczyć jako nieprzeczytane, spróbuj ponownie",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "Poziom 1 otrzymuje wniosek jako pierwszy. Wyższe poziomy to zastępcy, powiadamiani, gdy na poprzednim poziomie nikt nie jest dostępny. Jedna akceptacja, z dowolnego poziomu, rozstrzyga wniosek.",

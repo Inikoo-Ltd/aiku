@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Zamítnuté dovolené nelze upravovat.",
+    "Export failed. Please try again.": "Export se nezdařil. Zkuste to prosím znovu.",
+    "The leave could not be deleted.": "Dovolenou se nepodařilo smazat.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Tato dovolená je již schválena. Vaše změny platí okamžitě, bez nového schválení, a její dny v zůstatku dovolené se přepočítají.",
     "Mark unread": "Označit jako nepřečtené",
     "Could not mark as unread, try again": "Nepodařilo se označit jako nepřečtené, zkuste to znovu",
     "Only for the main user": "Pouze pro hlavního uživatele",

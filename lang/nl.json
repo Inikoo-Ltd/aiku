@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Afgewezen verlof kan niet worden bewerkt.",
+    "Export failed. Please try again.": "Exporteren mislukt. Probeer het opnieuw.",
+    "The leave could not be deleted.": "Het verlof kon niet worden verwijderd.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Dit verlof is al goedgekeurd. Uw wijzigingen gelden meteen, zonder nieuwe goedkeuring, en de dagen ervan in het verlofsaldo worden opnieuw berekend.",
     "Mark unread": "Markeren als ongelezen",
     "Could not mark as unread, try again": "Kon niet als ongelezen markeren, probeer het opnieuw",
     "Only for the main user": "Alleen voor de hoofdgebruiker",

@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "अस्वीकृत छुट्टियाँ संपादित नहीं की जा सकतीं।",
+    "Export failed. Please try again.": "निर्यात विफल रहा। कृपया पुनः प्रयास करें।",
+    "The leave could not be deleted.": "छुट्टी हटाई नहीं जा सकी।",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "यह छुट्टी पहले से स्वीकृत है। आपके बदलाव तुरंत लागू होते हैं, बिना नई स्वीकृति के, और छुट्टी शेष में इसके दिन फिर से गिने जाते हैं।",
     "Mark unread": "अपठित चिह्नित करें",
     "Could not mark as unread, try again": "अपठित चिह्नित नहीं किया जा सका, फिर से प्रयास करें",
     "Only for the main user": "केवल मुख्य उपयोगकर्ता के लिए",

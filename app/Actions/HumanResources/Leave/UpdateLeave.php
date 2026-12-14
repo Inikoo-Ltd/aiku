@@ -227,11 +227,11 @@ class UpdateLeave extends OrgAction
             }
         }
 
-        if ($leave->status !== LeaveStatusEnum::PENDING) {
-            abort(403, __('Only pending leaves can be edited.'));
-        }
-
         if ($this->isAdminRoute()) {
+            if ($leave->status === LeaveStatusEnum::REJECTED) {
+                abort(403, __('Rejected leaves cannot be edited.'));
+            }
+
             $isApprover = LeaveApprover::query()
                 ->where('organisation_id', $leave->organisation_id)
                 ->where('user_id', Auth::id())
@@ -243,6 +243,10 @@ class UpdateLeave extends OrgAction
                 abort(403, __('Only leave approvers can edit leave requests.'));
             }
         } else {
+            if ($leave->status !== LeaveStatusEnum::PENDING) {
+                abort(403, __('Only pending leaves can be edited.'));
+            }
+
             $leave->loadMissing('leaveType');
 
             if (!LeaveTypeResolver::isMedical($leave->leaveType, $leave->type)) {

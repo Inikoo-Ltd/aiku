@@ -4,6 +4,7 @@ import { computed, ref } from "vue"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import ExportModalActions from "@/Components/HumanResources/ExportModalActions.vue"
+import HrConfirmDialog from "@/Components/HumanResources/HrConfirmDialog.vue"
 import EmployeeAvatar from "@/Components/HumanResources/EmployeeAvatar.vue"
 import LeaveMonthGrid from "@/Components/HumanResources/LeaveMonthGrid.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
@@ -16,6 +17,7 @@ import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { isoToDate, dateToIso, fieldFocusClass, checkboxAccentClass } from "@/Composables/useHrFormControls"
 import Select from "primevue/select"
 import Dialog from "primevue/dialog"
+import { useConfirm } from "primevue/useconfirm"
 import DatePicker from "primevue/datepicker"
 import Checkbox from "primevue/checkbox"
 import InputText from "primevue/inputtext"
@@ -23,10 +25,9 @@ import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faChevronLeft, faChevronRight, faDownload, faFileExcel, faFileCsv, faFilter, faSearch, faTimes } from "@fal"
-import { notify } from "@kyvg/vue3-notification"
+import { faChevronLeft, faChevronRight, faDownload, faFileExcel, faFileCsv, faFilter, faSearch, faTimes, faEdit, faTrash } from "@fal"
 
-library.add(faChevronLeft, faChevronRight, faDownload, faFileExcel, faFileCsv, faFilter, faSearch, faTimes)
+library.add(faChevronLeft, faChevronRight, faDownload, faFileExcel, faFileCsv, faFilter, faSearch, faTimes, faEdit, faTrash)
 
 type LeaveItem = {
 	id: number
@@ -40,6 +41,7 @@ type LeaveItem = {
 	duration_days: number
 	reason: string
 	status: string
+	can_edit: boolean
 }
 
 type EmployeeCalendarRow = {
@@ -109,6 +111,7 @@ const props = defineProps<{
 		sort_by?: string | null
 	}
 	calendarData: EmployeeCalendarRow[]
+	can_delete: boolean
 	monthGrid?: MonthGrid | null
 	weeks: any[]
 	visibleRange: {
@@ -138,7 +141,6 @@ const isExporting = ref(false)
 const exportError = ref(false)
 const exportMessage = ref("")
 let exportController: AbortController | null = null
-let exportTimeoutId: NodeJS.Timeout | null = null
 
 const selectedYear = ref<number>(props.filters.year)
 const selectedMonth = ref<number>(props.filters.month)
@@ -427,6 +429,54 @@ const openModal = (leave: LeaveItem) => {
 
 const closeModal = () => {
 	showModal.value = false
+}
+
+const editLeave = (leave: LeaveItem) => {
+	router.visit(
+		route("grp.org.hr.leaves.index", {
+			organisation: route().params.organisation,
+			filter: { global: leave.employee_name },
+			status: leave.status,
+			from: leave.start_date,
+			to: leave.end_date,
+			edit: leave.id,
+		})
+	)
+}
+
+const confirm = useConfirm()
+const deletingLeaveId = ref<number | null>(null)
+const deleteError = ref("")
+
+const confirmDeleteLeave = (leave: LeaveItem) => {
+	deleteError.value = ""
+	confirm.require({
+		group: "leave-dashboard",
+		header: leave.status === "approved" ? ctrans("Delete approved leave") : ctrans("Delete leave request"),
+		message:
+			leave.status === "approved"
+				? ctrans(
+						"This leave was already approved. Deleting it takes :name's :type (:from – :to) off their leave record and the leave calendar, ends any absence cover assigned to it, and returns the days it used to their leave balance.",
+						{ name: leave.employee_name, type: formatTypeLabel(leave.type_label), from: leave.start_date, to: leave.end_date }
+					)
+				: ctrans("Delete :name's :type request (:from – :to)? It has not been approved or rejected yet, and the approvers will no longer see it.", {
+						name: leave.employee_name,
+						type: formatTypeLabel(leave.type_label),
+						from: leave.start_date,
+						to: leave.end_date,
+					}),
+		rejectProps: { label: ctrans("Cancel") },
+		acceptProps: { label: leave.status === "pending" ? ctrans("Delete") : ctrans("Delete anyway"), severity: "danger" },
+		accept: () => {
+			router.delete(route("grp.org.hr.leaves.delete", { organisation: route().params.organisation, leave: leave.id }), {
+				preserveScroll: true,
+				onStart: () => (deletingLeaveId.value = leave.id),
+				onSuccess: closeModal,
+				onError: (errors) => (deleteError.value = Object.values(errors)[0] ?? ctrans("The leave could not be deleted.")),
+				onFinish: () => (deletingLeaveId.value = null),
+			})
+		},
+	})
 }
 
 const formatTypeLabel = (typeLabel: string | Record<string, any> | undefined | null): string => {
@@ -724,12 +774,6 @@ const closeExportModal = () => {
 		exportController = null
 	}
 
-	// Clear any pending timeout
-	if (exportTimeoutId) {
-		clearTimeout(exportTimeoutId)
-		exportTimeoutId = null
-	}
-
 	isExportModalOpen.value = false
 	exportForm.reset()
 	isExporting.value = false
@@ -761,19 +805,6 @@ const submitExport = () => {
 	if (exportForm.department) exportParams.department = exportForm.department
 	if (exportForm.team) exportParams.team = exportForm.team
 	if (exportForm.employee_id) exportParams.employee_id = exportForm.employee_id
-
-	// Set up timeout for long exports with stored ID
-	exportTimeoutId = setTimeout(() => {
-		if (exportController) {
-			// Check if not cancelled
-			isExporting.value = false
-			notify({
-				title: "Export taking longer than expected",
-				text: "The Export is taking longer than expected",
-				type: "warning",
-			})
-		}
-	}, 30000)
 
 	try {
 		if (exportController?.signal.aborted) {
@@ -811,18 +842,12 @@ const submitExport = () => {
 			}, 1500)
 		}
 
-		clearTimeout(exportTimeoutId)
 	} catch (error) {
-		clearTimeout(exportTimeoutId)
 		isExporting.value = false
 		exportError.value = true
-		exportMessage.value = "Export failed. Please try again."
+		exportMessage.value = ctrans("Export failed. Please try again.")
+		isExportModalOpen.value = true
 		console.error("Export failed:", error)
-		notify({
-			title: "Export Failed",
-			text: "Unable to export calendar. Please try again.",
-			type: "error",
-		})
 	}
 }
 </script>
@@ -1091,7 +1116,7 @@ const submitExport = () => {
 		:draggable="false"
 		:header="ctrans('Leave Details')"
 		:style="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }"
-		@hide="selectedLeave = null">
+		@hide="() => { selectedLeave = null; deleteError = '' }">
 		<div v-if="selectedLeave" class="space-y-4">
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
 				<div>
@@ -1148,7 +1173,24 @@ const submitExport = () => {
 			</div>
 		</div>
 
-		<div class="mt-6 flex justify-end">
+		<p v-if="deleteError" class="mt-4 text-xs text-red-500">{{ deleteError }}</p>
+
+		<div class="mt-6 flex flex-wrap justify-end gap-2">
+			<Button
+				v-if="selectedLeave && can_delete"
+				type="tertiary"
+				:label="ctrans('Delete')"
+				:loading="deletingLeaveId === selectedLeave.id"
+				@click="() => selectedLeave && confirmDeleteLeave(selectedLeave)">
+				<template #icon>
+					<FontAwesomeIcon :icon="faTrash" class="text-red-500" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
+			<Button v-if="selectedLeave?.can_edit" type="tertiary" :label="ctrans('Edit')" @click="() => selectedLeave && editLeave(selectedLeave)">
+				<template #icon>
+					<FontAwesomeIcon :icon="faEdit" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
 			<Button type="tertiary" :label="ctrans('Close')" @click="closeModal">
 				<template #icon>
 					<FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" />
@@ -1156,6 +1198,8 @@ const submitExport = () => {
 			</Button>
 		</div>
 	</Dialog>
+
+	<HrConfirmDialog group="leave-dashboard" />
 
 	<Modal :isOpen="isExportModalOpen" @onClose="closeExportModal" width="w-full max-w-lg">
 		<div class="p-6">

@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "अस्वीकृत बिदाहरू सम्पादन गर्न सकिँदैन।",
+    "Export failed. Please try again.": "निर्यात असफल भयो। कृपया फेरि प्रयास गर्नुहोस्।",
+    "The leave could not be deleted.": "बिदा मेटाउन सकिएन।",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "यो बिदा पहिले नै स्वीकृत छ। तपाईंका परिवर्तनहरू नयाँ स्वीकृति बिना तुरुन्तै लागू हुन्छन्, र बिदा बाँकीमा यसका दिनहरू फेरि गणना गरिन्छन्।",
     "Mark unread": "नपढिएको चिन्ह लगाउनुहोस्",
     "Could not mark as unread, try again": "नपढिएको भनी चिन्ह लगाउन सकिएन, फेरि प्रयास गर्नुहोस्",
     "Only for the main user": "मुख्य प्रयोगकर्ताको लागि मात्र",

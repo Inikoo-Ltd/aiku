@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Le assenze rifiutate non possono essere modificate.",
+    "Export failed. Please try again.": "Esportazione non riuscita. Riprova.",
+    "The leave could not be deleted.": "Impossibile eliminare l'assenza.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Questa assenza è già approvata. Le modifiche si applicano subito, senza una nuova approvazione, e i suoi giorni nel saldo ferie vengono ricalcolati.",
     "Mark unread": "Segna come non letto",
     "Could not mark as unread, try again": "Impossibile segnare come non letto, riprova",
     "Only for the main user": "Solo per l'utente principale",

@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Cuti yang ditolak tidak dapat diubah.",
+    "Export failed. Please try again.": "Ekspor gagal. Silakan coba lagi.",
+    "The leave could not be deleted.": "Cuti tidak dapat dihapus.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Cuti ini sudah disetujui. Perubahan Anda langsung berlaku, tanpa persetujuan baru, dan hari-harinya di saldo cuti dihitung ulang.",
     "Mark unread": "Tandai belum dibaca",
     "Could not mark as unread, try again": "Tidak dapat menandai sebagai belum dibaca, coba lagi",
     "Only for the main user": "Hanya untuk pengguna utama",

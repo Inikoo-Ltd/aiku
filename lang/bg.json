@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Отхвърлените отпуски не могат да се редактират.",
+    "Export failed. Please try again.": "Експортът не бе успешен. Моля, опитайте отново.",
+    "The leave could not be deleted.": "Отпуската не можа да бъде изтрита.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Тази отпуска вече е одобрена. Промените ви се прилагат веднага, без ново одобрение, и дните ѝ в баланса на отпуските се преизчисляват.",
     "Mark unread": "Маркирай като непрочетено",
     "Could not mark as unread, try again": "Не можа да се маркира като непрочетено, опитайте отново",
     "Only for the main user": "Само за основния потребител",

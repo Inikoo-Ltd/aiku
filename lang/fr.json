@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Les congés refusés ne peuvent pas être modifiés.",
+    "Export failed. Please try again.": "L'export a échoué. Veuillez réessayer.",
+    "The leave could not be deleted.": "Le congé n'a pas pu être supprimé.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Ce congé est déjà approuvé. Vos modifications s'appliquent immédiatement, sans nouvelle approbation, et ses jours dans le solde de congés sont recalculés.",
     "Mark unread": "Marquer comme non lu",
     "Could not mark as unread, try again": "Impossible de marquer comme non lu, réessayez",
     "Only for the main user": "Réservé à l'utilisateur principal",

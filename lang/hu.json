@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Az elutasított szabadságok nem szerkeszthetők.",
+    "Export failed. Please try again.": "Az exportálás sikertelen. Kérjük, próbálja újra.",
+    "The leave could not be deleted.": "A szabadságot nem sikerült törölni.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Ez a szabadság már jóvá van hagyva. A módosítások azonnal érvénybe lépnek, új jóváhagyás nélkül, és a napjait újraszámoljuk a szabadságkeretben.",
     "Mark unread": "Megjelölés olvasatlanként",
     "Could not mark as unread, try again": "Nem sikerült olvasatlanként megjelölni, próbálja újra",
     "Only for the main user": "Csak a fő felhasználó számára",

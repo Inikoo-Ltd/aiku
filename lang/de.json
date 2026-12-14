@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "Abgelehnte Abwesenheiten können nicht bearbeitet werden.",
+    "Export failed. Please try again.": "Export fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    "The leave could not be deleted.": "Die Abwesenheit konnte nicht gelöscht werden.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Diese Abwesenheit ist bereits genehmigt. Ihre Änderungen gelten sofort, ohne neue Genehmigung, und ihre Tage im Urlaubssaldo werden neu berechnet.",
     "Mark unread": "Als ungelesen markieren",
     "Could not mark as unread, try again": "Konnte nicht als ungelesen markiert werden, bitte erneut versuchen",
     "Only for the main user": "Nur für den Hauptbenutzer",

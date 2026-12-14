@@ -1,4 +1,8 @@
 {
+    "Rejected leaves cannot be edited.": "已拒绝的假期无法编辑。",
+    "Export failed. Please try again.": "导出失败，请重试。",
+    "The leave could not be deleted.": "无法删除该假期。",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "此假期已获批准。您的更改会立即生效，无需重新审批，并会重新计算其在假期余额中的天数。",
     "Mark unread": "标为未读",
     "Could not mark as unread, try again": "无法标为未读，请重试",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "申请首先发送给第 1 级。更高级别为后备审批人，在上一级无人可处理时才会收到通知。任一级别的一次批准即可完成审批。",
