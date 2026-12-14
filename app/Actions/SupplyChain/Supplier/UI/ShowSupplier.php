@@ -16,6 +16,7 @@ use App\Http\Resources\Procurement\ProcurementNoteResource;
 use App\Http\Resources\Procurement\SupplierAgreedTermResource;
 use App\Actions\Helpers\Media\UI\IndexAttachments;
 use App\Enums\SupplyChain\SupplyChainAttachmentScopeEnum;
+use App\Enums\SupplyChain\Supplier\SupplierArchiveReasonEnum;
 use App\Http\Resources\Helpers\Attachment\AttachmentsResource;
 use App\Actions\OrgAction;
 use App\Actions\SupplyChain\Agent\UI\ShowAgent;
@@ -143,6 +144,8 @@ class ShowSupplier extends OrgAction
                     'merged_into'   => $this->mergedInto($supplier, $request),
                     'open_purchase_orders' => $supplier->status ? DeactivateSupplier::make()->openPurchaseOrders($supplier) : [],
                     'can_archive'   => DeactivateSupplier::canArchive($request->user(), $supplier) && !ReactivateSupplier::wasMerged($supplier),
+                    'reason_options' => SupplierArchiveReasonEnum::options(),
+                    'archived'      => DeactivateSupplier::archivedSummary($supplier),
                     'route'         => [
                         'name'       => $supplier->status ? 'grp.models.supplier.archive' : 'grp.models.supplier.unarchive',
                         'parameters' => ['supplier' => $supplier->id],

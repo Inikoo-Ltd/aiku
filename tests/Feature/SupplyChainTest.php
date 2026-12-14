@@ -2707,7 +2707,7 @@ test('a supplier merged into another can not be unarchived and its page offers n
     \App\Actions\SupplyChain\Supplier\MergeSuppliers::run($duplicate, $kept);
     $duplicateOrgSupplierIds = $duplicate->orgSuppliers()->pluck('id');
 
-    $this->patch(route('grp.models.supplier.unarchive', $duplicate->id))->assertSessionHasErrors('supplier');
+    $this->patch(route('grp.models.supplier.unarchive', $duplicate->id), ['note' => 'Trading again'])->assertSessionHasErrors('supplier');
     expect($duplicate->refresh()->status)->toBeFalse()
         ->and(\App\Models\Procurement\OrgSupplier::whereIn('id', $duplicateOrgSupplierIds)->where('status', true)->exists())->toBeFalse();
 
@@ -2715,8 +2715,8 @@ test('a supplier merged into another can not be unarchived and its page offers n
         ->assertInertia(fn (AssertableInertia $page) => $page->where('archive.is_archived', true)->where('archive.can_archive', false));
 
     $archived = StoreSupplier::make()->action($this->group, Supplier::factory()->definition());
-    \App\Actions\SupplyChain\Supplier\DeactivateSupplier::run($archived);
-    $this->patch(route('grp.models.supplier.unarchive', $archived->id))->assertSessionHasNoErrors();
+    \App\Actions\SupplyChain\Supplier\DeactivateSupplier::run($archived, \App\Enums\SupplyChain\Supplier\SupplierArchiveReasonEnum::OUT_OF_BUSINESS, null, null);
+    $this->patch(route('grp.models.supplier.unarchive', $archived->id), ['note' => 'Trading again'])->assertSessionHasNoErrors();
     expect($archived->refresh()->status)->toBeTrue();
 });
 
@@ -2758,5 +2758,176 @@ test('skipping possible duplicate suppliers keeps the groups skipped from a stal
     expect($agent->refresh()->data[$skip::DATA_KEY])->toContain(
         $skip::groupKey([$supplierProduct->supplier_id, $other->id]),
         $skip::groupKey([$other->id, $third->id])
+    );
+});
+
+/**
+ * A fresh agent supplier bought by the test organisation, with a draft purchase order whose buyer is a procurement
+ * clerk, and a procurement supervisor of that organisation.
+ *
+ * @return array{0: OrgSupplier, 1: Supplier, 2: PurchaseOrder, 3: User, 4: User}
+ */
+function supplyChainArchiveFixture(object $test): array
+{
+    $agent         = StoreAgent::make()->action(group: $test->group, modelData: Agent::factory()->definition());
+    $orgAgent      = StoreOrgAgent::make()->action($test->organisation, $agent, []);
+    [$orgSupplier] = createAgentOrgSupplierWithProduct($test, $orgAgent);
+    $suffix        = Str::lower(Str::random(6));
+
+    $buyer      = userWithJobPosition($test, 'buy', 'arch-buyer-'.$suffix);
+    $supervisor = userWithJobPosition($test, 'buy', 'arch-sup-'.$suffix);
+    setPermissionsTeamId($test->group->id);
+    $supervisor->givePermissionTo(\Spatie\Permission\Models\Permission::where('name', "org-supervisor.{$test->organisation->id}.procurement")->firstOrFail());
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
+
+    $draft = StorePurchaseOrder::make()->action($orgSupplier, [...PurchaseOrder::factory()->definition(), 'buyer_id' => $buyer->id]);
+
+    return [$orgSupplier, $orgSupplier->supplier, $draft, $buyer, $supervisor];
+}
+
+test('archiving a supplier needs a reason, and a note when the reason is other (INI-741)', function () {
+    [, $supplier] = supplyChainArchiveFixture($this);
+
+    $this->patch(route('grp.models.supplier.archive', $supplier->id))->assertSessionHasErrors('reason');
+    $this->patch(route('grp.models.supplier.archive', $supplier->id), ['reason' => 'gone_fishing'])->assertSessionHasErrors('reason');
+    $this->patch(route('grp.models.supplier.archive', $supplier->id), ['reason' => 'other'])->assertSessionHasErrors('note');
+
+    expect($supplier->refresh()->status)->toBeTrue()
+        ->and($supplier->data['archive'] ?? null)->toBeNull();
+});
+
+test('archiving a supplier keeps the reason in its data, history and pages, and cancels its drafts with that reason (INI-741)', function () {
+    Supplier::enableAuditing();
+    \Illuminate\Support\Facades\Notification::fake();
+    [$orgSupplier, $supplier, $draft] = supplyChainArchiveFixture($this);
+    $admin                            = $this->adminGuest->getUser();
+
+    $this->get(route('grp.supply-chain.suppliers.show', [$supplier->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('archive.archived', null)
+            ->where('archive.reason_options', \App\Enums\SupplyChain\Supplier\SupplierArchiveReasonEnum::options()));
+
+    $this->patch(route('grp.models.supplier.archive', $supplier->id), ['reason' => 'out_of_business', 'note' => 'Factory closed in May'])->assertSessionHasNoErrors();
+
+    $supplier->refresh();
+    $audit        = $supplier->audits()->where('event', 'archived')->sole();
+    $cancellation = $draft->refresh()->data['cancellation'];
+
+    expect($supplier->status)->toBeFalse()
+        ->and($supplier->data['archive']['reason'])->toBe('out_of_business')
+        ->and($supplier->data['archive']['note'])->toBe('Factory closed in May')
+        ->and($supplier->data['archive']['user_id'])->toBe($admin->id)
+        ->and($supplier->data['archive']['at'])->not->toBeNull()
+        ->and($supplier->data['archived_org_supplier_ids'])->toContain($orgSupplier->id)
+        ->and($audit->new_values['reason'])->toBe('Out of business')
+        ->and($audit->new_values['note'])->toBe('Factory closed in May')
+        ->and($audit->new_values['archived_by'])->toBe(\App\Actions\SupplyChain\Supplier\DeactivateSupplier::userName($admin))
+        ->and($draft->state)->toBe(\App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::CANCELLED)
+        ->and($cancellation['source'])->toBe(\App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToCancelled::SOURCE_SUPPLIER_ARCHIVED)
+        ->and($cancellation['reason'])->toContain($supplier->code)
+        ->and($cancellation['reason'])->toContain('Out of business')
+        ->and($cancellation['reason'])->toContain('Factory closed in May');
+
+    $this->get(route('grp.supply-chain.suppliers.show', [$supplier->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('archive.is_archived', true)
+            ->where('archive.archived.reason', 'Out of business')
+            ->where('archive.archived.note', 'Factory closed in May')
+            ->where('archive.archived.by', \App\Actions\SupplyChain\Supplier\DeactivateSupplier::userName($admin))
+            ->where('archive.archived.at', $supplier->data['archive']['at'])
+            ->has('archive.reason_options', 4));
+
+    $this->get(route('grp.org.procurement.org_suppliers.show', [$this->organisation->slug, $orgSupplier->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('archived.is_archived', true)
+            ->where('archived.reason', 'Out of business')
+            ->where('archived.note', 'Factory closed in May'));
+
+    Supplier::disableAuditing();
+});
+
+test('unarchiving a supplier needs a note, forgets the archive and keeps both in the history (INI-741)', function () {
+    Supplier::enableAuditing();
+    \Illuminate\Support\Facades\Notification::fake();
+    [$orgSupplier, $supplier] = supplyChainArchiveFixture($this);
+
+    $this->patch(route('grp.models.supplier.archive', $supplier->id), ['reason' => 'duplicate'])->assertSessionHasNoErrors();
+    $this->patch(route('grp.models.supplier.unarchive', $supplier->id))->assertSessionHasErrors('note');
+    expect($supplier->refresh()->status)->toBeFalse();
+
+    $this->patch(route('grp.models.supplier.unarchive', $supplier->id), ['note' => 'Not a duplicate after all'])->assertSessionHasNoErrors();
+
+    $supplier->refresh();
+    expect($supplier->status)->toBeTrue()
+        ->and($supplier->data)->not->toHaveKey('archive')
+        ->and($supplier->data)->not->toHaveKey('archived_org_supplier_ids')
+        ->and($orgSupplier->refresh()->status)->toBeTrue()
+        ->and($supplier->audits()->where('event', 'archived')->sole()->new_values['reason'])->toBe('Duplicate of another supplier')
+        ->and($supplier->audits()->where('event', 'unarchived')->sole()->new_values['note'])->toBe('Not a duplicate after all');
+
+    $this->get(route('grp.supply-chain.suppliers.show', [$supplier->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('archive.archived', null));
+
+    Supplier::disableAuditing();
+});
+
+test('procurement of the buying organisation is told once when a supplier is archived or unarchived, never the person who did it (INI-741)', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    [, $supplier, $draft, $buyer, $supervisor] = supplyChainArchiveFixture($this);
+    $admin                                     = $this->adminGuest->getUser();
+    $notification                              = \App\Notifications\SupplierArchiveNotification::class;
+
+    $this->patch(route('grp.models.supplier.archive', $supplier->id), ['reason' => 'stopped_supplying', 'note' => 'Prices too high'])->assertSessionHasNoErrors();
+
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($supervisor, $notification, 1);
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($buyer, $notification, 1);
+    \Illuminate\Support\Facades\Notification::assertNotSentTo($admin, $notification);
+    \Illuminate\Support\Facades\Notification::assertSentTo(
+        $buyer,
+        $notification,
+        fn ($sent) => $sent->archived
+            && str_contains($sent->title, $supplier->full_name)
+            && str_contains($sent->body, 'Stopped supplying us')
+            && str_contains($sent->body, 'Prices too high')
+            && $sent->cancelledPurchaseOrders->pluck('id')->all() === [$draft->id]
+            && str_contains($sent->toMail($buyer)->render(), $draft->reference)
+    );
+
+    $this->patch(route('grp.models.supplier.unarchive', $supplier->id), ['note' => 'New price list agreed'])->assertSessionHasNoErrors();
+
+    \Illuminate\Support\Facades\Notification::assertSentToTimes($supervisor, $notification, 2);
+    \Illuminate\Support\Facades\Notification::assertSentTo(
+        $supervisor,
+        $notification,
+        fn ($sent) => !$sent->archived && str_contains($sent->body, 'New price list agreed')
+    );
+    \Illuminate\Support\Facades\Notification::assertNotSentTo($admin, $notification);
+});
+
+test('approving a deactivate suggestion archives with its reason as the note and names who suggested it (INI-741)', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    [, $supplier, , , $supervisor] = supplyChainArchiveFixture($this);
+    $requester                     = userWithJobPosition($this, 'buy', 'arch-req-'.Str::lower(Str::random(6)));
+    $decider                       = $this->adminGuest->getUser();
+
+    $suggestion = \App\Actions\SupplyChain\SupplierChangeRequest\StoreSupplierChangeRequest::make()->action($supplier, [
+        'type'                 => 'deactivate',
+        'reason'               => 'Nothing ordered in three years',
+        'requested_by_user_id' => $requester->id,
+    ]);
+    \App\Actions\SupplyChain\SupplierChangeRequest\DecideSupplierChangeRequest::make()->action($suggestion, ['approve' => true, 'decided_by_user_id' => $decider->id]);
+
+    $archive = $supplier->refresh()->data['archive'];
+    expect($supplier->status)->toBeFalse()
+        ->and($archive['reason'])->toBe('other')
+        ->and($archive['note'])->toBe('Nothing ordered in three years')
+        ->and($archive['user_id'])->toBe($decider->id)
+        ->and($archive['suggested_by_user_id'])->toBe($requester->id)
+        ->and($archive['suggested_by_name'])->toBe(\App\Actions\SupplyChain\Supplier\DeactivateSupplier::userName($requester));
+
+    \Illuminate\Support\Facades\Notification::assertSentTo(
+        $supervisor,
+        \App\Notifications\SupplierArchiveNotification::class,
+        fn ($sent) => str_contains($sent->body, 'Nothing ordered in three years') && str_contains($sent->body, \App\Actions\SupplyChain\Supplier\DeactivateSupplier::userName($requester))
     );
 });

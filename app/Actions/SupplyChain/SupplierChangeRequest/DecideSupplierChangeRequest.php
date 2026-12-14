@@ -11,6 +11,7 @@ namespace App\Actions\SupplyChain\SupplierChangeRequest;
 use App\Actions\OrgAction;
 use App\Actions\SupplyChain\Supplier\DeactivateSupplier;
 use App\Actions\SupplyChain\Supplier\MergeSuppliers;
+use App\Enums\SupplyChain\Supplier\SupplierArchiveReasonEnum;
 use App\Enums\SupplyChain\SupplierChangeRequest\SupplierChangeRequestStateEnum;
 use App\Enums\SupplyChain\SupplierChangeRequest\SupplierChangeRequestTypeEnum;
 use App\Enums\SysAdmin\Authorisation\RolesEnum;
@@ -19,6 +20,7 @@ use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
@@ -105,7 +107,7 @@ class DecideSupplierChangeRequest extends OrgAction
 
         if ($approve) {
             match ($supplierChangeRequest->type) {
-                SupplierChangeRequestTypeEnum::DEACTIVATE => $this->deactivate($supplierChangeRequest, $progress),
+                SupplierChangeRequestTypeEnum::DEACTIVATE => $this->deactivate($supplierChangeRequest, $progress, Arr::get($modelData, 'decided_by_user_id')),
                 SupplierChangeRequestTypeEnum::MERGE      => MergeSuppliers::run($supplierChangeRequest->supplier, $supplierChangeRequest->targetSupplier, $progress),
             };
         }
@@ -128,10 +130,20 @@ class DecideSupplierChangeRequest extends OrgAction
         return $supplierChangeRequest;
     }
 
-    private function deactivate(SupplierChangeRequest $supplierChangeRequest, callable $progress): void
+    /**
+     * The suggestion's reason becomes the archive note, the director who approves it archives it and the person who
+     * suggested it is named, so the buying organisations are told who asked for it.
+     */
+    private function deactivate(SupplierChangeRequest $supplierChangeRequest, callable $progress, ?int $decidedByUserId): void
     {
         $progress('deactivating');
-        DeactivateSupplier::run($supplierChangeRequest->supplier);
+        DeactivateSupplier::run(
+            $supplierChangeRequest->supplier,
+            SupplierArchiveReasonEnum::OTHER,
+            Str::limit($supplierChangeRequest->reason, 497),
+            $decidedByUserId ? User::find($decidedByUserId) : null,
+            $supplierChangeRequest->requestedBy
+        );
     }
 
     /**

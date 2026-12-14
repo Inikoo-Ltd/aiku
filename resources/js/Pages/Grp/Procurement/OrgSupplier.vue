@@ -79,7 +79,7 @@ const props = defineProps<{
     attachmentRoutes: { attachRoute: routeType; detachRoute: routeType }
     attachmentScopes: { name: string; code: string }[]
     archive?: InstanceType<typeof SupplierArchiveButton>["$props"]["archive"] | null
-    archived?: { is_archived: boolean; archived_at: string | null; merged_into?: InstanceType<typeof SupplierMergedInto>["$props"]["mergedInto"] | null }
+    archived?: { is_archived: boolean; archived_at: string | null; reason?: string | null; note?: string | null; by?: string | null; merged_into?: InstanceType<typeof SupplierMergedInto>["$props"]["mergedInto"] | null }
     productDevelopments?: InstanceType<typeof ProductDevelopmentRelatedList>["$props"]["data"] | null
 }>()
 
@@ -120,7 +120,7 @@ const getErrors = () => {
     <PageHeading :data="pageHead">
         <template #afterTitle2>
             <SupplierAgreementStatusBadge v-if="agreement?.supplier_agreement?.status" :status="agreement.supplier_agreement" class="ml-2" />
-            <SupplierArchivedBadge v-if="archived?.is_archived" :archivedAt="archived.archived_at" class="ml-2" />
+            <SupplierArchivedBadge v-if="archived?.is_archived" :archivedAt="archived.archived_at" :reason="archived.reason" :note="archived.note" :by="archived.by" class="ml-2" />
             <SupplierMergedInto v-if="archived?.merged_into" :mergedInto="archived.merged_into" class="ml-2" />
         </template>
         <template #button-group-purchase-order-organisation="{ action }">

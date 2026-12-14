@@ -16,6 +16,7 @@ use App\Http\Resources\Procurement\ProcurementNoteResource;
 use App\Http\Resources\Procurement\SupplierAgreedTermResource;
 use App\Actions\Helpers\Media\UI\IndexAttachments;
 use App\Enums\SupplyChain\SupplyChainAttachmentScopeEnum;
+use App\Enums\SupplyChain\Supplier\SupplierArchiveReasonEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Http\Resources\Helpers\Attachment\AttachmentsResource;
 use App\Actions\OrgAction;
@@ -137,6 +138,7 @@ class ShowOrgSupplier extends OrgAction
                     'is_archived' => !$supplier->status,
                     'archived_at' => $supplier->status ? null : $supplier->archived_at,
                     'merged_into' => $this->mergedInto($supplier, $selection, $request),
+                    ...Arr::only(DeactivateSupplier::archivedSummary($supplier) ?? ['reason' => null, 'note' => null, 'by' => null], ['reason', 'note', 'by']),
                 ],
 
                 'agreement' => GetAgreement::run($supplier, $agreementOrganisation, $request->user(), $forAgent)
@@ -416,7 +418,7 @@ class ShowOrgSupplier extends OrgAction
     /**
      * On the agent's page only the agent's Org Administrator archives the supplier, next to Edit.
      *
-     * @return array{is_archived: bool, supplier_name: string, archived_at: mixed, can_archive: bool, route: array<string, mixed>}|null
+     * @return array{is_archived: bool, supplier_name: string, archived_at: mixed, open_purchase_orders: array<int, array<string, mixed>>, can_archive: bool, reason_options: array<int, array{value: string, label: string}>, archived: array{reason: string|null, note: string|null, by: string|null, at: string|null}|null, route: array<string, mixed>}|null
      */
     private function agentArchive(Supplier $supplier, ActionRequest $request): ?array
     {
@@ -430,6 +432,8 @@ class ShowOrgSupplier extends OrgAction
             'archived_at'   => $supplier->archived_at,
             'open_purchase_orders' => $supplier->status ? DeactivateSupplier::make()->openPurchaseOrders($supplier) : [],
             'can_archive'   => !ReactivateSupplier::wasMerged($supplier),
+            'reason_options' => SupplierArchiveReasonEnum::options(),
+            'archived'      => DeactivateSupplier::archivedSummary($supplier),
             'route'         => [
                 'name'       => $supplier->status ? 'grp.models.supplier.archive' : 'grp.models.supplier.unarchive',
                 'parameters' => ['supplier' => $supplier->id],
