@@ -41,6 +41,7 @@ use App\Actions\Iris\Reviews\ShowIrisReviews;
 use App\Actions\Iris\Docs\ShowIrisDoc;
 use App\Actions\Iris\Docs\ShowIrisDocs;
 use App\Http\Middleware\HideRetailPricesFromIrisVisitors;
+use App\Http\Middleware\ShortenIrisJsonImageUrls;
 use Laravel\Nightwatch\Http\Middleware\Sample;
 
 Route::get('robots.txt', ShowIrisRobotsTxt::class)->name('iris_robots');
@@ -83,7 +84,7 @@ Route::middleware(Sample::always())->prefix("unsubscribe")
 
 Route::get('/unsubscribe.php', ShowUnsubscribeFromAurora::class)->name('unsubscribe.aurora')->middleware(Sample::always());
 
-Route::middleware([Sample::always(), HideRetailPricesFromIrisVisitors::class])->prefix("json")
+Route::middleware([Sample::always(), HideRetailPricesFromIrisVisitors::class, ShortenIrisJsonImageUrls::class])->prefix("json")
     ->name("json.")
     ->group(__DIR__."/json.php");
 
