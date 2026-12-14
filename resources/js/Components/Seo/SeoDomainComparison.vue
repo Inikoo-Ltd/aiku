@@ -11,6 +11,8 @@ import { accentColor } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
+import Table from "@/Components/Table/Table.vue"
+import { staticTable, youTag } from "@/Components/Seo/Ui/seoUi"
 
 type DomainRow = {
     domain: string
@@ -70,41 +72,7 @@ const yearChange = (row: DomainRow) => {
     return { text: `${percent > 0 ? "+" : ""}${locale.number(percent)}%`, class: percent > 0 ? "text-green-700" : percent < 0 ? "text-red-700" : "" }
 }
 
-const sections = computed(() => [
-    {
-        title: ctrans("Backlinks"),
-        source: ctrans("DataForSEO Backlinks, weekly"),
-        metrics: [
-            { label: ctrans("Rank"), hint: ctrans("DataForSEO domain rank, 0 to 100"), value: (row: DomainRow) => number(row.rank) },
-            { label: ctrans("Referring domains"), value: (row: DomainRow) => number(row.referring_domains) },
-            { label: ctrans("Backlinks"), value: (row: DomainRow) => number(row.backlinks) },
-        ],
-    },
-    {
-        title: ctrans("Organic search in :country", { country: props.market?.country ?? "" }),
-        source: ctrans("DataForSEO Labs estimates from Google rankings, monthly"),
-        metrics: [
-            { label: ctrans("Organic keywords"), hint: ctrans("Keywords in the top 100"), value: (row: DomainRow) => number(row.organic_keywords) },
-            { label: ctrans("Estimated traffic"), hint: ctrans("Monthly visits from Google, estimated from positions and volumes. Not a measurement"), value: (row: DomainRow) => number(row.estimated_traffic) },
-            { label: ctrans("Keywords in the top 3"), value: (row: DomainRow) => number(row.top_3) },
-            { label: ctrans("Keywords in the top 10"), value: (row: DomainRow) => number(row.top_10) },
-            ...Object.entries(intentLabels).map(([intent, label]) => ({
-                label: ctrans(":intent keywords", { intent: label }),
-                hint: ctrans("Share of the domain's keywords with this search intent"),
-                value: (row: DomainRow) => row.intents[intent] === undefined ? "-" : `${row.intents[intent]}%`,
-            })),
-        ],
-    },
-    {
-        title: ctrans("Search traffic in :country", { country: props.market?.country ?? "" }),
-        source: ctrans("DataForSEO Labs, monthly history back to October 2020"),
-        metrics: [
-            { label: ctrans("Organic visits, latest month"), hint: ctrans("Monthly visits from Google organic results in the latest month DataForSEO has, estimated from positions and volumes. Not a measurement"), value: (row: DomainRow) => number(row.search_traffic) },
-            { label: ctrans("Change in 12 months"), hint: ctrans("Organic visits of the latest month against the same month a year before"), value: (row: DomainRow) => yearChange(row).text, class: (row: DomainRow) => yearChange(row).class },
-            { label: ctrans("Paid visits"), hint: ctrans("Monthly visits from Google Ads, estimated the same way"), value: (row: DomainRow) => number(row.paid_traffic) },
-        ],
-    },
-])
+const NUMBER_COLUMNS = ["rank", "referring_domains", "backlinks", "organic_keywords", "estimated_traffic", "top_3", "top_10", "search_traffic", "paid_traffic"] as const
 
 const COMPETITOR_COLOURS = ["#d97706", "#0891b2", "#7c3aed", "#db2777", "#65a30d", "#475569"]
 
@@ -171,46 +139,25 @@ const hasMissing = computed(() => props.data?.result?.some((row) => row.fetched_
         </p>
 
         <section v-else class="overflow-x-auto rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Domain comparison')">
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-gray-200 text-left text-xs text-gray-500">
-                        <th scope="col" class="px-5 py-2 font-medium" />
-                        <th v-for="row in data.result" :key="row.domain" scope="col" class="px-3 py-2 text-right font-medium" :class="row.is_ours ? 'text-gray-900' : ''">
-                            {{ row.domain }}
-                        </th>
-                    </tr>
-                </thead>
-                <tbody v-for="section in sections" :key="section.title" class="divide-y divide-gray-100">
-                    <tr class="bg-gray-50">
-                        <th scope="colgroup" :colspan="data.result.length + 1" class="px-5 py-2 text-left text-xs font-medium text-gray-700">
-                            {{ section.title }}
-                            <span class="ml-1 font-normal text-gray-500">{{ section.source }}</span>
-                        </th>
-                    </tr>
-                    <tr v-for="metric in section.metrics" :key="metric.label">
-                        <th scope="row" class="px-5 py-2 text-left font-normal text-gray-600">
-                            <span v-tooltip="metric.hint">{{ metric.label }}</span>
-                        </th>
-                        <td v-for="row in data.result" :key="row.domain" class="px-3 py-2 text-right tabular-nums" :class="[row.is_ours ? 'font-medium text-gray-900' : 'text-gray-700', metric.class?.(row)]">
-                            {{ metric.value(row) }}
-                        </td>
-                    </tr>
-                </tbody>
-                <tfoot>
-                    <tr class="border-t border-gray-200 text-xs text-gray-500">
-                        <th scope="row" class="px-5 py-2 text-left font-normal">{{ ctrans("Keywords fetched") }}</th>
-                        <td v-for="row in data.result" :key="row.domain" class="px-3 py-2 text-right tabular-nums">
-                            {{ row.fetched_at ? useFormatTime(row.fetched_at) : ctrans("Not yet") }}
-                        </td>
-                    </tr>
-                    <tr class="text-xs text-gray-500">
-                        <th scope="row" class="px-5 py-2 text-left font-normal">{{ ctrans("Traffic fetched") }}</th>
-                        <td v-for="row in data.result" :key="row.domain" class="px-3 py-2 text-right tabular-nums">
-                            {{ row.traffic_fetched_at ? useFormatTime(row.traffic_fetched_at) : ctrans("Not yet") }}
-                        </td>
-                    </tr>
-                </tfoot>
-            </table>
+            <Table :resource="staticTable(data.result)" name="domain_comparison">
+                <template #pagination><span /></template>
+                <template #cell(domain)="{ item: row }">
+                    <span :class="row.is_ours ? 'font-semibold text-gray-900' : 'text-gray-900'">{{ row.domain }}</span>
+                    <span v-if="row.is_ours" :class="youTag">{{ ctrans("You") }}</span>
+                </template>
+                <template v-for="key in NUMBER_COLUMNS" :key="key" #[`cell(${key})`]="{ item: row }">
+                    <span class="tabular-nums" :class="{ 'font-semibold': row.is_ours }">{{ number(row[key]) }}</span>
+                </template>
+                <template v-for="intent in Object.keys(intentLabels)" :key="intent" #[`cell(intent_${intent})`]="{ item: row }">
+                    <span class="tabular-nums">{{ row.intents[intent] === undefined ? "-" : `${row.intents[intent]}%` }}</span>
+                </template>
+                <template #cell(traffic_change)="{ item: row }"><span class="tabular-nums" :class="yearChange(row).class">{{ yearChange(row).text }}</span></template>
+                <template #cell(fetched_at)="{ item: row }"><span class="text-xs text-gray-500">{{ row.fetched_at ? useFormatTime(row.fetched_at) : ctrans("Not yet") }}</span></template>
+                <template #cell(traffic_fetched_at)="{ item: row }"><span class="text-xs text-gray-500">{{ row.traffic_fetched_at ? useFormatTime(row.traffic_fetched_at) : ctrans("Not yet") }}</span></template>
+            </Table>
+            <p class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
+                {{ ctrans("Backlinks from DataForSEO Backlinks, weekly. Organic search in :country from DataForSEO Labs estimates from Google rankings, monthly. Search traffic from DataForSEO Labs, monthly history back to October 2020.", { country: market?.country ?? "" }) }}
+            </p>
             <p v-if="hasMissing" class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
                 {{ ctrans("Some domains have not been fetched yet. Press Compare to fetch them now, or wait for the weekly run.") }}
             </p>

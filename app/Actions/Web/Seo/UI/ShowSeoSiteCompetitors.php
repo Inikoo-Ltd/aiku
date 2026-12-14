@@ -26,6 +26,7 @@ use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -240,6 +241,30 @@ class ShowSeoSiteCompetitors extends OrgAction
                     fn () => $isUsable ? $this->keywordGap($site, $request) : null
                 ),
             ]
-        );
+        )->table(fn (InertiaTable $table) => $table->name('competitor_suggestions')
+            ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
+            ->column(key: 'shared_keywords', label: __('Shared keywords'), tooltip: __('Keywords both domains rank for'), canBeHidden: false, align: 'right')
+            ->column(key: 'average_position', label: __('Average position'), canBeHidden: false, align: 'right')
+            ->column(key: 'organic_keywords', label: __('Organic keywords'), canBeHidden: false, align: 'right')
+            ->column(key: 'estimated_traffic', label: __('Estimated traffic'), tooltip: __('Monthly visits from Google estimated by DataForSEO'), canBeHidden: false, align: 'right')
+            ->column(key: 'actions', label: '', canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('domain_comparison')
+                ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
+                ->column(key: 'rank', label: __('Rank'), tooltip: __('DataForSEO domain rank, 0 to 100'), canBeHidden: false, align: 'right')
+                ->column(key: 'referring_domains', label: __('Referring domains'), canBeHidden: false, align: 'right')
+                ->column(key: 'backlinks', label: __('Backlinks'), canBeHidden: false, align: 'right')
+                ->column(key: 'organic_keywords', label: __('Organic keywords'), tooltip: __('Keywords in the top 100'), canBeHidden: false, align: 'right')
+                ->column(key: 'estimated_traffic', label: __('Estimated traffic'), tooltip: __('Monthly visits from Google, estimated from positions and volumes. Not a measurement'), canBeHidden: false, align: 'right')
+                ->column(key: 'top_3', label: __('Keywords in the top 3'), canBeHidden: false, align: 'right')
+                ->column(key: 'top_10', label: __('Keywords in the top 10'), canBeHidden: false, align: 'right')
+                ->column(key: 'intent_informational', label: __('Informational'), tooltip: __("Share of the domain's keywords with this search intent"), canBeHidden: false, align: 'right')
+                ->column(key: 'intent_navigational', label: __('Navigational'), tooltip: __("Share of the domain's keywords with this search intent"), canBeHidden: false, align: 'right')
+                ->column(key: 'intent_commercial', label: __('Commercial'), tooltip: __("Share of the domain's keywords with this search intent"), canBeHidden: false, align: 'right')
+                ->column(key: 'intent_transactional', label: __('Transactional'), tooltip: __("Share of the domain's keywords with this search intent"), canBeHidden: false, align: 'right')
+                ->column(key: 'search_traffic', label: __('Organic visits, latest month'), tooltip: __('Monthly visits from Google organic results in the latest month DataForSEO has, estimated from positions and volumes. Not a measurement'), canBeHidden: false, align: 'right')
+                ->column(key: 'traffic_change', label: __('Change in 12 months'), tooltip: __('Organic visits of the latest month against the same month a year before'), canBeHidden: false, align: 'right')
+                ->column(key: 'paid_traffic', label: __('Paid visits'), tooltip: __('Monthly visits from Google Ads, estimated the same way'), canBeHidden: false, align: 'right')
+                ->column(key: 'fetched_at', label: __('Keywords fetched'), canBeHidden: false, align: 'right')
+                ->column(key: 'traffic_fetched_at', label: __('Traffic fetched'), canBeHidden: false, align: 'right'));
     }
 }

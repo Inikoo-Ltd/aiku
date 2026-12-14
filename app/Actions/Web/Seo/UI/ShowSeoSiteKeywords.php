@@ -301,6 +301,12 @@ class ShowSeoSiteKeywords extends OrgAction
             ]
         )->table(IndexSeoTrackedKeywords::make()->tableStructure(prefix: SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value))
             ->table(IndexSeoRankings::make()->tableStructure(prefix: SeoKeywordsTabsEnum::RANKINGS->value))
+            ->table(fn (InertiaTable $table) => $table->name('research_search_console')
+                ->column(key: 'keyword', label: __('Query'), canBeHidden: false)
+                ->column(key: 'impressions', label: __('Impressions'), canBeHidden: false, align: 'right')
+                ->column(key: 'clicks', label: __('Clicks'), canBeHidden: false, align: 'right')
+                ->column(key: 'position', label: __('Position'), canBeHidden: false, align: 'right')
+                ->column(key: 'actions', label: '', canBeHidden: false, align: 'right'))
             ->table(fn (InertiaTable $table) => $table->name('rankings_competitors')
                 ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
                 ->column(key: 'top_3', label: __('Top 3'), canBeHidden: false, align: 'right')

@@ -19,7 +19,8 @@ import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
 import { featureLabel } from "@/Components/Seo/serpFeatures"
 import { ctrans } from "@/Composables/useTrans"
-import { positionClass } from "@/Components/Seo/Ui/seoUi"
+import { positionClass, staticTable } from "@/Components/Seo/Ui/seoUi"
+import Table from "@/Components/Table/Table.vue"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faTimes } from "@fal"
@@ -420,31 +421,19 @@ const trendBars = (idea: KeywordIdea) => {
                     {{ ctrans("No Google Search query of this website contains these words in the last 90 days.") }}
                 </p>
 
-                <div v-else class="overflow-x-auto">
-                    <table class="w-full text-sm">
-                        <thead>
-                            <tr class="border-b border-gray-200 text-left text-xs text-gray-500">
-                                <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Query") }}</th>
-                                <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Impressions") }}</th>
-                                <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Clicks") }}</th>
-                                <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Position") }}</th>
-                                <th scope="col" class="px-5 py-2" />
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            <tr v-for="row in data.search_console" :key="row.keyword">
-                                <td class="px-5 py-2 text-gray-900">{{ row.keyword }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(row.impressions) }}</td>
-                                <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(row.clicks) }}</td>
-                                <td class="px-3 py-2 text-right"><span v-if="row.position !== null" class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums" :class="positionClass(row.position)">{{ locale.number(row.position) }}</span><span v-else class="text-gray-400">-</span></td>
-                                <td class="px-5 py-2 text-right">
-                                    <span v-if="row.is_tracked" class="text-xs text-gray-500">{{ ctrans("Tracked") }}</span>
-                                    <Button v-else-if="canEdit" type="tertiary" size="xs" :label="ctrans('Track')" :loading="trackingKeyword === row.keyword" @click="track(row.keyword)" />
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <Table v-else :resource="staticTable(data.search_console)" name="research_search_console">
+                    <template #pagination><span /></template>
+                    <template #cell(impressions)="{ item: row }"><span class="tabular-nums">{{ locale.number(row.impressions) }}</span></template>
+                    <template #cell(clicks)="{ item: row }"><span class="tabular-nums">{{ locale.number(row.clicks) }}</span></template>
+                    <template #cell(position)="{ item: row }">
+                        <span v-if="row.position !== null" class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums" :class="positionClass(row.position)">{{ locale.number(row.position) }}</span>
+                        <span v-else class="text-gray-400">-</span>
+                    </template>
+                    <template #cell(actions)="{ item: row }">
+                        <span v-if="row.is_tracked" class="text-xs text-gray-500">{{ ctrans("Tracked") }}</span>
+                        <Button v-else-if="canEdit" type="tertiary" size="xs" :label="ctrans('Track')" :loading="trackingKeyword === row.keyword" @click="track(row.keyword)" />
+                    </template>
+                </Table>
             </section>
         </template>
     </div>

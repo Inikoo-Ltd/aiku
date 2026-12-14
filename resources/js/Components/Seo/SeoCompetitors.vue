@@ -14,7 +14,8 @@ import { useLocaleStore } from "@/Stores/locale"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
 import SeoFavicon from "@/Components/Seo/Ui/SeoFavicon.vue"
-import { youTag } from "@/Components/Seo/Ui/seoUi"
+import { staticTable, youTag } from "@/Components/Seo/Ui/seoUi"
+import Table from "@/Components/Table/Table.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faPencil, faTrashAlt, faPlus } from "@fal"
 
@@ -211,40 +212,27 @@ const remove = (competitor: Competitor) => {
 
             <p v-else-if="!data.suggestions.length" class="px-5 py-4 text-sm text-gray-600">{{ ctrans("No suggestion yet.") }}</p>
 
-            <table v-else class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                        <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Domain") }}</th>
-                        <th scope="col" class="px-3 py-2 text-right font-medium" v-tooltip="ctrans('Keywords both domains rank for')">{{ ctrans("Shared keywords") }}</th>
-                        <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Average position") }}</th>
-                        <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Organic keywords") }}</th>
-                        <th scope="col" class="px-3 py-2 text-right font-medium" v-tooltip="ctrans('Monthly visits from Google estimated by DataForSEO')">{{ ctrans("Estimated traffic") }}</th>
-                        <th scope="col" class="px-5 py-2" />
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    <tr v-for="suggestion in data.suggestions" :key="suggestion.domain">
-                        <td class="px-5 py-2">
-                            <span class="flex items-center gap-2.5">
-                                <SeoFavicon :domain="suggestion.domain" />
-                                <a :href="`https://${suggestion.domain}`" target="_blank" rel="noopener noreferrer" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ suggestion.domain }}</a>
-                            </span>
-                        </td>
-                        <td class="px-3 py-2">
-                            <div class="flex items-center justify-end gap-2">
-                                <span class="hidden h-1.5 w-24 overflow-hidden rounded-full bg-gray-100 md:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${suggestion.shared_keywords / sharedMax * 100}%` }" /></span>
-                                <span class="w-10 text-right tabular-nums">{{ locale.number(suggestion.shared_keywords) }}</span>
-                            </div>
-                        </td>
-                        <td class="px-3 py-2 text-right tabular-nums">{{ suggestion.average_position === null ? "-" : locale.number(suggestion.average_position) }}</td>
-                        <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(suggestion.organic_keywords) }}</td>
-                        <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(suggestion.estimated_traffic) }}</td>
-                        <td class="px-5 py-2 text-right">
-                            <Button v-if="canEdit && !isFull" type="tertiary" size="xs" icon="fal fa-plus" :label="ctrans('Add')" :loading="addingDomain === suggestion.domain" @click="addSuggestion(suggestion.domain)" />
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <Table v-else :resource="staticTable(data.suggestions)" name="competitor_suggestions">
+                <template #pagination><span /></template>
+                <template #cell(domain)="{ item: suggestion }">
+                    <span class="flex items-center gap-2.5">
+                        <SeoFavicon :domain="suggestion.domain" />
+                        <a :href="`https://${suggestion.domain}`" target="_blank" rel="noopener noreferrer" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ suggestion.domain }}</a>
+                    </span>
+                </template>
+                <template #cell(shared_keywords)="{ item: suggestion }">
+                    <div class="flex items-center justify-end gap-2">
+                        <span class="hidden h-1.5 w-24 overflow-hidden rounded-full bg-gray-100 md:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${suggestion.shared_keywords / sharedMax * 100}%` }" /></span>
+                        <span class="w-10 text-right tabular-nums">{{ locale.number(suggestion.shared_keywords) }}</span>
+                    </div>
+                </template>
+                <template #cell(average_position)="{ item: suggestion }"><span class="tabular-nums">{{ suggestion.average_position === null ? "-" : locale.number(suggestion.average_position) }}</span></template>
+                <template #cell(organic_keywords)="{ item: suggestion }"><span class="tabular-nums">{{ locale.number(suggestion.organic_keywords) }}</span></template>
+                <template #cell(estimated_traffic)="{ item: suggestion }"><span class="tabular-nums">{{ locale.number(suggestion.estimated_traffic) }}</span></template>
+                <template #cell(actions)="{ item: suggestion }">
+                    <Button v-if="canEdit && !isFull" type="tertiary" size="xs" icon="fal fa-plus" :label="ctrans('Add')" :loading="addingDomain === suggestion.domain" @click="addSuggestion(suggestion.domain)" />
+                </template>
+            </Table>
         </section>
     </div>
 </template>
