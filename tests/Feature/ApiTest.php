@@ -977,16 +977,15 @@ test('staff request a leave with a medical certificate from the app and see it w
     get($leave['attachments'][0]['url'], $headers)->assertOk();
 });
 
-test('a leave request from the app needs a reason', function () {
+test('a leave request from the app goes through without a reason', function () {
     config(['app.mobile_app_keys' => ['mobile-test-key']]);
     [$employee, $user] = createMobileLeaveEmployeeUser($this->organisation);
     Sanctum::actingAs($user, ['mobile']);
 
     requestMobileLeave(createMobileMedicalLeaveType($this->organisation), nextFreeMobileLeaveDay($this->organisation), ['reason' => ''])
-        ->assertUnprocessable()
-        ->assertJsonValidationErrors('reason');
+        ->assertCreated();
 
-    expect(Leave::where('employee_id', $employee->id)->exists())->toBeFalse();
+    expect(Leave::where('employee_id', $employee->id)->value('reason'))->toBeNull();
 });
 
 test('staff replace the medical certificate of their own pending leave from the app but not someone else\'s', function () {

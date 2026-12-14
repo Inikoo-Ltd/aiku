@@ -195,7 +195,6 @@ final class LeaveStore {
         if LeaveCalculator.workingDays(from: start, to: end, holidays: holidayDates) == 0 {
             return LeaveFormError(message: "These dates are only weekends or holidays")
         }
-        if reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return LeaveFormError(message: "Add a reason for your manager") }
         return nil
     }
 

@@ -11,7 +11,6 @@ use App\Models\HumanResources\LeaveApprovalRecord;
 use App\Models\SysAdmin\Organisation;
 use App\Notifications\LeaveApprovedNotification;
 use App\Notifications\LeaveDecisionNotification;
-use App\Notifications\LeaveRequestedNotification;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
@@ -59,32 +58,24 @@ class ApproveLeave extends OrgAction
             ]
         );
 
-        $highestApprovalLevel = $leave->highestApprovalLevel();
-        $isHighestLevelApproval = $highestApprovalLevel !== null && $approvalLevel === $highestApprovalLevel;
-        $nextLevel = $leave->nextApprovalLevelAfter($approvalLevel);
+        $leave->loadMissing(['leaveType', 'employee.organisation']);
 
-        if ($isHighestLevelApproval || $nextLevel === null) {
-            $leave->loadMissing(['leaveType', 'employee.organisation']);
+        $leave->update([
+            'status' => LeaveStatusEnum::APPROVED,
+            'approved_by' => $user->id,
+            'approved_at' => now(),
+        ]);
 
-            $leave->update([
-                'status' => LeaveStatusEnum::APPROVED,
-                'approved_by' => $user->id,
-                'approved_at' => now(),
-            ]);
+        $balance = $this->applyBalanceDeduction($leave);
 
-            $balance = $this->applyBalanceDeduction($leave);
+        UpdateLeaveCover::make()->startCover($leave);
 
-            UpdateLeaveCover::make()->startCover($leave);
-
-            if ($leave->organisation->email) {
-                Notification::route('mail', $leave->organisation->email)
-                    ->notify(new LeaveApprovedNotification($leave, $balance));
-            }
-
-            LeaveDecisionNotification::sendToEmployee($leave);
-        } else {
-            LeaveRequestedNotification::sendToApprovers($leave);
+        if ($leave->organisation->email) {
+            Notification::route('mail', $leave->organisation->email)
+                ->notify(new LeaveApprovedNotification($leave, $balance));
         }
+
+        LeaveDecisionNotification::sendToEmployee($leave);
 
         return $leave;
     }

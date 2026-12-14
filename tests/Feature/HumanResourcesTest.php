@@ -5950,7 +5950,7 @@ test('the clockings list breadcrumb carries the organisation its link needs', fu
         ->and(route(data_get($clockingsCrumb, 'simple.route.name'), data_get($clockingsCrumb, 'simple.route.parameters')))->toContain('/hr/clocking');
 });
 
-test('a leave with a verdict cannot be approved or rejected again while multi-level approval still works', function () {
+test('one approval settles a leave whatever the approver level, and a leave with a verdict cannot be approved or rejected again', function () {
     Notification::fake();
 
     createLeaveApproverFixture($this->organisation, 1);
@@ -5962,14 +5962,13 @@ test('a leave with a verdict cannot be approved or rejected again while multi-le
 
     expect(count($levels))->toBeGreaterThanOrEqual(2);
 
-    $lastApprover = null;
-    foreach ($levels as $level) {
-        $lastApprover = createLeaveApproverFixture($this->organisation, $level);
-        actingAs($lastApprover->user);
-        ApproveLeave::make()->handle($approved);
+    $lastApprover = createLeaveApproverFixture($this->organisation, end($levels));
+    actingAs($lastApprover->user);
+    ApproveLeave::make()->handle($approved);
 
-        expect($approved->refresh()->status)->toBe($level === end($levels) ? LeaveStatusEnum::APPROVED : LeaveStatusEnum::PENDING);
-    }
+    expect($approved->refresh()->status)->toBe(LeaveStatusEnum::APPROVED)
+        ->and($approved->totalApprovalSteps())->toBe(1)
+        ->and($approved->completedApprovalSteps())->toBe(1);
 
     expect($balance($approved))->toBe(2.0);
 
@@ -5994,11 +5993,6 @@ test('a leave with a verdict cannot be approved or rejected again while multi-le
         ->and($balance($approved))->toBe(2.0);
 
     $rejected = createPendingLeaveFixture($this->organisation, $this->group);
-
-    $firstLevelApprover = createLeaveApproverFixture($this->organisation, $levels[0]);
-    actingAs($firstLevelApprover->user);
-    ApproveLeave::make()->handle($rejected);
-    expect($rejected->refresh()->status)->toBe(LeaveStatusEnum::PENDING);
 
     actingAs($lastApprover->user);
     post($leaveRoute('grp.org.hr.leaves.reject', $rejected), ['rejection_reason' => 'No cover available'])->assertSessionHasNoErrors();
@@ -7273,7 +7267,24 @@ test('a leave request is sent to the approver of the department, and to the appr
         'status'        => LeaveStatusEnum::PENDING,
     ]);
 
-    expect($ownLeave->approversToAsk()->pluck('user_id'))->toContain($generalApprover->user_id)->not->toContain($manager->id);
+    expect($ownLeave->approversToAsk()->pluck('user_id'))->toContain($generalApprover->user_id)->not->toContain($manager->id)
+        ->and($ownLeave->canBeApprovedBy($manager))->toBeFalse()
+        ->and($leave->canBeApprovedBy($manager))->toBeTrue();
+
+    $backup          = createLeaveApproverFixture($this->organisation, 2);
+    $firstLevelOther = LeaveApprover::where('organisation_id', $this->organisation->id)->where('is_active', true)->where('sequence_number', 1)->where('user_id', '!=', $manager->id)->pluck('id');
+    LeaveApprover::whereIn('id', $firstLevelOther)->update(['is_active' => false]);
+
+    expect($leave->approversToAsk()->pluck('user_id')->all())->toBe([$manager->id])
+        ->and($ownLeave->approversToAsk()->pluck('user_id'))->toContain($backup->user_id)->not->toContain($manager->id)
+        ->and($ownLeave->canBeApprovedBy($backup->user))->toBeTrue();
+
+    LeaveApprover::whereIn('id', $firstLevelOther)->update(['is_active' => true]);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $manager->assignRole(RolesEnum::getRoleName(RolesEnum::ORG_ADMIN->value, $this->organisation));
+    expect($ownLeave->canBeApprovedBy($manager->refresh()))->toBeTrue();
+    $manager->removeRole(RolesEnum::getRoleName(RolesEnum::ORG_ADMIN->value, $this->organisation));
 
     $ownLeave->update(['status' => LeaveStatusEnum::APPROVED, 'start_date' => today()->toDateString(), 'end_date' => today()->toDateString()]);
 

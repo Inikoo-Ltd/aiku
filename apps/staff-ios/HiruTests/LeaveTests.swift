@@ -75,7 +75,7 @@ struct LeaveTests {
         #expect(store.upcomingHolidays.first?.label == "Christmas Day")
     }
 
-    @Test("A request needs a type, future dates on working days and a reason")
+    @Test("A request needs a type and future dates on working days; the reason is optional")
     func requestIsValidated() async {
         let store = LeaveStore(service: service(), today: { "2026-11-11" })
         await store.load()
@@ -84,7 +84,7 @@ struct LeaveTests {
         #expect(store.validate(type: "holiday-vacation", start: "2026-11-10", end: "2026-11-12", reason: "x")?.message == "Leave can’t start in the past")
         #expect(store.validate(type: "holiday-vacation", start: "2026-11-13", end: "2026-11-12", reason: "x")?.message == "The last day must be on or after the first day")
         #expect(store.validate(type: "holiday-vacation", start: "2026-11-14", end: "2026-11-15", reason: "x")?.message == "These dates are only weekends or holidays")
-        #expect(store.validate(type: "holiday-vacation", start: "2026-11-12", end: "2026-11-13", reason: "  ")?.message == "Add a reason for your manager")
+        #expect(store.validate(type: "holiday-vacation", start: "2026-11-12", end: "2026-11-13", reason: "  ") == nil)
         #expect(store.validate(type: "holiday-vacation", start: "2026-11-12", end: "2026-11-13", reason: "Trip") == nil)
     }
 

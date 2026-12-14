@@ -157,6 +157,9 @@ const submit = () => {
 						{{ ctrans("Level") }} <span class="text-red-500">*</span>
 					</label>
 					<Select v-model="form.sequence_number" :options="levelOptions" optionLabel="label" optionValue="value" class="mt-1 w-full" />
+					<p class="mt-1 text-xs text-gray-500">
+						{{ ctrans("Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.") }}
+					</p>
 					<div v-if="form.errors.sequence_number" class="mt-1 text-xs text-red-600">
 						{{ form.errors.sequence_number }}
 					</div>

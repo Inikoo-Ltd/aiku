@@ -820,7 +820,7 @@ const submitEdit = () => {
 
 				<div>
 					<label class="block text-sm font-medium text-gray-700">{{
-						ctrans("Reason")
+						ctrans("Note (optional)")
 					}}</label>
 					<Textarea
 						v-model="leaveForm.reason"
@@ -828,7 +828,6 @@ const submitEdit = () => {
 						autoResize
 						fluid
 						:invalid="!!leaveForm.errors.reason"
-						:placeholder="ctrans('Please provide a reason for your leave request')"
 						class="mt-1 focus:!border-[var(--app-accent)]" />
 					<p v-if="leaveForm.errors.reason" class="mt-1 text-sm text-red-600">
 						{{ leaveForm.errors.reason }}

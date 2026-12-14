@@ -102,122 +102,39 @@ class Leave extends Model implements HasMedia
         return $this->hasMany(LeaveApprovalRecord::class);
     }
 
-    public function currentApprovalLevel(): int
-    {
-        $levels = $this->approvalLevels();
-
-        if ($levels === []) {
-            return 1;
-        }
-
-        $approvedLevels = $this->approvalRecords()
-            ->approved()
-            ->pluck('sequence_number')
-            ->map(fn ($level) => (int) $level)
-            ->unique()
-            ->values()
-            ->all();
-
-        foreach ($levels as $level) {
-            if (!in_array($level, $approvedLevels, true)) {
-                return $level;
-            }
-        }
-
-        return $levels[array_key_last($levels)];
-    }
-
     public function canBeApprovedBy(User $user): bool
     {
-        if ($this->status !== LeaveStatusEnum::PENDING) {
-            return false;
-        }
-
-        $approvalLevel = $this->approvalLevelForUser($user);
-
-        return $approvalLevel !== null;
+        return $this->status === LeaveStatusEnum::PENDING && $this->approvalLevelForUser($user) !== null;
     }
 
+    /**
+     * The level a user decides this leave at, null when they may not. One approval settles the request, whatever the
+     * level: higher levels are the backups of the first. Nobody decides their own request but an organisation admin.
+     */
     public function approvalLevelForUser(User $user): ?int
     {
-        $userLevels = $this->activeApproverLevelsForUser($user);
+        $isOwnRequest = (int) $this->employee?->user_id === $user->id;
 
-        if ($userLevels === []) {
+        if ($isOwnRequest && !$user->authTo("org-admin.$this->organisation_id")) {
             return null;
         }
 
-        $currentLevel = $this->currentApprovalLevel();
-
-        if (in_array($currentLevel, $userLevels, true)) {
-            return $currentLevel;
-        }
-
-        $highestLevel = $this->highestApprovalLevel();
-        if ($highestLevel === null) {
-            return null;
-        }
-
-        if (in_array($highestLevel, $userLevels, true)) {
-            return $highestLevel;
-        }
-
-        return null;
-    }
-
-    public function nextApprovalLevelAfter(int $level): ?int
-    {
-        foreach ($this->approvalLevels() as $approvalLevel) {
-            if ($approvalLevel > $level) {
-                return $approvalLevel;
-            }
-        }
-
-        return null;
-    }
-
-    public function highestApprovalLevel(): ?int
-    {
-        $levels = $this->approvalLevels();
-
-        if ($levels === []) {
-            return null;
-        }
-
-        return $levels[array_key_last($levels)];
+        return $this->activeApproverLevelsForUser($user)[0] ?? null;
     }
 
     public function totalApprovalSteps(): int
     {
-        return count($this->approvalLevels());
+        return $this->approvalLevels() === [] ? 0 : 1;
     }
 
     public function completedApprovalSteps(): int
     {
-        $levels = $this->approvalLevels();
-
-        if ($levels === []) {
-            return 0;
-        }
-
-        $approvedLevels = $this->approvalRecords()
-            ->approved()
-            ->pluck('sequence_number')
-            ->map(fn ($level) => (int) $level)
-            ->unique()
-            ->values()
-            ->all();
-
-        return count(array_intersect($levels, $approvedLevels));
+        return $this->totalApprovalSteps() === 1 && $this->approvalRecords()->approved()->exists() ? 1 : 0;
     }
 
     public function currentApprovalStep(): int
     {
-        $total = $this->totalApprovalSteps();
-        if ($total === 0) {
-            return 0;
-        }
-
-        return min($this->completedApprovalSteps() + 1, $total);
+        return $this->totalApprovalSteps();
     }
 
     public function approvalLevels(): array
@@ -250,47 +167,36 @@ class Leave extends Model implements HasMedia
     }
 
     /**
-     * Who is asked to decide the level this leave waits on: the approvers of the employee's department, or, when it has
-     * none, they are on leave today or the only one is the employee, the approvers of every department.
+     * Who is asked to decide this leave: the approvers of the lowest level that has someone to ask. Within a level
+     * the approvers of the employee's department come first and those of every department stand in for them. An
+     * approver on leave today, or the employee, is skipped, so the next level is asked when a level has nobody left.
      *
      * @return Collection<int, LeaveApprover>
      */
     public function approversToAsk(): Collection
     {
-        if ($this->approvalLevels() === []) {
-            return new Collection();
-        }
-
         $approvers = LeaveApprover::query()
             ->where('organisation_id', $this->organisation_id)
             ->where('is_active', true)
             ->forDepartment($this->employee?->department)
-            ->where('sequence_number', $this->currentApprovalLevel())
             ->where('user_id', '!=', (int) $this->employee?->user_id)
             ->whereHas('user', fn ($query) => $query->where('status', true))
             ->with('user')
+            ->orderBy('sequence_number')
             ->get();
 
         $onLeaveUserIds = self::query()
             ->join('employees', 'employees.id', 'leaves.employee_id')
-            ->whereIn('employees.user_id', $approvers->whereNotNull('department')->pluck('user_id'))
+            ->whereIn('employees.user_id', $approvers->pluck('user_id'))
             ->where('leaves.status', LeaveStatusEnum::APPROVED)
             ->whereDate('leaves.start_date', '<=', today())
             ->whereDate('leaves.end_date', '>=', today())
             ->pluck('employees.user_id');
 
-        $ofDepartment = $approvers->whereNotNull('department')->whereNotIn('user_id', $onLeaveUserIds);
+        $available = $approvers->whereNotIn('user_id', $onLeaveUserIds);
+        $level     = ($available->isNotEmpty() ? $available : $approvers)->groupBy('sequence_number')->first() ?? new Collection();
+        $ofDepartment = $level->whereNotNull('department');
 
-        return ($ofDepartment->isNotEmpty() ? $ofDepartment : $approvers->whereNull('department'))->unique('user_id')->values();
-    }
-
-    public function isPendingApproval(): bool
-    {
-        return $this->status === LeaveStatusEnum::PENDING
-            && $this->approvalRecords()
-                ->where('status', '!=', 'rejected')
-                ->where('sequence_number', '<', $this->currentApprovalLevel())
-                ->where('status', 'approved')
-                ->count() >= 0;
+        return ($ofDepartment->isNotEmpty() ? $ofDepartment : $level)->unique('user_id')->values();
     }
 }

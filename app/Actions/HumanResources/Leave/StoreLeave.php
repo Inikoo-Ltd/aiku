@@ -159,7 +159,7 @@ class StoreLeave extends OrgAction
             'end_date' => ['required', 'date', 'after_or_equal:start_date'],
             'is_half_day' => ['sometimes', 'boolean'],
             'session' => ['sometimes', Rule::in(['Morning', 'Afternoon', 'Full'])],
-            'reason' => ['required', 'string', 'max:1000'],
+            'reason' => ['nullable', 'string', 'max:1000'],
             'attachments' => ['nullable', 'array', 'max:3'],
             'attachments.*' => ['nullable', File::types(['pdf', 'jpg', 'jpeg', 'png'])->max(5 * 1024)],
         ];

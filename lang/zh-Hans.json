@@ -1,4 +1,5 @@
 {
+    "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "申请首先发送给第 1 级。更高级别为后备审批人，在上一级无人可处理时才会收到通知。任一级别的一次批准即可完成审批。",
     "Only for the main user": "仅限主用户",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "此页面只能由该账户的主用户 :main 打开。您当前以 :username 身份登录：请退出并以 :main 身份登录后打开。",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "没有可连接的新 TikTok 店铺：您 TikTok 账户的店铺已经是这里的渠道。如果您刚在 TikTok 中添加了店铺，请再次点击“授权店铺”，并在 TikTok 中完成所有步骤后再点击“下一步”。",
