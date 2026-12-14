@@ -44,6 +44,14 @@ struct VerbaChatView: View {
                         .padding(.bottom, 2)
                         .accessibilityAddTraits(.updatesFrequently)
                 }
+                if let note = store.directSlackNote(of: chatID) {
+                    Label(note, systemImage: "number")
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 2)
+                }
                 if chat?.kind == .alerts {
                     alertsFooter
                 } else {
@@ -122,7 +130,7 @@ struct VerbaChatView: View {
         .refreshable {
             await store.loadMessages(chatID)
         }
-        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.conversation.union(VerbaLiveEvent.desk), matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) }) {
+        .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.conversation.union(VerbaLiveEvent.desk), matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) || store.isAboutDirectSlack(chatID, $0) }) {
             await store.refresh()
             await store.loadMessages(chatID)
         }
@@ -463,6 +471,7 @@ struct VerbaChatView: View {
             VerbaMessageActions(
                 message: message,
                 hasTranslation: message.translation != nil,
+                isCopyOnly: message.isSlack && chat?.isSlack != true,
                 onReact: { emoji in
                     store.toggleReaction(emoji, on: message.id, in: chatID)
                     sheet = nil

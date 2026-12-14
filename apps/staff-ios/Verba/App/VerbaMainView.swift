@@ -86,8 +86,16 @@ struct VerbaMainView: View {
         .task(id: store.identity?.myUserID) {
             guard let userID = store.identity?.myUserID, userID > 0 else { return }
             await calls.refreshLive()
-            for await event in LiveUpdates.shared.events(on: LiveChannelName.personal(userID: userID)) where event.event == VerbaLiveEvent.call {
-                calls.receive(event)
+            for await event in LiveUpdates.shared.events(on: LiveChannelName.personal(userID: userID)) {
+                switch event.event {
+                case VerbaLiveEvent.call:
+                    calls.receive(event)
+                    Task { await store.loadCounts() }
+                case VerbaLiveEvent.callSummaries:
+                    store.applyCallSummaries(event)
+                default:
+                    break
+                }
             }
         }
         .onChange(of: calls.notice) { _, notice in

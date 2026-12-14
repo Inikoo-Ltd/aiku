@@ -152,6 +152,20 @@ final class VerbaVoicePlayer {
         }
     }
 
+    func play(_ id: Int, url: String, from seconds: Double) async {
+        if currentID != id || player == nil {
+            guard await toggle(id, url: url) else { return }
+        }
+        guard let player, currentID == id else { return }
+        player.currentTime = min(max(0, seconds), player.duration)
+        progress = player.duration > 0 ? player.currentTime / player.duration : 0
+        if !player.isPlaying {
+            player.play()
+            isPlaying = true
+            watch(player)
+        }
+    }
+
     func cycleRate() {
         let next = Self.rates.firstIndex(of: rate).map { Self.rates[($0 + 1) % Self.rates.count] } ?? 1
         rate = next

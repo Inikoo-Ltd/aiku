@@ -385,6 +385,7 @@ struct VerbaComposer: View {
 struct VerbaMessageActions: View {
     let message: VerbaMessage
     let hasTranslation: Bool
+    var isCopyOnly = false
     let onReact: (String) -> Void
     let onReply: () -> Void
     let onCopy: () -> Void
@@ -408,6 +409,16 @@ struct VerbaMessageActions: View {
     private var isMine: Bool { message.authorID == VerbaStore.meID }
 
     var body: some View {
+        if isCopyOnly {
+            VerbaSheet {
+                VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+            }
+        } else {
+            actions
+        }
+    }
+
+    private var actions: some View {
         VerbaSheet {
             HStack(spacing: 8) {
                 ForEach(VerbaSample.quickReactions, id: \.self) { emoji in

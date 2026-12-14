@@ -223,6 +223,11 @@ struct VerbaCallSummarySheet: View {
     @State private var problem: String?
     @State private var isLoading = true
     @State private var openTranscripts: Set<String> = []
+    @State private var translations: [String: VerbaRecordingTranslation] = [:]
+    @State private var showsOriginal: Set<String> = []
+    @State private var translatingUlid: String?
+    @State private var translateProblems: [String: String] = [:]
+    private let player = VerbaVoicePlayer.shared
 
     var body: some View {
         VerbaSheet(title: call.title) {
@@ -248,6 +253,11 @@ struct VerbaCallSummarySheet: View {
             .padding(.top, 8)
         }
         .task { await load() }
+        .onDisappear {
+            if recordings.contains(where: { playerID(of: $0) == player.currentID }) {
+                player.stop()
+            }
+        }
     }
 
     @ViewBuilder
@@ -260,15 +270,33 @@ struct VerbaCallSummarySheet: View {
             }
             switch recording.status {
             case "done":
-                if let summary = recording.summary?.summary {
+                let translation = showsOriginal.contains(recording.ulid) ? nil : translations[recording.ulid]
+                audio(recording)
+                if let missing = recording.missingSpeakers, !missing.isEmpty {
+                    Text(L10n.format("Could not record %@, so what they said is not in the transcript or the summary.", missing.joined(separator: ", ")))
+                        .font(.system(size: 13))
+                        .foregroundStyle(Color(hex: 0x92400E))
+                        .padding(10)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color(hex: 0xFEF3C7), in: RoundedRectangle(cornerRadius: 8))
+                }
+                if let summary = translation?.summary ?? recording.summary?.summary {
                     heading("Summary")
                     Text(verbatim: summary)
                         .font(.system(size: 14))
                         .foregroundStyle(VerbaColor.text)
                 }
-                list("Decisions", items: recording.summary?.decisions ?? [])
-                list("Action items", items: recording.summary?.actionItems ?? [])
-                transcript(recording)
+                list("Decisions", items: translation?.decisions ?? recording.summary?.decisions ?? [])
+                list("Action items", items: translation?.actionItems ?? recording.summary?.actionItems ?? [])
+                if languageID != "en" {
+                    translateButton(recording)
+                }
+                transcript(recording, lines: translation?.transcript ?? recording.transcript ?? [])
+                if recording.audio == "deleted" {
+                    Text("The audio was deleted once the transcript was saved.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                }
             case "failed":
                 Text("The summary could not be written.")
                     .font(.system(size: 14))
@@ -305,7 +333,126 @@ struct VerbaCallSummarySheet: View {
     }
 
     @ViewBuilder
-    private func transcript(_ recording: VerbaAPICallSummary.Recording) -> some View {
+    private func audio(_ recording: VerbaAPICallSummary.Recording) -> some View {
+        if let url = recording.audioUrl {
+            let id = playerID(of: recording)
+            let isCurrent = player.isCurrent(id)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 10) {
+                    Button {
+                        Task { _ = await player.toggle(id, url: url) }
+                    } label: {
+                        Group {
+                            if player.loadingID == id {
+                                ProgressView()
+                            } else {
+                                Image(systemName: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
+                                    .font(.system(size: 15, weight: .semibold))
+                            }
+                        }
+                        .foregroundStyle(.white)
+                        .frame(width: 36, height: 36)
+                        .background(VerbaColor.accent, in: Circle())
+                        .frame(width: 44, height: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.text(isCurrent && player.isPlaying ? "Pause" : "Play"))
+                    ProgressView(value: isCurrent ? player.progress : 0)
+                        .tint(VerbaColor.accent)
+                    if let seconds = recording.durationSeconds {
+                        Text(verbatim: clock(seconds))
+                            .font(.system(size: 12).monospacedDigit())
+                            .foregroundStyle(VerbaColor.muted)
+                    }
+                }
+                if player.failedID == id {
+                    Text("The audio could not be played.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.badge)
+                }
+                if let until = VerbaRemote.date(recording.deleteAudioAt) {
+                    Text(L10n.format("The audio is kept until %@, then deleted.", dayAndTime(until)))
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                }
+            }
+            .padding(10)
+            .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 8))
+        }
+    }
+
+    @ViewBuilder
+    private func translateButton(_ recording: VerbaAPICallSummary.Recording) -> some View {
+        let isTranslated = translations[recording.ulid] != nil
+        let isShowingTranslation = isTranslated && !showsOriginal.contains(recording.ulid)
+        Button {
+            if isTranslated {
+                if isShowingTranslation {
+                    showsOriginal.insert(recording.ulid)
+                } else {
+                    showsOriginal.remove(recording.ulid)
+                }
+            } else {
+                Task { await translate(recording) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                if translatingUlid == recording.ulid {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: "character.bubble")
+                        .font(.system(size: 13, weight: .semibold))
+                }
+                Text(verbatim: isShowingTranslation ? L10n.text("Show original") : L10n.format("Translate into %@", languageName))
+                    .font(.system(size: 14, weight: .semibold))
+            }
+            .foregroundStyle(VerbaColor.link)
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(translatingUlid != nil)
+        .padding(.top, 4)
+        if let problem = translateProblems[recording.ulid] {
+            Text(verbatim: problem)
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.badge)
+        }
+    }
+
+    private func translate(_ recording: VerbaAPICallSummary.Recording) async {
+        translatingUlid = recording.ulid
+        translateProblems[recording.ulid] = nil
+        do {
+            translations[recording.ulid] = try await VerbaStore.shared.translateRecording(recording, into: languageID)
+            showsOriginal.remove(recording.ulid)
+        } catch {
+            translateProblems[recording.ulid] = error.localizedDescription
+        }
+        translatingUlid = nil
+    }
+
+    private var languageID: String {
+        LanguageStore.shared.languageID
+    }
+
+    private var languageName: String {
+        AppLanguages.language(id: languageID).name(in: L10n.formatLocale)
+    }
+
+    private func playerID(of recording: VerbaAPICallSummary.Recording) -> Int {
+        -2_000_000_000 - Int(recording.ulid.unicodeScalars.reduce(UInt32(17)) { ($0 &* 31) &+ $1.value } % 1_000_000_000)
+    }
+
+    private func dayAndTime(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = L10n.formatLocale
+        formatter.setLocalizedDateFormatFromTemplate("d MMM yyyy HH:mm")
+        return formatter.string(from: date)
+    }
+
+    @ViewBuilder
+    private func transcript(_ recording: VerbaAPICallSummary.Recording, lines: [VerbaAPICallSummary.Line]) -> some View {
         let isOpen = openTranscripts.contains(recording.ulid)
         Button {
             withAnimation {
@@ -329,7 +476,6 @@ struct VerbaCallSummarySheet: View {
         .buttonStyle(.plain)
         .padding(.top, 4)
         if isOpen {
-            let lines = recording.transcript ?? []
             if lines.isEmpty {
                 Text("No transcript for this call.")
                     .font(.system(size: 13))
@@ -339,7 +485,19 @@ struct VerbaCallSummarySheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
                         Text(verbatim: line.speaker ?? "").font(.system(size: 13, weight: .bold))
-                        Text(verbatim: clock(line.at ?? 0)).font(.system(size: 12).monospacedDigit()).foregroundStyle(VerbaColor.muted)
+                        if let url = recording.audioUrl {
+                            Button {
+                                Task { await player.play(playerID(of: recording), url: url, from: Double(line.at ?? 0)) }
+                            } label: {
+                                Text(verbatim: clock(line.at ?? 0)).font(.system(size: 12).monospacedDigit()).foregroundStyle(VerbaColor.link)
+                                    .frame(minWidth: 44, minHeight: 28, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.text("Play from here"))
+                        } else {
+                            Text(verbatim: clock(line.at ?? 0)).font(.system(size: 12).monospacedDigit()).foregroundStyle(VerbaColor.muted)
+                        }
                     }
                     Text(verbatim: line.text ?? "").font(.system(size: 13))
                 }

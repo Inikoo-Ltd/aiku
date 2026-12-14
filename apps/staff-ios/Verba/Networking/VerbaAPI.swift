@@ -535,6 +535,62 @@ struct VerbaAPISlackFile: Decodable, Hashable, Sendable {
 
 struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
     var allowed: Bool?
+    var reason: String?
+    var standIn: Bool?
+
+    var canSend: Bool {
+        allowed == true && (reason == nil || standIn == true)
+    }
+}
+
+struct VerbaAPIDirectSlackChannel: Decodable, Hashable, Sendable {
+    let id: Int
+    var isArchived: Bool?
+    var lastReadTs: String?
+    var write: VerbaAPISlackWrite?
+}
+
+struct VerbaAPIDirectSlackPage: Decodable, Sendable {
+    var sendsTo: String?
+    var channel: VerbaAPIDirectSlackChannel?
+    var messages: [VerbaAPISlackMessage]?
+    var hasMore: Bool?
+}
+
+struct VerbaAPISlackDirectUnread: Decodable, Hashable, Sendable {
+    var channelId: Int?
+    var count: Int?
+}
+
+struct VerbaAPISlackDirectUnreadList: Decodable, Sendable {
+    var people: [String: VerbaAPISlackDirectUnread]?
+}
+
+struct VerbaAPIUnreadCounts: Decodable, Sendable {
+    var unread: Int?
+    var callSummaries: Int?
+    var missedCalls: Int?
+}
+
+struct VerbaAPIRecordingTranslation: Decodable, Sendable {
+    var text: String?
+    var items: [String]?
+    var lines: [VerbaAPICallSummary.Line]?
+
+    private enum CodingKeys: String, CodingKey {
+        case content
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let text = try? container.decode(String.self, forKey: .content) {
+            self.text = text
+        } else if let items = try? container.decode([String].self, forKey: .content) {
+            self.items = items
+        } else {
+            lines = try? container.decode([VerbaAPICallSummary.Line].self, forKey: .content)
+        }
+    }
 }
 
 struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
@@ -658,6 +714,10 @@ struct VerbaAPICallSummary: Decodable, Sendable {
         var durationSeconds: Int?
         var summary: Written?
         var transcript: [Line]?
+        var audio: String?
+        var deleteAudioAt: String?
+        var audioUrl: String?
+        var missingSpeakers: [String]?
     }
 
     var call: Call?
@@ -1270,6 +1330,27 @@ struct VerbaAPI: Sendable {
 
     func callSummary(callUlid: String) async throws -> VerbaAPICallSummary {
         try await client.send(Endpoint(path: path("calls/\(callUlid)/summary")), as: VerbaAPICallSummary.self)
+    }
+
+    func translateRecording(ulid: String, part: String, language: String) async throws -> VerbaAPIRecordingTranslation {
+        try await client.send(Endpoint(path: path("call-recordings/\(ulid)/translate"), method: .post, body: json(["part": part, "language": language]), timeout: 90), as: VerbaAPIRecordingTranslation.self)
+    }
+
+    func unreadCounts() async throws -> VerbaAPIUnreadCounts {
+        try await client.send(Endpoint(path: path("activity/unread")), as: VerbaAPIUnreadCounts.self)
+    }
+
+    func slackDirectUnread() async throws -> [Int: VerbaAPISlackDirectUnread] {
+        let people = try await client.send(Endpoint(path: path("slack-direct-unread")), as: VerbaAPISlackDirectUnreadList.self).people ?? [:]
+        return Dictionary(uniqueKeysWithValues: people.compactMap { key, value in Int(key).map { ($0, value) } })
+    }
+
+    func directSlackMessages(ulid: String) async throws -> VerbaAPIDirectSlackPage {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/slack-messages")), as: VerbaAPIDirectSlackPage.self)
+    }
+
+    func openSlackDirect(ulid: String) async throws -> VerbaAPIDirectSlackPage {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/slack-direct"), method: .post), as: VerbaAPIDirectSlackPage.self)
     }
 
     func recordLinks(source: String, messageIDs: [Int]) async throws -> [Int: [VerbaAPIRecordChip]] {

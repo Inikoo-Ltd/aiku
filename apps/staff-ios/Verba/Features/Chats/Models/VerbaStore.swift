@@ -36,6 +36,10 @@ final class VerbaStore {
     var callsProblem: String?
     var hasLoadedActivity = false
     var hasLoadedCalls = false
+    private(set) var activityUnread = 0
+    private(set) var missedCalls = 0
+    private(set) var callSummariesUnread = 0
+    private(set) var directSlack: [String: VerbaDirectSlack] = [:]
     var callsEnabled = true
     var wallpaperPatterns: [VerbaAPIWallpaperPattern] = []
     private var isWallpaperSeasonSeen = false
@@ -93,6 +97,8 @@ final class VerbaStore {
             async let conversationsAnswer = api.conversations()
             async let coworkersAnswer = api.coworkers()
             async let desksAnswer = try? api.slackDesks()
+            async let directUnreadAnswer = try? api.slackDirectUnread()
+            async let countsAnswer = try? api.unreadCounts()
             let settings = try await settingsAnswer
             let conversations = try await conversationsAnswer
             let coworkersReply = try? await coworkersAnswer
@@ -101,7 +107,10 @@ final class VerbaStore {
                 applyPresence(reply.me)
             }
             let desks = await desksAnswer
-            apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks)
+            apply(settings: settings, conversations: conversations, coworkers: coworkers, desks: desks, slackDirectUnread: await directUnreadAnswer ?? [:])
+            if let counts = await countsAnswer {
+                apply(counts: counts)
+            }
             loadProblem = nil
             hasLoaded = true
             try? await api.markDelivered()
@@ -112,7 +121,7 @@ final class VerbaStore {
         }
     }
 
-    private func apply(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?) {
+    private func apply(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?, slackDirectUnread: [Int: VerbaAPISlackDirectUnread]) {
         let identity = VerbaRemoteIdentity(myUserID: settings.userId)
         self.identity = identity
         starredKeys = settings.starred ?? []
@@ -151,6 +160,11 @@ final class VerbaStore {
             + (desks?.slackPrivateChannels ?? []).map { VerbaRemote.chat($0, isPrivate: true, starred: starred) }
         var seen = Set<String>()
         chats = (conversationChats + deskChats).filter { seen.insert($0.id).inserted }
+        let slackUnreadByPerson = Dictionary(slackDirectUnread.map { (identity.local($0.key), $0.value.count ?? 0) }, uniquingKeysWith: +)
+        for index in chats.indices {
+            guard let personID = chats[index].directPersonID, let slackUnread = slackUnreadByPerson[personID], slackUnread > 0 else { continue }
+            chats[index].unread += slackUnread
+        }
         ownNames = Dictionary(people.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         applyNicknames(settings.nicknames ?? [:])
     }
@@ -215,10 +229,16 @@ final class VerbaStore {
                     latestSlackTS[chatID] = newest
                 }
             } else if let ulid = chat.ulid {
+                let api = api
+                async let slackAnswer = chat.directPersonID == nil ? nil : try? api.directSlackMessages(ulid: ulid)
                 let answer = try await api.messages(ulid: ulid)
                 let members = participants[ulid] ?? []
-                messages[chatID] = answer.filter { $0.parentId == nil || $0.replyTo != nil }
-                    .map { VerbaRemote.message($0, identity: identity, participants: members) }
+                let verbaRows = answer.filter { $0.parentId == nil || $0.replyTo != nil }
+                    .map { (date: VerbaRemote.date($0.createdAt), message: VerbaRemote.message($0, identity: identity, participants: members)) }
+                let slackRows = directSlackRows(await slackAnswer, in: chatID, identity: identity)
+                messages[chatID] = slackRows.isEmpty
+                    ? verbaRows.map(\.message)
+                    : (verbaRows + slackRows).sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }.map(\.message)
             }
             chatProblems[chatID] = nil
             markRead(chatID)
@@ -228,6 +248,49 @@ final class VerbaStore {
         } catch {
             chatProblems[chatID] = error.localizedDescription
         }
+    }
+
+    private func directSlackRows(_ page: VerbaAPIDirectSlackPage?, in chatID: String, identity: VerbaRemoteIdentity) -> [(date: Date?, message: VerbaMessage)] {
+        guard let page else { return [] }
+        let rows = page.messages ?? []
+        directSlack[chatID] = VerbaDirectSlack(
+            channelID: page.channel?.id,
+            sendsToSlack: page.sendsTo == "slack",
+            canSend: page.channel?.write?.canSend ?? false,
+            writeReason: page.channel?.write?.reason,
+            lastReadTS: page.channel?.lastReadTs,
+            newestTS: rows.compactMap(\.ts).max()
+        )
+        var guests: [Int: VerbaPerson] = [:]
+        let mapped: [(date: Date?, message: VerbaMessage)] = rows.compactMap { row in
+            guard var message = VerbaRemote.slackMessage(row, identity: identity, people: &guests) else { return nil }
+            message = VerbaMessage(
+                id: VerbaDirectSlack.messageID(row.id),
+                authorID: message.authorID,
+                day: message.day,
+                time: message.time,
+                body: message.body,
+                attachment: message.attachment,
+                reactions: message.reactions,
+                note: message.note,
+                isPinned: message.isPinned,
+                isEdited: message.isEdited,
+                imageURL: message.imageURL,
+                fileURL: message.fileURL,
+                voiceURL: message.voiceURL,
+                isSlack: true
+            )
+            return (VerbaRemote.date(row.sentAt), message)
+        }
+        for guest in guests.values where person(guest.id) == nil {
+            people.append(guest)
+        }
+        return mapped
+    }
+
+    func isAboutDirectSlack(_ chatID: String, _ event: LiveEvent) -> Bool {
+        guard let channelID = directSlack[chatID]?.channelID else { return false }
+        return (VerbaLiveEvent.payload(event)["channel_id"] as? Int) == channelID
     }
 
     func recordChips(for messageID: Int, in chatID: String) -> [VerbaRecordChip] {
@@ -326,6 +389,7 @@ final class VerbaStore {
             activity = (page.items ?? []).enumerated().map { VerbaRemote.activity($1, index: $0, identity: identity, ulidToChatID: map) }
             activityProblem = nil
             hasLoadedActivity = true
+            activityUnread = 0
             run { try await $0.markActivitySeen() }
         } catch is CancellationError {
             return
@@ -334,7 +398,28 @@ final class VerbaStore {
         }
     }
 
-    func loadCalls() async {
+    func loadCounts() async {
+        guard let counts = try? await api.unreadCounts() else { return }
+        apply(counts: counts)
+    }
+
+    func applyCallSummaries(_ event: LiveEvent) {
+        let payload = VerbaLiveEvent.payload(event)
+        if let summaries = payload["call_summaries_unread"] as? Int {
+            callSummariesUnread = summaries
+        }
+        if let unread = payload["activity_unread"] as? Int {
+            activityUnread = unread
+        }
+    }
+
+    private func apply(counts: VerbaAPIUnreadCounts) {
+        activityUnread = counts.unread ?? 0
+        callSummariesUnread = counts.callSummaries ?? 0
+        missedCalls = counts.missedCalls ?? 0
+    }
+
+    func loadCalls(markingSeen: Bool = true) async {
         guard let identity else { return }
         guard callsEnabled else {
             calls = []
@@ -347,6 +432,9 @@ final class VerbaStore {
             calls = rows.enumerated().map { VerbaRemote.call($1, index: $0, identity: identity) }
             callsProblem = nil
             hasLoadedCalls = true
+            guard markingSeen else { return }
+            missedCalls = 0
+            callSummariesUnread = 0
             run { try await $0.markCallsSeen() }
         } catch is CancellationError {
             return
@@ -535,9 +623,9 @@ final class VerbaStore {
         case .ops, .verbs, .desks:
             chats(in: section).filter { $0.unread > 0 && !$0.isMuted && $0.kind != .alerts }.count
         case .activity:
-            activity.filter(\.isUnread).count
+            activityUnread
         case .calls:
-            calls.filter { $0.outcome == .missed }.count
+            callsEnabled ? missedCalls + callSummariesUnread : 0
         case .alerts:
             chat(Self.alertsChatID)?.unread ?? 0
         case .home:
@@ -665,6 +753,10 @@ final class VerbaStore {
         }
         if let ulid = chat.ulid {
             run { try await $0.markRead(ulid: ulid) }
+            if let slack = directSlack[chatID], let channelID = slack.channelID, let newest = slack.newestTS, newest > (slack.lastReadTS ?? "") {
+                directSlack[chatID]?.lastReadTS = newest
+                run { try await $0.markSlackRead(channelID: channelID, ts: newest) }
+            }
         } else if let channelID = chat.slackChannelID, let ts = latestSlackTS[chatID] {
             run { try await $0.markSlackRead(channelID: channelID, ts: ts) }
         }
@@ -1002,8 +1094,24 @@ final class VerbaStore {
         post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, delivery: .sending), to: chatID, parentID: quote?.messageID, files: [])
     }
 
-    func sendVoice(_ voice: VerbaRecordedVoice, to chatID: String, quote: VerbaQuote?) {
+    func slackRoute(of chatID: String) -> Int? {
         if let channelID = chat(chatID)?.slackChannelID {
+            return channelID
+        }
+        guard let slack = directSlack[chatID], slack.sendsToSlack, slack.canSend else { return nil }
+        return slack.channelID
+    }
+
+    func directSlackNote(of chatID: String) -> String? {
+        guard let slack = directSlack[chatID], slack.sendsToSlack else { return nil }
+        if !slack.canSend, let reason = slack.writeReason {
+            return reason
+        }
+        return slack.canSend ? L10n.text("Messages you send here go to Slack.") : nil
+    }
+
+    func sendVoice(_ voice: VerbaRecordedVoice, to chatID: String, quote: VerbaQuote?) {
+        if quote == nil, let channelID = slackRoute(of: chatID) {
             sendSlackVoice(voice, to: chatID, channelID: channelID)
             return
         }
@@ -1121,13 +1229,19 @@ final class VerbaStore {
         messages[chatID, default: []].append(pending)
         let api = api
         let localID = pending.id
+        let isOpeningSlack = parentID == nil && chat.ulid != nil && directSlack[chatID].map { $0.sendsToSlack && $0.channelID == nil } == true
+        var slackChannelID = parentID == nil ? slackRoute(of: chatID) : chat.slackChannelID
         Task {
             do {
-                if let channelID = chat.slackChannelID, !files.isEmpty {
+                if isOpeningSlack, let ulid = chat.ulid, let identity {
+                    _ = directSlackRows(try await api.openSlackDirect(ulid: ulid), in: chatID, identity: identity)
+                    slackChannelID = slackRoute(of: chatID)
+                }
+                if let channelID = slackChannelID, !files.isEmpty {
                     try await api.sendSlackFiles(channelID: channelID, text: body, files: files)
                     setDelivery(.sent, of: localID, in: chatID)
                     await loadMessages(chatID)
-                } else if let channelID = chat.slackChannelID {
+                } else if let channelID = slackChannelID {
                     try await api.sendSlack(channelID: channelID, text: body)
                     setDelivery(.sent, of: localID, in: chatID)
                     await loadMessages(chatID)
@@ -1481,6 +1595,21 @@ final class VerbaStore {
             calls[index].hasUnreadSummary = false
         }
         return answer.recordings ?? []
+    }
+
+    func translateRecording(_ recording: VerbaAPICallSummary.Recording, into language: String) async throws -> VerbaRecordingTranslation {
+        let api = api
+        let ulid = recording.ulid
+        async let summary = api.translateRecording(ulid: ulid, part: "summary", language: language)
+        async let decisions = api.translateRecording(ulid: ulid, part: "decisions", language: language)
+        async let actionItems = api.translateRecording(ulid: ulid, part: "action_items", language: language)
+        async let transcript = api.translateRecording(ulid: ulid, part: "transcript", language: language)
+        return try await VerbaRecordingTranslation(
+            summary: summary.text,
+            decisions: decisions.items ?? [],
+            actionItems: actionItems.items ?? [],
+            transcript: transcript.lines ?? []
+        )
     }
 
     func profileCard(of personID: Int) async throws -> VerbaAPIProfileCard? {

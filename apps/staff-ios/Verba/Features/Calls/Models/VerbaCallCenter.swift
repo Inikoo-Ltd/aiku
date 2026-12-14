@@ -585,7 +585,7 @@ final class VerbaCallCenter {
         self.notice = notice
         Task {
             await room?.disconnect()
-            await store.loadCalls()
+            await store.loadCalls(markingSeen: false)
         }
     }
 }

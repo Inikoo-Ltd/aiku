@@ -97,6 +97,26 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     }
 }
 
+struct VerbaRecordingTranslation: Hashable, Sendable {
+    var summary: String?
+    var decisions: [String]
+    var actionItems: [String]
+    var transcript: [VerbaAPICallSummary.Line]
+}
+
+struct VerbaDirectSlack: Hashable, Sendable {
+    var channelID: Int?
+    var sendsToSlack = false
+    var canSend = false
+    var writeReason: String?
+    var lastReadTS: String?
+    var newestTS: String?
+
+    static func messageID(_ slackMessageID: Int) -> Int {
+        -1_000_000_000 - slackMessageID
+    }
+}
+
 enum VerbaDelivery: Hashable, Sendable {
     case sending
     case sent
