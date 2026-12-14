@@ -4226,7 +4226,7 @@ test('one to three words that only name what the customer wants to see are answe
     });
     DB::table('products')->whereIn('id', $products->pluck('id'))->update(['is_in_website' => true]);
 
-    $vector = fn (string $text) => array_replace(array_fill(0, 1024, 0.0), [str_contains(mb_strtolower($text), $word) ? 0 : 1 => 1.0]);
+    $vector = fn (string $text) => array_replace(array_fill(0, 1024, 0.0), [str_contains(mb_strtolower($text), $word) ? 5 : 6 => 1.0]);
     Http::fake([
         '*chat/completions' => Http::sequence()
             ->push(shoppingAssistantPresent(['reply' => 'We do send samples on request.', 'answer_kind' => 'question']))

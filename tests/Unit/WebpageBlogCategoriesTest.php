@@ -5,12 +5,12 @@ use App\Enums\Web\Webpage\WebpageSubTypeEnum;
 
 it('gives a dropshipping shop its own blog categories', function () {
     expect(WebpageSubTypeEnum::blogCategoryValues(ShopTypeEnum::DROPSHIPPING))
-        ->toBe(['integrations_guides', 'dropshipping_guides', 'product_guides']);
+        ->toBe(['integrations_guides', 'dropshipping_guides', 'product_guides', 'videos']);
 });
 
 it('keeps the catalogue blog categories for every other shop type', function (?ShopTypeEnum $shopType) {
     expect(WebpageSubTypeEnum::blogCategoryValues($shopType))
-        ->toBe(['newsletters', 'product_guides', 'business_tips']);
+        ->toBe(['newsletters', 'product_guides', 'business_tips', 'videos']);
 })->with([
     null,
     ShopTypeEnum::B2B,
@@ -33,6 +33,7 @@ it('offers the blog categories of the shop type with their label', function () {
         ['value' => 'integrations_guides', 'label' => 'Integrations Guides'],
         ['value' => 'dropshipping_guides', 'label' => 'Dropshipping Guides'],
         ['value' => 'product_guides', 'label' => 'Product Guides'],
+        ['value' => 'videos', 'label' => 'Videos'],
     ]);
 });
 

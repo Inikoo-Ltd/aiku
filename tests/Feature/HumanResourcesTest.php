@@ -4783,7 +4783,7 @@ test('the hr dashboard leave cards state their period and link to matching leave
         'status'          => LeaveStatusEnum::APPROVED,
     ]);
 
-    $monday = now()->startOfWeek(\Illuminate\Support\Carbon::MONDAY);
+    $monday = now($this->organisation->timezone->name)->startOfWeek(\Illuminate\Support\Carbon::MONDAY);
 
     get(route('grp.org.hr.dashboard', $this->organisation->slug))
         ->assertOk()
