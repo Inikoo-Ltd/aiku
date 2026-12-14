@@ -15,10 +15,11 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import SeoCard from "@/Components/Seo/Ui/SeoCard.vue"
 import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
+import Table from "@/Components/Table/Table.vue"
 import SeoDelta from "@/Components/Seo/Ui/SeoDelta.vue"
 import SeoScoreGauge from "@/Components/Seo/Ui/SeoScoreGauge.vue"
 import SeoBarList from "@/Components/Seo/Ui/SeoBarList.vue"
-import { compact, positionClass, youTag } from "@/Components/Seo/Ui/seoUi"
+import { compact, positionClass, staticTable, youTag } from "@/Components/Seo/Ui/seoUi"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faFilePdf, faExclamationTriangle, faChevronRight } from "@fal"
@@ -218,9 +219,16 @@ const lostRows = (score: Score) => topLost(score).map((component) => ({
     barClass: "bg-red-300",
 }))
 
-const competitorRows = computed(() => props.audit?.figures ? [{ ...props.audit.figures.site, ours: true }, ...(props.audit.figures.competitors ?? []).map((competitor) => ({ ...competitor, ours: false }))] : [])
 
-const competitorMax = (key: string) => Math.max(...competitorRows.value.map((row) => typeof row[key] === "number" ? row[key] as number : 0), 1)
+const positioning = computed(() => staticTable(props.audit?.figures ? [{ ...props.audit.figures.site, ours: true }, ...(props.audit.figures.competitors ?? []).map((competitor) => ({ ...competitor, ours: false }))] : []))
+
+const allFigures = computed(() => staticTable(Object.keys(FIGURES).map((figure) => ({ figure, current: props.audit?.figures?.site[figure] ?? null, previous: props.comparison?.figures[figure]?.previous ?? null }))))
+
+const competitorMax = (key: string) => Math.max(...positioning.value.data.map((row) => typeof row[key] === "number" ? row[key] as number : 0), 1)
+
+const POSITIONING_FIGURES = ["keywords", "estimated_traffic", "top_10", "referring_main_domains", "ai_mentions"]
+
+const BETTER_DOWN = ["lost_keywords", "down_keywords", "broken_backlinks", "spam_score"]
 
 const topPages = computed(() => (props.audit?.figures?.top_pages ?? []).map((page) => ({ key: page.url, label: page.url.replace(/^https?:\/\/(www\.)?/, ""), value: page.estimated_traffic, display: short(page.estimated_traffic), note: ctrans(":count kw", { count: page.keywords }) })))
 
@@ -401,32 +409,21 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
             </section>
 
             <SeoCard v-if="audit.figures?.competitors?.length" :title="ctrans('Competitive positioning')" :source="ctrans('This site against its competitors, same audit')" :padded="false">
-                <div class="overflow-x-auto">
-                    <table class="w-full min-w-[40rem] text-sm">
-                        <thead class="whitespace-nowrap text-xs text-gray-500">
-                            <tr class="border-b border-gray-100">
-                                <th scope="col" class="px-5 py-2 text-left font-medium">{{ ctrans("Domain") }}</th>
-                                <th v-for="key in ['keywords', 'estimated_traffic', 'top_10', 'referring_main_domains', 'ai_mentions']" :key="key" scope="col" class="px-5 py-2 text-right font-medium">{{ FIGURES[key] }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            <tr v-for="row in competitorRows" :key="row.domain" :class="row.ours ? 'bg-[var(--app-accent-soft)]/60 font-semibold' : ''">
-                                <th scope="row" class="px-5 py-2 text-left font-[inherit] text-gray-900">
-                                    {{ row.domain }}
-                                    <span v-if="row.ours" :class="youTag">{{ ctrans("You") }}</span>
-                                </th>
-                                <td v-for="key in ['keywords', 'estimated_traffic', 'top_10', 'referring_main_domains', 'ai_mentions']" :key="key" class="px-5 py-2 text-right tabular-nums">
-                                    <div class="flex items-center justify-end gap-2">
-                                        <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true">
-                                            <span class="block h-full rounded-full" :class="row.ours ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: `${(typeof row[key] === 'number' ? row[key] as number : 0) / competitorMax(key) * 100}%` }" />
-                                        </span>
-                                        {{ short(typeof row[key] === "number" ? row[key] as number : null) }}
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <Table :resource="positioning" name="positioning">
+                    <template #pagination><span /></template>
+                    <template #cell(domain)="{ item: row }">
+                        <span :class="row.ours ? 'font-semibold text-gray-900' : 'text-gray-900'">{{ row.domain }}</span>
+                        <span v-if="row.ours" :class="youTag">{{ ctrans("You") }}</span>
+                    </template>
+                    <template v-for="key in POSITIONING_FIGURES" :key="key" #[`cell(${key})`]="{ item: row }">
+                        <div class="flex items-center justify-end gap-2 tabular-nums">
+                            <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true">
+                                <span class="block h-full rounded-full" :class="row.ours ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: `${(typeof row[key] === 'number' ? row[key] as number : 0) / competitorMax(key) * 100}%` }" />
+                            </span>
+                            {{ short(typeof row[key] === "number" ? row[key] as number : null) }}
+                        </div>
+                    </template>
+                </Table>
             </SeoCard>
 
             <SeoCard v-if="profile" :title="ctrans('Domain and technologies')">
@@ -463,27 +460,14 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                     {{ ctrans("All figures of this audit") }}
                     <FontAwesomeIcon icon="fal fa-chevron-right" class="text-xs text-gray-500 transition-transform group-open:rotate-90 motion-reduce:transition-none" aria-hidden="true" />
                 </summary>
-                <div class="overflow-x-auto border-t border-gray-100">
-                    <table class="w-full text-sm">
-                        <thead class="whitespace-nowrap text-xs text-gray-500">
-                            <tr>
-                                <th scope="col" class="px-5 py-2 text-left font-medium">{{ ctrans("Figure") }}</th>
-                                <th scope="col" class="px-5 py-2 text-right font-medium">{{ useFormatTime(audit.date) }}</th>
-                                <th v-if="comparison" scope="col" class="px-5 py-2 text-right font-medium">{{ comparison.previous_date ? useFormatTime(comparison.previous_date) : ctrans("Previous") }}</th>
-                                <th v-if="comparison" scope="col" class="px-5 py-2 text-right font-medium">{{ ctrans("Change") }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            <tr v-for="(label, key) in FIGURES" :key="key" class="hover:bg-gray-50">
-                                <th scope="row" class="px-5 py-1.5 text-left font-normal text-gray-700">{{ label }}</th>
-                                <td class="px-5 py-1.5 text-right tabular-nums text-gray-900">{{ number(audit.figures.site[key]) }}</td>
-                                <td v-if="comparison" class="px-5 py-1.5 text-right tabular-nums text-gray-500">{{ number(comparison.figures[key]?.previous) }}</td>
-                                <td v-if="comparison" class="px-5 py-1.5 text-right">
-                                    <SeoDelta :current="comparison.figures[key]?.current" :previous="comparison.figures[key]?.previous" :better="key === 'lost_keywords' || key === 'down_keywords' || key === 'broken_backlinks' || key === 'spam_score' ? 'down' : 'up'" />
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="border-t border-gray-100">
+                    <Table :resource="allFigures" name="all_figures">
+                        <template #pagination><span /></template>
+                        <template #cell(figure)="{ item: row }">{{ FIGURES[row.figure] ?? row.figure }}</template>
+                        <template #cell(current)="{ item: row }"><span class="tabular-nums text-gray-900">{{ number(row.current) }}</span></template>
+                        <template #cell(previous)="{ item: row }"><span class="tabular-nums text-gray-500">{{ number(row.previous) }}</span></template>
+                        <template #cell(change)="{ item: row }"><SeoDelta :current="row.current" :previous="row.previous" :better="BETTER_DOWN.includes(row.figure) ? 'down' : 'up'" /></template>
+                    </Table>
                 </div>
                 <p class="border-t border-gray-100 px-5 py-2 text-xs text-gray-500">
                     {{ ctrans("Source: DataForSEO. Keywords from :overview, backlinks from :backlinks, AI mentions from :ai. Figures differ from Semrush, which uses other data.", { overview: audit.figures.site.data_dates?.overview ?? "-", backlinks: audit.figures.site.data_dates?.backlinks ?? "-", ai: audit.figures.site.data_dates?.ai ?? "-" }) }}

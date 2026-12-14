@@ -13,6 +13,7 @@ use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
+use App\InertiaTable\InertiaTable;
 use App\Models\Web\SeoAudit;
 use App\Models\Web\SeoAuditScore;
 use App\Models\Web\SeoSite;
@@ -50,6 +51,8 @@ class ShowSeoSiteOverview extends OrgAction
         $audit    = $audit ? SeoAudit::with('scores')->find($audit->id) : null;
         $previous = $previous ? SeoAudit::with('scores')->find($previous->id) : null;
 
+        $comparison = $audit && $previous ? CompareSeoAudits::run($audit, $previous) : null;
+
         return Inertia::render('Org/Web/SeoSiteOverview', [
             'breadcrumbs' => $this->getBreadcrumbs($site),
             'title'       => $site->domain,
@@ -68,13 +71,29 @@ class ShowSeoSiteOverview extends OrgAction
                 'figures'         => $audit->figures,
                 'scores'          => $audit->scores->mapWithKeys(fn (SeoAuditScore $score) => [$score->score_key => $this->score($score, $previous)]),
             ] : null,
-            'comparison'  => $audit && $previous ? CompareSeoAudits::run($audit, $previous) : null,
+            'comparison'  => $comparison,
             'routes'      => [
                 'self'      => ['name' => 'grp.seo.sites.show', 'parameters' => [$site->id]],
                 'portfolio' => ['name' => 'grp.seo.sites.index', 'parameters' => []],
                 'pdf'       => $audit ? ['name' => 'grp.seo.sites.audit_pdf', 'parameters' => array_filter(['seoSite' => $site->id, 'seoAudit' => $audit->id, 'compare' => $previous?->id])] : null,
             ],
-        ]);
+        ])->table(fn (InertiaTable $table) => $table->name('positioning')
+            ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
+            ->column(key: 'keywords', label: __('Organic keywords'), align: 'right', canBeHidden: false)
+            ->column(key: 'estimated_traffic', label: __('Estimated traffic'), align: 'right', canBeHidden: false)
+            ->column(key: 'top_10', label: __('Keywords in the top 10'), align: 'right', canBeHidden: false)
+            ->column(key: 'referring_main_domains', label: __('Referring main domains'), align: 'right', canBeHidden: false)
+            ->column(key: 'ai_mentions', label: __('AI mentions'), align: 'right', canBeHidden: false))
+            ->table(function (InertiaTable $table) use ($audit, $comparison) {
+                $table->name('all_figures')
+                    ->column(key: 'figure', label: __('Figure'), canBeHidden: false)
+                    ->column(key: 'current', label: $audit?->finished_at?->toDateString() ?? __('This audit'), align: 'right', canBeHidden: false);
+
+                if ($comparison) {
+                    $table->column(key: 'previous', label: $comparison['previous_date'] ?? __('Previous'), align: 'right', canBeHidden: false)
+                        ->column(key: 'change', label: __('Change'), align: 'right', canBeHidden: false);
+                }
+            });
     }
 
     /**

@@ -30,3 +30,5 @@ export const positionClass = (position: number | null | undefined) => position =
 export const youTag = "ml-1.5 rounded bg-[var(--app-accent)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--app-accent-text)]"
 
 export const viewOptions = (navigation: Navigation) => Object.entries(navigation).map(([value, item]) => ({ label: item.title ?? value, value }))
+
+export const staticTable = <T>(rows: T[]) => ({ data: rows, meta: { total: rows.length, per_page: Math.max(1, rows.length), current_page: 1, last_page: 1, from: rows.length ? 1 : 0, to: rows.length } })
