@@ -409,7 +409,8 @@ struct VerbaChatView: View {
                             isWorking: store.workingCards.contains(message.id),
                             replyAuthors: replyAuthors(of: message.id),
                             recordChips: store.recordChips(for: message.id, in: chatID),
-                            recordCards: store.recordCards(for: message, in: chatID)
+                            recordCards: store.recordCards(for: message, in: chatID),
+                            onAsk: { ask in openAsk(ask) }
                         )
                         .id(message.id)
                     }
@@ -699,6 +700,13 @@ struct VerbaChatView: View {
         let files = VerbaPickerItems.previewFiles(in: store.messages[chatID] ?? [])
         guard let index = files.firstIndex(where: { $0.id == messageID }) else { return }
         preview = VerbaPreviewStart(files: files, index: index)
+    }
+
+    private func openAsk(_ ask: VerbaRecordAsk) {
+        Task {
+            guard let target = await store.openContext(ask), target != chatID else { return }
+            router.open(VerbaRoute.chat(id: target))
+        }
     }
 
     private func hasEditedVersions(_ message: VerbaMessage) -> Bool {

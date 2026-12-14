@@ -67,10 +67,16 @@ struct VerbaInCallView: View {
             HStack(spacing: 8) {
                 statusLine(call)
                 Spacer(minLength: 4)
-                if let link = call.meetingURL {
+                if call.ulid != nil {
                     pill(title: "Copy meeting link", systemImage: "link") {
-                        UIPasteboard.general.string = link
-                        showNote("Link copied.")
+                        Task {
+                            if let link = await calls.shareLink() {
+                                UIPasteboard.general.string = link
+                                showNote("Link copied.")
+                            } else {
+                                showNote("Couldn't make a link. Try again.")
+                            }
+                        }
                     }
                 }
                 if call.isMeeting {

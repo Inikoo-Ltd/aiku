@@ -985,6 +985,29 @@ final class VerbaStore {
         }
     }
 
+    static func slackVoiceFileName(at date: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd-HHmmss"
+        return "voice-message-\(formatter.string(from: date)).m4a"
+    }
+
+    func openContext(_ ask: VerbaRecordAsk) async -> String? {
+        guard let identity else { return nil }
+        do {
+            let conversation = try await api.openContext(type: ask.contextType, id: ask.contextID, audience: ask.audience)
+            participants[conversation.ulid] = conversation.participants ?? []
+            guard let chat = VerbaRemote.chat(conversation, identity: identity, starred: Set(starredKeys)) else { return nil }
+            if self.chat(chat.id) == nil {
+                chats.insert(chat, at: 0)
+            }
+            return chat.id
+        } catch {
+            writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+            return nil
+        }
+    }
+
     private func sendSlackVoice(_ voice: VerbaRecordedVoice, to chatID: String, channelID: Int) {
         let localID = takeLocalID()
         messages[chatID, default: []].append(VerbaMessage(id: localID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: .voice(seconds: Int(voice.seconds.rounded())), delivery: .sending))
@@ -992,7 +1015,7 @@ final class VerbaStore {
         Task {
             let transcript = (try? await api.transcribeVoice(voice)) ?? ""
             do {
-                try await api.sendSlackFiles(channelID: channelID, text: transcript, files: [VerbaUploadFile(name: "voice-note.m4a", mimeType: "audio/mp4", data: voice.data)])
+                try await api.sendSlackFiles(channelID: channelID, text: transcript, files: [VerbaUploadFile(name: Self.slackVoiceFileName(), mimeType: "audio/mp4", data: voice.data)])
                 setDelivery(.sent, of: localID, in: chatID)
                 await loadMessages(chatID)
             } catch {
@@ -1002,8 +1025,13 @@ final class VerbaStore {
         }
     }
 
-    func markVoiceListened(_ messageID: Int, authorID: Int) {
-        guard messageID > 0, authorID != Self.meID else { return }
+    func markVoiceListened(_ message: VerbaMessage) {
+        guard message.id > 0, message.authorID != Self.meID else { return }
+        let messageID = message.id
+        if message.isSlack {
+            run { try await $0.markSlackVoiceListened(messageID: messageID) }
+            return
+        }
         run { try await $0.markVoiceListened(messageID: messageID) }
     }
 

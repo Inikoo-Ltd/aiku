@@ -295,7 +295,21 @@ struct VerbaAPIRecordFigure: Decodable, Sendable {
     var value: Double?
 }
 
+struct VerbaAPIRecordAction: Decodable, Sendable {
+    var key: String
+    var audience: String?
+    var contextType: String?
+    var contextId: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case key, audience
+        case contextType = "context_type"
+        case contextId = "context_id"
+    }
+}
+
 struct VerbaAPIRecordCard: Decodable, Sendable {
+    var actions: [VerbaAPIRecordAction]?
     var kind: String
     var title: String?
     var subtitle: String?
@@ -426,6 +440,21 @@ struct VerbaAPISlackMessage: Decodable, Hashable, Sendable {
     var nodes: VerbaJSON?
     var reactions: [VerbaAPISlackReaction]?
     var myReactions: [String]?
+    var files: [VerbaAPISlackFile]?
+    var voiceListenedBy: [Int]?
+}
+
+struct VerbaAPISlackFile: Decodable, Hashable, Sendable {
+    var id: String?
+    var name: String?
+    var type: String?
+    var size: Int?
+    var state: String?
+    var note: String?
+    var isImage: Bool?
+    var audioType: String?
+    var url: String?
+    var thumbnailUrl: String?
 }
 
 struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
@@ -899,6 +928,19 @@ struct VerbaAPI: Sendable {
         var endpoint = form.endpoint(path("conversations/\(ulid)/messages"))
         endpoint.timeout = 120
         return try await client.send(endpoint, as: VerbaAPIMessageEnvelope.self).data
+    }
+
+    func markSlackVoiceListened(messageID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/messages/\(messageID)/voice/listened"), method: .post))
+    }
+
+    func shareCallLink(ulid: String) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("calls/\(ulid)/link"), method: .post))
+        return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["url"]?.string ?? ""
+    }
+
+    func openContext(type: String, id: Int, audience: String) async throws -> VerbaAPIConversation {
+        try await client.send(Endpoint(path: path("context"), method: .post, body: json(["context_type": type, "context_id": id, "audience": audience])), as: VerbaAPIConversationEnvelope.self).data
     }
 
     func markVoiceListened(messageID: Int) async throws {

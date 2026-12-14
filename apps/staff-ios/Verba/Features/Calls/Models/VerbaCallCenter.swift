@@ -221,6 +221,16 @@ final class VerbaCallCenter {
         update(ulid) { try await $0.setCallRecording(ulid, isOn: isOn) }
     }
 
+    func shareLink() async -> String? {
+        guard let call = active, let ulid = call.ulid else { return nil }
+        if let link = call.meetingURL { return link }
+        guard let link = try? await api.shareCallLink(ulid: ulid), !link.isEmpty else { return nil }
+        if active?.ulid == ulid {
+            active?.meetingURL = link
+        }
+        return link
+    }
+
     func toggleLock() {
         guard let call = active, let ulid = call.ulid, call.isMeeting else { return }
         let isLocked = !call.isLocked

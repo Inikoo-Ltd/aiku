@@ -393,7 +393,8 @@ enum VerbaRemote {
             }
         }
         let mine = Set(message.myReactions ?? [])
-        return VerbaMessage(
+        let file = message.files?.first
+        var mapped = VerbaMessage(
             id: message.id,
             authorID: authorID,
             day: dayLabel(sent),
@@ -407,5 +408,23 @@ enum VerbaRemote {
             isPinned: message.isPinned ?? false,
             isEdited: message.isEdited ?? false
         )
+        mapped.isSlack = true
+        if let file {
+            if file.audioType != nil, let url = file.url {
+                mapped.attachment = .voice(seconds: 0)
+                mapped.voiceURL = url
+            } else if file.isImage == true, let url = file.url {
+                mapped.attachment = .photo(label: file.name ?? "")
+                mapped.imageURL = file.thumbnailUrl ?? url
+                mapped.fileURL = url
+            } else {
+                mapped.attachment = .file(name: file.name ?? "", kind: file.type ?? "", size: size(file.size))
+                mapped.fileURL = file.url
+                if file.url == nil {
+                    mapped.note = file.note
+                }
+            }
+        }
+        return mapped
     }
 }

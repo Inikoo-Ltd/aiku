@@ -8,6 +8,16 @@ struct VerbaRecordChip: Hashable, Sendable {
     let isTicket: Bool
 }
 
+struct VerbaRecordAsk: Hashable, Sendable {
+    let audience: String
+    let contextType: String
+    let contextID: Int
+
+    var title: String {
+        audience == "warehouse" ? "Ask warehouse" : "Ask CRM"
+    }
+}
+
 struct VerbaRecordFigure: Hashable, Sendable {
     let label: String
     let value: Double?
@@ -24,6 +34,7 @@ struct VerbaRecordCard: Hashable, Sendable {
     let currency: String?
     let date: Date?
     let figures: [VerbaRecordFigure]
+    var asks: [VerbaRecordAsk] = []
 
     var isTicketOrTask: Bool {
         kind == "ticket" || kind == "task"
@@ -98,7 +109,11 @@ extension VerbaRemote {
             amount: card.amount?.value,
             currency: card.amount?.currency,
             date: date(card.date),
-            figures: (card.figures ?? []).map { VerbaRecordFigure(label: $0.label, value: $0.value) }
+            figures: (card.figures ?? []).map { VerbaRecordFigure(label: $0.label, value: $0.value) },
+            asks: (card.actions ?? []).compactMap { action in
+                guard action.key == "ask", let audience = action.audience, let type = action.contextType, let id = action.contextId else { return nil }
+                return VerbaRecordAsk(audience: audience, contextType: type, contextID: id)
+            }
         )
     }
 }

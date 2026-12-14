@@ -21,6 +21,7 @@ struct VerbaMessageRow: View {
     var replyAuthors: [VerbaPerson] = []
     var recordChips: [VerbaRecordChip] = []
     var recordCards: [VerbaRecordCard] = []
+    var onAsk: ((VerbaRecordAsk) -> Void)?
     @Environment(\.openURL) private var openURL
     private let settings = VerbaSettings.shared
 
@@ -219,7 +220,27 @@ struct VerbaMessageRow: View {
             }
             if !recordCards.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    ForEach(recordCards, id: \.url) { recordCard($0) }
+                    ForEach(recordCards, id: \.url) { card in
+                        recordCard(card)
+                        if let onAsk, !card.asks.isEmpty {
+                            HStack(spacing: 6) {
+                                ForEach(card.asks, id: \.self) { ask in
+                                    Button {
+                                        onAsk(ask)
+                                    } label: {
+                                        Text(L10n.text(ask.title))
+                                            .font(.system(size: 12, weight: .semibold))
+                                            .foregroundStyle(VerbaColor.link)
+                                            .padding(.horizontal, 8)
+                                            .frame(minHeight: 30)
+                                            .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 4))
+                                            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(VerbaColor.line))
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
                 }
             }
             if !recordChips.isEmpty {
@@ -723,7 +744,8 @@ struct VerbaVoiceNoteView: View {
     private var playedBars: Int { isCurrent ? Int((player.progress * Double(Self.barCount)).rounded()) : 0 }
 
     private var timeLabel: String {
-        let shown = isCurrent ? Int((player.progress * Double(seconds)).rounded()) : seconds
+        let total = seconds > 0 ? seconds : (isCurrent ? Int(player.duration.rounded()) : 0)
+        let shown = isCurrent ? Int((player.progress * Double(total)).rounded()) : total
         return String(format: "%d:%02d", shown / 60, shown % 60)
     }
 
@@ -797,7 +819,7 @@ struct VerbaVoiceNoteView: View {
         guard let url = message.voiceURL else { return }
         Task {
             if await player.toggle(message.id, url: url) {
-                VerbaStore.shared.markVoiceListened(message.id, authorID: message.authorID)
+                VerbaStore.shared.markVoiceListened(message)
             }
         }
     }

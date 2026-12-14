@@ -204,6 +204,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var fileURL: String?
     var voiceURL: String?
     var isCallEntry = false
+    var isSlack = false
 }
 
 struct VerbaReceipt: Hashable, Sendable {
