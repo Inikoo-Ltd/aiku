@@ -1,4 +1,6 @@
 {
+    "Only for the main user": "Hanya untuk pengguna utama",
+    "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Halaman ini hanya dapat dibuka oleh pengguna utama akun ini, :main. Anda masuk sebagai :username: keluar lalu masuk sebagai :main untuk membukanya.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Tidak ada toko TikTok baru untuk dihubungkan: toko-toko akun TikTok Anda sudah menjadi kanal di sini. Jika Anda baru menambahkan toko di TikTok, tekan \"Otorisasi Toko\" lagi dan selesaikan semua langkah di TikTok sebelum menekan \"Berikutnya\".",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "Toko TikTok ini tidak diotorisasi untuk akun ini atau sudah terhubung ke kanal lain.",
     "Products in this video": "Produk dalam video ini",

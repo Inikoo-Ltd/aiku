@@ -1,4 +1,6 @@
 {
+    "Only for the main user": "仅限主用户",
+    "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "此页面只能由该账户的主用户 :main 打开。您当前以 :username 身份登录：请退出并以 :main 身份登录后打开。",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "没有可连接的新 TikTok 店铺：您 TikTok 账户的店铺已经是这里的渠道。如果您刚在 TikTok 中添加了店铺，请再次点击“授权店铺”，并在 TikTok 中完成所有步骤后再点击“下一步”。",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "此 TikTok 店铺未授权给此账户，或已连接到另一个渠道。",
     "Archived :date by :name": ":name 于 :date 归档",

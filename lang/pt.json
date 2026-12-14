@@ -1,4 +1,6 @@
 {
+    "Only for the main user": "Apenas para o utilizador principal",
+    "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Esta página só pode ser aberta pelo utilizador principal desta conta, :main. Tem sessão iniciada como :username: termine a sessão e inicie sessão como :main para a abrir.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Não há nenhuma loja do TikTok nova para ligar: as lojas da sua conta do TikTok já são canais aqui. Se acabou de adicionar uma loja no TikTok, prima novamente «Autorizar loja» e conclua todos os passos no TikTok antes de premir «Seguinte».",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "Esta loja do TikTok não está autorizada para esta conta ou já está ligada a outro canal.",
     "Archived :date by :name": "Arquivado em :date por :name",

@@ -1,4 +1,6 @@
 {
+    "Only for the main user": "Endast för huvudanvändaren",
+    "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Den här sidan kan bara öppnas av kontots huvudanvändare, :main. Du är inloggad som :username: logga ut och logga in som :main för att öppna den.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Ingen ny TikTok-butik att ansluta: butikerna i ditt TikTok-konto är redan kanaler här. Om du nyss har lagt till en butik i TikTok trycker du på ”Aut.butik” igen och slutför alla steg i TikTok innan du trycker på ”Nästa”.",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "Den här TikTok-butiken är inte auktoriserad för det här kontot eller är redan ansluten till en annan kanal.",
     "Products in this video": "Produkter i den här videon",

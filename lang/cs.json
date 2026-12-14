@@ -1,4 +1,6 @@
 {
+    "Only for the main user": "Pouze pro hlavního uživatele",
+    "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Tuto stránku může otevřít pouze hlavní uživatel tohoto účtu, :main. Jste přihlášeni jako :username: odhlaste se a přihlaste se jako :main, abyste ji otevřeli.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Žádný nový obchod TikTok k připojení: obchody vašeho účtu TikTok už tu jsou kanály. Pokud jste právě přidali obchod v TikToku, klikněte znovu na „Autorizační obchod“ a dokončete všechny kroky v TikToku, než kliknete na „Další“.",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "Tento obchod TikTok není pro tento účet autorizován nebo je už připojen k jinému kanálu.",
     "Products in this video": "Produkty ve videu",

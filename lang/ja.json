@@ -1,4 +1,6 @@
 {
+    "Only for the main user": "メインユーザー専用",
+    "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "このページはこのアカウントのメインユーザー（:main）のみが開けます。現在 :username としてログインしています。開くにはログアウトして :main としてログインしてください。",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "接続できる新しい TikTok ショップはありません。TikTok アカウントのショップはすでにここでチャネルになっています。TikTok でショップを追加したばかりの場合は、もう一度「Auth Store」を押し、TikTok のすべての手順を終えてから「次へ」を押してください。",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "この TikTok ショップはこのアカウントで認可されていないか、すでに別のチャネルに接続されています。",
     "Products in this video": "この動画の商品",

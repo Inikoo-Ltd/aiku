@@ -289,7 +289,7 @@ class Handler extends ExceptionHandler
             return $error;
         }
 
-        $mainUsername = $user->customer?->webUsers()->where('is_root', true)->value('username');
+        $mainUsername = $user->customer?->webUsers()->where('is_root', true)->where('status', true)->orderBy('id')->pluck('username')->implode(' / ');
         if (!$mainUsername) {
             return $error;
         }
