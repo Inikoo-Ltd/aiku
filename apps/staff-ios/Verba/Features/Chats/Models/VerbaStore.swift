@@ -73,6 +73,7 @@ final class VerbaStore {
     var loadingChatIDs: Set<String> = []
     var chatProblems: [String: String] = [:]
     var deskCanWrite: [String: Bool] = [:]
+    private var slackFileLimits: [String: Int] = [:]
     private(set) var identity: VerbaRemoteIdentity?
     private var participants: [String: [VerbaAPIParticipant]] = [:]
     private var starredKeys: [String] = []
@@ -225,6 +226,7 @@ final class VerbaStore {
                 }
                 messages[chatID] = list
                 deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
+                slackFileLimits[chatID] = answer.channel?.write?.maxFileBytes
                 deskListed[chatID] = answer.channel?.isListed
                 directGaps[chatID] = answer.channel?.directGaps
                 update(chatID) {
@@ -268,6 +270,7 @@ final class VerbaStore {
     private func directSlackRows(_ page: VerbaAPIDirectSlackPage?, in chatID: String, identity: VerbaRemoteIdentity) -> [(date: Date?, message: VerbaMessage)] {
         guard let page else { return [] }
         let rows = page.messages ?? []
+        slackFileLimits[chatID] = page.channel?.write?.maxFileBytes
         directSlack[chatID] = VerbaDirectSlack(
             channelID: page.channel?.id,
             sendsToSlack: page.sendsTo == "slack",
@@ -1378,7 +1381,7 @@ final class VerbaStore {
                     slackChannelID = slackRoute(of: chatID)
                 }
                 if let channelID = slackChannelID, !files.isEmpty {
-                    try await api.sendSlackFiles(channelID: channelID, text: body, files: files)
+                    try await api.sendSlackFiles(channelID: channelID, text: body, files: files, maxFileBytes: slackFileLimits[chatID])
                     setDelivery(.sent, of: localID, in: chatID)
                     await loadMessages(chatID)
                 } else if let channelID = slackChannelID {
@@ -1391,6 +1394,9 @@ final class VerbaStore {
                 }
             } catch {
                 setDelivery(.failed, of: localID, in: chatID)
+                if !files.isEmpty {
+                    writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+                }
             }
         }
     }

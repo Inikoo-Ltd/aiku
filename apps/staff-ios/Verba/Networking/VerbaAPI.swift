@@ -591,6 +591,8 @@ struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
     var allowed: Bool?
     var reason: String?
     var standIn: Bool?
+    var maxFileBytes: Int?
+    var maxLargeFileBytes: Int?
 
     var canSend: Bool {
         allowed == true && (reason == nil || standIn == true)
@@ -899,9 +901,29 @@ struct VerbaAPISlackUpload: Decodable, Sendable {
 }
 
 struct VerbaUploadFile: Hashable, Sendable {
+    static let chunkedVideoExtensions = ["mp4", "m4v", "mov", "webm"]
+    static let videoChunkBytes = 8 * 1024 * 1024
+    static let slackFileBytes = 95 * 1024 * 1024
+
     let name: String
     let mimeType: String
     let data: Data
+
+    var isChunkedVideo: Bool {
+        Self.chunkedVideoExtensions.contains((name as NSString).pathExtension.lowercased())
+    }
+}
+
+struct VerbaAPILargeUpload: Decodable, Sendable {
+    let upload: String
+    let partBytes: Int
+    let urls: [String]
+}
+
+struct VerbaAPILargeUploadState: Decodable, Sendable {
+    let state: String
+    var fileId: String?
+    var error: String?
 }
 
 struct VerbaAPIChatStats: Decodable, Sendable {
@@ -1136,7 +1158,11 @@ struct VerbaAPI: Sendable {
         var form = MultipartForm()
         form.add("body", body.flatMap { $0.isEmpty ? nil : $0 })
         form.add("parent_id", parentID.map(String.init))
-        form.add(files: files.map { UploadFile(name: $0.name, mimeType: $0.mimeType, data: $0.data) }, as: "attachments[]")
+        form.add(files: files.filter { !$0.isChunkedVideo }.map { UploadFile(name: $0.name, mimeType: $0.mimeType, data: $0.data) }, as: "attachments[]")
+        for (index, video) in files.filter(\.isChunkedVideo).enumerated() {
+            form.add("uploaded_videos[\(index)][upload_id]", try await uploadVideoInChunks(ulid: ulid, video: video))
+            form.add("uploaded_videos[\(index)][name]", video.name)
+        }
         var endpoint = form.endpoint(path("conversations/\(ulid)/messages"))
         endpoint.timeout = 120
         return try await client.send(endpoint, as: VerbaAPIMessageEnvelope.self).data
@@ -1382,9 +1408,58 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("slack/\(channelID)/members")), as: [VerbaAPISlackMember].self)
     }
 
-    func sendSlackFiles(channelID: Int, text: String, files: [VerbaUploadFile]) async throws {
+    private func uploadVideoInChunks(ulid: String, video: VerbaUploadFile) async throws -> String {
+        let uploadID = UUID().uuidString.lowercased()
+        var offset = 0
+        repeat {
+            let end = min(offset + VerbaUploadFile.videoChunkBytes, video.data.count)
+            var form = MultipartForm()
+            form.add("upload_id", uploadID)
+            form.add("offset", String(offset))
+            form.add(files: [UploadFile(name: video.name, mimeType: video.mimeType, data: video.data.subdata(in: offset..<end))], as: "chunk")
+            var endpoint = form.endpoint(path("conversations/\(ulid)/video-chunks"))
+            endpoint.timeout = 120
+            _ = try await client.send(endpoint)
+            offset = end
+        } while offset < video.data.count
+        return uploadID
+    }
+
+    private func uploadLargeSlackFile(channelID: Int, file: VerbaUploadFile) async throws -> String {
+        let started = try await client.send(Endpoint(path: path("slack/\(channelID)/large-files"), method: .post, body: json(["name": file.name, "size": file.data.count, "mime_type": file.mimeType])), as: VerbaAPILargeUpload.self)
+        var parts: [[String: Any]] = []
+        for (index, link) in started.urls.enumerated() {
+            guard let url = URL(string: link) else { throw APIError.rejected(message: L10n.formatInSavedLanguage("The file did not reach storage. Check your connection and try again.")) }
+            let start = index * started.partBytes
+            let end = min(start + started.partBytes, file.data.count)
+            var request = URLRequest(url: url, timeoutInterval: 600)
+            request.httpMethod = "PUT"
+            let (_, response) = try await URLSession.shared.upload(for: request, from: file.data.subdata(in: start..<end))
+            guard let http = response as? HTTPURLResponse, http.statusCode < 300, let etag = http.value(forHTTPHeaderField: "ETag") else {
+                throw APIError.rejected(message: L10n.formatInSavedLanguage("The file did not reach storage. Check your connection and try again."))
+            }
+            parts.append(["part": index + 1, "etag": etag])
+        }
+        var state = try await client.send(Endpoint(path: path("slack/\(channelID)/large-files/\(started.upload)/complete"), method: .post, body: json(["parts": parts])), as: VerbaAPILargeUploadState.self)
+        let giveUpAt = Date().addingTimeInterval(35 * 60)
+        while state.state == "relaying" {
+            guard Date() < giveUpAt else { throw APIError.rejected(message: L10n.formatInSavedLanguage("Slack is taking too long with this file. Try again.")) }
+            try await Task.sleep(for: .seconds(2))
+            state = try await client.send(Endpoint(path: path("slack/\(channelID)/large-files/\(started.upload)")), as: VerbaAPILargeUploadState.self)
+        }
+        guard state.state == "done", let fileID = state.fileId else {
+            throw APIError.rejected(message: state.error ?? L10n.formatInSavedLanguage("Slack did not accept this file. Try again."))
+        }
+        return fileID
+    }
+
+    func sendSlackFiles(channelID: Int, text: String, files: [VerbaUploadFile], maxFileBytes: Int? = nil) async throws {
         var fileIDs: [String] = []
         for file in files {
+            if file.data.count > (maxFileBytes ?? VerbaUploadFile.slackFileBytes) {
+                fileIDs.append(try await uploadLargeSlackFile(channelID: channelID, file: file))
+                continue
+            }
             var form = MultipartForm()
             form.add(files: [UploadFile(name: file.name, mimeType: file.mimeType, data: file.data)], as: "file")
             var endpoint = form.endpoint(path("slack/\(channelID)/files"))

@@ -137,7 +137,7 @@ struct VerbaAttachSheet: View {
 
     var body: some View {
         VerbaSheet(title: "Add photos or files") {
-            PhotosPicker(selection: $photo, matching: .images) {
+            PhotosPicker(selection: $photo, matching: .any(of: [.images, .videos])) {
                 HStack(spacing: 14) {
                     Image(systemName: "photo.on.rectangle")
                         .font(.system(size: 17))
@@ -157,6 +157,12 @@ struct VerbaAttachSheet: View {
         .onChange(of: photo) { _, item in
             guard let item else { return }
             Task {
+                if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
+                    if let movie = try? await item.loadTransferable(type: VerbaPickedMovie.self), let file = Self.pendingFile(movie.url, isTemporaryCopy: true) {
+                        onAttach(file)
+                    }
+                    return
+                }
                 guard let data = try? await item.loadTransferable(type: Data.self) else { return }
                 let name = "photo-\(Int(Date().timeIntervalSince1970)).jpg"
                 onAttach(VerbaPendingFile(attachment: .photo(label: name), upload: VerbaUploadFile(name: name, mimeType: "image/jpeg", data: Self.jpeg(data))))
@@ -172,17 +178,42 @@ struct VerbaAttachSheet: View {
         UIImage(data: data)?.jpegData(compressionQuality: 0.85) ?? data
     }
 
-    private static func pendingFile(_ url: URL) -> VerbaPendingFile? {
+    private static func pendingFile(_ url: URL, isTemporaryCopy: Bool = false) -> VerbaPendingFile? {
         let isScoped = url.startAccessingSecurityScopedResource()
         defer {
             if isScoped { url.stopAccessingSecurityScopedResource() }
         }
-        guard let data = try? Data(contentsOf: url) else { return nil }
+        guard let copy = isTemporaryCopy ? url : VerbaPickedMovie.copyToTemporary(url) else { return nil }
+        defer { try? FileManager.default.removeItem(at: copy.deletingLastPathComponent()) }
+        guard let data = try? Data(contentsOf: copy, options: .alwaysMapped) else { return nil }
         let kind = url.pathExtension.isEmpty ? "FILE" : url.pathExtension.uppercased()
         let mimeType = UTType(filenameExtension: url.pathExtension)?.preferredMIMEType ?? "application/octet-stream"
         let isImage = mimeType.hasPrefix("image/")
         let attachment: VerbaAttachment = isImage ? .photo(label: url.lastPathComponent) : .file(name: url.lastPathComponent, kind: kind, size: ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))
         return VerbaPendingFile(attachment: attachment, upload: VerbaUploadFile(name: url.lastPathComponent, mimeType: mimeType, data: data))
+    }
+}
+
+struct VerbaPickedMovie: Transferable {
+    let url: URL
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(importedContentType: .movie) { received in
+            guard let copy = copyToTemporary(received.file) else { throw CocoaError(.fileReadUnknown) }
+            return VerbaPickedMovie(url: copy)
+        }
+    }
+
+    static func copyToTemporary(_ url: URL) -> URL? {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("verba-attachments", isDirectory: true)
+        let copy = folder.appendingPathComponent(UUID().uuidString, isDirectory: true).appendingPathComponent(url.lastPathComponent)
+        do {
+            try FileManager.default.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: url, to: copy)
+            return copy
+        } catch {
+            return nil
+        }
     }
 }
 
