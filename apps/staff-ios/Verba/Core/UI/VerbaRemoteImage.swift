@@ -40,6 +40,7 @@ final class VerbaImageLoader {
 struct VerbaRemoteImage: View {
     let url: String
     var contentMode: ContentMode = .fill
+    var fallbackURL: String?
     @State private var image: UIImage?
     @State private var isLoading = true
 
@@ -66,6 +67,9 @@ struct VerbaRemoteImage: View {
             guard image == nil else { return }
             isLoading = true
             image = await VerbaImageLoader.shared.image(for: url)
+            if image == nil, let fallbackURL, fallbackURL != url {
+                image = await VerbaImageLoader.shared.image(for: fallbackURL)
+            }
             isLoading = false
         }
     }

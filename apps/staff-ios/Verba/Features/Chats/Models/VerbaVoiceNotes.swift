@@ -102,7 +102,7 @@ final class VerbaVoicePlayer {
     private(set) var progress: Double = 0
     private(set) var rate: Float = 1
     private(set) var failedID: Int?
-    private(set) var duration: Double = 0
+    private(set) var knownDurations: [Int: Double] = [:]
     private var player: AVAudioPlayer?
     private var ticker: Task<Void, Never>?
 
@@ -135,7 +135,7 @@ final class VerbaVoicePlayer {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
             try AVAudioSession.sharedInstance().setActive(true)
             let player = try AVAudioPlayer(data: data)
-            duration = player.duration
+            knownDurations[id] = player.duration
             player.enableRate = true
             player.rate = rate
             player.prepareToPlay()

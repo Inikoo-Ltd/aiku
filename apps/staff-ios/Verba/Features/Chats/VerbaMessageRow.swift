@@ -379,7 +379,7 @@ struct VerbaMessageRow: View {
                 onOpenAttachment?()
             } label: {
                 if let url = message.imageURL {
-                    VerbaRemoteImage(url: url)
+                    VerbaRemoteImage(url: url, fallbackURL: message.fileURL)
                         .frame(width: 220, height: 160)
                         .clipShape(RoundedRectangle(cornerRadius: 8))
                 } else {
@@ -744,7 +744,7 @@ struct VerbaVoiceNoteView: View {
     private var playedBars: Int { isCurrent ? Int((player.progress * Double(Self.barCount)).rounded()) : 0 }
 
     private var timeLabel: String {
-        let total = seconds > 0 ? seconds : (isCurrent ? Int(player.duration.rounded()) : 0)
+        let total = seconds > 0 ? seconds : Int((player.knownDurations[message.id] ?? 0).rounded())
         let shown = isCurrent ? Int((player.progress * Double(total)).rounded()) : total
         return String(format: "%d:%02d", shown / 60, shown % 60)
     }
