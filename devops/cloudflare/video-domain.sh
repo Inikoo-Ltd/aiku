@@ -31,7 +31,12 @@ cf() {
 }
 
 for PHASE in $PHASES; do
-    FOREIGN=$(cf "$API/$PHASE/entrypoint" | jq -r '[.result.rules // [] | .[] | select(.description | startswith("aiku video:") | not) | .description] | join("; ")')
+    CURRENT=$(cf "$API/$PHASE/entrypoint")
+    if ! echo "$CURRENT" | jq -e '.success or (.errors | any(.code == 10003))' > /dev/null; then
+        echo "$PHASE: cannot read the zone's rules, stopping: $(echo "$CURRENT" | jq -c '.errors')" >&2
+        exit 1
+    fi
+    FOREIGN=$(echo "$CURRENT" | jq -r '[.result.rules // [] | .[] | select(.description | startswith("aiku video:") | not) | .description] | join("; ")')
     if [ -n "$FOREIGN" ]; then
         echo "$PHASE on $ZONE has rules that are not ours, not touching it: $FOREIGN" >&2
         exit 1
