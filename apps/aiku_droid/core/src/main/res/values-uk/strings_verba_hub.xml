@@ -31,7 +31,12 @@
     <string name="verba_new_desk_failed">Не вдалося створити V·Desk</string>
     <string name="verba_new_desk_on_web">Підключіть свій Slack у вебверсії, щоб створювати V·Desks.</string>
 
-    <string name="verba_activity_kicker">Останні 30 днів · нових: %1$d</string>
+    <plurals name="verba_activity_kicker">
+        <item quantity="one">Останні 30 днів · нових: %1$d</item>
+        <item quantity="few">Останні 30 днів · нових: %1$d</item>
+        <item quantity="many">Останні 30 днів · нових: %1$d</item>
+        <item quantity="other">Останні 30 днів · нових: %1$d</item>
+    </plurals>
     <string name="verba_activity_all">Усі</string>
     <string name="verba_activity_dms">ОП</string>
     <string name="verba_activity_mentions">Згадки</string>

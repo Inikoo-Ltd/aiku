@@ -36,7 +36,11 @@
     <string name="verba_profile_last_seen">Última conexión %1$s</string>
     <string name="verba_profile_minutes_ago">hace %1$d min</string>
     <string name="verba_profile_hours_ago">hace %1$d h</string>
-    <string name="verba_profile_days_ago">hace %1$d días</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">hace %1$d día</item>
+        <item quantity="many">hace %1$d días</item>
+        <item quantity="other">hace %1$d días</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s hora local</string>
     <string name="verba_profile_nickname_row">Apodo que solo ve usted</string>
     <string name="verba_profile_no_nickname">Ninguno</string>
@@ -57,9 +61,23 @@
     <string name="verba_desk_failed">No se pudo cargar este V·Desk</string>
     <string name="verba_desk_public">Público</string>
     <string name="verba_desk_from_slack_note">Traído del Slack de la empresa. Los mensajes escritos aquí también aparecen en Slack.</string>
-    <string name="verba_desk_this_week">Esta semana: %1$d mensajes de %2$d personas</string>
+    <string name="verba_desk_this_week">Esta semana: %1$s de %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d mensaje</item>
+        <item quantity="many">%1$d mensajes</item>
+        <item quantity="other">%1$d mensajes</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d persona</item>
+        <item quantity="many">%1$d personas</item>
+        <item quantity="other">%1$d personas</item>
+    </plurals>
     <string name="verba_desk_members">Miembros (%1$d)</string>
-    <string name="verba_desk_slack_member_count">%1$d miembros en Slack</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d miembro en Slack</item>
+        <item quantity="many">%1$d miembros en Slack</item>
+        <item quantity="other">%1$d miembros en Slack</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack no comparte quién está en los canales traídos a Verba, así que aquí no hay lista de miembros, solo el número.</string>
     <string name="verba_desk_search_members">Buscar miembros</string>
     <string name="verba_desk_see_all">Ver los %1$d miembros</string>

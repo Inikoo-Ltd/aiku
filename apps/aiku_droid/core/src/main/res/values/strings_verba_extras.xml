@@ -36,7 +36,10 @@
     <string name="verba_profile_last_seen">Last seen %1$s</string>
     <string name="verba_profile_minutes_ago">%1$d min ago</string>
     <string name="verba_profile_hours_ago">%1$d h ago</string>
-    <string name="verba_profile_days_ago">%1$d days ago</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s local time</string>
     <string name="verba_profile_nickname_row">Nickname only you see</string>
     <string name="verba_profile_no_nickname">None</string>
@@ -57,9 +60,20 @@
     <string name="verba_desk_failed">This V·Desk could not be loaded</string>
     <string name="verba_desk_public">Public</string>
     <string name="verba_desk_from_slack_note">Brought over from the company Slack. Messages written here also appear in Slack.</string>
-    <string name="verba_desk_this_week">This week: %1$d messages from %2$d people</string>
+    <string name="verba_desk_this_week">This week: %1$s from %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d message</item>
+        <item quantity="other">%1$d messages</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
     <string name="verba_desk_members">Members (%1$d)</string>
-    <string name="verba_desk_slack_member_count">%1$d members in Slack</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d member in Slack</item>
+        <item quantity="other">%1$d members in Slack</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack does not share who is in channels brought over to Verba, so there is no member list here, only the number.</string>
     <string name="verba_desk_search_members">Search members</string>
     <string name="verba_desk_see_all">See all %1$d members</string>

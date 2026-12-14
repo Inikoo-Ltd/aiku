@@ -68,7 +68,11 @@
     <string name="verba_chat_closed">Ne možete pisati u ovom razgovoru</string>
     <string name="verba_chat_typing">%1$s piše…</string>
     <string name="verba_chat_online">Na mreži</string>
-    <string name="verba_chat_members">Članovi: %1$d</string>
+    <plurals name="verba_chat_members">
+        <item quantity="one">%1$d član</item>
+        <item quantity="few">%1$d člana</item>
+        <item quantity="other">%1$d članova</item>
+    </plurals>
     <string name="verba_chat_open_record">Otvori</string>
     <string name="verba_chat_replying_to">Odgovor za %1$s</string>
     <string name="verba_chat_cancel_reply">Odustani od odgovora</string>
@@ -85,7 +89,11 @@
     <string name="verba_chat_video_call">Videopoziv</string>
     <string name="verba_chat_add">Dodaj fotografije ili datoteke</string>
     <string name="verba_chat_empty">Još nema poruka. Pozdravite.</string>
-    <string name="verba_chat_replies">Odgovori: %1$d</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="one">%1$d odgovor</item>
+        <item quantity="few">%1$d odgovora</item>
+        <item quantity="other">%1$d odgovora</item>
+    </plurals>
     <string name="verba_slack_deleted">Ova poruka je izbrisana</string>
 
     <string name="verba_message_actions">Radnje s porukom</string>

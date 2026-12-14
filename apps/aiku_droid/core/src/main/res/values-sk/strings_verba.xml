@@ -68,7 +68,12 @@
     <string name="verba_chat_closed">Do tohto chatu nemôžete písať</string>
     <string name="verba_chat_typing">%1$s píše…</string>
     <string name="verba_chat_online">Online</string>
-    <string name="verba_chat_members">Členovia: %1$d</string>
+    <plurals name="verba_chat_members">
+        <item quantity="one">%1$d člen</item>
+        <item quantity="few">%1$d členovia</item>
+        <item quantity="many">%1$d člena</item>
+        <item quantity="other">%1$d členov</item>
+    </plurals>
     <string name="verba_chat_open_record">Otvoriť</string>
     <string name="verba_chat_replying_to">Odpoveď pre %1$s</string>
     <string name="verba_chat_cancel_reply">Zrušiť odpoveď</string>
@@ -85,7 +90,12 @@
     <string name="verba_chat_video_call">Videohovor</string>
     <string name="verba_chat_add">Pridať fotky alebo súbory</string>
     <string name="verba_chat_empty">Zatiaľ žiadne správy. Pozdravte.</string>
-    <string name="verba_chat_replies">Odpovede: %1$d</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="one">%1$d odpoveď</item>
+        <item quantity="few">%1$d odpovede</item>
+        <item quantity="many">%1$d odpovede</item>
+        <item quantity="other">%1$d odpovedí</item>
+    </plurals>
     <string name="verba_slack_deleted">Táto správa bola odstránená</string>
 
     <string name="verba_message_actions">Akcie správy</string>

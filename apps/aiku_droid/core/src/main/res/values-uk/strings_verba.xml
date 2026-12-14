@@ -68,7 +68,12 @@
     <string name="verba_chat_closed">Ви не можете писати в цьому чаті</string>
     <string name="verba_chat_typing">%1$s пише…</string>
     <string name="verba_chat_online">Онлайн</string>
-    <string name="verba_chat_members">Учасники: %1$d</string>
+    <plurals name="verba_chat_members">
+        <item quantity="one">%1$d учасник</item>
+        <item quantity="few">%1$d учасники</item>
+        <item quantity="many">%1$d учасників</item>
+        <item quantity="other">%1$d учасника</item>
+    </plurals>
     <string name="verba_chat_open_record">Відкрити</string>
     <string name="verba_chat_replying_to">Відповідь для %1$s</string>
     <string name="verba_chat_cancel_reply">Скасувати відповідь</string>
@@ -85,7 +90,12 @@
     <string name="verba_chat_video_call">Відеодзвінок</string>
     <string name="verba_chat_add">Додати фото або файли</string>
     <string name="verba_chat_empty">Ще немає повідомлень. Привітайтеся.</string>
-    <string name="verba_chat_replies">Відповіді: %1$d</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="one">%1$d відповідь</item>
+        <item quantity="few">%1$d відповіді</item>
+        <item quantity="many">%1$d відповідей</item>
+        <item quantity="other">%1$d відповіді</item>
+    </plurals>
     <string name="verba_slack_deleted">Це повідомлення видалено</string>
 
     <string name="verba_message_actions">Дії з повідомленням</string>

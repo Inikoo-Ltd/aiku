@@ -31,7 +31,9 @@
     <string name="verba_new_desk_failed">无法创建 V·Desk</string>
     <string name="verba_new_desk_on_web">请在网页上连接您的 Slack 以创建 V·Desk。</string>
 
-    <string name="verba_activity_kicker">最近 30 天 · %1$d 条新的</string>
+    <plurals name="verba_activity_kicker">
+        <item quantity="other">最近 30 天 · %1$d 条新的</item>
+    </plurals>
     <string name="verba_activity_all">全部</string>
     <string name="verba_activity_dms">私信</string>
     <string name="verba_activity_mentions">提及</string>

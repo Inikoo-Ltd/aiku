@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -142,7 +143,7 @@ fun VerbaActivityContent() {
     }
 
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-        GroupLabel(text = stringResource(R.string.verba_activity_kicker, state.unread), modifier = Modifier.weight(1f))
+        GroupLabel(text = pluralStringResource(R.plurals.verba_activity_kicker, state.unread, state.unread), modifier = Modifier.weight(1f))
         if (state.unread > 0) {
             Text(
                 text = stringResource(R.string.verba_activity_mark_all),

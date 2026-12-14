@@ -31,7 +31,9 @@
     <string name="verba_new_desk_failed">V·Desk tidak dapat dibuat</string>
     <string name="verba_new_desk_on_web">Hubungkan Slack Anda di web untuk membuat V·Desk.</string>
 
-    <string name="verba_activity_kicker">30 hari terakhir · %1$d baru</string>
+    <plurals name="verba_activity_kicker">
+        <item quantity="other">30 hari terakhir · %1$d baru</item>
+    </plurals>
     <string name="verba_activity_all">Semua</string>
     <string name="verba_activity_dms">DM</string>
     <string name="verba_activity_mentions">Sebutan</string>

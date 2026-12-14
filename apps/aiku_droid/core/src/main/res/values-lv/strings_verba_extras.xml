@@ -36,7 +36,11 @@
     <string name="verba_profile_last_seen">Pēdējoreiz redzēts %1$s</string>
     <string name="verba_profile_minutes_ago">pirms %1$d min</string>
     <string name="verba_profile_hours_ago">pirms %1$d h</string>
-    <string name="verba_profile_days_ago">pirms %1$d d.</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="zero">pirms %1$d d.</item>
+        <item quantity="one">pirms %1$d d.</item>
+        <item quantity="other">pirms %1$d d.</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s vietējais laiks</string>
     <string name="verba_profile_nickname_row">Iesauka, ko redzat tikai jūs</string>
     <string name="verba_profile_no_nickname">Nav</string>
@@ -57,9 +61,23 @@
     <string name="verba_desk_failed">Šo V·Desk nevarēja ielādēt</string>
     <string name="verba_desk_public">Publisks</string>
     <string name="verba_desk_from_slack_note">Pārnests no uzņēmuma Slack. Šeit rakstītās ziņas parādās arī Slack.</string>
-    <string name="verba_desk_this_week">Šonedēļ: ziņas %1$d, cilvēki %2$d</string>
+    <string name="verba_desk_this_week">Šonedēļ: %1$s no %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="zero">%1$d ziņu</item>
+        <item quantity="one">%1$d ziņa</item>
+        <item quantity="other">%1$d ziņas</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="zero">%1$d cilvēkiem</item>
+        <item quantity="one">%1$d cilvēka</item>
+        <item quantity="other">%1$d cilvēkiem</item>
+    </plurals>
     <string name="verba_desk_members">Dalībnieki (%1$d)</string>
-    <string name="verba_desk_slack_member_count">Dalībnieki Slack: %1$d</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="zero">Dalībnieki Slack: %1$d</item>
+        <item quantity="one">Dalībnieki Slack: %1$d</item>
+        <item quantity="other">Dalībnieki Slack: %1$d</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack nerāda, kas ir kanālos, kas pārnesti uz Verba, tāpēc šeit nav dalībnieku saraksta, tikai skaits.</string>
     <string name="verba_desk_search_members">Meklēt dalībniekus</string>
     <string name="verba_desk_see_all">Skatīt visus dalībniekus (%1$d)</string>

@@ -68,7 +68,10 @@
     <string name="verba_chat_closed">Ebben a csevegésben nem írhat</string>
     <string name="verba_chat_typing">%1$s ír…</string>
     <string name="verba_chat_online">Online</string>
-    <string name="verba_chat_members">Tagok: %1$d</string>
+    <plurals name="verba_chat_members">
+        <item quantity="one">%1$d tag</item>
+        <item quantity="other">%1$d tag</item>
+    </plurals>
     <string name="verba_chat_open_record">Megnyitás</string>
     <string name="verba_chat_replying_to">Válasz neki: %1$s</string>
     <string name="verba_chat_cancel_reply">Válasz megszakítása</string>
@@ -85,7 +88,10 @@
     <string name="verba_chat_video_call">Videohívás</string>
     <string name="verba_chat_add">Fényképek vagy fájlok hozzáadása</string>
     <string name="verba_chat_empty">Még nincsenek üzenetek. Köszönjön.</string>
-    <string name="verba_chat_replies">Válaszok: %1$d</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="one">%1$d válasz</item>
+        <item quantity="other">%1$d válasz</item>
+    </plurals>
     <string name="verba_slack_deleted">Ez az üzenet törölve lett</string>
 
     <string name="verba_message_actions">Üzenetműveletek</string>

@@ -609,3 +609,23 @@ test('messages of Slack people who are not aiku users read everywhere with their
     expect($mobile['Thanks Ann'])->toMatchArray(['user' => null, 'author_name' => 'Bob Slack', 'is_mine' => false])
         ->and($mobile['Morning team']['user']['id'])->toBe($this->other->id);
 });
+
+test('the staff app gets message translations keyed by language and the reader language, so it shows the reader their own', function () {
+    $english = \App\Models\Helpers\Language::where('code', 'en')->firstOrFail();
+    $german  = \App\Models\Helpers\Language::where('code', 'de')->firstOrFail();
+    $this->me->update(['language_id' => $german->id]);
+    $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    $message      = SendStaffMessage::run($conversation, $this->other, ['body' => 'Hola equipo']);
+    $message->translations()->create(['language_id' => $english->id, 'body' => 'Hello team']);
+    $message->translations()->create(['language_id' => $german->id, 'body' => 'Hallo Team']);
+    Sanctum::actingAs($this->me->fresh(), ['mobile']);
+
+    getJson(route('grp.api.mobile.verba.settings.show'), $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.language_id', $german->id);
+
+    getJson(route('grp.api.mobile.verba.staff.conversations.messages.index', $conversation->ulid), $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.0.translations.'.$german->id, 'Hallo Team')
+        ->assertJsonPath('data.0.translations.'.$english->id, 'Hello team');
+});

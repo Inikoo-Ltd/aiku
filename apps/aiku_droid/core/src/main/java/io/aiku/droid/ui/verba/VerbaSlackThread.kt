@@ -30,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
@@ -181,7 +182,7 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
                     item(key = "count") {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 2.dp)) {
                             Text(
-                                text = if (state.replies.isEmpty()) stringResource(R.string.verba_thread_empty) else stringResource(R.string.verba_chat_replies, state.replies.size),
+                                text = if (state.replies.isEmpty()) stringResource(R.string.verba_thread_empty) else pluralStringResource(R.plurals.verba_chat_replies, state.replies.size, state.replies.size),
                                 fontSize = 12.sp,
                                 color = colors.textSecondary,
                             )

@@ -36,7 +36,10 @@
     <string name="verba_profile_last_seen">Laatst gezien %1$s</string>
     <string name="verba_profile_minutes_ago">%1$d min geleden</string>
     <string name="verba_profile_hours_ago">%1$d u geleden</string>
-    <string name="verba_profile_days_ago">%1$d dagen geleden</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">%1$d dag geleden</item>
+        <item quantity="other">%1$d dagen geleden</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s lokale tijd</string>
     <string name="verba_profile_nickname_row">Bijnaam die alleen jij ziet</string>
     <string name="verba_profile_no_nickname">Geen</string>
@@ -57,9 +60,20 @@
     <string name="verba_desk_failed">Deze V·Desk kon niet worden geladen</string>
     <string name="verba_desk_public">Openbaar</string>
     <string name="verba_desk_from_slack_note">Overgenomen uit de Slack van het bedrijf. Berichten die je hier schrijft, verschijnen ook in Slack.</string>
-    <string name="verba_desk_this_week">Deze week: %1$d berichten van %2$d personen</string>
+    <string name="verba_desk_this_week">Deze week: %1$s van %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d bericht</item>
+        <item quantity="other">%1$d berichten</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d persoon</item>
+        <item quantity="other">%1$d personen</item>
+    </plurals>
     <string name="verba_desk_members">Leden (%1$d)</string>
-    <string name="verba_desk_slack_member_count">%1$d leden in Slack</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d lid in Slack</item>
+        <item quantity="other">%1$d leden in Slack</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack deelt niet wie er in kanalen zit die naar Verba zijn overgenomen, dus hier staat geen ledenlijst, alleen het aantal.</string>
     <string name="verba_desk_search_members">Leden zoeken</string>
     <string name="verba_desk_see_all">Alle %1$d leden bekijken</string>

@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -152,13 +153,13 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                     Text(text = stringResource(R.string.verba_desk_from_slack_note), fontSize = 13.sp, color = colors.textSecondary)
                 }
                 stats?.let { week ->
-                    Text(text = stringResource(R.string.verba_desk_this_week, week.messages, week.people), fontSize = 14.sp, color = colors.textSecondary)
+                    Text(text = stringResource(R.string.verba_desk_this_week, pluralStringResource(R.plurals.verba_desk_week_messages, week.messages, week.messages), pluralStringResource(R.plurals.verba_desk_week_people, week.people, week.people)), fontSize = 14.sp, color = colors.textSecondary)
                 }
                 GroupLabel(text = stringResource(R.string.verba_desk_members, memberCount))
                 if (isFromSlack || members.isEmpty()) {
                     DeskCard {
                         if (isFromSlack && memberCount > 0) {
-                            Text(text = stringResource(R.string.verba_desk_slack_member_count, memberCount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                            Text(text = pluralStringResource(R.plurals.verba_desk_slack_member_count, memberCount, memberCount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
                         }
                         Text(text = stringResource(R.string.verba_desk_no_member_list), fontSize = 13.sp, color = colors.textSecondary)
                     }

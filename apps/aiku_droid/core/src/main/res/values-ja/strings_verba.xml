@@ -68,7 +68,9 @@
     <string name="verba_chat_closed">このチャットには書き込めません</string>
     <string name="verba_chat_typing">%1$sさんが入力中…</string>
     <string name="verba_chat_online">オンライン</string>
-    <string name="verba_chat_members">メンバー %1$d人</string>
+    <plurals name="verba_chat_members">
+        <item quantity="other">メンバー %1$d人</item>
+    </plurals>
     <string name="verba_chat_open_record">開く</string>
     <string name="verba_chat_replying_to">%1$sさんに返信</string>
     <string name="verba_chat_cancel_reply">返信をキャンセル</string>
@@ -85,7 +87,9 @@
     <string name="verba_chat_video_call">ビデオ通話</string>
     <string name="verba_chat_add">写真やファイルを追加</string>
     <string name="verba_chat_empty">まだメッセージはありません。あいさつしてみましょう。</string>
-    <string name="verba_chat_replies">返信 %1$d件</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="other">返信 %1$d件</item>
+    </plurals>
     <string name="verba_slack_deleted">このメッセージは削除されました</string>
 
     <string name="verba_message_actions">メッセージの操作</string>

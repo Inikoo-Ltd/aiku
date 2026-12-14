@@ -31,7 +31,12 @@
     <string name="verba_new_desk_failed">V·Desk sa nepodarilo vytvoriť</string>
     <string name="verba_new_desk_on_web">Na vytváranie V·Deskov pripojte svoj Slack na webe.</string>
 
-    <string name="verba_activity_kicker">Posledných 30 dní · nové: %1$d</string>
+    <plurals name="verba_activity_kicker">
+        <item quantity="one">Posledných 30 dní · nové: %1$d</item>
+        <item quantity="few">Posledných 30 dní · nové: %1$d</item>
+        <item quantity="many">Posledných 30 dní · nové: %1$d</item>
+        <item quantity="other">Posledných 30 dní · nové: %1$d</item>
+    </plurals>
     <string name="verba_activity_all">Všetko</string>
     <string name="verba_activity_dms">DM</string>
     <string name="verba_activity_mentions">Zmienky</string>

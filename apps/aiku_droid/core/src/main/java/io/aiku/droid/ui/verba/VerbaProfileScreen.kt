@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -182,7 +183,7 @@ private fun ProfileHead(card: io.aiku.droid.ui.verba.VerbaProfileCard, nickname:
 private fun lastSeenText(seconds: Long): String = when {
     seconds < SECONDS_IN_HOUR -> stringResource(R.string.verba_profile_minutes_ago, (seconds / SECONDS_IN_MINUTE).coerceAtLeast(1))
     seconds < SECONDS_IN_DAY -> stringResource(R.string.verba_profile_hours_ago, seconds / SECONDS_IN_HOUR)
-    else -> stringResource(R.string.verba_profile_days_ago, seconds / SECONDS_IN_DAY)
+    else -> pluralStringResource(R.plurals.verba_profile_days_ago, (seconds / SECONDS_IN_DAY).toInt(), seconds / SECONDS_IN_DAY)
 }
 
 private const val SECONDS_IN_MINUTE = 60L

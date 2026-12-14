@@ -28,6 +28,17 @@ class VerbaResponsesTest {
     }
 
     @Test
+    fun `a message shows the translation in the reader's language only`() {
+        val message = VerbaJson.json.decodeFromString<VerbaMessage>("""{"id":7,"body":"Hola","translations":{"31":"Hallo","68":"Hello","12":"Hola"}}""")
+
+        assertEquals("Hello", message.translationFor(68))
+        assertEquals("Hallo", message.translationFor(31))
+        assertNull(message.translationFor(12))
+        assertNull(message.translationFor(5))
+        assertNull(message.translationFor(null))
+    }
+
+    @Test
     fun `the settings read the look and feel, stars and nicknames`() {
         val settings = VerbaJson.json.decodeFromString<VerbaSettingsEnvelope>(
             """{"data":{"user_id":9,"chat_name":"Alex","wallpaper":{"stored":{"style":"bubbles","own_side":"right","bubble_colour":"#dcfce7"}},"starred":["dm-01HX"],"nicknames":{"4":"Priya · Madrid"},"calls_enabled":true,"join":{"dm":null,"ops":null}}}""",

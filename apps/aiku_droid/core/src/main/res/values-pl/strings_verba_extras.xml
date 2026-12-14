@@ -36,7 +36,12 @@
     <string name="verba_profile_last_seen">Ostatnio widziany %1$s</string>
     <string name="verba_profile_minutes_ago">%1$d min temu</string>
     <string name="verba_profile_hours_ago">%1$d godz. temu</string>
-    <string name="verba_profile_days_ago">dni temu: %1$d</string>
+    <plurals name="verba_profile_days_ago">
+        <item quantity="one">%1$d dzień temu</item>
+        <item quantity="few">%1$d dni temu</item>
+        <item quantity="many">%1$d dni temu</item>
+        <item quantity="other">%1$d dnia temu</item>
+    </plurals>
     <string name="verba_profile_local_time">%1$s czasu lokalnego</string>
     <string name="verba_profile_nickname_row">Pseudonim widoczny tylko dla Ciebie</string>
     <string name="verba_profile_no_nickname">Brak</string>
@@ -57,9 +62,26 @@
     <string name="verba_desk_failed">Nie udało się wczytać tego V·Desku</string>
     <string name="verba_desk_public">Publiczny</string>
     <string name="verba_desk_from_slack_note">Przeniesiony z firmowego Slacka. Wiadomości napisane tutaj pojawiają się też w Slacku.</string>
-    <string name="verba_desk_this_week">W tym tygodniu: wiadomości %1$d, osoby %2$d</string>
+    <string name="verba_desk_this_week">W tym tygodniu: %1$s od %2$s</string>
+    <plurals name="verba_desk_week_messages">
+        <item quantity="one">%1$d wiadomość</item>
+        <item quantity="few">%1$d wiadomości</item>
+        <item quantity="many">%1$d wiadomości</item>
+        <item quantity="other">%1$d wiadomości</item>
+    </plurals>
+    <plurals name="verba_desk_week_people">
+        <item quantity="one">%1$d osoby</item>
+        <item quantity="few">%1$d osób</item>
+        <item quantity="many">%1$d osób</item>
+        <item quantity="other">%1$d osoby</item>
+    </plurals>
     <string name="verba_desk_members">Członkowie (%1$d)</string>
-    <string name="verba_desk_slack_member_count">Członkowie w Slacku: %1$d</string>
+    <plurals name="verba_desk_slack_member_count">
+        <item quantity="one">%1$d członek w Slacku</item>
+        <item quantity="few">%1$d członkowie w Slacku</item>
+        <item quantity="many">%1$d członków w Slacku</item>
+        <item quantity="other">%1$d członka w Slacku</item>
+    </plurals>
     <string name="verba_desk_no_member_list">Slack nie udostępnia, kto należy do kanałów przeniesionych do Verba, więc nie ma tu listy członków, tylko ich liczba.</string>
     <string name="verba_desk_search_members">Szukaj członków</string>
     <string name="verba_desk_see_all">Pokaż wszystkich członków (%1$d)</string>

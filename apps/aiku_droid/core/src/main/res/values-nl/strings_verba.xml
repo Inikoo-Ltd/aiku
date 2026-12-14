@@ -68,7 +68,10 @@
     <string name="verba_chat_closed">Je kunt niet schrijven in deze chat</string>
     <string name="verba_chat_typing">%1$s is aan het typen…</string>
     <string name="verba_chat_online">Online</string>
-    <string name="verba_chat_members">%1$d leden</string>
+    <plurals name="verba_chat_members">
+        <item quantity="one">%1$d lid</item>
+        <item quantity="other">%1$d leden</item>
+    </plurals>
     <string name="verba_chat_open_record">Openen</string>
     <string name="verba_chat_replying_to">Antwoord op %1$s</string>
     <string name="verba_chat_cancel_reply">Antwoord annuleren</string>
@@ -85,7 +88,10 @@
     <string name="verba_chat_video_call">Video-oproep</string>
     <string name="verba_chat_add">Foto\'s of bestanden toevoegen</string>
     <string name="verba_chat_empty">Nog geen berichten. Zeg hallo.</string>
-    <string name="verba_chat_replies">%1$d antwoorden</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="one">%1$d antwoord</item>
+        <item quantity="other">%1$d antwoorden</item>
+    </plurals>
     <string name="verba_slack_deleted">Dit bericht is verwijderd</string>
 
     <string name="verba_message_actions">Berichtacties</string>

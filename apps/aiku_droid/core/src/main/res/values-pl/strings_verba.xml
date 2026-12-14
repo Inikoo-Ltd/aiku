@@ -68,7 +68,12 @@
     <string name="verba_chat_closed">Nie możesz pisać w tym czacie</string>
     <string name="verba_chat_typing">%1$s pisze…</string>
     <string name="verba_chat_online">Online</string>
-    <string name="verba_chat_members">Członkowie: %1$d</string>
+    <plurals name="verba_chat_members">
+        <item quantity="one">%1$d członek</item>
+        <item quantity="few">%1$d członkowie</item>
+        <item quantity="many">%1$d członków</item>
+        <item quantity="other">%1$d członka</item>
+    </plurals>
     <string name="verba_chat_open_record">Otwórz</string>
     <string name="verba_chat_replying_to">Odpowiedź do %1$s</string>
     <string name="verba_chat_cancel_reply">Anuluj odpowiedź</string>
@@ -85,7 +90,12 @@
     <string name="verba_chat_video_call">Połączenie wideo</string>
     <string name="verba_chat_add">Dodaj zdjęcia lub pliki</string>
     <string name="verba_chat_empty">Brak wiadomości. Przywitaj się.</string>
-    <string name="verba_chat_replies">Odpowiedzi: %1$d</string>
+    <plurals name="verba_chat_replies">
+        <item quantity="one">%1$d odpowiedź</item>
+        <item quantity="few">%1$d odpowiedzi</item>
+        <item quantity="many">%1$d odpowiedzi</item>
+        <item quantity="other">%1$d odpowiedzi</item>
+    </plurals>
     <string name="verba_slack_deleted">Ta wiadomość została usunięta</string>
 
     <string name="verba_message_actions">Działania na wiadomości</string>

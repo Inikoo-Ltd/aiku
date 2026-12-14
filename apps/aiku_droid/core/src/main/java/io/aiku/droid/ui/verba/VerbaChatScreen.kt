@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,18 +51,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
@@ -86,12 +95,15 @@ import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.live.LiveChannelNames
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AppHeader
+import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.HeaderIconButton
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.MainBar
 import io.aiku.droid.ui.components.OfflineIndicator
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.components.animateFocusProgress
+import io.aiku.droid.ui.components.focusHalo
 import io.aiku.droid.ui.components.mimeTypeOf
 import io.aiku.droid.ui.components.rememberFileOpener
 import io.aiku.droid.ui.components.rememberRemoteImage
@@ -107,6 +119,7 @@ import io.aiku.droid.ui.navigation.VerbaDeskDetailsRoute
 import io.aiku.droid.ui.navigation.VerbaProfileRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -341,6 +354,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         VerbaMessageActionsSheet(
             message = message,
             myId = myId,
+            myLanguageId = hub.settings?.languageId,
             onReact = { emoji -> chat.react(message, emoji, myId) },
             onReply = { chat.startReply(message) },
             onForward = { forwardFor = message },
@@ -467,7 +481,7 @@ private fun headerKicker(conversation: VerbaConversation?, otherId: Long?, hub: 
     if (conversation.isOps) {
         return stringResource(contextLabelOf(conversation.contextType))
     }
-    return stringResource(R.string.verba_chat_members, conversation.participants.size)
+    return pluralStringResource(R.plurals.verba_chat_members, conversation.participants.size, conversation.participants.size)
 }
 
 @Composable
@@ -760,7 +774,7 @@ private fun MessageContent(
 ) {
     val colors = LocalAikuColors.current
     val textColour = if (isOnColour) textOn(ownBubbleColour(hub.settings)) else colors.text
-    val translation = message.translationsByLanguage.values.firstOrNull()
+    val translation = message.translationFor(hub.settings?.languageId)
     val mentionHandles = message.mentions.mapNotNull { id -> participants.firstOrNull { it.id == id }?.handle }
     val shownBody = if (isTranslated && translation != null) translation else message.body
 
@@ -980,6 +994,20 @@ private fun Reactions(message: VerbaMessage, myId: Long, isMine: Boolean, onReac
 @Composable
 private fun VerbaChatSearchBar(query: String, onQuery: (String) -> Unit, position: Int, total: Int, onPrevious: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
     val colors = LocalAikuColors.current
+    val focusRequester = remember { FocusRequester() }
+    val windowInfo = LocalWindowInfo.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val isEmptyOnOpen = rememberSaveable { query.isEmpty() }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isFocused by interactionSource.collectIsFocusedAsState()
+    val focusProgress = animateFocusProgress(isFocused)
+    LaunchedEffect(Unit) {
+        if (isEmptyOnOpen) {
+            snapshotFlow { windowInfo.isWindowFocused }.first { it }
+            focusRequester.requestFocus()
+            keyboard?.show()
+        }
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -995,6 +1023,7 @@ private fun VerbaChatSearchBar(query: String, onQuery: (String) -> Unit, positio
             singleLine = true,
             textStyle = TextStyle(fontSize = 15.sp, color = colors.text),
             cursorBrush = SolidColor(colors.focus),
+            interactionSource = interactionSource,
             decorationBox = { field ->
                 Box {
                     if (query.isEmpty()) {
@@ -1003,7 +1032,13 @@ private fun VerbaChatSearchBar(query: String, onQuery: (String) -> Unit, positio
                     field()
                 }
             },
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .focusRequester(focusRequester)
+                .focusHalo(progress = focusProgress, color = colors.focus, cornerRadius = 8.dp)
+                .clip(ControlShape)
+                .border(1.dp, lerp(colors.border, colors.focus, focusProgress), ControlShape)
+                .padding(horizontal = 10.dp, vertical = 8.dp),
         )
         Text(text = stringResource(R.string.verba_search_position, position, total), fontSize = 12.sp, color = colors.textSecondary)
         HeaderlessIcon(icon = R.drawable.ic_ui_chevron_down, description = stringResource(R.string.verba_search_older), onClick = onPrevious, rotation = 180f)
@@ -1171,6 +1206,7 @@ private fun android.content.Context.sizeOf(uri: android.net.Uri): Long? =
 fun VerbaMessageActionsSheet(
     message: VerbaMessage,
     myId: Long,
+    myLanguageId: Long?,
     onReact: (String) -> Unit,
     onReply: () -> Unit,
     onForward: () -> Unit,
@@ -1219,7 +1255,7 @@ fun VerbaMessageActionsSheet(
         RowDivider()
         VerbaSheetAction(icon = R.drawable.ic_verba_reply, label = stringResource(R.string.verba_action_reply), onClick = close(onReply))
         VerbaSheetAction(icon = R.drawable.ic_verba_forward, label = stringResource(R.string.verba_action_forward), onClick = close(onForward))
-        if (message.translationsByLanguage.isNotEmpty() && message.userId != myId) {
+        if (message.translationFor(myLanguageId) != null && message.userId != myId) {
             VerbaSheetAction(icon = R.drawable.ic_verba_translate, label = stringResource(R.string.verba_action_translate), onClick = close(onToggleTranslation))
         }
         onTogglePin?.let { toggle ->

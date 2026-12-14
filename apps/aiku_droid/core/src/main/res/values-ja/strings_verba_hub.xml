@@ -31,7 +31,9 @@
     <string name="verba_new_desk_failed">V·Deskを作成できませんでした</string>
     <string name="verba_new_desk_on_web">V·Deskを作成するには、WebでSlackを連携してください。</string>
 
-    <string name="verba_activity_kicker">過去30日間 · 新着 %1$d件</string>
+    <plurals name="verba_activity_kicker">
+        <item quantity="other">過去30日間 · 新着 %1$d件</item>
+    </plurals>
     <string name="verba_activity_all">すべて</string>
     <string name="verba_activity_dms">DM</string>
     <string name="verba_activity_mentions">メンション</string>
