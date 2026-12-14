@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Преведи</string>
     <string name="verba_action_copy">Копирай текста</string>
     <string name="verba_copied">Копирано</string>
+    <string name="verba_action_edit">Редактиране на съобщението</string>
+    <string name="verba_action_delete">Изтриване на съобщението</string>
+    <string name="verba_edit_save">Запази</string>
+    <string name="verba_edit_saved">Съобщението е обновено</string>
+    <string name="verba_edit_failed">Не е запазено, опитайте по-късно</string>
+    <string name="verba_delete_question">Да се изтрие ли това съобщение за всички?</string>
+    <string name="verba_delete_confirm">Изтрий</string>
+    <string name="verba_deleted">Съобщението е изтрито</string>
+    <string name="verba_delete_failed">Не е изтрито, опитайте по-късно</string>
     <string name="verba_remove_attachment">Премахни прикачения файл</string>
     <string name="verba_forward_title">Препрати до</string>
     <string name="verba_forward_search">Търсене на чатове</string>

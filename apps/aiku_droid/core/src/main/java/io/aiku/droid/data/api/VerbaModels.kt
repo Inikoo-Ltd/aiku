@@ -3,6 +3,7 @@ package io.aiku.droid.data.api
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
 @Serializable
@@ -129,8 +130,11 @@ data class VerbaMessage(
     val voice: VerbaVoice? = null,
     @SerialName("gif_url") val gifUrl: String? = null,
     val call: JsonObject? = null,
+    val question: JsonElement? = null,
+    @SerialName("is_alert_note") val isAlertNote: Boolean = false,
     @SerialName("created_at") val createdAt: String? = null,
 ) {
+    val hasQuestion: Boolean get() = question != null && question !is JsonNull
     val reactionsByEmoji: Map<String, List<Long>> get() = VerbaJson.longListsOf(reactions)
     val translationsByLanguage: Map<String, String> get() = VerbaJson.stringsOf(translations)
     val isCallEntry: Boolean get() = call != null

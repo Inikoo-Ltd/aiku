@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Перекласти</string>
     <string name="verba_action_copy">Копіювати текст</string>
     <string name="verba_copied">Скопійовано</string>
+    <string name="verba_action_edit">Редагувати повідомлення</string>
+    <string name="verba_action_delete">Видалити повідомлення</string>
+    <string name="verba_edit_save">Зберегти</string>
+    <string name="verba_edit_saved">Повідомлення оновлено</string>
+    <string name="verba_edit_failed">Не збережено, спробуйте пізніше</string>
+    <string name="verba_delete_question">Видалити це повідомлення для всіх?</string>
+    <string name="verba_delete_confirm">Видалити</string>
+    <string name="verba_deleted">Повідомлення видалено</string>
+    <string name="verba_delete_failed">Не видалено, спробуйте пізніше</string>
     <string name="verba_remove_attachment">Вилучити вкладення</string>
     <string name="verba_forward_title">Переслати в</string>
     <string name="verba_forward_search">Пошук чатів</string>

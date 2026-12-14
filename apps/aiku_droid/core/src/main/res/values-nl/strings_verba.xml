@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Vertalen</string>
     <string name="verba_action_copy">Tekst kopiëren</string>
     <string name="verba_copied">Gekopieerd</string>
+    <string name="verba_action_edit">Bericht bewerken</string>
+    <string name="verba_action_delete">Bericht verwijderen</string>
+    <string name="verba_edit_save">Opslaan</string>
+    <string name="verba_edit_saved">Bericht bijgewerkt</string>
+    <string name="verba_edit_failed">Niet opgeslagen, probeer het later opnieuw</string>
+    <string name="verba_delete_question">Dit bericht voor iedereen verwijderen?</string>
+    <string name="verba_delete_confirm">Verwijderen</string>
+    <string name="verba_deleted">Bericht verwijderd</string>
+    <string name="verba_delete_failed">Niet verwijderd, probeer het later opnieuw</string>
     <string name="verba_remove_attachment">Bijlage verwijderen</string>
     <string name="verba_forward_title">Doorsturen naar</string>
     <string name="verba_forward_search">Chats zoeken</string>

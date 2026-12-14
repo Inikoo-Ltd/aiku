@@ -94,6 +94,15 @@
     <string name="verba_action_translate">Fordítás</string>
     <string name="verba_action_copy">Szöveg másolása</string>
     <string name="verba_copied">Másolva</string>
+    <string name="verba_action_edit">Üzenet szerkesztése</string>
+    <string name="verba_action_delete">Üzenet törlése</string>
+    <string name="verba_edit_save">Mentés</string>
+    <string name="verba_edit_saved">Üzenet frissítve</string>
+    <string name="verba_edit_failed">Nincs mentve, próbálja később</string>
+    <string name="verba_delete_question">Törli ezt az üzenetet mindenkinél?</string>
+    <string name="verba_delete_confirm">Törlés</string>
+    <string name="verba_deleted">Üzenet törölve</string>
+    <string name="verba_delete_failed">Nincs törölve, próbálja később</string>
     <string name="verba_remove_attachment">Melléklet eltávolítása</string>
     <string name="verba_forward_title">Továbbítás ide</string>
     <string name="verba_forward_search">Csevegések keresése</string>
