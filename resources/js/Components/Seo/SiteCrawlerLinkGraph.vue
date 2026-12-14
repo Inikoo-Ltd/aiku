@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <div ref="container" class="relative h-[34rem] overflow-hidden rounded-md border border-gray-200 bg-white">
                 <svg ref="svgElement" class="h-full w-full" role="img" :aria-label="ctrans('Force graph of the internal links. The table beside it lists the most linked pages.')" />
 
@@ -304,7 +304,7 @@ onBeforeUnmount(() => {
                 <Table :resource="staticTable(topPages)" name="crawl_top_pages">
                     <template #pagination><span /></template>
                     <template #cell(path)="{ item: node }">
-                        <button type="button" class="block w-full cursor-pointer truncate text-left text-gray-900 hover:text-[var(--app-accent)] hover:underline focus-visible:underline focus-visible:outline-none" :title="node.path" @click="openPage(node)">{{ node.path }}</button>
+                        <button type="button" class="block w-full max-w-[11rem] cursor-pointer truncate text-left text-gray-900 hover:text-[var(--app-accent)] hover:underline focus-visible:underline focus-visible:outline-none" :title="node.path" @click="openPage(node)">{{ node.path }}</button>
                     </template>
                     <template #cell(inlinks)="{ item: node }">{{ locale.number(node.inlinks) }}</template>
                 </Table>

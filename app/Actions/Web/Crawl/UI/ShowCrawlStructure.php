@@ -196,7 +196,17 @@ class ShowCrawlStructure extends OrgAction
                     'linkGraph' => ['name' => 'grp.json.crawl.link_graph', 'parameters' => ['crawl' => $crawl->id]],
                 ],
             ]
-        )->table(fn (InertiaTable $table) => $table->name('crawl_top_pages')
+        )->table(fn (InertiaTable $table) => $table->name('crawl_depths')
+            ->column(key: 'label', label: __('Depth'), canBeHidden: false)
+            ->column(key: 'bar', label: __('Share of pages'), canBeHidden: false)
+            ->column(key: 'pages', label: __('Pages'), canBeHidden: false, align: 'right')
+            ->column(key: 'share', label: '%', canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('crawl_folders')
+                ->column(key: 'folder', label: __('Folder'), canBeHidden: false)
+                ->column(key: 'pages', label: __('Pages'), canBeHidden: false, align: 'right')
+                ->column(key: 'indexable', label: __('Indexable'), canBeHidden: false, align: 'right')
+                ->column(key: 'errors', label: __('With errors'), canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('crawl_top_pages')
             ->column(key: 'path', label: __('Page'), canBeHidden: false)
             ->column(key: 'inlinks', label: __('Inlinks'), canBeHidden: false, align: 'right'));
     }
