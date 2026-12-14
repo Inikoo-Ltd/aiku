@@ -2115,6 +2115,15 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('fulfilment:stop_work_sessions_left_running')->everyFifteenMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                    monitorSlug: 'StopFulfilmentWorkSessionsLeftRunning',
+                ),
+                name: 'StopFulfilmentWorkSessionsLeftRunning',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('production:release_pre_pick')->everyTenMinutes()->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
                     monitorSlug: 'ReleaseFullyStockedPrePickLines',
                 ),

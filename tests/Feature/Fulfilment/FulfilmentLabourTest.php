@@ -1,0 +1,301 @@
+<?php
+
+/*
+ * Author: Raul Perusquia
+ * Created: Mon, 14 Dec 2026, Kuala Lumpur, Malaysia
+ * Copyright (c) 2026, Raul A Perusquia Flores
+ */
+
+/** @noinspection PhpUnhandledExceptionInspection */
+
+use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer;
+use App\Actions\Fulfilment\FulfilmentWorkSession\DeleteFulfilmentWorkSession;
+use App\Actions\Fulfilment\FulfilmentWorkSession\StopFulfilmentWorkSessionsLeftRunning;
+use App\Actions\Fulfilment\FulfilmentWorkSession\StoreFulfilmentWorkSessions;
+use App\Actions\Fulfilment\FulfilmentWorkSession\UI\GetFulfilmentLabourDashboard;
+use App\Actions\Fulfilment\FulfilmentWorkSession\UpdateFulfilmentWorkSession;
+use App\Actions\HumanResources\Employee\StoreEmployee;
+use App\Actions\SysAdmin\Guest\StoreGuest;
+use App\Enums\CRM\Customer\CustomerStateEnum;
+use App\Enums\CRM\Customer\CustomerStatusEnum;
+use App\Enums\HumanResources\Employee\EmployeeStateEnum;
+use App\Models\Fulfilment\FulfilmentWorkSession;
+use App\Models\Helpers\Address;
+use App\Models\HumanResources\Employee;
+use App\Models\SysAdmin\Guest;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia;
+
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\delete;
+use function Pest\Laravel\get;
+use function Pest\Laravel\patch;
+use function Pest\Laravel\post;
+
+beforeAll(function () {
+    loadDB();
+});
+
+beforeEach(function () {
+    $this->organisation = createOrganisation();
+    $this->adminGuest   = createAdminGuest($this->organisation->group);
+    $this->warehouse    = createWarehouse();
+    $this->fulfilment   = createFulfilment($this->organisation);
+
+    $this->newWorker = fn (): Employee => StoreEmployee::make()->action($this->organisation, [
+        ...Employee::factory()->definition(),
+        'contact_name' => 'Labour Worker '.Str::upper(Str::random(8)),
+        'state'        => EmployeeStateEnum::WORKING,
+        'positions'    => [],
+    ]);
+
+    $this->clock = function (Employee $employee, Carbon $from, ?Carbon $to): void {
+        DB::table('time_trackers')->insert([
+            'subject_type' => 'Employee',
+            'subject_id'   => $employee->id,
+            'status'       => $to ? 'closed' : 'open',
+            'starts_at'    => $from,
+            'ends_at'      => $to,
+            'created_at'   => now(),
+            'updated_at'   => now(),
+        ]);
+    };
+
+    $this->secondsOf = fn (FulfilmentWorkSession $session): int => (int) FulfilmentWorkSession::whereKey($session->id)
+        ->selectRaw(FulfilmentWorkSession::SECONDS_SQL.' as seconds')
+        ->value('seconds');
+
+    actingAs($this->adminGuest->getUser());
+});
+
+afterEach(function () {
+    Carbon::setTestNow();
+});
+
+test('a supervisor starts the clock for several people and moving one to another job stops the first', function () {
+    $first  = ($this->newWorker)();
+    $second = ($this->newWorker)();
+
+    post(route('grp.models.fulfilment.work_sessions.store', ['fulfilment' => $this->fulfilment->id]), [
+        'employee_ids' => [$first->id, $second->id],
+        'activity'     => 'goods_in',
+        'note'         => 'container',
+    ])->assertSessionHasNoErrors();
+
+    $sessions = FulfilmentWorkSession::whereIn('employee_id', [$first->id, $second->id])->get();
+    expect($sessions)->toHaveCount(2)
+        ->and($sessions->whereNull('ended_at'))->toHaveCount(2)
+        ->and($sessions->first()->recorded_by_user_id)->toBe($this->adminGuest->getUser()->id)
+        ->and($sessions->first()->fulfilment_id)->toBe($this->fulfilment->id);
+
+    Carbon::setTestNow(now()->addMinutes(40));
+    StoreFulfilmentWorkSessions::make()->action($this->fulfilment, ['employee_ids' => [$first->id], 'activity' => 'loading_unloading']);
+
+    $firstSessions = FulfilmentWorkSession::where('employee_id', $first->id)->orderBy('started_at')->get();
+    expect($firstSessions)->toHaveCount(2)
+        ->and($firstSessions[0]->ended_at->equalTo($firstSessions[1]->started_at))->toBeTrue()
+        ->and($firstSessions[1]->ended_at)->toBeNull()
+        ->and($firstSessions[1]->activity->value)->toBe('loading_unloading')
+        ->and(FulfilmentWorkSession::where('employee_id', $second->id)->running()->count())->toBe(1);
+
+    patch(route('grp.models.fulfilment_work_session.update', ['fulfilmentWorkSession' => $firstSessions[1]->id]), [
+        'activity'               => 'put_away',
+        'fulfilment_customer_id' => null,
+        'started_at'             => $firstSessions[1]->started_at->toIso8601String(),
+        'ended_at'               => null,
+        'note'                   => null,
+    ])->assertSessionHasNoErrors();
+    expect($firstSessions[1]->refresh()->ended_at)->toBeNull()
+        ->and($firstSessions[1]->activity->value)->toBe('put_away')
+        ->and($firstSessions[1]->started_at->equalTo($firstSessions[0]->refresh()->ended_at))->toBeTrue();
+
+    patch(route('grp.models.fulfilment_work_session.update', ['fulfilmentWorkSession' => $firstSessions[1]->id]), ['stop' => true])->assertSessionHasNoErrors();
+    expect($firstSessions[1]->refresh()->ended_at)->not->toBeNull();
+});
+
+test('a period already worked is recorded for a customer and refused when it overlaps', function () {
+    $worker   = ($this->newWorker)();
+    $customer = StoreFulfilmentCustomer::make()->action($this->fulfilment, [
+        'state'           => CustomerStateEnum::ACTIVE,
+        'status'          => CustomerStatusEnum::APPROVED,
+        'contact_name'    => 'labour test',
+        'company_name'    => 'Labour Test '.Str::upper(Str::random(6)),
+        'interest'        => ['items_storage'],
+        'contact_address' => Address::factory()->definition(),
+    ]);
+
+    $session = StoreFulfilmentWorkSessions::make()->action($this->fulfilment, [
+        'employee_ids'           => [$worker->id],
+        'activity'               => 'put_away',
+        'fulfilment_customer_id' => $customer->id,
+        'started_at'             => now()->subHours(5)->toIso8601String(),
+        'ended_at'               => now()->subHours(3)->toIso8601String(),
+    ])->first();
+
+    expect($session->ended_at)->not->toBeNull()
+        ->and($session->fulfilment_customer_id)->toBe($customer->id)
+        ->and(($this->secondsOf)($session))->toBe(7200);
+
+    expect(fn () => StoreFulfilmentWorkSessions::make()->action($this->fulfilment, [
+        'employee_ids' => [$worker->id],
+        'activity'     => 'other',
+        'started_at'   => now()->subHours(4)->toIso8601String(),
+        'ended_at'     => now()->subHours(2)->toIso8601String(),
+    ]))->toThrow(ValidationException::class)
+        ->and(fn () => StoreFulfilmentWorkSessions::make()->action($this->fulfilment, [
+            'employee_ids' => [$worker->id],
+            'activity'     => 'other',
+            'started_at'   => now()->subHours(2)->toIso8601String(),
+            'ended_at'     => now()->addHour()->toIso8601String(),
+        ]))->toThrow(ValidationException::class)
+        ->and(FulfilmentWorkSession::where('employee_id', $worker->id)->count())->toBe(1);
+
+    expect(fn () => UpdateFulfilmentWorkSession::make()->action($session, ['started_at' => now()->subHours(6)->toIso8601String(), 'ended_at' => null]))
+        ->toThrow(ValidationException::class);
+
+    $session->update(['left_running_at' => now()]);
+    $session = UpdateFulfilmentWorkSession::make()->action($session, [
+        'started_at' => $session->started_at->toIso8601String(),
+        'ended_at'   => $session->ended_at->toIso8601String(),
+    ]);
+    expect($session->left_running_at)->toBeNull();
+
+    $session = UpdateFulfilmentWorkSession::make()->action($session, [
+        'activity'   => 'goods_in',
+        'started_at' => now()->subHours(6)->toIso8601String(),
+        'ended_at'   => now()->subHours(3)->toIso8601String(),
+    ]);
+    expect($session->activity->value)->toBe('goods_in')
+        ->and(($this->secondsOf)($session))->toBe(10800);
+
+    DeleteFulfilmentWorkSession::make()->action($session);
+    expect(FulfilmentWorkSession::whereKey($session->id)->exists())->toBeFalse();
+});
+
+test('hours count only the time on the clock, and the dashboard splits them by person, activity and customer', function () {
+    $clocking = ($this->newWorker)();
+    $noClock  = ($this->newWorker)();
+    $start    = now()->subHours(5)->startOfMinute();
+
+    ($this->clock)($clocking, $start->copy()->subHour(), $start->copy()->addMinutes(90));
+    ($this->clock)($clocking, $start->copy()->addHours(2), $start->copy()->addHours(6));
+
+    $sessions = StoreFulfilmentWorkSessions::make()->action($this->fulfilment, [
+        'employee_ids' => [$clocking->id, $noClock->id],
+        'activity'     => 'picking_packing',
+        'started_at'   => $start->toIso8601String(),
+        'ended_at'     => $start->copy()->addHours(4)->toIso8601String(),
+    ])->keyBy('employee_id');
+
+    expect(($this->secondsOf)($sessions[$clocking->id]))->toBe((int) (3.5 * 3600))
+        ->and(($this->secondsOf)($sessions[$noClock->id]))->toBe(4 * 3600);
+
+    $dashboard = GetFulfilmentLabourDashboard::run($this->fulfilment, 'week');
+    $people    = collect($dashboard['people'])->keyBy('id');
+
+    expect($people[$clocking->id]['seconds'])->toBe((int) (3.5 * 3600))
+        ->and($people[$clocking->id]['clocked_seconds'])->toBe((int) (6.5 * 3600))
+        ->and($people[$clocking->id]['share'])->toBe(53.8)
+        ->and($people[$noClock->id]['share'])->toBeNull()
+        ->and($dashboard['kpis']['people']['value'])->toBeGreaterThanOrEqual(2)
+        ->and(collect($dashboard['activities'])->firstWhere('activity', 'picking_packing')['seconds'])->toBeGreaterThanOrEqual((int) (7.5 * 3600))
+        ->and(collect($dashboard['customers'])->firstWhere('id', null)['seconds'])->toBeGreaterThanOrEqual((int) (7.5 * 3600))
+        ->and(array_sum($dashboard['daily']['hours']))->toBeGreaterThanOrEqual(7.5);
+});
+
+test('a job left running ends at the clock-out, or is flagged when there is no clock-out to go by', function () {
+    $wentHome   = ($this->newWorker)();
+    $atLunch    = ($this->newWorker)();
+    $stillIn    = ($this->newWorker)();
+    $neverClock = ($this->newWorker)();
+
+    $clockOut = now()->subHours(3)->startOfMinute();
+    ($this->clock)($wentHome, now()->subHours(9), $clockOut);
+    ($this->clock)($atLunch, now()->subHours(5), now()->subMinutes(20));
+    ($this->clock)($stillIn, now()->subHours(5), null);
+
+    $start = fn (Employee $employee, int $hoursAgo) => FulfilmentWorkSession::create([
+        'group_id'        => $this->fulfilment->group_id,
+        'organisation_id' => $this->fulfilment->organisation_id,
+        'fulfilment_id'   => $this->fulfilment->id,
+        'employee_id'     => $employee->id,
+        'activity'        => 'other',
+        'started_at'      => now()->subHours($hoursAgo),
+    ]);
+
+    $sessions = [
+        'went_home'   => $start($wentHome, 6),
+        'at_lunch'    => $start($atLunch, 4),
+        'still_in'    => $start($stillIn, 4),
+        'never_clock' => $start($neverClock, 17),
+    ];
+
+    StopFulfilmentWorkSessionsLeftRunning::run();
+
+    expect($sessions['went_home']->refresh()->ended_at->equalTo($clockOut))->toBeTrue()
+        ->and($sessions['went_home']->left_running_at)->toBeNull()
+        ->and($sessions['at_lunch']->refresh()->ended_at)->toBeNull()
+        ->and($sessions['still_in']->refresh()->ended_at)->toBeNull()
+        ->and($sessions['never_clock']->refresh()->ended_at)->not->toBeNull()
+        ->and($sessions['never_clock']->left_running_at)->not->toBeNull();
+
+    $leftRunning = collect(GetFulfilmentLabourDashboard::run($this->fulfilment, 'today')['left_running'])->pluck('id');
+    expect($leftRunning)->toContain($sessions['never_clock']->id)
+        ->not->toContain($sessions['went_home']->id);
+});
+
+test('UI labour page shows the dashboard and the work recorded, and only supervisors record', function () {
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    $worker = ($this->newWorker)();
+    StoreFulfilmentWorkSessions::make()->action($this->fulfilment, ['employee_ids' => [$worker->id], 'activity' => 'goods_in']);
+
+    $labour  = route('grp.org.fulfilments.show.operations.labour', [$this->organisation->slug, $this->fulfilment->slug]);
+    $session = FulfilmentWorkSession::where('employee_id', $worker->id)->first();
+
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Org/Fulfilment/Labour')
+        ->where('can_record', true)
+        ->has('activities', 5)
+        ->has('staff')
+        ->has('dashboard.kpis.seconds')
+        ->where('dashboard.working_now', fn ($workingNow) => collect($workingNow)->contains('employee_id', $worker->id)));
+
+    get($labour.'?tab=sessions')->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Org/Fulfilment/Labour')
+        ->has('sessions.data.0.seconds')
+        ->where('sessions.data', fn ($rows) => collect($rows)->contains('employee_id', $worker->id)));
+
+    get($labour.'?tab=sessions&sessions_sort=-seconds&sessions_elements[activity]=goods_in&sessions_filter[global]='.urlencode(Str::after($worker->contact_name, 'Labour Worker ')))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('sessions.data', 1)
+            ->where('sessions.data.0.employee_id', $worker->id));
+    get($labour.'?tab=sessions&sessions_elements[activity]=put_away')->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('sessions.data', fn ($rows) => !collect($rows)->contains('employee_id', $worker->id)));
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $viewer = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
+    $viewer->givePermissionTo("fulfilment-shop.{$this->fulfilment->id}.view");
+    actingAs($viewer->refresh());
+
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', false)->where('staff', []));
+    post(route('grp.models.fulfilment.work_sessions.store', ['fulfilment' => $this->fulfilment->id]), ['employee_ids' => [$worker->id], 'activity' => 'other'])->assertForbidden();
+    patch(route('grp.models.fulfilment_work_session.update', ['fulfilmentWorkSession' => $session->id]), ['stop' => true])->assertForbidden();
+    delete(route('grp.models.fulfilment_work_session.delete', ['fulfilmentWorkSession' => $session->id]))->assertForbidden();
+    expect($session->refresh()->ended_at)->toBeNull();
+
+    $warehouseSupervisor = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
+    $warehouseSupervisor->givePermissionTo("supervisor-incoming.{$this->fulfilment->warehouses->first()->id}");
+    actingAs($warehouseSupervisor->refresh());
+
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', true));
+    post(route('grp.models.fulfilment.work_sessions.store', ['fulfilment' => $this->fulfilment->id]), ['employee_ids' => [$worker->id], 'activity' => 'other'])->assertSessionHasNoErrors();
+    expect(FulfilmentWorkSession::where('employee_id', $worker->id)->running()->value('activity')->value)->toBe('other');
+
+    $outsider = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
+    actingAs($outsider->refresh());
+    get($labour)->assertForbidden();
+});
