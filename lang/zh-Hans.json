@@ -38425,5 +38425,10 @@
     "Fulfilment labour: :name": "仓储履约人工：:name",
     "Your V·Desks": "你的 V·Desk",
     "Email for tracking": "用于跟踪的电子邮箱",
-    "Who receives the parcel, for the courier label and tracking emails": "包裹收件人，用于快递标签和物流跟踪邮件"
+    "Who receives the parcel, for the courier label and tracking emails": "包裹收件人，用于快递标签和物流跟踪邮件",
+    "Bank balances through their AI assistant": "通过其 AI 助手查看银行余额",
+    "Read bank balances": "查看银行余额",
+    "Read what each connected bank holds, in every currency, today or on a past day, with the total in the currency of the organisation.": "查看每家已连接银行在各币种的余额，可查今天或过去某一天，并给出按组织货币折算的合计。",
+    "Only in the organisations where a group administrator gave them this, and where they have accounting access.": "仅限集团管理员为其开通、且其拥有会计访问权限的组织。",
+    "What did each of our banks hold on Monday, and what is the total?": "周一我们每家银行各有多少余额，合计是多少？"
 }

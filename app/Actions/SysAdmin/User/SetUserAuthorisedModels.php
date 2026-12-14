@@ -18,6 +18,7 @@ use App\Models\Production\Production;
 use App\Models\SysAdmin\User;
 use Exception;
 use Illuminate\Console\Command;
+use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class SetUserAuthorisedModels
@@ -53,7 +54,7 @@ class SetUserAuthorisedModels
 
 
         foreach ($user->getAllPermissions() as $permission) {
-            if (str_starts_with($permission->name, OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED->value.'.')) {
+            if (Str::startsWith($permission->name, [OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED->value.'.', OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT->value.'.'])) {
                 continue;
             }
 

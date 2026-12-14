@@ -27928,6 +27928,11 @@
     ":url is not a public internet address.": ":url ist keine öffentliche Internetadresse.",
     "Redirected to :url, which is not a public internet address.": "Weitergeleitet zu :url, das keine öffentliche Internetadresse ist.",
     "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URLs auf :domain, die aufgerufen wurden, aber keine Seite haben. Leiten Sie die mit vielen Aufrufen oder Backlinks auf die Seite weiter, die erreicht werden sollte. Pfade, die seit :days Tagen nicht mehr aufgerufen wurden, werden entfernt.",
+    "Bank balances through their AI assistant": "Kontostände über ihren KI-Assistenten",
+    "Read bank balances": "Kontostände lesen",
+    "Read what each connected bank holds, in every currency, today or on a past day, with the total in the currency of the organisation.": "Liest, wie viel auf jeder verbundenen Bank liegt, in jeder Währung, heute oder an einem früheren Tag, mit der Summe in der Währung der Organisation.",
+    "Only in the organisations where a group administrator gave them this, and where they have accounting access.": "Nur in den Organisationen, in denen ein Gruppenadministrator ihnen das gegeben hat und in denen sie Zugriff auf die Buchhaltung haben.",
+    "What did each of our banks hold on Monday, and what is the total?": "Wie viel lag am Montag auf jeder unserer Banken, und wie hoch ist die Summe?",
     "Email for tracking": "E-Mail für die Sendungsverfolgung",
     "Who receives the parcel, for the courier label and tracking emails": "Wer das Paket empfängt, für das Kurieretikett und die Tracking-E-Mails"
 }

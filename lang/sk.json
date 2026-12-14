@@ -38398,5 +38398,10 @@
     "Fulfilment labour: :name": "Práca pre fulfillment: :name",
     "Your V·Desks": "Vaše V·Desky",
     "Email for tracking": "E-mail na sledovanie",
-    "Who receives the parcel, for the courier label and tracking emails": "Kto zásielku preberá, pre štítok kuriéra a e-maily so sledovaním"
+    "Who receives the parcel, for the courier label and tracking emails": "Kto zásielku preberá, pre štítok kuriéra a e-maily so sledovaním",
+    "Bank balances through their AI assistant": "Bankové zostatky cez ich AI asistenta",
+    "Read bank balances": "Čítať bankové zostatky",
+    "Read what each connected bank holds, in every currency, today or on a past day, with the total in the currency of the organisation.": "Číta, koľko je v každej pripojenej banke, v každej mene, dnes alebo v niektorý minulý deň, so súčtom v mene organizácie.",
+    "Only in the organisations where a group administrator gave them this, and where they have accounting access.": "Len v organizáciách, kde im to dal správca skupiny a kde majú prístup k účtovníctvu.",
+    "What did each of our banks hold on Monday, and what is the total?": "Koľko bolo v pondelok v každej z našich bánk a koľko je to spolu?"
 }

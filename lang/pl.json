@@ -37665,5 +37665,10 @@
     "Fulfilment labour: :name": "Praca dla Fulfilment: :name",
     "Your V·Desks": "Twoje V·Deski",
     "Email for tracking": "E-mail do śledzenia przesyłki",
-    "Who receives the parcel, for the courier label and tracking emails": "Kto odbiera paczkę, do etykiety kuriera i e-maili ze śledzeniem"
+    "Who receives the parcel, for the courier label and tracking emails": "Kto odbiera paczkę, do etykiety kuriera i e-maili ze śledzeniem",
+    "Bank balances through their AI assistant": "Salda bankowe przez asystenta AI tej osoby",
+    "Read bank balances": "Odczyt sald bankowych",
+    "Read what each connected bank holds, in every currency, today or on a past day, with the total in the currency of the organisation.": "Odczytuje, ile jest w każdym podłączonym banku, w każdej walucie, dziś lub w wybranym dniu z przeszłości, z sumą w walucie organizacji.",
+    "Only in the organisations where a group administrator gave them this, and where they have accounting access.": "Tylko w organizacjach, w których administrator grupy dał tej osobie to uprawnienie i w których ma ona dostęp do księgowości.",
+    "What did each of our banks hold on Monday, and what is the total?": "Ile było w poniedziałek w każdym z naszych banków i ile to razem?"
 }

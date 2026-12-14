@@ -25,8 +25,9 @@ use Lorisleiva\Actions\ActionRequest;
 use OwenIt\Auditing\Events\AuditCustom;
 
 /**
- * The organisations whose payments out a person may read one by one, wages included. Given person by person, only by
- * group admins using their own access: no role or job position carries it.
+ * The organisations whose payments out a person may read one by one, wages included, and the organisations whose bank
+ * balances their AI assistant may read. Given person by person, only by group admins using their own access: no role
+ * or job position carries either.
  */
 class UpdateUserItemisedBankOutgoing extends OrgAction
 {
@@ -35,28 +36,29 @@ class UpdateUserItemisedBankOutgoing extends OrgAction
      *
      * @param array{organisation_id: int, can_see: bool} $modelData
      */
-    public function handle(User $user, array $modelData): User
+    public function handle(User $user, array $modelData, OrganisationPermissionsEnum $personalPermission = OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED): User
     {
         StaffHelpGrant::refuseLastingChange([$user]);
 
         $organisation = $user->group->organisations()->findOrFail($modelData['organisation_id']);
-        $before       = $user->itemisedBankOutgoingOrganisationIds();
+        $before       = $user->personalOrganisationPermissionIds($personalPermission);
         $canSee       = (bool) $modelData['can_see'];
+        $auditKey     = $personalPermission === OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED ? 'itemised_bank_outgoing' : 'bank_balances_assistant';
 
         if ($canSee === in_array($organisation->id, $before, true)) {
             return $user;
         }
 
-        DB::transaction(function () use ($user, $organisation, $before, $canSee) {
-            $permission = $this->permission($organisation);
+        DB::transaction(function () use ($user, $organisation, $before, $canSee, $personalPermission, $auditKey) {
+            $permission = $this->permission($organisation, $personalPermission);
             $canSee ? $user->givePermissionTo($permission) : $user->revokePermissionTo($permission);
 
             $after                = $canSee ? [...$before, $organisation->id] : array_diff($before, [$organisation->id]);
             $codes                = fn (array $organisationIds) => $user->group->organisations()->whereIn('id', $organisationIds)->orderBy('code')->pluck('code')->implode(', ');
-            $user->auditEvent     = 'itemised_bank_outgoing';
+            $user->auditEvent     = $auditKey;
             $user->isCustomEvent  = true;
-            $user->auditCustomOld = ['itemised_bank_outgoing' => $codes($before)];
-            $user->auditCustomNew = ['itemised_bank_outgoing' => $codes($after)];
+            $user->auditCustomOld = [$auditKey => $codes($before)];
+            $user->auditCustomNew = [$auditKey => $codes($after)];
             Event::dispatch(new AuditCustom($user));
         });
 
@@ -66,9 +68,9 @@ class UpdateUserItemisedBankOutgoing extends OrgAction
         return $user;
     }
 
-    private function permission(Organisation $organisation): Permission
+    private function permission(Organisation $organisation, OrganisationPermissionsEnum $personalPermission): Permission
     {
-        $name = OrganisationPermissionsEnum::getPermissionName(OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED->value, $organisation);
+        $name = OrganisationPermissionsEnum::getPermissionName($personalPermission->value, $organisation);
 
         return Permission::where('name', $name)->first() ?? Permission::create([
             'name'       => $name,
@@ -97,6 +99,14 @@ class UpdateUserItemisedBankOutgoing extends OrgAction
         $this->initialisationFromGroup($user->group, $request);
 
         return $this->handle($user, $this->validatedData);
+    }
+
+    public function bankBalancesAssistant(User $user, ActionRequest $request): User
+    {
+        abort_unless($user->group_id === $request->user()->group_id, 404);
+        $this->initialisationFromGroup($user->group, $request);
+
+        return $this->handle($user, $this->validatedData, OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT);
     }
 
     public function htmlResponse(): RedirectResponse

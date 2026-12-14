@@ -37619,5 +37619,10 @@
     "Fulfilment labour: :name": "Manoperă Fulfilment: :name",
     "Your V·Desks": "V·Desk-urile tale",
     "Email for tracking": "Email pentru urmărire",
-    "Who receives the parcel, for the courier label and tracking emails": "Cine primește coletul, pentru eticheta curierului și emailurile de urmărire"
+    "Who receives the parcel, for the courier label and tracking emails": "Cine primește coletul, pentru eticheta curierului și emailurile de urmărire",
+    "Bank balances through their AI assistant": "Solduri bancare prin asistentul AI",
+    "Read bank balances": "Citirea soldurilor bancare",
+    "Read what each connected bank holds, in every currency, today or on a past day, with the total in the currency of the organisation.": "Citește cât este în fiecare bancă conectată, în fiecare monedă, azi sau într-o zi trecută, cu totalul în moneda organizației.",
+    "Only in the organisations where a group administrator gave them this, and where they have accounting access.": "Doar în organizațiile în care un administrator de grup i-a dat acest lucru și în care are acces la contabilitate.",
+    "What did each of our banks hold on Monday, and what is the total?": "Cât era luni în fiecare dintre băncile noastre și care este totalul?"
 }

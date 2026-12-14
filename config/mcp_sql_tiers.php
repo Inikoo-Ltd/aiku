@@ -33,6 +33,7 @@ return [
      * Columns that hold, or whose JSON can hold, passwords, keys or tokens. No read only login reads them: not the
      * tiers, not unrestricted users, not `other_read_only_logins` or `credentials_only_logins`. PostgreSQL cannot hide one key inside a JSON
      * column, so the whole column is hidden. Add every new one here: a test looks for names that look like one.
+     * bank_connections.sync_data is here for another reason: it keeps the last balances read from the banks.
      */
     'credential_columns' => [
         'users'                    => ['password', 'legacy_password', 'password_history', 'remember_token', 'google2fa_secret'],
@@ -60,7 +61,7 @@ return [
         'shipper_accounts'         => ['credentials', 'settings', 'data'],
         'payment_accounts'         => ['data'],
         'payment_account_shop'     => ['data'],
-        'bank_connections'         => ['credentials'],
+        'bank_connections'         => ['credentials', 'sync_data'],
         'mit_saved_cards'          => ['token', 'data'],
         'fulfilment_customers'     => ['webhook_access_key', 'click_and_drop_api_key'],
         'competitors'              => ['feed_url', 'price_feed_url', 'username', 'password', 'cookies'],
@@ -107,9 +108,12 @@ return [
     /*
      * Tables no read only login reads whole, not even the one of unrestricted users: who is paid what, wages included
      * (Raul, 30 Nov 2026). They read bank_transactions_masked instead, where money paid out shows a payee number in
-     * place of the name; the name of a line is looked up on screen by somebody allowed to see it.
+     * place of the name; the name of a line is looked up on screen by somebody allowed to see it. What the banks hold
+     * (bank_balances) is read by no SQL login either: only through bank-balances-tool, by the people given it one by
+     * one (Raul, 14 Dec 2026, HELP-5259). The masked view still gives every line with its amount, so the lines of a
+     * bank with its whole history in aiku add up to about what it holds.
      */
-    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids'],
+    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids'],
 
     /*
      * Other read only logins of the database that lose the tables above and credential_columns, besides the one of
