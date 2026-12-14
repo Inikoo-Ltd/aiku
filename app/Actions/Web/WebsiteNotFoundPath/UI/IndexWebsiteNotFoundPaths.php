@@ -92,7 +92,7 @@ class IndexWebsiteNotFoundPaths extends OrgAction
                 'website_not_found_paths.last_seen_at',
             ])
             ->selectRaw(self::FIXED_SQL.' as is_fixed')
-            ->selectRaw('(SELECT COUNT(*) FROM seo_backlinks WHERE seo_backlinks.website_id = website_not_found_paths.website_id AND seo_backlinks.target_path = website_not_found_paths.path AND seo_backlinks.lost_at IS NULL) as backlinks')
+            ->selectRaw('(SELECT COUNT(*) FROM seo_backlinks WHERE seo_backlinks.seo_site_id = ? AND seo_backlinks.target_path = website_not_found_paths.path AND seo_backlinks.lost_at IS NULL) as backlinks', [$website->seoSite?->id])
             ->allowedSorts(['path', 'hits', 'backlinks', 'first_seen_at', 'last_seen_at'])
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())

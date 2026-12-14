@@ -1107,3 +1107,25 @@ test('re-scoring Site Health keeps the formula version the audit was scored with
     expect($audit->refresh()->formula_version)->toBe($version)
         ->and($audit->scores()->where('score_key', 'site_health')->sole()->formula_version)->toBe($version);
 });
+
+test('a missing page counts the live backlinks of its SEO site, INI-743', function () {
+    Pest\Laravel\actingAs($this->user);
+    $site = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $path = '/aw-test-missing-'.uniqid();
+
+    App\Models\Web\WebsiteNotFoundPath::create([
+        'website_id' => $this->website->id, 'path' => $path, 'path_hash' => md5($path), 'last_segment' => ltrim($path, '/'),
+        'hits' => 3, 'first_seen_at' => now(), 'last_seen_at' => now(),
+    ]);
+
+    $backlink = fn (string $source, ?Carbon\Carbon $lostAt) => App\Models\Web\SeoBacklink::create([
+        'seo_site_id' => $site->id, 'website_id' => $this->website->id, 'source_url' => $source, 'source_url_hash' => md5($source), 'source_domain' => 'blog.example.com',
+        'target_url' => 'https://'.$site->domain.$path, 'target_url_hash' => md5($site->domain.$path), 'target_path' => $path, 'lost_at' => $lostAt, 'fetched_at' => now(),
+    ]);
+    $backlink('https://blog.example.com/live', null);
+    $backlink('https://blog.example.com/lost', now());
+
+    $props = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.missing_pages', [$site->id, 'missing_pages_filter' => ['global' => $path]]))->assertOk()->viewData('page')['props']), true);
+
+    expect(collect($props['missing_pages']['table']['data'])->firstWhere('path', $path)['backlinks'])->toBe(1);
+});
