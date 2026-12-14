@@ -1,7 +1,7 @@
 {
     "Only for the main user": "Réservé à l'utilisateur principal",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Cette page ne peut être ouverte que par l'utilisateur principal de ce compte, :main. Vous êtes connecté en tant que :username : déconnectez-vous et connectez-vous en tant que :main pour l'ouvrir.",
-    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Aucune nouvelle boutique TikTok à connecter : les boutiques de votre compte TikTok sont déjà des canaux ici. Si vous venez d'ajouter une boutique dans TikTok, cliquez à nouveau sur « Boutique d'authentification » et terminez toutes les étapes dans TikTok avant de cliquer sur « Suivant ».",
+    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Aucune nouvelle boutique TikTok à connecter : les boutiques de votre compte TikTok sont déjà des canaux ici. Si vous venez d'ajouter une boutique dans TikTok, cliquez à nouveau sur « Autoriser la boutique » et terminez toutes les étapes dans TikTok avant de cliquer sur « Suivant ».",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "Cette boutique TikTok n'est pas autorisée pour ce compte ou est déjà connectée à un autre canal.",
     "Products in this video": "Produits de cette vidéo",
     "Choose what you're here for.": "Choisissez ce qui vous intéresse.",
@@ -809,7 +809,7 @@
     "August": "Août",
     "Aurora": "Aurora",
     "Auth": "Authentification",
-    "Auth Store": "Boutique d'authentification",
+    "Auth Store": "Autoriser la boutique",
     "Authenticated": "Authentifié",
     "Authentication Settings": "Paramètres d'authentification",
     "Authorized Organisations": "Organismes autorisés",

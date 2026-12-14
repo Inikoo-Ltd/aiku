@@ -1,7 +1,7 @@
 {
     "Only for the main user": "Yalnızca ana kullanıcı için",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Bu sayfa yalnızca bu hesabın ana kullanıcısı :main tarafından açılabilir. :username olarak giriş yaptınız: açmak için çıkış yapıp :main olarak giriş yapın.",
-    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Bağlanacak yeni TikTok mağazası yok: TikTok hesabınızın mağazaları burada zaten kanal. TikTok'ta yeni bir mağaza eklediyseniz, \"Mağaza yetkilendirme\"ye yeniden basın ve \"İleri\"ye basmadan önce TikTok'taki tüm adımları tamamlayın.",
+    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Bağlanacak yeni TikTok mağazası yok: TikTok hesabınızın mağazaları burada zaten kanal. TikTok'ta yeni bir mağaza eklediyseniz, \"Mağazayı yetkilendir\"ye yeniden basın ve \"İleri\"ye basmadan önce TikTok'taki tüm adımları tamamlayın.",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "Bu TikTok mağazası bu hesap için yetkilendirilmemiş veya zaten başka bir kanala bağlı.",
     "Products in this video": "Bu videodaki ürünler",
     "Choose what you're here for.": "Aradığınızı seçin.",
@@ -1700,7 +1700,7 @@
     "August": "Ağustos",
     "Aurora": "Aurora",
     "Auth": "Yetkilendirme",
-    "Auth Store": "Mağaza yetkilendirme",
+    "Auth Store": "Mağazayı yetkilendir",
     "Authenticated": "Kimliği doğrulandı",
     "Authentication Settings": "Kimlik doğrulama ayarları",
     "Author": "Yazar",

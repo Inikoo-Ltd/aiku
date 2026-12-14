@@ -1,6 +1,7 @@
 {
     "_comment": "Business terms the auto-translator gets wrong because a bare UI string carries no context. Applied by `lang:apply-glossary` after every translate:default run. Add a term the day someone reports a bad label.",
     "de": {
+        "Auth Store": "Shop autorisieren",
         " Products for sale": " Produkte zum Verkauf",
         " Slots": " Slots",
         "(Edit)": "(Bearbeiten)",
@@ -2723,6 +2724,7 @@
         "your order number": "su número de pedido"
     },
     "fr": {
+        "Auth Store": "Autoriser la boutique",
         " Products for sale": " Produits à vendre",
         " Slots": " emplacements",
         " is handling this chat": " est en train de gérer cette conversation",
@@ -4435,7 +4437,7 @@
         "Audited Pallets": "ऑडिट किए गए पैलेट",
         "Audited at": "ऑडिट का समय",
         "Auth": "प्रमाणीकरण",
-        "Auth Store": "प्रमाणीकरण स्टोर",
+        "Auth Store": "स्टोर अधिकृत करें",
         "Authentication Settings": "प्रमाणीकरण सेटिंग्स",
         "Auto Accept": "ऑटो स्वीकार",
         "Auto assign": "ऑटो असाइन",
@@ -9710,6 +9712,7 @@
         "{1} This will change what 1 open order means|[2,*] This will change what :count open orders mean": "{1} इससे 1 खुले ऑर्डर का अर्थ बदल जाएगा|[2,*] इससे :count खुले ऑर्डर्स का अर्थ बदल जाएगा"
     },
     "ne": {
+        "Auth Store": "स्टोर अधिकृत गर्नुहोस्",
         "(SKO is a pack of :packs)": "(SKO :packs को प्याक हो)",
         "404 visits": "404 भ्रमण",
         ":count block|:count blocks": ":count ब्लक|:count ब्लकहरू",
@@ -14166,6 +14169,7 @@
         "Δ 1Y": "Δ 1Y"
     },
     "tr": {
+        "Auth Store": "Mağazayı yetkilendir",
         "(SKO is a pack of :packs)": "(SKO :packs adetlik pakettir)",
         "404 visits": "404 ziyaretleri",
         ":count block|:count blocks": ":count blok|:count blok",
@@ -22037,6 +22041,7 @@
         "workshop": "工作室"
     },
     "bg": {
+        "Auth Store": "Авторизирай магазина",
         "(SKO is a pack of :packs)": "(SKO е опаковка от :packs)",
         "404 visits": "Посещения с 404",
         ":_fieldname stops following master": ":_fieldname вече не следва основния",
@@ -22096,6 +22101,7 @@
         "will receive :count unit|will receive :count units": "ще получи :count единица|ще получи :count единици"
     },
     "cs": {
+        "Auth Store": "Autorizovat obchod",
         "(SKO is a pack of :packs)": "(SKO je balení po :packs)",
         "404 visits": "Návštěvy s 404",
         ":_order items ordered; :_dispatched items shipped": "Objednané položky: :_order; odeslané položky: :_dispatched",
@@ -22157,6 +22163,7 @@
         "will receive :count unit|will receive :count units": "dostane :count jednotku|dostane :count jednotky|dostane :count jednotek"
     },
     "hr": {
+        "Auth Store": "Autoriziraj trgovinu",
         "(SKO is a pack of :packs)": "(SKO je pakiranje od :packs)",
         "404 visits": "Posjeti s 404",
         ":_fieldName of the Master": ":_fieldName glavnog proizvoda",
@@ -22251,6 +22258,7 @@
         "Premium Dispatch": "Premium dostava"
     },
     "hu": {
+        "Auth Store": "Áruház engedélyezése",
         "(SKO is a pack of :packs)": "(Az SKO :packs darabos csomag)",
         "404 visits": "404-es látogatások",
         ":_fieldName of the Master": "A fő termék :_fieldName mezője",
@@ -24554,6 +24562,7 @@
         "🔒 This is a pre-order the customer has paid a deposit for. Unlock it from the pre-order panel before changing it.": "🔒 Questo è un preordine per il quale il cliente ha versato un acconto. Lo sblocchi dal pannello dei preordini prima di modificarlo."
     },
     "ja": {
+        "Auth Store": "ストアを認可",
         "(SKO is a pack of :packs)": "(SKOは:packs個入りパック)",
         "404 visits": "404アクセス",
         ":count block|:count blocks": ":countブロック|:countブロック",
@@ -24607,6 +24616,7 @@
         "will receive :count unit|will receive :count units": ":countユニットを受け取ります|:countユニットを受け取ります"
     },
     "nl": {
+        "Auth Store": "Winkel autoriseren",
         "(SKO is a pack of :packs)": "(SKO is een verpakking van :packs)",
         "404 visits": "404-bezoeken",
         ":_fieldName of the Master": ":_fieldName van het hoofdproduct",
@@ -24667,6 +24677,7 @@
         "will receive :count unit|will receive :count units": "ontvangt :count eenheid|ontvangt :count eenheden"
     },
     "pl": {
+        "Auth Store": "Autoryzuj sklep",
         " Products for sale": " Produkty na sprzedaż",
         " Slots": " Sloty",
         " is handling this chat": " obsługuje ten czat",
@@ -26293,6 +26304,7 @@
         "{1} Saving updates 1 shop product and translates it with AI into that shop language.|[2,*] Saving updates all :count shop products and translates them with AI into each shop language.": "{1} Zapisanie zaktualizuje 1 produkt w sklepie i przetłumaczy go za pomocą AI na język tego sklepu.|[2,*] Zapisanie zaktualizuje wszystkie produkty w sklepach (:count) i przetłumaczy je za pomocą AI na język każdego sklepu."
     },
     "ro": {
+        "Auth Store": "Autorizați magazinul",
         "(SKO is a pack of :packs)": "(SKO este un pachet de :packs)",
         "404 visits": "Vizite cu 404",
         ":_order items ordered; :_dispatched items shipped": "Articole comandate: :_order; articole expediate: :_dispatched",
@@ -26351,6 +26363,7 @@
         "will receive :count unit|will receive :count units": "va primi :count unitate|va primi :count unități|va primi :count de unități"
     },
     "sv": {
+        "Auth Store": "Auktorisera butik",
         "(SKO is a pack of :packs)": "(SKO är en förpackning om :packs)",
         "404 visits": "404-besök",
         ":count block|:count blocks": ":count block|:count block",
@@ -26407,6 +26420,7 @@
         "will receive :count unit|will receive :count units": "får :count enhet|får :count enheter"
     },
     "uk": {
+        "Auth Store": "Авторизувати магазин",
         "This will overwrite :count products dimensions, are you sure want to continue ?": "Це перезапише розміри товарів (:count). Ви впевнені, що хочете продовжити?",
         "(SKO is a pack of :packs)": "(SKO — це упаковка по :packs)",
         "404 visits": "Відвідування з 404",

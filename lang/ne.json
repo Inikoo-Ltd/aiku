@@ -1,7 +1,7 @@
 {
     "Only for the main user": "मुख्य प्रयोगकर्ताको लागि मात्र",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "यो पृष्ठ यस खाताको मुख्य प्रयोगकर्ता, :main ले मात्र खोल्न सक्छ। तपाईं :username को रूपमा लग इन हुनुहुन्छ: यसलाई खोल्न लग आउट गरी :main को रूपमा लग इन गर्नुहोस्।",
-    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "जोड्नका लागि कुनै नयाँ TikTok पसल छैन: तपाईंको TikTok खाताका पसलहरू यहाँ पहिले नै च्यानल हुन्। यदि तपाईंले भर्खरै TikTok मा पसल थप्नुभएको हो भने, फेरि \"प्रमाणीकरण स्टोर\" थिच्नुहोस् र \"अर्को\" थिच्नुअघि TikTok मा सबै चरणहरू पूरा गर्नुहोस्।",
+    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "जोड्नका लागि कुनै नयाँ TikTok पसल छैन: तपाईंको TikTok खाताका पसलहरू यहाँ पहिले नै च्यानल हुन्। यदि तपाईंले भर्खरै TikTok मा पसल थप्नुभएको हो भने, फेरि \"स्टोर अधिकृत गर्नुहोस्\" थिच्नुहोस् र \"अर्को\" थिच्नुअघि TikTok मा सबै चरणहरू पूरा गर्नुहोस्।",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "यो TikTok पसल यो खाताका लागि अधिकृत छैन वा पहिले नै अर्को च्यानलसँग जोडिएको छ।",
     "Products in this video": "यो भिडियोमा भएका उत्पादनहरू",
     "Choose what you're here for.": "तपाईं के खोज्दै हुनुहुन्छ, छान्नुहोस्।",
@@ -2692,7 +2692,7 @@
     "Aurora migration": "Aurora माइग्रेसन",
     "Aurora password (legacy)": "Aurora पासवर्ड (पुरानो)",
     "Auth": "प्रमाणीकरण",
-    "Auth Store": "प्रमाणीकरण स्टोर",
+    "Auth Store": "स्टोर अधिकृत गर्नुहोस्",
     "Auth type": "प्रमाणीकरणको प्रकार",
     "Authenticated": "प्रमाणित",
     "Authentication Settings": "प्रमाणीकरण सेटिङहरू",

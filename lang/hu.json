@@ -1,7 +1,7 @@
 {
     "Only for the main user": "Csak a fő felhasználó számára",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Ezt az oldalt csak a fiók fő felhasználója, :main nyithatja meg. Ön :username néven van bejelentkezve: jelentkezzen ki, majd jelentkezzen be :main néven a megnyitásához.",
-    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Nincs új csatlakoztatható TikTok-áruház: a TikTok-fiókja áruházai itt már csatornák. Ha most adott hozzá egy áruházat a TikTokon, kattintson újra az „Áruház hitelesítése” gombra, és fejezze be a TikTok összes lépését, mielőtt a „Tovább” gombra kattint.",
+    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Nincs új csatlakoztatható TikTok-áruház: a TikTok-fiókja áruházai itt már csatornák. Ha most adott hozzá egy áruházat a TikTokon, kattintson újra az „Áruház engedélyezése” gombra, és fejezze be a TikTok összes lépését, mielőtt a „Tovább” gombra kattint.",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "Ez a TikTok-áruház nincs engedélyezve ehhez a fiókhoz, vagy már egy másik csatornához kapcsolódik.",
     "Products in this video": "A videóban látható termékek",
     "Choose what you're here for.": "Válassza ki, mit keres.",
@@ -771,7 +771,7 @@
     "August": "augusztus",
     "Aurora": "Aurora",
     "Auth": "Aut.",
-    "Auth Store": "Áruház hitelesítése",
+    "Auth Store": "Áruház engedélyezése",
     "Authenticated": "Hitelesítve",
     "Authentication Settings": "Hitelesítési beállítások",
     "Authorized Organisations": "Felhatalmazott szervezetek",

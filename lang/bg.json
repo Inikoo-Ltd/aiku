@@ -1,7 +1,7 @@
 {
     "Only for the main user": "Само за основния потребител",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Тази страница може да бъде отворена само от основния потребител на този акаунт, :main. Вписани сте като :username: излезте и влезте като :main, за да я отворите.",
-    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Няма нов магазин в TikTok за свързване: магазините на вашия акаунт в TikTok вече са канали тук. Ако току-що сте добавили магазин в TikTok, натиснете отново „Авторизиран магазин“ и завършете всички стъпки в TikTok, преди да натиснете „Напред“.",
+    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Няма нов магазин в TikTok за свързване: магазините на вашия акаунт в TikTok вече са канали тук. Ако току-що сте добавили магазин в TikTok, натиснете отново „Авторизирай магазина“ и завършете всички стъпки в TikTok, преди да натиснете „Напред“.",
     "This TikTok shop is not authorised for this account or is already connected to another channel.": "Този магазин в TikTok не е оторизиран за този акаунт или вече е свързан с друг канал.",
     "Products in this video": "Продуктите във видеото",
     "Choose what you're here for.": "Изберете какво търсите.",
@@ -788,7 +788,7 @@
     "August": "Август",
     "Aurora": "Аурора",
     "Auth": "Авторизация",
-    "Auth Store": "Авторизиран магазин",
+    "Auth Store": "Авторизирай магазина",
     "Authenticated": "Удостоверен",
     "Authentication Settings": "Настройки за удостоверяване",
     "Authorized Organisations": "Оторизирани организации",
