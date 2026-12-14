@@ -120,6 +120,30 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var isWatching: Bool?
     var pinnedCount: Int?
     var team: VerbaAPITeam?
+    var wallpaper: VerbaAPIWallpaper?
+    var wallpaperIsSet: Bool?
+}
+
+struct VerbaAPIWallpaper: Decodable, Hashable, Sendable {
+    var pattern: String?
+    var colour: String?
+}
+
+struct VerbaAPIWallpaperPattern: Decodable, Hashable, Sendable {
+    var key: String
+    var label: String?
+    var isSeasonal: Bool?
+    var isNew: Bool?
+}
+
+struct VerbaAPIWallpaperColour: Decodable, Hashable, Sendable {
+    var key: String
+    var hex: String
+}
+
+struct VerbaAPIWallpaperAnswer: Decodable, Sendable {
+    var wallpaper: VerbaAPIWallpaper?
+    var isSet: Bool?
 }
 
 struct VerbaAPIConversationList: Decodable, Sendable {
@@ -198,7 +222,57 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var call: VerbaJSON?
     var approval: VerbaAPIApproval?
     var alert: VerbaAPIAlert?
+    var question: VerbaAPIQuestion?
+    var assistant: VerbaAPIAssistant?
     var createdAt: String?
+}
+
+struct VerbaAPIQuestion: Decodable, Hashable, Sendable {
+    var route: String?
+    var status: String?
+    var isPrivate: Bool?
+    var isShared: Bool?
+    var asker: String?
+}
+
+struct VerbaAPIAssistant: Decodable, Hashable, Sendable {
+    var of: String?
+    var share: String?
+}
+
+struct VerbaAPIShared: Decodable, Sendable {
+    var shared: Bool?
+}
+
+struct VerbaAPIOption: Decodable, Hashable, Sendable {
+    var label: String
+    var value: String
+}
+
+struct VerbaAPIMessageDraft: Decodable, Sendable {
+    var subject: String?
+    var description: String?
+    var author: String?
+    var isPrivate: Bool?
+    var hasThread: Bool?
+    var priorities: [VerbaAPIOption]?
+    var modules: [VerbaAPIOption]?
+    var kinds: [VerbaAPIOption]?
+    var types: [VerbaAPIOption]?
+}
+
+struct VerbaAPIDeskWeek: Decodable, Hashable, Sendable {
+    var messages: Int?
+    var people: Int?
+}
+
+struct VerbaAPIDeskRoom: Decodable, Sendable {
+    var week: VerbaAPIDeskWeek?
+    var creatorId: Int?
+}
+
+struct VerbaAPIMeetingEnded: Decodable, Sendable {
+    var ended: Bool?
 }
 
 struct VerbaAPIApproval: Decodable, Hashable, Sendable {
@@ -247,6 +321,8 @@ struct VerbaAPIWallpaperStored: Decodable, Hashable, Sendable {
 }
 
 struct VerbaAPIWallpaperCatalogue: Decodable, Hashable, Sendable {
+    var patterns: [VerbaAPIWallpaperPattern]?
+    var colours: [VerbaAPIWallpaperColour]?
     var stored: VerbaAPIWallpaperStored?
 }
 
@@ -467,6 +543,8 @@ struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
     var memberCount: Int?
     var write: VerbaAPISlackWrite?
     var bookmarks: [VerbaAPISlackBookmark]?
+    var wallpaper: VerbaAPIWallpaper?
+    var wallpaperIsSet: Bool?
 }
 
 struct VerbaAPISlackBookmark: Decodable, Hashable, Sendable {
@@ -1027,9 +1105,36 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
     }
 
-    func raiseTicket(source: String, messageID: Int, subject: String, description: String) async throws -> String {
-        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket"), method: .post, body: json(["subject": subject, "description": description, "confirm_copy": true])))
+    func messageDraft(source: String, messageID: Int) async throws -> VerbaAPIMessageDraft {
+        try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/draft")), as: VerbaAPIMessageDraft.self)
+    }
+
+    func raiseTicket(source: String, messageID: Int, fields: VerbaTicketFields) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket"), method: .post, body: json(fields.body)))
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? ""
+    }
+
+    func shareAnswer(questionULID: String) async throws -> Bool {
+        try await client.send(Endpoint(path: path("questions/\(questionULID)/share"), method: .post), as: VerbaAPIShared.self).shared ?? false
+    }
+
+    func setChatWallpaper(conversationULID: String?, slackChannelID: Int?, pattern: String?, colour: String?) async throws -> VerbaAPIWallpaperAnswer {
+        var body: [String: Any] = ["pattern": pattern ?? NSNull(), "colour": colour ?? NSNull()]
+        if let conversationULID { body["conversation_ulid"] = conversationULID }
+        if let slackChannelID { body["slack_channel_id"] = slackChannelID }
+        return try await client.send(Endpoint(path: path("wallpaper"), method: .post, body: json(body)), as: VerbaAPIWallpaperAnswer.self)
+    }
+
+    func markWallpapersSeen() async throws {
+        _ = try await client.send(Endpoint(path: path("wallpaper/seen"), method: .post))
+    }
+
+    func deskRoom(ulid: String) async throws -> VerbaAPIDeskRoom {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/desk-room")), as: VerbaAPIDeskRoom.self)
+    }
+
+    func endMeeting(code: String) async throws -> Bool {
+        try await client.send(Endpoint(path: path("meetings/\(code)"), method: .delete), as: VerbaAPIMeetingEnded.self).ended ?? false
     }
 
     func taskOptions() async throws -> VerbaAPITaskOptions {
@@ -1042,8 +1147,8 @@ struct VerbaAPI: Sendable {
         return answer?["data"]?["reference"]?.string ?? answer?["reference"]?.string ?? ""
     }
 
-    func addToTicket(source: String, messageID: Int, reference: String) async throws -> String {
-        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(["ticket": reference, "confirm_copy": true])))
+    func addToTicket(source: String, messageID: Int, reference: String, wholeThread: Bool) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(["ticket": reference, "whole_thread": wholeThread, "confirm_copy": true])))
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? reference
     }
 

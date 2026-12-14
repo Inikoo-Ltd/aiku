@@ -46,6 +46,7 @@ struct VerbaActiveCall {
     var guestsWaiting: [VerbaAPICallGuest] = []
     var meetingURL: String?
     var isMeeting = false
+    var madeLinkHere = false
     var canRecord = false
     var recordingBy: String?
     var isLocked = false
@@ -58,6 +59,7 @@ struct VerbaActiveCall {
     var connectedAt: Date?
 
     var isRecording: Bool { recordingBy != nil }
+    var canEndLink: Bool { meetingURL != nil && madeLinkHere }
     var others: [VerbaCallTile] { tiles.filter { !$0.isLocal } }
     var me: VerbaCallTile? { tiles.first { $0.isLocal } }
     var peopleCount: Int { max(tiles.count, 1) }
@@ -77,6 +79,7 @@ final class VerbaCallCenter {
     @ObservationIgnored private var ringTimeoutTask: Task<Void, Never>?
     @ObservationIgnored private var incomingTimeoutTask: Task<Void, Never>?
     @ObservationIgnored private var dismissed: [String: String] = [:]
+    @ObservationIgnored private var meetingCodesMadeHere: Set<String> = []
     @ObservationIgnored private var pingSeconds = 20
     @ObservationIgnored private var ringSeconds = 30
     @ObservationIgnored private var nextChatID = 1
@@ -120,6 +123,7 @@ final class VerbaCallCenter {
         Task {
             await connect { api in
                 let meeting = try await api.createMeeting(title: title)
+                await self.remember(meetingCode: meeting.code)
                 return try await api.joinMeeting(code: meeting.code)
             }
             if !personIDs.isEmpty {
@@ -129,7 +133,18 @@ final class VerbaCallCenter {
     }
 
     func meetingLink(title: String) async -> String? {
-        try? await api.createMeeting(title: title).url
+        guard let meeting = try? await api.createMeeting(title: title) else { return nil }
+        remember(meetingCode: meeting.code)
+        return meeting.url
+    }
+
+    private func remember(meetingCode code: String) {
+        meetingCodesMadeHere.insert(code)
+    }
+
+    private func isMadeHere(_ link: String?) -> Bool {
+        guard let link, let code = Self.meetingCode(in: link) else { return false }
+        return meetingCodesMadeHere.contains(code)
     }
 
     static func meetingCode(in link: String) -> String? {
@@ -225,10 +240,21 @@ final class VerbaCallCenter {
         guard let call = active, let ulid = call.ulid else { return nil }
         if let link = call.meetingURL { return link }
         guard let link = try? await api.shareCallLink(ulid: ulid), !link.isEmpty else { return nil }
+        if let code = Self.meetingCode(in: link) {
+            remember(meetingCode: code)
+        }
         if active?.ulid == ulid {
             active?.meetingURL = link
+            active?.madeLinkHere = true
         }
         return link
+    }
+
+    func endMeetingLink() async -> Bool {
+        guard let link = active?.meetingURL, let code = Self.meetingCode(in: link) else { return false }
+        guard (try? await api.endMeeting(code: code)) == true else { return false }
+        hangUp()
+        return true
     }
 
     func toggleLock() {
@@ -339,6 +365,7 @@ final class VerbaCallCenter {
             active.chat = []
         }
         active.meetingURL = call.meetingUrl
+        active.madeLinkHere = isMadeHere(call.meetingUrl)
         active.isLocked = call.meetingLocked ?? false
         active.guestsWaiting = call.guestsWaiting ?? []
         active.canRecord = call.canRecord ?? false

@@ -8,6 +8,7 @@ struct VerbaChatListView: View {
     @State private var filter = ""
     @State private var collapsed: Set<VerbaListGroup> = []
     @State private var actionsChat: VerbaChat?
+    @State private var wallpaperChat: VerbaChat?
     @State private var showsNewChat = false
     @State private var showsBrowseDesks = false
     private let store = VerbaStore.shared
@@ -68,6 +69,9 @@ struct VerbaChatListView: View {
         .verbaStatusBar(onDarkHeader: true)
         .verbaSheet(item: $actionsChat) { chat in
             actions(for: chat)
+        }
+        .verbaSheet(item: $wallpaperChat) { chat in
+            VerbaChatWallpaperSheet(chatID: chat.id) { wallpaperChat = nil }
         }
         .verbaSheet(isPresented: $showsBrowseDesks) {
             VerbaBrowseDesksSheet { chatID in
@@ -260,6 +264,15 @@ struct VerbaChatListView: View {
             VerbaSheetRow(systemImage: chat.isMuted ? "bell" : "bell.slash", title: chat.isMuted ? "Unmute" : "Mute") {
                 store.toggleMute(chat.id)
                 actionsChat = nil
+            }
+            if chat.ulid != nil || chat.slackChannelID != nil {
+                VerbaSheetRow(systemImage: "paintpalette", title: "Wallpaper for this chat") {
+                    actionsChat = nil
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(400))
+                        wallpaperChat = chat
+                    }
+                }
             }
             if chat.ulid != nil {
                 VerbaSheetRow(systemImage: chat.isWatching ? "eye.slash" : "eye", title: chat.isWatching ? "Stop watching" : "Watch: always in my list") {

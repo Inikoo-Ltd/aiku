@@ -13,6 +13,7 @@ struct VerbaInCallView: View {
 
     @State private var panel: Panel?
     @State private var note: String?
+    @State private var confirmsEndLink = false
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -86,10 +87,30 @@ struct VerbaInCallView: View {
                     }
                 }
             }
-            pill(title: "Minimise", systemImage: "arrow.down.right.and.arrow.up.left") {
-                calls.minimise()
+            HStack(spacing: 8) {
+                pill(title: "Minimise", systemImage: "arrow.down.right.and.arrow.up.left") {
+                    calls.minimise()
+                }
+                .accessibilityIdentifier("verba.call.minimise")
+                if call.canEndLink {
+                    pill(title: "End meeting link", systemImage: "link.badge.plus") {
+                        confirmsEndLink = true
+                    }
+                    .accessibilityIdentifier("verba.call.endLink")
+                }
             }
-            .accessibilityIdentifier("verba.call.minimise")
+            .confirmationDialog(L10n.text("End this meeting link for good?"), isPresented: $confirmsEndLink, titleVisibility: .visible) {
+                Button(L10n.text("End meeting link"), role: .destructive) {
+                    Task {
+                        if await !calls.endMeetingLink() {
+                            showNote("Could not end the meeting link. Try again.")
+                        }
+                    }
+                }
+                Button(L10n.text("Cancel"), role: .cancel) {}
+            } message: {
+                Text("The call ends for everyone and the link only shows that the meeting has ended.")
+            }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)

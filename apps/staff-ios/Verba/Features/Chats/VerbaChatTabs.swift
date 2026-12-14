@@ -451,6 +451,7 @@ struct VerbaChatPeopleView: View {
     @State private var confirmsLeave = false
     @State private var isWorking = false
     @State private var deskPeople: [VerbaPerson]?
+    @State private var deskRoom: VerbaDeskRoom?
     private let store = VerbaStore.shared
 
     private var chat: VerbaChat? { store.chat(chatID) }
@@ -462,6 +463,9 @@ struct VerbaChatPeopleView: View {
             VStack(alignment: .leading, spacing: 8) {
                 if let chat, chat.canInvite {
                     controls(chat)
+                }
+                if let deskRoom {
+                    weekCard(deskRoom)
                 }
                 Text(L10n.format("%lld people · %lld online", shown.count, shown.filter(\.isOnline).count))
                     .font(.system(size: 12))
@@ -489,6 +493,7 @@ struct VerbaChatPeopleView: View {
             if chat?.isSlack == true {
                 deskPeople = await store.slackMembers(chatID)
             }
+            deskRoom = await store.deskRoom(chatID)
         }
         .verbaSheet(isPresented: $showsAddPeople) {
             VerbaAddPeopleSheet(chatID: chatID) { showsAddPeople = false }
@@ -525,6 +530,28 @@ struct VerbaChatPeopleView: View {
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
         .padding(.bottom, 4)
+    }
+
+    private func weekCard(_ room: VerbaDeskRoom) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("This week")
+                .font(.system(size: 11, weight: .bold))
+                .textCase(.uppercase)
+                .foregroundStyle(VerbaColor.muted)
+            if room.messagesThisWeek == 0 {
+                Text("No messages yet")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+            } else {
+                Text(L10n.format("%lld messages from %lld people", room.messagesThisWeek, room.peopleThisWeek))
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.text)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
+        .accessibilityElement(children: .combine)
     }
 
     private func setAccess(_ isOpen: Bool) {
@@ -568,6 +595,14 @@ struct VerbaChatPeopleView: View {
                 }
             }
             Spacer()
+            if let creatorID = deskRoom?.creatorID, creatorID == person.id {
+                Text("Creator")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(VerbaColor.accent)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background(VerbaColor.accentSoft, in: RoundedRectangle(cornerRadius: 4))
+            }
         }
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))

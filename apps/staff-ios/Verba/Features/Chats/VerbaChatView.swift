@@ -410,7 +410,8 @@ struct VerbaChatView: View {
                             replyAuthors: replyAuthors(of: message.id),
                             recordChips: store.recordChips(for: message.id, in: chatID),
                             recordCards: store.recordCards(for: message, in: chatID),
-                            onAsk: { ask in openAsk(ask) }
+                            onAsk: { ask in openAsk(ask) },
+                            onShareAnswer: { store.shareAnswer(of: message.id, in: chatID) }
                         )
                         .id(message.id)
                     }
@@ -419,7 +420,7 @@ struct VerbaChatView: View {
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
-            .background(VerbaWallpaper(pattern: settings.wallpaperPattern, colourHex: settings.wallpaperHex))
+            .background(VerbaWallpaper(pattern: chat?.wallpaper?.pattern ?? settings.wallpaperPattern, colourHex: chat?.wallpaper?.colourHex ?? settings.wallpaperHex))
             .onChange(of: list.last?.id) { _, lastID in
                 guard let lastID else { return }
                 Task { @MainActor in

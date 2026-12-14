@@ -22,6 +22,7 @@ struct VerbaMessageRow: View {
     var recordChips: [VerbaRecordChip] = []
     var recordCards: [VerbaRecordCard] = []
     var onAsk: ((VerbaRecordAsk) -> Void)?
+    var onShareAnswer: (() -> Void)?
     @Environment(\.openURL) private var openURL
     private let settings = VerbaSettings.shared
 
@@ -250,6 +251,9 @@ struct VerbaMessageRow: View {
                 Text(L10n.text(note))
                     .font(.system(size: 12).italic())
                     .foregroundStyle(VerbaColor.muted)
+            }
+            if let assistant = message.assistant {
+                assistantLine(assistant)
             }
             if let approval = message.approval {
                 approvalCard(approval)
@@ -567,6 +571,48 @@ struct VerbaMessageRow: View {
             return value.formatted(.number.precision(.fractionLength(0...2)))
         }
         return value.formatted(.currency(code: currency).locale(Locale(identifier: "en_GB")))
+    }
+
+    private func assistantLine(_ assistant: VerbaAssistantNote) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if assistant.isFromAssistant {
+                Label {
+                    if let owner = assistant.ownerName {
+                        Text(L10n.format("Answer by %@'s assistant", owner))
+                    } else {
+                        Text("Assistant")
+                    }
+                } icon: {
+                    Image(systemName: "sparkles")
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(VerbaColor.accent)
+            }
+            if let status = assistant.status {
+                Text(assistantStatus(status))
+                    .font(.system(size: 12).italic())
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            if assistant.shareULID != nil, let onShareAnswer {
+                HStack(spacing: 8) {
+                    VerbaSecondaryButton(title: "Share where I asked", action: onShareAnswer)
+                        .accessibilityIdentifier("verba.assistant.share")
+                    if isWorking {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .disabled(isWorking)
+            }
+        }
+    }
+
+    private func assistantStatus(_ status: VerbaAssistantNote.Status) -> String {
+        switch status {
+        case .working: L10n.text("Aiku is working on it…")
+        case .waitingForAiku: L10n.text("Waiting for Aiku…")
+        case .waitingForAssistant(let name): L10n.format("Waiting for %@'s assistant", name)
+        case .answeredPrivately(let name): L10n.format("Answered privately to %@", name)
+        }
     }
 
     private func approvalCard(_ approval: VerbaApproval) -> some View {

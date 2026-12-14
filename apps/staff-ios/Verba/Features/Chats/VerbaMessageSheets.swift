@@ -414,76 +414,167 @@ struct VerbaCopyConsent: View {
     }
 }
 
+struct VerbaOptionMenu: View {
+    let title: String
+    let options: [VerbaAPIOption]
+    @Binding var value: String?
+    var noneTitle: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VerbaFieldLabel(title: title)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Menu {
+                if let noneTitle {
+                    Button(L10n.text(noneTitle)) { value = nil }
+                }
+                ForEach(options, id: \.value) { option in
+                    Button(option.label.prefix(1).uppercased() + option.label.dropFirst()) { value = option.value }
+                }
+            } label: {
+                HStack {
+                    Text(verbatim: selectedLabel)
+                        .font(.system(size: 15))
+                        .foregroundStyle(VerbaColor.text)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.system(size: 11))
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+                .contentShape(Rectangle())
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var selectedLabel: String {
+        guard let label = options.first(where: { $0.value == value })?.label else { return L10n.text(noneTitle ?? "") }
+        return label.prefix(1).uppercased() + label.dropFirst()
+    }
+}
+
 struct VerbaRaiseTicketSheet: View {
     let message: VerbaMessage
     let chatID: String
     let authorName: String
     let onRaised: (String) -> Void
     let onClose: () -> Void
+    @State private var draft: VerbaAPIMessageDraft?
     @State private var subject = ""
-    @State private var details: String
+    @State private var details = ""
+    @State private var priority: String? = "normal"
+    @State private var module: String?
+    @State private var kind: String?
+    @State private var type: String?
     @State private var showsSubjectError = false
     @State private var confirmsCopy = false
     @State private var isSending = false
     @State private var problem: String?
     private let store = VerbaStore.shared
 
-    init(message: VerbaMessage, chatID: String, authorName: String, onRaised: @escaping (String) -> Void, onClose: @escaping () -> Void) {
-        self.message = message
-        self.chatID = chatID
-        self.authorName = authorName
-        self.onRaised = onRaised
-        self.onClose = onClose
-        _details = State(initialValue: L10n.format("Asked by %@ in Verba:", authorName) + "\n" + message.body)
-    }
-
     var body: some View {
         VerbaSheet(title: "Raise a ticket") {
-            Text("The ticket goes to the help desk with this message's words. Keep private details out of the subject.")
-                .font(.system(size: 13))
-                .foregroundStyle(VerbaColor.muted)
-                .padding(.bottom, 10)
-            HStack(spacing: 2) {
-                VerbaFieldLabel(title: "Subject")
-                Text(verbatim: "*").foregroundStyle(VerbaColor.badge)
-            }
-            TextField("", text: $subject)
-                .font(.system(size: 15))
-                .padding(.horizontal, 12)
-                .frame(height: 44)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(showsSubjectError ? VerbaColor.badge : VerbaColor.lineStrong))
-                .onChange(of: subject) { showsSubjectError = false }
-                .accessibilityIdentifier("verba.ticket.subject")
-            if showsSubjectError {
-                Text("Give the ticket a subject.")
-                    .font(.system(size: 12))
-                    .foregroundStyle(VerbaColor.badge)
-            }
-            VerbaFieldLabel(title: "Description")
-                .padding(.top, 10)
-            TextEditor(text: $details)
-                .font(.system(size: 15))
-                .scrollContentBackground(.hidden)
-                .padding(.horizontal, 7)
-                .frame(height: 88)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
-            VerbaCopyConsent(isConfirmed: $confirmsCopy)
-                .padding(.top, 10)
-            if let problem {
+            if let draft {
+                form(draft)
+            } else if let problem {
                 Text(verbatim: problem)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(VerbaColor.badge)
-                    .padding(.top, 6)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 120)
             }
-            HStack(spacing: 10) {
-                Spacer()
-                VerbaSecondaryButton(title: "Cancel", action: onClose)
-                VerbaPrimaryButton(title: "Raise a ticket", isCompact: true, action: raise)
-                    .disabled(!confirmsCopy || isSending)
-                    .opacity(confirmsCopy && !isSending ? 1 : 0.5)
-                    .accessibilityIdentifier("verba.ticket.raise")
+        }
+        .task { await loadDraft() }
+    }
+
+    @ViewBuilder
+    private func form(_ draft: VerbaAPIMessageDraft) -> some View {
+        Text(L10n.format("Asked by %@", draft.author ?? authorName))
+            .font(.system(size: 13))
+            .foregroundStyle(VerbaColor.muted)
+            .padding(.bottom, 10)
+        HStack(spacing: 2) {
+            VerbaFieldLabel(title: "Subject")
+            Text(verbatim: "*").foregroundStyle(VerbaColor.badge)
+        }
+        TextField("", text: $subject)
+            .font(.system(size: 15))
+            .padding(.horizontal, 12)
+            .frame(height: 44)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(showsSubjectError ? VerbaColor.badge : VerbaColor.lineStrong))
+            .onChange(of: subject) { showsSubjectError = false }
+            .accessibilityIdentifier("verba.ticket.subject")
+        if showsSubjectError {
+            Text("Give the ticket a subject.")
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.badge)
+        }
+        VerbaFieldLabel(title: "Description")
+            .padding(.top, 10)
+        TextEditor(text: $details)
+            .font(.system(size: 15))
+            .scrollContentBackground(.hidden)
+            .padding(.horizontal, 7)
+            .frame(height: 88)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+        HStack(alignment: .top, spacing: 10) {
+            VerbaOptionMenu(title: "Priority", options: draft.priorities ?? [], value: $priority)
+            if let kinds = draft.kinds, !kinds.isEmpty {
+                VerbaOptionMenu(title: "Kind", options: kinds, value: $kind)
             }
-            .padding(.top, 14)
+        }
+        .padding(.top, 10)
+        HStack(alignment: .top, spacing: 10) {
+            if let modules = draft.modules, !modules.isEmpty {
+                VerbaOptionMenu(title: "Module", options: modules, value: $module, noneTitle: "Which part of aiku")
+            }
+            if let types = draft.types, !types.isEmpty {
+                VerbaOptionMenu(title: "Type", options: types, value: $type)
+            }
+        }
+        .padding(.top, 10)
+        if draft.isPrivate == true {
+            VerbaCopyConsent(isConfirmed: $confirmsCopy)
+                .padding(.top, 10)
+        }
+        if let problem {
+            Text(verbatim: problem)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(VerbaColor.badge)
+                .padding(.top, 6)
+        }
+        HStack(spacing: 10) {
+            Spacer()
+            VerbaSecondaryButton(title: "Cancel", action: onClose)
+            VerbaPrimaryButton(title: "Raise a ticket", isCompact: true, action: raise)
+                .disabled(!mayRaise || isSending)
+                .opacity(mayRaise && !isSending ? 1 : 0.5)
+                .accessibilityIdentifier("verba.ticket.raise")
+        }
+        .padding(.top, 14)
+    }
+
+    private var mayRaise: Bool {
+        draft?.isPrivate != true || confirmsCopy
+    }
+
+    private func loadDraft() async {
+        guard draft == nil else { return }
+        do {
+            let loaded = try await store.messageDraft(of: message.id, in: chatID)
+            subject = loaded.subject ?? ""
+            details = loaded.description ?? message.body
+            kind = loaded.kinds?.first?.value
+            type = loaded.types?.first?.value
+            draft = loaded
+        } catch {
+            problem = error.localizedDescription
         }
     }
 
@@ -493,11 +584,13 @@ struct VerbaRaiseTicketSheet: View {
             showsSubjectError = true
             return
         }
+        let fields = VerbaTicketFields(subject: trimmed, description: details, priority: priority, module: module, kind: kind, type: type)
         isSending = true
+        problem = nil
         Task {
             defer { isSending = false }
             do {
-                let reference = try await store.raiseTicket(subject: trimmed, description: details, from: message.id, in: chatID)
+                let reference = try await store.raiseTicket(fields, from: message.id, in: chatID)
                 onRaised(reference)
             } catch {
                 problem = error.localizedDescription
@@ -517,6 +610,8 @@ struct VerbaAddToTicketSheet: View {
     @State private var confirmsCopy = false
     @State private var isSending = false
     @State private var problem: String?
+    @State private var hasThread = false
+    @State private var wholeThread = false
     private let store = VerbaStore.shared
 
     var body: some View {
@@ -532,6 +627,16 @@ struct VerbaAddToTicketSheet: View {
                 .padding(.bottom, 6)
             VerbaCopyConsent(isConfirmed: $confirmsCopy)
                 .padding(.bottom, 6)
+            if hasThread {
+                Toggle(isOn: $wholeThread) {
+                    Text("Add the whole thread (only messages the ticket does not have yet)")
+                        .font(.system(size: 13))
+                        .foregroundStyle(VerbaColor.text)
+                }
+                .tint(VerbaColor.accent)
+                .padding(.bottom, 6)
+                .accessibilityIdentifier("verba.ticket.wholeThread")
+            }
             if let problem {
                 Text(verbatim: problem)
                     .font(.system(size: 13, weight: .semibold))
@@ -570,6 +675,9 @@ struct VerbaAddToTicketSheet: View {
             }
             .padding(.top, 8)
         }
+        .task {
+            hasThread = (try? await store.messageDraft(of: message.id, in: chatID))?.hasThread ?? false
+        }
         .task(id: query) {
             try? await Task.sleep(for: .milliseconds(query.isEmpty ? 0 : 350))
             guard !Task.isCancelled else { return }
@@ -589,7 +697,7 @@ struct VerbaAddToTicketSheet: View {
         Task {
             defer { isSending = false }
             do {
-                onAdded(try await store.addToTicket(ticket.id, messageID: message.id, in: chatID))
+                onAdded(try await store.addToTicket(ticket.id, messageID: message.id, in: chatID, wholeThread: wholeThread))
             } catch {
                 problem = error.localizedDescription
             }

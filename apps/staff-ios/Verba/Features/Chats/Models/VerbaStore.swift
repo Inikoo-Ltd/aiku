@@ -37,6 +37,9 @@ final class VerbaStore {
     var hasLoadedActivity = false
     var hasLoadedCalls = false
     var callsEnabled = true
+    var wallpaperPatterns: [VerbaAPIWallpaperPattern] = []
+    private var isWallpaperSeasonSeen = false
+    var wallpaperColours: [VerbaAPIWallpaperColour] = []
     var stories: [VerbaStory] = []
     var recentPeopleIDs: [Int] = []
     var hasLoadedHome = false
@@ -116,6 +119,9 @@ final class VerbaStore {
         canCreateDesks = desks?.isVerbaAdmin ?? false
         slackLiveChannels = ([desks?.slackLiveChannel].compactMap { $0 } + (desks?.slackLiveTeamChannels ?? [])).map { "private-\($0)" }
         callsEnabled = settings.callsEnabled ?? true
+        wallpaperPatterns = settings.wallpaper?.patterns ?? wallpaperPatterns
+        isWallpaperSeasonSeen = false
+        wallpaperColours = settings.wallpaper?.colours ?? wallpaperColours
         let starred = Set(starredKeys)
         let now = Date()
         var known: [Int: VerbaPerson] = [:]
@@ -196,6 +202,9 @@ final class VerbaStore {
                     $0.topic = answer.channel?.topic ?? answer.channel?.purpose ?? $0.topic
                     $0.memberCount = answer.channel?.memberCount ?? $0.memberCount
                     $0.bookmarks = (answer.channel?.bookmarks ?? []).map { VerbaBookmark(id: $0.id, title: $0.title ?? "", url: $0.url.flatMap(URL.init(string:))) }
+                    if let channel = answer.channel {
+                        $0.wallpaper = VerbaChatWallpaper(channel.wallpaper, isSet: channel.wallpaperIsSet)
+                    }
                 }
                 for row in answer.data ?? [] {
                     if let ts = row.ts {
@@ -694,6 +703,34 @@ final class VerbaStore {
         }
     }
 
+    func setWallpaper(of chatID: String, pattern: String?, colour: String?) async -> String? {
+        guard let chat = chat(chatID) else { return nil }
+        do {
+            let answer = try await api.setChatWallpaper(conversationULID: chat.slackChannelID == nil ? chat.ulid : nil, slackChannelID: chat.slackChannelID, pattern: pattern, colour: colour)
+            update(chatID) { $0.wallpaper = VerbaChatWallpaper(answer.wallpaper, isSet: answer.isSet) }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func markWallpapersSeen() {
+        guard !isWallpaperSeasonSeen, wallpaperPatterns.contains(where: { $0.isNew == true }) else { return }
+        isWallpaperSeasonSeen = true
+        let api = api
+        Task { try? await api.markWallpapersSeen() }
+    }
+
+    func deskRoom(_ chatID: String) async -> VerbaDeskRoom? {
+        guard let chat = chat(chatID), let ulid = chat.ulid, !chat.isSlack, let identity else { return nil }
+        switch chat.kind {
+        case .group, .desk(isPrivate: false): break
+        default: return nil
+        }
+        guard let room = try? await api.deskRoom(ulid: ulid) else { return nil }
+        return VerbaDeskRoom(messagesThisWeek: room.week?.messages ?? 0, peopleThisWeek: room.week?.people ?? 0, creatorID: room.creatorId.map(identity.local))
+    }
+
     func slackMembers(_ chatID: String) async -> [VerbaPerson]? {
         guard let channelID = chat(chatID)?.slackChannelID, let identity else { return nil }
         guard let members = try? await api.slackMembers(channelID: channelID) else { return nil }
@@ -1144,8 +1181,12 @@ final class VerbaStore {
         chat(chatID)?.slackChannelID == nil ? "verba" : "slack"
     }
 
-    func raiseTicket(subject: String, description: String, from messageID: Int, in chatID: String) async throws -> String {
-        try await api.raiseTicket(source: recordSource(of: chatID), messageID: messageID, subject: subject, description: description)
+    func messageDraft(of messageID: Int, in chatID: String) async throws -> VerbaAPIMessageDraft {
+        try await api.messageDraft(source: recordSource(of: chatID), messageID: messageID)
+    }
+
+    func raiseTicket(_ fields: VerbaTicketFields, from messageID: Int, in chatID: String) async throws -> String {
+        try await api.raiseTicket(source: recordSource(of: chatID), messageID: messageID, fields: fields)
     }
 
     func taskOptions() async throws -> VerbaAPITaskOptions {
@@ -1169,8 +1210,8 @@ final class VerbaStore {
         return try await api.createTask(fields)
     }
 
-    func addToTicket(_ reference: String, messageID: Int, in chatID: String) async throws -> String {
-        try await api.addToTicket(source: recordSource(of: chatID), messageID: messageID, reference: reference)
+    func addToTicket(_ reference: String, messageID: Int, in chatID: String, wholeThread: Bool) async throws -> String {
+        try await api.addToTicket(source: recordSource(of: chatID), messageID: messageID, reference: reference, wholeThread: wholeThread)
     }
 
     func searchTickets(_ search: String) async throws -> [VerbaTicket] {
@@ -1459,6 +1500,25 @@ final class VerbaStore {
 
     func polish(_ text: String) async throws -> VerbaAPIPolish {
         try await api.polish(text)
+    }
+
+    func shareAnswer(of messageID: Int, in chatID: String) {
+        guard let ulid = message(messageID, in: chatID)?.assistant?.shareULID, !workingCards.contains(messageID) else { return }
+        workingCards.insert(messageID)
+        let api = api
+        Task {
+            do {
+                if try await api.shareAnswer(questionULID: ulid) {
+                    changeMessage(messageID, in: chatID) { $0.assistant?.shareULID = nil }
+                    await loadMessages(chatID)
+                } else {
+                    writeProblem = VerbaWriteProblem(text: L10n.text("It was not shared. Try again."))
+                }
+            } catch {
+                writeProblem = VerbaWriteProblem(text: L10n.text("It was not shared. Try again."))
+            }
+            workingCards.remove(messageID)
+        }
     }
 
     func decideApproval(of messageID: Int, in chatID: String, approve: Bool) {

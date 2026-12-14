@@ -101,7 +101,8 @@ enum VerbaRemote {
             canCall: conversation.canCall ?? false,
             pinnedCount: conversation.pinnedCount ?? 0,
             canInvite: conversation.canInvite ?? false,
-            isOpenChannel: conversation.isOpen ?? false
+            isOpenChannel: conversation.isOpen ?? false,
+            wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet)
         )
     }
 
@@ -167,7 +168,21 @@ enum VerbaRemote {
         mapped.isCallEntry = message.call != nil
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)
+        mapped.assistant = assistantNote(of: message)
         return mapped
+    }
+
+    static func assistantNote(of message: VerbaAPIMessage) -> VerbaAssistantNote? {
+        let asker = message.question?.asker ?? ""
+        let status: VerbaAssistantNote.Status? = switch (message.question?.status, message.question?.route) {
+        case ("working", _): .working
+        case ("waiting", "own_assistant"): .waitingForAssistant(of: asker)
+        case ("waiting", _): .waitingForAiku
+        case ("answered", _) where message.question?.isPrivate == true && message.question?.isShared != true: .answeredPrivately(to: asker)
+        default: nil
+        }
+        guard message.assistant != nil || status != nil else { return nil }
+        return VerbaAssistantNote(isFromAssistant: message.assistant != nil, ownerName: message.assistant?.of, status: status, shareULID: message.assistant?.share)
     }
 
     static func approval(_ approval: VerbaAPIApproval) -> VerbaApproval {

@@ -75,6 +75,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var pinnedCount = 0
     var canInvite = false
     var isOpenChannel = false
+    var wallpaper: VerbaChatWallpaper?
 
     var isSlack: Bool {
         slackChannelID != nil
@@ -178,6 +179,64 @@ struct VerbaAlertCard: Hashable, Sendable {
     var resolutionNote: String?
 }
 
+struct VerbaChatWallpaper: Hashable, Sendable {
+    var pattern: VerbaWallpaperPattern
+    var colourHex: UInt32?
+
+    init(pattern: VerbaWallpaperPattern, colourHex: UInt32?) {
+        self.pattern = pattern
+        self.colourHex = colourHex
+    }
+
+    init?(_ wallpaper: VerbaAPIWallpaper?, isSet: Bool?) {
+        guard isSet == true, let wallpaper else { return nil }
+        pattern = wallpaper.pattern.flatMap(VerbaWallpaperPattern.init) ?? .plain
+        colourHex = wallpaper.colour.flatMap(Self.hex)
+    }
+
+    static func hex(_ text: String) -> UInt32? {
+        UInt32(text.trimmingCharacters(in: CharacterSet(charactersIn: "#")), radix: 16)
+    }
+}
+
+struct VerbaDeskRoom: Hashable, Sendable {
+    var messagesThisWeek: Int
+    var peopleThisWeek: Int
+    var creatorID: Int?
+}
+
+struct VerbaTicketFields: Sendable {
+    var subject: String
+    var description: String
+    var priority: String?
+    var module: String?
+    var kind: String?
+    var type: String?
+
+    var body: [String: Any] {
+        var fields: [String: Any] = ["subject": subject, "description": description, "confirm_copy": true]
+        if let priority { fields["priority"] = priority }
+        if let module { fields["module"] = module }
+        if let kind { fields["kind"] = kind }
+        if let type { fields["type"] = type }
+        return fields
+    }
+}
+
+struct VerbaAssistantNote: Hashable, Sendable {
+    enum Status: Hashable, Sendable {
+        case working
+        case waitingForAiku
+        case waitingForAssistant(of: String)
+        case answeredPrivately(to: String)
+    }
+
+    var isFromAssistant = false
+    var ownerName: String?
+    var status: Status?
+    var shareULID: String?
+}
+
 struct VerbaMessage: Identifiable, Hashable, Sendable {
     let id: Int
     let authorID: Int
@@ -193,6 +252,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var note: String?
     var approval: VerbaApproval?
     var alert: VerbaAlertCard?
+    var assistant: VerbaAssistantNote?
     var replyCount = 0
     var isPinned = false
     var isEdited = false
