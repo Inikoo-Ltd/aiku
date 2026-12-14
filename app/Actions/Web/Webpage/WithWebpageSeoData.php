@@ -11,6 +11,7 @@ use App\Actions\Helpers\Images\GetPictureSources;
 use App\Enums\Web\Webpage\WebpageTypeEnum;
 use App\Models\Web\Webpage;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 
 trait WithWebpageSeoData
 {
@@ -53,7 +54,13 @@ trait WithWebpageSeoData
         if (Arr::get($webpage->seo_data, 'use_title_prefix_suffix', true)) {
             $prefix = data_get($webpage->settings, 'webpage.title_prefix') ?: data_get($webpage->website->settings, 'webpage.title_prefix');
             $suffix = data_get($webpage->settings, 'webpage.title_suffix') ?: data_get($webpage->website->settings, 'webpage.title_suffix');
-            $title  = collect([$prefix, $title, $suffix])->filter()->implode(' ');
+            if ($prefix && Str::startsWith(Str::lower((string) $title), Str::lower(trim($prefix)))) {
+                $prefix = null;
+            }
+            if ($suffix && Str::endsWith(Str::lower((string) $title), Str::lower(trim($suffix)))) {
+                $suffix = null;
+            }
+            $title = collect([$prefix, $title, $suffix])->filter()->implode(' ');
         }
 
         return $title;

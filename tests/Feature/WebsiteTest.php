@@ -1697,7 +1697,11 @@ test('the seo block of a webpage reads back the head the public site renders', f
         ->and($seo['structured_data_types'])->toBe(['Product'])
         ->and($seo['canonical_url'])->toBe($webpage->canonical_url);
 
-    $webpage->update(['seo_data' => ['use_title_prefix_suffix' => false]]);
+    $webpage->update(['title' => 'shop Blue widgets | aiku']);
+
+    expect(GetWebpageSeo::run($webpage->refresh())['title'])->toBe('shop Blue widgets | aiku');
+
+    $webpage->update(['title' => 'Blue widgets', 'seo_data' => ['use_title_prefix_suffix' => false]]);
 
     expect(GetWebpageSeo::run($webpage->refresh())['title'])->toBe('Blue widgets');
 
@@ -5545,3 +5549,43 @@ test('while Vimeo videos are switched off a banner slide cannot be given a new V
     patch(route('grp.models.banner.layout.update', $banner->id), $layout($ours))->assertSessionHasNoErrors();
     expect(data_get($banner->refresh()->compiled_layout, 'components.0.layout.video.desktop'))->toBe($ours);
 })->depends('create b2b website');
+
+test('storefront json links product images on the website domain, not on the media host', function (Website $website, array $catalogue) {
+    Storage::fake('public');
+    config(['img-proxy.base_url' => 'https://media.example.test']);
+
+    $product = $catalogue['product'];
+    if (!$product->image_id) {
+        $fakeImage = UploadedFile::fake()->image('bath-bomb.jpg');
+        SaveModelImages::run(
+            model: $product,
+            mediaData: [
+                'path'         => Storage::disk('public')->path($fakeImage->store('photos', 'public')),
+                'originalName' => $fakeImage->getClientOriginalName(),
+            ],
+            mediaScope: 'product_images',
+            modelHasMediaData: ['scope' => 'photo']
+        );
+        $product->refresh();
+    }
+
+    $originalSettings  = $website->settings;
+    $website->settings = array_merge($website->settings ?? [], ['short_image_urls' => true]);
+
+    $imageUrl = GetImgProxyUrl::run($product->image->getImage());
+    expect($imageUrl)->toStartWith('https://media.example.test/');
+
+    $request = Request::create('https://shop.example.test/json/product-category/1/in-stock-products');
+    $request->merge(['website' => $website]);
+
+    $response = new App\Http\Middleware\ShortenIrisJsonImageUrls()->handle(
+        $request,
+        fn () => new Illuminate\Http\JsonResponse(['data' => [['name' => $product->name, 'code' => $product->code, 'web_images' => ['main' => ['gallery' => ['original' => $imageUrl]]]]]])
+    );
+
+    $json = $response->getContent();
+    expect($json)->not->toContain('media.example.test')
+        ->and($response->getData(true)['data'][0]['web_images']['main']['gallery']['original'])->toStartWith('https://shop.example.test/i/');
+
+    $website->settings = $originalSettings;
+})->depends('launch website', 'create catalogue webpages');
