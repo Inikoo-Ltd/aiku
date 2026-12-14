@@ -6,14 +6,14 @@ import type { Avatar, SlackMessage } from "../api/types"
 import { editSlackMessage, firstProblemOf, loadOwnSlackText, pinOnSlack, reactOnSlack } from "../api/verba"
 import { markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
 import InlineMessageEditor from "./InlineMessageEditor.vue"
-import { faCommentDots, faCopy, faEllipsisV, faExclamationCircle, faHistory, faPaperclip, faPencil, faRedo, faSmilePlus, faThumbtack, faTrashAlt, faUsers } from "../icons"
+import { faCommentDots, faCopy, faEllipsisV, faEnvelope, faExclamationCircle, faHistory, faPaperclip, faPencil, faRedo, faSmilePlus, faThumbtack, faTrashAlt, faUsers } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
 import ReactionHint from "./ReactionHint.vue"
 import ReactionsDialog from "./ReactionsDialog.vue"
 import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
-import { directDeskIds, discardSlackLocalMessage, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
+import { directDeskIds, discardSlackLocalMessage, markSlackUnreadFrom, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -154,6 +154,17 @@ function openMenu() {
 
 const copyText = () => void navigator.clipboard.writeText(text.value)
 
+const canMarkUnread = computed(() => !props.inThread && !isMine.value && !(props.message.thread_ts && props.message.thread_ts !== props.message.ts && !props.message.is_broadcast))
+
+async function markUnreadFromHere() {
+    problem.value = null
+    try {
+        await markSlackUnreadFrom(props.channelId, props.message.ts)
+    } catch (error) {
+        problem.value = firstProblemOf(error)
+    }
+}
+
 function choose(action: () => void) {
     isMenuOpen.value = false
     action()
@@ -242,6 +253,7 @@ function onBodyClick(event: MouseEvent) {
                 </div>
                 <hr>
                 <button v-if="!inThread" type="button" @click="choose(() => emit('thread', message))"><Icon :icon="faCommentDots" /> {{ t("Reply in thread") }}</button>
+                <button v-if="canMarkUnread" type="button" @click="choose(markUnreadFromHere)"><Icon :icon="faEnvelope" /> {{ t("Mark unread") }}</button>
                 <button v-if="text" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
                 <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>
                 <button type="button" @click="togglePin"><Icon :icon="faThumbtack" /> {{ message.is_pinned ? t("Unpin from channel") : t("Pin to channel") }}</button>

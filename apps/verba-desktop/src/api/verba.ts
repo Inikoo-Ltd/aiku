@@ -311,6 +311,9 @@ export const startConversation = (userIds: number[], name?: string) =>
 
 export const markConversationRead = (ulid: string) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/read`, {})
 
+export const markConversationUnread = (ulid: string, messageId: number | null = null) =>
+    apiRequest<{ unread_count: number, has_mention: boolean }>("POST", `verba/conversations/${ulid}/unread`, { message_id: messageId })
+
 export const markMessagesDelivered = () => apiRequest<unknown>("POST", "verba/delivered", {})
 
 export const sendTyping = (ulid: string) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/typing`, {})
@@ -534,6 +537,9 @@ export const changeDesk = (channelId: number, operation: "join" | "leave" | "ren
     apiRequest<{ ok: boolean, member_count?: number }>("PATCH", `verba/slack/${channelId}/channel`, { operation, name: operation === "rename" ? value : undefined, text: operation === "topic" || operation === "purpose" ? value : undefined })
 
 export const markSlackRead = (channelId: number) => apiRequest<unknown>("POST", `verba/slack/${channelId}/read`, {})
+
+export const markSlackUnread = (channelId: number, ts: string | null = null) =>
+    apiRequest<{ unread_count: number, unread_mentions: number, last_read_ts: string | null }>("POST", `verba/slack/${channelId}/unread`, { ts })
 
 export const markAllSlackRead = () => apiRequest<unknown>("POST", "verba/slack-read-all", {})
 

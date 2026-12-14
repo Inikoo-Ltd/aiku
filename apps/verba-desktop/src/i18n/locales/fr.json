@@ -452,6 +452,8 @@
     "Mark all as read": "Tout marquer comme lu",
     "Mark all as read (Shift+Esc)": "Tout marquer comme lu (Maj+Échap)",
     "Mark as read": "Marquer comme lu",
+    "Mark as unread": "Marquer comme non lu",
+    "Mark unread": "Marquer comme non lu",
     "Mark everything read": "Tout marquer comme lu",
     "Mark this chat read": "Marquer cette discussion comme lue",
     "Matches": "Correspondances",

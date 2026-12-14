@@ -7,9 +7,9 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
-import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba, personName } from "../state/verba"
+import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, markConversationUnreadFrom, nicknameOf, react, retryLocalMessage, verba, personName } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
-import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
+import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faEnvelope, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -244,6 +244,17 @@ async function reactWith(emoji: string) {
         await react(props.message, emoji)
     } catch (error) {
         problem.value = t("Reaction not saved. :reason", { reason: firstProblemOf(error) })
+    }
+}
+
+const canMarkUnread = computed(() => !isMine.value && props.message.id > 0 && !props.message.local_state)
+
+async function markUnreadFromHere() {
+    problem.value = null
+    try {
+        await markConversationUnreadFrom(props.message.conversation_ulid, props.message.id)
+    } catch (error) {
+        problem.value = firstProblemOf(error)
     }
 }
 
@@ -487,6 +498,7 @@ function onBodyClick(event: MouseEvent) {
                 </div>
                 <hr>
                 <button type="button" @click="choose(() => emit('reply', message))"><Icon :icon="faCommentDots" /> {{ t("Reply") }}</button>
+                <button v-if="canMarkUnread" type="button" @click="choose(markUnreadFromHere)"><Icon :icon="faEnvelope" /> {{ t("Mark unread") }}</button>
                 <button v-if="shownText" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
                 <button v-if="copyableImage" type="button" @click="choose(copyShownImage)"><Icon :icon="faCopy" /> {{ t("Copy image") }}</button>
                 <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>

@@ -333,6 +333,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         slackDesksFetched: false,
         slackDeskLive: { channel: null as string | null, teams: [] as string[] },
         slackDeskCounted: {} as Record<number, string[]>,
+        keptUnread: {} as Record<string, true>,
     }),
 
     getters: {
@@ -534,6 +535,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             tabUsedAt.set(ulid, Date.now())
             this.makeRoomForWindow(ulid)
 
+            delete this.keptUnread["dm-" + ulid]
             const existing = this.openWindows.find((w) => w.ulid === ulid)
             if (existing) {
                 existing.minimised = false
@@ -729,7 +731,10 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.makeRoomForWindow(ulid)
             }
             w.minimised = minimised
-            if (!minimised) this.markRead(ulid)
+            if (!minimised) {
+                delete this.keptUnread["dm-" + ulid]
+                this.markRead(ulid)
+            }
         },
 
         async loadMessages(ulid: string, beforeId?: number) {
@@ -1004,7 +1009,37 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             this.replaceMessage({ ...incoming, reactions })
         },
 
+        keepUnread(key: string) {
+            this.keptUnread[key] = true
+        },
+
+        releaseKeptUnread() {
+            this.keptUnread = {}
+        },
+
+        isKeptUnread(key: string): boolean {
+            return !!this.keptUnread[key]
+        },
+
+        async markUnread(ulid: string, messageId: number | null = null): Promise<number | null> {
+            try {
+                const { data } = await axios.post(route("grp.chat.staff.conversations.unread", ulid), { message_id: messageId })
+                const conversation = this.conversationByUlid(ulid)
+                if (conversation) {
+                    conversation.unread_count = data.unread_count
+                    conversation.has_mention = data.has_mention
+                }
+                if (data.unread_count > 0) this.keepUnread("dm-" + ulid)
+                refreshVerbaCountsSoon()
+                return data.unread_count
+            } catch {
+                notify({ title: ctrans("Could not mark as unread, try again"), type: "error" })
+                return null
+            }
+        },
+
         async markRead(ulid: string) {
+            if (this.keptUnread["dm-" + ulid]) return
             const conversation = this.conversationByUlid(ulid)
             if (conversation) {
                 conversation.unread_count = 0

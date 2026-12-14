@@ -140,6 +140,7 @@ export const faCog = icon(`<path d="${GEAR}"/><circle cx="12" cy="12" r="2.8"/>`
 export const faDesktop = icon(`<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M9 20.5h6M12 16v4.5"/>`)
 export const faKeyboard = icon(`<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.3 10h.01M13.7 10h.01M17 10h.01M8 14h8"/>`)
 export const faLanguage = icon(`<path d="M3.5 5.5h9M8 3.5v2M10.5 5.5c-.8 3.5-3.2 6.3-6.5 7.8M6 8.5c1 2 2.6 3.6 4.5 4.5M12.5 20.5l4-9.5 4 9.5M14 17h5"/>`)
+export const faEnvelope = icon(`<path d="M3.5 6.5h17v11a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5zM3.5 7l8.5 6.5L20.5 7"/>`)
 export const faEnvelopeOpen = icon(`<path d="M3.5 10 12 4l8.5 6v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19zM3.5 10l8.5 6 8.5-6"/>`)
 export const faTasks = icon(`<path d="M3.8 6.5 5.3 8 8 5.3M3.8 12.5 5.3 14 8 11.3M11 7h9M11 13h9M11 19h9"/><rect x="4" y="17" width="3.5" height="3.5" rx=".8"/>`)
 export const faList = icon(`<path d="M9 6h11M9 12h11M9 18h11"/><g fill="currentColor" stroke="none"><rect x="3.5" y="4.8" width="2.4" height="2.4" rx=".5"/><rect x="3.5" y="10.8" width="2.4" height="2.4" rx=".5"/><rect x="3.5" y="16.8" width="2.4" height="2.4" rx=".5"/></g>`)

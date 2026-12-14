@@ -19,8 +19,10 @@ import {
     loadVerbaSettings,
     markAllSlackRead,
     markConversationRead,
+    markConversationUnread,
     markMessagesDelivered,
     markSlackRead,
+    markSlackUnread,
     remindAbout,
     sendMessage,
     postSlackMessage,
@@ -624,7 +626,60 @@ export function removeMessage(payload: Record<string, unknown>) {
     storeChatSoon(ulid)
 }
 
-const isReading = (target: ChatTarget) => isChatVisible() && isSameTarget(verba.active, target)
+const keptUnread = reactive(new Set<string>())
+const keptUnreadKey = (target: ChatTarget) => (target.kind === "verba" ? `v:${target.ulid}` : `s:${target.id}`)
+const isKeptUnread = (target: ChatTarget) => {
+    if (keptUnread.has(keptUnreadKey(target))) {
+        return true
+    }
+    const pairedDesk = target.kind === "verba" ? directDeskOf(findConversation(target.ulid)) : undefined
+    return !!pairedDesk && keptUnread.has(`s:${pairedDesk.id}`)
+}
+const isReading = (target: ChatTarget) => isChatVisible() && isSameTarget(verba.active, target) && !isKeptUnread(target)
+
+export async function markConversationUnreadFrom(ulid: string, messageId: number | null = null): Promise<number> {
+    const counts = await markConversationUnread(ulid, messageId)
+    const conversation = findConversation(ulid)
+    if (conversation) {
+        conversation.unread_count = counts.unread_count
+        conversation.has_mention = counts.has_mention
+    }
+    if (counts.unread_count > 0) {
+        keptUnread.add(`v:${ulid}`)
+    }
+    refreshActivityUnreadSoon()
+    return counts.unread_count
+}
+
+export async function markSlackUnreadFrom(channelId: number, ts: string | null = null): Promise<number> {
+    const counts = await markSlackUnread(channelId, ts)
+    const desk = allDesks.value.find((candidate) => candidate.id === channelId)
+    if (desk) {
+        desk.unread_count = counts.unread_count
+        desk.unread_mentions = counts.unread_mentions
+    }
+    if (counts.unread_count > 0) {
+        keptUnread.add(`s:${channelId}`)
+    }
+    refreshActivityUnreadSoon()
+    return counts.unread_count
+}
+
+export async function markTargetUnread(target: ChatTarget) {
+    if (target.kind === "slack") {
+        await markSlackUnreadFrom(target.id)
+        return
+    }
+    const conversation = findConversation(target.ulid)
+    const pairedDesk = directDeskOf(conversation)
+    const isSlackNewer = !!pairedDesk && (Date.parse(pairedDesk.last_message_at ?? "") || 0) > (Date.parse(conversation?.last_message_at ?? "") || 0)
+    if (!isSlackNewer && (await markConversationUnreadFrom(target.ulid)) > 0) {
+        return
+    }
+    if (pairedDesk) {
+        await markSlackUnreadFrom(pairedDesk.id)
+    }
+}
 
 function previewOf(message: Message): string {
     if (message.voice) {
@@ -896,6 +951,9 @@ export function stopVerba() {
 export async function openTarget(requested: ChatTarget) {
     const pairedChat = requested.kind === "slack" ? verbaDmForDesk(requested.id) : undefined
     const target: ChatTarget = pairedChat ? { kind: "verba", ulid: pairedChat.ulid } : requested
+    if (!isSameTarget(verba.active, target) || isKeptUnread(target)) {
+        keptUnread.clear()
+    }
     verba.active = target
     verba.replyTo = null
     verba.highlightedMessageId = null
@@ -942,7 +1000,7 @@ async function openConversation(requestedUlid: string) {
     } else {
         void refreshNewestVerbaPage(ulid).catch(() => undefined)
     }
-    if (conversation.unread_count > 0 || conversation.has_mention) {
+    if (!keptUnread.has(`v:${ulid}`) && (conversation.unread_count > 0 || conversation.has_mention)) {
         conversation.unread_count = 0
         conversation.has_mention = false
         void markConversationRead(ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
@@ -1020,7 +1078,7 @@ async function loadDesk(channelId: number, isWholeChat: boolean) {
     } else {
         void refreshNewestSlackPage(channelId).catch(() => undefined)
     }
-    if (desk && (desk.unread_count > 0 || desk.unread_mentions > 0)) {
+    if (desk && !keptUnread.has(`s:${channelId}`) && (desk.unread_count > 0 || desk.unread_mentions > 0)) {
         desk.unread_count = 0
         desk.unread_mentions = 0
         void markSlackRead(channelId).then(refreshActivityUnreadSoon).catch(() => undefined)
@@ -1478,6 +1536,7 @@ export async function archive(conversation: Conversation) {
 }
 
 export function markTargetRead(target: ChatTarget | null) {
+    keptUnread.clear()
     if (target?.kind === "verba") {
         const conversation = verba.conversations.find((candidate) => candidate.ulid === target.ulid)
         if (conversation) {
@@ -1508,6 +1567,7 @@ export const markActiveRead = () => {
 }
 
 export async function markEverythingRead() {
+    keptUnread.clear()
     const unreadConversations = verba.conversations.filter((conversation) => conversation.unread_count > 0 || conversation.has_mention)
     unreadConversations.forEach((conversation) => {
         conversation.unread_count = 0

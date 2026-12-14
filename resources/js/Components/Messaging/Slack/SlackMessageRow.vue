@@ -13,7 +13,7 @@ import { router, usePage } from "@inertiajs/vue3"
 import { Dialog, Popover } from "primevue"
 import StaffProfileTrigger from "@/Components/Messaging/StaffProfileTrigger.vue"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faClock, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
+import { faClock, faEnvelope, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt } from "@fal"
 import { faSlack } from "@fortawesome/free-brands-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
@@ -35,8 +35,9 @@ import SlackMessageFiles, { type SlackMessageFile } from "@/Components/Messaging
 import ScheduleTimeDialog from "@/Components/Messaging/ScheduleTimeDialog.vue"
 import { errorOf as scheduleErrorOf, inAnHour, tomorrowAtNine, useUserTimezone, wallClockLabel } from "@/Components/Messaging/scheduledMessages"
 import { keepPopoverInPanel } from "@/Composables/keepPopoverInPanel"
+import { markSlackMessageUnread } from "@/Components/Messaging/Slack/slackUnread"
 
-library.add(faClock, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
+library.add(faClock, faEnvelope, faExclamationCircle, faLifeRing, faTasks, faBell, faCheck, faCommentDots, faFile, faLink, faPencil, faReply, faRobot, faSmilePlus, faThumbtack, faTimes, faTrashAlt)
 
 export interface SlackStreamMessage {
     id: number
@@ -250,8 +251,14 @@ const remind = async (local: string) => {
         else error.value = sentence
     }
 }
+const canMarkUnread = computed(() => !props.inThread && !!slackChannel.value?.id && !shown.value.is_system && !shown.value.client_status && !(myId.value !== null && shown.value.author.user_id === myId.value))
+const markUnread = async () => {
+    error.value = null
+    if (!(await markSlackMessageUnread(slackChannel.value.id, shown.value.ts))) error.value = ctrans("Could not mark as unread, try again")
+}
 const recordDialogs = ref<InstanceType<typeof MessageRecordDialogs> | null>(null)
 const toolbarMenu = computed<DeskToolbarMenuItem[]>(() => [
+    ...(canMarkUnread.value ? [{ label: ctrans("Mark unread"), icon: "fal fa-envelope", command: markUnread }] : []),
     { label: ctrans("Copy link"), icon: "fal fa-link", command: copyLink },
     ...(shown.value.is_gap ? [] : [
         { label: ctrans("Raise a ticket"), icon: "fal fa-life-ring", command: () => recordDialogs.value?.open("ticket", shown.value.id) },

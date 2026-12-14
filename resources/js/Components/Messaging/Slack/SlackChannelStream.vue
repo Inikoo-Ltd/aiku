@@ -400,7 +400,7 @@ let readUpTo = props.channel.last_read_ts ?? ""
 let readTimer: ReturnType<typeof setTimeout> | null = null
 const markRead = async () => {
     const newest = rows.value[rows.value.length - 1]?.message.ts
-    if (!newest || newest <= readUpTo || document.visibilityState !== "visible" || !isNearBottom()) return
+    if (!newest || newest <= readUpTo || document.visibilityState !== "visible" || !isNearBottom() || staffMessaging.isKeptUnread("slack-" + props.channel.id)) return
     const previous = readUpTo
     readUpTo = newest
     try {

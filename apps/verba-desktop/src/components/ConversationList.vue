@@ -4,12 +4,12 @@ import { liveState } from "../live/liveConnection"
 import { sidebarSections, type SidebarRow, type SidebarSection } from "../state/sidebar"
 import type { IconDefinition } from "../icons"
 import type { ChatCategorySection, SlackDesk } from "../api/types"
-import { archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, CATEGORY_NAME_LENGTH, createCategory, deleteCategory, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, moveCategory, moveToCategory, openTarget, reloadEverything, renameCategory, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
+import { archive, askToJoinDesk, canAddCategory, categoriesIn, categoryOf, CATEGORY_NAME_LENGTH, createCategory, deleteCategory, isDoNotDisturb, isSameTarget, isStarred, markEverythingRead, markTargetRead, markTargetUnread, moveCategory, moveToCategory, openTarget, reloadEverything, renameCategory, toggleMute, toggleStar, toggleWatch, verba } from "../state/verba"
 import { faPhone, faVideo } from "../icons"
 import { startCallIn } from "../state/calls"
 import { faNotes } from "../icons"
 import { faArrowDown, faArrowUp, faCheck, faFolder, faFolderPlus, faPencil, faTrashAlt } from "../icons"
-import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
+import { faArchive, faBell, faBellSlash, faChevronRight, faCommentPlus, faComments, faEnvelope, faEnvelopeOpen, faEllipsisH, faEye, faHashtag, faKeyboard, faLock, faPlus, faSearch, faSiren, faStarRegular, faStarSolid } from "../icons"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -349,6 +349,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
             <div class="menu row-menu" role="menu" @mouseover="closeCategoryListFrom">
                 <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> {{ t("Open") }}</button>
                 <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
+                <button v-else type="button" @click="act(menuFor.row, (row) => markTargetUnread(row.target))"><Icon :icon="faEnvelope" /> {{ t("Mark as unread") }}</button>
                 <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? t("Remove from Starred") : t("Add to Starred") }}</button>
                 <div v-if="currentPart && canCategorise(menuFor.row)" class="submenu-anchor">
                     <button type="button" class="move-to-category" :class="{ open: isCategoryListOpen }" aria-haspopup="menu" :aria-expanded="isCategoryListOpen" @mouseenter="openCategoryList" @click.stop="openCategoryList"><Icon :icon="faFolder" /> {{ t("Move to category") }} <Icon :icon="faChevronRight" class="menu-end" /></button>

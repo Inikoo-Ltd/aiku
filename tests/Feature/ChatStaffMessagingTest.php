@@ -1066,6 +1066,39 @@ describe('staff messaging archive', function () {
             ->and(actingAs($other)->getJson(route('grp.chat.staff.cache_key'))->json('key'))->not->toBe($key);
     });
 
+    test('marking a conversation unread moves only my read position back to before the chosen message, HELP-5241', function () {
+        Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationRead::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $other = User::factory()->create(['group_id' => $this->user->group_id]);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$other->id]]);
+        $first  = \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $other, ['body' => 'first']);
+        $second = \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $other, ['body' => 'second']);
+        \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $other, ['body' => 'third']);
+        \App\Actions\Chat\Staff\MarkStaffConversationRead::run($conversation, $this->user);
+        $unreadCount = fn () => \App\Actions\Chat\Staff\Json\GetStaffConversations::run($this->user)->firstWhere('id', $conversation->id)->unread_count;
+        expect($unreadCount())->toBe(0);
+        Event::fake([\App\Events\StaffConversationRead::class]);
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.unread', $conversation), ['message_id' => $second->id])
+            ->assertOk()->assertJson(['unread_count' => 2, 'has_mention' => false]);
+        expect($unreadCount())->toBe(2);
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.unread', $conversation))->assertOk()->assertJson(['unread_count' => 1]);
+        expect($unreadCount())->toBe(1);
+
+        \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->user, ['body' => 'my reply']);
+        expect($unreadCount())->toBe(0);
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.unread', $conversation))->assertOk()->assertJson(['unread_count' => 1]);
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.unread', $conversation), ['message_id' => $first->id])->assertOk()->assertJson(['unread_count' => 3]);
+        $otherConversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($other, ['user_ids' => [User::factory()->create(['group_id' => $this->user->group_id])->id]]);
+        $elsewhere         = \App\Actions\Chat\Staff\SendStaffMessage::run($otherConversation, $other, ['body' => 'elsewhere']);
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.unread', $conversation), ['message_id' => $elsewhere->id])->assertNotFound();
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.unread', $otherConversation))->assertForbidden();
+
+        Event::assertNotDispatched(\App\Events\StaffConversationRead::class);
+    });
+
     test('reading a conversation tells the other participants when, for their read ticks', function () {
         Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationRead::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);

@@ -251,6 +251,7 @@ onMounted(async () => {
     if (!store.conversationByUlid(props.conversation.ulid)) store.visitingConversations.push(props.conversation)
     store.fullViewUlid = props.conversation.ulid
     store.loadMessages(props.conversation.ulid)
+    store.releaseKeptUnread()
     store.markRead(props.conversation.ulid)
 })
 

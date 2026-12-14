@@ -55,7 +55,7 @@ import { STAFF_MESSAGE_COUNT_SHOWN_FROM, STAFF_MESSAGE_MAX_CHARACTERS, staffMess
 import { useLocaleStore } from "@/Stores/locale"
 import { faLifeRing, faRedo, faTasks, faCommentDots, faFolder, faBell, faBellSlash, faHistory } from "@fal"
 import StaffTeamCrest from "@/Components/Messaging/Team/StaffTeamCrest.vue"
-import { faCompressAlt, faPhone, faPhoneSlash, faVideo, faDesktop, faEllipsisH } from "@fal"
+import { faCompressAlt, faEnvelope, faPhone, faPhoneSlash, faVideo, faDesktop, faEllipsisH } from "@fal"
 import StaffHelpGrantButton from "@/Components/Messaging/Help/StaffHelpGrantButton.vue"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
@@ -113,7 +113,7 @@ const emit = defineEmits<{
 
 const store = useStaffMessaging()
 const calls = useStaffCalls()
-library.add(faCompressAlt, faEllipsisH, faLifeRing, faRedo, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash, faHistory)
+library.add(faCompressAlt, faEnvelope, faEllipsisH, faLifeRing, faRedo, faPhone, faPhoneSlash, faVideo, faDesktop, faTasks, faCommentDots, faFolder, faBell, faBellSlash, faHistory)
 
 const isDesk = computed(() => !!props.desk)
 
@@ -150,6 +150,11 @@ const slack = useDirectSlackMessages(() => (showsSlack.value ? props.conversatio
     emit("slackRead", channelId, ts)
     store.loadSlackDirects()
 })
+const markSlackRead = () => {
+    const slackChannelId = slack.channel.value?.id
+    if (store.isKeptUnread("dm-" + props.conversation.ulid) || (slackChannelId && store.isKeptUnread("slack-" + slackChannelId))) return
+    slack.markRead()
+}
 const horizon = computed(() => directChatHorizon(
     loadedMessages.value,
     !!slack.messages.value.length && aikuHasOlder.value,
@@ -784,7 +789,7 @@ const hasTranslation = (message: StaffMessage) =>
 const onScroll = () => {
     const el = messagesContainer.value
     if (!el) return
-    if (stick.isNearBottom() && document.visibilityState === "visible") slack.markRead()
+    if (stick.isNearBottom() && document.visibilityState === "visible") markSlackRead()
     if (el.scrollTop < 40 && el.scrollHeight > el.clientHeight + 10) {
         loadOlder()
     }
@@ -893,14 +898,14 @@ const loadOlder = async () => {
     }
 }
 const markSlackReadOnReturn = () => {
-    if (document.visibilityState === "visible" && stick.isPinned()) slack.markRead()
+    if (document.visibilityState === "visible" && stick.isPinned()) markSlackRead()
 }
 onMounted(() => document.addEventListener("visibilitychange", markSlackReadOnReturn))
 onUnmounted(() => document.removeEventListener("visibilitychange", markSlackReadOnReturn))
 watch(() => slack.newestTs.value, async (ts) => {
     if (!ts) return
     await nextTick()
-    if (stick.isPinned() && document.visibilityState === "visible") slack.markRead()
+    if (stick.isPinned() && document.visibilityState === "visible") markSlackRead()
 })
 
 const gifPickerContainer = ref<HTMLElement | null>(null)
@@ -1325,6 +1330,8 @@ const confirmDelete = async () => {
     }
 }
 
+const canMarkUnread = (message: StaffMessage) => message.id > 0 && !message.client_status && message.user_id !== myId.value && !props.embedded
+
 const deskMenuOf = (message: StaffMessage): DeskToolbarMenuItem[] => [
     ...(canChange(message) && messageText(message) && !message.gif_url && !message.is_forwarded ? [{ label: ctrans("Edit message"), icon: "fal fa-pencil", command: () => startEdit(message) }] : []),
     ...(canPin(message) ? [{ label: message.is_pinned ? ctrans("Unpin") : ctrans("Pin to this conversation"), icon: "fal fa-thumbtack", command: () => togglePin(message) }] : []),
@@ -1334,6 +1341,7 @@ const deskMenuOf = (message: StaffMessage): DeskToolbarMenuItem[] => [
         { label: ctrans("Raise a ticket"), icon: "fal fa-life-ring", command: () => recordDialogs.value?.open("ticket", message.id) },
         { label: ctrans("Add to ticket…"), icon: "fal fa-link", command: () => recordDialogs.value?.open("add", message.id) },
     ] : []),
+    ...(canMarkUnread(message) ? [{ label: ctrans("Mark unread"), icon: "fal fa-envelope", command: () => store.markUnread(message.conversation_ulid, message.id) }] : []),
     { label: ctrans("Remind me in an hour"), icon: "fal fa-bell", command: () => remind(message, inAnHour(timezone.value)) },
     { label: ctrans("Remind me tomorrow at 9:00"), icon: "fal fa-bell", command: () => remind(message, tomorrowAtNine(timezone.value)) },
     { label: ctrans("Remind me at a time…"), icon: "fal fa-bell", command: () => (remindFor.value = message) },

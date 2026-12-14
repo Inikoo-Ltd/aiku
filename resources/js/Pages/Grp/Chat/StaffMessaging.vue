@@ -49,6 +49,7 @@ import { useVerbaJoin } from "@/Composables/useVerbaJoin"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import SlackPrivateConsentDialog from "@/Components/Forms/Fields/SlackPrivateConsentDialog.vue"
 import { useStaffMessaging, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
+import { markSlackMessageUnread, SLACK_UNREAD_EVENT, type SlackUnreadDetail } from "@/Components/Messaging/Slack/slackUnread"
 import { useLayoutStore } from "@/Stores/layout"
 import { deskShortcutList, isMac, useDeskShortcuts } from "@/Composables/useDeskShortcuts"
 import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackChannelStream.vue"
@@ -58,9 +59,9 @@ import TieredMenu from "primevue/tieredmenu"
 import ChatCategoryHeading from "@/Components/Messaging/ChatCategoryHeading.vue"
 import NewChatCategoryDialog from "@/Components/Messaging/NewChatCategoryDialog.vue"
 import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory, isChatStarred, moveChatCategory, moveChatToCategory, myChatCategories, renameChatCategory, startChatLists, toggleChatStar, type ChatCategory, type ChatCategorySection } from "@/Composables/useChatCategories"
-import { faCheck, faFolder, faFolderMinus, faFolderPlus, faStar } from "@fal"
+import { faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar } from "@fal"
 
-library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faFolder, faFolderMinus, faFolderPlus, faStar)
+library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar)
 
 interface SlackChannelListItem {
     other_user_id?: number | null
@@ -287,8 +288,23 @@ const onSlackReadElsewhere = (event: Event) => {
     const { channel_ids: channelIds, ts } = (event as CustomEvent<{ channel_ids: number[] | null; ts: string | null }>).detail
     ;(channelIds ?? Object.keys(slackUnread.value).map(Number)).forEach((channelId) => onSlackChannelRead(channelId, ts))
 }
-onMounted(() => window.addEventListener("verba:slack-read", onSlackReadElsewhere))
-onUnmounted(() => window.removeEventListener("verba:slack-read", onSlackReadElsewhere))
+const onSlackMarkedUnread = (event: Event) => {
+    const detail = (event as CustomEvent<SlackUnreadDetail>).detail
+    const state = slackUnread.value[detail.channel_id]
+    if (!state) return
+    state.count = detail.unread_count
+    state.mentions = detail.unread_mentions
+    state.lastReadTs = detail.last_read_ts
+    state.counted = []
+}
+onMounted(() => {
+    window.addEventListener("verba:slack-read", onSlackReadElsewhere)
+    window.addEventListener(SLACK_UNREAD_EVENT, onSlackMarkedUnread)
+})
+onUnmounted(() => {
+    window.removeEventListener("verba:slack-read", onSlackReadElsewhere)
+    window.removeEventListener(SLACK_UNREAD_EVENT, onSlackMarkedUnread)
+})
 
 const markSlackChannelRead = async (channelId: number) => {
     slackReadError.value = null
@@ -402,6 +418,7 @@ const conversationRoute = (ulid: string) => {
 const showSlackChannel = computed(() => !!props.slack_channel && openSlackChannelId.value === props.slack_channel.id && !selectedUlid.value)
 
 const openSlackChannel = (channelId: number) => {
+    if (openSlackChannelId.value !== channelId || selectedUlid.value) store.releaseKeptUnread()
     store.fullViewUlid = null
     selectedUlid.value = null
     openSlackChannelId.value = channelId
@@ -416,6 +433,7 @@ watch(() => props.selected_ulid, (ulid) => {
     if (!ulid || ulid === selectedUlid.value) return
     openSlackChannelId.value = null
     store.loadMessages(ulid)
+    store.releaseKeptUnread()
     store.markRead(ulid)
     store.fullViewUlid = ulid
     selectedUlid.value = ulid
@@ -451,6 +469,7 @@ const selectConversation = (ulid: string) => {
     chatOpenedFromCalls.value = null
     store.fullViewUlid = ulid
     store.loadMessages(ulid)
+    store.releaseKeptUnread()
     store.markRead(ulid)
     openSlackChannelId.value = null
     selectedUlid.value = ulid
@@ -510,6 +529,7 @@ watch(() => store.fullViewUlid, (ulid) => {
     selectedUlid.value = ulid
     openSlackChannelId.value = null
     store.loadMessages(ulid)
+    store.releaseKeptUnread()
     store.markRead(ulid)
     showConversationUrl(ulid)
 })
@@ -888,6 +908,39 @@ const sidebarRowKeys = computed(() => [
     ...(isOpsTab.value ? opsConversations.value.map((conversation) => "dm-" + conversation.ulid) : []),
 ])
 
+const conversationOfRowKey = (key: string) => (key.startsWith("dm-") ? store.conversationByUlid(key.slice(3)) ?? null : null)
+const slackChannelIdOfRowKey = (key: string) => (key.startsWith("slack-") ? Number(key.slice(6)) : null)
+const rowUnread = (key: string) => {
+    const conversation = conversationOfRowKey(key)
+    if (conversation) return unreadOfConversation(conversation)
+    const channelId = slackChannelIdOfRowKey(key)
+    return channelId ? unreadOf(channelId) : 0
+}
+const markRowRead = (key: string) => {
+    store.releaseKeptUnread()
+    const conversation = conversationOfRowKey(key)
+    const channelId = slackChannelIdOfRowKey(key)
+    if (conversation) {
+        if (conversation.unread_count) store.markRead(conversation.ulid)
+        const direct = slackDirectOf(conversation)
+        if (direct && unreadOf(direct.id)) markSlackChannelRead(direct.id)
+    } else if (channelId) markSlackChannelRead(channelId)
+}
+const markRowUnread = async (key: string) => {
+    slackReadError.value = null
+    const conversation = conversationOfRowKey(key)
+    const channelId = slackChannelIdOfRowKey(key)
+    if (channelId) {
+        if (!(await markSlackMessageUnread(channelId))) slackReadError.value = ctrans("Could not mark as unread, try again")
+        return
+    }
+    if (!conversation) return
+    const direct = slackDirectOf(conversation)
+    const slackIsNewer = !!direct && (Date.parse(direct.last_message_at ?? "") || 0) > (Date.parse(conversation.last_message_at ?? "") || 0)
+    if (!slackIsNewer && (await store.markUnread(conversation.ulid)) !== 0) return
+    if (direct && !(await markSlackMessageUnread(direct.id))) slackReadError.value = ctrans("Could not mark as unread, try again")
+}
+
 const rowMenu = ref()
 const rowMenuKey = ref<string | null>(null)
 const rowMenuCanStar = ref(false)
@@ -896,6 +949,9 @@ const rowMenuModel = computed(() => {
     if (!key) return []
     const currentId = categoryIdByKey.value.get(key) ?? null
     return [
+        rowUnread(key) > 0
+            ? { key: "read", label: ctrans("Mark as read"), icon: "fal fa-check", command: () => markRowRead(key) }
+            : { key: "unread", label: ctrans("Mark as unread"), icon: "fal fa-envelope", command: () => markRowUnread(key) },
         ...(rowMenuCanStar.value ? [{ key: "star", label: isStarred(key) ? ctrans("Remove from Starred") : ctrans("Add to Starred"), icon: isStarred(key) ? "fas fa-star" : "fal fa-star", command: () => toggleStar(key) }] : []),
         {
             key: "move",
@@ -938,6 +994,7 @@ const moveInSidebar = (step: 1 | -1) => {
 }
 
 const markCurrentRead = () => {
+    store.releaseKeptUnread()
     if (selectedUlid.value) {
         store.markRead(selectedUlid.value)
         const direct = selectedConversation.value ? slackDirectOf(selectedConversation.value) : null
@@ -967,6 +1024,7 @@ onMounted(() => {
 onUnmounted(() => clearInterval(statusTicker))
 
 const markEverythingRead = () => {
+    store.releaseKeptUnread()
     messagingConversations.value.filter((conversation) => conversation.unread_count > 0).forEach((conversation) => store.markRead(conversation.ulid))
     if (alertsFeed.value?.unread_count) store.markRead(alertsFeed.value.ulid)
     knownDirectChannels.value.filter((channel) => unreadOf(channel.id) > 0).forEach((channel) => markSlackChannelRead(channel.id))
@@ -996,6 +1054,7 @@ onMounted(async () => {
         footerObserver.observe(footer)
     }
     window.Echo?.connector?.pusher?.connection?.bind("state_change", onSlackConnectionState)
+    store.releaseKeptUnread()
     const openedUlid = selectedUlid.value
     if (openedUlid) store.loadMessages(openedUlid)
     await (store.fetched ? store.fetchConversations() : store.loadConversations()).finally(() => { isChatListChecked.value = true })

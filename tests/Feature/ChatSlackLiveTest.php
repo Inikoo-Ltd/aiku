@@ -192,6 +192,34 @@ test('Slack unread: a first sight starts read, counts skip own, system, thread, 
     expect(DB::table('slack_channel_reads')->where('user_id', $this->stranger->id)->exists())->toBeFalse();
 });
 
+test('Slack mark unread: moves the read position back to just before the chosen message, or the newest one from someone else, skipping own, system and thread lines, HELP-5241', function () {
+    Event::fake([SlackChannelMessageChanged::class]);
+    $ts = $this->ts;
+    ($this->post)(1);
+    ($this->post)(2);
+    ($this->post)(3, ['thread_ts' => $ts(2)]);
+    ($this->post)(4, ['subtype' => 'channel_join']);
+    ($this->post)(5, ['user' => "UVIEW{$this->s}"]);
+    actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.read', ['slackChannel' => $this->channel->id]))->assertOk();
+    expect(($this->unread)($this->viewer)[$this->channel->id]['unread_count'])->toBe(0);
+
+    actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.unread', ['slackChannel' => $this->channel->id]))
+        ->assertOk()->assertJson(['unread_count' => 1, 'last_read_ts' => \App\Actions\Chat\Staff\Slack\MarkSlackChannelUnread::justBefore($ts(2))]);
+    expect(($this->unread)($this->viewer)[$this->channel->id]['unread_count'])->toBe(1);
+
+    actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.unread', ['slackChannel' => $this->channel->id]), ['ts' => $ts(1)])
+        ->assertOk()->assertJson(['unread_count' => 2]);
+    expect(($this->unread)($this->viewer)[$this->channel->id])->toMatchArray(['unread_count' => 2, 'last_read_ts' => \App\Actions\Chat\Staff\Slack\MarkSlackChannelUnread::justBefore($ts(1))]);
+
+    actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.unread', ['slackChannel' => $this->channel->id]), ['ts' => '1000000000.000001'])->assertNotFound();
+    actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.unread', ['slackChannel' => $this->channel->id]), ['ts' => 'javascript:1'])->assertUnprocessable();
+    actingAs($this->stranger)->postJson(route('grp.chat.staff.slack.unread', ['slackChannel' => $this->channel->id]))->assertForbidden();
+    actingAs($this->viewer)->postJson(route('grp.chat.staff.slack.unread', ['slackChannel' => $this->hidden->id]))->assertForbidden();
+
+    expect(\App\Actions\Chat\Staff\Slack\MarkSlackChannelUnread::justBefore('1700000000.000000'))->toBe('1699999999.999999')
+        ->and(\App\Actions\Chat\Staff\Slack\MarkSlackChannelUnread::justBefore('1700000000.000120'))->toBe('1700000000.000119');
+});
+
 test('Slack live hardening: an edit of a message aiku never held is a change and notifies nobody, a failing search refresh, broadcast or notification keeps the message, a channel deleted in Slack stores nothing, the read position is clamped, partial reloads skip the read queries, INI-440 INI-443', function () {
     Event::fake([SlackChannelMessageChanged::class]);
     $ts       = $this->ts;

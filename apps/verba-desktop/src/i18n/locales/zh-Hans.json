@@ -444,6 +444,8 @@
     "Mark all as read": "全部标为已读",
     "Mark all as read (Shift+Esc)": "全部标为已读（Shift+Esc）",
     "Mark as read": "标为已读",
+    "Mark as unread": "标为未读",
+    "Mark unread": "标为未读",
     "Mark everything read": "全部标为已读",
     "Mark this chat read": "将此聊天标为已读",
     "Matches": "匹配项",
