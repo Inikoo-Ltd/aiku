@@ -126,7 +126,7 @@ class CallApiApcGbShipping extends OrgAction
             'CollectionDate'  => $pickupDate->format('d/m/Y'),
             'ReadyAt'         => $readyAt->format('H:i'),
             'ClosedAt'        => $closedAt->format('H:i'),
-            'Reference'       => Str::limit($parent->reference, 30),
+            'Reference'       => Str::limit(($parent instanceof PalletReturn ? $parent->customer_reference : null) ?: $parent->reference, 30, ''),
             'Delivery'        => [
                 'CompanyName'  => $companyName,
                 'AddressLine1' => Str::limit(Arr::get($parentResource, 'to_address.address_line_1'), 60),

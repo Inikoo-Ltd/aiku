@@ -77,8 +77,11 @@ class ShippingPalletReturnResource extends JsonResource
                 } else {
                     $toContactName = Arr::get($parent->data, 'destination.contact_name', 'Unknown');
                 }
-                $toEmail = Arr::get($parent->data, 'destination.email') ?? $shop->email;
-                $toPhone = Arr::get($parent->data, 'destination.phone') ?? $shop->phone;
+                $toCompanyName = Arr::get($parent->data, 'destination.company_name') ?? '';
+
+                $fallbackContact = $parent->platform_id ? $shop : $customer;
+                $toEmail = Arr::get($parent->data, 'destination.email') ?: $fallbackContact->email;
+                $toPhone = Arr::get($parent->data, 'destination.phone') ?: $fallbackContact->phone;
             }
         }
 

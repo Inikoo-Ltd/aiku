@@ -3607,6 +3607,7 @@ test('an order email with a PO, a send line and an items table becomes a return 
         ->and($palletReturn->is_collection)->toBeFalse()
         ->and($palletReturn->deliveryAddress->only(['address_line_1', 'locality', 'postal_code', 'country_code']))->toBe(['address_line_1' => '1 Test Street', 'locality' => 'Testtown', 'postal_code' => 'TE1 1ST', 'country_code' => 'GB'])
         ->and(ShippingPalletReturnResource::make($palletReturn)->resolve())->toMatchArray(['to_contact_name' => 'Ada Testperson', 'to_phone' => '+447000000001', 'to_email' => 'orders-5051@example.test'])
+        ->and(ShippingPalletReturnResource::make($palletReturn->replicate()->fill(['data' => []]))->resolve()['to_email'])->toBe($fulfilmentCustomer->customer->email)
         ->and($palletReturn->customer_notes)->toContain('1 Test Street')
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
         ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBeNull()
