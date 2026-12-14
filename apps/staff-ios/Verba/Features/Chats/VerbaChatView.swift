@@ -519,6 +519,7 @@ struct VerbaChatView: View {
                     chat: chat,
                     onChangeTopic: { sheet = .changeTopic },
                     onRename: { sheet = .rename },
+                    onBookmarks: { sheet = .bookmarks },
                     onLeave: { leaveDesk(chat) },
                     onArchive: {
                         sheet = nil
@@ -543,6 +544,8 @@ struct VerbaChatView: View {
                 store.edit(message.id, in: chatID, to: text)
                 sheet = nil
             }, onClose: { sheet = nil })
+        case .bookmarks:
+            VerbaBookmarksSheet(chatID: chatID)
         case .editedVersions(let message):
             VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message, chatID: chatID)
         case .receipts(let message):
@@ -883,6 +886,7 @@ enum VerbaChatSheet: Identifiable {
     case changeTopic
     case rename
     case pinned
+    case bookmarks
     case editMessage(VerbaMessage)
     case editedVersions(VerbaMessage)
     case receipts(VerbaMessage)
@@ -906,6 +910,7 @@ enum VerbaChatSheet: Identifiable {
         case .changeTopic: "changeTopic"
         case .rename: "rename"
         case .pinned: "pinned"
+        case .bookmarks: "bookmarks"
         case .editMessage(let message): "edit-\(message.id)"
         case .editedVersions(let message): "editedVersions-\(message.id)"
         case .receipts(let message): "receipts-\(message.id)"

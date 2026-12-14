@@ -416,6 +416,7 @@ struct VerbaAPICoworker: Decodable, Hashable, Sendable {
     var lastActiveAt: Double?
     var slackActive: Bool?
     var status: VerbaAPIPresenceStatus?
+    var inTeam: Bool?
 
     func isOnline(now: Date) -> Bool {
         if slackActive == true { return true }
@@ -466,6 +467,26 @@ struct VerbaAPISlackDesks: Decodable, Sendable {
     var slackLiveChannel: String?
     var slackLiveTeamChannels: [String]?
     var isVerbaAdmin: Bool?
+    var slackListedChannels: [VerbaAPIListedDesk]?
+}
+
+struct VerbaAPIListedDesk: Decodable, Hashable, Sendable {
+    let id: Int
+    var name: String?
+    var memberCount: Int?
+    var requested: Bool?
+}
+
+struct VerbaAPITeamToggle: Decodable, Sendable {
+    var inTeam: Bool?
+}
+
+struct VerbaAPIJoinRequest: Decodable, Sendable {
+    var requested: Bool?
+}
+
+struct VerbaAPIBookmarks: Decodable, Sendable {
+    var bookmarks: [VerbaAPISlackBookmark]?
 }
 
 struct VerbaAPISlackDirectoryDesk: Decodable, Hashable, Sendable {
@@ -594,6 +615,7 @@ struct VerbaAPIRecordingTranslation: Decodable, Sendable {
 }
 
 struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
+    var isListed: Bool?
     var topic: String?
     var purpose: String?
     var memberCount: Int?
@@ -1024,6 +1046,30 @@ struct VerbaAPI: Sendable {
 
     func slackDirectory() async throws -> [VerbaAPISlackDirectoryDesk] {
         try await client.send(Endpoint(path: path("slack-channels")), as: VerbaAPISlackDirectory.self).data ?? []
+    }
+
+    func toggleTeam(userID: Int) async throws -> Bool {
+        try await client.send(Endpoint(path: path("team/toggle"), method: .post, body: json(["user_id": userID])), as: VerbaAPITeamToggle.self).inTeam ?? false
+    }
+
+    func setDeskListed(channelID: Int, isListed: Bool) async throws {
+        _ = try await client.send(Endpoint(path: path("groups/slack/\(channelID)/listing"), method: .patch, body: json(["is_listed": isListed])))
+    }
+
+    func askToJoinDesk(channelID: Int) async throws -> Bool {
+        try await client.send(Endpoint(path: path("groups/slack/\(channelID)/join-request"), method: .post), as: VerbaAPIJoinRequest.self).requested ?? false
+    }
+
+    func addBookmark(channelID: Int, title: String, link: String) async throws -> [VerbaAPISlackBookmark] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/bookmarks"), method: .post, body: json(["title": title, "link": link])), as: VerbaAPIBookmarks.self).bookmarks ?? []
+    }
+
+    func editBookmark(channelID: Int, bookmarkID: Int, title: String, link: String) async throws -> [VerbaAPISlackBookmark] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/bookmarks/\(bookmarkID)"), method: .patch, body: json(["title": title, "link": link])), as: VerbaAPIBookmarks.self).bookmarks ?? []
+    }
+
+    func removeBookmark(channelID: Int, bookmarkID: Int) async throws -> [VerbaAPISlackBookmark] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/bookmarks/\(bookmarkID)"), method: .delete), as: VerbaAPIBookmarks.self).bookmarks ?? []
     }
 
     func updateSlackChannel(_ channelID: Int, operation: String, name: String? = nil, text: String? = nil) async throws {

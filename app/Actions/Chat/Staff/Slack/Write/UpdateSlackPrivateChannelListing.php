@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Slack\Write;
 
 use App\Models\Chat\SlackChannel;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -41,10 +42,10 @@ class UpdateSlackPrivateChannelListing
         return $slackChannel;
     }
 
-    public function asController(SlackChannel $slackChannel, ActionRequest $request): RedirectResponse
+    public function asController(SlackChannel $slackChannel, ActionRequest $request): RedirectResponse|JsonResponse
     {
-        $this->handle($slackChannel, $request->boolean('is_listed'));
+        $slackChannel = $this->handle($slackChannel, $request->boolean('is_listed'));
 
-        return back();
+        return $request->expectsJson() ? response()->json(['is_listed' => $slackChannel->is_listed]) : back();
     }
 }

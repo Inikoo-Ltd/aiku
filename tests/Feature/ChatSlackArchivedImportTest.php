@@ -621,5 +621,8 @@ test('a member may list a private channel by name so others ask to join; the mes
 
     actingAs($member)->patch(route('grp.chat.staff.groups.slack.listing.update', $channel->id), ['is_listed' => false])->assertRedirect();
     expect($listed($outsider)[0])->not->toHaveKey($channel->id);
+    actingAs($member)->patchJson(route('grp.chat.staff.groups.slack.listing.update', $channel->id), ['is_listed' => true])->assertOk()->assertExactJson(['is_listed' => true]);
+    expect($channel->refresh()->is_listed)->toBeTrue();
+    actingAs($member)->patchJson(route('grp.chat.staff.groups.slack.listing.update', $channel->id), ['is_listed' => false])->assertOk()->assertExactJson(['is_listed' => false]);
     actingAs($outsider)->post(route('grp.chat.staff.groups.slack.join_request.store', $channel->id))->assertForbidden();
 });

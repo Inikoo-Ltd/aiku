@@ -40,6 +40,9 @@ final class VerbaStore {
     private(set) var missedCalls = 0
     private(set) var callSummariesUnread = 0
     private(set) var directSlack: [String: VerbaDirectSlack] = [:]
+    private(set) var teamIDs: Set<Int> = []
+    private(set) var listedDesks: [VerbaAPIListedDesk] = []
+    private(set) var deskListed: [String: Bool] = [:]
     var callsEnabled = true
     var wallpaperPatterns: [VerbaAPIWallpaperPattern] = []
     private var isWallpaperSeasonSeen = false
@@ -126,6 +129,10 @@ final class VerbaStore {
         self.identity = identity
         starredKeys = settings.starred ?? []
         canCreateDesks = desks?.isVerbaAdmin ?? false
+        listedDesks = desks?.slackListedChannels ?? listedDesks
+        if !coworkers.isEmpty {
+            teamIDs = Set(coworkers.filter { $0.inTeam == true }.map { identity.local($0.id) })
+        }
         slackLiveChannels = ([desks?.slackLiveChannel].compactMap { $0 } + (desks?.slackLiveTeamChannels ?? [])).map { "private-\($0)" }
         callsEnabled = settings.callsEnabled ?? true
         wallpaperPatterns = settings.wallpaper?.patterns ?? wallpaperPatterns
@@ -212,6 +219,7 @@ final class VerbaStore {
                 }
                 messages[chatID] = list
                 deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
+                deskListed[chatID] = answer.channel?.isListed
                 update(chatID) {
                     $0.topic = answer.channel?.topic ?? answer.channel?.purpose ?? $0.topic
                     $0.memberCount = answer.channel?.memberCount ?? $0.memberCount
@@ -571,6 +579,78 @@ final class VerbaStore {
 
     var coworkers: [VerbaPerson] {
         people.filter { $0.id != Self.meID && !$0.isApp }
+    }
+
+    var team: [VerbaPerson] {
+        coworkers.filter { teamIDs.contains($0.id) }
+    }
+
+    func toggleTeam(_ personID: Int) async -> String? {
+        guard let identity else { return nil }
+        do {
+            let isInTeam = try await api.toggleTeam(userID: identity.remote(personID))
+            if isInTeam {
+                teamIDs.insert(personID)
+            } else {
+                teamIDs.remove(personID)
+            }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func setListed(_ isListed: Bool, in chatID: String) async -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        do {
+            try await api.setDeskListed(channelID: channelID, isListed: isListed)
+            deskListed[chatID] = isListed
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func askToJoin(_ channelID: Int) async -> String? {
+        do {
+            _ = try await api.askToJoinDesk(channelID: channelID)
+            if let index = listedDesks.firstIndex(where: { $0.id == channelID }) {
+                listedDesks[index].requested = true
+            }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func saveBookmark(_ bookmarkID: Int?, title: String, link: String, in chatID: String) async -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let link = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        return await changeBookmarks(in: chatID) { api in
+            if let bookmarkID {
+                try await api.editBookmark(channelID: channelID, bookmarkID: bookmarkID, title: title, link: link)
+            } else {
+                try await api.addBookmark(channelID: channelID, title: title, link: link)
+            }
+        }
+    }
+
+    func removeBookmark(_ bookmarkID: Int, in chatID: String) async -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        return await changeBookmarks(in: chatID) { try await $0.removeBookmark(channelID: channelID, bookmarkID: bookmarkID) }
+    }
+
+    private func changeBookmarks(in chatID: String, _ work: (VerbaAPI) async throws -> [VerbaAPISlackBookmark]) async -> String? {
+        do {
+            let bookmarks = try await work(api)
+            update(chatID) {
+                $0.bookmarks = bookmarks.map { VerbaBookmark(id: $0.id, title: $0.title ?? "", url: $0.url.flatMap(URL.init(string:))) }
+            }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
     }
 
     func chat(_ id: String) -> VerbaChat? {

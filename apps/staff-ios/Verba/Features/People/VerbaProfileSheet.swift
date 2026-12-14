@@ -33,6 +33,7 @@ struct VerbaProfileSheet: View {
                     }
                 } else {
                     actions(person)
+                    teamButton(person)
                     if isEditingNickname {
                         nicknameEditor(person)
                     }
@@ -119,6 +120,20 @@ struct VerbaProfileSheet: View {
             }
             Spacer(minLength: 0)
         }
+    }
+
+    private func teamButton(_ person: VerbaPerson) -> some View {
+        let isInTeam = store.teamIDs.contains(person.id)
+        return VerbaSecondaryButton(title: isInTeam ? "Remove from my team" : "Add to my team", systemImage: isInTeam ? "person.badge.minus" : "person.badge.plus") {
+            Task {
+                if let problem = await store.toggleTeam(person.id) {
+                    toasts.show(problem, tone: .danger)
+                } else {
+                    toasts.show(store.teamIDs.contains(person.id) ? "Added to my team" : "Removed from my team")
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func actions(_ person: VerbaPerson) -> some View {

@@ -184,6 +184,7 @@ struct VerbaHomeView: View {
                 .frame(height: 36)
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
             if query.isEmpty {
+                peopleGroup("My team", systemImage: "person.3", people: store.team)
                 peopleGroup("Starred", systemImage: "star.fill", people: starred)
                 peopleGroup("Recent", systemImage: nil, people: recent)
             } else {

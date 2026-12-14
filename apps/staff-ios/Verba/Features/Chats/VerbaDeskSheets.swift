@@ -89,8 +89,38 @@ struct VerbaBrowseDesksSheet: View {
             if isLoadingDirectory && store.deskDirectory.isEmpty {
                 ProgressView().frame(maxWidth: .infinity).padding(.vertical, 12)
             }
-            if shownDesks.isEmpty && !isLoadingDirectory {
+            if shownDesks.isEmpty && shownListed.isEmpty && !isLoadingDirectory {
                 Text("No V·Desks match.").font(.system(size: 14)).foregroundStyle(VerbaColor.muted).padding(.vertical, 12)
+            }
+            if !shownListed.isEmpty {
+                Text("Private V·Desks you can ask to join")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.top, 8)
+                ForEach(shownListed, id: \.id) { desk in
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Label {
+                                Text(verbatim: desk.name ?? "")
+                            } icon: {
+                                Image(systemName: "lock")
+                            }
+                            .font(.system(size: 14, weight: .bold))
+                            .foregroundStyle(VerbaColor.text)
+                            Text(L10n.format("%lld members", desk.memberCount ?? 0)).font(.system(size: 13)).foregroundStyle(VerbaColor.muted)
+                        }
+                        Spacer(minLength: 6)
+                        if desk.requested == true {
+                            Label("Asked", systemImage: "checkmark")
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(VerbaColor.muted)
+                        } else {
+                            VerbaSecondaryButton(title: "Ask to join") { askToJoin(desk.id) }
+                                .disabled(isWorking)
+                        }
+                    }
+                    .frame(minHeight: 48)
+                }
             }
             HStack {
                 Spacer()
@@ -172,6 +202,24 @@ struct VerbaBrowseDesksSheet: View {
         let trimmed = query.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "#", with: "")
         return store.deskDirectory.filter {
             trimmed.isEmpty || $0.title.localizedCaseInsensitiveContains(trimmed) || ($0.topic ?? "").localizedCaseInsensitiveContains(trimmed)
+        }
+    }
+
+    private var shownListed: [VerbaAPIListedDesk] {
+        let trimmed = query.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "#", with: "")
+        return store.listedDesks.filter { trimmed.isEmpty || ($0.name ?? "").localizedCaseInsensitiveContains(trimmed) }
+    }
+
+    private func askToJoin(_ channelID: Int) {
+        isWorking = true
+        Task {
+            let problem = await store.askToJoin(channelID)
+            isWorking = false
+            if let problem {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show("Its members were asked to add you")
+            }
         }
     }
 
@@ -279,18 +327,202 @@ struct VerbaDeskOptionsSheet: View {
     let chat: VerbaChat
     let onChangeTopic: () -> Void
     let onRename: () -> Void
+    let onBookmarks: () -> Void
     let onLeave: () -> Void
     let onArchive: () -> Void
+    @Environment(ToastCenter.self) private var toasts
+    @State private var isChangingListing = false
+    private let store = VerbaStore.shared
 
     var body: some View {
         VerbaSheet(title: "# \(chat.title)") {
             VerbaSheetRow(systemImage: "text.bubble", title: "Change topic", action: onChangeTopic)
             VerbaSheetRow(systemImage: "pencil", title: "Rename", action: onRename)
+            VerbaSheetRow(systemImage: "bookmark", title: "Bookmarks", action: onBookmarks)
+            if chat.isPrivateDesk, let isListed = store.deskListed[chat.id] {
+                VerbaSheetRow(systemImage: isListed ? "eye.slash" : "eye", title: isListed ? "Hide its name from the staff" : "Show its name to the staff") {
+                    changeListing(to: !isListed)
+                }
+                .disabled(isChangingListing)
+                Text(L10n.text(isListed ? "The staff can see this V·Desk's name and ask to join." : "Only its members can see this V·Desk."))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.leading, 38)
+            }
             VerbaSheetDivider()
             if chat.isMember {
                 VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Leave", action: onLeave)
             }
             VerbaSheetRow(systemImage: "archivebox", title: "Archive", tint: Color(hex: 0xB4233F), action: onArchive)
+        }
+    }
+
+    private func changeListing(to isListed: Bool) {
+        isChangingListing = true
+        Task {
+            let problem = await store.setListed(isListed, in: chat.id)
+            isChangingListing = false
+            if let problem {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show(isListed ? "The staff can now see its name" : "Its name is hidden again")
+            }
+        }
+    }
+}
+
+struct VerbaBookmarksSheet: View {
+    let chatID: String
+    @State private var editing: VerbaBookmark?
+    @State private var isAdding = false
+    @State private var title = ""
+    @State private var link = ""
+    @State private var problem: String?
+    @State private var isSaving = false
+    @State private var removing: VerbaBookmark?
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: "Bookmarks") {
+            if isAdding || editing != nil {
+                form
+            } else {
+                list
+            }
+        }
+        .aikuConfirm(
+            "Remove this bookmark?",
+            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+            message: "It is removed from the V·Desk in Slack too.",
+            confirmTitle: "Remove",
+            isDestructive: true
+        ) {
+            if let removing {
+                remove(removing)
+            }
+        }
+    }
+
+    private var bookmarks: [VerbaBookmark] {
+        store.chat(chatID)?.bookmarks ?? []
+    }
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if bookmarks.isEmpty {
+                Text("No bookmarks yet.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .padding(.vertical, 8)
+            }
+            ForEach(bookmarks) { bookmark in
+                HStack(spacing: 10) {
+                    Image(systemName: bookmark.url == nil ? "bookmark" : "link")
+                        .foregroundStyle(VerbaColor.muted)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: bookmark.title)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(VerbaColor.text)
+                            .lineLimit(1)
+                        if let url = bookmark.url {
+                            Text(verbatim: url.absoluteString)
+                                .font(.system(size: 12))
+                                .foregroundStyle(VerbaColor.muted)
+                                .lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 6)
+                    Button {
+                        start(bookmark)
+                    } label: {
+                        Image(systemName: "pencil").frame(width: 40, height: 44)
+                    }
+                    .accessibilityLabel("Edit bookmark")
+                    Button {
+                        removing = bookmark
+                    } label: {
+                        Image(systemName: "trash").foregroundStyle(VerbaColor.badge).frame(width: 40, height: 44)
+                    }
+                    .accessibilityLabel("Remove bookmark")
+                }
+                .buttonStyle(.plain)
+            }
+            if let problem {
+                Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
+            }
+            VerbaSecondaryButton(title: "Add a bookmark", systemImage: "plus") { start(nil) }
+                .padding(.top, 6)
+        }
+    }
+
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            VerbaFieldLabel(title: "Title")
+            field(L10n.text("e.g. Returns policy"), text: $title)
+            VerbaFieldLabel(title: "Link")
+            field("https://", text: $link)
+                .keyboardType(.URL)
+            if let problem {
+                Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
+            }
+            HStack(spacing: 8) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel") {
+                    editing = nil
+                    isAdding = false
+                    problem = nil
+                }
+                VerbaPrimaryButton(title: isSaving ? "Saving…" : "Save", isCompact: true) { save() }
+                    .disabled(!canSave || isSaving)
+                    .opacity(canSave && !isSaving ? 1 : 0.5)
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private func field(_ placeholder: String, text: Binding<String>) -> some View {
+        TextField(placeholder, text: text)
+            .font(.system(size: 14))
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+            .padding(.horizontal, 12)
+            .frame(height: 42)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+    }
+
+    private var canSave: Bool {
+        let trimmedLink = link.trimmingCharacters(in: .whitespaces).lowercased()
+        return !title.trimmingCharacters(in: .whitespaces).isEmpty && (trimmedLink.hasPrefix("https://") || trimmedLink.hasPrefix("http://"))
+    }
+
+    private func start(_ bookmark: VerbaBookmark?) {
+        problem = nil
+        editing = bookmark
+        isAdding = bookmark == nil
+        title = bookmark?.title ?? ""
+        link = bookmark?.url?.absoluteString ?? ""
+    }
+
+    private func save() {
+        isSaving = true
+        problem = nil
+        Task {
+            let failure = await store.saveBookmark(editing?.id, title: title, link: link, in: chatID)
+            isSaving = false
+            if let failure {
+                problem = failure
+                return
+            }
+            editing = nil
+            isAdding = false
+        }
+    }
+
+    private func remove(_ bookmark: VerbaBookmark) {
+        problem = nil
+        Task {
+            problem = await store.removeBookmark(bookmark.id, in: chatID)
         }
     }
 }
