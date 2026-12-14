@@ -14,6 +14,7 @@ use App\Models\Web\SeoApiRequest;
 use App\Services\SiteAudit\AuditedHtml;
 use App\Services\SiteAudit\PublicHost;
 use App\Services\SeoApi\SeoApiBudget;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -154,6 +155,7 @@ class ReviewSiteAuditPagesWithAi
 
             $html     = Http::withHeaders(['User-Agent' => $crawl->website_id ? AuditWebsite::USER_AGENT : AuditWebsite::EXTERNAL_USER_AGENT, AuditWebsite::AUDIT_HEADER => (string) $crawl->id])
                 ->withOptions($crawl->website_id ? [] : ['allow_redirects' => PublicHost::redirects()])
+                ->when($crawl->website_id === null, fn (PendingRequest $request) => $request->withMiddleware(PublicHost::pinned()))
                 ->connectTimeout(10)->timeout(30)->get($page->url)->throw()->body();
             $response = $this->aiRequest()
                 ->timeout(180)

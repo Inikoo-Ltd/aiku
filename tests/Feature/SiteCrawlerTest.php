@@ -345,6 +345,56 @@ test('an external crawl does not fetch sitemaps, pages or links on a private hos
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '169.254.169.254') || str_contains($request->url(), 'internal.'));
 });
 
+test('an external crawl follows a redirect to a public host and refuses one to a private host, INI-742', function () {
+    Illuminate\Support\Sleep::fake();
+    App\Services\SiteAudit\PublicHost::resolveWith(fn (string $host) => str_starts_with($host, 'internal.') ? ['10.0.0.5'] : ['93.184.215.14']);
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://aw-test-redirects.co.uk/robots.txt' => Http::response('', 404),
+        'https://aw-test-redirects.co.uk/'           => Http::response('<html><head><title>Home</title></head><body><a href="https://moved.aw-test.co.uk/">Moved</a><a href="https://sneaky.aw-test.co.uk/">Sneaky</a></body></html>', 200, ['Content-Type' => 'text/html']),
+        'https://moved.aw-test.co.uk/'               => Http::response('', 301, ['Location' => 'https://landing.aw-test.co.uk/']),
+        'https://sneaky.aw-test.co.uk/'              => Http::response('', 301, ['Location' => 'https://internal.aw-test-redirects.co.uk/admin']),
+        '*'                                          => Http::response('', 200),
+    ]);
+
+    $site      = externalSeoSiteForCrawler($this->shop, 'aw-test-redirects.co.uk');
+    $crawl     = AuditWebsite::make()->handle(AuditWebsite::startForSeoSite($site, CrawlTriggerEnum::USER), 0, true);
+    $resources = DB::table('crawl_resources')->where('crawl_id', $crawl->id)->get()->keyBy('url');
+
+    expect($resources['https://moved.aw-test.co.uk/']->status_code)->toBe(200)
+        ->and($resources['https://sneaky.aw-test.co.uk/']->status_code)->toBeNull()
+        ->and($resources['https://sneaky.aw-test.co.uk/']->fetch_error)->toContain('not a public internet address');
+
+    Http::assertSent(fn ($request) => $request->url() === 'https://landing.aw-test.co.uk/');
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'internal.'));
+});
+
+test('a fetch of a site that is not ours connects to the address its host was checked on, even when its DNS answer changes, INI-742', function () {
+    $answers = ['93.184.215.14'];
+    App\Services\SiteAudit\PublicHost::resolveWith(function (string $host) use (&$answers) {
+        return $answers;
+    });
+    $pins = [];
+    Http::fake(function ($request, array $options) use (&$pins) {
+        $pins[$request->url()] = $options['curl'][CURLOPT_RESOLVE] ?? null;
+
+        return Http::response('', 200);
+    });
+
+    expect(App\Services\SiteAudit\PublicHost::allows('https://rebind.aw-test.co.uk/'))->toBeTrue();
+
+    $answers = ['10.0.0.5'];
+    Http::withMiddleware(App\Services\SiteAudit\PublicHost::pinned())->get('https://rebind.aw-test.co.uk/page');
+
+    expect($pins['https://rebind.aw-test.co.uk/page'])->toBe(['rebind.aw-test.co.uk:443:93.184.215.14']);
+
+    App\Services\SiteAudit\PublicHost::resolveWith(fn (string $host) => ['10.0.0.5']);
+
+    expect(fn () => Http::withMiddleware(App\Services\SiteAudit\PublicHost::pinned())->get('https://rebind.aw-test.co.uk/again'))
+        ->toThrow(RuntimeException::class, 'not a public internet address')
+        ->and($pins)->not->toHaveKey('https://rebind.aw-test.co.uk/again');
+});
+
 test('a paid external crawl stops at its page cap and a free one at the free cap', function () {
     App\Services\SiteAudit\PublicHost::resolveWith(fn (string $host) => ['93.184.215.14']);
     Http::fake(['*' => Http::response('', 200)]);

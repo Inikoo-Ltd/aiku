@@ -36,6 +36,7 @@ use GuzzleHttp\Psr7\UriResolver;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -509,6 +510,7 @@ class AuditWebsite implements ShouldBeUnique
                 fn (array $item) => $pool->as($item['url'])
                     ->withHeaders(['User-Agent' => $this->userAgent(), self::AUDIT_HEADER => (string) $this->crawl->id])
                     ->withOptions(['allow_redirects' => false, ...$this->sizeLimit(self::EXTERNAL_PAGE_MAX_BYTES)])
+                    ->when($this->isExternal(), fn (PendingRequest $request) => $request->withMiddleware(PublicHost::pinned()))
                     ->connectTimeout(10)
                     ->timeout(30)
                     ->get($item['url']),
@@ -611,6 +613,7 @@ class AuditWebsite implements ShouldBeUnique
         $request = fn (Pool $pool, array $resource, string $method) => $pool->as($resource['url'])
             ->withHeaders(['User-Agent' => self::USER_AGENT])
             ->withOptions(['allow_redirects' => $this->isExternal() ? PublicHost::redirects() : ['max' => 5]])
+            ->when($this->isExternal(), fn (PendingRequest $request) => $request->withMiddleware(PublicHost::pinned()))
             ->connectTimeout(10)
             ->timeout(20)
             ->send($method, $resource['url']);
@@ -1429,7 +1432,7 @@ class AuditWebsite implements ShouldBeUnique
         }
 
         try {
-            $response = Http::withHeaders(['User-Agent' => $this->userAgent()])->withOptions($this->externalRedirects(self::EXTERNAL_PAGE_MAX_BYTES))->connectTimeout(10)->timeout(20)->get($baseUrl.'/robots.txt');
+            $response = Http::withHeaders(['User-Agent' => $this->userAgent()])->withOptions($this->externalRedirects(self::EXTERNAL_PAGE_MAX_BYTES))->when($this->isExternal(), fn (PendingRequest $request) => $request->withMiddleware(PublicHost::pinned()))->connectTimeout(10)->timeout(20)->get($baseUrl.'/robots.txt');
         } catch (Throwable) {
             return RobotsTxt::allowAll();
         }
@@ -1463,7 +1466,7 @@ class AuditWebsite implements ShouldBeUnique
             }
 
             try {
-                $response = Http::withHeaders(['User-Agent' => $this->userAgent()])->withOptions($this->externalRedirects(self::EXTERNAL_SITEMAP_MAX_BYTES))->connectTimeout(10)->timeout(60)->get($sitemapUrl);
+                $response = Http::withHeaders(['User-Agent' => $this->userAgent()])->withOptions($this->externalRedirects(self::EXTERNAL_SITEMAP_MAX_BYTES))->when($this->isExternal(), fn (PendingRequest $request) => $request->withMiddleware(PublicHost::pinned()))->connectTimeout(10)->timeout(60)->get($sitemapUrl);
             } catch (Throwable) {
                 continue;
             }
@@ -1706,7 +1709,7 @@ class AuditWebsite implements ShouldBeUnique
             $safeUrl = $url;
 
             try {
-                $response = Http::withHeaders(['User-Agent' => self::EXTERNAL_USER_AGENT])->withOptions(['allow_redirects' => false])
+                $response = Http::withHeaders(['User-Agent' => self::EXTERNAL_USER_AGENT])->withOptions(['allow_redirects' => false])->withMiddleware(PublicHost::pinned())
                     ->connectTimeout(10)->timeout(20)->get($url);
             } catch (Throwable) {
                 break;
