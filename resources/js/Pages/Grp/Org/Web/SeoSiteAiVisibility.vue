@@ -25,7 +25,6 @@ import { Navigation } from "@/types/Tabs"
 
 library.add(faChartLine, faComments, faLink, faSyncAlt)
 
-/* The AI visibility tab of an SEO site's workspace (INI-713) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes

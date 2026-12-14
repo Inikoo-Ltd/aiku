@@ -29,7 +29,6 @@ import { faBrowser, faSearch, faMousePointer } from "@fal"
 
 library.add(faBrowser, faSearch, faMousePointer)
 
-/* The Search Console tab of our own SEO site's workspace (INI-715) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes

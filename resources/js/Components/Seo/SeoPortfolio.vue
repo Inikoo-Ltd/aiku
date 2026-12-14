@@ -224,7 +224,6 @@ const locale = useLocaleStore()
 
 const MIN_FOR_PERCENT = 20
 
-// Change badges of the SEO menu (INI-731)
 const BETTER = "mt-0.5 inline-block rounded bg-green-50 px-1 text-xs font-medium text-green-700"
 const WORSE = "mt-0.5 inline-block rounded bg-red-50 px-1 text-xs font-medium text-red-700"
 
@@ -257,7 +256,6 @@ const healthChange = (row: WebsiteRow) => {
 }
 
 const health = (value: number) => bandOf(bandFor(value))
-
 
 const totals = computed(() => {
     const websites = rows.value

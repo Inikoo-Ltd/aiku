@@ -61,7 +61,6 @@ const isFull = computed(() => !!props.maxCompetitors && (props.data?.competitors
 
 const locale = useLocaleStore()
 
-// Bars scale on the biggest figure of the list, ours included (INI-731)
 const trafficMax = computed(() => Math.max(1, props.data?.ours?.search_traffic ?? 0, ...(props.data?.competitors ?? []).map((competitor) => competitor.search_traffic ?? 0)))
 const sharedMax = computed(() => Math.max(1, ...(props.data?.suggestions ?? []).map((suggestion) => suggestion.shared_keywords)))
 const ICON_BUTTON = "grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
@@ -92,7 +91,6 @@ const addSuggestion = (domain: string) => {
     })
 }
 
-/* A competitor's name and brand terms: keywords holding a brand term are left out of its non-brand traffic in the Visibility benchmark */
 const editing = ref<number | null>(null)
 const editForm = useForm({ label: "", brand_terms: "" })
 

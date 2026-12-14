@@ -73,9 +73,6 @@ return new class () extends Migration {
         'site_health'      => [
             'min_pages' => 50,
             'gates'     => ['homepage_unavailable' => 30, 'error_urls' => ['share' => 0.20, 'cap' => 40], 'homepage_not_https' => 60],
-            // weight: one sub-group; types with their own weight: each type is its own sub-group.
-            // The spec's derived checks (INI-679) use the crawler's issue types: indexable_blocked = noindex_in_sitemap,
-            // canonical_to_non_200 = canonical_to_broken, hreflang_error = the hreflang errors; broken_internal_link is new
             'groups'    => [
                 ['key' => 'page_errors', 'pillar' => 'technical', 'denominator' => 'all', 'weight' => 10, 'types' => ['http_4xx', 'http_5xx', 'fetch_failed', 'ssr_fallback']],
                 ['key' => 'indexability', 'pillar' => 'technical', 'denominator' => 'all', 'weight' => 6, 'types' => ['non_indexable_with_clicks', 'noindex_in_sitemap']],

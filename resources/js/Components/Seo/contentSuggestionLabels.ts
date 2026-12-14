@@ -5,8 +5,6 @@
 
 import { ctrans } from "@/Composables/useTrans"
 
-/* Labels of the AI title and meta description suggestions: on a webpage and in the Content tab of an SEO site (INI-715) */
-
 export const contentSuggestionFieldLabels = (): Record<string, string> => ({
     title: ctrans("Page title"),
     description: ctrans("Meta description"),

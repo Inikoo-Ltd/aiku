@@ -153,7 +153,6 @@ type PageSpeed = { date: string, url: string, score: number | null, field_scope:
 
 const performance = computed(() => (props.audit?.figures as { performance?: Record<string, PageSpeed | null> } | null)?.performance ?? null)
 
-// Google's thresholds: good up to the first value, poor above the second
 const rate = (value: number | null, good: number, poor: number) => value === null ? "text-gray-400" : value <= good ? "text-green-700" : value <= poor ? "text-amber-700" : "text-red-700"
 
 const vitals = (speed: PageSpeed) => {
@@ -172,11 +171,9 @@ type DomainProfile = { technologies: Record<string, Record<string, string[]>> | 
 
 const profile = computed(() => (props.audit?.figures as { profile?: DomainProfile | null } | null)?.profile ?? null)
 
-// "web_development" > "javascript_frameworks": ["React"] becomes one row per kind of technology
 const technologies = computed(() => Object.values(profile.value?.technologies ?? {})
     .flatMap((kinds) => Object.entries(kinds).map(([kind, names]) => ({ kind: kind.replaceAll("_", " "), names: names.join(", ") }))))
 
-// Top 3 green, the rest of page one in the accent colour, pages 2-3 lighter, deeper results grey (INI-731)
 const POSITION_BARS: Record<string, string> = { "1": "bg-green-500", "2_3": "bg-green-400", "4_10": "bg-[var(--app-accent)]", "11_20": "bg-[var(--app-accent-muted)]", "21_30": "bg-[var(--app-accent-muted)]" }
 
 const positions = computed(() => {
@@ -195,7 +192,6 @@ const movements = computed(() => props.audit?.figures ? [
     { key: "lost", label: ctrans("Lost"), value: props.audit.figures.site.lost_keywords, class: "bg-red-50 text-red-800 ring-red-600/20" },
 ] : [])
 
-// Full numbers up to 9,999, then 12.3K / 4.5M, in the user's locale
 const short = (value: number | null | undefined) => compact(value, locale.locale_iso || locale.language.code)
 
 const figure = (key: string) => {
@@ -234,7 +230,6 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
 
 const componentLabel = (component: Component) => component.group ? ctrans(component.group.replaceAll("_", " ")) : (COMPONENT_LABELS[component.key ?? ""] ?? component.key)
 </script>
-
 
 <template>
     <Head :title="capitalize(title)" />

@@ -1,5 +1,4 @@
 @php
-    /* Same labels as the Overview page (SeoSiteOverview.vue) */
     $scoreMeta = [
         'site_health'      => [__('Site Health'), __('Aiku crawler')],
         'visibility'       => [__('Visibility'), __('DataForSEO Labs and AI mentions, tracked keywords')],

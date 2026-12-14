@@ -32,7 +32,6 @@ return new class () extends Migration {
             $table->unique(['group_id', 'domain', 'country_code'])->nullsNotDistinct();
         });
 
-        // Backfill now: FetchBacklinks reads our own domains from this table
         SyncSeoSites::run();
     }
 

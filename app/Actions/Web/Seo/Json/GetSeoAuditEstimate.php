@@ -33,7 +33,6 @@ class GetSeoAuditEstimate extends OrgAction
 {
     use WithShopPpcPermissions;
 
-    // DataForSEO prices measured on live requests, December 2026 (USD)
     private const float KEYWORDS_TASK = 0.012;
 
     private const float KEYWORDS_ROW = 0.00012;
@@ -82,9 +81,7 @@ class GetSeoAuditEstimate extends OrgAction
 
         $profile         = SeoDomainProfile::where('domain', $site->domain)->first();
         $technologiesDue = FetchDomainProfile::isDue($profile?->technologies_date, FetchDomainProfile::TECHNOLOGIES_FRESH_DAYS);
-        // WHOIS is Paid only (INI-676)
         $whoisDue = $site->hasPaidFeatures() && FetchDomainProfile::isDue($profile?->whois_date, FetchDomainProfile::WHOIS_FRESH_DAYS);
-        // The per-link list too, every four weeks (INI-712)
         $linkListDue = $site->hasPaidFeatures() && FetchBacklinks::areBacklinksDue($site);
 
         $modules = [

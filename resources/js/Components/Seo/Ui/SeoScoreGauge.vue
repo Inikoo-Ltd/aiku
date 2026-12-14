@@ -8,10 +8,6 @@ import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { bandFor, bandOf } from "@/Components/Seo/Ui/seoUi"
 
-/*
- * A 0-100 score as a half gauge with its number and band in text, so it never relies on colour
- * alone (INI-731).
- */
 const props = withDefaults(defineProps<{
     score: number | null
     band?: string | null

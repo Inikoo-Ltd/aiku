@@ -11,10 +11,6 @@ import type { Navigation } from "@/types/Tabs"
 
 library.add(faChartLine, faUsers, faSearch, faTachometerAlt, faComments, faExchange, faGlobe, faKey, faLink, faExternalLinkAlt, faTrophy, faBrowser, faMousePointer, faCashRegister, faLightbulb)
 
-/*
- * The views inside a workspace tab as one segmented control, so they read as views of the same
- * data rather than a second row of tabs (INI-731). Same props and event as Tabs.
- */
 defineProps<{
     current: string
     navigation: Navigation

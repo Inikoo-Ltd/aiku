@@ -70,7 +70,6 @@ class ExportSeoAuditPdf extends OrgAction
 
         abort_unless($seoAudit->seo_site_id === $seoSite->id && $seoAudit->state === SeoAuditStateEnum::COMPLETED, 404);
 
-        // The audit it is compared with, as on the page: the one chosen, or the one before
         $previous = SeoAudit::where('seo_site_id', $seoSite->id)->where('state', SeoAuditStateEnum::COMPLETED)
             ->when($request->integer('compare'), fn ($query, $id) => $query->whereKey($id), fn ($query) => $query->where('id', '<', $seoAudit->id)->orderByDesc('id'))
             ->first();

@@ -8,7 +8,6 @@ import { computed } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
-/* The change of a figure against the previous period, ▲ green when it got better, ▼ red when worse (INI-731) */
 const props = withDefaults(defineProps<{
     current: number | null | undefined
     previous: number | null | undefined

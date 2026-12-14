@@ -4,7 +4,6 @@
   -->
 
 <script setup lang="ts">
-/* A widget of the SEO menu (INI-731): title, where its data comes from, actions, and its content */
 withDefaults(defineProps<{
     title?: string
     source?: string

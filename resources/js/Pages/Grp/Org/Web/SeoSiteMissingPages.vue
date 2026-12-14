@@ -13,7 +13,6 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
 import { Navigation } from "@/types/Tabs"
 
-/* The Missing pages tab of our own SEO site's workspace (INI-715) */
 defineProps<{
     title: string
     pageHead: PageHeadingTypes

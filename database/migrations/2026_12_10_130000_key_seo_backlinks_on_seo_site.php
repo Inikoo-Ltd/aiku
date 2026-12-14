@@ -10,9 +10,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/*
- * The per-link backlink list belongs to the SEO site, so a Paid external site has one too (INI-712).
- */
 return new class () extends Migration {
     public function up(): void
     {

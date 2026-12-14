@@ -20,7 +20,6 @@ import { Navigation } from "@/types/Tabs"
 import { routeType } from "@/types/route"
 import type { SeoKeywordFilterOptions, SeoKeywordOptions, SeoKeywordRoutes, SeoResearchQuery } from "@/Components/Seo/types"
 
-/* The Keywords tab of an SEO site's workspace (INI-711) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes

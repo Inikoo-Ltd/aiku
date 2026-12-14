@@ -96,7 +96,6 @@ class RunSeoAudit
                 FetchBacklinks::make()->handle($site, false, self::FRESH_DAYS);
                 FetchSeoAiMentions::run($site, today()->subDays(self::FRESH_DAYS - 1));
                 $this->fetchDomainProfile($site);
-                // Free Google request; a failure leaves the Performance card empty, not the audit
                 FetchSeoPageSpeed::run($site);
             });
         } catch (DataForSeoException $e) {

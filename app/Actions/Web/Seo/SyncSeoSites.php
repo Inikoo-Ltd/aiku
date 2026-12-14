@@ -42,7 +42,6 @@ class SyncSeoSites
     {
         $synced = 0;
 
-        // Live websites first, so a domain shared by a live and a closed website belongs to the live one
         Website::with('shop.country', 'shop.language')
             ->orderByRaw('state = ? desc', [WebsiteStateEnum::LIVE->value])
             ->orderBy('id')
@@ -60,7 +59,6 @@ class SyncSeoSites
             ->whereDoesntHave('website')
             ->update(['status' => SeoSiteStatusEnum::INACTIVE]);
 
-        // shortcut: the group domains belong to the first group; move them to settings when there is a second group
         $group = Group::orderBy('id')->first();
 
         foreach ($group ? self::GROUP_DOMAINS : [] as $domain) {

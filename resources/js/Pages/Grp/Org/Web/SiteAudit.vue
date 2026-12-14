@@ -62,7 +62,6 @@ type AuditData = {
     reviews: Array<{ id: number, url: string, title: string | null, score: number | null, summary: string, findings: Array<{ priority: string, area: string, finding: string, fix: string }> }>
 }
 
-/* The Site audit tab of an SEO site's workspace (INI-714) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
@@ -84,7 +83,6 @@ const severityDots: Record<Severity, string> = {
     notice: "bg-gray-400",
 }
 
-// Severity colours of the tiles and the share bars (INI-731)
 const severityTiles: Record<Severity, string> = {
     error: "bg-red-50 ring-red-600/10",
     warning: "bg-amber-50 ring-amber-600/10",

@@ -38,8 +38,6 @@ export type PageSpeedSummary = {
     visitors: { days: number, devices: Record<"phone" | "desktop", DeviceVitals> } | null
 }
 
-/* Daily line charts of the SEO pages: the SEO dashboard and the Search Console tab of an SEO site (INI-715) */
-
 export const formatDay = (day: string, pattern: string) => useFormatTime(`${day}T00:00:00`, { formatTime: pattern })
 
 export const comparedWithText = (compared: { label: string | null, from: string, to: string } | null | undefined) => compared
@@ -83,10 +81,6 @@ export const fillCalendar = <Key extends string>(records: Array<{ day: string } 
     return calendar
 }
 
-/**
- * The compared period's values of one figure on the days of the chart: the backend has already
- * moved each compared day onto the matching day of the period.
- */
 export const comparedSeries = <Row extends { day: string }>(days: { day: string }[], compared: Row[] | undefined, value: (record: Row) => number) => {
     const byDay = new Map((compared ?? []).map((record) => [record.day, value(record)]))
 

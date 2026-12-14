@@ -88,7 +88,6 @@ class ScoreSeoAudit
         $settings = $config['site_health'];
         $latest   = Crawl::where('seo_site_id', $site->id)->where('type', CrawlTypeEnum::AUDIT)->where('state', CrawlStateEnum::FINISH)->orderByDesc('id')->first();
 
-        // The site refused the crawler, kept answering 429/503 or its robots.txt blocks every page (INI-679): no Site Health, the rest of the audit stands
         if (in_array($latest?->finish_reason, ['blocked', 'blocked_by_site', 'blocked_by_robots'], true)) {
             return [...$this->result($config, [], ['crawl']), 'details' => ['reason' => $latest->finish_reason, 'crawl_id' => $latest->id]];
         }
@@ -122,7 +121,6 @@ class ScoreSeoAudit
 
         foreach ($settings['groups'] as $group) {
             $set = $denominator[$group['denominator'] ?? 'indexable'];
-            // A group with one weight is one sub-group; types listed with their own weight are each a sub-group
             $parts = isset($group['weight']) ? [[$group['types'], $group['weight']]] : collect($group['types'])->map(fn ($v, $type) => [[$type], $v])->values()->all();
 
             $lost = 0;
@@ -188,7 +186,6 @@ class ScoreSeoAudit
         $homepage = (clone $pages)->orderByRaw('COALESCE(depth, 10)')->orderBy('id')->first(['url', 'status_code', 'is_indexable']);
         $failing  = (clone $pages)->where(fn ($query) => $query->where('status_code', '>=', 400)->orWhereNotNull('fetch_error'))->count();
 
-        // robots.txt blocks the home page (INI-679): the crawler found it only through links it may not follow
         $homepageBlocked = DB::table('crawl_resources')->where('crawl_id', $crawl->id)->where('kind', AuditWebsite::BLOCKED_BY_ROBOTS)
             ->whereRaw("url ~ '^https?://[^/]+/?$'")->exists();
 
@@ -495,7 +492,6 @@ class ScoreSeoAudit
 
         $recent = SeoSite::where('country_code', $site->country_code)
             ->where('domain', '!=', $site->domain)
-            // Our live websites count as audited: their data is fetched every week
             ->where(fn ($query) => $query->whereIn('id', SeoSite::onSchedule()->select('id'))
                 ->orWhereHas('audits', fn ($query) => $query->where('state', SeoAuditStateEnum::COMPLETED)->where('finished_at', '>=', now()->subDays($config['benchmark']['fallback_days']))))
             ->pluck('domain')

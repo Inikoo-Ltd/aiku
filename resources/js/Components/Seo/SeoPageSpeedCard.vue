@@ -15,7 +15,6 @@ import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
 
-/* Core Web Vitals of a website, from Google (CrUX) or measured in our visitors' browsers (INI-715) */
 const props = defineProps<{
     summary: PageSpeedSummary
     historyRoute: routeType | null
@@ -71,7 +70,6 @@ const deviceVerdict = (vitals: DeviceVitals) => {
     return ratings.includes("poor") ? "poor" : ratings.includes("needs_improvement") ? "needs_improvement" : "good"
 }
 
-// Where a value sits on the good / needs improvement / poor bar: good takes 40%, needs improvement 35%, poor the rest up to twice its limit (INI-731)
 const markerAt = (metric: CoreWebVital, value: number | null | undefined) => {
     if (value === null || value === undefined) {
         return null

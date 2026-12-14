@@ -22,7 +22,6 @@ import { Navigation } from "@/types/Tabs"
 
 type SiteSuggestion = ContentSuggestion & { webpage: { code: string, url: string | null, route: routeType } }
 
-/* The Content tab of our own SEO site's workspace: suggestions waiting on its webpages and content briefs (INI-715) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes

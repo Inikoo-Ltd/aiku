@@ -13,7 +13,6 @@ import type { SearchPerformance } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
-/* Google Search clicks, impressions, CTR and position of a website in the period, against the period before (INI-715) */
 const props = defineProps<{
     search: SearchPerformance
     domain: string

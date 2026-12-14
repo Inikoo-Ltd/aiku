@@ -10,10 +10,6 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
-/*
- * The weekly SEO report is subscribed per SEO site (INI-718): a shop's subscribers keep theirs on the
- * shop's internal SEO site. No site and no shop is the report of every website.
- */
 return new class () extends Migration {
     public function up(): void
     {
@@ -23,7 +19,6 @@ return new class () extends Migration {
         });
 
         DB::statement("UPDATE seo_report_subscriptions SET seo_site_id = (SELECT MIN(seo_sites.id) FROM seo_sites WHERE seo_sites.shop_id = seo_report_subscriptions.shop_id AND seo_sites.ownership = 'internal') WHERE shop_id IS NOT NULL");
-        // A shop without an SEO site has no report left to send
         DB::statement('DELETE FROM seo_report_subscriptions WHERE shop_id IS NOT NULL AND seo_site_id IS NULL');
 
         Schema::table('seo_report_subscriptions', function (Blueprint $table) {

@@ -117,7 +117,6 @@ class TakeSeoAuditSnapshot
     private function profile(SeoSite $site): ?array
     {
         $profile = SeoDomainProfile::where('domain', $site->domain)->first();
-        // WHOIS is Paid only (INI-676): a Free site leaves it out even when the domain's WHOIS is stored
         $whois = $site->hasPaidFeatures() ? $profile : null;
 
         return $profile ? [

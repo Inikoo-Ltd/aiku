@@ -5,10 +5,6 @@
  * Copyright (c) 2026, Steven Wicca Alfredo
  */
 
-/*
- * The SEO menu (INI-708): every SEO tool of the group SEO team, for internal and external SEO sites.
- */
-
 use App\Actions\Web\Crawl\UI\CompareCrawls;
 use App\Actions\Web\Crawl\UI\ExportCrawlReport;
 use App\Actions\Web\Crawl\UI\ExportCrawlTab;

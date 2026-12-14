@@ -19,7 +19,6 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { routeType } from "@/types/route"
 import { Navigation } from "@/types/Tabs"
 
-/* The Competitors tab of an SEO site's workspace (INI-710) */
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes

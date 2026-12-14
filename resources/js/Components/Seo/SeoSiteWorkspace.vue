@@ -20,7 +20,6 @@ import { Navigation } from "@/types/Tabs"
 
 library.add(faTachometerAltFast, faKey, faLink, faUsers, faRobot, faSpider, faTachometerAlt, faUnlink, faPenFancy, faGoogle, faExternalLink)
 
-/* The header of every page of an SEO site's workspace (INI-709): its labels and the tabs, one page each. */
 const props = defineProps<{
     site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[], report_subscription?: { is_subscribed: boolean, route: routeType } | null }
     tabs: { current: string, navigation: Navigation, routes: Record<string, routeType> }

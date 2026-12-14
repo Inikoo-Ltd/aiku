@@ -11,7 +11,6 @@ import SeoDelta from "@/Components/Seo/Ui/SeoDelta.vue"
 
 library.add(faInfoCircle)
 
-/* One figure of a KPI strip: label, big value, its change and what it means (INI-731) */
 defineProps<{
     label: string
     value: string

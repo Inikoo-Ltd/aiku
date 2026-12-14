@@ -8,7 +8,6 @@ import { computed } from "vue"
 
 export type BarRow = { key: string, label: string, value: number, display?: string, note?: string, barClass?: string, emphasis?: boolean }
 
-/* Labelled horizontal bars, each with its value in text: distributions and comparisons (INI-731) */
 const props = withDefaults(defineProps<{
     rows: BarRow[]
     max?: number

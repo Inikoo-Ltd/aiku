@@ -52,7 +52,6 @@ class FetchSeoPageSpeed
         $startedAt = hrtime(true);
 
         try {
-            // A Lighthouse run takes 10-60 seconds
             $response = Http::timeout(120)->get(self::ENDPOINT, array_filter([
                 'url'      => $url,
                 'strategy' => $strategy,
@@ -82,7 +81,6 @@ class FetchSeoPageSpeed
 
         $result = $response->json();
 
-        // Real users of the page, or of the whole origin when Chrome has too few for the page
         $field = Arr::get($result, 'loadingExperience.metrics') ? Arr::get($result, 'loadingExperience') : Arr::get($result, 'originLoadingExperience');
         $scope = match (true) {
             !Arr::get($field ?? [], 'metrics')                                                   => null,
@@ -99,7 +97,6 @@ class FetchSeoPageSpeed
             'field_scope'       => $scope,
             'lcp_ms'            => $metric('LARGEST_CONTENTFUL_PAINT_MS'),
             'inp_ms'            => $metric('INTERACTION_TO_NEXT_PAINT'),
-            // Chrome UX Report gives CLS × 100
             'cls'               => is_numeric($metric('CUMULATIVE_LAYOUT_SHIFT_SCORE')) ? $metric('CUMULATIVE_LAYOUT_SHIFT_SCORE') / 100 : null,
             'lab_lcp_ms'        => is_numeric($lab('largest-contentful-paint')) ? (int) round($lab('largest-contentful-paint')) : null,
             'lab_cls'           => is_numeric($lab('cumulative-layout-shift')) ? round($lab('cumulative-layout-shift'), 3) : null,

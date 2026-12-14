@@ -45,7 +45,6 @@ class FetchDomainProfile
         if (self::isDue($profile->technologies_date, self::TECHNOLOGIES_FRESH_DAYS)) {
             $result = Arr::first($client->live('domain_analytics/technologies/domain_technologies/live', ['target' => $domain])) ?? [];
 
-            // Null when DataForSEO has not seen the site: kept as no data, not fetched again until due
             $profile->technologies      = Arr::get($result, 'technologies');
             $profile->technologies_date = today();
         }
