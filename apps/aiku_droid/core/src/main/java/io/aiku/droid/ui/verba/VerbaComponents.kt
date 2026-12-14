@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -251,6 +252,7 @@ fun conversationPreview(conversation: VerbaConversation, myId: Long, hub: VerbaH
 }
 
 @Composable
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun VerbaChatRow(
     title: String,
     preview: String,
@@ -263,6 +265,8 @@ fun VerbaChatRow(
     leading: @Composable () -> Unit,
     tag: String? = null,
     hasMention: Boolean = false,
+    isMuted: Boolean = false,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val colors = LocalAikuColors.current
     val starLabel = stringResource(if (isStarred) R.string.verba_unstar else R.string.verba_star)
@@ -275,7 +279,7 @@ fun VerbaChatRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .background(colors.surface)
-                .clickable(role = Role.Button, onClick = onClick)
+                .combinedClickable(role = Role.Button, onClick = onClick, onLongClick = onLongPress, onLongClickLabel = onLongPress?.let { stringResource(R.string.verba_chat_options) })
                 .heightIn(min = 64.dp)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
         ) {
@@ -301,6 +305,9 @@ fun VerbaChatRow(
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(text = time, fontSize = 12.sp, color = if (unread > 0) colors.link else colors.textTertiary, fontWeight = if (unread > 0) FontWeight.SemiBold else FontWeight.Normal)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (isMuted) {
+                        Icon(painter = painterResource(R.drawable.ic_verba_bell_off), contentDescription = stringResource(R.string.verba_muted_label), tint = colors.textTertiary, modifier = Modifier.size(14.dp))
+                    }
                     if (hasMention) {
                         Text(text = "@", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.dangerDot)
                     }

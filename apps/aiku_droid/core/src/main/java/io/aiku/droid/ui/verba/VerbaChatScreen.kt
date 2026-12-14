@@ -135,6 +135,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val staff = LocalStaff.current
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: staff.userId
     val conversation = state.conversation ?: hub.conversations.firstOrNull { it.ulid == chat.ulid }
+    val muteTarget = hub.conversations.firstOrNull { it.ulid == chat.ulid } ?: conversation
+    val conversationControls = rememberConversationControls()
     val title = conversation?.let { conversationTitle(it, myId, hub) } ?: fallbackTitle
     val other = conversation?.takeIf { it.isDirect }?.participants?.firstOrNull { it.id != myId }
     var actionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
@@ -451,6 +453,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             conversation = conversation,
             title = title,
             otherUserId = other?.id,
+            isMuted = muteTarget?.isMuted == true,
+            onToggleMute = muteTarget?.let { target -> { conversationControls.toggleMute(target) } },
             onSearch = {
                 isMenuOpen = false
                 searchQuery = ""
@@ -1192,12 +1196,12 @@ private fun VerbaComposer(
 
 const val POLISH_ONLY = "polish"
 
-private fun android.content.Context.displayNameOf(uri: android.net.Uri): String =
+internal fun android.content.Context.displayNameOf(uri: android.net.Uri): String =
     contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst()) cursor.getString(0) else null
     } ?: uri.lastPathSegment ?: "file"
 
-private fun android.content.Context.sizeOf(uri: android.net.Uri): Long? =
+internal fun android.content.Context.sizeOf(uri: android.net.Uri): Long? =
     contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.SIZE), null, null, null)?.use { cursor ->
         if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
     }

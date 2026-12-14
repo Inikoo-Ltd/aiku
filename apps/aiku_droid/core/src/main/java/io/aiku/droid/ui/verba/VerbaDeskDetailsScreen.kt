@@ -34,7 +34,15 @@ import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaParticipant
 import io.aiku.droid.data.api.VerbaSlackChannelHeader
+import io.aiku.droid.data.api.VerbaSections
+import io.aiku.droid.data.api.VerbaSlackBookmark
+import io.aiku.droid.data.api.VerbaSlackMember
+import io.aiku.droid.data.api.slackMembers
 import io.aiku.droid.data.api.slackMessages
+import io.aiku.droid.ui.components.ButtonLook
+import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.ConfirmDialog
+import io.aiku.droid.ui.navigation.VerbaRoute
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
 import io.aiku.droid.ui.components.GroupLabel
@@ -70,6 +78,13 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
     var isWallpaperOpen by remember { mutableStateOf(false) }
     var showAllMembers by remember { mutableStateOf(false) }
     var memberQuery by remember { mutableStateOf("") }
+    var slackMembers by remember { mutableStateOf<List<VerbaSlackMember>?>(null) }
+    var bookmarks by remember { mutableStateOf<List<VerbaSlackBookmark>?>(null) }
+    var bookmarkSheet by remember { mutableStateOf<VerbaBookmarkEdit?>(null) }
+    var isAddingPeople by remember { mutableStateOf(false) }
+    var isLeaving by remember { mutableStateOf(false) }
+    val controls = rememberConversationControls()
+    val openLink = rememberWebOpener()
     val conversation = conversationUlid?.let { ulid -> hub.conversations.firstOrNull { it.ulid == ulid } }
     val starKey = conversation?.starKey ?: slackChannelId?.let { "slack-$it" }
     val isStarred = starKey != null && starKey in hub.starred
@@ -80,9 +95,13 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
             when (val result = client.slackMessages(slackChannelId)) {
                 is GoodsOutResult.Loaded -> {
                     header = result.value.channel
+                    bookmarks = result.value.channel?.bookmarks
                     problem = null
                 }
                 else -> problem = result.problem()
+            }
+            if (header?.isDirect == false) {
+                (client.slackMembers(slackChannelId) as? GoodsOutResult.Loaded)?.let { slackMembers = it.value }
             }
         }
         (client.weekStats(conversationUlid, slackChannelId) as? GoodsOutResult.Loaded)?.let { stats = it.value }
@@ -155,8 +174,43 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                 stats?.let { week ->
                     Text(text = stringResource(R.string.verba_desk_this_week, pluralStringResource(R.plurals.verba_desk_week_messages, week.messages, week.messages), pluralStringResource(R.plurals.verba_desk_week_people, week.people, week.people)), fontSize = 14.sp, color = colors.textSecondary)
                 }
-                GroupLabel(text = stringResource(R.string.verba_desk_members, memberCount))
-                if (isFromSlack || members.isEmpty()) {
+                if (isFromSlack && header?.isDirect == false) {
+                    VerbaBookmarkList(
+                        bookmarks = bookmarks.orEmpty(),
+                        canChange = header?.write?.allowed == true && header?.isArchived == false,
+                        onOpen = { bookmark -> bookmark.url?.let(openLink) },
+                        onEdit = { bookmark -> bookmarkSheet = VerbaBookmarkEdit(bookmark) },
+                        onAdd = { bookmarkSheet = VerbaBookmarkEdit(null) },
+                    )
+                }
+                if (conversation != null && VerbaGroupRules.isGroup(conversation)) {
+                    VerbaGroupPeopleCard(
+                        conversation = conversation,
+                        onAddPeople = { isAddingPeople = true },
+                        onOpenChange = { isOpen -> controls.setOpen(conversation, isOpen) },
+                        onLeave = { isLeaving = true },
+                    )
+                }
+                GroupLabel(text = stringResource(R.string.verba_desk_members, slackMembers?.size ?: memberCount))
+                val loadedSlackMembers = slackMembers
+                if (isFromSlack && !loadedSlackMembers.isNullOrEmpty()) {
+                    if (showAllMembers) {
+                        SearchField(value = memberQuery, onValueChange = { memberQuery = it }, placeholder = stringResource(R.string.verba_desk_search_members))
+                    }
+                    VerbaSlackMemberList(
+                        members = loadedSlackMembers.filter { memberQuery.isBlank() || it.name.contains(memberQuery, ignoreCase = true) }.let { if (showAllMembers) it else it.take(MEMBERS_SHOWN) },
+                        hub = hub,
+                        onOpen = { userId -> navigator.open(VerbaProfileRoute(userId = userId, conversationUlid = null)) },
+                    )
+                    if (!showAllMembers && loadedSlackMembers.size > MEMBERS_SHOWN) {
+                        Text(
+                            text = stringResource(R.string.verba_desk_see_all, loadedSlackMembers.size),
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.link,
+                            modifier = Modifier.clickable(role = Role.Button) { showAllMembers = true }.padding(vertical = 6.dp),
+                        )
+                    }
+                } else if (isFromSlack || members.isEmpty()) {
                     DeskCard {
                         if (isFromSlack && memberCount > 0) {
                             Text(text = pluralStringResource(R.plurals.verba_desk_slack_member_count, memberCount, memberCount), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
@@ -185,6 +239,27 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
         }
     }
 
+    if (isAddingPeople && conversation != null) {
+        VerbaAddPeopleSheet(conversation = conversation, onDismiss = { isAddingPeople = false })
+    }
+    if (isLeaving && conversation != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.verba_leave_group),
+            body = stringResource(R.string.verba_leave_group_question),
+            confirmLabel = stringResource(R.string.verba_leave_group),
+            confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_fa_sign_out),
+            onConfirm = {
+                isLeaving = false
+                controls.leave(conversation) { navigator.switchSection(VerbaRoute(VerbaSections.DESKS)) }
+            },
+            onDismiss = { isLeaving = false },
+        )
+    }
+    if (slackChannelId != null) {
+        bookmarkSheet?.let { edit ->
+            VerbaBookmarkSheet(channelId = slackChannelId, bookmark = edit.bookmark, onSaved = { bookmarks = it }, onDismiss = { bookmarkSheet = null })
+        }
+    }
     if (isWallpaperOpen) {
         val wallpaper = conversation?.wallpaper ?: header?.wallpaper
         val isSet = conversation?.isWallpaperSet ?: header?.isWallpaperSet ?: false
