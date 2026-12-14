@@ -1,4 +1,8 @@
 {
+    "Only for the main user": "Len pre hlavného používateľa",
+    "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Túto stránku môže otvoriť len hlavný používateľ tohto účtu, :main. Ste prihlásený ako :username: odhláste sa a prihláste sa ako :main, aby ste ju otvorili.",
+    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Žiadny nový obchod TikTok na pripojenie: obchody vášho účtu TikTok sú tu už kanálmi. Ak ste práve pridali obchod v TikToku, kliknite znova na „Autorizovať obchod“ a dokončite všetky kroky v TikToku skôr, ako kliknete na „Ďalej“.",
+    "This TikTok shop is not authorised for this account or is already connected to another channel.": "Tento obchod TikTok nie je pre tento účet autorizovaný alebo je už pripojený k inému kanálu.",
     "Archived :date by :name": "Archivované :date, archivoval(a) :name",
     "Archived by :name": "Archivoval(a) :name",
     "The buying organisations are told it is active again and why.": "Nakupujúce organizácie dostanú správu, že je opäť aktívny, a prečo.",

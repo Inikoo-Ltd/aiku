@@ -1835,6 +1835,11 @@ test('a second shop of the same tiktok account gets its own channel and the conn
 
     expect(TiktokUser::where('customer_id', $this->customer->id)->count())->toBe(2)
         ->and(fn () => AuthCheckCreateTiktokChannel::make()->handle($this->customer))->toThrow(ValidationException::class, 'No new TikTok shop to connect');
+
+    app()->setLocale('es');
+
+    expect(fn () => AuthCheckCreateTiktokChannel::make()->handle($this->customer))->toThrow(ValidationException::class, 'No hay ninguna tienda de TikTok nueva que conectar')
+        ->and(fn () => UpdateTiktokUser::make()->action($germany, ['tiktok_shop_id' => 'SHOP-ES']))->toThrow(ValidationException::class, 'Esta tienda de TikTok no está autorizada');
 });
 
 test('reconnecting one expired shop of a tiktok account reuses its channel and brings its expired sibling back, INI-740', function () {

@@ -165,3 +165,34 @@ test('a sub-user refused a main user only page is told which login opens it', fu
         ->assertInertia(fn (AssertableInertia $page) => $page->component('Errors/Error')
             ->where('error.description', fn (string $description) => str_contains($description, $mainUsername) && str_contains($description, 'sub-user-403')));
 });
+
+test('a spanish sub-user refused a main user only page reads it in spanish with every main login named', function () {
+    $mainUsername = $this->customer->webUsers()->where('is_root', true)->value('username');
+    \App\Actions\CRM\WebUser\StoreWebUser::make()->action($this->customer, [
+        'username' => 'second-main-403',
+        'email'    => 'second-main-403@testmail.com',
+        'password' => 'test',
+        'is_root'  => true,
+    ]);
+    $subUser = \App\Actions\CRM\WebUser\StoreWebUser::make()->action($this->customer, [
+        'username' => 'sub-user-403-es',
+        'email'    => 'sub-user-403-es@testmail.com',
+        'password' => 'test',
+        'is_root'  => false,
+    ]);
+    $subUser->update(['language_id' => \App\Models\Helpers\Language::where('code', 'es')->value('id')]);
+
+    actingAs($subUser, 'retina');
+    app()->detectEnvironment(fn () => 'production');
+
+    try {
+        $responses = collect(['retina.sysadmin.settings.edit', 'retina.sysadmin.web-users.index'])->map(fn (string $routeName) => $this->get(route($routeName)));
+    } finally {
+        app()->detectEnvironment(fn () => 'testing');
+    }
+
+    $responses->each(fn ($response) => $response->assertForbidden()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('Errors/Error')
+            ->where('error.title', 'Solo para el usuario principal')
+            ->where('error.description', fn (string $description) => str_contains($description, "$mainUsername / second-main-403") && str_contains($description, 'sub-user-403-es'))));
+});

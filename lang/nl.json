@@ -1,4 +1,8 @@
 {
+    "Only for the main user": "Alleen voor de hoofdgebruiker",
+    "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Deze pagina kan alleen worden geopend door de hoofdgebruiker van dit account, :main. U bent ingelogd als :username: log uit en log in als :main om de pagina te openen.",
+    "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Geen nieuwe TikTok-winkel om te koppelen: de winkels van uw TikTok-account zijn hier al kanalen. Als u net een winkel in TikTok hebt toegevoegd, klik dan opnieuw op 'Auth Store' en voltooi alle stappen in TikTok voordat u op 'Volgende' klikt.",
+    "This TikTok shop is not authorised for this account or is already connected to another channel.": "Deze TikTok-winkel is niet geautoriseerd voor dit account of is al gekoppeld aan een ander kanaal.",
     "Products in this video": "Producten in deze video",
     "Choose what you're here for.": "Kies waar u naar zoekt.",
     "Short videos of our products, so you can see them in use before you order.": "Korte video's van onze producten, zodat u ze in gebruik ziet voordat u bestelt.",

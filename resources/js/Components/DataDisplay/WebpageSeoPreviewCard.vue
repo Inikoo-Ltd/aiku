@@ -39,7 +39,11 @@ const title = computed(() => {
     const prefix = typedOr("webpage_title_prefix", props.preview.title_prefix ?? "") || props.preview.website_title_prefix
     const suffix = typedOr("webpage_title_suffix", props.preview.title_suffix ?? "") || props.preview.website_title_suffix
 
-    return [prefix, pageTitle, suffix].filter(Boolean).join(" ")
+    const lowerTitle = pageTitle.toLowerCase()
+    const usedPrefix = prefix && lowerTitle.startsWith(prefix.trim().toLowerCase()) ? "" : prefix
+    const usedSuffix = suffix && lowerTitle.endsWith(suffix.trim().toLowerCase()) ? "" : suffix
+
+    return [usedPrefix, pageTitle, usedSuffix].filter(Boolean).join(" ")
 })
 const description = computed(() => typedOr("description", props.preview.description ?? ""))
 const url = computed(() => typedOr("url", props.preview.url ?? ""))
