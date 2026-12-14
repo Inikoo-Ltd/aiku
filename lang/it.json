@@ -1,4 +1,6 @@
 {
+    "Mark unread": "Segna come non letto",
+    "Could not mark as unread, try again": "Impossibile segnare come non letto, riprova",
     "Only for the main user": "Solo per l'utente principale",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Questa pagina può essere aperta solo dall'utente principale di questo account, :main. Hai effettuato l'accesso come :username: esci e accedi come :main per aprirla.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Nessun nuovo negozio TikTok da collegare: i negozi del tuo account TikTok sono già canali qui. Se hai appena aggiunto un negozio su TikTok, premi di nuovo «Autorizza negozio» e completa tutti i passaggi su TikTok prima di premere «Avanti».",

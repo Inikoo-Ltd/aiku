@@ -1,4 +1,6 @@
 {
+    "Mark unread": "Označit jako nepřečtené",
+    "Could not mark as unread, try again": "Nepodařilo se označit jako nepřečtené, zkuste to znovu",
     "Only for the main user": "Pouze pro hlavního uživatele",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Tuto stránku může otevřít pouze hlavní uživatel tohoto účtu, :main. Jste přihlášeni jako :username: odhlaste se a přihlaste se jako :main, abyste ji otevřeli.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Žádný nový obchod TikTok k připojení: obchody vašeho účtu TikTok už tu jsou kanály. Pokud jste právě přidali obchod v TikToku, klikněte znovu na „Autorizovat obchod“ a dokončete všechny kroky v TikToku, než kliknete na „Další“.",

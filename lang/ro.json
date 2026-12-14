@@ -1,4 +1,6 @@
 {
+    "Mark unread": "Marchează ca necitit",
+    "Could not mark as unread, try again": "Nu s-a putut marca ca necitit, încearcă din nou",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "Nivelul 1 primește cererea primul. Nivelurile superioare sunt înlocuitori, anunțați când nimeni de la nivelul anterior nu este disponibil. O singură aprobare, de la orice nivel, rezolvă cererea.",
     "Only for the main user": "Doar pentru utilizatorul principal",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Această pagină poate fi deschisă doar de utilizatorul principal al acestui cont, :main. Sunteți conectat ca :username: deconectați-vă și conectați-vă ca :main pentru a o deschide.",

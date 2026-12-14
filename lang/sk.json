@@ -1,4 +1,6 @@
 {
+    "Mark unread": "Označiť ako neprečítané",
+    "Could not mark as unread, try again": "Nepodarilo sa označiť ako neprečítané, skúste to znova",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "Úroveň 1 dostane žiadosť ako prvá. Vyššie úrovne sú zástupcovia, ktorí sú oslovení, keď na predchádzajúcej úrovni nie je nikto k dispozícii. Jedno schválenie z ktorejkoľvek úrovne žiadosť uzavrie.",
     "Only for the main user": "Len pre hlavného používateľa",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Túto stránku môže otvoriť len hlavný používateľ tohto účtu, :main. Ste prihlásený ako :username: odhláste sa a prihláste sa ako :main, aby ste ju otvorili.",

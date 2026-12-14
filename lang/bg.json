@@ -1,4 +1,6 @@
 {
+    "Mark unread": "Маркирай като непрочетено",
+    "Could not mark as unread, try again": "Не можа да се маркира като непрочетено, опитайте отново",
     "Only for the main user": "Само за основния потребител",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Тази страница може да бъде отворена само от основния потребител на този акаунт, :main. Вписани сте като :username: излезте и влезте като :main, за да я отворите.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Няма нов магазин в TikTok за свързване: магазините на вашия акаунт в TikTok вече са канали тук. Ако току-що сте добавили магазин в TikTok, натиснете отново „Авторизирай магазина“ и завършете всички стъпки в TikTok, преди да натиснете „Напред“.",

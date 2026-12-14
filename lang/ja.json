@@ -1,4 +1,6 @@
 {
+    "Mark unread": "未読にする",
+    "Could not mark as unread, try again": "未読にできませんでした。もう一度お試しください",
     "Auth Store": "ストアを認可",
     "Only for the main user": "メインユーザー専用",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "このページはこのアカウントのメインユーザー（:main）のみが開けます。現在 :username としてログインしています。開くにはログアウトして :main としてログインしてください。",

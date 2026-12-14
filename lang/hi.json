@@ -1,4 +1,6 @@
 {
+    "Mark unread": "अपठित चिह्नित करें",
+    "Could not mark as unread, try again": "अपठित चिह्नित नहीं किया जा सका, फिर से प्रयास करें",
     "Only for the main user": "केवल मुख्य उपयोगकर्ता के लिए",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "यह पेज केवल इस खाते का मुख्य उपयोगकर्ता, :main, खोल सकता है। आप :username के रूप में लॉग इन हैं: इसे खोलने के लिए लॉग आउट करें और :main के रूप में लॉग इन करें।",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "जोड़ने के लिए कोई नई TikTok दुकान नहीं है: आपके TikTok खाते की दुकानें यहाँ पहले से चैनल हैं। अगर आपने अभी TikTok में कोई दुकान जोड़ी है, तो फिर से \"स्टोर अधिकृत करें\" दबाएँ और \"अगला\" दबाने से पहले TikTok में सभी चरण पूरे करें।",

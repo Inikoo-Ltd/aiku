@@ -1,4 +1,6 @@
 {
+    "Mark unread": "标为未读",
+    "Could not mark as unread, try again": "无法标为未读，请重试",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "申请首先发送给第 1 级。更高级别为后备审批人，在上一级无人可处理时才会收到通知。任一级别的一次批准即可完成审批。",
     "Only for the main user": "仅限主用户",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "此页面只能由该账户的主用户 :main 打开。您当前以 :username 身份登录：请退出并以 :main 身份登录后打开。",

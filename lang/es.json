@@ -1,4 +1,6 @@
 {
+    "Mark unread": "Marcar como no leído",
+    "Could not mark as unread, try again": "No se pudo marcar como no leído, inténtalo de nuevo",
     "Level 1 is asked first. Higher levels are backups, asked when nobody at the level before is available. One approval settles a request, from any level.": "El nivel 1 recibe la solicitud primero. Los niveles superiores son suplentes y se les avisa cuando no hay nadie disponible en el nivel anterior. Una sola aprobación, de cualquier nivel, resuelve la solicitud.",
     "Only for the main user": "Solo para el usuario principal",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Esta página solo la puede abrir el usuario principal de esta cuenta, :main. Ha iniciado sesión como :username: cierre la sesión e inicie sesión como :main para abrirla.",
