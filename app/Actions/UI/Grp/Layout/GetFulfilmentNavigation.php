@@ -90,6 +90,16 @@ class GetFulfilmentNavigation
                         //     ],
                         // ],
                         [
+                            'label'   => __('Labour'),
+                            'tooltip' => __('Staff on fulfilment work and their hours'),
+                            'icon'    => ['fal', 'fa-user-clock'],
+                            'root'    => 'grp.org.fulfilments.show.operations.labour',
+                            'route'   => [
+                                'name'       => 'grp.org.fulfilments.show.operations.labour',
+                                'parameters' => [$fulfilment->organisation->slug, $fulfilment->slug]
+                            ],
+                        ],
+                        [
                             'label'   => __('Next bills'),
                             'tooltip' => __('Next bills'),
                             'icon'    => ['fal', 'fa-receipt'],

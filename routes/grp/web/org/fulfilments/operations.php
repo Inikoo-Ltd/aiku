@@ -19,6 +19,7 @@ use App\Actions\Accounting\PaymentAccountShop\UI\ShowPaymentAccountShop;
 use App\Actions\Accounting\UI\IndexCustomerBalances;
 use App\Actions\Accounting\UI\ShowAccountingShopDashboard;
 use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
+use App\Actions\Fulfilment\FulfilmentWorkSession\UI\ShowFulfilmentLabour;
 use App\Actions\Fulfilment\Pallet\UI\EditPallet;
 use App\Actions\Fulfilment\Pallet\UI\IndexDamagedPallets;
 use App\Actions\Fulfilment\Pallet\UI\IndexLostPallets;
@@ -38,6 +39,7 @@ use App\Actions\Fulfilment\StoredItemAudit\UI\IndexStoredItemAudits;
 use Illuminate\Support\Facades\Route;
 
 Route::get('', ShowFulfilment::class)->name('dashboard');
+Route::get('labour', ShowFulfilmentLabour::class)->name('labour');
 
 Route::prefix('pallets')->as('pallets.')->group(function () {
     Route::prefix('current')->as('current.')->group(function () {

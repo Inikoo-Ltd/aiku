@@ -17398,5 +17398,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights hiçbir ölçüm döndürmedi.",
     "This domain points to a private network address, not a public website.": "Bu alan adı herkese açık bir web sitesine değil, özel bir ağ adresine işaret ediyor.",
     ":url is not a public internet address.": ":url herkese açık bir internet adresi değil.",
-    "Redirected to :url, which is not a public internet address.": ":url adresine yönlendirildi; bu herkese açık bir internet adresi değil."
+    "Redirected to :url, which is not a public internet address.": ":url adresine yönlendirildi; bu herkese açık bir internet adresi değil.",
+    "Email for tracking": "Takip için e-posta",
+    "Who receives the parcel, for the courier label and tracking emails": "Paketi kim teslim alacak, kurye etiketi ve takip e-postaları için"
 }

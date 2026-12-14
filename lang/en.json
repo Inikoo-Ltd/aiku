@@ -27850,5 +27850,7 @@
     "overdue :count day|overdue :count days": "overdue :count day|overdue :count days",
     "quiet for :count day|quiet for :count days": "quiet for :count day|quiet for :count days",
     "nobody has taken it for :count day|nobody has taken it for :count days": "nobody has taken it for :count day|nobody has taken it for :count days",
-    "And :count more in [your tasks](:url)": "And :count more in [your tasks](:url)"
+    "And :count more in [your tasks](:url)": "And :count more in [your tasks](:url)",
+    "Email for tracking": "Email for tracking",
+    "Who receives the parcel, for the courier label and tracking emails": "Who receives the parcel, for the courier label and tracking emails"
 }

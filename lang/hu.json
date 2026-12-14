@@ -10171,5 +10171,7 @@
     "PageSpeed Insights returned no measures.": "A PageSpeed Insights nem adott vissza mérési adatokat.",
     "This domain points to a private network address, not a public website.": "Ez a domain magánhálózati címre mutat, nem nyilvános webhelyre.",
     ":url is not a public internet address.": "A(z) :url nem nyilvános internetcím.",
-    "Redirected to :url, which is not a public internet address.": "Átirányítva ide: :url, amely nem nyilvános internetcím."
+    "Redirected to :url, which is not a public internet address.": "Átirányítva ide: :url, amely nem nyilvános internetcím.",
+    "Email for tracking": "E-mail a nyomon követéshez",
+    "Who receives the parcel, for the courier label and tracking emails": "Ki veszi át a csomagot, a futárcímkéhez és a nyomkövetési e-mailekhez"
 }

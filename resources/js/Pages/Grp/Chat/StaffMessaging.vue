@@ -815,6 +815,11 @@ const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     nav: { channelId: channel.id },
     bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.groups.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: "fal fa-lock", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived },
 })
+const homeDesks = computed(() =>
+    [...activeSlackChannels.value.map((channel) => ({ channel, routeName: "grp.chat.staff.slack.show", icon: "fal fa-hashtag" })), ...privateChannels.value.filter((channel) => !channel.is_archived).map((channel) => ({ channel, routeName: "grp.chat.staff.groups.slack.show", icon: "fal fa-lock" }))]
+        .map(({ channel, routeName, icon }) => ({ key: "slack-" + channel.id, label: channelLabel(channel), workspace: channel.workspace ?? null, href: route(routeName, channel.id), visit: slackVisitFor(channel.id), icon, unread: unreadOf(channel.id), mentions: mentionsOf(channel.id) }))
+        .sort((a, b) => Number(b.mentions > 0) - Number(a.mentions > 0) || Number(b.unread > 0) - Number(a.unread > 0) || a.label.localeCompare(b.label)),
+)
 const directChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     key: "slack-" + channel.id,
     label: channelLabel(channel),
@@ -1686,9 +1691,9 @@ onUnmounted(() => {
                     :live-channel="shownSlack.channel.live_channel ?? knownSlackLiveChannel"
                     @read="onSlackChannelRead(shownSlack.channel.id, $event)"
                     @back="isActivity ? goToActivity() : goToVerbaPage(shownSlack.channel.is_direct ? 'grp.chat.staff.index' : 'grp.chat.staff.slack.index')" />
-                <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
+                <VerbaHome v-else :key="homeTab" :tab="homeTab" :desks="homeTab === 'desks' ? homeDesks : []" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
             </SlackMessageSearch>
-            <VerbaHome v-else :key="homeTab" :tab="homeTab" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
+            <VerbaHome v-else :key="homeTab" :tab="homeTab" :desks="homeTab === 'desks' ? homeDesks : []" :private-opt-in="!!slack_private_opt_in" @new-verb="isJumpOpen = true" @new-verbration="isNewVerbrationOpen = true" :can-create-public="hasSlack && !!is_verba_admin" :can-create-desks="!!is_verba_admin" @new-public-desk="directoryMode = 'create'" @private-opt-in="isPrivateConsentOpen = true" />
             <StaffTeamRoom v-if="!mustJoin && !isFeed && selectedConversation?.team" :conversation="selectedConversation" />
             <StaffDeskRoom v-else-if="!mustJoin && !isFeed && selectedConversation && isVerbration(selectedConversation)" :conversation="selectedConversation" />
         </div>

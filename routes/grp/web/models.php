@@ -315,6 +315,11 @@ use App\Actions\Fulfilment\Fulfilment\StoreFulfilmentFromUI;
 use App\Actions\Fulfilment\Fulfilment\UpdateFulfilment;
 use App\Actions\Fulfilment\CourierInvoice\UpdateCourierInvoiceLine;
 use App\Actions\Fulfilment\CourierInvoice\UploadCourierInvoice;
+use App\Actions\Fulfilment\FulfilmentWorkSession\ChargeFulfilmentWorkSession;
+use App\Actions\Fulfilment\FulfilmentWorkSession\DeleteFulfilmentWorkSession;
+use App\Actions\Fulfilment\FulfilmentWorkSession\StoreFulfilmentWorkSessions;
+use App\Actions\Fulfilment\FulfilmentWorkSession\UnchargeFulfilmentWorkSession;
+use App\Actions\Fulfilment\FulfilmentWorkSession\UpdateFulfilmentWorkSession;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomerNote;
 use App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer;
@@ -1754,6 +1759,7 @@ Route::name('fulfilment.')->prefix('fulfilment/{fulfilment:id}')->group(function
     Route::post('website', [StoreWebsite::class, 'inFulfilment'])->name('website.store');
     Route::post('fulfilment-customer', StoreFulfilmentCustomer::class)->name('fulfilment_customer.store');
     Route::post('courier-invoices', UploadCourierInvoice::class)->name('courier_invoices.upload');
+    Route::post('work-sessions', StoreFulfilmentWorkSessions::class)->name('work_sessions.store');
     Route::patch('website/{website:id}', [UpdateWebsite::class, 'inFulfilment'])->name('website.update')->withoutScopedBindings();
 
     Route::post('website/{website:id}/webpage', [StoreWebpage::class, 'inFulfilment'])->name('webpage.store')->withoutScopedBindings();
@@ -1772,6 +1778,10 @@ Route::name('outboxes.')->prefix('outboxes/{outbox}')->group(function () {
 });
 
 Route::patch('courier-invoice-line/{courierInvoiceLine:id}', UpdateCourierInvoiceLine::class)->name('courier_invoice_line.update');
+Route::patch('fulfilment-work-session/{fulfilmentWorkSession:id}', UpdateFulfilmentWorkSession::class)->name('fulfilment_work_session.update');
+Route::delete('fulfilment-work-session/{fulfilmentWorkSession:id}', DeleteFulfilmentWorkSession::class)->name('fulfilment_work_session.delete');
+Route::post('fulfilment-work-session/{fulfilmentWorkSession:id}/charge', ChargeFulfilmentWorkSession::class)->name('fulfilment_work_session.charge');
+Route::delete('fulfilment-work-session/{fulfilmentWorkSession:id}/charge', UnchargeFulfilmentWorkSession::class)->name('fulfilment_work_session.uncharge');
 Route::post('fulfilment-customer-note/{fulfilmentCustomer}', StoreFulfilmentCustomerNote::class)->name('fulfilment_customer_note.store');
 Route::patch('fulfilment-customer/{fulfilmentCustomer:id}', UpdateFulfilmentCustomer::class)->name('fulfilment_customer.update');
 Route::patch('customer/{customer:id}/approve', ApproveCustomer::class)->name('customer.approve');

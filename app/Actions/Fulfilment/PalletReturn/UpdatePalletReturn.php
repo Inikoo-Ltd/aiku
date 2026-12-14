@@ -34,6 +34,7 @@ class UpdatePalletReturn extends OrgAction
     use WithAttributes;
     use WithActionUpdate;
     use WithModelAddressActions;
+    public const array RECIPIENT_FIELDS = ['company_name', 'contact_name', 'email', 'phone'];
 
     public Customer $customer;
     /**
@@ -79,8 +80,49 @@ class UpdatePalletReturn extends OrgAction
             Arr::forget($modelData, 'address');
         }
 
+        if (Arr::exists($modelData, 'recipient')) {
+            $modelData['data'] = self::withRecipient($palletReturn->data ?? [], Arr::pull($modelData, 'recipient') ?? []);
+        }
+
         return $this->update($palletReturn, $modelData);
 
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @param  array{company_name?: ?string, contact_name?: ?string, email?: ?string, phone?: ?string}  $recipient
+     * @return array<string, mixed>
+     */
+    public static function withRecipient(array $data, array $recipient): array
+    {
+        $recipient = array_map(fn ($value) => is_string($value) ? trim($value) : $value, Arr::only($recipient, self::RECIPIENT_FIELDS));
+
+        if (Arr::exists($recipient, 'contact_name')) {
+            $names                     = preg_split('/\s+/u', (string) $recipient['contact_name'], 2);
+            $recipient['first_name']   = $recipient['contact_name'] ? $names[0] : null;
+            $recipient['last_name']    = $names[1] ?? null;
+        }
+
+        $data['destination'] = array_filter(
+            array_merge(Arr::get($data, 'destination', []), $recipient),
+            fn ($value) => $value !== null && $value !== ''
+        );
+
+        return $data;
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    public static function recipientRules(): array
+    {
+        return [
+            'recipient'              => ['sometimes', 'array'],
+            'recipient.company_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'recipient.contact_name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'recipient.email'        => ['sometimes', 'nullable', 'email', 'max:255'],
+            'recipient.phone'        => ['sometimes', 'nullable', 'string', 'max:50'],
+        ];
     }
 
     public function authorize(ActionRequest $request): bool
@@ -117,7 +159,29 @@ class UpdatePalletReturn extends OrgAction
             'picker_user_id' => ['sometimes', 'nullable', Rule::exists('users', 'id')],
             'packer_user_id' => ['sometimes', 'nullable', Rule::exists('users', 'id')],
             'customer_courier' => ['sometimes', 'nullable', Rule::enum(PalletReturnCourierEnum::class)],
+            ...self::recipientRules(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function recipientAttributes(): array
+    {
+        return [
+            'recipient.company_name' => __('company'),
+            'recipient.contact_name' => __('contact name'),
+            'recipient.email'        => __('email'),
+            'recipient.phone'        => __('phone'),
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getValidationAttributes(): array
+    {
+        return self::recipientAttributes();
     }
 
     public function asController(PalletReturn $palletReturn, ActionRequest $request): PalletReturn

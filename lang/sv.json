@@ -10917,5 +10917,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights returnerade inga mätvärden.",
     "This domain points to a private network address, not a public website.": "Den här domänen pekar på en privat nätverksadress, inte på en offentlig webbplats.",
     ":url is not a public internet address.": ":url är inte en offentlig internetadress.",
-    "Redirected to :url, which is not a public internet address.": "Omdirigerad till :url, som inte är en offentlig internetadress."
+    "Redirected to :url, which is not a public internet address.": "Omdirigerad till :url, som inte är en offentlig internetadress.",
+    "Email for tracking": "E-post för spårning",
+    "Who receives the parcel, for the courier label and tracking emails": "Vem som tar emot paketet, för kurirens etikett och spårningsmejlen"
 }
