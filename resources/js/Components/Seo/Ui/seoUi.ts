@@ -3,6 +3,8 @@
  * Copyright (c) 2026, Steven Wicca Alfredo
  */
 
+import type { Navigation } from "@/types/Tabs"
+
 export type Band = "excellent" | "good" | "fair" | "weak"
 
 export const bandStyles: Record<Band | "none", { text: string, stroke: string, soft: string, bar: string }> = {
@@ -26,3 +28,5 @@ export const positionClass = (position: number | null | undefined) => position =
     : position <= 3 ? "bg-green-50 text-green-800" : position <= 10 ? "bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]" : "bg-gray-100 text-gray-700"
 
 export const youTag = "ml-1.5 rounded bg-[var(--app-accent)] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[var(--app-accent-text)]"
+
+export const viewOptions = (navigation: Navigation) => Object.entries(navigation).map(([value, item]) => ({ label: item.title ?? value, value }))

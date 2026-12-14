@@ -16,7 +16,6 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronLeft, faChevronRight } from "@fal"
 
 library.add(faChevronLeft, faChevronRight)
@@ -137,9 +136,9 @@ const chartOptions = {
     <div class="pb-4">
         <nav class="px-4 pt-4" :aria-label="ctrans('Month')">
             <div class="inline-flex items-center gap-1 rounded-lg bg-gray-100 p-1 text-sm">
-                <Link :href="usageHref(monthParam(usage.month, -1))" class="grid size-8 place-items-center rounded-md text-gray-600 hover:bg-white hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]" v-tooltip="ctrans('Previous month')" :aria-label="ctrans('Previous month')"><FontAwesomeIcon icon="fal fa-chevron-left" aria-hidden="true" /></Link>
+                <Link :href="usageHref(monthParam(usage.month, -1))"><Button type="tertiary" size="xs" icon="fal fa-chevron-left" :label="ctrans('Previous month')" /></Link>
                 <span class="rounded-md bg-white px-3 py-1.5 font-semibold text-gray-900 shadow-sm ring-1 ring-gray-200" aria-current="date">{{ monthLabel(usage.month) }}</span>
-                <Link v-if="!usage.is_current" :href="usageHref(monthParam(usage.month, 1))" class="grid size-8 place-items-center rounded-md text-gray-600 hover:bg-white hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]" v-tooltip="ctrans('Next month')" :aria-label="ctrans('Next month')"><FontAwesomeIcon icon="fal fa-chevron-right" aria-hidden="true" /></Link>
+                <Link v-if="!usage.is_current" :href="usageHref(monthParam(usage.month, 1))"><Button type="tertiary" size="xs" iconRight="fal fa-chevron-right" :label="ctrans('Next month')" /></Link>
                 <span v-else class="size-8" aria-hidden="true" />
             </div>
         </nav>

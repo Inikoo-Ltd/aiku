@@ -21,9 +21,9 @@ import SeoFavicon from "@/Components/Seo/Ui/SeoFavicon.vue"
 import { bandFor, bandOf } from "@/Components/Seo/Ui/seoUi"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faPencil, faPlay, faArrowRight, faSearch, faClipboardCheck } from "@fal"
+import { faPencil, faPlay, faSearch, faClipboardCheck } from "@fal"
 
-library.add(faPencil, faPlay, faArrowRight, faSearch, faClipboardCheck)
+library.add(faPencil, faPlay, faSearch, faClipboardCheck)
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
@@ -351,18 +351,11 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                         </div>
                     </template>
                 </Column>
-                <Column v-if="addSite" :header="ctrans('Actions')" class="w-32">
+                <Column v-if="addSite" :header="ctrans('Actions')">
                     <template #body="{ data: row }">
                         <div class="flex gap-1">
-                            <button type="button" class="grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]" v-tooltip="ctrans('Edit')" :aria-label="ctrans('Edit :domain', { domain: row.domain })" @click="openEdit(row)">
-                                <FontAwesomeIcon icon="fal fa-pencil" aria-hidden="true" />
-                            </button>
-                            <button type="button" class="grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]" v-tooltip="ctrans('Run an audit')" :aria-label="ctrans('Audit :domain', { domain: row.domain })" @click="openAudit(row)">
-                                <FontAwesomeIcon icon="fal fa-play" aria-hidden="true" />
-                            </button>
-                            <Link :href="route(row.overview_route.name, row.overview_route.parameters)" class="grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]" v-tooltip="ctrans('Overview')" :aria-label="ctrans('Overview of :domain', { domain: row.domain })">
-                                <FontAwesomeIcon icon="fal fa-arrow-right" aria-hidden="true" />
-                            </Link>
+                            <Button type="tertiary" size="xs" icon="fal fa-pencil" :label="ctrans('Edit')" @click="openEdit(row)" />
+                            <Button type="tertiary" size="xs" icon="fal fa-play" :label="ctrans('Audit')" @click="openAudit(row)" />
                         </div>
                     </template>
                 </Column>

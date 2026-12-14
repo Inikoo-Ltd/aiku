@@ -8,7 +8,8 @@ import { computed, provide, ref } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import { useCurrentTab } from "@/Composables/tab-change"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import SeoSubNav from "@/Components/Seo/Ui/SeoSubNav.vue"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import { viewOptions } from "@/Components/Seo/Ui/seoUi"
 import DashboardSettings from "@/Components/DataDisplay/Dashboard/DashboardSettings.vue"
 import ComparePeriod from "@/Components/DataDisplay/Dashboard/ComparePeriod.vue"
 import { type CompareProp, keepCompareQuery } from "@/Components/DataDisplay/Dashboard/comparePeriod"
@@ -104,7 +105,9 @@ provide("isLoadingOnTable", isLoadingOnTable)
             <LoadingIcon class="text-3xl text-[var(--app-accent-strong)]" />
         </div>
 
-        <SeoSubNav :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
+        <div class="px-4 pt-2">
+            <SegmentedToggle :modelValue="currentTab" :options="viewOptions(tabs.navigation)" :aria-label="ctrans('View')" @update:modelValue="(view) => handleTabUpdate(view as string)" />
+        </div>
 
         <div class="pt-3">
             <component :is="tabComponent" v-if="props[currentTab as keyof typeof props]" :key="currentTab" :data="props[currentTab as keyof typeof props]" :tab="currentTab" />

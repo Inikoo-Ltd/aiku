@@ -412,8 +412,7 @@ const finishReasonText = computed(() => reasonText(props.audit.latest?.finish_re
                             <span
                                 v-if="issueChange(issue)"
                                 class="rounded px-1.5 py-0.5 font-medium"
-                                :class="issueChange(issue)! > 0 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'"
-                                v-tooltip="ctrans(':change since last audit', { change: formatChange(issueChange(issue)!) })">
+                                :class="issueChange(issue)! > 0 ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-700'">
                                 <span aria-hidden="true">{{ issueChange(issue)! > 0 ? "▲" : "▼" }} {{ locale.number(Math.abs(issueChange(issue)!)) }}</span>
                                 <span class="sr-only">{{ ctrans(":change since last audit", { change: formatChange(issueChange(issue)!) }) }}</span>
                             </span>

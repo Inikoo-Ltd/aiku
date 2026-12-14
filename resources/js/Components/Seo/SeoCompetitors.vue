@@ -16,7 +16,6 @@ import { routeType } from "@/types/route"
 import SeoFavicon from "@/Components/Seo/Ui/SeoFavicon.vue"
 import { youTag } from "@/Components/Seo/Ui/seoUi"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPencil, faTrashAlt, faPlus } from "@fal"
 
 library.add(faPencil, faTrashAlt, faPlus)
@@ -63,7 +62,6 @@ const locale = useLocaleStore()
 
 const trafficMax = computed(() => Math.max(1, props.data?.ours?.search_traffic ?? 0, ...(props.data?.competitors ?? []).map((competitor) => competitor.search_traffic ?? 0)))
 const sharedMax = computed(() => Math.max(1, ...(props.data?.suggestions ?? []).map((suggestion) => suggestion.shared_keywords)))
-const ICON_BUTTON = "grid size-8 place-items-center rounded-md text-gray-500 ring-1 ring-gray-200 hover:bg-gray-50 hover:text-gray-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--app-accent)]"
 
 const form = useForm({ domain: "", label: "" })
 
@@ -165,7 +163,7 @@ const remove = (competitor: Competitor) => {
                 <li v-if="data.ours && data.traffic_month" class="flex items-center gap-3 bg-[var(--app-accent-soft)]/40 px-5 py-3 text-sm">
                     <SeoFavicon :domain="data.ours.domain" />
                     <span class="font-semibold text-gray-900">{{ data.ours.domain }}<span :class="youTag">{{ ctrans("You") }}</span></span>
-                    <span class="ml-auto flex items-center gap-2" v-tooltip="ctrans('Search traffic')">
+                    <span class="ml-auto flex items-center gap-2">
                         <span class="hidden h-1.5 w-28 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${(data.ours.search_traffic ?? 0) / trafficMax * 100}%` }" /></span>
                         <span class="min-w-[7rem] text-right font-semibold tabular-nums text-gray-900">{{ data.ours.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(data.ours.search_traffic)) }) }}</span>
                     </span>
@@ -189,18 +187,13 @@ const remove = (competitor: Competitor) => {
                                 <span v-for="term in competitor.brand_terms ?? []" :key="term" class="rounded bg-gray-100 px-1.5 py-px text-[11px] text-gray-700" v-tooltip="ctrans('Brand terms: keywords holding them are left out of the non-brand traffic')">{{ term }}</span>
                             </div>
                         </div>
-                        <span v-if="data.traffic_month" class="ml-auto flex items-center gap-2" v-tooltip="ctrans('Search traffic')">
+                        <span v-if="data.traffic_month" class="ml-auto flex items-center gap-2">
                             <span v-if="competitor.search_traffic !== null" class="hidden h-1.5 w-28 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-gray-400" :style="{ width: `${competitor.search_traffic / trafficMax * 100}%` }" /></span>
                             <span class="min-w-[7rem] text-right tabular-nums text-gray-700">{{ competitor.search_traffic === null ? "-" : ctrans(":visits visits", { visits: locale.number(Math.round(competitor.search_traffic)) }) }}</span>
                         </span>
                         <div v-if="canEdit" class="flex shrink-0 gap-1" :class="data.traffic_month ? '' : 'ml-auto'">
-                            <button v-if="competitor.update_route" type="button" :class="ICON_BUTTON" v-tooltip="ctrans('Edit')" :aria-label="ctrans('Edit :domain', { domain: competitor.domain })" @click="edit(competitor)">
-                                <FontAwesomeIcon icon="fal fa-pencil" aria-hidden="true" />
-                            </button>
-                            <span v-else class="size-8" aria-hidden="true" />
-                            <button type="button" :class="[ICON_BUTTON, 'hover:!text-red-700']" v-tooltip="ctrans('Remove')" :aria-label="ctrans('Remove :domain', { domain: competitor.domain })" @click="remove(competitor)">
-                                <FontAwesomeIcon icon="fal fa-trash-alt" aria-hidden="true" />
-                            </button>
+                            <Button v-if="competitor.update_route" type="tertiary" size="xs" icon="fal fa-pencil" :label="ctrans('Edit')" @click="edit(competitor)" />
+                            <Button type="tertiary" size="xs" icon="fal fa-trash-alt" :label="ctrans('Remove')" @click="remove(competitor)" />
                         </div>
                     </div>
                 </li>

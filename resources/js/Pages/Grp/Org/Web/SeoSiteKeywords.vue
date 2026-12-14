@@ -7,7 +7,8 @@
 import { computed } from "vue"
 import { Head } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
-import SeoSubNav from "@/Components/Seo/Ui/SeoSubNav.vue"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import { viewOptions } from "@/Components/Seo/Ui/seoUi"
 import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import SeoKeywordResearch from "@/Components/Seo/SeoKeywordResearch.vue"
 import TableSeoTrackedKeywords from "@/Components/Tables/Grp/Org/Web/TableSeoTrackedKeywords.vue"
@@ -50,7 +51,9 @@ const tabComponent = computed(() => ({
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
     <SeoSiteWorkspace :site="site" :tabs="workspace" />
-    <SeoSubNav :current="currentTab" :navigation="tabs.navigation" @update:tab="handleTabUpdate" />
+    <div class="px-4 pt-4">
+        <SegmentedToggle :modelValue="currentTab" :options="viewOptions(tabs.navigation)" :aria-label="ctrans('View')" @update:modelValue="(view) => handleTabUpdate(view as string)" />
+    </div>
 
     <p v-if="currentTab === 'rankings' && rankings?.paid_only" class="mx-4 mt-4 rounded-xl bg-white px-5 py-4 text-sm text-gray-600 shadow-sm ring-1 ring-gray-200">
         {{ ctrans("Rank tracking is included in the Paid plan.") }}
