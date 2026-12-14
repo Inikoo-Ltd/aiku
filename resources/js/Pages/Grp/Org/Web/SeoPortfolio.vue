@@ -17,6 +17,7 @@ defineProps<{
     pageHead: PageHeadingTypes
     data: object
     reportSubscription: { is_subscribed: boolean, route: routeType }
+    addSite: object
 }>()
 </script>
 
@@ -27,5 +28,5 @@ defineProps<{
             <SeoReportToggle :subscription="reportSubscription" />
         </template>
     </PageHeading>
-    <SeoPortfolio :data="data" />
+    <SeoPortfolio :data="data" :addSite="addSite" />
 </template>

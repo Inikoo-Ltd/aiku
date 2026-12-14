@@ -8,10 +8,12 @@
 
 namespace App\Actions\Production\Artefact;
 
+use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
 use App\Actions\OrgAction;
 use App\Enums\Production\Artefact\ArtefactStateEnum;
 use App\Models\Production\Artefact;
 use App\Models\Production\ArtefactManufactureTask;
+use App\Models\Production\ManufactureTask;
 use App\Models\Production\Production;
 use App\Models\Production\RecipeStepRawMaterial;
 use App\Models\SysAdmin\User;
@@ -101,11 +103,24 @@ class BranchArtefact extends OrgAction
      * Gives $to exactly the recipe of $from, through SetArtefactsRecipe so open job orders of $to follow it the way
      * they follow any recipe edit.
      */
+    /**
+     * A new experiment of an in-house development gets the recipe without the packaging listed in its Packaging &
+     * Components, which goes on its Packing step once its trial runs are approved (HELP-5248).
+     */
     public static function copyRecipe(Artefact $from, Artefact $to): void
     {
         $steps = self::recipeOf($from);
         if (!$steps) {
             return;
+        }
+
+        $packaging = ProductDevelopmentRecipes::packagingRawMaterials($to->id, collect($steps)->pluck('raw_materials')->flatten(1)->pluck('raw_material_id')->map(fn ($id) => (int) $id)->unique()->values()->all())->pluck('id');
+        if ($packaging->isNotEmpty()) {
+            $packingTaskIds = ProductDevelopmentRecipes::wherePackingTask(ManufactureTask::whereIn('id', collect($steps)->pluck('manufacture_task_id')))->pluck('id');
+            $steps          = array_map(fn (array $step) => $packingTaskIds->contains($step['manufacture_task_id']) ? $step : [
+                ...$step,
+                'raw_materials' => array_values(array_filter($step['raw_materials'], fn (array $line) => !$packaging->contains((int) $line['raw_material_id']))),
+            ], $steps);
         }
 
         SetArtefactsRecipe::make()->action($to->production, ['artefacts' => [$to->id], 'steps' => $steps]);

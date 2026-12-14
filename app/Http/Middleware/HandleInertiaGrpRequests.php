@@ -158,6 +158,7 @@ class HandleInertiaGrpRequests extends Middleware
                     'notification' => fn () => $request->session()->get('notification'),
                     'modal'        => fn () => $request->session()->get('modal'),
                     'reactivation' => fn () => $request->session()->get('reactivation'),
+                    'running_low'  => fn () => $request->session()->get('running_low'),
                 ],
                 'help' => fn () => BlogPosts::helpFor($routeName, $user?->language?->code),
                 'can_move_stock' => fn () => $this->canMoveStockInRouteWarehouse($request, $user),

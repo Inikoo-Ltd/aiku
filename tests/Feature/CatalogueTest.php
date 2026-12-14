@@ -2301,6 +2301,42 @@ test('remodelling a seeder product sends its faire copies to case size review', 
     expect($faireCopy->refresh()->units_review)->toBe(\App\Actions\Maintenance\Catalogue\FlagFaireCaseSizeMismatch::BUCKET);
 });
 
+test('faire copy in the seeder case size but built from different trade units goes to case size review', function () {
+    $seederShop = Shop::orderBy('id')->first() ?? StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['type' => ShopTypeEnum::B2B->value]));
+    [, $seederProduct] = createProduct($seederShop);
+    SyncProductTradeUnits::run($seederProduct, [['id' => $this->tradeUnit1->id, 'quantity' => 3]]);
+    $seederProduct->updateQuietly(['units' => 3]);
+
+    $faireShop = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), [
+        'type'   => ShopTypeEnum::EXTERNAL->value,
+        'engine' => \App\Enums\Catalogue\Shop\ShopEngineEnum::FAIRE->value,
+    ]));
+    $faireShop->updateQuietly(['seeder_shop_id' => $seederShop->id]);
+    $faireCopy = StoreProduct::make()->action($faireShop, array_merge(Product::factory()->definition(), [
+        'code'        => $seederProduct->code,
+        'trade_units' => [['id' => $this->tradeUnit1->id, 'quantity' => 1]],
+        'price'       => 10,
+    ]));
+    $faireCopy->updateQuietly(['units' => 3, 'units_review' => null, 'state' => \App\Enums\Catalogue\Product\ProductStateEnum::ACTIVE]);
+    $flagger = \App\Actions\Maintenance\Catalogue\FlagFaireCaseSizeMismatch::make();
+
+    $flagger->flagCopiesDifferingFromSameSizeSeeder(dryRun: true);
+    expect($faireCopy->refresh()->units_review)->toBeNull();
+
+    $flagger->flagCopiesDifferingFromSameSizeSeeder();
+    expect($faireCopy->refresh()->units_review)->toBe(\App\Actions\Maintenance\Catalogue\FlagFaireCaseSizeMismatch::BUCKET);
+
+    \App\Actions\Catalogue\Product\UpdateTradeUnitsForExternalProduct::make()->action($faireCopy, ['trade_units' => [['id' => $this->tradeUnit1->id, 'quantity' => 3]]]);
+    expect($faireCopy->refresh()->units_review)->toBeNull();
+    $flagger->flagCopiesDifferingFromSameSizeSeeder();
+    expect($faireCopy->refresh()->units_review)->toBeNull();
+
+    $faireCopy->updateQuietly(['units' => 1]);
+    SyncProductTradeUnits::run($faireCopy, [['id' => $this->tradeUnit1->id, 'quantity' => 1]]);
+    $flagger->flagCopiesDifferingFromSameSizeSeeder();
+    expect($faireCopy->refresh()->units_review)->toBeNull();
+});
+
 /** HELP-4696: Faire added a brand new product to an order being picked, its stock was linked after packing and the order shipped without the line ever reaching the delivery note. */
 test('linking stock to an external product puts its lines still in the warehouse on the delivery note', function () {
     $faireShop = StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), [

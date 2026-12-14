@@ -8,7 +8,7 @@ series: shopify
 order: 2
 help_routes: retina.dropshipping.customer_sales_channels.portfolios.index, retina.dropshipping.customer_sales_channels.show, retina.dropshipping.customer_sales_channels.edit
 shops: awd, dssk, dse
-videos: 1126170046
+videos: https://v.awreels.com/v/a74065f889c3c6d85918459a6b540613.mp4
 ---
 
 <aside class="tldr">

@@ -7,11 +7,12 @@
 
 namespace App\Actions\Web\Seo;
 
+use App\Actions\Web\Crawl\UI\ShowSiteAudit;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
+use App\Models\Web\SeoSite;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
-use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Enums\Web\Seo\SeoContentSuggestionStateEnum;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
-use App\Models\Catalogue\Shop;
 use App\Models\Web\SeoAiAnswer;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoContentSuggestion;
@@ -37,23 +38,23 @@ class GetSeoWeeklyReport
     /**
      * @return array<int, array{title: string, lines: array<int, string>}>
      */
-    public function handle(Shop $shop): array
+    /**
+     * Visitors, Google Search, missing pages and suggested fixes need our own website, so an external
+     * site's report has its rankings, AI visibility, audit and backlinks (INI-718).
+     */
+    public function handle(SeoSite $site): array
     {
-        $website = $shop->website;
-
-        if (!$website) {
-            return [];
-        }
+        $website = $site->ownership === SeoSiteOwnershipEnum::INTERNAL ? $site->website : null;
 
         return array_values(array_filter([
-            $this->traffic($website->id),
-            $this->search($website->id),
-            $this->rankings($shop),
-            $this->aiVisibility($shop),
-            $this->audit($website->id),
-            $this->backlinks($website->domain),
-            $this->missingPages($website->id),
-            $this->suggestions($website->id),
+            $website ? $this->traffic($website->id) : null,
+            $website ? $this->search($website->id) : null,
+            $this->rankings($site),
+            $this->aiVisibility($site),
+            $this->audit($site),
+            $this->backlinks($site->domain),
+            $website ? $this->missingPages($website->id) : null,
+            $website ? $this->suggestions($website->id) : null,
         ]));
     }
 
@@ -124,9 +125,9 @@ class GetSeoWeeklyReport
         ];
     }
 
-    private function rankings(Shop $shop): ?array
+    private function rankings(SeoSite $site): ?array
     {
-        $checked = SeoTrackedKeyword::where('shop_id', $shop->id)
+        $checked = SeoTrackedKeyword::where('seo_site_id', $site->id)
             ->where('is_active', true)
             ->whereIn('device', SeoKeywordDeviceEnum::tracked())
             ->whereNotNull('last_checked_at');
@@ -165,10 +166,10 @@ class GetSeoWeeklyReport
         ];
     }
 
-    private function aiVisibility(Shop $shop): ?array
+    private function aiVisibility(SeoSite $site): ?array
     {
         $answers = SeoAiAnswer::query()
-            ->whereIn('prompt_id', $shop->seoAiPrompts()->select('id'))
+            ->whereIn('prompt_id', $site->aiPrompts()->select('id'))
             ->where('date', '>=', today()->subDays(self::DAYS))
             ->get(['is_mentioned', 'is_cited']);
 
@@ -185,12 +186,9 @@ class GetSeoWeeklyReport
         ];
     }
 
-    private function audit(int $websiteId): ?array
+    private function audit(SeoSite $site): ?array
     {
-        $audits = DB::table('crawls')
-            ->where('website_id', $websiteId)
-            ->where('type', CrawlTypeEnum::AUDIT->value)
-            ->where('is_full_audit', true)
+        $audits = ShowSiteAudit::auditCrawls($site)
             ->whereNotNull('health_score')
             ->orderByDesc('id')
             ->limit(2)

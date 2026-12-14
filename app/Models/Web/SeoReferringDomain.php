@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $referring_domain
  * @property int|null $rank
  * @property int $backlinks
+ * @property int|null $dofollow_pages
+ * @property int|null $spam_score
  * @property bool $is_own_website
  * @property \Illuminate\Support\Carbon|null $first_seen
  * @property \Illuminate\Support\Carbon $first_fetched_at

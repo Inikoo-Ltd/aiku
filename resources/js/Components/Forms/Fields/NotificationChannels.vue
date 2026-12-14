@@ -5,8 +5,8 @@ import { isIosDevice, isPushSupported, isStandaloneApp, useWebPushDevice } from 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import {
     faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell,
-    faTruckLoading, faTags, faHourglassHalf, faClipboardCheck, faFileInvoice, faCoins, faShippingFast,
-    faCartPlus, faMoneyCheckAlt, faThumbsUp, faHandHoldingUsd, faBan, faTimesCircle, faUndo, faBoxCheck,
+    faTruckLoading, faTags, faHourglassHalf, faClipboardCheck, faFileInvoice, faFileInvoiceDollar, faPassport, faCoins, faShippingFast,
+    faCartPlus, faMoneyCheckAlt, faThumbsUp, faThumbsDown, faHandHoldingUsd, faBan, faTimesCircle, faUndo, faBoxCheck,
     faTree, faHourglassEnd, faIndustryAlt, faHandPointRight, faLightbulbOn, faPaperclip, faList,
     faChartLineDown, faLock, faUserClock, faPhoneAlt, faBoxOpen, faStar, faExclamationTriangle, faCalendarCheck, faCalendarAlt,
 } from "@fal"
@@ -14,8 +14,8 @@ import { faCheckCircle as fasCheckCircle } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 library.add(
     faCircle, faCheckDouble, faCommentLines, faAt, faQuestionCircle, faBell, fasCheckCircle,
-    faTruckLoading, faTags, faHourglassHalf, faClipboardCheck, faFileInvoice, faCoins, faShippingFast,
-    faCartPlus, faMoneyCheckAlt, faThumbsUp, faHandHoldingUsd, faBan, faTimesCircle, faUndo, faBoxCheck,
+    faTruckLoading, faTags, faHourglassHalf, faClipboardCheck, faFileInvoice, faFileInvoiceDollar, faPassport, faCoins, faShippingFast,
+    faCartPlus, faMoneyCheckAlt, faThumbsUp, faThumbsDown, faHandHoldingUsd, faBan, faTimesCircle, faUndo, faBoxCheck,
     faTree, faHourglassEnd, faIndustryAlt, faHandPointRight, faLightbulbOn, faPaperclip, faList,
     faChartLineDown, faLock, faUserClock, faPhoneAlt, faBoxOpen, faStar, faExclamationTriangle, faCalendarCheck, faCalendarAlt,
 )

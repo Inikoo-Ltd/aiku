@@ -19,7 +19,7 @@ defineProps<{
 }>()
 
 const routeParams = route().params as Record<string, string>
-const seoDashboardHref = routeParams.shop ? route("grp.org.shops.show.seo.dashboard", [routeParams.organisation, routeParams.shop]) : null
+const trafficHref = routeParams.shop && routeParams.website ? route("grp.org.shops.show.web.analytics.traffic", [routeParams.organisation, routeParams.shop, routeParams.website]) : null
 </script>
 
 <template>
@@ -29,10 +29,10 @@ const seoDashboardHref = routeParams.shop ? route("grp.org.shops.show.seo.dashbo
             <span class="font-medium text-gray-900">{{ summary }}</span>
             {{ detail }}
             <Link
-                v-if="seoDashboardHref"
-                :href="seoDashboardHref"
+                v-if="trafficHref"
+                :href="trafficHref"
                 class="font-medium text-[--app-accent-strong] underline underline-offset-2 hover:text-[--app-accent-deep] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[--app-accent]">
-                {{ ctrans("See their daily totals on the SEO dashboard") }}
+                {{ ctrans("See their daily totals on the Traffic page") }}
             </Link>
         </p>
     </div>

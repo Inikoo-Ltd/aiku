@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
+import HostedOrEmbedVideo from "@/Components/Video/HostedOrEmbedVideo.vue"
 import { docCategoryLabel, type DocSummary } from "@/Iris/Composables/useIrisDocs"
 
 defineProps<{
@@ -48,15 +49,8 @@ defineProps<{
 				</p>
 
 				<div v-if="doc.videos.length" class="mt-6 flex flex-col gap-6">
-					<div v-for="videoId in doc.videos" :key="videoId" class="aspect-video w-full overflow-hidden rounded-lg bg-black">
-						<iframe
-							:src="`https://player.vimeo.com/video/${videoId}`"
-							:title="doc.title"
-							class="h-full w-full"
-							frameborder="0"
-							allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-							referrerpolicy="strict-origin-when-cross-origin"
-							allowfullscreen />
+					<div v-for="videoUrl in doc.videos" :key="videoUrl" class="aspect-video w-full overflow-hidden rounded-lg bg-black">
+						<HostedOrEmbedVideo :src="videoUrl" :title="doc.title" class="h-full w-full" />
 					</div>
 				</div>
 

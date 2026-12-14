@@ -10,6 +10,7 @@ struct VerbaPreviewFile: Identifiable, Hashable, Sendable {
     let name: String
     let kind: String
     let size: String?
+    var url: String?
 
     var isImage: Bool { kind == "Image" }
 }
@@ -33,8 +34,8 @@ enum VerbaPickerItems {
     static func previewFiles(in messages: [VerbaMessage]) -> [VerbaPreviewFile] {
         messages.compactMap { message in
             switch message.attachment {
-            case .photo(let label): VerbaPreviewFile(id: message.id, name: label, kind: "Image", size: nil)
-            case .file(let name, let kind, let size): VerbaPreviewFile(id: message.id, name: name, kind: kind, size: size)
+            case .photo(let label): VerbaPreviewFile(id: message.id, name: label, kind: "Image", size: nil, url: message.fileURL ?? message.imageURL)
+            case .file(let name, let kind, let size): VerbaPreviewFile(id: message.id, name: name, kind: kind, size: size, url: message.fileURL)
             default: nil
             }
         }

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue"
-import { isVideoFile, videoPosterUrl } from "@/Composables/hostedVideo"
+import { embeddableVideoUrl, isVideoFile, videoPosterUrl } from "@/Composables/hostedVideo"
 
 const props = defineProps<{
 	src: string
@@ -14,6 +14,7 @@ const props = defineProps<{
 
 const isFile = computed(() => isVideoFile(props.src))
 const poster = computed(() => videoPosterUrl(props.src))
+const playerUrl = computed(() => embeddableVideoUrl(props.src))
 
 const isShowing = ref(!props.fadeIn)
 
@@ -37,7 +38,7 @@ watch(() => props.src, () => {
 	<video v-else-if="isFile" :key="src" :src="src" :poster="poster || undefined" :preload="poster && !autoplay ? 'none' : 'metadata'"
 		:autoplay="autoplay" :muted="muted" :loop="loop" controls playsinline controlslist="nodownload"
 		:class="['hosted-video-player', { 'hosted-video-hidden': !isShowing }]" @playing="show" @canplay="showIfAutoplayIsBlocked" @error="show" />
-	<iframe v-else :src="src" :title="title || 'Video'" frameborder="0" allow="autoplay; fullscreen" allowfullscreen
+	<iframe v-else :src="playerUrl" :title="title || 'Video'" frameborder="0" allow="autoplay; fullscreen" allowfullscreen
 		loading="lazy" />
 </template>
 

@@ -52,6 +52,7 @@ type CrawlSummary = {
     id: number
     name: string | null
     website: string
+    is_external?: boolean
     state: string
     is_running: boolean
     should_stop: boolean
@@ -372,7 +373,7 @@ onBeforeUnmount(() => {
             <span v-if="crawl.config.mode === 'list'" class="rounded bg-gray-100 px-1.5 py-0.5">{{ ctrans("List of :count URLs", { count: locale.number(crawl.config.urls_count) }) }}</span>
             <span v-if="!crawl.is_full_audit" class="rounded bg-gray-100 px-1.5 py-0.5" :title="ctrans('The health score and page scores keep reading the last full crawl.')">{{ ctrans("Limited crawl") }}</span>
             <span v-if="stopError" class="text-red-600">{{ stopError }}</span>
-            <Link :href="route(routes.index.name, routes.index.parameters)" class="primaryLink ml-auto">{{ ctrans("All crawls of :website", { website: crawl.website }) }}</Link>
+            <Link :href="route(routes.index.name, routes.index.parameters)" class="primaryLink ml-auto">{{ crawl.is_external ? ctrans("SEO site :website", { website: crawl.website }) : ctrans("All crawls of :website", { website: crawl.website }) }}</Link>
         </div>
 
         <div ref="workbench" class="grid min-h-0 flex-1 grid-cols-1 overflow-hidden rounded-md border border-gray-200 bg-white lg:grid-cols-[12.5rem_minmax(0,1fr)]" :class="isShowingIssues ? 'xl:grid-cols-[12.5rem_minmax(0,1fr)_17rem]' : ''">

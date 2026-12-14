@@ -625,6 +625,11 @@ class Website extends Model implements Auditable, HasMedia
         return $this->hasOne(CrawlSchedule::class);
     }
 
+    public function seoSite(): HasOne
+    {
+        return $this->hasOne(SeoSite::class);
+    }
+
     public function llmsTxt(): HasMany
     {
         return $this->hasMany(WebsiteLlmsTxt::class);

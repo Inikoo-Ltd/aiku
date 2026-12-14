@@ -9,22 +9,26 @@
 namespace App\Actions\Web\Crawl;
 
 use App\Actions\OrgAction;
-use App\Actions\Web\Seo\WithSeoEditAuthorisation;
+use App\Actions\Web\Seo\WithSeoSiteAuthorisation;
 use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Enums\Web\Crawl\CrawlTriggerEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Models\Web\Crawl;
-use App\Models\Web\Website;
+use App\Models\Web\SeoSite;
 use Illuminate\Http\RedirectResponse;
 use Lorisleiva\Actions\ActionRequest;
 
 class StartSiteAudit extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
-    public function handle(Website $website): Crawl
+    /**
+     * A full audit crawl of our website, or the audit crawl of an external site (capped on Free).
+     */
+    public function handle(SeoSite $site): Crawl
     {
-        $unfinishedAudit = Crawl::where('website_id', $website->id)
+        $unfinishedAudit = Crawl::where('seo_site_id', $site->id)
             ->where('type', CrawlTypeEnum::AUDIT)
             ->where('state', '!=', CrawlStateEnum::FINISH)
             ->latest('id')
@@ -34,18 +38,21 @@ class StartSiteAudit extends OrgAction
             return $unfinishedAudit;
         }
 
-        $crawl = AuditWebsite::startFor($website, CrawlTriggerEnum::USER);
+        $crawl = $site->website && $site->ownership === SeoSiteOwnershipEnum::INTERNAL
+            ? AuditWebsite::startFor($site->website, CrawlTriggerEnum::USER)
+            : AuditWebsite::startForSeoSite($site, CrawlTriggerEnum::USER, request()->user());
 
         AuditWebsite::dispatch($crawl);
 
         return $crawl;
     }
 
-    public function asController(Website $website, ActionRequest $request): Crawl
+    public function asController(SeoSite $seoSite, ActionRequest $request): Crawl
     {
-        $this->initialisationFromShop($website->shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        return $this->handle($website);
+        return $this->handle($seoSite);
     }
 
     public function htmlResponse(): RedirectResponse

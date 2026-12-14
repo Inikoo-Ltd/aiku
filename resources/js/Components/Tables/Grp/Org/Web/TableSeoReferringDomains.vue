@@ -84,7 +84,7 @@ const statuses = [
             </template>
 
             <template #cell(first_seen)="{ item: referringDomain }: { item: ReferringDomainRow }">
-                <span class="tabular-nums">{{ referringDomain.first_seen ? useFormatTime(referringDomain.first_seen) : "-" }}</span>
+                <span class="tabular-nums whitespace-nowrap">{{ referringDomain.first_seen ? useFormatTime(referringDomain.first_seen) : "-" }}</span>
             </template>
 
             <template #cell(status)="{ item: referringDomain }: { item: ReferringDomainRow }">

@@ -133,8 +133,15 @@ class StoreFamilySeoReview extends OrgAction
             ->whereNotIn('keyword', $keywords)
             ->update(['target_webpage_id' => null]);
 
+        // Tracked keywords belong to the SEO site of the website (INI-720)
+        $site = $shop->seoSite ?? SyncSeoSites::make()->syncWebsite($webpage->website);
+
+        if (!$site) {
+            return;
+        }
+
         foreach ($keywords as $keyword) {
-            StoreSeoTrackedKeyword::run($shop, [
+            StoreSeoTrackedKeyword::run($site, [
                 'keyword'       => $keyword,
                 'country_codes' => [$shop->country->code],
                 'language_code' => $shop->language->code,

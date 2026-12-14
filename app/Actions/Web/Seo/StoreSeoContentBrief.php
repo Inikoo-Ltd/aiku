@@ -11,6 +11,7 @@ use App\Actions\Helpers\AI\Traits\WithAIGateway;
 use App\Actions\OrgAction;
 use App\Enums\Web\Seo\SeoContentBriefStateEnum;
 use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
 use App\Models\Web\SeoContentBrief;
@@ -100,6 +101,18 @@ class StoreSeoContentBrief extends OrgAction
         $this->initialisationFromShop($shop, $request);
 
         return $this->handle($shop, [...$this->validatedData, 'requested_by_user_id' => $request->user()->id]);
+    }
+
+    /**
+     * From the Content tab of our own SEO site (INI-715): briefs stay with its shop.
+     *
+     * @throws ValidationException
+     */
+    public function inSeoSite(SeoSite $seoSite, ActionRequest $request): SeoContentBrief
+    {
+        abort_unless((bool) $seoSite->shop, 404);
+
+        return $this->asController($seoSite->shop, $request);
     }
 
     public function htmlResponse(): RedirectResponse

@@ -8,6 +8,7 @@
 
 namespace App\Actions\SupplyChain\Supplier\UI;
 
+use App\Actions\SupplyChain\Supplier\GetSupplierTerms;
 use App\Actions\SupplyChain\Supplier\UpdateSupplier;
 use App\Http\Resources\Helpers\AddressResource;
 use App\Models\SupplyChain\Supplier;
@@ -27,6 +28,13 @@ class GetSupplierShowcase
     {
         return [
             'leadTimes'           => $this->leadTimes($supplier, $editRoute),
+            'terms'               => [
+                ...GetSupplierTerms::run($supplier),
+                'edit_routes' => $editRoute ? [
+                    'terms'    => $this->editSectionRoute($editRoute, 'terms'),
+                    'settings' => $this->editSectionRoute($editRoute, 'settings'),
+                ] : null,
+            ],
             'relationshipContact' => $this->relationshipContact($supplier),
             'contactCard' => [
                 'created_at' => $supplier->created_at,
@@ -48,7 +56,7 @@ class GetSupplierShowcase
                 'address'    => AddressResource::make($supplier->address)->getArray(),
                 'photo'      => $supplier->imageSources(320, 320),
                 'photo_full' => $supplier->image?->fullResolutionUrls(),
-                'supplierInfo' => $this->supplierInfo($supplier),
+                'supplierInfo' => Arr::except($this->supplierInfo($supplier), ['delivery_type', 'incoterm', 'port_of_export', 'port_of_import', 'payment_terms']),
             ],
         ];
     }

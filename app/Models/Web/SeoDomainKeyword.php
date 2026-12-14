@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $estimated_traffic
  * @property int|null $keyword_difficulty
  * @property string|null $intent
+ * @property array|null $serp_features
  * @property \Illuminate\Support\Carbon $fetched_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -39,7 +40,8 @@ class SeoDomainKeyword extends Model
     protected function casts(): array
     {
         return [
-            'fetched_at' => 'datetime',
+            'fetched_at'    => 'datetime',
+            'serp_features' => 'array',
         ];
     }
 }

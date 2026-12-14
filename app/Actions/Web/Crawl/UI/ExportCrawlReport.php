@@ -50,7 +50,7 @@ class ExportCrawlReport extends OrgAction
 
         return Excel::download(
             new SiteAuditTableSheet($title, $headings, $rows),
-            now()->format('Y-m-d').'-crawl-'.$crawl->website->slug.'-'.str_replace('_', '-', $report).'.xlsx'
+            now()->format('Y-m-d').'-crawl-'.$crawl->fileSlug().'-'.str_replace('_', '-', $report).'.xlsx'
         );
     }
 

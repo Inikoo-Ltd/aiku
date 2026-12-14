@@ -385,6 +385,7 @@ class AppServiceProvider extends ServiceProvider
                 'EmailTrackingEvent'               => 'App\Models\Comms\EmailTrackingEvent',
                 'PostRoom'                         => 'App\Models\Comms\PostRoom',
                 'Mailshot'                         => 'App\Models\Comms\Mailshot',
+                'HostedVideo'                      => 'App\Models\Helpers\HostedVideo',
                 'Outbox'                           => 'App\Models\Comms\Outbox',
                 'SenderEmail'                      => 'App\Models\Comms\SenderEmail',
                 'SesNotification'                  => 'App\Models\Comms\SesNotification',
@@ -496,6 +497,7 @@ class AppServiceProvider extends ServiceProvider
 
                 //Production
                 'Production'                       => 'App\Models\Production\Production',
+                'JobOrder'                         => 'App\Models\Production\JobOrder',
                 'RawMaterial'                      => 'App\Models\Production\RawMaterial',
                 'ProductionMaterialRequestItem'    => 'App\Models\Production\ProductionMaterialRequestItem',
                 'ManufactureTask'                  => 'App\Models\Production\ManufactureTask',

@@ -167,15 +167,18 @@ class ShowWebUser extends OrgAction
                 'device'         => ucfirst($lastVisit->device_type),
                 'landing_page'   => $lastVisit->landing_page ? parse_url($lastVisit->landing_page, PHP_URL_PATH) : null,
                 'source'         => WebsiteVisitorChannelEnum::typeLabel($lastVisit->traffic_source_type),
-                'page_views_url' => $this->parent instanceof Customer ? route('grp.org.shops.show.seo.page_views.visitor', [
+                'page_views_url' => $this->parent instanceof Customer && $this->shop->website ? route('grp.org.shops.show.web.analytics.traffic.visitor', [
                     $this->organisation->slug,
                     $this->shop->slug,
+                    $this->shop->website->slug,
                     $lastVisit->id,
                 ]) : null,
             ] : null,
-            'visits_url'        => $this->parent instanceof Customer && $this->shop->website ? route('grp.org.shops.show.seo.visitors.index', [
+            'visits_url'        => $this->parent instanceof Customer && $this->shop->website ? route('grp.org.shops.show.web.analytics.traffic', [
                 $this->organisation->slug,
                 $this->shop->slug,
+                $this->shop->website->slug,
+                'tab'    => 'visitors',
                 'filter' => ['global' => $webUser->username],
             ]) : null,
         ];

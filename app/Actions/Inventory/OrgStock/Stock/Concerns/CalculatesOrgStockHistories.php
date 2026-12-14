@@ -26,28 +26,78 @@ use Illuminate\Support\Carbon;
 
 trait CalculatesOrgStockHistories
 {
+    /** @var array<int, \Illuminate\Support\Collection>|null */
+    protected ?array $packingConversions = null;
+
     public function getLppPerSku(OrgStock $orgStock, Carbon $date): float
     {
         $endOfDate = $date->copy()->endOfDay()->format('Y-m-d H:i:s.u');
 
-        $cost = $this->lastPurchaseCostPerSku($orgStock, fn ($query) => $query->where('date', '<=', $endOfDate)->orderBy('date', 'desc')->orderBy('id', 'desc'));
-        if ($cost === null) {
-            $cost = $this->lastPurchaseCostPerSku($orgStock, fn ($query) => $query->where('date', '>', $endOfDate)->orderBy('date')->orderBy('id'));
+        $purchase = $this->lastPricedPurchase($orgStock, fn ($query) => $query->where('date', '<=', $endOfDate)->orderBy('date', 'desc')->orderBy('id', 'desc'));
+        if ($purchase !== null) {
+            return $this->purchaseCostPerSku($purchase) * $this->packingCostScaleBetween($orgStock, Carbon::parse($purchase->date), $date->copy()->endOfDay());
         }
-        if ($cost !== null) {
-            return $cost;
+
+        $purchase = $this->lastPricedPurchase($orgStock, fn ($query) => $query->where('date', '>', $endOfDate)->orderBy('date')->orderBy('id'));
+        if ($purchase !== null) {
+            return $this->purchaseCostPerSku($purchase);
         }
 
         return (float)($orgStock->current_supplier_sku_cost ?? 0);
     }
 
-    private function lastPurchaseCostPerSku(OrgStock $orgStock, callable $window): ?float
+    private function lastPricedPurchase(OrgStock $orgStock, callable $window): ?object
     {
-        return $this->firstPurchaseCostPerSku($window(
-            OrgStockMovement::on('aiku_no_sticky')->select(['cost_per_sku', 'org_amount', 'quantity'])
+        return $this->firstPricedPurchase($window(
+            OrgStockMovement::on('aiku_no_sticky')->select(['cost_per_sku', 'org_amount', 'quantity', 'date'])
                 ->where('org_stock_id', $orgStock->id)
                 ->where($this->pricesStock(...))
         )->limit(20)->get());
+    }
+
+    /**
+     * A packing converted after the purchase recounts the same goods in a new unit, so the purchase's cost per
+     * SKO scales the other way, as the FIFO layers do (applyPackingChangeToValuation): FGDB-05 in SK kept a
+     * last purchase price of 0.11 per single bottle while its SKO had become a box of 192 (HELP-5221). Each
+     * change is its UOM rows on different locations within a day, at the ratio of all new counts over all old.
+     */
+    protected function packingCostScaleBetween(OrgStock $orgStock, Carbon $from, Carbon $to): float
+    {
+        $this->packingConversions ??= [];
+        $conversions = $this->packingConversions[$orgStock->id] ??= OrgStockMovement::on('aiku_no_sticky')
+            ->select(['date', 'quantity', 'audited_quantity', 'location_id'])
+            ->where('org_stock_id', $orgStock->id)
+            ->where('reason', OrgStockMovementReasonEnum::UOM->value)
+            ->whereNotNull('audited_quantity')
+            ->orderBy('date')->orderBy('id')
+            ->get();
+
+        $scale  = 1.0;
+        $change = null;
+        $close  = function () use (&$change, &$scale) {
+            if ($change && $change['from'] > 0.000001 && $change['to'] > 0.000001) {
+                $scale *= $change['from'] / $change['to'];
+            }
+            $change = null;
+        };
+
+        foreach ($conversions as $conversion) {
+            $date = Carbon::parse($conversion->date);
+            if ($date->lte($from) || $date->gt($to)) {
+                continue;
+            }
+            $locationKey = $conversion->location_id ?? 'none';
+            if ($change && (isset($change['locations'][$locationKey]) || $date->gt($change['startedAt']->copy()->addDay()))) {
+                $close();
+            }
+            $change ??= ['startedAt' => $date, 'from' => 0.0, 'to' => 0.0, 'locations' => []];
+            $change['locations'][$locationKey] = true;
+            $change['from'] += abs((float)$conversion->audited_quantity - (float)$conversion->quantity);
+            $change['to']   += abs((float)$conversion->audited_quantity);
+        }
+        $close();
+
+        return $scale;
     }
 
     /**
@@ -72,16 +122,25 @@ trait CalculatesOrgStockHistories
      */
     protected function firstPurchaseCostPerSku(iterable $purchases): ?float
     {
+        $purchase = $this->firstPricedPurchase($purchases);
+
+        return $purchase ? $this->purchaseCostPerSku($purchase) : null;
+    }
+
+    protected function firstPricedPurchase(iterable $purchases): ?object
+    {
         foreach ($purchases as $purchase) {
-            if ($purchase->cost_per_sku > 0) {
-                return (float)$purchase->cost_per_sku;
-            }
-            if ($purchase->org_amount > 0 && $purchase->quantity > 0) {
-                return (float)$purchase->org_amount / (float)$purchase->quantity;
+            if ($purchase->cost_per_sku > 0 || ($purchase->org_amount > 0 && $purchase->quantity > 0)) {
+                return $purchase;
             }
         }
 
         return null;
+    }
+
+    protected function purchaseCostPerSku(object $purchase): float
+    {
+        return $purchase->cost_per_sku > 0 ? (float)$purchase->cost_per_sku : (float)$purchase->org_amount / (float)$purchase->quantity;
     }
 
     /**

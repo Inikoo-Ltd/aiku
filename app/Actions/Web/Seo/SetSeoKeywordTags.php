@@ -9,7 +9,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoKeywordTag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -22,18 +22,18 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class SetSeoKeywordTags extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public const int MAX_KEYWORDS = 1000;
 
     /**
      * @param  array{keywords: array<int, string>, add_tag_ids?: array<int, int>, remove_tag_ids?: array<int, int>}  $modelData
      */
-    public function handle(Shop $shop, array $modelData): void
+    public function handle(SeoSite $site, array $modelData): void
     {
-        $keywords  = $shop->seoTrackedKeywords()->whereIn('keyword', $modelData['keywords'])->distinct()->pluck('keyword')->all();
-        $addIds    = $shop->seoKeywordTags()->whereIn('id', $modelData['add_tag_ids'] ?? [])->pluck('id');
-        $removeIds = $shop->seoKeywordTags()->whereIn('id', $modelData['remove_tag_ids'] ?? [])->pluck('id');
+        $keywords  = $site->trackedKeywords()->whereIn('keyword', $modelData['keywords'])->distinct()->pluck('keyword')->all();
+        $addIds    = $site->keywordTags()->whereIn('id', $modelData['add_tag_ids'] ?? [])->pluck('id');
+        $removeIds = $site->keywordTags()->whereIn('id', $modelData['remove_tag_ids'] ?? [])->pluck('id');
 
         DB::transaction(function () use ($keywords, $addIds, $removeIds) {
             if ($removeIds->isNotEmpty()) {
@@ -60,17 +60,18 @@ class SetSeoKeywordTags extends OrgAction
             'keywords'         => ['required', 'array', 'min:1', 'max:'.self::MAX_KEYWORDS],
             'keywords.*'       => ['string', 'max:255'],
             'add_tag_ids'      => ['sometimes', 'array'],
-            'add_tag_ids.*'    => ['integer', Rule::exists(SeoKeywordTag::class, 'id')->where('shop_id', $this->shop->id)],
+            'add_tag_ids.*'    => ['integer', Rule::exists(SeoKeywordTag::class, 'id')->where('seo_site_id', $this->site->id)],
             'remove_tag_ids'   => ['sometimes', 'array'],
-            'remove_tag_ids.*' => ['integer', Rule::exists(SeoKeywordTag::class, 'id')->where('shop_id', $this->shop->id)],
+            'remove_tag_ids.*' => ['integer', Rule::exists(SeoKeywordTag::class, 'id')->where('seo_site_id', $this->site->id)],
         ];
     }
 
-    public function asController(Shop $shop, ActionRequest $request): void
+    public function asController(SeoSite $seoSite, ActionRequest $request): void
     {
-        $this->initialisationFromShop($shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        $this->handle($shop, $this->validatedData);
+        $this->handle($seoSite, $this->validatedData);
     }
 
     public function htmlResponse(): RedirectResponse

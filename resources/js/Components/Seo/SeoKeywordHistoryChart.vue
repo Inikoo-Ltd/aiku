@@ -8,6 +8,7 @@ import { computed, onMounted, ref } from "vue"
 import axios from "axios"
 import { route } from "ziggy-js"
 import Chart from "primevue/chart"
+import { accentColor } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { routeType } from "@/types/route"
@@ -35,8 +36,6 @@ onMounted(async () => {
 })
 
 const COMPETITOR_COLOURS = ["#d97706", "#0891b2", "#7c3aed", "#db2777", "#65a30d", "#475569"]
-
-const accentColor = () => getComputedStyle(document.documentElement).getPropertyValue("--app-accent").trim() || "#4f46e5"
 
 const dates = computed(() => history.value?.checks.map((check) => check.date) ?? [])
 

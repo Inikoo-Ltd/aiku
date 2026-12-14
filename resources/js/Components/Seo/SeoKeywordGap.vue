@@ -15,6 +15,7 @@ import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import SeoDomainPicker from "@/Components/Seo/SeoDomainPicker.vue"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { positionClass } from "@/Components/Seo/Ui/seoUi"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
 
@@ -135,13 +136,13 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
             :max="data.max"
             :label="ctrans('Find the gap')" />
 
-        <p v-if="data.error" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">{{ data.error }}</p>
+        <p v-if="data.error" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 shadow-sm ring-1 ring-gray-200">{{ data.error }}</p>
 
         <p v-if="!data.result" class="text-sm text-gray-600">
             {{ ctrans("Pick up to :max competitors to compare their Google keywords in :country with :domain: the top 100 positions of each, up to 1,000 keywords per domain with the highest volume. A domain not fetched in the last four weeks costs about 15 cents of DataForSEO credit.", { max: data.max, country: market?.country ?? "", domain: market?.domain ?? "" }) }}
         </p>
 
-        <section v-else class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Keyword gap')">
+        <section v-else class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Keyword gap')">
             <div class="flex flex-wrap items-center gap-3 border-b border-gray-100 px-5 py-3">
                 <SegmentedToggle v-model="group" :options="groupOptions" :ariaLabel="ctrans('Keyword group')" />
                 <Select v-model="intent" :options="intentOptions" optionLabel="label" optionValue="value" class="h-9 items-center" :aria-label="ctrans('Search intent')" />
@@ -175,7 +176,7 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 </Column>
                 <Column v-for="domain in data.result.domains" :key="domain" :header="domain" :pt="numericPt">
                     <template #body="{ data: row }">
-                        <span v-if="row.positions[domain] !== null" :class="domain === ourDomain ? 'font-medium text-gray-900' : 'text-gray-700'">{{ row.positions[domain] }}</span>
+                        <span v-if="row.positions[domain] !== null" class="inline-block min-w-[2rem] rounded-md px-1.5 py-0.5 text-center text-xs tabular-nums" :class="[positionClass(row.positions[domain]), domain === ourDomain ? 'font-semibold' : 'font-medium']">{{ row.positions[domain] }}</span>
                         <span v-else class="text-gray-300">-</span>
                     </template>
                 </Column>

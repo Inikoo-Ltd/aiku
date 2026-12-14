@@ -33,14 +33,13 @@ type NotFoundPathRow = {
 
 const props = defineProps<{
     data: object
-    website: { id: number, domain: string, url: string }
+    website: { id: number, domain: string, url: string, shop?: string }
     canEdit: boolean
     tab?: string
 }>()
 
 const locale = useLocaleStore()
 
-const routeParams = route().params as Record<string, string>
 
 const selectedPath = ref<NotFoundPathRow | null>(null)
 const targetWebpageId = ref<number | null>(null)
@@ -167,7 +166,7 @@ const referrerLabel = (referrer: string) => {
                 <PureMultiselectInfiniteScroll
                     v-model="targetWebpageId"
                     class="mt-1"
-                    :fetchRoute="{ name: 'grp.json.active_webpages.index', parameters: { shop: routeParams.shop } }"
+                    :fetchRoute="{ name: 'grp.json.active_webpages.index', parameters: { shop: website.shop ?? (route().params as Record<string, string>).shop } }"
                     :placeholder="ctrans('Search a live page by code or URL')"
                     valueProp="id"
                     labelProp="code"

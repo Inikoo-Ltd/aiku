@@ -7,8 +7,7 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Models\Catalogue\Shop;
-use App\Models\Web\Website;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
 use Illuminate\Support\Arr;
@@ -33,31 +32,30 @@ class GetOrganicCompetitors
      * @throws ValidationException
      * @throws DataForSeoException
      */
-    public function handle(Shop $shop): array
+    public function handle(SeoSite $site): array
     {
-        $website = $shop->website;
-        $client  = DataForSeoClient::make();
+        $client = DataForSeoClient::make();
 
-        if (!$website || !$client || !$shop->country || !$shop->language) {
+        if (!$client || !$site->country_code || !$site->language_code) {
             return [];
         }
 
-        $domain     = StoreSerpResult::normaliseDomain($website->domain);
-        $ownDomains = Website::pluck('domain')->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->all();
-        $known      = $shop->seoCompetitors->map(fn ($competitor) => StoreSerpResult::normaliseDomain($competitor->domain))->all();
+        $domain     = $site->domain;
+        $ownDomains = SeoSite::ownDomains();
+        $known      = $site->competitors->map(fn ($competitor) => StoreSerpResult::normaliseDomain($competitor->domain))->all();
 
         $suggestions = Cache::remember(
-            "seo:organic_competitors:$domain:{$shop->country->code}:{$shop->language->code}",
+            "seo:organic_competitors:$domain:$site->country_code:$site->language_code",
             now()->addDays(self::CACHE_DAYS),
-            function () use ($client, $domain, $shop, $website) {
-                [$locationCode, $languageCode] = GetKeywordIdeas::make()->location($client, $shop->country->code, $shop->language->code);
+            function () use ($client, $domain, $site) {
+                [$locationCode, $languageCode] = GetKeywordIdeas::make()->location($client, $site->country_code, $site->language_code);
 
                 return collect(Arr::get(Arr::first($client->live('dataforseo_labs/google/competitors_domain/live', [
                     'target'        => $domain,
                     'location_code' => $locationCode,
                     'language_code' => $languageCode,
                     'limit'         => self::LIMIT,
-                ], $website)) ?? [], 'items') ?? [])
+                ], $site->website)) ?? [], 'items') ?? [])
                     ->map(fn (array $item) => [
                         'domain'            => StoreSerpResult::normaliseDomain(Arr::get($item, 'domain')),
                         'shared_keywords'   => (int) Arr::get($item, 'intersections', 0),
@@ -70,7 +68,7 @@ class GetOrganicCompetitors
         );
 
         return collect($suggestions)
-            ->reject(fn (array $suggestion) => in_array($suggestion['domain'], [...$ownDomains, ...$known], true))
+            ->reject(fn (array $suggestion) => in_array($suggestion['domain'], [$domain, ...$ownDomains, ...$known], true))
             ->values()
             ->all();
     }

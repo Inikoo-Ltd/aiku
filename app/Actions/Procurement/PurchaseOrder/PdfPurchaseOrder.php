@@ -11,6 +11,7 @@ use App\Actions\Procurement\SupplierAgreedTerm\GetPurchaseOrderAgreedTerms;
 use App\Actions\Procurement\SupplierAgreedTerm\UI\GetPurchaseOrderAgreement;
 use App\Actions\Helpers\Images\GetImgProxyUrl;
 use App\Actions\Procurement\WithAgentOrganisation;
+use App\Actions\SupplyChain\Supplier\GetSupplierTerms;
 use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
@@ -125,6 +126,9 @@ class PdfPurchaseOrder extends OrgAction
             'images'          => $this->withImages ? $this->lineImages($lines) : null,
             'agreedTerms'     => $this->agreedTerms[$purchaseOrder->id] ?? collect(),
             'agreedNotes'     => $this->agreedNotes[$purchaseOrder->id] ?? collect(),
+            'supplierTerms'   => $counterparty instanceof Supplier
+                ? GetSupplierTerms::run($counterparty, $purchaseOrder->supplier_id === $counterparty->id ? $purchaseOrder->supplier_agreement_acceptance_id : null)
+                : null,
             'totals'          => $lines->groupBy(fn ($transaction) => $transaction->currencyCodeIn($purchaseOrder))
                 ->map(fn ($transactions) => $transactions->sum(fn ($transaction) => (float)$transaction->net_amount)),
         ];

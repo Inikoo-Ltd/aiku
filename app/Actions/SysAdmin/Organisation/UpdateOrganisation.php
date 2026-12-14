@@ -562,6 +562,7 @@ class UpdateOrganisation extends OrgAction
     {
         return [
             'procurement_shop_ids.*.exists' => __('Only this organisation\'s own shops can be listed, not external ones.'),
+            'preferred_shipping.*.shipper_id.required' => __('Pick a shipper, or delete the rule.'),
         ];
     }
 

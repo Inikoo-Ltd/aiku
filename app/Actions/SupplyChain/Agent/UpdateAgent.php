@@ -51,7 +51,7 @@ class UpdateAgent extends OrgAction
             Arr::forget($modelData, self::BILL_OF_LADING_FIELDS);
         }
 
-        $modelData = $this->pullSupplierJsonColumns($modelData);
+        $modelData = $this->pullSupplierJsonColumns($modelData, clearsEmpty: true);
         $modelData = $this->pullPoJourney($modelData);
         if (array_key_exists('buyers_manage_stock_deliveries', $modelData)) {
             $modelData['settings']['buyers_manage_stock_deliveries'] = (bool) Arr::pull($modelData, 'buyers_manage_stock_deliveries');

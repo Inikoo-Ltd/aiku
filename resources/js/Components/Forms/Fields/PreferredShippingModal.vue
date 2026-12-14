@@ -118,6 +118,10 @@ const setDefaultShipper = (scope: "b2b" | "b2c", shipperId: number | null) => {
 watch(
     rows,
     () => {
+        const staleRowErrors = Object.keys(props.form.errors ?? {}).filter((key) => key.startsWith(`${props.fieldName}.`))
+        if (staleRowErrors.length) {
+            props.form.clearErrors(...staleRowErrors)
+        }
         props.form[props.fieldName] = rows.map((row) => ({
             id: row.id,
             shipper_id: row.shipper_id,
@@ -172,6 +176,17 @@ const setImportant = (target: PreferredShippingRow, value: boolean) => {
         }
     })
 }
+
+const rowErrors = computed(() =>
+    Object.entries(props.form.errors ?? {})
+        .filter(([key]) => key === props.fieldName || key.startsWith(`${props.fieldName}.`))
+        .map(([key, message]) => {
+            const index = Number(key.split(".")[1])
+            const row = props.form[props.fieldName]?.[index]
+            const position = row ? rowsForScope(row.trade_scope).indexOf(rows[index]) + 1 : 0
+            return position ? `${row.trade_scope.toUpperCase()} #${position}: ${message}` : message
+        })
+)
 
 // Section: postcode tester
 // Mirrors the backend prefix match: both sides uppercased with spaces stripped,
@@ -245,7 +260,8 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
                 </template>
             </Select>
         </div>
-        <DataTable :value="rowsForScope(scope.value)" class="text-sm" removableSort>
+        <div class="w-0 min-w-full overflow-x-auto">
+        <DataTable :value="rowsForScope(scope.value)" size="small" class="text-sm" removableSort>
             <Column field="shop_id" :header="ctrans('Shop')">
                 <template #body="{ data }">
                     <Select
@@ -256,7 +272,7 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
                         optionValue="value"
                         :placeholder="ctrans('Any')"
                         showClear
-                        class="w-36"
+                        class="w-32"
                     />
                 </template>
             </Column>
@@ -271,7 +287,7 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
                         optionValue="value"
                         :placeholder="ctrans('Any')"
                         showClear
-                        class="w-48"
+                        class="w-36"
                     />
                 </template>
             </Column>
@@ -352,7 +368,7 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
                         optionLabel="label"
                         optionValue="value"
                         :placeholder="ctrans('Select shipper')"
-                        class="w-64"
+                        class="w-52"
                     >
                         <template #option="{ option }">
                             <span class="inline-flex items-center gap-2">
@@ -435,6 +451,7 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
                 </div>
             </template>
         </DataTable>
+        </div>
 
         <button
             type="button"
@@ -445,6 +462,10 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
             {{ ctrans("Add shipping rule") }}
         </button>
         </div>
+
+        <ul v-if="rowErrors.length" class="space-y-1 text-sm text-red-600">
+            <li v-for="(error, index) in rowErrors" :key="index">{{ error }}</li>
+        </ul>
 
         <Modal :isOpen="isPostcodeTestOpen" @onClose="isPostcodeTestOpen = false" width="w-full max-w-md">
             <div class="space-y-4">

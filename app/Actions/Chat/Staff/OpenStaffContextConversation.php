@@ -12,6 +12,7 @@ use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\Chat\StaffConversation;
 use App\Models\Dispatching\DeliveryNote;
+use App\Models\GoodsIn\ReturnDeliveryNote;
 use App\Models\Inventory\PickingSession;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\User;
@@ -24,7 +25,7 @@ class OpenStaffContextConversation
 {
     use AsAction;
 
-    public function handle(User $user, DeliveryNote|Order|PickingSession $context, string $audience): StaffConversation
+    public function handle(User $user, DeliveryNote|Order|PickingSession|ReturnDeliveryNote $context, string $audience): StaffConversation
     {
         $key = 'ctx:'.class_basename($context).':'.$context->id.':'.$audience;
 
@@ -54,15 +55,15 @@ class OpenStaffContextConversation
     public function rules(): array
     {
         return [
-            'context_type' => ['required', Rule::in(['DeliveryNote', 'Order', 'PickingSession'])],
+            'context_type' => ['required', Rule::in(['DeliveryNote', 'Order', 'PickingSession', 'ReturnDeliveryNote'])],
             'context_id'   => ['required', 'integer'],
             'audience'     => ['required', Rule::in(GetStaffAudience::AUDIENCES)],
         ];
     }
 
-    public function contextCanBeViewedBy(DeliveryNote|Order|PickingSession $context, User $user): bool
+    public function contextCanBeViewedBy(DeliveryNote|Order|PickingSession|ReturnDeliveryNote $context, User $user): bool
     {
-        if ($context instanceof DeliveryNote) {
+        if ($context instanceof DeliveryNote || $context instanceof ReturnDeliveryNote) {
             return $context->canBeViewedBy($user);
         }
 
@@ -91,6 +92,7 @@ class OpenStaffContextConversation
         $context   = match ($validated['context_type']) {
             'DeliveryNote'   => DeliveryNote::findOrFail($validated['context_id']),
             'PickingSession' => PickingSession::findOrFail($validated['context_id']),
+            'ReturnDeliveryNote' => ReturnDeliveryNote::findOrFail($validated['context_id']),
             default          => Order::findOrFail($validated['context_id']),
         };
         abort_unless($context->group_id === $request->user()->group_id && $this->contextCanBeViewedBy($context, $request->user()), 403);

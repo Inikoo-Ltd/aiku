@@ -35,12 +35,14 @@ class StoreSerpResult
 
     public function handle(SeoTrackedKeyword $trackedKeyword, array $result): SeoKeywordRanking
     {
-        $website = $trackedKeyword->shop->website;
+        $site    = $trackedKeyword->seoSite;
+        $website = $site?->website;
+        $domain  = $site?->domain ?? $website?->domain;
         $date    = Carbon::parse(Arr::get($result, 'datetime') ?? now())->toDateString();
         $items   = collect(Arr::get($result, 'items') ?? []);
         $organic = $items->where('type', 'organic');
 
-        $ours = $website ? $organic->first(fn (array $item) => self::isDomain(Arr::get($item, 'domain'), $website->domain)) : null;
+        $ours = $domain ? $organic->first(fn (array $item) => self::isDomain(Arr::get($item, 'domain'), $domain)) : null;
 
         $ranking = SeoKeywordRanking::updateOrCreate(
             ['tracked_keyword_id' => $trackedKeyword->id, 'date' => $date],
@@ -49,8 +51,8 @@ class StoreSerpResult
                 'ranking_url'    => $ours ? Arr::get($ours, 'url') : null,
                 'webpage_id'     => $ours && $website ? $this->matchWebpageId((string) Arr::get($ours, 'url'), $this->webpageIds($website)) : null,
                 'serp_features'  => array_values(array_diff(Arr::get($result, 'item_types') ?? $items->pluck('type')->unique()->all(), ['organic'])),
-                'in_ai_overview' => $website && $this->isInAiOverview($items->where('type', 'ai_overview')->all(), $website->domain),
-                'serp_features_owned' => $website ? $this->ownedFeatures($items->where('type', '!=', 'organic')->all(), $website->domain) : [],
+                'in_ai_overview' => $domain && $this->isInAiOverview($items->where('type', 'ai_overview')->all(), $domain),
+                'serp_features_owned' => $domain ? $this->ownedFeatures($items->where('type', '!=', 'organic')->all(), $domain) : [],
                 'depth'          => PostSerpTasks::depth($trackedKeyword->frequency),
             ]
         );
@@ -131,7 +133,7 @@ class StoreSerpResult
     private function storeCompetitors(SeoTrackedKeyword $trackedKeyword, array $organic, string $date): void
     {
         $now  = now();
-        $rows = $trackedKeyword->shop->seoCompetitors->map(function (SeoCompetitor $competitor) use ($trackedKeyword, $organic, $date, $now) {
+        $rows = ($trackedKeyword->seoSite?->competitors ?? collect())->map(function (SeoCompetitor $competitor) use ($trackedKeyword, $organic, $date, $now) {
             $item = Arr::first($organic, fn (array $item) => self::isDomain(Arr::get($item, 'domain'), $competitor->domain));
 
             return [

@@ -1,8 +1,8 @@
 ---
 title: Práce s obrazovkou dílny
 summary: Průvodce pro řemeslníka - obrazovka Moje úkoly, seznam úkolů, který se sám aktualizuje, START a DONE, a co dělat, když vyrobíte míň, než bylo požadováno, a jak si dát pauzu.
-date: 2026-11-03
-source_date: 2026-11-13
+date: 2026-12-11
+source_date: 2026-12-11
 tags: production, floor, artisan
 category: production
 series: Ordering from partners
@@ -128,11 +128,13 @@ Hodinoví řemeslníci tlačítka pauzy nemají. Pauzu si dávají odhlášením
 
 **Pro vedoucí směn a manažery.** Karta **Performance** má tabulku **Breaks** (Pauzy): pro každého řemeslníka a den počet pauz, plánované minuty, skutečně strávené minuty a minuty nad plán. Zaškrtněte **Breaks over plan only** (Jen pauzy nad plán) a stiskněte **Apply** (Použít), aby se zobrazily jen pauzy, které přesáhly plán. Červený rámeček nahoře uvádí pauzy, které právě přesahují plán, a pauzy, které zůstaly otevřené po skončení směny. U pauzy ponechané otevřené po směně stiskněte **Set end** (Nastavit konec), zadejte čas, kdy se řemeslník skutečně vrátil, a uložte; hodiny a mzda úkolů, kterých se pauza týká, se přepočítají a původně zapsaný konec zůstane uchován. Docházka se tam nemění: opravuje se v Human Resources. Povolenou toleranci nastavuje vedoucí výroby ozubeným kolem vedle nadpisu **Breaks**.
 
+Když řemeslník na úkolu pracoval, ale vůbec to nezaznamenal na tabletu, vedoucí směny to doplní tlačítkem **Add missed session** (Přidat zmeškaný záznam): vybere řemeslníka, krok úkolu, začátek a konec a kolik kusů se vyrobilo, a podle potřeby připíše poznámku. Aiku to uloží jako dokončený úkol s označením **Forgot to start** (Zapomněl začít), takže se započítá do úkolu a platí se stejně jako úkol zaznamenaný na tabletu, v rámci hodin, které měl řemeslník ten den v docházce. Musí se to vejít do toho, co na kroku ještě zbývá: pokud je krok už hotový, musí se nejdřív zvýšit množství úkolu. Sdílená směs a dávka spojená s jinými řádky se takto přidat nedají; zaznamenejte je na tabletu. Nikdo si záznam nemůže přidat sám sobě.
+
 ## Změna týdne, který už byl vyplacen
 
 Účetní vyplácí řemeslníky v úterý, takže mzdový týden (pondělí až neděle) lze opravovat do konce pondělí po něm. Od úterý 00:00 je **Locked for payroll** (Uzamčeno pro mzdy): například týden od 26. října do 1. listopadu lze měnit do 2. listopadu do 23:59. Aktuální týden lze měnit vždy.
 
-Uzamčení se týká všeho, co mění hodiny, kusy nebo mzdu: **Edit times** (Upravit časy), **Correct quantity** (Opravit množství), **Void** (Zrušit), **Log reason** (Zapsat důvod), **Keep as preparation** (Ponechat jako přípravu), **Set end** (Nastavit konec) u pauzy, data Guru a odpovědi o přesčasech a krátkých dnech v **Daily hours** (Denní hodiny). V uzamčeném týdnu vedoucí směn tato tlačítka už nevidí a karta **Performance** ukazuje pruh **Locked for payroll**.
+Uzamčení se týká všeho, co mění hodiny, kusy nebo mzdu: **Edit times** (Upravit časy), **Add missed session**, **Correct quantity** (Opravit množství), **Void** (Zrušit), **Log reason** (Zapsat důvod), **Keep as preparation** (Ponechat jako přípravu), **Set end** (Nastavit konec) u pauzy, data Guru a odpovědi o přesčasech a krátkých dnech v **Daily hours** (Denní hodiny). V uzamčeném týdnu vedoucí směn tato tlačítka už nevidí a karta **Performance** ukazuje pruh **Locked for payroll**.
 
 Uzamčený týden mohou dál měnit jen účetní a vedoucí výroby. Aiku se jich zeptá na důvod a potom zaznamená, kdo co změnil, kdy, z čeho na co a proč. Rozdíl ve mzdě se doplatí nebo srazí v příštím mzdovém běhu: stránka **Payroll** (Mzdy) a mzdové CSV ho ukazují jako **Adjustments to earlier weeks** (Úpravy dřívějších týdnů) a přičtou ho k celku.
 
@@ -156,6 +158,7 @@ V pondělí karta **Performance** připomíná vedoucím směn a manažerům, ž
 <li><b>Míň, než bylo požadováno:</b> <b>DONE</b> → <b>Pause</b>, <b>Close at … and move remaining …</b> nebo <b>Job finished</b>.</li>
 <li><b>Pauza:</b> <b>Break:</b> <b>5m</b>, <b>20m</b> nebo <b>30m</b> → <b>Yes, start break</b>. Zpět: <b>Finish break</b>.</li>
 <li><b>Pauza ponechaná otevřená po směně (vedoucí):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Set end</b>.</li>
+<li><b>Práce nezaznamenaná na tabletu (vedoucí):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Add missed session</b>.</li>
 <li><b>Jedna dávka pro několik řádků:</b> klepněte na řádek → <b>Combine … with other lines into one batch</b> → zaškrtněte řádky → <b>Combine</b>. Zrušení: klepněte na spojený řádek → <b>Separate</b>.</li>
 </ul>
 </aside>

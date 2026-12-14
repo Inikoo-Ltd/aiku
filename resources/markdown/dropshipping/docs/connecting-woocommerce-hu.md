@@ -8,7 +8,7 @@ category: sales-channels
 series: woocommerce
 order: 1
 shops: awd, dssk, dse
-videos: 1126171109
+videos: https://v.awreels.com/v/04e74bbae1750bef3e60a615e44bc096.mp4
 ---
 
 <aside class="tldr">

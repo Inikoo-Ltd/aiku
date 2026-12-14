@@ -4010,6 +4010,7 @@ test('Merlin says where the customer\'s own order is, with the order number, dat
         ->and($notTheirs['content']['found'])->toBeFalse()
         ->and($sent['content']['state'])->toBe('dispatched')
         ->and($sent['content']['has_tracking'])->toBeFalse()
+        ->and($sent['line_answers'])->toBeFalse()
         ->and($latestWithoutNumber['fact'])->toBe($sent['fact'])
         ->and($sent['fact'])->toContain(\Carbon\Carbon::parse('2026-11-12')->locale($locale)->isoFormat('LL'))
         ->and($tools->trackingOf(collect([$shipment]))->all())->toBe(['RP ZZ1 https://track.example/ZZ1', 'RP ZZ2 https://rp.example/track']);
@@ -4957,6 +4958,7 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
     expect($estimate['fact'])->toContain(__('Based on how our warehouse is running this week, we estimate your order will go out between :from and :to. This is an estimate, not a guaranteed date.', ['from' => $today, 'to' => $tomorrow], 'en'))
         ->and(DB::table('shopping_assistant_dispatch_outlooks')->where('order_id', $order->id)->where('kind', 'estimate')->value('estimated_to'))->toBe('2026-11-19')
         ->and($estimate['content']['dispatch'])->toContain('estimated dispatch day range')
+        ->and($estimate['line_answers'])->toBeTrue()
         ->and(json_encode($estimate['content']))->not->toContain('987654')
         ->and(DB::table('shopping_assistant_dispatch_outlooks')->where('order_id', $order->id)->where('kind', 'estimate')->value('estimated_from'))->toBe('2026-11-18');
 
@@ -4981,6 +4983,9 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
         ->and($busyGeneral['fact'])->toStartWith($busySentence.' ')
         ->and($busyGeneral['content']['busy'])->toContain('customer service');
 
+    $website = createWebsite($this->shop);
+    $website->update(['settings' => array_merge($website->settings ?? [], ['enable_chat' => true])]);
+    $conversation->update(['website_id' => $website->id]);
     $jev = \App\Actions\Helpers\AI\AskJev::mock();
     $jev->shouldReceive('noul')->andReturn(0.1);
     $jev->shouldReceive('handle')->andReturn([]);
@@ -4995,7 +5000,9 @@ test('an order waiting in the warehouse gets an estimated dispatch day range wit
     expect(substr_count($bothLines['reply'], $busySentence))->toBe(1)
         ->and($bothLines['reply'])->toContain(__('Based on how our warehouse is running this week, we estimate your order will go out between', [], 'en'))
         ->and($bothLines['reply'])->not->toContain(__('Based on how our warehouse is running this week, an order placed today should go out between', [], 'en'))
-        ->and(collect($bothLines['message']->tool_calls)->firstWhere('name', 'dispatch_times'))->not->toBeNull();
+        ->and(collect($bothLines['message']->tool_calls)->firstWhere('name', 'dispatch_times'))->not->toBeNull()
+        ->and($bothLines['message']->flags)->toContain('partial_answer_refused')
+        ->and($bothLines['reply'])->toEndWith(__('If you need more help with this order, our team can look into it. Would you like to ask them?', [], 'en'));
 
     foreach (\App\Actions\Dispatching\Capacity\GetWarehouseCapacity::STREAMS as $stream) {
         \Illuminate\Support\Facades\Cache::put('dispatch-outlook-capacity:'.$warehouse->id.':'.$stream, ['out_per_day' => 0.01, 'median_hours' => 40], 900);

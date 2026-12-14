@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { router } from "@inertiajs/vue3"
+import { router, usePage } from "@inertiajs/vue3"
 import { reactive, ref, watch } from "vue"
 import Dialog from "primevue/dialog"
 import InputNumber from "primevue/inputnumber"
@@ -19,8 +19,9 @@ import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCheck, faTimes, faExclamationTriangle, faBolt, faBan, faHistory } from "@fal"
+import { faExclamationTriangle as fasExclamationTriangle } from "@fas"
 
-library.add(faCheck, faTimes, faExclamationTriangle, faBolt, faBan, faHistory)
+library.add(faCheck, faTimes, faExclamationTriangle, faBolt, faBan, faHistory, fasExclamationTriangle)
 
 type MaterialItem = {
     id: number
@@ -119,6 +120,14 @@ function cantBring() {
     }, requestOptions(item, () => cantBringItem.value = null))
 }
 
+type RunningLow = { code: string, name: string, left: number, threshold: number, last: boolean, task: { reference: string, assignee: string | null } | null }
+
+// HELP-5243: what was just brought leaves the warehouse with few or none of it; staff must acknowledge it
+const runningLow = ref<RunningLow | null>(null)
+watch(() => (usePage().props as { flash?: { running_low?: RunningLow | null } }).flash?.running_low, warning => {
+    if (warning) runningLow.value = warning
+})
+
 const leadTime = (minutes: number | null) => {
     if (minutes === null) return null
     if (minutes < 60) return ctrans(":minutes min", { minutes: String(minutes) })
@@ -213,6 +222,28 @@ const leadTime = (minutes: number | null) => {
             </div>
         </template>
     </Table>
+
+    <Dialog :visible="!!runningLow" modal :closable="false" :header="runningLow?.last ? ctrans('LAST ONE') : ctrans('Running low')" :style="{ width: '32rem' }">
+        <div v-if="runningLow" class="flex gap-4 rounded-md p-4" :class="runningLow.last ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900'">
+            <FontAwesomeIcon icon="fas fa-exclamation-triangle" class="mt-1 text-4xl" :class="runningLow.last ? 'text-red-600' : 'text-amber-500'" fixed-width aria-hidden="true" />
+            <div>
+                <div class="text-xl font-bold">
+                    <template v-if="runningLow.last">{{ ctrans("None left of :code in the warehouse", { code: runningLow.code }) }}</template>
+                    <template v-else>{{ ctransChoice("Only :count left of :code after this|Only :count left of :code after this", runningLow.left, { count: locale.number(runningLow.left), code: runningLow.code }) }}</template>
+                </div>
+                <div class="mt-1 text-sm">{{ runningLow.name }}</div>
+                <div class="mt-3 text-sm font-medium"><template v-if="runningLow.task">{{ ctrans(":name has the task to reorder it (:reference).", { name: runningLow.task.assignee ?? "", reference: runningLow.task.reference }) }}</template>
+                    <template v-else>{{ ctrans("Tell the buyer / production manager so it gets reordered in time.") }}</template></div>
+            </div>
+        </div>
+        <template #footer>
+            <Button type="primary" full :label="ctrans('I understand')" @click="runningLow = null">
+                <template #icon>
+                    <FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" />
+                </template>
+            </Button>
+        </template>
+    </Dialog>
 
     <Dialog :visible="!!cantBringItem" modal :header="ctrans('Can\'t bring :code', { code: cantBringItem?.org_stock_code ?? '' })" :style="{ width: '28rem' }" @update:visible="(open: boolean) => { if (!open) cantBringItem = null }">
         <label class="block text-sm text-gray-700">

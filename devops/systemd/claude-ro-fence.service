@@ -1,7 +1,10 @@
 [Unit]
 Description=Let the read-only Claude login (uid 2100) open no connection from this host
 After=network-pre.target
-Before=ssh.service ssh.socket
+# Never add ssh.socket here: this unit starts after basic.target and ssh.socket before it, an
+# ordering cycle that systemd breaks at boot by dropping a job, which left boro without ssh on
+# 13 Dec 2026 (INI-739). sshd itself runs from ssh.service, so no login is accepted before this.
+Before=ssh.service
 
 [Service]
 Type=oneshot

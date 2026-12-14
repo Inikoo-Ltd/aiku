@@ -24,6 +24,8 @@ enum StockDeliveryTypeEnum: string
     case LCL = 'lcl';
     case AIR = 'air';
     case PARCEL = 'parcel';
+    case SEA = 'sea';
+    case TO_AGENT = 'to_agent';
 
     public static function labels(): array
     {
@@ -32,13 +34,36 @@ enum StockDeliveryTypeEnum: string
             'lcl'       => __('LCL (shared container)'),
             'air'       => __('Air freight'),
             'parcel'    => __('Parcel'),
+            'sea'       => __('Sea freight'),
+            'to_agent'  => __('Delivery to agent'),
         ];
+    }
+
+    /**
+     * How a stock delivery travels: a supplier or an agent may also say how it usually ships in looser terms (sea
+     * freight, delivered to the agent), but a delivery is always one of these.
+     *
+     * @return array<int, self>
+     */
+    public static function stockDeliveryCases(): array
+    {
+        return [self::CONTAINER, self::LCL, self::AIR, self::PARCEL];
     }
 
     /**
      * @return array<int, array{label: string, value: string}>
      */
     public static function selectOptions(): array
+    {
+        return collect(self::stockDeliveryCases())->map(fn (self $type) => ['label' => self::labels()[$type->value], 'value' => $type->value])->all();
+    }
+
+    /**
+     * The Shipping by of a supplier or an agent.
+     *
+     * @return array<int, array{label: string, value: string}>
+     */
+    public static function supplierSelectOptions(): array
     {
         return collect(self::labels())->map(fn (string $label, string $value) => ['label' => $label, 'value' => $value])->values()->all();
     }
@@ -49,21 +74,24 @@ enum StockDeliveryTypeEnum: string
      */
     public static function usualFor(Organisation $agentOrganisation): self
     {
-        return self::tryFrom((string) Arr::get($agentOrganisation->settings, 'procurement.default_delivery_type')) ?? self::CONTAINER;
+        $type = self::tryFrom((string) Arr::get($agentOrganisation->settings, 'procurement.default_delivery_type'));
+
+        return in_array($type, self::stockDeliveryCases(), true) ? $type : self::CONTAINER;
     }
 
     public function icon(): string
     {
         return match ($this) {
-            self::CONTAINER, self::LCL => 'fal fa-ship',
-            self::AIR                  => 'fal fa-plane',
-            self::PARCEL               => 'fal fa-shipping-fast',
+            self::CONTAINER, self::LCL, self::SEA => 'fal fa-ship',
+            self::AIR                             => 'fal fa-plane',
+            self::PARCEL                          => 'fal fa-shipping-fast',
+            self::TO_AGENT                        => 'fal fa-warehouse',
         };
     }
 
     public function sailsWithBillOfLading(): bool
     {
-        return in_array($this, [self::CONTAINER, self::LCL]);
+        return in_array($this, [self::CONTAINER, self::LCL, self::SEA]);
     }
 
     /**

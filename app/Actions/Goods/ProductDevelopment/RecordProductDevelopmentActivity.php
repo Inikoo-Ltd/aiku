@@ -85,6 +85,8 @@ class RecordProductDevelopmentActivity
 
     public const string COMPONENT_PURCHASE_CONFIRMED = 'component_purchase_confirmed';
 
+    public const string PACKAGING_SENT_TO_RECIPE = 'packaging_sent_to_recipe';
+
     public const string COMPONENT_PURCHASE_ORDER_LINKED = 'component_purchase_order_linked';
 
     public const string COMPONENT_PURCHASE_ORDER_UNLINKED = 'component_purchase_order_unlinked';

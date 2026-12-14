@@ -13,12 +13,14 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\CRM\Customer;
+use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\Platform;
 use App\Models\Dropshipping\TiktokUser;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Lorisleiva\Actions\ActionRequest;
@@ -44,8 +46,10 @@ class AuthenticateTiktokAccount extends OrgAction
     {
         try {
             $customer = null;
+            $state    = [];
             if (Arr::get($modelData, 'state')) {
-                $customer = Customer::find(Arr::get($this->readConnectToken(self::STATE_PURPOSE, Arr::get($modelData, 'state')), 'customer_id'));
+                $state    = $this->readConnectToken(self::STATE_PURPOSE, Arr::get($modelData, 'state')) ?? [];
+                $customer = Customer::find(Arr::get($state, 'customer_id'));
 
                 if (!$customer) {
                     Log::warning('TikTok authorisation refused: the state is not one we signed, or it expired', ['state_length' => strlen((string) Arr::get($modelData, 'state'))]);
@@ -79,7 +83,9 @@ class AuthenticateTiktokAccount extends OrgAction
                         'platform_id' => $platform->id
                     ];
 
-                    $tiktokUser = TiktokUser::withTrashed()
+                    $tiktokUser = $customer ? $this->tiktokUserForIntent($customer, $userData, $state) : null;
+
+                    $tiktokUser ??= TiktokUser::withTrashed()
                         ->where('customer_id', $customer?->id)
                         ->where('tiktok_id', $userData['tiktok_id'])
                         ->orderByRaw('deleted_at is null desc')
@@ -105,6 +111,8 @@ class AuthenticateTiktokAccount extends OrgAction
 
                     if ($customer?->id) {
                         CheckTiktokChannel::run($tiktokUser);
+                        $this->updateSiblingShops($tiktokUser, $userData);
+                        Cache::put(self::connectingCacheKey($customer), $tiktokUser->id, now()->addDay());
                     }
 
                     $model = $tiktokUser;
@@ -135,13 +143,85 @@ class AuthenticateTiktokAccount extends OrgAction
         ]);
     }
 
-    public function redirectToTikTok(Customer $customer): string
+    /**
+     * One TikTok seller login authorises every regional shop of the account at once (Sell Across
+     * Europe), and each shop is its own channel. The state says why the seller went to TikTok: to
+     * add a shop (create page) or to reconnect one channel. Without saying, the newest row of the
+     * seller is taken, as before.
+     */
+    public function redirectToTikTok(Customer $customer, ?CustomerSalesChannel $reconnecting = null): string
     {
         $clientId = config('services.tiktok.client_id');
         $redirectUri = route('webhooks.tiktok.callback');
-        $state = $this->signConnectToken(self::STATE_PURPOSE, ['customer_id' => $customer->id]);
+        $state = $this->signConnectToken(self::STATE_PURPOSE, $reconnecting
+            ? ['customer_id' => $customer->id, 'customer_sales_channel_id' => $reconnecting->id]
+            : ['customer_id' => $customer->id, 'new_shop' => true]);
 
         return config('services.tiktok.auth_url')."/oauth/authorize?app_key={$clientId}&state={$state}&redirect_uri={$redirectUri}";
+    }
+
+    /**
+     * null leaves the choice to the newest row of the seller (or a new one when there is none).
+     */
+    private function tiktokUserForIntent(Customer $customer, array $userData, array $state): ?TiktokUser
+    {
+        if ($customerSalesChannelId = Arr::get($state, 'customer_sales_channel_id')) {
+            return TiktokUser::withTrashed()
+                ->where('customer_id', $customer->id)
+                ->where('tiktok_id', $userData['tiktok_id'])
+                ->where('customer_sales_channel_id', $customerSalesChannelId)
+                ->first();
+        }
+
+        if (!Arr::get($state, 'new_shop')) {
+            return null;
+        }
+
+        $liveTiktokUsers = TiktokUser::where('customer_id', $customer->id)
+            ->where('tiktok_id', $userData['tiktok_id'])
+            ->orderByDesc('id')
+            ->get();
+
+        if ($liveTiktokUsers->isEmpty()) {
+            return null;
+        }
+
+        if ($withoutShop = $liveTiktokUsers->firstWhere('tiktok_shop_id', null)) {
+            return $withoutShop;
+        }
+
+        $authorizedShops = Arr::get($liveTiktokUsers->first()->fill(Arr::only($userData, ['access_token', 'access_token_expire_in']))->getAuthorizedShop(), 'data.shops');
+
+        if (!is_array($authorizedShops) || array_diff(Arr::pluck($authorizedShops, 'id'), $liveTiktokUsers->pluck('tiktok_shop_id')->all()) === []) {
+            return null;
+        }
+
+        return StoreTiktokUser::make()->action($customer, $userData);
+    }
+
+    /**
+     * The other shops of the seller get the new tokens; one whose channel was disconnected (its
+     * authorisation had run out) is checked again so it comes back without its own reconnect.
+     */
+    private function updateSiblingShops(TiktokUser $tiktokUser, array $userData): void
+    {
+        $siblings = TiktokUser::where('customer_id', $tiktokUser->customer_id)
+            ->where('tiktok_id', $tiktokUser->tiktok_id)
+            ->whereNot('id', $tiktokUser->id)
+            ->get();
+
+        foreach ($siblings as $sibling) {
+            $sibling->update(Arr::only($userData, ['access_token', 'access_token_expire_in', 'refresh_token', 'refresh_token_expire_in']));
+
+            if ($sibling->customerSalesChannel && !$sibling->customerSalesChannel->platform_status) {
+                CheckTiktokChannel::run($sibling);
+            }
+        }
+    }
+
+    public static function connectingCacheKey(Customer $customer): string
+    {
+        return 'tiktok-connecting-'.$customer->id;
     }
 
     public function checkIsAuthenticated(TiktokUser $tiktokUser): bool

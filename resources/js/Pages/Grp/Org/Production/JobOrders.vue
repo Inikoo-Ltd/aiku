@@ -49,6 +49,9 @@ function jobOrderRoute(jobOrder: { slug: string }) {
         <template #cell(state)="{ item: jobOrder }">
             {{ jobOrder.state_label }}
         </template>
+        <template #cell(products)="{ item: jobOrder }">
+            <span class="whitespace-nowrap">{{ jobOrder.products ?? '-' }}</span>
+        </template>
         <template #cell(date)="{ item: jobOrder }">
             {{ useFormatTime(jobOrder.date) }}
         </template>

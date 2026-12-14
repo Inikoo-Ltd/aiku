@@ -10,6 +10,7 @@ namespace App\Actions\Dispatching\ProductionMaterials;
 
 use App\Actions\Inventory\UI\ShowInventoryDashboard;
 use App\Actions\OrgAction;
+use App\Enums\SysAdmin\Authorisation\WarehousePermissionsEnum;
 use App\Enums\Production\ProductionMaterialRequest\ProductionMaterialRequestStateEnum;
 use App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestItemStateEnum;
 use App\Enums\Production\ProductionMaterialRequestItem\ProductionMaterialRequestUnitEnum;
@@ -17,6 +18,7 @@ use App\InertiaTable\InertiaTable;
 use App\Models\Inventory\Warehouse;
 use App\Models\Production\ProductionMaterialRequestItem;
 use App\Models\SysAdmin\Organisation;
+use App\Models\SysAdmin\User;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -310,9 +312,34 @@ class IndexProductionMaterialRequestItems extends OrgAction
                 ],
                 'scope'       => $this->scope,
                 'can_work'    => $this->warehouse->canBeWorkedInBy($request->user()),
+                'running_low' => [
+                    'threshold'     => $this->warehouse->getProductionMaterialLowThreshold(),
+                    'buyer_id'      => $this->warehouse->getProductionMaterialBuyerId(),
+                    'buyer_options' => $this->buyerOptions(),
+                    'can_edit'      => $request->user()->authTo(WarehousePermissionsEnum::getStockEditPermissionNames($this->organisation)),
+                    'route'         => [
+                        'name'       => 'grp.models.warehouse.production_material_settings.update',
+                        'parameters' => ['warehouse' => $this->warehouse->id],
+                    ],
+                ],
                 'data'        => $items,
             ]
         )->table($this->tableStructure($this->scope));
+    }
+
+    /**
+     * @return array<int, array{value: int, label: string}>
+     */
+    private function buyerOptions(): array
+    {
+        return User::where('status', true)
+            ->where(fn ($query) => $query
+                ->whereIn('id', DB::table('org_suppliers')->where('organisation_id', $this->organisation->id)->whereNotNull('buyer_user_id')->select('buyer_user_id'))
+                ->orWhere('id', $this->warehouse->getProductionMaterialBuyerId()))
+            ->orderBy('contact_name')
+            ->get()
+            ->map(fn (User $user) => ['value' => $user->id, 'label' => $user->chatName()])
+            ->all();
     }
 
     public function getSubNavigation(array $routeParameters): array

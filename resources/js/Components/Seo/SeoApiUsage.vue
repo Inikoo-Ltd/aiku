@@ -4,16 +4,23 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
+import { staticTable } from "@/Components/Seo/Ui/seoUi"
 import { computed, ref, watch } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
 import Chart from "primevue/chart"
 import InputNumber from "primevue/inputnumber"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import { accentColor } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { routeType } from "@/types/route"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { faChevronLeft, faChevronRight } from "@fal"
+
+library.add(faChevronLeft, faChevronRight)
 
 type FeatureRow = { provider: string, feature: string, requests: number, errors: number, cost: number }
 
@@ -46,7 +53,7 @@ const canEdit = computed(() => props.data.can_edit)
 
 const locale = useLocaleStore()
 
-const usd = (value: number, digits = 2) => `$${value.toFixed(digits)}`
+const usd = (value: number) => value > 0 && value < 0.005 ? "< " + locale.currencyFormat("USD", 0.01) : String(locale.currencyFormat("USD", value))
 
 const providerLabels: Record<string, string> = {
     dataforseo: "DataForSEO",
@@ -103,8 +110,6 @@ const saveBudget = () => {
     })
 }
 
-const accentColor = () => getComputedStyle(document.documentElement).getPropertyValue("--app-accent").trim() || "#4f46e5"
-
 const chartData = computed(() => ({
     labels: usage.value.daily.map((day) => useFormatTime(day.day, { formatTime: "d" })),
     datasets: [
@@ -121,7 +126,7 @@ const chartOptions = {
     responsive: true,
     maintainAspectRatio: false,
     animation: false,
-    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context: { raw: number }) => usd(context.raw, 4) } } },
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: (context: { raw: number }) => usd(context.raw) } } },
     scales: {
         x: { grid: { display: false }, ticks: { color: "#6b7280", maxRotation: 0 } },
         y: { border: { display: false }, grid: { color: "#f3f4f6" }, ticks: { color: "#6b7280", callback: (value: number) => `$${value}` } },
@@ -131,13 +136,16 @@ const chartOptions = {
 
 <template>
     <div class="pb-4">
-        <div class="flex items-center gap-3 px-4 pt-4 text-sm">
-            <Link :href="usageHref(monthParam(usage.month, -1))" class="text-[--app-accent] underline-offset-2 hover:underline focus-visible:underline">{{ ctrans("Previous month") }}</Link>
-            <span class="font-medium text-gray-900">{{ monthLabel(usage.month) }}</span>
-            <Link v-if="!usage.is_current" :href="usageHref(monthParam(usage.month, 1))" class="text-[--app-accent] underline-offset-2 hover:underline focus-visible:underline">{{ ctrans("Next month") }}</Link>
-        </div>
+        <nav class="px-4 pt-4" :aria-label="ctrans('Month')">
+            <div class="inline-flex items-center gap-1 rounded-lg bg-gray-100 p-1 text-sm">
+                <Link :href="usageHref(monthParam(usage.month, -1))"><Button type="tertiary" size="xs" icon="fal fa-chevron-left" :label="ctrans('Previous month')" /></Link>
+                <span class="rounded-md bg-white px-3 py-1.5 font-semibold text-gray-900 shadow-sm ring-1 ring-gray-200" aria-current="date">{{ monthLabel(usage.month) }}</span>
+                <Link v-if="!usage.is_current" :href="usageHref(monthParam(usage.month, 1))"><Button type="tertiary" size="xs" iconRight="fal fa-chevron-right" :label="ctrans('Next month')" /></Link>
+                <span v-else class="size-8" aria-hidden="true" />
+            </div>
+        </nav>
 
-        <section :aria-label="ctrans('Spend against the budget')" class="mx-4 mt-3 rounded-xl bg-white ring-1 ring-gray-200">
+        <section :aria-label="ctrans('Spend against the budget')" class="mx-4 mt-3 rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
             <div class="flex flex-wrap items-end gap-x-10 gap-y-4 px-5 py-4">
                 <div>
                     <div class="text-xs text-gray-500">{{ ctrans("Spent") }}</div>
@@ -198,33 +206,26 @@ const chartOptions = {
         </section>
 
         <div class="mx-4 mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <section :aria-labelledby="'usage-features'" class="rounded-xl bg-white ring-1 ring-gray-200">
-                <h2 id="usage-features" class="border-b border-gray-100 px-5 py-3 text-sm font-medium text-gray-900">{{ ctrans("Per feature") }}</h2>
+            <section :aria-labelledby="'usage-features'" class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
+                <h2 id="usage-features" class="border-b border-gray-100 px-5 py-3 text-sm font-semibold text-gray-900">{{ ctrans("Per feature") }}</h2>
                 <p v-if="!usage.features.length" class="px-5 py-4 text-sm text-gray-600">{{ ctrans("No request this month.") }}</p>
-                <table v-else class="w-full text-sm">
-                    <thead>
-                        <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                            <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Feature") }}</th>
-                            <th scope="col" class="px-3 py-2 font-medium">{{ ctrans("Provider") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Requests") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Failed") }}</th>
-                            <th scope="col" class="px-5 py-2 text-right font-medium">{{ ctrans("Spend") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="row in usage.features" :key="`${row.provider}-${row.feature}`">
-                            <td class="px-5 py-2 text-gray-900">{{ row.feature }}</td>
-                            <td class="px-3 py-2 text-gray-600">{{ providerLabels[row.provider] ?? row.provider }}</td>
-                            <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(row.requests) }}</td>
-                            <td class="px-3 py-2 text-right tabular-nums" :class="row.errors ? 'text-red-700' : 'text-gray-400'">{{ locale.number(row.errors) }}</td>
-                            <td class="px-5 py-2 text-right tabular-nums text-gray-900">{{ usd(row.cost, row.cost < 1 ? 4 : 2) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <Table v-else :resource="staticTable(usage.features)" name="api_usage_features">
+                    <template #pagination><span /></template>
+                    <template #cell(feature)="{ item: row }">{{ row.feature }}</template>
+                    <template #cell(provider)="{ item: row }">{{ providerLabels[row.provider] ?? row.provider }}</template>
+                    <template #cell(requests)="{ item: row }">{{ locale.number(row.requests) }}</template>
+                    <template #cell(errors)="{ item: row }">{{ locale.number(row.errors) }}</template>
+                    <template #cell(cost)="{ item: row }">
+                        <div class="flex items-center justify-end gap-2">
+                            <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${usage.spend > 0 ? row.cost / usage.spend * 100 : 0}%` }" /></span>
+                            <span class="w-20 text-right tabular-nums text-gray-900">{{ usd(row.cost) }}</span>
+                        </div>
+                    </template>
+                </Table>
             </section>
 
-            <section :aria-labelledby="'usage-history'" class="rounded-xl bg-white ring-1 ring-gray-200">
-                <h2 id="usage-history" class="border-b border-gray-100 px-5 py-3 text-sm font-medium text-gray-900">{{ ctrans("Previous months") }}</h2>
+            <section :aria-labelledby="'usage-history'" class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
+                <h2 id="usage-history" class="border-b border-gray-100 px-5 py-3 text-sm font-semibold text-gray-900">{{ ctrans("Previous months") }}</h2>
                 <ul class="divide-y divide-gray-100">
                     <li v-for="previous in usage.history" :key="previous.month" class="flex items-center justify-between px-5 py-2 text-sm">
                         <Link :href="usageHref(previous.month.slice(0, 7))" class="text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ monthLabel(previous.month) }}</Link>
@@ -234,9 +235,9 @@ const chartOptions = {
             </section>
         </div>
 
-        <section :aria-labelledby="'usage-errors'" class="mx-4 my-4 rounded-xl bg-white ring-1 ring-gray-200">
+        <section :aria-labelledby="'usage-errors'" class="mx-4 my-4 rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 id="usage-errors" class="text-sm font-medium text-gray-900">{{ ctrans("Latest failed requests") }}</h2>
+                <h2 id="usage-errors" class="text-sm font-semibold text-gray-900">{{ ctrans("Latest failed requests") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("An expired key, an empty balance or a paused account shows up here first.") }}</p>
             </div>
             <p v-if="!usage.latest_errors.length" class="px-5 py-4 text-sm text-gray-600">{{ ctrans("No failed request.") }}</p>

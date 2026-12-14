@@ -19,7 +19,6 @@ import Dialog from "primevue/dialog"
 import Image from "@/Common/Components/Image.vue"
 import EditorV2 from "@/Components/Forms/Fields/BubleTextEditor/EditorV2.vue"
 import axios from "axios"
-import { notify } from "@kyvg/vue3-notification"
 import { debounce } from "lodash-es"
 
 library.add(
@@ -154,19 +153,17 @@ const calculateSidebarHeight = async () => {
 	}
 }
 
+const descriptionSaveError = ref<string | null>(null)
+
 const saveDescription = debounce(async (key: string, value: string) => {
+	descriptionSaveError.value = null
 	try {
 		const url = route('grp.models.product_category.update', {
 			productCategory: props.modelValue.department.id,
 		})
 		await axios.patch(url, { [key]: value })
 	} catch (error: any) {
-		console.error('Save failed:', error)
-		notify({
-			title: 'Failed to Save',
-			text: error?.response?.data?.message || 'Please check your input and try again.',
-			type: 'error',
-		})
+		descriptionSaveError.value = error?.response?.data?.message || ctrans("The description could not be saved. Please try again.")
 	}
 }, 1000)
 
@@ -302,6 +299,7 @@ const responsiveClasses = computed(() => ({
 								parameters: { modelHasWebBlocks: blockData?.id }
 							}" />
 					</p>
+					<p v-if="descriptionSaveError" class="mt-1 text-xs text-red-600">{{ descriptionSaveError }}</p>
 
 					<!-- Banner Desktop  -->
 					<div v-if="responsiveClasses.bannerDesktopVisible" class="mt-6 overflow-hidden bg-[#E7E7E7]" :style="{
@@ -377,6 +375,7 @@ const responsiveClasses = computed(() => ({
 										:class="['w-full flex items-center justify-center bg-gray-100', responsiveClasses.mediaHeight]">
 										<FontAwesomeIcon :icon="faVideoSlash"
 											:class="['text-gray-400', responsiveClasses.iconSize]" fixed-width />
+										<span class="ml-3 max-w-[14rem] text-sm text-gray-500">{{ ctrans("Add the video in the department's Media tab") }}</span>
 									</div>
 								</template>
 							</div>
@@ -423,6 +422,7 @@ const responsiveClasses = computed(() => ({
 							<template v-else>
 								<div class="w-full h-full flex items-center justify-center bg-gray-200">
 									<FontAwesomeIcon :icon="faVideoSlash" class="text-5xl text-gray-400" fixed-width />
+									<span class="ml-3 max-w-[12rem] text-sm text-gray-500">{{ ctrans("Add the video in the department's Media tab") }}</span>
 								</div>
 							</template>
 						</div>

@@ -9,13 +9,19 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
+use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Models\Web\SeoCompetitor;
 use Illuminate\Http\RedirectResponse;
 use Lorisleiva\Actions\ActionRequest;
 
 class DeleteSeoCompetitor extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithShopPpcPermissions;
+
+    public function authorize(ActionRequest $request): bool
+    {
+        return $this->canViewGroupSeo($request->user());
+    }
 
     public function handle(SeoCompetitor $competitor): void
     {
@@ -24,7 +30,7 @@ class DeleteSeoCompetitor extends OrgAction
 
     public function asController(SeoCompetitor $seoCompetitor, ActionRequest $request): void
     {
-        $this->initialisationFromShop($seoCompetitor->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         $this->handle($seoCompetitor);
     }

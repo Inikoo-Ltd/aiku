@@ -7,16 +7,15 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Enums\Web\Website\WebsiteStateEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoCompetitor;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
 use App\Services\DataForSeo\DataForSeoLocations;
 use Carbon\CarbonInterface;
 use Illuminate\Console\Command;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -38,7 +37,7 @@ class FetchSeoAiMentions
 
     public const int US_LOCATION_CODE = 2840;
 
-    public string $commandSignature = 'seo:fetch_ai_mentions {shop? : slug of one shop}';
+    public string $commandSignature = 'seo:fetch_ai_mentions {shop? : slug of one shop} {--site= : SEO site id, internal or external}';
 
     public string $commandDescription = 'Fetch how often AI answers mention our domains and the competitors, from DataForSEO LLM Mentions';
 
@@ -51,7 +50,7 @@ class FetchSeoAiMentions
     /**
      * @throws DataForSeoException
      */
-    public function handle(?Shop $shop = null, ?CarbonInterface $skipWhenFetchedSince = null): int
+    public function handle(?SeoSite $site = null, ?CarbonInterface $skipWhenFetchedSince = null): int
     {
         $client = DataForSeoClient::make();
 
@@ -62,20 +61,16 @@ class FetchSeoAiMentions
         $markets = DataForSeoLocations::forLlmMentions($client);
         $fetched = 0;
 
-        $shops = Shop::query()
-            ->whereHas('website', fn (Builder $query) => $query->where('state', WebsiteStateEnum::LIVE))
-            ->when($shop, fn (Builder $query) => $query->where('id', $shop->id))
-            ->with(['website', 'country', 'language', 'seoCompetitors'])
-            ->get();
+        $sites = $site ? collect([$site->loadMissing('website', 'competitors')]) : SeoSite::onSchedule()->with('website', 'competitors')->get();
 
-        foreach ($shops as $eachShop) {
-            if ($skipWhenFetchedSince && SeoAiMention::where('shop_id', $eachShop->id)->where('date', '>=', $skipWhenFetchedSince->toDateString())->exists()) {
+        foreach ($sites as $eachSite) {
+            if ($skipWhenFetchedSince && SeoAiMention::where('seo_site_id', $eachSite->id)->where('date', '>=', $skipWhenFetchedSince->toDateString())->exists()) {
                 continue;
             }
 
-            foreach ($this->platforms($client, $eachShop, $markets) as $platform => [$locationCode, $languageCode]) {
+            foreach ($this->platforms($client, $eachSite, $markets) as $platform => [$locationCode, $languageCode]) {
                 try {
-                    $this->fetch($client, $eachShop, $platform, $locationCode, $languageCode);
+                    $this->fetch($client, $eachSite, $platform, $locationCode, $languageCode);
                     $fetched++;
                 } catch (DataForSeoException $e) {
                     if ($e->isBudgetReached()) {
@@ -93,10 +88,10 @@ class FetchSeoAiMentions
      * @return array<string, array{0: int, 1: string}>
      * @throws DataForSeoException
      */
-    private function platforms(DataForSeoClient $client, Shop $shop, array $markets): array
+    private function platforms(DataForSeoClient $client, SeoSite $site, array $markets): array
     {
-        $languageCode = strtolower((string) $shop->language?->code);
-        $location     = $shop->country ? DataForSeoLocations::forCountry($client, $shop->country->code) : null;
+        $languageCode = strtolower((string) $site->language_code);
+        $location     = $site->country_code ? DataForSeoLocations::forCountry($client, $site->country_code) : null;
         $platforms    = [];
 
         if ($location && in_array(self::GOOGLE, $markets[$location['location_code']][$languageCode] ?? [], true)) {
@@ -113,10 +108,10 @@ class FetchSeoAiMentions
     /**
      * @throws DataForSeoException
      */
-    private function fetch(DataForSeoClient $client, Shop $shop, string $platform, int $locationCode, string $languageCode): void
+    private function fetch(DataForSeoClient $client, SeoSite $site, string $platform, int $locationCode, string $languageCode): void
     {
-        $domains = collect([['domain' => StoreSerpResult::normaliseDomain($shop->website->domain), 'competitor_id' => null]])
-            ->merge($shop->seoCompetitors->map(fn (SeoCompetitor $competitor) => ['domain' => StoreSerpResult::normaliseDomain($competitor->domain), 'competitor_id' => $competitor->id]))
+        $domains = collect([['domain' => $site->domain, 'competitor_id' => null]])
+            ->merge($site->competitors->map(fn (SeoCompetitor $competitor) => ['domain' => StoreSerpResult::normaliseDomain($competitor->domain), 'competitor_id' => $competitor->id]))
             ->filter(fn (array $domain) => $domain['domain'] !== '')
             ->unique('domain')
             ->take(self::MAX_TARGETS)
@@ -125,14 +120,14 @@ class FetchSeoAiMentions
         $market = ['platform' => $platform, 'location_code' => $locationCode, 'language_code' => $languageCode];
 
         $totals = $domains->count() > 1
-            ? $this->multiTarget($client, $shop, $domains, $market)
-            : $this->singleTarget($client, $shop, $domains->first()['domain'], $market);
+            ? $this->multiTarget($client, $site, $domains, $market)
+            : $this->singleTarget($client, $site, $domains->first()['domain'], $market);
 
         $date = today()->toDateString();
         $now  = now();
 
         SeoAiMention::upsert($domains->map(fn (array $domain) => [
-            'shop_id'          => $shop->id,
+            'seo_site_id'      => $site->id,
             'date'             => $date,
             'platform'         => $platform,
             'location_code'    => $locationCode,
@@ -143,20 +138,20 @@ class FetchSeoAiMentions
             'ai_search_volume' => (int) ($totals[$domain['domain']]['ai_search_volume'] ?? 0),
             'created_at'       => $now,
             'updated_at'       => $now,
-        ])->all(), ['shop_id', 'platform', 'date', 'domain'], ['location_code', 'language_code', 'competitor_id', 'mentions', 'ai_search_volume', 'updated_at']);
+        ])->all(), ['seo_site_id', 'platform', 'date', 'domain'], ['location_code', 'language_code', 'competitor_id', 'mentions', 'ai_search_volume', 'updated_at']);
     }
 
     /**
      * @return array<string, array{mentions: int, ai_search_volume: int}>
      * @throws DataForSeoException
      */
-    private function multiTarget(DataForSeoClient $client, Shop $shop, Collection $domains, array $market): array
+    private function multiTarget(DataForSeoClient $client, SeoSite $site, Collection $domains, array $market): array
     {
         $result = Arr::first($client->live('ai_optimization/llm_mentions/multi_target_metrics/live', [
             ...$market,
             'targets'             => $domains->map(fn (array $domain) => ['key' => $domain['domain'], 'target' => [['domain' => $domain['domain']]]])->all(),
             'internal_list_limit' => 1,
-        ], $shop->website));
+        ], $site->website));
 
         return collect(Arr::get($result, 'items') ?? [])
             ->mapWithKeys(fn (array $item) => [(string) $item['key'] => [
@@ -170,13 +165,13 @@ class FetchSeoAiMentions
      * @return array<string, array{mentions: int, ai_search_volume: int}>
      * @throws DataForSeoException
      */
-    private function singleTarget(DataForSeoClient $client, Shop $shop, string $domain, array $market): array
+    private function singleTarget(DataForSeoClient $client, SeoSite $site, string $domain, array $market): array
     {
         $result = Arr::first($client->live('ai_optimization/llm_mentions/aggregated_metrics/live', [
             ...$market,
             'target'              => [['domain' => $domain]],
             'internal_list_limit' => 1,
-        ], $shop->website));
+        ], $site->website));
 
         $platform = collect(Arr::get($result, 'total.platform') ?? []);
 
@@ -188,10 +183,14 @@ class FetchSeoAiMentions
 
     public function asCommand(Command $command): int
     {
-        $shop = $command->argument('shop') ? Shop::where('slug', $command->argument('shop'))->firstOrFail() : null;
+        $site = match (true) {
+            (bool) $command->option('site')   => SeoSite::findOrFail($command->option('site')),
+            (bool) $command->argument('shop') => Shop::where('slug', $command->argument('shop'))->firstOrFail()->seoSite()->firstOrFail(),
+            default                           => null,
+        };
 
         try {
-            $command->line($this->handle($shop).' requests made');
+            $command->line($this->handle($site).' requests made');
         } catch (DataForSeoException $e) {
             $command->error($e->getMessage());
 

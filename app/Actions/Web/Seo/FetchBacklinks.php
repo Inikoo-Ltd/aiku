@@ -8,10 +8,11 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\Web\Webpage\WithWebpageIdsByPath;
-use App\Enums\Web\Website\WebsiteStateEnum;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Models\Web\SeoBacklink;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoReferringDomain;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
@@ -40,9 +41,11 @@ class FetchBacklinks
 
     private const int ROWS_PER_REQUEST = 1000;
 
+    public const int LINK_LIST_REQUESTS = 4;
+
     private const int UPSERT_CHUNK = 500;
 
-    public string $commandSignature = 'seo:fetch_backlinks {website? : Website slug} {--backlinks : Fetch the link lists of our websites even if they are not due}';
+    public string $commandSignature = 'seo:fetch_backlinks {website? : Website slug} {--site= : SEO site id, internal or external} {--backlinks : Fetch the link lists of our websites even if they are not due}';
 
     public string $commandDescription = 'Fetch backlink summaries, referring domains and our link lists from DataForSEO';
 
@@ -57,38 +60,46 @@ class FetchBacklinks
      */
     private array $ownDomains = [];
 
+    private int $freshDays = 1;
+
     /**
      * @throws DataForSeoException
      */
-    public function handle(?Website $website = null, bool $forceBacklinks = false): int
+    /**
+     * Without a site: every site on schedule (our live websites). With one: that site, internal or external.
+     * A domain whose summary is younger than $freshDays days is not fetched again (an audit passes 7).
+     */
+    public function handle(?SeoSite $site = null, bool $forceBacklinks = false, int $freshDays = 1): int
     {
+        $this->freshDays = max(1, $freshDays);
+
         $client = DataForSeoClient::make();
 
         if (!$client) {
             return 0;
         }
 
-        $this->ownDomains = Website::pluck('domain')->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))->filter()->unique()->values()->all();
+        $this->ownDomains = SeoSite::ownDomains();
 
-        $websites = Website::query()
-            ->where('state', WebsiteStateEnum::LIVE)
-            ->when($website, fn ($query) => $query->where('id', $website->id))
-            ->with('shop.seoCompetitors')
-            ->get();
+        $sites = $site ? collect([$site->loadMissing('website', 'competitors')]) : SeoSite::onSchedule()->with('website', 'competitors')->get();
 
         $fetched = 0;
 
-        foreach ($websites as $liveWebsite) {
-            $domain = StoreSerpResult::normaliseDomain($liveWebsite->domain);
+        foreach ($sites as $eachSite) {
+            $website = $eachSite->website;
 
-            $fetched += $this->fetchDomain($client, $domain, $liveWebsite, self::OWN_REFERRING_DOMAINS);
+            // External sites need no more than their competitors: Link Power uses the top 1,000 (INI-684)
+            $maxReferringDomains = $eachSite->ownership === SeoSiteOwnershipEnum::INTERNAL ? self::OWN_REFERRING_DOMAINS : self::COMPETITOR_REFERRING_DOMAINS;
 
-            if ($forceBacklinks || $this->areBacklinksDue($liveWebsite)) {
-                $this->fetchWebsiteBacklinks($client, $liveWebsite, $domain);
+            $fetched += $this->fetchDomain($client, $eachSite->domain, $website, $maxReferringDomains);
+
+            // The per-link list: our own websites and Paid external sites (INI-676, INI-712)
+            if ($eachSite->hasPaidFeatures() && ($forceBacklinks || self::areBacklinksDue($eachSite))) {
+                $this->fetchSiteBacklinks($client, $eachSite, $website);
             }
 
-            foreach ($liveWebsite->shop?->seoCompetitors ?? [] as $competitor) {
-                $fetched += $this->fetchDomain($client, StoreSerpResult::normaliseDomain($competitor->domain), $liveWebsite, self::COMPETITOR_REFERRING_DOMAINS);
+            foreach ($eachSite->competitors as $competitor) {
+                $fetched += $this->fetchDomain($client, StoreSerpResult::normaliseDomain($competitor->domain), $website, self::COMPETITOR_REFERRING_DOMAINS);
             }
         }
 
@@ -98,9 +109,9 @@ class FetchBacklinks
     /**
      * @throws DataForSeoException
      */
-    private function fetchDomain(DataForSeoClient $client, string $domain, Website $website, int $maxReferringDomains): int
+    private function fetchDomain(DataForSeoClient $client, string $domain, ?Website $website, int $maxReferringDomains): int
     {
-        if ($domain === '' || SeoBacklinkSummary::where('domain', $domain)->whereDate('date', today())->exists()) {
+        if ($domain === '' || SeoBacklinkSummary::where('domain', $domain)->whereDate('date', '>=', today()->subDays($this->freshDays - 1))->exists()) {
             return 0;
         }
 
@@ -148,7 +159,7 @@ class FetchBacklinks
      *
      * @throws DataForSeoException
      */
-    private function storeReferringDomains(DataForSeoClient $client, string $domain, Website $website, array $target, int $maxRows): bool
+    private function storeReferringDomains(DataForSeoClient $client, string $domain, ?Website $website, array $target, int $maxRows): bool
     {
         $offset = 0;
         $total  = 0;
@@ -177,6 +188,8 @@ class FetchBacklinks
                         'referring_domain' => Str::lower((string) Arr::get($item, 'domain')),
                         'rank'             => Arr::get($item, 'rank'),
                         'backlinks'        => (int) Arr::get($item, 'backlinks', 0),
+                        'dofollow_pages'   => max(0, (int) Arr::get($item, 'referring_pages', 0) - (int) Arr::get($item, 'referring_pages_nofollow', 0)),
+                        'spam_score'       => Arr::get($item, 'backlinks_spam_score'),
                         'is_own_website'   => $this->isOwnWebsite(Arr::get($item, 'domain')),
                         'first_seen'       => $this->time(Arr::get($item, 'first_seen')),
                         'first_fetched_at' => $now,
@@ -186,7 +199,7 @@ class FetchBacklinks
                         'updated_at'       => $now,
                     ], $chunk),
                     ['domain', 'referring_domain'],
-                    ['rank', 'backlinks', 'is_own_website', 'first_seen', 'last_fetched_at', 'lost_at', 'updated_at']
+                    ['rank', 'backlinks', 'dofollow_pages', 'spam_score', 'is_own_website', 'first_seen', 'last_fetched_at', 'lost_at', 'updated_at']
                 );
             }
 
@@ -196,9 +209,9 @@ class FetchBacklinks
         return $offset >= $total;
     }
 
-    private function areBacklinksDue(Website $website): bool
+    public static function areBacklinksDue(SeoSite $site): bool
     {
-        $lastFetchedAt = SeoBacklink::where('website_id', $website->id)->max('fetched_at');
+        $lastFetchedAt = SeoBacklink::where('seo_site_id', $site->id)->max('fetched_at');
 
         return !$lastFetchedAt || Carbon::parse($lastFetchedAt)->lt(now()->subDays(self::BACKLINKS_REFRESH_DAYS));
     }
@@ -206,12 +219,14 @@ class FetchBacklinks
     /**
      * @throws DataForSeoException
      */
-    private function fetchWebsiteBacklinks(DataForSeoClient $client, Website $website, string $domain): void
+    private function fetchSiteBacklinks(DataForSeoClient $client, SeoSite $site, ?Website $website): void
     {
-        $lastFetchedAt = SeoBacklink::where('website_id', $website->id)->max('fetched_at');
+        $domain        = $site->domain;
+        $lastFetchedAt = SeoBacklink::where('seo_site_id', $site->id)->max('fetched_at');
         $since         = ($lastFetchedAt ? Carbon::parse($lastFetchedAt) : now()->subDays(30))->format('Y-m-d H:i:s P');
         $target        = ['target' => $domain, 'rank_scale' => 'one_hundred', 'include_subdomains' => true, 'exclude_internal_backlinks' => true, 'limit' => self::ROWS_PER_REQUEST];
 
+        // LINK_LIST_REQUESTS calls, each up to ROWS_PER_REQUEST links
         $requests = [
             [...$target, 'mode' => 'one_per_domain', 'order_by' => ['domain_from_rank,desc']],
             [...$target, 'mode' => 'as_is', 'filters' => ['is_broken', '=', true], 'order_by' => ['domain_from_rank,desc']],
@@ -219,23 +234,24 @@ class FetchBacklinks
             [...$target, 'mode' => 'as_is', 'backlinks_status_type' => 'lost', 'filters' => ['last_seen', '>', $since], 'order_by' => ['last_seen,desc']],
         ];
 
-        $webpageIdsByPath = $this->webpageIdsByPath($website);
+        $webpageIdsByPath = $website ? $this->webpageIdsByPath($website) : [];
 
         foreach ($requests as $request) {
             $items = Arr::get(Arr::first($this->call(fn () => $client->live('backlinks/backlinks/live', $request, $website)) ?? []), 'items') ?? [];
 
-            $this->storeBacklinks($website, $items, $webpageIdsByPath);
+            $this->storeBacklinks($site, $website, $items, $webpageIdsByPath);
         }
     }
 
-    private function storeBacklinks(Website $website, array $items, array $webpageIdsByPath): void
+    private function storeBacklinks(SeoSite $site, ?Website $website, array $items, array $webpageIdsByPath): void
     {
         $now = now();
 
         $rows = collect($items)
             ->filter(fn (array $item) => Arr::get($item, 'url_from') && Arr::get($item, 'url_to'))
             ->map(fn (array $item) => [
-                'website_id'         => $website->id,
+                'website_id'         => $website?->id,
+                'seo_site_id'        => $site->id,
                 'source_url'         => $item['url_from'],
                 'source_url_hash'    => md5($item['url_from']),
                 'source_domain'      => Str::lower((string) Arr::get($item, 'domain_from')),
@@ -246,7 +262,7 @@ class FetchBacklinks
                 'target_url'         => $item['url_to'],
                 'target_url_hash'    => md5($item['url_to']),
                 'target_path'        => '/'.trim((string) parse_url($item['url_to'], PHP_URL_PATH), '/'),
-                'target_webpage_id'  => $this->matchWebpageId($item['url_to'], $webpageIdsByPath),
+                'target_webpage_id'  => $webpageIdsByPath ? $this->matchWebpageId($item['url_to'], $webpageIdsByPath) : null,
                 'anchor'             => Str::limit((string) Arr::get($item, 'anchor'), 500, '') ?: null,
                 'link_type'          => Arr::get($item, 'item_type'),
                 'is_dofollow'        => (bool) Arr::get($item, 'dofollow', true),
@@ -266,8 +282,8 @@ class FetchBacklinks
         foreach (array_chunk($rows, self::UPSERT_CHUNK) as $chunk) {
             SeoBacklink::upsert(
                 $chunk,
-                ['website_id', 'source_url_hash', 'target_url_hash'],
-                ['source_domain', 'source_title', 'domain_rank', 'page_rank', 'is_own_website', 'target_path', 'target_webpage_id', 'anchor', 'link_type', 'is_dofollow', 'is_broken', 'target_status_code', 'first_seen', 'last_seen', 'lost_at', 'fetched_at', 'updated_at']
+                ['seo_site_id', 'source_url_hash', 'target_url_hash'],
+                ['website_id', 'source_domain', 'source_title', 'domain_rank', 'page_rank', 'is_own_website', 'target_path', 'target_webpage_id', 'anchor', 'link_type', 'is_dofollow', 'is_broken', 'target_status_code', 'first_seen', 'last_seen', 'lost_at', 'fetched_at', 'updated_at']
             );
         }
     }
@@ -309,10 +325,14 @@ class FetchBacklinks
 
     public function asCommand(Command $command): int
     {
-        $website = $command->argument('website') ? Website::where('slug', $command->argument('website'))->firstOrFail() : null;
+        $site = match (true) {
+            (bool) $command->option('site')      => SeoSite::findOrFail($command->option('site')),
+            (bool) $command->argument('website') => Website::where('slug', $command->argument('website'))->firstOrFail()->seoSite()->firstOrFail(),
+            default                              => null,
+        };
 
         try {
-            $command->line($this->handle($website, (bool) $command->option('backlinks')).' domains fetched');
+            $command->line($this->handle($site, (bool) $command->option('backlinks')).' domains fetched');
         } catch (DataForSeoException $e) {
             $command->error($e->getMessage());
 

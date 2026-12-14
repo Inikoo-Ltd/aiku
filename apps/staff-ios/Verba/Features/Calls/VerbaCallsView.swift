@@ -137,6 +137,17 @@ struct VerbaCallsView: View {
                         .font(.system(size: 13))
                         .foregroundStyle(VerbaColor.textSoft)
                 }
+                if let summary = call.summary {
+                    Text(verbatim: summary)
+                        .font(.system(size: 13))
+                        .foregroundStyle(VerbaColor.textSoft)
+                        .lineLimit(2)
+                    if call.actionItemsCount > 0 {
+                        Text(L10n.format("%lld action items", call.actionItemsCount))
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(VerbaColor.muted)
+                    }
+                }
                 HStack(spacing: 8) {
                     switch call.outcome {
                     case .live:
@@ -149,7 +160,7 @@ struct VerbaCallsView: View {
                         }
                     case .answered:
                         if call.summary != nil {
-                            VerbaSecondaryButton(title: "New summary") { summaryCall = call }
+                            VerbaSecondaryButton(title: call.hasUnreadSummary ? "New summary" : "Summary") { summaryCall = call }
                         } else if call.isSummaryPending {
                             Text("Summary being written")
                                 .font(.system(size: 12))

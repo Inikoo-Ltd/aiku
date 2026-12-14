@@ -1,0 +1,6 @@
+# Lets the app user bring ssh back when a boot leaves ssh.socket stopped (INI-739, 13 Dec 2026:
+# an ordering cycle made systemd drop it on boro while Postgres and the app came up). A queue
+# job sent from the other server can then run it, so no console is needed. Start only, this one
+# unit only: never widen it to systemctl in general.
+# Install on boro and litio (root):  install -m 440 devops/sudoers/aiku-ssh-rescue /etc/sudoers.d/aiku-ssh-rescue && visudo -c
+aiku ALL=(root) NOPASSWD: /usr/bin/systemctl start ssh.socket

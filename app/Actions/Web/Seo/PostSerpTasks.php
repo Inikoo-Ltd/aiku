@@ -9,8 +9,10 @@ namespace App\Actions\Web\Seo;
 
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
+use App\Enums\Web\Seo\SeoSitePlanEnum;
 use App\Enums\Web\Website\WebsiteStateEnum;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoTrackedKeyword;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\DataForSeo\DataForSeoException;
@@ -66,7 +68,7 @@ class PostSerpTasks
     /**
      * @throws DataForSeoException
      */
-    public function handle(?Shop $shop = null): int
+    public function handle(?SeoSite $site = null): int
     {
         $client = DataForSeoClient::make();
 
@@ -76,7 +78,7 @@ class PostSerpTasks
 
         $posted = 0;
 
-        $this->dueKeywords()->when($shop, fn (Builder $query) => $query->where('shop_id', $shop->id))->chunkById(self::TASKS_PER_REQUEST, function (Collection $trackedKeywords) use ($client, &$posted) {
+        $this->dueKeywords()->when($site, fn (Builder $query) => $query->where('seo_site_id', $site->id))->chunkById(self::TASKS_PER_REQUEST, function (Collection $trackedKeywords) use ($client, &$posted) {
             $posted += $this->post($client, $trackedKeywords);
         });
 
@@ -84,18 +86,15 @@ class PostSerpTasks
     }
 
     /**
-     * Queues a check now for the shop's active keywords, or only the given ones, whatever their
-     * frequency. A keyword already checked today or still waiting for its result is left out, so
+     * Queues a check now for the site's active keywords, or only the given ones, whatever their
+     * frequency, and returns how many keywords it covers: a keyword tracked in several countries
+     * counts once. A keyword already checked today or still waiting for its result is left out, so
      * pressing twice costs nothing.
      *
      * @param  array<int, int>|null  $trackedKeywordIds
      * @throws DataForSeoException
      */
-    /**
-     * Queues a check for the shop's requestable keywords and returns how many keywords it covers: a
-     * keyword tracked in several countries counts once.
-     */
-    public function requested(Shop $shop, ?array $trackedKeywordIds = null): int
+    public function requested(SeoSite $site, ?array $trackedKeywordIds = null): int
     {
         $client = DataForSeoClient::make();
 
@@ -105,7 +104,7 @@ class PostSerpTasks
 
         $keywords = [];
 
-        $this->requestableKeywords($shop)
+        $this->requestableKeywords($site)
             ->when($trackedKeywordIds !== null, fn (Builder $query) => $query->whereIn('id', $trackedKeywordIds))
             ->chunkById(self::TASKS_PER_REQUEST, function (Collection $trackedKeywords) use ($client, &$keywords) {
                 if ($this->post($client, $trackedKeywords) > 0) {
@@ -123,9 +122,9 @@ class PostSerpTasks
      *
      * @return array{keywords: int, cost: float}
      */
-    public function requestable(Shop $shop): array
+    public function requestable(SeoSite $site): array
     {
-        $checks = $this->requestableKeywords($shop)->get(['keyword', 'frequency']);
+        $checks = $this->requestableKeywords($site)->get(['keyword', 'frequency']);
 
         return [
             'keywords' => $checks->pluck('keyword')->unique()->count(),
@@ -145,22 +144,23 @@ class PostSerpTasks
     }
 
     /**
-     * The shop's keywords a check now would queue: active, not checked today and not waiting for a
+     * The site's keywords a check now would queue: active, not checked today and not waiting for a
      * result.
      *
      * @return Builder<SeoTrackedKeyword>
      */
-    public function requestableKeywords(Shop $shop): Builder
+    public function requestableKeywords(SeoSite $site): Builder
     {
         return $this->checkableKeywords()
-            ->where('shop_id', $shop->id)
+            ->where('seo_site_id', $site->id)
             ->where(fn (Builder $query) => $query
                 ->whereNull('last_checked_at')
                 ->orWhere('last_checked_at', '<', today()));
     }
 
     /**
-     * Active keywords on a tracked device of live websites with no check waiting for its result.
+     * Active keywords on a tracked device with no check waiting for its result, of our live websites
+     * and of external sites on the Paid plan (INI-676, INI-711).
      *
      * @return Builder<SeoTrackedKeyword>
      */
@@ -169,7 +169,12 @@ class PostSerpTasks
         return SeoTrackedKeyword::query()
             ->where('is_active', true)
             ->whereIn('device', SeoKeywordDeviceEnum::tracked())
-            ->whereHas('shop.website', fn (Builder $query) => $query->where('state', WebsiteStateEnum::LIVE))
+            ->whereHas('seoSite', fn (Builder $query) => $query->where(fn (Builder $query) => $query
+                ->where('ownership', SeoSiteOwnershipEnum::INTERNAL)
+                ->whereHas('website', fn (Builder $query) => $query->where('state', WebsiteStateEnum::LIVE)))
+                ->orWhere(fn (Builder $query) => $query
+                    ->where('ownership', SeoSiteOwnershipEnum::EXTERNAL)
+                    ->where('plan', SeoSitePlanEnum::PAID)))
             ->where(fn (Builder $query) => $query
                 ->whereNull('pending_task_id')
                 ->orWhere('pending_task_posted_at', '<', now()->subHours(self::STALE_TASK_HOURS)));

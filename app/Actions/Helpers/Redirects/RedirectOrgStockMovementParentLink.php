@@ -13,6 +13,7 @@ use App\Actions\OrgAction;
 use App\Models\GoodsIn\ReturnDeliveryNote;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\Inventory\OrgStockMovement;
+use App\Models\Production\JobOrder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Redirect;
 use Lorisleiva\Actions\ActionRequest;
@@ -32,6 +33,13 @@ class RedirectOrgStockMovementParentLink extends OrgAction
 
         if ($parent instanceof ReturnDeliveryNote) {
             $url = 'grp.org.warehouses.show.incoming.return_delivery_notes.show';
+        } elseif ($parent instanceof JobOrder) {
+            $url       = 'grp.org.productions.show.operations.job-orders.show';
+            $parameter = [
+                $parent->organisation->slug,
+                $parent->production->slug,
+                $parent->slug
+            ];
         } elseif ($parent instanceof StockDelivery) {
             $url = 'grp.org.procurement.stock_deliveries.show';
             $parameter = [

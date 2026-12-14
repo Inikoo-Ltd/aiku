@@ -33,7 +33,10 @@ import { useStaffMessaging } from "@/Stores/staff-messaging"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faBarcodeRead, faPrint, faChevronDown, faLock, faExclamationTriangle } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
+import { useLocaleStore } from "@/Stores/locale"
 library.add(faBarcodeRead, faPrint, faExclamationTriangle)
+
+const locale = useLocaleStore()
 
 const props = withDefaults(defineProps<{
 	shipments: {
@@ -46,6 +49,8 @@ const props = withDefaults(defineProps<{
 		is_printable?: boolean
 		carrier_status?: string | null
 		delivered_at?: string | null
+		carrier_cost?: string | null
+		carrier_cost_currency?: string | null
 		formatted_tracking_urls: {
 			url: string
 			tracking: string
@@ -666,6 +671,9 @@ const onClickButtonShipmentPlatform = () => {
 						</div>
 						<div v-else-if="shipment.carrier_status" class="text-xs text-gray-500">
 							{{ shipment.carrier_status }}
+						</div>
+						<div v-if="shipment.carrier_cost !== null && shipment.carrier_cost !== undefined && shipment.carrier_cost_currency" class="text-xs text-gray-500">
+							{{ ctrans("Billed by the carrier: :amount", { amount: locale.currencyFormat(shipment.carrier_cost_currency, Number(shipment.carrier_cost)) }) }}
 						</div>
 						<div
 							v-if="

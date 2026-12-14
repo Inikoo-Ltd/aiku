@@ -27,6 +27,10 @@ beforeEach(function () {
         $this->shop
     ) = createShop();
 
+    // Tracked keywords belong to the shop's SEO site (INI-711)
+    App\Actions\Web\Seo\SyncSeoSites::make()->syncWebsite(createWebsite($this->shop)->refresh());
+    $this->shop->refresh();
+
     $this->lookerKey = $this->user->createToken('looker', ['seo-read'])->plainTextToken;
 });
 
@@ -53,7 +57,7 @@ test('a Looker Studio key lists the shops whose SEO the user sees and opens noth
 
 test('the ranking history comes typed for Looker Studio and keeps to the date range, HELP-5114', function () {
     $keyword = 'looker '.strtolower(Str::random(8));
-    $tracked = $this->shop->seoTrackedKeywords()->create([
+    $tracked = $this->shop->seoSite->trackedKeywords()->create([
         'keyword'       => $keyword,
         'country_code'  => 'ES',
         'language_code' => 'es',

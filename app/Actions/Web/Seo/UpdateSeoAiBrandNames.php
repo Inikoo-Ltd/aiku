@@ -8,30 +8,32 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use Illuminate\Http\RedirectResponse;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * The names an AI answer may call the shop by ("AW Gifts", "AWGifts"), kept in the shop settings.
+ * The names an AI answer may call the SEO site by ("AW Gifts", "AWGifts"), kept on the site (INI-713).
  * The answers already stored keep what was found when they came in.
  */
 class UpdateSeoAiBrandNames extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public const int MAX_NAMES = 10;
 
     /**
      * @param  array<int, string>  $names
      */
-    public function handle(Shop $shop, array $names): Shop
+    /**
+     * An empty list goes back to the default names (StoreSeoAiAnswer::brandNames).
+     */
+    public function handle(SeoSite $site, array $names): SeoSite
     {
-        $settings = $shop->settings ?? [];
-        data_set($settings, StoreSeoAiAnswer::BRAND_NAMES_SETTING, collect($names)->map(fn (string $name) => trim($name))->filter()->unique(fn (string $name) => mb_strtolower($name))->values()->all());
-        $shop->update(['settings' => $settings]);
+        $names = collect($names)->map(fn (string $name) => trim($name))->filter()->unique(fn (string $name) => mb_strtolower($name))->values()->all();
+        $site->update(['ai_brand_names' => $names ?: null]);
 
-        return $shop;
+        return $site;
     }
 
     public function rules(): array
@@ -42,11 +44,12 @@ class UpdateSeoAiBrandNames extends OrgAction
         ];
     }
 
-    public function asController(Shop $shop, ActionRequest $request): Shop
+    public function asController(SeoSite $seoSite, ActionRequest $request): SeoSite
     {
-        $this->initialisationFromShop($shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        return $this->handle($shop, $this->validatedData['names']);
+        return $this->handle($seoSite, $this->validatedData['names']);
     }
 
     public function htmlResponse(): RedirectResponse

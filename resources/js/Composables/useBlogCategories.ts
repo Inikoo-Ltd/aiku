@@ -7,12 +7,14 @@ const CATALOGUE_CATEGORIES: BlogCategoryOption[] = [
 	{ value: "newsletters", label: "Newsletters" },
 	{ value: "product_guides", label: "Product Guides" },
 	{ value: "business_tips", label: "Business Tips" },
+	{ value: "videos", label: "Videos" },
 ]
 
 const DROPSHIPPING_CATEGORIES: BlogCategoryOption[] = [
 	{ value: "integrations_guides", label: "Integrations Guides" },
 	{ value: "dropshipping_guides", label: "Dropshipping Guides" },
 	{ value: "product_guides", label: "Product Guides" },
+	{ value: "videos", label: "Videos" },
 ]
 
 /**

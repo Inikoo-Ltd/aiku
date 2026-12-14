@@ -9,7 +9,7 @@ import { Link } from "@inertiajs/vue3";
 import Table from "@/Components/Table/Table.vue";
 import { Stock } from "@/types/stock";
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
-import { faArrowDown, faArrowUp, faBoxFull, faClipboardCheck, faDumpster, faHandsHelping, faHorizontalRule, faInboxIn, faInboxOut, faInfoCircle, faMapSigns, faPersonCarry, faQuestionCircle, faRampLoading, faShippingFast, faTilde, faTruckLoading } from "@fal";
+import { faArrowDown, faArrowUp, faBoxFull, faClipboardCheck, faDumpster, faHandsHelping, faHorizontalRule, faInboxIn, faIndustry, faInboxOut, faInfoCircle, faMapSigns, faPersonCarry, faQuestionCircle, faRampLoading, faShippingFast, faTilde, faTruckLoading } from "@fal";
 import { FontAwesomeIcon, FontAwesomeLayers } from "@fortawesome/vue-fontawesome";
 import { ctrans } from "@/Composables/useTrans";
 import { library } from "@fortawesome/fontawesome-svg-core";
@@ -161,6 +161,7 @@ function noteColor(movement) {
             <FontAwesomeIcon
               :icon="orgStockMovement.parent_type == 'DeliveryNote' ? faTruckLoading : (
                   orgStockMovement.parent_type == 'ReturnDeliveryNote' ? faRampLoading :
+                  orgStockMovement.parent_type == 'JobOrder' ? faIndustry :
                   faShippingFast
               )" fixed-width
             />

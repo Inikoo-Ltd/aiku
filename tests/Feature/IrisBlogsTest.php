@@ -473,3 +473,83 @@ test('the blog workshop previews one product carousel with the storefront cards 
     getJson(route('grp.json.webpage.blog_product_carousel_preview', ['webpage' => $blog->id, 'source' => 'collection']))
         ->assertUnprocessable();
 });
+
+function hostedVideoForBlog(string $key, array $attributes = []): \App\Models\Helpers\HostedVideo
+{
+    config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+
+    return \App\Models\Helpers\HostedVideo::updateOrCreate(['key' => $key], array_merge(['title' => 'Incense cones in use', 'size' => 10], $attributes));
+}
+
+test('publishing a video gives it one Videos blog page on the website, with the video, its text, the products showing it and video data for search engines', function () {
+    Queue::fake();
+    Http::fake();
+    $video = hostedVideoForBlog('v/blog-video-1.mp4', ['description' => "How to light them.\nSafe on any holder.", 'duration_seconds' => 42]);
+
+    [, $product] = createProduct($this->shop);
+    $productWebpage = $product->webpage ?? StoreProductWebpage::make()->action($product);
+    $productWebpage->updateQuietly(['state' => WebpageStateEnum::LIVE, 'canonical_url' => 'https://www.shop-test.test/incense/cones']);
+    $product->refresh()->updateQuietly(['is_for_sale' => true, 'video_url' => 'https://v.video-test.test/v/blog-video-1.mp4']);
+
+    expect(collect(\App\Actions\Web\Webpage\Iris\ShowIrisBlogDashboard::make()->getCategories($this->website))->pluck('value'))
+        ->not->toContain(WebpageSubTypeEnum::VIDEOS->value)
+        ->and(\App\Actions\Web\Webpage\Iris\ShowIrisVideosDashboard::make()->hasVideos($this->website))->toBeFalse();
+
+    $page = \App\Actions\Helpers\Video\PublishHostedVideoOnWebsite::make()->action($video, $this->website);
+    $again = \App\Actions\Helpers\Video\PublishHostedVideoOnWebsite::make()->action($video, $this->website);
+
+    $fieldValue = (array) data_get($page->refresh()->modelHasWebBlocks()->first()->webBlock->layout, 'data.fieldValue');
+
+    expect($again->id)->toBe($page->id)
+        ->and(\App\Actions\Web\Webpage\Iris\ShowIrisVideosDashboard::make()->hasVideos($this->website))->toBeTrue()
+        ->and($video->webpages()->count())->toBe(1)
+        ->and($page->state)->toBe(WebpageStateEnum::LIVE)
+        ->and($page->type)->toBe(WebpageTypeEnum::BLOG)
+        ->and($page->sub_type)->toBe(WebpageSubTypeEnum::VIDEOS)
+        ->and($page->url)->toBe('incense-cones-in-use')
+        ->and($page->canonical_url)->toContain('/videos/incense-cones-in-use')
+        ->and($fieldValue['content'])->toContain('<video src="https://v.video-test.test/v/blog-video-1.mp4" poster="https://v.video-test.test/v/blog-video-1.jpg"')
+        ->and($fieldValue['content'])->toContain('How to light them.<br />')
+        ->and($fieldValue['content'])->toContain('<a href="/incense/cones">'.e($product->name).'</a>')
+        ->and($fieldValue['third_party_image_preview'])->toBe('https://v.video-test.test/v/blog-video-1.jpg')
+        ->and($page->seo_data['structured_data'])->toMatchArray(['@type' => 'VideoObject', 'duration' => 'PT42S', 'contentUrl' => 'https://v.video-test.test/v/blog-video-1.mp4'])
+        ->and(collect(\App\Actions\Web\Webpage\Iris\ShowIrisBlogDashboard::make()->getCategories($this->website))->firstWhere('value', WebpageSubTypeEnum::VIDEOS->value))
+        ->url->toBe('/videos')
+        ->count->toBe(1);
+});
+
+test('a video whose title another page has gets the video id in its address', function () {
+    Queue::fake();
+    Http::fake();
+    createBlogWebpage($this->website, 'Taken', ['url' => 'same-title', 'code' => 'same-title']);
+    $video = hostedVideoForBlog('v/blog-video-2.mp4', ['title' => 'Same title']);
+
+    $page = \App\Actions\Helpers\Video\PublishHostedVideoOnWebsite::make()->action($video, $this->website);
+
+    expect($page->url)->toBe('same-title-'.$video->id);
+});
+
+test('staff edit a video text and its live blog pages follow; the embed code links back with a plain link', function () {
+    Queue::fake();
+    Http::fake();
+    $video = hostedVideoForBlog('v/blog-video-3.mp4', ['title' => 'Old title']);
+
+    actingAs($this->user)
+        ->post(route('grp.models.hosted_video.website.publish', ['hostedVideo' => $video->id, 'website' => $this->website->id]))
+        ->assertRedirect();
+
+    actingAs($this->user)
+        ->patch(route('grp.models.hosted_video.update', ['hostedVideo' => $video->id]), ['title' => 'New title', 'description' => 'New words'])
+        ->assertRedirect();
+
+    $page       = $video->webpages()->sole();
+    $fieldValue = (array) data_get($page->modelHasWebBlocks()->first()->webBlock->layout, 'data.fieldValue');
+    $embedCode  = \App\Http\Resources\Helpers\HostedVideosResource::make($video->refresh()->load('webpages.website'))->resolve()['pages'][0]['embed_code'];
+
+    expect($page->title)->toBe('New title')
+        ->and($fieldValue['title'])->toBe('New title')
+        ->and($fieldValue['content'])->toContain('<p>New words</p>')
+        ->and($embedCode)->toContain('<video src="https://v.video-test.test/v/blog-video-3.mp4"')
+        ->and($embedCode)->toContain('<a href="'.$page->canonical_url.'">New title</a>')
+        ->and($embedCode)->not->toContain('<iframe');
+});

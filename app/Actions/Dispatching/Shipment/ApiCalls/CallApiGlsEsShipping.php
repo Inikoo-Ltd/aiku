@@ -183,6 +183,7 @@ class CallApiGlsEsShipping extends OrgAction
 
         $trackings = [];
         $barcodes = [];
+        $expeditions = [];
         $soapResults = [];
         foreach ($createResults as $index => $res) {
             if (!$res['success'] || empty($res['content'])) {
@@ -247,6 +248,7 @@ class CallApiGlsEsShipping extends OrgAction
 
             $codbarras = (string)$cb[0]["codbarras"];
             $barcodes[] = $codbarras;
+            $expeditions[] = (string)$codExp[0]["codexp"];
             $tracking = $this->getTrackingNumber($ret[0]);
             $trackings[] = $tracking;
 
@@ -349,6 +351,7 @@ class CallApiGlsEsShipping extends OrgAction
         $finalModelData['trackings'] = $trackings;
         $finalModelData['label'] = $mergedLabelBase64;
         $finalModelData['number_parcels'] = count($trackings);
+        $finalModelData['data']['codexps'] = $expeditions;
 
         return [
             'status'    => 'success',

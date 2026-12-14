@@ -13,6 +13,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebEditAuthorisation;
 use App\Actions\SysAdmin\Group\Hydrators\GroupHydrateWebsites;
 use App\Actions\SysAdmin\Organisation\Hydrators\OrganisationHydrateWebsites;
+use App\Actions\Web\Seo\SyncSeoSites;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Helpers\Snapshot\SnapshotScopeEnum;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
@@ -99,6 +100,8 @@ class StoreWebsite extends OrgAction
         if ($website->state != WebsiteStateEnum::CLOSED) {
             $website = SeedWebsiteFixedWebpages::run($website);
         }
+
+        SyncSeoSites::make()->syncWebsite($website);
 
         return $website;
     }

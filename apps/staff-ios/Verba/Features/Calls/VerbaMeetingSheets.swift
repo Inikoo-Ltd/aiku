@@ -219,52 +219,27 @@ struct VerbaJoinMeetingSheet: View {
 struct VerbaCallSummarySheet: View {
     let call: VerbaCallEntry
     let onClose: () -> Void
-    @State private var showsTranscript = false
+    @State private var recordings: [VerbaAPICallSummary.Recording] = []
+    @State private var problem: String?
+    @State private var isLoading = true
+    @State private var openTranscripts: Set<String> = []
 
     var body: some View {
         VerbaSheet(title: call.title) {
             Text(verbatim: subtitle)
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.muted)
-            Text("Summary")
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(VerbaColor.text)
-                .padding(.top, 12)
-            Text(verbatim: call.summary ?? "")
-                .font(.system(size: 14))
-                .foregroundStyle(VerbaColor.text)
-            Button {
-                withAnimation { showsTranscript.toggle() }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: showsTranscript ? "chevron.down" : "chevron.right")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text("Transcript")
-                        .font(.system(size: 14, weight: .semibold))
-                }
-                .foregroundStyle(VerbaColor.textSoft)
-                .frame(minHeight: 36)
-                .contentShape(Rectangle())
+            if isLoading, recordings.isEmpty {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 80)
+            } else if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.badge)
+                    .padding(.top, 12)
             }
-            .buttonStyle(.plain)
-            .padding(.top, 4)
-            if showsTranscript {
-                if call.transcript.isEmpty {
-                    Text("No transcript for this call.")
-                        .font(.system(size: 13))
-                        .foregroundStyle(VerbaColor.muted)
-                }
-                ForEach(call.transcript, id: \.self) { line in
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(verbatim: line.speaker).font(.system(size: 13, weight: .bold))
-                            Text(verbatim: line.time).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
-                        }
-                        Text(verbatim: line.text).font(.system(size: 13))
-                    }
-                    .foregroundStyle(VerbaColor.text)
-                    .padding(.vertical, 4)
-                }
+            ForEach(recordings, id: \.ulid) { recording in
+                recordingView(recording)
             }
             HStack {
                 Spacer()
@@ -272,6 +247,125 @@ struct VerbaCallSummarySheet: View {
             }
             .padding(.top, 8)
         }
+        .task { await load() }
+    }
+
+    @ViewBuilder
+    private func recordingView(_ recording: VerbaAPICallSummary.Recording) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if recordings.count > 1, let startedBy = recording.startedBy {
+                Text(L10n.format("Recorded by %@", startedBy))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            switch recording.status {
+            case "done":
+                if let summary = recording.summary?.summary {
+                    heading("Summary")
+                    Text(verbatim: summary)
+                        .font(.system(size: 14))
+                        .foregroundStyle(VerbaColor.text)
+                }
+                list("Decisions", items: recording.summary?.decisions ?? [])
+                list("Action items", items: recording.summary?.actionItems ?? [])
+                transcript(recording)
+            case "failed":
+                Text("The summary could not be written.")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.badge)
+            default:
+                Text("Summary being written")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+        }
+        .padding(.top, 12)
+    }
+
+    private func heading(_ title: String) -> some View {
+        Text(L10n.text(title))
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(VerbaColor.text)
+    }
+
+    @ViewBuilder
+    private func list(_ title: String, items: [String]) -> some View {
+        if !items.isEmpty {
+            heading(title)
+                .padding(.top, 4)
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(verbatim: "•")
+                    Text(verbatim: item)
+                }
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.text)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func transcript(_ recording: VerbaAPICallSummary.Recording) -> some View {
+        let isOpen = openTranscripts.contains(recording.ulid)
+        Button {
+            withAnimation {
+                if isOpen {
+                    openTranscripts.remove(recording.ulid)
+                } else {
+                    openTranscripts.insert(recording.ulid)
+                }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: isOpen ? "chevron.down" : "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                Text("Transcript")
+                    .font(.system(size: 14, weight: .semibold))
+            }
+            .foregroundStyle(VerbaColor.textSoft)
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.top, 4)
+        if isOpen {
+            let lines = recording.transcript ?? []
+            if lines.isEmpty {
+                Text("No transcript for this call.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(verbatim: line.speaker ?? "").font(.system(size: 13, weight: .bold))
+                        Text(verbatim: clock(line.at ?? 0)).font(.system(size: 12).monospacedDigit()).foregroundStyle(VerbaColor.muted)
+                    }
+                    Text(verbatim: line.text ?? "").font(.system(size: 13))
+                }
+                .foregroundStyle(VerbaColor.text)
+                .padding(.vertical, 4)
+            }
+        }
+    }
+
+    private func clock(_ seconds: Int) -> String {
+        String(format: "%d:%02d", seconds / 60, seconds % 60)
+    }
+
+    private func load() async {
+        guard let ulid = call.callUlid else {
+            problem = L10n.text("This call has no summary.")
+            isLoading = false
+            return
+        }
+        do {
+            recordings = try await VerbaStore.shared.callSummary(callUlid: ulid)
+            problem = recordings.isEmpty ? L10n.text("This call has no summary.") : nil
+        } catch {
+            problem = error.localizedDescription
+        }
+        isLoading = false
     }
 
     private var subtitle: String {

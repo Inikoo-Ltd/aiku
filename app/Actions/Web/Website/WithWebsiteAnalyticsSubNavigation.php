@@ -40,6 +40,17 @@ trait WithWebsiteAnalyticsSubNavigation
                     "tooltip" => __("Website analytics dashboard"),
                 ],
             ],
+            [
+                "label"    => __("Traffic"),
+                "route"    => [
+                    "name"       => "grp.org.shops.show.web.analytics.traffic",
+                    "parameters" => [$shop->organisation->slug, $shop->slug, $website->slug],
+                ],
+                "leftIcon" => [
+                    "icon"    => ["fal", "fa-chart-line"],
+                    "tooltip" => __("Visitors, page views, customer journeys and conversions"),
+                ],
+            ],
             $this->showLiveVisitors() ? [
                 "number"   => $this->getLiveVisitorsCount($website),
                 "label"    => __("Live Visitors"),

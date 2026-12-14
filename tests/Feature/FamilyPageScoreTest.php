@@ -57,6 +57,8 @@ beforeEach(function () {
     $this->organisation = createOrganisation();
     $this->shop         = createShop($this->organisation)[2];
     $this->website      = createWebsite($this->shop);
+    // Site audits belong to the website's SEO site (INI-714)
+    $this->seoSite      = App\Actions\Web\Seo\SyncSeoSites::make()->syncWebsite($this->website->refresh());
 
     [, $product] = createProduct($this->shop);
     $product->updateQuietly(['is_for_sale' => true, 'price' => 10]);
@@ -689,7 +691,7 @@ test('a site audit robots.txt keeps out of every page finishes as blocked and th
     $audit = AuditWebsite::make()->handle(AuditWebsite::startFor($this->website, CrawlTriggerEnum::USER), untilFinished: true)->refresh();
 
     expect($audit->finish_reason)->toBe('blocked_by_robots')
-        ->and(ShowSiteAudit::make()->handle($this->website)['stopped'])->toMatchArray(['finish_reason' => 'blocked_by_robots', 'urls_processed' => 0]);
+        ->and(ShowSiteAudit::make()->handle($this->seoSite)['stopped'])->toMatchArray(['finish_reason' => 'blocked_by_robots', 'urls_processed' => 0]);
 
     $audit->delete();
 });
@@ -704,7 +706,7 @@ test('a site audit whose part failed still gets the report of the pages it read'
     AuditWebsite::make()->jobFailed(new RuntimeException('worker lost'), $audit);
 
     $audit->refresh();
-    $report = ShowSiteAudit::make()->handle($this->website);
+    $report = ShowSiteAudit::make()->handle($this->seoSite);
 
     expect($audit->finish_reason)->toBe('failed')
         ->and($audit->health_score)->not->toBeNull()
@@ -772,7 +774,7 @@ test('the most visited pages of a completed site audit are reviewed by AI and sh
     expect(ReviewSiteAuditPagesWithAi::run($audit))->toBe(1)
         ->and($home->refresh()->ai_review)->toMatchArray(['score' => 40, 'model' => ReviewSiteAuditPagesWithAi::MODEL])
         ->and(SeoApiRequest::where('endpoint', 'site_audit_ai_review')->count())->toBe($requestsBefore + 1)
-        ->and(ShowSiteAudit::make()->handle($this->website)['reviews'][0])->toMatchArray(['url' => 'https://ecom.test/', 'score' => 40, 'summary' => 'Clear offer, thin text.']);
+        ->and(ShowSiteAudit::make()->handle($this->seoSite)['reviews'][0])->toMatchArray(['url' => 'https://ecom.test/', 'score' => 40, 'summary' => 'Clear offer, thin text.']);
     Http::assertSent(fn ($request) => str_contains($request->url(), 'openrouter.ai') && $request['model'] === ReviewSiteAuditPagesWithAi::MODEL);
 
     $audit->delete();

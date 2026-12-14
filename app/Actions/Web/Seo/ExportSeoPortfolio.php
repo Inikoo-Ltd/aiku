@@ -26,15 +26,28 @@ class ExportSeoPortfolio extends OrgAction
         return $this->canViewGroupSeo($request->user());
     }
 
-    public function handle(): BinaryFileResponse
+    /**
+     * @param array{search?: string|null, ownership?: string|null, status?: string|null, plan?: string|null} $filters the filters the list shows now
+     */
+    public function handle(array $filters = []): BinaryFileResponse
     {
         $portfolio = GetSeoPortfolio::run();
+        $search    = mb_strtolower(trim((string) ($filters['search'] ?? '')));
 
         return Excel::download(new SeoTableExport(
-            ['Website', 'Shop', 'Site health', 'Previous site health', 'Visitors (28 days)', 'Previous visitors', 'Google clicks (28 days)', 'Previous Google clicks', 'Position', 'Tracked keywords', 'Checked keywords', 'In the top 10', 'Referring domains', 'New referring domains', 'Lost referring domains', 'Rank', 'ChatGPT answers (28 days)', 'Answers naming us'],
-            collect($portfolio['websites'])->map(fn (array $row) => [
+            ['Website', 'Shop', 'Ownership', 'Status', 'Plan', 'Country', 'Site health', 'Previous site health', 'Visitors (28 days)', 'Previous visitors', 'Google clicks (28 days)', 'Previous Google clicks', 'Position', 'Tracked keywords', 'Checked keywords', 'In the top 10', 'Referring domains', 'New referring domains', 'Lost referring domains', 'Rank', 'ChatGPT answers (28 days)', 'Answers naming us'],
+            collect($portfolio['websites'])
+                ->filter(fn (array $row) => ($search === '' || str_contains(mb_strtolower($row['domain'].' '.($row['shop'] ?? $row['name'] ?? '')), $search))
+                    && (empty($filters['ownership']) || $row['ownership'] === $filters['ownership'])
+                    && (empty($filters['status']) || $row['status'] === $filters['status'])
+                    && (empty($filters['plan']) || $row['plan'] === $filters['plan']))
+                ->map(fn (array $row) => [
                 $row['domain'],
                 $row['shop'],
+                $row['ownership'],
+                $row['status'],
+                $row['plan'],
+                $row['country_code'],
                 $row['health'],
                 $row['previous_health'],
                 $row['visitors'],
@@ -59,6 +72,6 @@ class ExportSeoPortfolio extends OrgAction
     {
         $this->initialisationFromGroup(group(), $request);
 
-        return $this->handle();
+        return $this->handle($request->only(['search', 'ownership', 'status', 'plan']));
     }
 }

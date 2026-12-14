@@ -92,7 +92,7 @@ class StoreWebpage extends OrgAction
         $author    = $this->getBlogAuthor(Arr::pull($modelData, 'author_id'));
 
         if (
-            ($modelData['sub_type'] == WebpageSubTypeEnum::MAILSHOT || $isFromCSV) && Arr::exists($modelData, 'fieldValue')
+            (in_array($subType, [WebpageSubTypeEnum::MAILSHOT, WebpageSubTypeEnum::VIDEOS], true) || $isFromCSV) && Arr::exists($modelData, 'fieldValue')
         ) {
             $newBlogModelData['fieldValue'] = Arr::pull($modelData, 'fieldValue');
             data_set($newBlogModelData, 'fieldValue.author', $author, overwrite: false);
@@ -228,7 +228,7 @@ class StoreWebpage extends OrgAction
                 }
 
                 if ($webpage->type == WebpageTypeEnum::BLOG) {
-                    if ($webpage->sub_type == WebpageSubTypeEnum::MAILSHOT || $isFromCSV) {
+                    if ($newBlogModelData) {
                         $this->createWebBlock($webpage, 'blog', $newBlogModelData);
                     } else {
                         $this->createWebBlock($webpage, 'blog', ['fieldValue' => ['author' => $author]]);

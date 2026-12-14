@@ -303,7 +303,7 @@ const isTrue = (value: unknown) => value === true || value === "true" || value =
                 v-for="(trigger, index) in triggers"
                 :key="trigger.label"
                 type="button"
-                class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+                class="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                 :class="trigger.on ? 'border-gray-500 bg-gray-50 font-medium text-gray-900' : 'border-gray-300 bg-white text-gray-700 hover:bg-gray-50'"
                 aria-haspopup="dialog"
                 @click="(event) => toggle(index, event)">
@@ -323,7 +323,7 @@ const isTrue = (value: unknown) => value === true || value === "true" || value =
                 {{ chip.label }}
                 <button
                     type="button"
-                    class="flex h-5 w-5 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+                    class="flex h-5 w-5 items-center justify-center rounded-full text-gray-400 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
                     :aria-label="ctrans('Remove filter :filter', { filter: chip.label })"
                     @click="without(...chip.clear)">
                     <FontAwesomeIcon :icon="faTimes" fixed-width aria-hidden="true" />

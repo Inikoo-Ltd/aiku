@@ -23,7 +23,7 @@ class GetSeoKeywordHistory extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        return $this->canViewSeo($request->user(), $this->shop);
+        return $this->canViewGroupSeo($request->user());
     }
 
     /**
@@ -38,8 +38,8 @@ class GetSeoKeywordHistory extends OrgAction
 
         $from = $checks->first()?->date;
 
-        $searchConsole = $from && $trackedKeyword->shop->website ? DB::connection('aiku_no_sticky')->table('search_console_page_queries')
-            ->where('website_id', $trackedKeyword->shop->website->id)
+        $searchConsole = $from && $trackedKeyword->seoSite?->website ? DB::connection('aiku_no_sticky')->table('search_console_page_queries')
+            ->where('website_id', $trackedKeyword->seoSite?->website->id)
             ->whereRaw('lower(query) = ?', [$trackedKeyword->keyword])
             ->where('date', '>=', $from)
             ->groupBy('date')
@@ -78,7 +78,7 @@ class GetSeoKeywordHistory extends OrgAction
 
     public function asController(SeoTrackedKeyword $seoTrackedKeyword, ActionRequest $request): array
     {
-        $this->initialisationFromShop($seoTrackedKeyword->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         return $this->handle($seoTrackedKeyword);
     }

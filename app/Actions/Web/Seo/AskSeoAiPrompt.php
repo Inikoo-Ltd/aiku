@@ -44,7 +44,7 @@ class AskSeoAiPrompt
             return null;
         }
 
-        $prompt->loadMissing(['shop.website', 'shop.seoCompetitors']);
+        $prompt->loadMissing(['seoSite.website', 'seoSite.competitors']);
 
         try {
             $location     = DataForSeoLocations::forLlmScraper($client, $prompt->country_code);
@@ -61,7 +61,7 @@ class AskSeoAiPrompt
                 'location_code'    => $location['location_code'],
                 'language_code'    => $languageCode,
                 'force_web_search' => true,
-            ], $prompt->shop->website));
+            ], $prompt->seoSite?->website));
         } catch (DataForSeoException $e) {
             $prompt->update(['queued_at' => null]);
 

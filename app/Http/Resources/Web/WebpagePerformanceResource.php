@@ -61,8 +61,8 @@ class WebpagePerformanceResource extends JsonResource
             'typeIcon'           => $this->type->stateIcon()[$this->type->value] ?? ['fal', 'fa-browser'],
             'state'              => $this->state,
             'route'              => [
-                'name'       => 'grp.org.shops.show.seo.visitors.webpage',
-                'parameters' => [$this->organisation_slug, $this->shop_slug, $this->slug],
+                'name'       => 'grp.org.shops.show.web.analytics.traffic.webpage',
+                'parameters' => [$this->organisation_slug, $this->shop_slug, $this->website_slug, $this->slug],
             ],
             'visitors'           => (int) $this->visitors,
             'page_views'         => (int) $this->page_views,

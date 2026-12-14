@@ -585,10 +585,11 @@ export function uploadSlackFile(channelId: number, file: File | Blob, name?: str
     return apiRequest<{ file_id: string }>("POST", `verba/slack/${channelId}/files`, fields).then((response) => response.file_id)
 }
 
-export const sendSlackFiles = (channelId: number, fields: { fileIds: string[], text: string, notifyEveryone?: boolean }) =>
+export const sendSlackFiles = (channelId: number, fields: { fileIds: string[], text: string, notifyEveryone?: boolean, threadTs?: string | null }) =>
     apiRequest<{ file_ids: string[] }>("POST", `verba/slack/${channelId}/files/send`, {
         file_ids: fields.fileIds,
         text: fields.text,
+        thread_ts: fields.threadTs ?? null,
         idempotency_key: crypto.randomUUID(),
         notify_everyone: !!fields.notifyEveryone,
     })

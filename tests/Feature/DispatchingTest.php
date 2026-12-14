@@ -4800,7 +4800,8 @@ test('carrier api ctt-es success', function () {
     $deliveryNote = deliveryNoteForShipping($this);
 
     $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
-    expect($shipment)->toBeInstanceOf(Shipment::class);
+    expect($shipment)->toBeInstanceOf(Shipment::class)
+        ->and($shipment->tracking_urls)->toBe(['https://www.cttexpress.com/localizador-de-envios/?sc=CTT1']);
 
     \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), '/manifest/v2.0/shippings')
         && $request['shipping_type_code'] === (in_array($request['recipient_country_code'], ['ES', 'PT'], true) ? 'C24' : 'CIES'));
@@ -11065,4 +11066,72 @@ test('ctt-es tracking asks each parcel and marks the shipment delivered only whe
     $shipment->update(['tracking' => 'CTT7', 'trackings' => ['CTT7']]);
     expect(fn () => \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh()))
         ->toThrow(\RuntimeException::class, 'CTT Spain tracking refused: HTTP 403');
+});
+
+test('ctt-es tracking waits out too many requests and asks again, and stops only when CTT keeps refusing', function () {
+    Config::set('app.sandbox.shipper_ctt_token', [
+        'client_id'          => 'cid',
+        'client_secret'      => 'secret',
+        'grant_type'         => 'client_credentials',
+        'scope'              => 'all',
+        'client_center_code' => 'CC',
+    ]);
+    \Illuminate\Support\Facades\Cache::flush();
+    \Illuminate\Support\Sleep::fake();
+    $delivered = \Illuminate\Support\Facades\Http::response(['data' => ['shipping_history' => ['events' => [
+        ['code' => '2310', 'description' => 'Entregado', 'type' => 'STATUS', 'event_date' => now()->subHour()->toIso8601String()],
+    ]]]], 200);
+    \Illuminate\Support\Facades\Http::fake([
+        '*oauth2/token'                       => \Illuminate\Support\Facades\Http::response(['access_token' => 'tok', 'expires_in' => 3600], 200),
+        '*/item-history-api/history/CTT6*'    => \Illuminate\Support\Facades\Http::sequence()
+            ->push(['error' => 'too many'], 429, ['Retry-After' => '5'])
+            ->push(['error' => 'too many'], 429)
+            ->pushResponse($delivered),
+        '*/item-history-api/history/CTT5*'    => \Illuminate\Support\Facades\Http::response(['error' => 'too many'], 429),
+        '*' => \Illuminate\Support\Facades\Http::response(['shipping_data' => ['shipping_code' => 'CTT6', 'label' => base64_encode('l')]], 201),
+    ]);
+
+    $shipment = StoreShipment::make()->action(deliveryNoteForShipping($this), apiShipper($this, 'ctt-es'), []);
+    $shipment->update(['tracking' => 'CTT6', 'trackings' => ['CTT6'], 'number_parcels' => 1]);
+
+    $shipment = \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh());
+    expect($shipment->delivered_at)->not->toBeNull()
+        ->and($shipment->carrier_status)->toBe('Entregado');
+    \Illuminate\Support\Sleep::assertSequence([
+        \Illuminate\Support\Sleep::for(5)->seconds(),
+        \Illuminate\Support\Sleep::for(30)->seconds(),
+    ]);
+
+    $shipment->update(['tracking' => 'CTT5', 'trackings' => ['CTT5'], 'delivered_at' => null]);
+    expect(fn () => \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::run($shipment->fresh()))
+        ->toThrow(\RuntimeException::class, 'CTT Spain tracking refused: HTTP 429');
+    \Illuminate\Support\Sleep::assertSleptTimes(2 + \App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipment::RATE_LIMIT_RETRIES);
+});
+
+test('ctt-es tracking asks about last week\'s shipments first, never asked before longest ago asked, so a run cut short is carried on by the next', function () {
+    Config::set('app.sandbox.shipper_ctt_token', [
+        'client_id'          => 'cid',
+        'client_secret'      => 'secret',
+        'grant_type'         => 'client_credentials',
+        'scope'              => 'all',
+        'client_center_code' => 'CC',
+    ]);
+    \Illuminate\Support\Facades\Http::fake([
+        '*oauth2/token' => \Illuminate\Support\Facades\Http::response(['access_token' => 'tok', 'expires_in' => 3600], 200),
+        '*'             => \Illuminate\Support\Facades\Http::response(['shipping_data' => ['shipping_code' => 'CTT4', 'label' => base64_encode('l')]], 201),
+    ]);
+    $shipper = apiShipper($this, 'ctt-es');
+    $shipper->update(['settings' => array_merge($shipper->settings ?? [], ['client_id' => 'cid'])]);
+    $ship    = fn (array $data) => tap(StoreShipment::make()->action(deliveryNoteForShipping($this), $shipper, []))->update($data);
+
+    $old              = $ship(['created_at' => now()->subDays(10), 'tracked_at' => null]);
+    $recentAskedLong  = $ship(['created_at' => now()->subDays(3), 'tracked_at' => now()->subHours(5)]);
+    $recentNeverAsked = $ship(['created_at' => now()->subDays(2), 'tracked_at' => null]);
+    $recentAskedNow   = $ship(['created_at' => now()->subDays(1), 'tracked_at' => now()->subMinutes(10)]);
+    $newestNeverAsked = $ship(['created_at' => now()->subHour(), 'tracked_at' => null]);
+    $delivered        = $ship(['created_at' => now()->subHour(), 'delivered_at' => now()]);
+
+    $mine = [$old->id, $recentAskedLong->id, $recentNeverAsked->id, $recentAskedNow->id, $newestNeverAsked->id, $delivered->id];
+    expect(\App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipments::make()->queue()->intersect($mine)->values()->all())
+        ->toBe([$newestNeverAsked->id, $recentNeverAsked->id, $recentAskedLong->id, $recentAskedNow->id, $old->id]);
 });

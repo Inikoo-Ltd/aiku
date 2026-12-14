@@ -188,6 +188,10 @@ class GetGroupNavigation
             $groupNavigation['website'] = $this->getWebsiteNavs($this->canViewGroupSeo($user));
         }
 
+        if ($this->canViewGroupSeo($user)) {
+            $groupNavigation['seo'] = $this->getSeoNavs();
+        }
+
         if ($user->hasPermissionTo('group-overview')) {
             $groupNavigation['overview'] = $this->getOverviewNavs();
 
@@ -881,36 +885,6 @@ class GetGroupNavigation
                     ],
                     ...(!$canViewGroupSeo ? [] : [
                     [
-                        'label'   => __('SEO portfolio'),
-                        'tooltip' => __('SEO figures of every live website side by side'),
-                        'icon'    => ['fal', 'fa-globe'],
-                        'root'    => 'grp.websites.seo.portfolio',
-                        'route'   => [
-                            'name'       => 'grp.websites.seo.portfolio',
-                            'parameters' => []
-                        ]
-                    ],
-                    [
-                        'label'   => __('Site crawler'),
-                        'tooltip' => __('Crawl our websites and inspect every URL, link and issue'),
-                        'icon'    => ['fal', 'fa-spider'],
-                        'root'    => 'grp.websites.crawler.',
-                        'route'   => [
-                            'name'       => 'grp.websites.crawler.index',
-                            'parameters' => []
-                        ]
-                    ],
-                    [
-                        'label'   => __('API usage'),
-                        'tooltip' => __('SEO API spend of all shops against the monthly budget'),
-                        'icon'    => ['fal', 'fa-tachometer-alt'],
-                        'root'    => 'grp.websites.seo.api_usage',
-                        'route'   => [
-                            'name'       => 'grp.websites.seo.api_usage',
-                            'parameters' => []
-                        ]
-                    ],
-                    [
                         'label'   => __('Google Tag Manager'),
                         'tooltip' => __('Google Tag Manager accounts and containers of the group'),
                         'icon'    => ['fal', 'fa-tags'],
@@ -921,6 +895,55 @@ class GetGroupNavigation
                         ]
                     ],
                     ]),
+                ]
+            ]
+        ];
+    }
+
+    /**
+     * The SEO menu (INI-708): the SEO team's tools for every SEO site, internal and external.
+     */
+    private function getSeoNavs(): array
+    {
+        return [
+            'label'   => __('SEO'),
+            'icon'    => ['fal', 'fa-search'],
+            'root'    => 'grp.seo.',
+            'route'   => [
+                'name' => 'grp.seo.sites.index'
+            ],
+            'topMenu' => [
+                'subSections' => [
+                    [
+                        'label'   => __('Sites'),
+                        'tooltip' => __('Every SEO site, ours and external, with its labels, last audit and Overview'),
+                        'icon'    => ['fal', 'fa-globe'],
+                        'root'    => 'grp.seo.sites.',
+                        'route'   => [
+                            'name'       => 'grp.seo.sites.index',
+                            'parameters' => []
+                        ]
+                    ],
+                    [
+                        'label'   => __('Site crawler'),
+                        'tooltip' => __('Audit crawls of every SEO site: every URL, link and issue'),
+                        'icon'    => ['fal', 'fa-spider'],
+                        'root'    => 'grp.seo.crawler.',
+                        'route'   => [
+                            'name'       => 'grp.seo.crawler.index',
+                            'parameters' => []
+                        ]
+                    ],
+                    [
+                        'label'   => __('API usage'),
+                        'tooltip' => __('SEO API spend against the monthly budget'),
+                        'icon'    => ['fal', 'fa-tachometer-alt'],
+                        'root'    => 'grp.seo.api_usage',
+                        'route'   => [
+                            'name'       => 'grp.seo.api_usage',
+                            'parameters' => []
+                        ]
+                    ],
                 ]
             ]
         ];

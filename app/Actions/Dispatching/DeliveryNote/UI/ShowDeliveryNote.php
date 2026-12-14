@@ -1169,7 +1169,7 @@ class ShowDeliveryNote extends OrgAction
             'pallet_types'                 => GetPalletTypes::options($deliveryNote->organisation),
             'box_packing_list'             => $this->getBoxPackingList($deliveryNote),
             'customs_export'               => GetDeliveryNoteCustomsItems::make()->exportProp($deliveryNote, request()->user()),
-            'shipments'                    => $deliveryNote->shipments ? ShipmentsResource::collection($deliveryNote->shipments()->with('shipper')->get())->toArray(request()) : null,
+            'shipments'                    => $deliveryNote->shipments ? ShipmentsResource::collection($deliveryNote->shipments()->with('shipper')->withSum(['carrierInvoiceLines as carrier_cost' => fn ($query) => $query->where('kind', 'shipment')], 'amount')->get())->toArray(request()) : null,
             'shipments_routes'             => [
                 'can_work' => request()->user() instanceof \App\Models\SysAdmin\User && $deliveryNote->canBeShippedBy(request()->user()),
                 ...$additionalShipmentRoutes,

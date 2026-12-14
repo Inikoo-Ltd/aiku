@@ -4,6 +4,8 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
+import { staticTable } from "@/Components/Seo/Ui/seoUi"
 import { computed, reactive, ref, watch } from "vue"
 import { Link, router, usePage } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
@@ -300,7 +302,7 @@ const money = (order: JourneyOrder) => order.currency_code
         <template v-else>
             <div ref="tableTop" class="mb-2 flex min-h-8 scroll-mt-4 flex-wrap items-center justify-between gap-2">
                 <p class="flex items-center gap-1.5 text-sm text-gray-600" aria-live="polite" data-test="journey-count">
-                    <FontAwesomeIcon v-if="hasFilters" icon="fal fa-filter" class="text-[--app-accent]" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon v-if="hasFilters" icon="fal fa-filter" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
                     {{ countText }}
                 </p>
                 <Button v-if="hasFilters" type="tertiary" size="s" icon="fal fa-times" :label="ctrans('Clear filters')" data-test="journey-clear" @click="clearFilters" />
@@ -317,48 +319,31 @@ const money = (order: JourneyOrder) => order.currency_code
             </div>
 
             <div v-else class="overflow-x-auto rounded-lg border border-gray-200 bg-white transition-opacity" :class="{ 'opacity-50': isLoading }">
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead class="whitespace-nowrap bg-gray-50 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
-                        <tr>
-                            <th class="px-4 py-2">{{ ctrans("Order") }}</th>
-                            <th class="px-4 py-2">{{ ctrans("Customer") }}</th>
-                            <th class="px-4 py-2 text-right">{{ ctrans("Net") }}</th>
-                            <th class="px-4 py-2">{{ ctrans("Order placed") }}</th>
-                            <th class="px-4 py-2 text-right">{{ ctrans("Visits") }}</th>
-                            <th class="px-4 py-2">{{ ctrans("Sources") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr
-                            v-for="order in data.orders"
-                            :key="order.purchase_id"
-                            class="cursor-pointer hover:bg-[--app-accent-soft] focus-visible:bg-[--app-accent-soft]"
-                            tabindex="0"
-                            @click="openJourney(order.purchase_id)"
-                            @keydown.enter="openJourney(order.purchase_id)">
-                            <td class="whitespace-nowrap px-4 py-2 font-medium text-gray-900">{{ order.reference }}</td>
-                            <td class="px-4 py-2">
-                                <Link :href="route(order.customer.route.name, order.customer.route.parameters)" class="primaryLink" @click.stop>
-                                    {{ order.customer.name }}
-                                </Link>
-                            </td>
-                            <td class="whitespace-nowrap px-4 py-2 text-right tabular-nums">{{ money(order) }}</td>
-                            <td class="whitespace-nowrap px-4 py-2 tabular-nums text-gray-500">{{ useFormatTime(order.submitted_at, { formatTime: "hm" }) }}</td>
-                            <td class="px-4 py-2 text-right tabular-nums">{{ order.visits }}</td>
-                            <td class="px-4 py-2">
-                                <div class="flex flex-wrap items-center gap-1">
-                                    <span
-                                        v-for="(group, index) in collapsedSources(order.sources)"
-                                        :key="`${order.purchase_id}-${index}`"
-                                        class="rounded border border-[--app-accent-muted] bg-[--app-accent-soft] px-1.5 text-xs text-gray-700">
-                                        {{ group.text }}<template v-if="group.count > 1"> ×{{ group.count }}</template>
-                                    </span>
-                                    <span v-if="!order.sources.length" class="text-gray-400">-</span>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <Table :resource="staticTable(data.orders)" name="journey_orders">
+                    <template #pagination><span /></template>
+                    <template #cell(reference)="{ item: order }">
+                        <button type="button" class="font-medium text-gray-900 underline-offset-2 hover:underline focus-visible:underline" @click="openJourney(order.purchase_id)">{{ order.reference }}</button>
+                    </template>
+                    <template #cell(customer)="{ item: order }">
+                        <Link :href="route(order.customer.route.name, order.customer.route.parameters)" class="primaryLink" @click.stop>
+                            {{ order.customer.name }}
+                        </Link>
+                    </template>
+                    <template #cell(net)="{ item: order }">{{ money(order) }}</template>
+                    <template #cell(submitted_at)="{ item: order }">{{ useFormatTime(order.submitted_at, { formatTime: "hm" }) }}</template>
+                    <template #cell(visits)="{ item: order }">{{ order.visits }}</template>
+                    <template #cell(sources)="{ item: order }">
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span
+                                v-for="(group, index) in collapsedSources(order.sources)"
+                                :key="`${order.purchase_id}-${index}`"
+                                class="rounded border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-1.5 text-xs text-gray-700">
+                                {{ group.text }}<template v-if="group.count > 1"> ×{{ group.count }}</template>
+                            </span>
+                            <span v-if="!order.sources.length" class="text-gray-400">-</span>
+                        </div>
+                    </template>
+                </Table>
             </div>
 
             <Paginator

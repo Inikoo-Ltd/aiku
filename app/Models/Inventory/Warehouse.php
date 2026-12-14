@@ -111,6 +111,8 @@ class Warehouse extends Model implements Auditable
 
     public const DEFAULT_LOW_STOCK_THRESHOLD = 5;
 
+    public const DEFAULT_PRODUCTION_MATERIAL_LOW_THRESHOLD = 2;
+
     protected $casts = [
         'state'              => WarehouseStateEnum::class,
         'data'               => 'array',
@@ -166,6 +168,25 @@ class Warehouse extends Model implements Auditable
     public function getLowStockThreshold(): float
     {
         return (float) Arr::get($this->settings, 'low_stock_threshold', self::DEFAULT_LOW_STOCK_THRESHOLD);
+    }
+
+    /**
+     * Sending a material to production warns when this many SKOs or fewer are left on the warehouse
+     * shelves, unless the SKO has its own minimum stock (HELP-5243).
+     */
+    public function getProductionMaterialLowThreshold(): float
+    {
+        return (float) Arr::get($this->settings, 'production_material_low_threshold', self::DEFAULT_PRODUCTION_MATERIAL_LOW_THRESHOLD);
+    }
+
+    /**
+     * Who gets the task to reorder a material that sending to production left low; unset, it goes to the buyer of the SKO's supplier.
+     */
+    public function getProductionMaterialBuyerId(): ?int
+    {
+        $buyerId = Arr::get($this->settings, 'production_material_buyer_id');
+
+        return $buyerId ? (int) $buyerId : null;
     }
 
     public function address(): BelongsTo

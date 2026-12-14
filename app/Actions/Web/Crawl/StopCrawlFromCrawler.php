@@ -22,7 +22,20 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class StopCrawlFromCrawler extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoEditAuthorisation {
+        authorize as authorizeWebsite;
+    }
+
+    private Crawl $crawl;
+
+    public function authorize(ActionRequest $request): bool
+    {
+        if (!$this->asAction && $this->crawl->website_id === null) {
+            return $this->canViewGroupSeo($request->user());
+        }
+
+        return $this->authorizeWebsite($request);
+    }
 
     public function handle(Crawl $crawl): Crawl
     {
@@ -36,6 +49,16 @@ class StopCrawlFromCrawler extends OrgAction
     public function asController(Crawl $crawl, ActionRequest $request): Crawl
     {
         abort_unless($crawl->type === CrawlTypeEnum::AUDIT, 404);
+
+        $this->crawl = $crawl;
+
+        if ($crawl->website_id === null) {
+            abort_unless($crawl->seoSite, 404);
+
+            $this->initialisationFromGroup($crawl->seoSite->group, $request);
+
+            return $this->handle($crawl);
+        }
 
         abort_unless($crawl->website->shop, 404);
 

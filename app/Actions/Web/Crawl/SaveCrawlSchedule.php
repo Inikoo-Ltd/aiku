@@ -37,6 +37,7 @@ class SaveCrawlSchedule extends OrgAction
         $schedule = CrawlSchedule::firstOrNew(['website_id' => $website->id]);
 
         $schedule->fill([
+            'seo_site_id'  => $website->seoSite?->id ?? throw ValidationException::withMessages(['website' => __('This website has no SEO site yet.')]),
             'frequency'    => $frequency,
             'weekday'      => $frequency === CrawlScheduleFrequencyEnum::WEEKLY ? (int) $modelData['weekday'] : null,
             'day_of_month' => $frequency === CrawlScheduleFrequencyEnum::MONTHLY ? (int) $modelData['day_of_month'] : null,

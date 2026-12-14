@@ -28,6 +28,9 @@ use Lorisleiva\Actions\ActionRequest;
 
 class DeliverProductionMaterialRequestItem extends OrgAction
 {
+    /** @var array{code: string, name: string, left: float, threshold: float, last: bool, task: array{reference: string, assignee: string|null}|null}|null */
+    public ?array $runningLow = null;
+
     /**
      * Walks a material the factory asked for from a shelf to the factory location. It stays
      * stock: production uses it up from there, and orders can still pick it. The warehouse
@@ -85,7 +88,57 @@ class DeliverProductionMaterialRequestItem extends OrgAction
             OrgStockHydrateQuantityInLocations::run($item->org_stock_id);
         }
 
+        $this->runningLow = $this->checkRunningLow($item, $moved, $user);
+
         return $item->refresh();
+    }
+
+    /**
+     * HELP-5243: after the move, how much of this material is left on the warehouse shelves (the factory and
+     * goods out do not count, as on the For production page). At or below the SKO's own minimum stock, or the
+     * warehouse's threshold when it has none, the warehouse staff get a warning they must acknowledge. The buyer gets a
+     * task to reorder it when this delivery takes it over the line, or a note in the task already open.
+     *
+     * @return array{code: string, name: string, left: float, threshold: float, last: bool, task: array{reference: string, assignee: string|null}|null}|null
+     */
+    public function checkRunningLow(ProductionMaterialRequestItem $item, float $moved, ?User $user = null): ?array
+    {
+        $warehouse = $item->request->warehouse;
+        $orgStock  = $item->orgStock;
+        $threshold = $orgStock->minimum_stock !== null ? (float) $orgStock->minimum_stock : $warehouse->getProductionMaterialLowThreshold();
+        $left      = self::shelvesLeft($item);
+
+        if ($left > $threshold) {
+            return null;
+        }
+
+        $task = null;
+        if ($moved > 0 && ($left + $moved > $threshold || ($left <= 0 && $left + $moved > 0))) {
+            $task = AskBuyerToReorderProductionMaterial::run($warehouse, $orgStock, $left, $user);
+        }
+
+        return [
+            'code'      => $orgStock->code,
+            'name'      => $orgStock->name,
+            'left'      => max(0.0, $left),
+            'threshold' => $threshold,
+            'last'      => $left <= 0,
+            'task'      => $task ? ['reference' => $task->reference, 'assignee' => $task->assignee?->chatName()] : null,
+        ];
+    }
+
+    public static function shelvesLeft(ProductionMaterialRequestItem $item): float
+    {
+        $factoryId = $item->request->production->factory_location_id;
+
+        return round((float) DB::table('location_org_stocks as shelf')
+            ->join('locations', 'locations.id', 'shelf.location_id')
+            ->where('shelf.org_stock_id', $item->org_stock_id)
+            ->where('shelf.warehouse_id', $item->request->warehouse_id)
+            ->when($factoryId, fn ($query, $id) => $query->where('shelf.location_id', '!=', $id))
+            ->where('locations.is_goods_out', false)
+            ->where('shelf.quantity', '>', 0)
+            ->sum('shelf.quantity'), 3);
     }
 
     public static function settleRequest(ProductionMaterialRequestItem $item): void
@@ -159,6 +212,10 @@ class DeliverProductionMaterialRequestItem extends OrgAction
 
     public function htmlResponse(): RedirectResponse
     {
+        if ($this->runningLow) {
+            return Redirect::back()->with('running_low', $this->runningLow);
+        }
+
         return Redirect::back()->with('notification', [
             'status' => 'success',
             'title'  => __('Brought to the factory'),

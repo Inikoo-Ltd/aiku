@@ -5,6 +5,7 @@ enum VerbaRoute: Hashable, Sendable {
     case chat(id: String)
     case thread(chatID: String, messageID: Int)
     case search
+    case searchIn(chatID: String)
     case settings
     case settingsPage(VerbaSettingsPage)
 }

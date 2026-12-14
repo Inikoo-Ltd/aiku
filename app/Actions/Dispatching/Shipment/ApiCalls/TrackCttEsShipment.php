@@ -12,6 +12,7 @@ use App\Models\Dispatching\Shipment;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 use Lorisleiva\Actions\Concerns\AsAction;
 use RuntimeException;
 
@@ -29,6 +30,10 @@ class TrackCttEsShipment
     use WithShipmentDeliveredToPlatforms;
 
     public const string DELIVERED = 'entregado';
+
+    public const int RATE_LIMIT_RETRIES = 3;
+    public const int RATE_LIMIT_DEFAULT_WAIT_SECONDS = 15;
+    public const int RATE_LIMIT_MAX_WAIT_SECONDS = 60;
 
     public function handle(Shipment $shipment): Shipment
     {
@@ -75,7 +80,9 @@ class TrackCttEsShipment
 
     /**
      * The parcel's latest STATUS event, or null when CTT has nothing for it (204 or an empty history).
-     * A refusal (rejected token, too many requests or a server error) is thrown so the run stops.
+     * Too many requests is waited out (CTT's Retry-After, at most a minute) and asked again a few
+     * times; a refusal that persists (rejected token, still too many requests or a server error) is
+     * thrown so the run stops.
      */
     private function latestStatus(CallApiCttEsShipping $ctt, Shipment $shipment, string $itemCode): ?array
     {
@@ -88,6 +95,12 @@ class TrackCttEsShipment
         $response = $request(false);
         if ($response->status() == 401) {
             $response = $request(true);
+        }
+
+        for ($retry = 1; $response->status() == 429 && $retry <= self::RATE_LIMIT_RETRIES; $retry++) {
+            $wait = (int)$response->header('Retry-After') ?: self::RATE_LIMIT_DEFAULT_WAIT_SECONDS * $retry;
+            Sleep::for(min(max($wait, 1), self::RATE_LIMIT_MAX_WAIT_SECONDS))->seconds();
+            $response = $request(false);
         }
 
         if (in_array($response->status(), [401, 403, 429]) || $response->serverError()) {

@@ -1429,6 +1429,46 @@ test('a staff chat on an order opens only for staff who can see that order, INI-
     $this->postJson(route('grp.chat.staff.context.open'), $payload)->assertSuccessful();
 });
 
+test('a return opens a V·Ops chat with its warehouse, only for staff who can see the return, HELP-5238', function () {
+    $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($this->customer, ['reference' => 'RT-'.\Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(8)), 'date' => now()->toDateString(), 'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()), 'billing_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition())]);
+    $note  = \App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote::make()->action($order, [
+        'reference'        => 'DN'.\Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(8)),
+        'email'            => 'buyer@example-shop.test',
+        'phone'            => '+44000000000',
+        'date'             => now()->toDateTimeString(),
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+    $return = \App\Actions\GoodsIn\ReturnDeliveryNote\StoreReturnDeliveryNote::make()->action($note, ['state' => \App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::cases()[0]]);
+
+    $warehouseClerk = User::factory()->create(['group_id' => $this->user->group_id, 'status' => true]);
+    $settings       = $this->organisation->settings ?? [];
+    \Illuminate\Support\Arr::set($settings, 'staff_chat.warehouse_user_ids', [$warehouseClerk->id]);
+    $this->organisation->update(['settings' => $settings]);
+    $this->shop->update(['settings' => \Illuminate\Support\Arr::except($this->shop->settings ?? [], 'staff_chat')]);
+
+    $first  = \App\Actions\Chat\Staff\OpenStaffContextConversation::run($this->user, $return, 'warehouse');
+    $second = \App\Actions\Chat\Staff\OpenStaffContextConversation::run($this->user, $return, 'warehouse');
+
+    expect($first->id)->toBe($second->id)
+        ->and($first->context_type)->toBe('ReturnDeliveryNote')
+        ->and($first->participants()->pluck('users.id')->all())->toContain($warehouseClerk->id)
+        ->and(\App\Actions\Chat\Staff\GetStaffAudience::existingChats($return))->toBe([['audience' => 'warehouse', 'ulid' => $first->ulid]]);
+
+    $resource = (new \App\Http\Resources\Chat\StaffConversationResource($first->load('participants')))->resolve();
+    expect($resource['context_url'])->toContain($return->slug)
+        ->and($resource['name'])->toBe($return->reference);
+
+    $payload = ['context_type' => 'ReturnDeliveryNote', 'context_id' => $return->id, 'audience' => 'crm'];
+    $user    = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+
+    actingAsUserWithOnlyPermissions($user, ["human-resources.{$this->organisation->id}.view"]);
+    $this->postJson(route('grp.chat.staff.context.open'), $payload)->assertForbidden();
+
+    actingAsUserWithOnlyPermissions($user, ["returns.{$this->warehouse->id}"]);
+    $this->postJson(route('grp.chat.staff.context.open'), $payload)->assertSuccessful();
+});
+
 test('a staff member cannot start a conversation with only themselves', function () {
     actingAs($this->user);
     $before = \App\Models\Chat\StaffConversation::count();

@@ -19,9 +19,10 @@ use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
- * The keywords a domain ranks for in the top 100 of one market (up to 1,000, highest volume first)
- * and its organic summary, from one DataForSEO Labs ranked_keywords request. A domain fetched in
- * the last four weeks is not fetched again, so typed-in domains cost once a month at most.
+ * The keywords a domain ranks for in the top 100 of one market (up to 1,000, most visitors first)
+ * and its organic summary, from one DataForSEO Labs ranked_keywords request, plus its paid search
+ * from domain_rank_overview (INI-680). A domain fetched in the last four weeks is not fetched again,
+ * so typed-in domains cost once a month at most.
  */
 class FetchDomainKeywords
 {
@@ -35,7 +36,7 @@ class FetchDomainKeywords
      * @throws ValidationException
      * @throws DataForSeoException
      */
-    public function handle(string $domain, string $countryCode, string $languageCode, ?Website $website = null, bool $fetchIfMissing = true): ?SeoDomainOverview
+    public function handle(string $domain, string $countryCode, string $languageCode, ?Website $website = null, bool $fetchIfMissing = true, int $limit = self::MAX_KEYWORDS): ?SeoDomainOverview
     {
         $domain       = StoreSerpResult::normaliseDomain($domain);
         $countryCode  = strtoupper($countryCode);
@@ -47,7 +48,11 @@ class FetchDomainKeywords
             ->orderByDesc('date')
             ->first();
 
-        if (($overview && $overview->date->gte(today()->subDays(self::FRESH_DAYS))) || !$fetchIfMissing || $domain === '') {
+        // Fresh, and holding as many keywords as asked for (a site moving from Free to Paid asks for more)
+        $isFresh = $overview && $overview->date->gte(today()->subDays(self::FRESH_DAYS))
+            && $overview->stored_keywords >= min($limit, $overview->organic_keywords);
+
+        if ($isFresh || !$fetchIfMissing || $domain === '') {
             return $overview;
         }
 
@@ -63,8 +68,10 @@ class FetchDomainKeywords
             'target'        => $domain,
             'location_code' => $locationCode,
             'language_code' => $labsLanguageCode,
-            'limit'         => self::MAX_KEYWORDS,
-            'order_by'      => ['keyword_data.keyword_info.search_volume,desc'],
+            'item_types'    => ['organic'],
+            'limit'         => min($limit, self::MAX_KEYWORDS),
+            // The keywords that bring the most visitors (INI-673), not the biggest ones where the domain ranks far down
+            'order_by'      => ['ranked_serp_element.serp_item.etv,desc'],
         ], $website)) ?? [];
 
         $now  = now();
@@ -80,6 +87,7 @@ class FetchDomainKeywords
                 'estimated_traffic'  => Arr::get($item, 'ranked_serp_element.serp_item.etv'),
                 'keyword_difficulty' => Arr::get($item, 'keyword_data.keyword_properties.keyword_difficulty') ?: null,
                 'intent'             => Arr::get($item, 'keyword_data.search_intent_info.main_intent'),
+                'serp_features'      => json_encode(Arr::get($item, 'keyword_data.serp_info.serp_item_types') ?? []),
                 'fetched_at'         => $now,
                 'created_at'         => $now,
                 'updated_at'         => $now,
@@ -89,8 +97,9 @@ class FetchDomainKeywords
             ->values();
 
         $organic = Arr::get($result, 'metrics.organic') ?? [];
+        $paid    = $this->paid($client, $domain, $locationCode, $labsLanguageCode, $website);
 
-        return DB::transaction(function () use ($domain, $countryCode, $languageCode, $rows, $organic) {
+        return DB::transaction(function () use ($domain, $countryCode, $languageCode, $rows, $organic, $paid) {
             SeoDomainKeyword::where('domain', $domain)
                 ->where('country_code', $countryCode)
                 ->where('language_code', $languageCode)
@@ -108,8 +117,38 @@ class FetchDomainKeywords
                     'top_3'             => (int) Arr::get($organic, 'pos_1', 0) + (int) Arr::get($organic, 'pos_2_3', 0),
                     'top_10'            => (int) Arr::get($organic, 'pos_1', 0) + (int) Arr::get($organic, 'pos_2_3', 0) + (int) Arr::get($organic, 'pos_4_10', 0),
                     'stored_keywords'   => $rows->count(),
+                    // Traffic value: what the estimated traffic would cost in Google Ads (USD), not money earned
+                    'traffic_value'      => round((float) Arr::get($organic, 'estimated_paid_traffic_cost', 0), 2),
+                    'positions'          => collect($organic)->filter(fn ($count, $key) => str_starts_with($key, 'pos_'))
+                        ->mapWithKeys(fn ($count, $key) => [substr($key, 4) => (int) $count])->all(),
+                    'new_keywords'       => Arr::get($organic, 'is_new'),
+                    'up_keywords'        => Arr::get($organic, 'is_up'),
+                    'down_keywords'      => Arr::get($organic, 'is_down'),
+                    'lost_keywords'      => Arr::get($organic, 'is_lost'),
+                    'paid_keywords'      => $paid !== null ? (int) Arr::get($paid, 'count', 0) : null,
+                    'paid_traffic'       => $paid !== null ? round((float) Arr::get($paid, 'etv', 0), 2) : null,
+                    'paid_traffic_value' => $paid !== null ? round((float) Arr::get($paid, 'estimated_paid_traffic_cost', 0), 2) : null,
                 ]
             );
         });
+    }
+
+    /**
+     * Paid search metrics: ranked_keywords only gives them when paid rows take places in the keyword list,
+     * so they come from domain_rank_overview. Null when that request fails; the organic figures are kept.
+     */
+    private function paid(DataForSeoClient $client, string $domain, int $locationCode, string $languageCode, ?Website $website): ?array
+    {
+        try {
+            $result = Arr::first($client->live('dataforseo_labs/google/domain_rank_overview/live', [
+                'target'        => $domain,
+                'location_code' => $locationCode,
+                'language_code' => $languageCode,
+            ], $website)) ?? [];
+        } catch (DataForSeoException) {
+            return null;
+        }
+
+        return Arr::get($result, 'items.0.metrics.paid') ?? ['count' => 0, 'etv' => 0, 'estimated_paid_traffic_cost' => 0];
     }
 }

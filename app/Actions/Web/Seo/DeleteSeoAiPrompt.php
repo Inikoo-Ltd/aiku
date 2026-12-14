@@ -17,7 +17,7 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class DeleteSeoAiPrompt extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public function handle(SeoAiPrompt $prompt): void
     {
@@ -26,7 +26,7 @@ class DeleteSeoAiPrompt extends OrgAction
 
     public function asController(SeoAiPrompt $seoAiPrompt, ActionRequest $request): void
     {
-        $this->initialisationFromShop($seoAiPrompt->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         $this->handle($seoAiPrompt);
     }

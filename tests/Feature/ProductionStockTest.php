@@ -2412,4 +2412,20 @@ test('HELP-5123 a quantity typed on a carried job row puts away only that much a
         ->and((float) $third->refresh()->quantity_received)->toEqual(0.0)
         ->and($third->jobOrder->state)->toBe(JobOrderStateEnum::CONFIRMED)
         ->and((float) \App\Models\Inventory\LocationOrgStock::where('location_id', $shelf->id)->where('org_stock_id', $orgStock->id)->value('quantity'))->toEqual(3.0);
+
+    $typedMovements = \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $orgStock->id)->where('location_id', $shelf->id)->where('type', \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PRODUCTION)->orderBy('id')->get();
+    expect($typedMovements->map(fn ($movement) => [$movement->parent_type, $movement->parent_id])->all())
+        ->toBe([['JobOrder', $first->job_order_id], ['JobOrder', $second->job_order_id]])
+        ->and($typedMovements->pluck('note')->unique()->all())->toBe(['Production output: 3 SKOs typed, shared by the jobs of the row, oldest first'])
+        ->and($typedMovements->first()->parent->is($first->jobOrder))->toBeTrue();
+
+    \App\Actions\Dispatching\ProductionOutput\PutAwayFinishedJobOrder::make()->action(
+        $warehouse,
+        $row['job_order_ids'],
+        collect($row['item_ids'])->mapWithKeys(fn ($itemId) => [$itemId => 'SHELF-5123'])->all(),
+    );
+
+    $allMovements = \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $orgStock->id)->where('location_id', $shelf->id)->where('type', \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PRODUCTION)->whereNotIn('id', $typedMovements->pluck('id'))->orderBy('id')->get();
+    expect($allMovements->pluck('parent_id')->all())->toBe([$second->job_order_id, $third->job_order_id])
+        ->and($allMovements->pluck('note')->unique()->all())->toBe(['Production output: put away all']);
 });

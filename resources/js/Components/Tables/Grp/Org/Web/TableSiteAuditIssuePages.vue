@@ -25,15 +25,13 @@ type IssuePageRow = {
 const props = defineProps<{
     data: object
     issueType: string
-    websiteSlug: string
+    webpageParameters: string[] | null
 }>()
 
 const locale = useLocaleStore()
 
-const routeParams = route().params as Record<string, string>
-
-const webpageHref = (page: IssuePageRow) => page.webpage_slug
-    ? route("grp.org.shops.show.web.webpages.show", [routeParams.organisation, routeParams.shop, props.websiteSlug, page.webpage_slug])
+const webpageHref = (page: IssuePageRow) => page.webpage_slug && props.webpageParameters
+    ? route("grp.org.shops.show.web.webpages.show", [...props.webpageParameters, page.webpage_slug])
     : null
 
 const pathOf = pathOfUrl

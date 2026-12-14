@@ -57,11 +57,11 @@ trait WithSeoKeywordFilters
      *
      * @param  Collection<int, \App\Models\Web\SeoTrackedKeyword>  $rows
      */
-    public function attachTags(int $shopId, Collection $rows): void
+    public function attachTags(?int $seoSiteId, Collection $rows): void
     {
         $tags = DB::table('seo_keyword_tag_keyword')
             ->join('seo_keyword_tags', 'seo_keyword_tags.id', '=', 'seo_keyword_tag_keyword.tag_id')
-            ->where('seo_keyword_tags.shop_id', $shopId)
+            ->where('seo_keyword_tags.seo_site_id', $seoSiteId)
             ->whereIn('seo_keyword_tag_keyword.keyword', $rows->pluck('keyword')->unique()->values())
             ->orderBy('seo_keyword_tags.name')
             ->get(['seo_keyword_tag_keyword.keyword', 'seo_keyword_tags.id', 'seo_keyword_tags.name'])
@@ -162,7 +162,7 @@ trait WithSeoKeywordFilters
         $tagged = fn (array $tagIds) => fn (QueryBuilder $subQuery) => $subQuery->selectRaw('1')
             ->from('seo_keyword_tag_keyword')
             ->join('seo_keyword_tags', 'seo_keyword_tags.id', '=', 'seo_keyword_tag_keyword.tag_id')
-            ->whereColumn('seo_keyword_tags.shop_id', 'seo_tracked_keywords.shop_id')
+            ->whereColumn('seo_keyword_tags.seo_site_id', 'seo_tracked_keywords.seo_site_id')
             ->whereColumn('seo_keyword_tag_keyword.keyword', 'seo_tracked_keywords.keyword')
             ->when($tagIds !== [], fn (QueryBuilder $subQuery) => $subQuery->whereIn('seo_keyword_tag_keyword.tag_id', $tagIds));
 

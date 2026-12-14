@@ -262,8 +262,12 @@ class CalculateOrgStockCurrentStockHistories implements ShouldBeUnique
             }
         }
 
-        return $this->firstPurchaseCostPerSku(array_slice(array_reverse($before), 0, 20))
-            ?? $this->firstPurchaseCostPerSku(array_slice($after, 0, 20))
+        $purchase = $this->firstPricedPurchase(array_slice(array_reverse($before), 0, 20));
+        if ($purchase !== null) {
+            return $this->purchaseCostPerSku($purchase) * $this->packingCostScaleBetween($orgStock, Carbon::parse($purchase->date), $endOfDate);
+        }
+
+        return $this->firstPurchaseCostPerSku(array_slice($after, 0, 20))
             ?? (float)($orgStock->current_supplier_sku_cost ?? 0);
     }
 

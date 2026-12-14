@@ -11,6 +11,7 @@ namespace App\Actions\Chat\Staff;
 use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\Dispatching\DeliveryNote;
+use App\Models\GoodsIn\ReturnDeliveryNote;
 use App\Models\Inventory\PickingSession;
 use App\Models\Inventory\Warehouse;
 use App\Models\Ordering\Order;
@@ -47,7 +48,7 @@ class GetStaffAudience
     /**
      * @return Collection<int, User>
      */
-    public function handle(string $audience, DeliveryNote|Order|PickingSession $context): Collection
+    public function handle(string $audience, DeliveryNote|Order|PickingSession|ReturnDeliveryNote $context): Collection
     {
         foreach ($this->shopScopes($context) as $shop) {
             $users = $this->pickFromLists(
@@ -77,7 +78,7 @@ class GetStaffAudience
         [$scope, $roles] = match ($audience) {
             'crm'       => [Shop::find($context->shop_id), [RolesEnum::CUSTOMER_SERVICE_CLERK, RolesEnum::CUSTOMER_SERVICE_CALLER, RolesEnum::CUSTOMER_SERVICE_SUPERVISOR]],
             'warehouse' => [
-                $context instanceof DeliveryNote ? Warehouse::find($context->warehouse_id) : Warehouse::where('organisation_id', $context->organisation_id)->first(),
+                $context instanceof Order ? Warehouse::where('organisation_id', $context->organisation_id)->first() : Warehouse::find($context->warehouse_id),
                 [RolesEnum::DISPATCH_CLERK, RolesEnum::DISPATCH_SUPERVISOR, RolesEnum::STOCK_CONTROLLER],
             ],
         };
@@ -97,7 +98,7 @@ class GetStaffAudience
      * Whether this person answers the audience's questions about this record (INI-635): on its lists, active or not, or
      * holding its roles. They are not offered to ask themselves.
      */
-    public static function answersFor(User $user, string $audience, DeliveryNote|Order|PickingSession $context): bool
+    public static function answersFor(User $user, string $audience, DeliveryNote|Order|PickingSession|ReturnDeliveryNote $context): bool
     {
         $self   = new self();
         $scopes = $self->shopScopes($context);
@@ -126,7 +127,7 @@ class GetStaffAudience
      * @param  list<array{key: string, label: string}>  $audiences
      * @return list<array{key: string, label: string}>
      */
-    public static function offeredTo(User $user, array $audiences, DeliveryNote|Order|PickingSession $context): array
+    public static function offeredTo(User $user, array $audiences, DeliveryNote|Order|PickingSession|ReturnDeliveryNote $context): array
     {
         return array_values(array_filter($audiences, fn (array $audience) => !self::answersFor($user, $audience['key'], $context)));
     }
@@ -137,7 +138,7 @@ class GetStaffAudience
      *
      * @return list<array{audience: string, ulid: string}>
      */
-    public static function existingChats(DeliveryNote|Order|PickingSession $context): array
+    public static function existingChats(DeliveryNote|Order|PickingSession|ReturnDeliveryNote $context): array
     {
         $prefix = 'ctx:'.class_basename($context).':'.$context->id.':';
 
@@ -150,7 +151,7 @@ class GetStaffAudience
     /**
      * @return array<int, Shop>
      */
-    private function shopScopes(DeliveryNote|Order|PickingSession $context): array
+    private function shopScopes(DeliveryNote|Order|PickingSession|ReturnDeliveryNote $context): array
     {
         if ($context instanceof PickingSession) {
             return Shop::whereIn('id', $context->deliveryNotes()->pluck('shop_id')->unique())->get()->all();

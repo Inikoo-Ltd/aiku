@@ -11,7 +11,7 @@ namespace App\Actions\Web\WebsitePageView\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Web\Website\PruneWebsitePageViews;
-use App\Actions\Web\Website\UI\ShowSeoDashboard;
+use App\Actions\Web\Website\UI\ShowWebsiteTraffic;
 use App\Http\Resources\Web\WebsitePageViewResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Catalogue\Shop;
@@ -116,11 +116,11 @@ class IndexWebsitePageViews extends OrgAction
     }
 
     /** @noinspection PhpUnusedParameterInspection */
-    public function inVisitor(Organisation $organisation, Shop $shop, WebsiteVisitor $websiteVisitor, ActionRequest $request): LengthAwarePaginator
+    public function inVisitor(Organisation $organisation, Shop $shop, Website $website, WebsiteVisitor $websiteVisitor, ActionRequest $request): LengthAwarePaginator
     {
-        abort_unless($shop->website && $websiteVisitor->website_id === $shop->website->id, 404);
+        abort_unless($websiteVisitor->website_id === $website->id, 404);
 
-        $this->website        = $shop->website;
+        $this->website        = $website;
         $this->websiteVisitor = $websiteVisitor;
         $this->initialisationFromShop($shop, $request);
 
@@ -173,17 +173,17 @@ class IndexWebsitePageViews extends OrgAction
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array
     {
-        $shopParameters = Arr::only($routeParameters, ['organisation', 'shop']);
+        $trafficParameters = Arr::only($routeParameters, ['organisation', 'shop', 'website']);
 
         $breadcrumbs = array_merge(
-            ShowSeoDashboard::make()->getBreadcrumbs($shopParameters),
+            ShowWebsiteTraffic::make()->getBreadcrumbs($trafficParameters),
             [
                 [
                     'type'   => 'simple',
                     'simple' => [
                         'route' => [
-                            'name'       => 'grp.org.shops.show.seo.page_views.index',
-                            'parameters' => $shopParameters
+                            'name'       => 'grp.org.shops.show.web.analytics.traffic',
+                            'parameters' => [...$trafficParameters, 'tab' => 'page_views']
                         ],
                         'label' => __('Page views'),
                     ]
@@ -191,12 +191,12 @@ class IndexWebsitePageViews extends OrgAction
             ]
         );
 
-        if ($routeName === 'grp.org.shops.show.seo.page_views.visitor' && $this->websiteVisitor) {
+        if ($routeName === 'grp.org.shops.show.web.analytics.traffic.visitor' && $this->websiteVisitor) {
             $breadcrumbs[] = [
                 'type'   => 'simple',
                 'simple' => [
                     'route' => [
-                        'name'       => 'grp.org.shops.show.seo.page_views.visitor',
+                        'name'       => 'grp.org.shops.show.web.analytics.traffic.visitor',
                         'parameters' => $routeParameters
                     ],
                     'label' => substr($this->websiteVisitor->session_id, 0, 8),

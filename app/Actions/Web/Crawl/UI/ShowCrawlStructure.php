@@ -14,6 +14,7 @@ use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Models\Web\Crawl;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -169,7 +170,7 @@ class ShowCrawlStructure extends OrgAction
                     [
                         'type'   => 'simple',
                         'simple' => [
-                            'route' => ['name' => 'grp.websites.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
+                            'route' => ['name' => 'grp.seo.crawler.structure', 'parameters' => ['crawl' => $crawl->id]],
                             'label' => $title,
                         ],
                     ],
@@ -184,17 +185,29 @@ class ShowCrawlStructure extends OrgAction
                     'meta'  => [
                         [
                             'key'   => 'website',
-                            'label' => $crawl->website->domain,
+                            'label' => $crawl->domain(),
                         ],
                     ],
                 ],
                 'structure'   => $this->handle($crawl),
                 'isFullAudit' => $crawl->is_full_audit,
                 'routes'      => [
-                    'crawl'     => ['name' => 'grp.websites.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
+                    'crawl'     => ['name' => 'grp.seo.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
                     'linkGraph' => ['name' => 'grp.json.crawl.link_graph', 'parameters' => ['crawl' => $crawl->id]],
                 ],
             ]
-        );
+        )->table(fn (InertiaTable $table) => $table->name('crawl_depths')
+            ->column(key: 'label', label: __('Depth'), canBeHidden: false)
+            ->column(key: 'bar', label: __('Share of pages'), canBeHidden: false)
+            ->column(key: 'pages', label: __('Pages'), canBeHidden: false, align: 'right')
+            ->column(key: 'share', label: '%', canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('crawl_folders')
+                ->column(key: 'folder', label: __('Folder'), canBeHidden: false)
+                ->column(key: 'pages', label: __('Pages'), canBeHidden: false, align: 'right')
+                ->column(key: 'indexable', label: __('Indexable'), canBeHidden: false, align: 'right')
+                ->column(key: 'errors', label: __('With errors'), canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('crawl_top_pages')
+            ->column(key: 'path', label: __('Page'), canBeHidden: false)
+            ->column(key: 'inlinks', label: __('Inlinks'), canBeHidden: false, align: 'right'));
     }
 }

@@ -30,6 +30,28 @@ class CallApiCttEsShipping extends OrgAction
     private const string MANIFEST_LOCK_KEY_PREFIX = 'ctt_manifest_lock:';
     private const int MANIFEST_LOCK_TTL_SECONDS = 180;
 
+    /**
+     * CTT Express Spain, not CTT Portugal: told to Shopify as the carrier, since a bare "CTT" makes
+     * Shopify link buyers to the Portuguese tracker, which does not know these parcels.
+     */
+    public const string CARRIER_NAME = 'CTT Express';
+    public const string TRACKING_URL = 'https://www.cttexpress.com/localizador-de-envios/?sc=';
+
+    /**
+     * The CTT Express tracker page of each tracking number.
+     *
+     * @param array<int, string|int|null> $trackings
+     * @return array<int, string>
+     */
+    public static function trackingUrls(array $trackings): array
+    {
+        return collect($trackings)
+            ->filter(fn ($tracking) => (string)$tracking !== '')
+            ->map(fn ($tracking) => self::TRACKING_URL.rawurlencode((string)$tracking))
+            ->values()
+            ->all();
+    }
+
     public function getBaseUrl(): string
     {
         if (app()->environment('production')) {
@@ -303,6 +325,7 @@ class CallApiCttEsShipping extends OrgAction
 
             $modelData['trackings']      = [$shippingCode];
             $modelData['tracking']       = $shippingCode;
+            $modelData['tracking_urls']  = self::trackingUrls([$shippingCode]);
             $modelData['label_type']     = ShipmentLabelTypeEnum::PDF;
             $modelData['number_parcels'] = count($parcels);
             $modelData['label']          = $this->getLabel($shipper, $shippingCode);

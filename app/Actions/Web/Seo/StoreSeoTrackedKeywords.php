@@ -11,7 +11,7 @@ namespace App\Actions\Web\Seo;
 use App\Actions\OrgAction;
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
 use App\Models\Web\SeoKeywordTag;
@@ -28,7 +28,7 @@ use Throwable;
  */
 class StoreSeoTrackedKeywords extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     public const int MAX_LINES = 1000;
 
@@ -48,12 +48,12 @@ class StoreSeoTrackedKeywords extends OrgAction
      * @param  array{lines: array<int, string|null>, country_codes: array<int, string>, language_code: string, frequency: string, tag_ids?: array<int, int>, dry_run?: bool}  $modelData
      * @return array{rows: array<int, array{line: int, keyword: string, status: string, reason: string|null}>, summary: array<string, int>}
      */
-    public function handle(Shop $shop, array $modelData): array
+    public function handle(SeoSite $site, array $modelData): array
     {
-        $rows = $this->classify($shop, $modelData['lines'], $modelData['country_codes']);
+        $rows = $this->classify($site, $modelData['lines'], $modelData['country_codes']);
 
         if (!($modelData['dry_run'] ?? false)) {
-            $rows = $this->store($shop, $rows, $modelData);
+            $rows = $this->store($site, $rows, $modelData);
         }
 
         return [
@@ -70,7 +70,7 @@ class StoreSeoTrackedKeywords extends OrgAction
      * @param  array<int, string>  $countryCodes
      * @return array<int, array{line: int, keyword: string, status: string, reason: string|null}>
      */
-    public function classify(Shop $shop, array $lines, array $countryCodes): array
+    public function classify(SeoSite $site, array $lines, array $countryCodes): array
     {
         $keywords = [];
 
@@ -82,7 +82,7 @@ class StoreSeoTrackedKeywords extends OrgAction
             }
         }
 
-        $tracked = $shop->seoTrackedKeywords()
+        $tracked = $site->trackedKeywords()
             ->whereIn('keyword', array_column($keywords, 'keyword'))
             ->whereIn('country_code', $countryCodes)
             ->whereIn('device', SeoKeywordDeviceEnum::tracked())
@@ -116,7 +116,7 @@ class StoreSeoTrackedKeywords extends OrgAction
      * @param  array<int, array{line: int, keyword: string, status: string, reason: string|null}>  $rows
      * @return array<int, array{line: int, keyword: string, status: string, reason: string|null}>
      */
-    private function store(Shop $shop, array $rows, array $modelData): array
+    private function store(SeoSite $site, array $rows, array $modelData): array
     {
         $storeKeyword = StoreSeoTrackedKeyword::make();
 
@@ -126,7 +126,7 @@ class StoreSeoTrackedKeywords extends OrgAction
             }
 
             try {
-                $storeKeyword->handle($shop, [
+                $storeKeyword->handle($site, [
                     'keyword'       => $row['keyword'],
                     ...Arr::only($modelData, ['country_codes', 'language_code', 'frequency']),
                 ]);
@@ -137,7 +137,7 @@ class StoreSeoTrackedKeywords extends OrgAction
         }
 
         if ($modelData['tag_ids'] ?? []) {
-            SetSeoKeywordTags::make()->handle($shop, [
+            SetSeoKeywordTags::make()->handle($site, [
                 'keywords'    => array_column(array_filter($rows, fn (array $row) => in_array($row['status'], [self::NEW, self::ADD_COUNTRIES, self::TRACKED], true)), 'keyword'),
                 'add_tag_ids' => $modelData['tag_ids'],
             ]);
@@ -169,7 +169,7 @@ class StoreSeoTrackedKeywords extends OrgAction
             'language_code'   => ['required', 'string', Rule::exists(Language::class, 'code')],
             'frequency'       => ['required', Rule::enum(SeoKeywordFrequencyEnum::class)],
             'tag_ids'         => ['sometimes', 'array'],
-            'tag_ids.*'       => ['integer', Rule::exists(SeoKeywordTag::class, 'id')->where('shop_id', $this->shop->id)],
+            'tag_ids.*'       => ['integer', Rule::exists(SeoKeywordTag::class, 'id')->where('seo_site_id', $this->site->id)],
             'dry_run'         => ['sometimes', 'boolean'],
         ];
     }
@@ -182,11 +182,12 @@ class StoreSeoTrackedKeywords extends OrgAction
         ];
     }
 
-    public function asController(Shop $shop, ActionRequest $request): array
+    public function asController(SeoSite $seoSite, ActionRequest $request): array
     {
-        $this->initialisationFromShop($shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        return $this->handle($shop, $this->validatedData);
+        return $this->handle($seoSite, $this->validatedData);
     }
 
     public function jsonResponse(array $result): array

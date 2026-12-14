@@ -1,8 +1,8 @@
 ---
 title: Darbs ar ražotnes ekrānu
 summary: Amatnieka rokasgrāmata - ekrāns Manu uzdevumi, darbu saraksts, kas atjaunojas pats, START un DONE, ko spiest, ja izgatavoji mazāk, nekā prasīts, un pārtraukuma ņemšana.
-date: 2026-11-03
-source_date: 2026-11-13
+date: 2026-12-11
+source_date: 2026-12-11
 tags: production, floor, artisan
 category: production
 series: Ordering from partners
@@ -128,11 +128,13 @@ Stundu darbiniekiem pārtraukuma pogu nav. Viņi pārtraukumu ņem, atreģistrē
 
 **Uzraugiem un vadītājiem.** Cilnē **Performance** ir tabula **Breaks** (Pārtraukumi): katram amatniekam un dienai - pārtraukumu skaits, plānotās minūtes, faktiski izmantotās minūtes un minūtes virs plāna. Atzīmē **Breaks over plan only** (Tikai pārtraukumi virs plāna) un spied **Apply** (Lietot), lai redzētu tikai pārtraukumus, kas ievilkušies. Sarkana lodziņa augšā uzskaita pārtraukumus, kas pārsniedz plānu tieši tagad, un pārtraukumus, kas pēc maiņas beigām joprojām atvērti. Ja pārtraukums pēc maiņas palicis atvērts, spied **Set end** (Norādīt beigas), ieraksti laiku, kad amatnieks patiešām atgriezās, un saglabā; pārtraukuma aptvertie darbi tiek pārrēķināti stundām un samaksai, un sākotnēji ierakstītās beigas tiek saglabātas. Reģistrācijas tur netiek mainītas: tās labo sadaļā Human Resources. Pielaidi iestata Ražošanas vadītājs ar zobratu blakus virsrakstam **Breaks**.
 
+Ja amatnieks pie darba ir strādājis, bet to planšetē nemaz nav ierakstījis, uzraugs to pievieno ar **Add missed session** (Pievienot nokavēto sesiju): izvēlas amatnieku, darba soli, sākumu un beigas un cik izgatavots, un pēc vajadzības pievieno piezīmi. Aiku to saglabā kā pabeigtu darbu ar atzīmi **Forgot to start** (Aizmirsa sākt), tāpēc tas ieskaitās darbā un tiek apmaksāts tāpat kā planšetē ierakstīts darbs, amatnieka tajā dienā nostrādāto stundu robežās. Tam jāietilpst tajā, kas solī vēl palicis: ja solis jau ir pabeigts, vispirms jāpalielina darba daudzums. Kopīgu maisījumu un partiju, kas apvienota ar citām rindām, šādi pievienot nevar; ieraksti tos planšetē. Pats sev sesiju nevar pievienot neviens.
+
 ## Jau izmaksātas nedēļas maiņa
 
 Grāmatvedis amatniekiem maksā otrdienās, tāpēc algas nedēļu (no pirmdienas līdz svētdienai) var labot līdz nākamās pirmdienas beigām. No otrdienas plkst. 00:00 tā ir **Locked for payroll** (Bloķēta algām): piemēram, nedēļu no 26. oktobra līdz 1. novembrim var mainīt līdz 2. novembrim plkst. 23:59. Pašreizējo nedēļu var mainīt vienmēr.
 
-Bloķēšana attiecas uz visu, kas maina stundas, vienības vai samaksu: **Edit times** (Labot laikus), **Correct quantity** (Labot daudzumu), **Void** (Anulēt), **Log reason** (Reģistrēt iemeslu), **Keep as preparation** (Paturēt kā sagatavošanu), pārtraukuma **Set end** (Norādīt beigas), Guru datumi un atbildes par virsstundām un īsajām dienām sadaļā **Daily hours** (Dienas stundas). Bloķētā nedēļā uzraugi šīs pogas vairs neredz, un cilnē **Performance** parādās josla **Locked for payroll**.
+Bloķēšana attiecas uz visu, kas maina stundas, vienības vai samaksu: **Edit times** (Labot laikus), **Add missed session** (Pievienot nokavēto sesiju), **Correct quantity** (Labot daudzumu), **Void** (Anulēt), **Log reason** (Reģistrēt iemeslu), **Keep as preparation** (Paturēt kā sagatavošanu), pārtraukuma **Set end** (Norādīt beigas), Guru datumi un atbildes par virsstundām un īsajām dienām sadaļā **Daily hours** (Dienas stundas). Bloķētā nedēļā uzraugi šīs pogas vairs neredz, un cilnē **Performance** parādās josla **Locked for payroll**.
 
 Bloķētu nedēļu joprojām var mainīt tikai grāmatvedis un Ražošanas vadītājs. Aiku pajautā viņiem iemeslu un pēc tam ieraksta, kas ko mainīja, kad, no kā uz ko un kāpēc. Samaksas starpību izmaksā vai ieskaita nākamajā algu izmaksā: lapa **Payroll** (Algas) un algu CSV to rāda kā **Adjustments to earlier weeks** (Labojumi iepriekšējām nedēļām) un pieskaita kopsummai.
 
@@ -156,6 +158,7 @@ Pirmdienās cilne **Performance** atgādina uzraugiem un vadītājiem, ka pagāj
 <li><b>Mazāk nekā prasīts:</b> <b>DONE</b> → <b>Pause</b>, <b>Close at … and move remaining …</b> vai <b>Job finished</b>.</li>
 <li><b>Pārtraukuma ņemšana:</b> <b>Break:</b> <b>5m</b>, <b>20m</b> vai <b>30m</b> → <b>Yes, start break</b>. Atpakaļ: <b>Finish break</b>.</li>
 <li><b>Pēc maiņas atstāts atvērts pārtraukums (uzraugiem):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Set end</b>.</li>
+<li><b>Darbs, kas nav ierakstīts planšetē (uzraugiem):</b> <b>Factory</b> → <b>Artisans</b> → <b>Performance</b> → <b>Add missed session</b>.</li>
 <li><b>Viena partija vairākām rindām:</b> pieskaries rindai → <b>Combine … with other lines into one batch</b> → atzīmē rindas → <b>Combine</b>. Lai atceltu: pieskaries apvienotajai rindai → <b>Separate</b>.</li>
 </ul>
 </aside>

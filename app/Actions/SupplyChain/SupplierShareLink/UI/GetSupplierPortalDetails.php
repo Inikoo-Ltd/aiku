@@ -8,6 +8,7 @@
 
 namespace App\Actions\SupplyChain\SupplierShareLink\UI;
 
+use App\Actions\SupplyChain\Supplier\GetSupplierTerms;
 use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
 use App\Actions\SupplyChain\SupplierSubmission\UI\ShowSupplierSubmission;
 use App\Enums\Goods\TradeUnit\TradeAttachmentScopeEnum;
@@ -52,6 +53,7 @@ class GetSupplierPortalDetails
         return [
             'products'     => $this->productOptions($supplier),
             'terms'        => $this->terms($supplier),
+            'supplier_terms' => GetSupplierTerms::run($supplier),
             'buyers'       => $this->buyers($supplier),
             'compliance'   => $this->compliance($supplier),
             'currency'     => $supplier->currency?->code,

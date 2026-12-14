@@ -38,6 +38,7 @@ class StoreJobOrder extends OrgAction
         data_set($modelData, 'group_id', $production->group_id);
         data_set($modelData, 'organisation_id', $production->organisation_id);
         data_set($modelData, 'in_process_at', now(), overwrite: false);
+        data_set($modelData, 'date', now(), overwrite: false);
         data_set($modelData, 'state', JobOrderStateEnum::IN_PROCESS, overwrite: false);
         if (Arr::get($modelData, 'planned_for')) {
             data_set($modelData, 'plan_position', JobOrder::nextPlanPosition($production->id, $modelData['planned_for']), overwrite: false);

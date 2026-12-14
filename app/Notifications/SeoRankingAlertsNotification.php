@@ -7,14 +7,14 @@
 
 namespace App\Notifications;
 
-use App\Models\Catalogue\Shop;
 use App\Models\Web\SeoRankingAlert;
+use App\Models\Web\SeoSite;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Illuminate\Support\Collection;
 
 /**
- * One message per person and shop after a round of Google checks, listing the watched keywords that
+ * One message per person and SEO site after a round of Google checks, listing the watched keywords that
  * fell, in the bell and by email.
  */
 class SeoRankingAlertsNotification extends Notification
@@ -24,7 +24,7 @@ class SeoRankingAlertsNotification extends Notification
     /**
      * @param  Collection<int, SeoRankingAlert>  $alerts
      */
-    public function __construct(public Shop $shop, public Collection $alerts)
+    public function __construct(public SeoSite $site, public Collection $alerts)
     {
     }
 
@@ -39,7 +39,7 @@ class SeoRankingAlertsNotification extends Notification
             'title' => $this->subject(),
             'body'  => $this->lines()->take(3)->implode("\n"),
             'type'  => 'seo_ranking_alerts',
-            'slug'  => $this->shop->slug,
+            'slug'  => $this->site->shop?->slug,
             'route' => $this->route(),
         ];
     }
@@ -48,9 +48,9 @@ class SeoRankingAlertsNotification extends Notification
     {
         $message = (new MailMessage())
             ->subject($this->subject())
-            ->markdown('notifications::email', ['shop' => $this->shop->name, 'shop_url' => config('app.url')])
+            ->markdown('notifications::email', ['shop' => $this->site->domain, 'shop_url' => config('app.url')])
             ->greeting(__('Hello :name,', ['name' => $notifiable->contact_name ?: $notifiable->username]))
-            ->line(__('Keywords you watch fell in the latest Google check of :shop:', ['shop' => $this->shop->name]));
+            ->line(__('Keywords you watch fell in the latest Google check of :shop:', ['shop' => $this->site->domain]));
 
         if (app()->isProduction()) {
             $message->mailer('ses')->from('help@aiku.io', 'Aiku');
@@ -71,7 +71,7 @@ class SeoRankingAlertsNotification extends Notification
 
     private function subject(): string
     {
-        return trans_choice('{1} 1 watched keyword fell · :shop|[2,*] :count watched keywords fell · :shop', $this->alerts->count(), ['shop' => $this->shop->name]);
+        return trans_choice('{1} 1 watched keyword fell · :shop|[2,*] :count watched keywords fell · :shop', $this->alerts->count(), ['shop' => $this->site->domain]);
     }
 
     /**
@@ -92,8 +92,8 @@ class SeoRankingAlertsNotification extends Notification
     private function route(): array
     {
         return [
-            'name'       => 'grp.org.shops.show.seo.keywords.show',
-            'parameters' => [$this->shop->organisation->slug, $this->shop->slug, 'tab' => 'rankings'],
+            'name'       => 'grp.seo.sites.keywords',
+            'parameters' => [$this->site->id, 'tab' => 'rankings'],
         ];
     }
 }

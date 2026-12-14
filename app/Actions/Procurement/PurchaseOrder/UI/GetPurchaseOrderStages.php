@@ -12,6 +12,7 @@ use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryFromPurchaseOrder;
 use App\Actions\Procurement\AgentGoodsReceipt\StoreAgentGoodsReceipt;
 use App\Actions\Procurement\AgentWarehouseStock\UI\IndexAgentProductsInProduction;
 use App\Actions\Procurement\PurchaseOrder\RecordPurchaseOrderHandedOverWhenReady;
+use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderStateToSubmitted;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\Procurement\AgentGoodsReceipt\AgentGoodsReceiptStateEnum;
 use App\Enums\Procurement\AgentWarehouseStock\AgentWarehouseStockStateEnum;
@@ -560,9 +561,13 @@ class GetPurchaseOrderStages
             return [];
         }
 
-        $segments = collect($ribbon['segments'])->keyBy('key');
-        $expected = [];
-        $previous = null;
+        $segments      = collect($ribbon['segments'])->keyBy('key');
+        $expected      = [];
+        $previous      = null;
+        $arrivalSource = null;
+        $arrival       = function () use (&$arrivalSource, $purchaseOrder, $ribbon): string {
+            return $arrivalSource ??= $this->estimatedArrivalSource($purchaseOrder, $ribbon);
+        };
 
         foreach (Stage::cases() as $stage) {
             $segment = $segments->get($stage->value);
@@ -576,16 +581,16 @@ class GetPurchaseOrderStages
                     'date'         => $previous['date'],
                     'note'         => __('The plan puts it before :stage, so it takes that stage\'s date.', ['stage' => Stage::labels()[$previous['stage']]]),
                     'planned'      => max($segment['planned_at'], $previous['date']),
-                    'planned_note' => $this->expectedNote($segment['planned_from'], $ribbon),
+                    'planned_note' => $this->expectedNote($segment['planned_from'], $ribbon, $arrival),
                 ];
                 continue;
             }
 
             $expected[$stage->value] = [
                 'date'         => $date,
-                'note'         => $segment['done_at'] ? __('The date the PO journey board recorded for this stage.') : $this->expectedNote($segment['planned_from'], $ribbon),
+                'note'         => $segment['done_at'] ? __('The date the PO journey board recorded for this stage.') : $this->expectedNote($segment['planned_from'], $ribbon, $arrival),
                 'planned'      => $segment['planned_at'],
-                'planned_note' => $this->expectedNote($segment['planned_from'], $ribbon),
+                'planned_note' => $this->expectedNote($segment['planned_from'], $ribbon, $arrival),
             ];
             $previous = ['stage' => $stage->value, 'date' => $date];
         }
@@ -595,8 +600,9 @@ class GetPurchaseOrderStages
 
     /**
      * @param array{basis: ?string, days: int, after: ?string} $plannedFrom
+     * @param callable(): string $arrivalSource
      */
-    private function expectedNote(array $plannedFrom, array $ribbon): string
+    private function expectedNote(array $plannedFrom, array $ribbon, callable $arrivalSource): string
     {
         $replacements = [
             'days'  => $plannedFrom['days'],
@@ -609,10 +615,66 @@ class GetPurchaseOrderStages
             'production_time'      => __(':days days after :stage, the production time set on :supplier.', [...$replacements, 'supplier' => $ribbon['supplier_name'] ?? $ribbon['parent_name']]),
             'approved_ready'       => __('The expected CHO date.'),
             'estimated_production' => __('The estimated production date given for this order.'),
-            'arrival_estimate'     => __('The estimated arrival date of the delivery, or of the order while it has no delivery.'),
-            'before_arrival'       => __(':days days before the estimated arrival, worked back from it.', $replacements),
+            'arrival_estimate'     => $arrivalSource(),
+            'before_arrival'       => __(':days days before the estimated arrival of :reference on :arrival.', [...$replacements, 'reference' => $ribbon['reference'], 'arrival' => $this->formatNoteDate($this->estimatedArrival($ribbon))]).' '.$arrivalSource(),
             default                => __(':days days after :stage, the standard length of this stage.', $replacements),
         };
+    }
+
+    private function estimatedArrival(array $ribbon): ?string
+    {
+        return collect($ribbon['segments'])->firstWhere('key', Stage::RECEIVED->value)['planned_at'] ?? null;
+    }
+
+    /**
+     * Where the estimated arrival comes from: the order's estimated delivery days counted from its submission, or the
+     * estimated arrival set on its stock delivery (HELP-5235).
+     */
+    private function estimatedArrivalSource(PurchaseOrder $purchaseOrder, array $ribbon): string
+    {
+        $arrival = $this->estimatedArrival($ribbon);
+
+        if ($arrival && $purchaseOrder->submitted_at && $purchaseOrder->estimated_delivery_days !== null && $purchaseOrder->estimated_received_at?->toDateString() === $arrival) {
+            return trim(__(':reference was submitted on :submitted with an estimated delivery time of :days days, so :reference should arrive on :arrival.', [
+                'reference' => $purchaseOrder->reference,
+                'arrival'   => $this->formatNoteDate($arrival),
+                'submitted' => $this->formatNoteDate($purchaseOrder->submitted_at->toDateString()),
+                'days'      => $purchaseOrder->estimated_delivery_days,
+            ]).' '.$this->estimatedDeliveryDaysSource($purchaseOrder, $ribbon));
+        }
+
+        return $arrival
+            ? __(':reference should arrive on :arrival, the estimated arrival set on the stock delivery of :reference.', ['reference' => $purchaseOrder->reference, 'arrival' => $this->formatNoteDate($arrival)])
+            : __('The estimated arrival date of the delivery, or of the order while it has no delivery.');
+    }
+
+    /**
+     * Why the order's estimated delivery time is what it is, told only when it still matches how it was worked out at
+     * submission: the median lead time of earlier orders from the supplier, else the median lead time of its products.
+     */
+    private function estimatedDeliveryDaysSource(PurchaseOrder $purchaseOrder, array $ribbon): string
+    {
+        $estimator = UpdatePurchaseOrderStateToSubmitted::make();
+        $measured  = $estimator->measureSupplierLeadTime($purchaseOrder);
+
+        if ($measured['measured_lead_time_days'] !== null) {
+            return $measured['measured_lead_time_days'] === $purchaseOrder->estimated_delivery_days
+                ? __(':days days is the median time the last :count orders from :supplier took from submission to receipt.', [
+                    'days'     => $purchaseOrder->estimated_delivery_days,
+                    'count'    => $measured['lead_time_samples'],
+                    'supplier' => $ribbon['parent_name'],
+                ])
+                : '';
+        }
+
+        return $estimator->medianProductDeliveryDays($purchaseOrder) === $purchaseOrder->estimated_delivery_days
+            ? __(':days days is the median lead time of the products on :reference.', ['days' => $purchaseOrder->estimated_delivery_days, 'reference' => $purchaseOrder->reference])
+            : '';
+    }
+
+    private function formatNoteDate(?string $date): string
+    {
+        return $date ? Carbon::parse($date)->isoFormat('D MMM YYYY') : '-';
     }
 
     /**

@@ -28,6 +28,7 @@ use App\Models\Inventory\Location;
 use App\Models\Inventory\LocationOrgStock;
 use App\Models\Inventory\OrgStockMovement;
 use App\Models\Inventory\OrgStock;
+use App\Models\Production\JobOrder;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -227,6 +228,8 @@ class StoreOrgStockMovement extends OrgAction
             'user_id'          => ['sometimes', 'nullable', 'numeric'],
             'reason'           => ['sometimes', 'nullable', Rule::enum(OrgStockMovementReasonEnum::class)],
             'note'             => ['sometimes', 'nullable', 'string'],
+            'parent_type'      => ['sometimes', 'nullable', Rule::in([class_basename(JobOrder::class)])],
+            'parent_id'        => ['required_with:parent_type', 'nullable', 'integer'],
             'production_cost_per_sku' => ['sometimes', 'nullable', 'numeric', 'gt:0'],
             'batches'                 => ['sometimes', 'array'],
             'batches.*.batch_code_id' => ['required', 'integer', Rule::exists('batch_codes', 'id')->where('org_stock_id', $this->orgStock?->id)],

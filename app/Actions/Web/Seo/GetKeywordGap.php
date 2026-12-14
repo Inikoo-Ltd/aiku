@@ -7,7 +7,7 @@
 
 namespace App\Actions\Web\Seo;
 
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoDomainKeyword;
 use App\Services\DataForSeo\DataForSeoException;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +15,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
  * Our keywords against up to four other domains, from the top 100 positions each one has in the
- * shop's market (up to 1,000 keywords per domain, highest volume first). Every keyword is put in
+ * SEO site's market (up to 1,000 keywords per domain, highest volume first). Every keyword is put in
  * the groups it belongs to, as Semrush's Keyword Gap does; the groups overlap (Missing is part of
  * Untapped).
  */
@@ -31,9 +31,9 @@ class GetKeywordGap
      * @throws ValidationException
      * @throws DataForSeoException
      */
-    public function handle(Shop $shop, array $domains): array
+    public function handle(SeoSite $site, array $domains): array
     {
-        $ourDomain = StoreSerpResult::normaliseDomain($shop->website->domain);
+        $ourDomain = StoreSerpResult::normaliseDomain($site->domain);
         $domains   = GetDomainComparison::domains($domains, $ourDomain);
 
         if ($domains === []) {
@@ -45,11 +45,11 @@ class GetKeywordGap
         }
 
         $allDomains   = [$ourDomain, ...$domains];
-        $countryCode  = $shop->country->code;
-        $languageCode = strtolower($shop->language->code);
+        $countryCode  = $site->country_code;
+        $languageCode = strtolower($site->language_code);
 
         foreach ($allDomains as $domain) {
-            FetchDomainKeywords::run($domain, $countryCode, $languageCode, $shop->website);
+            FetchDomainKeywords::run($domain, $countryCode, $languageCode, $site->website);
         }
 
         $keywords = SeoDomainKeyword::query()

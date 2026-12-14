@@ -28,8 +28,6 @@ class EditSlackMessage
     use AsAction;
     use WithSlackMessageWrite;
 
-    public const int MAX_LENGTH = 4000;
-
     protected function writesDirect(): bool
     {
         return true;
@@ -44,7 +42,7 @@ class EditSlackMessage
     {
         return [
             'ts'   => ['required', 'string', 'regex:/^\d{1,12}\.\d{1,8}$/'],
-            'text' => ['required', 'string', 'max:'.(self::MAX_LENGTH * 5)],
+            'text' => ['required', 'string', 'max:'.(SendSlackMessage::MAX_LENGTH * 5)],
             'notify_everyone' => ['sometimes', 'boolean'],
             'format'          => ['sometimes', 'nullable', 'string', 'in:readable'],
         ];
@@ -69,8 +67,8 @@ class EditSlackMessage
         if (trim($slackText) === '') {
             $this->refuse(__('Write something before saving'));
         }
-        if (mb_strlen($slackText) > self::MAX_LENGTH) {
-            $this->refuse(__('The message is too long for Slack'));
+        if (mb_strlen($slackText) > SendSlackMessage::MAX_LENGTH) {
+            $this->refuse(__('The message is too long for Slack, keep it under :max characters.', ['max' => number_format(SendSlackMessage::MAX_LENGTH)]));
         }
 
         $askedAt  = sprintf('%.6f', microtime(true));

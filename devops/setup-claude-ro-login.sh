@@ -26,6 +26,11 @@ install -D -m 644 "$DEVOPS/claude/claude-ro-fence.nft" /etc/aiku/claude-ro-fence
 install -m 644 "$DEVOPS/systemd/claude-ro-fence.service" /etc/systemd/system/claude-ro-fence.service
 systemctl daemon-reload
 systemctl enable --now claude-ro-fence.service
+# enable --now on a running host never shows an ordering cycle; only the next boot does, by
+# dropping a job (ssh.socket on boro, 13 Dec 2026, INI-739). Ask systemd now instead.
+if systemd-analyze verify default.target 2>&1 | grep -q 'ordering cycle'; then
+    echo "systemd reports an ordering cycle: the next boot may drop ssh. Fix the unit before rebooting"; exit 1
+fi
 nft -f /etc/aiku/claude-ro-fence.nft
 
 id "$user" >/dev/null 2>&1 || useradd --create-home --uid "$uid" --user-group --groups adm --shell /bin/bash "$user"

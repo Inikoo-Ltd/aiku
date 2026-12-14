@@ -88,6 +88,7 @@ use App\Mcp\Tools\PartnerCustomsInvoiceTool;
 use App\Mcp\Tools\SupplierPurchaseOrderTool;
 use App\Mcp\Tools\PurchaseOrderLabelsTool;
 use App\Mcp\Tools\ProductionRecipeTool;
+use App\Mcp\Tools\ProductionMissedSessionTool;
 use App\Mcp\Tools\ProductionRecordsTool;
 use App\Mcp\Tools\ProductLookupTool;
 use App\Mcp\Tools\ProductsWithoutImagesTool;
@@ -210,6 +211,7 @@ class AikuServer extends Server
         PurchaseOrderLabelsTool::class,
         ProductionRecordsTool::class,
         ProductionRecipeTool::class,
+        ProductionMissedSessionTool::class,
         AiChangesTool::class,
         GroupSalesTool::class,
         TradeUnitFamilySalesTool::class,

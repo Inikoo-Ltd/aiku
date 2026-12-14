@@ -15,9 +15,9 @@
     </cac:OrderReference>
     <cac:AccountingSupplierParty>
         <cac:Party>
-            <cbc:EndpointID schemeID="0245">2022405020</cbc:EndpointID>
+            <cbc:EndpointID schemeID="0245">2000000020</cbc:EndpointID>
             <cac:PartyName>
-                <cbc:Name>Obaly Trnava</cbc:Name>
+                <cbc:Name>Acme Packaging</cbc:Name>
             </cac:PartyName>
             <cac:PostalAddress>
                 <cbc:StreetName>Priemyselná 5</cbc:StreetName>
@@ -28,14 +28,14 @@
                 </cac:Country>
             </cac:PostalAddress>
             <cac:PartyTaxScheme>
-                <cbc:CompanyID>SK2022405020</cbc:CompanyID>
+                <cbc:CompanyID>SK2000000020</cbc:CompanyID>
                 <cac:TaxScheme>
                     <cbc:ID>VAT</cbc:ID>
                 </cac:TaxScheme>
             </cac:PartyTaxScheme>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName>OBALY Trnava s.r.o.</cbc:RegistrationName>
-                <cbc:CompanyID schemeID="0158">36231401</cbc:CompanyID>
+                <cbc:RegistrationName>Acme Packaging</cbc:RegistrationName>
+                <cbc:CompanyID schemeID="0158">12345678</cbc:CompanyID>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:AccountingSupplierParty>
@@ -49,7 +49,7 @@
                 </cac:Country>
             </cac:PostalAddress>
             <cac:PartyLegalEntity>
-                <cbc:RegistrationName>Ancient Wisdom s.r.o.</cbc:RegistrationName>
+                <cbc:RegistrationName>Buyer Company</cbc:RegistrationName>
             </cac:PartyLegalEntity>
         </cac:Party>
     </cac:AccountingCustomerParty>

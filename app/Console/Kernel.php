@@ -107,6 +107,7 @@ use App\Actions\Web\Seo\FetchCompetitorResearch;
 use App\Actions\Web\Seo\FetchCompetitorTraffic;
 use App\Actions\Web\Seo\FetchSeoAiMentions;
 use App\Actions\Web\Seo\PostSerpTasks;
+use App\Actions\Web\Seo\SyncSeoSites;
 use App\Actions\Web\Seo\RefreshTrackedKeywordVolumes;
 use App\Actions\Web\Seo\SendSeoWeeklyReports;
 use App\Actions\Web\Seo\SuggestSeoContent;
@@ -130,7 +131,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('tickets:cancel_stale')->everyFifteenMinutes()->onOneServer();
         $schedule->command('fulfilment:confirm-ai-order-email-returns')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->call(fn () => StoreTicketUpload::pruneAbandoned())->name('ticket-uploads:prune')->daily()->onOneServer();
-        $schedule->command('staff-tasks:nudge')->hourly()->onOneServer();
+        $schedule->command('staff-tasks:morning-nudge')->hourlyAt(1)->onOneServer()->withoutOverlapping();
         $schedule->command('static_website:check_live_domain')->hourlyAt(35)->onOneServer()->withoutOverlapping(30);
         $schedule->command('staff-calls:close-stale')->everyMinute()->onOneServer()->withoutOverlapping();
         $schedule->command('staff-calls:sweep-recordings')->everyFiveMinutes()->onOneServer()->withoutOverlapping();
@@ -1671,6 +1672,17 @@ class Kernel extends ConsoleKernel
                     ),
                 name: 'RunScheduledCrawls',
                 type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->job(SyncSeoSites::makeJob())
+                    ->dailyAt('00:30')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'SyncSeoSites',
+                    ),
+                name: 'SyncSeoSites',
+                type: 'job',
                 scheduledAt: now()->format('H:i')
             );
 

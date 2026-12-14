@@ -24,8 +24,8 @@ return [
         'mit_saved_cards', 'fcm_tokens', 'user_push_subscriptions', 'user_failed_log_ins', 'web_user_failed_logins',
         'allegro_users', 'amazon_users', 'ebay_users', 'magento_users', 'shopify_users', 'tiktok_users', 'wix_users', 'woo_commerce_users',
         'shopify_user_has_fulfilments', 'tiktok_user_has_*', 'wc_user_has_products',
-        'shipper_accounts', 'carrier_rate_cards', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'staff_team_referendum_votes', 'verba_approvals', 'claude_routines',
-        'bank_connections', 'bank_transactions', 'bank_transactions_masked', 'bank_balances', 'bank_payees', 'bank_payee_aliases',
+        'shipper_accounts', 'carrier_rate_cards', 'carrier_invoice_lines', 'staff_messages', 'staff_message_*', 'staff_call_recording*', 'slack_*', 'email_archive_messages', 'staff_meeting_guests', 'staff_team_referendum_votes', 'verba_approvals', 'claude_routines',
+        'bank_connections', 'bank_transactions', 'bank_transactions_masked', 'bank_balances', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids',
         'telescope_*', 'migrations', 'pg_stat_statements*',
     ],
 
@@ -109,7 +109,7 @@ return [
      * (Raul, 30 Nov 2026). They read bank_transactions_masked instead, where money paid out shows a payee number in
      * place of the name; the name of a line is looked up on screen by somebody allowed to see it.
      */
-    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_payees', 'bank_payee_aliases'],
+    'unrestricted_hidden_tables' => ['bank_transactions', 'bank_payees', 'bank_payee_aliases', 'bank_payee_tax_ids'],
 
     /*
      * Other read only logins of the database that lose the tables above and credential_columns, besides the one of

@@ -278,6 +278,9 @@ class StoreSupplierPortalSubmission
                 'wechat'      => $text(64),
                 'note'        => $text(2000),
             ],
+            SupplierSubmissionTypeEnum::TERMS_CHANGE => [
+                'requested_change' => ['required', 'string', 'max:2000'],
+            ],
         };
 
         if ($this->type === SupplierSubmissionTypeEnum::COMPANY_DETAILS) {

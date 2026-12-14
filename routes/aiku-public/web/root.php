@@ -62,6 +62,8 @@ Route::get('architecture', function () {
 })->name('architecture');
 Route::view('privacy', 'aiku-public.legal.privacy')->name('privacy');
 Route::view('terms', 'aiku-public.legal.terms')->name('terms');
+// The page in the user agent of our crawler (INI-692)
+Route::view('bot', 'aiku-public.legal.bot')->name('bot');
 Route::get('sitemap.xml', ShowSitemap::class)->name('sitemap');
 Route::get('feed.xml', ShowFeed::class)->name('feed');
 Route::get(config('services.indexnow.key', 'indexnow-key-not-set').'.txt', function () {

@@ -59,12 +59,12 @@ class CollectSerpTasks
                     ->pluck('id')
                     ->filter()
                     ->all())
-                ->with(['shop.website', 'shop.seoCompetitors'])
+                ->with(['seoSite.website', 'seoSite.competitors'])
                 ->get();
 
             foreach ($trackedKeywords as $trackedKeyword) {
                 try {
-                    $result = Arr::first($client->get("serp/google/organic/task_get/advanced/$trackedKeyword->pending_task_id", $trackedKeyword->shop->website));
+                    $result = Arr::first($client->get("serp/google/organic/task_get/advanced/$trackedKeyword->pending_task_id", $trackedKeyword->seoSite?->website));
                 } catch (DataForSeoException) {
                     $trackedKeyword->update(['pending_task_id' => null, 'pending_task_posted_at' => null]);
 

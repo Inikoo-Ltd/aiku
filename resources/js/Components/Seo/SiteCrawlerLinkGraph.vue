@@ -5,6 +5,8 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
+import { staticTable } from "@/Components/Seo/Ui/seoUi"
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import axios from "axios"
 import { router } from "@inertiajs/vue3"
@@ -268,7 +270,7 @@ onBeforeUnmount(() => {
             </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+        <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <div ref="container" class="relative h-[34rem] overflow-hidden rounded-md border border-gray-200 bg-white">
                 <svg ref="svgElement" class="h-full w-full" role="img" :aria-label="ctrans('Force graph of the internal links. The table beside it lists the most linked pages.')" />
 
@@ -299,19 +301,13 @@ onBeforeUnmount(() => {
 
             <div class="min-w-0 rounded-md border border-gray-200 bg-white">
                 <h3 class="border-b border-gray-100 px-3 py-2 text-xs font-semibold text-gray-900">{{ ctrans("Most linked pages") }}</h3>
-                <table class="w-full text-xs">
-                    <thead class="sr-only">
-                        <tr><th scope="col" class="whitespace-nowrap">{{ ctrans("Page") }}</th><th scope="col" class="whitespace-nowrap">{{ ctrans("Inlinks") }}</th></tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="node in topPages" :key="node.id">
-                            <td class="max-w-0 px-3 py-1.5">
-                                <button type="button" class="block w-full cursor-pointer truncate text-left text-gray-900 hover:text-[var(--app-accent)] hover:underline focus-visible:underline focus-visible:outline-none" :title="node.path" @click="openPage(node)">{{ node.path }}</button>
-                            </td>
-                            <td class="whitespace-nowrap px-3 py-1.5 text-right tabular-nums text-gray-700">{{ locale.number(node.inlinks) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <Table :resource="staticTable(topPages)" name="crawl_top_pages">
+                    <template #pagination><span /></template>
+                    <template #cell(path)="{ item: node }">
+                        <button type="button" class="block w-full max-w-[11rem] cursor-pointer truncate text-left text-gray-900 hover:text-[var(--app-accent)] hover:underline focus-visible:underline focus-visible:outline-none" :title="node.path" @click="openPage(node)">{{ node.path }}</button>
+                    </template>
+                    <template #cell(inlinks)="{ item: node }">{{ locale.number(node.inlinks) }}</template>
+                </Table>
             </div>
         </div>
     </section>

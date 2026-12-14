@@ -8,7 +8,7 @@ category: sales-channels
 series: ebay
 order: 1
 shops: awd, dssk, dse
-videos: 1126172131
+videos: https://v.awreels.com/v/cc712303da7a0c212ba9a8d40389dc03.mp4
 ---
 
 <aside class="tldr">

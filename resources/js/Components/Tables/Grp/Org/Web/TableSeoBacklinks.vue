@@ -52,7 +52,7 @@ const statuses = [
 
         <Table v-if="data" :resource="data" :name="tab">
             <template #cell(source_url)="{ item: backlink }: { item: BacklinkRow }">
-                <div class="max-w-md">
+                <div class="max-w-sm">
                     <a
                         :href="backlink.source_url"
                         target="_blank"
@@ -73,7 +73,7 @@ const statuses = [
             </template>
 
             <template #cell(anchor)="{ item: backlink }: { item: BacklinkRow }">
-                <div class="max-w-xs">
+                <div class="max-w-60">
                     <div class="truncate text-gray-700" :title="backlink.anchor ?? undefined">{{ backlink.anchor || (backlink.link_type === "image" ? ctrans("Image") : "-") }}</div>
                     <div class="mt-0.5 flex flex-wrap gap-1">
                         <Tag v-if="!backlink.is_dofollow" severity="secondary" value="nofollow" />
@@ -89,18 +89,18 @@ const statuses = [
                     :href="backlink.target_url"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="block max-w-xs truncate text-[--app-accent] underline-offset-2 hover:underline focus-visible:underline"
+                    class="block max-w-48 truncate text-[--app-accent] underline-offset-2 hover:underline focus-visible:underline"
                     :title="backlink.target_url">
                     {{ backlink.target_path }}
                 </a>
             </template>
 
             <template #cell(first_seen)="{ item: backlink }: { item: BacklinkRow }">
-                <span class="tabular-nums">{{ backlink.first_seen ? useFormatTime(backlink.first_seen) : "-" }}</span>
+                <span class="tabular-nums whitespace-nowrap">{{ backlink.first_seen ? useFormatTime(backlink.first_seen) : "-" }}</span>
             </template>
 
             <template #cell(last_seen)="{ item: backlink }: { item: BacklinkRow }">
-                <span class="tabular-nums">{{ backlink.last_seen ? useFormatTime(backlink.last_seen) : "-" }}</span>
+                <span class="tabular-nums whitespace-nowrap">{{ backlink.last_seen ? useFormatTime(backlink.last_seen) : "-" }}</span>
             </template>
         </Table>
     </div>

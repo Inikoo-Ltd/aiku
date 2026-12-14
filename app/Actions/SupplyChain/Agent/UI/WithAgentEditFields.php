@@ -88,9 +88,9 @@ trait WithAgentEditFields
                     ],
                     'delivery_type' => [
                         'type'        => 'select',
-                        'label'       => __('Delivery type'),
-                        'placeholder' => __('Select a delivery type'),
-                        'options'     => StockDeliveryTypeEnum::selectOptions(),
+                        'label'       => __('Shipping by'),
+                        'placeholder' => __('Select how it ships'),
+                        'options'     => StockDeliveryTypeEnum::supplierSelectOptions(),
                         'value'       => Arr::get($agent->data, 'delivery_type'),
                         'mode'        => 'single'
                     ],

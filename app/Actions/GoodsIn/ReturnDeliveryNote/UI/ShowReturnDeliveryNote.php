@@ -421,6 +421,12 @@ class ShowReturnDeliveryNote extends OrgAction
                 'wrapped_actions' => $this->wrappedActions($returnDeliveryNote),
             ],
             'is_editable'    => $isEditable,
+            'staff_chat'     => [
+                'context_type' => 'ReturnDeliveryNote',
+                'context_id'   => $returnDeliveryNote->id,
+                'audiences'    => \App\Actions\Chat\Staff\GetStaffAudience::offeredTo(request()->user(), [['key' => 'warehouse', 'label' => __('Ask warehouse')], ['key' => 'crm', 'label' => __('Ask CRM')]], $returnDeliveryNote),
+                'chats'        => \App\Actions\Chat\Staff\GetStaffAudience::existingChats($returnDeliveryNote),
+            ],
             'tabs'          => [
                 'current'    => $this->tab,
                 'navigation' => $returnDeliveryNote->state == ReturnDeliveryNoteStateEnum::RETURNING

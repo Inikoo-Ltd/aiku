@@ -23,6 +23,7 @@ use App\Enums\Catalogue\Shop\ShopEngineEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\CrossDispatch\WarehouseRouterRuleEnum;
+use App\Models\Web\SeoSite;
 use Illuminate\Support\Arr;
 use App\Models\Accounting\CreditTransaction;
 use App\Models\Accounting\Invoice;
@@ -103,11 +104,7 @@ use App\Models\Traits\HasHistory;
 use App\Models\Traits\HasImage;
 use App\Models\Traits\InOrganisation;
 use App\Models\Web\Redirect;
-use App\Models\Web\SeoAiPrompt;
-use App\Models\Web\SeoCompetitor;
 use App\Models\Web\SeoContentBrief;
-use App\Models\Web\SeoKeywordTag;
-use App\Models\Web\SeoTrackedKeyword;
 use App\Models\Web\Website;
 use Eloquent;
 use Illuminate\Database\Eloquent\Builder;
@@ -283,11 +280,7 @@ use App\Models\HumanResources\WorkSchedule;
  * @property-read LaravelCollection<int, Transaction> $transactions
  * @property-read LaravelCollection<int, Upload> $uploads
  * @property-read LaravelCollection<int, WebUser> $webUsers
- * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoAiPrompt> $seoAiPrompts
- * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoCompetitor> $seoCompetitors
  * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoContentBrief> $seoContentBriefs
- * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoTrackedKeyword> $seoTrackedKeywords
- * @property-read \Illuminate\Database\Eloquent\Collection<int, SeoKeywordTag> $seoKeywordTags
  * @property-read Website|null $website
  * @property-read LaravelCollection<int, WorkSchedule> $workSchedules
  * @method static \Database\Factories\Catalogue\ShopFactory factory($count = null, $state = [])
@@ -484,24 +477,9 @@ class Shop extends Model implements HasMedia, Auditable
         return $this->hasOne(Website::class);
     }
 
-    public function seoTrackedKeywords(): HasMany
+    public function seoSite(): HasOne
     {
-        return $this->hasMany(SeoTrackedKeyword::class);
-    }
-
-    public function seoKeywordTags(): HasMany
-    {
-        return $this->hasMany(SeoKeywordTag::class);
-    }
-
-    public function seoCompetitors(): HasMany
-    {
-        return $this->hasMany(SeoCompetitor::class);
-    }
-
-    public function seoAiPrompts(): HasMany
-    {
-        return $this->hasMany(SeoAiPrompt::class);
+        return $this->hasOne(SeoSite::class);
     }
 
     public function seoContentBriefs(): HasMany

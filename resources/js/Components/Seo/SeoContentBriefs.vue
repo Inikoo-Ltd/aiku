@@ -4,6 +4,8 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
+import { staticTable } from "@/Components/Seo/Ui/seoUi"
 import { computed, onBeforeUnmount, ref, watch } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
 import axios from "axios"
@@ -141,7 +143,11 @@ const retry = (brief: BriefRow) => {
     router.post(route(brief.retry_route.name, brief.retry_route.parameters), {}, {
         preserveScroll: true,
         only: [props.tab],
-        onStart: () => busyId.value = brief.id,
+        onStart: () => {
+            busyId.value = brief.id
+            openError.value = null
+        },
+        onError: (errors) => openError.value = Object.values(errors)[0] ?? null,
         onFinish: () => busyId.value = null,
     })
 }
@@ -233,13 +239,13 @@ const copy = async () => {
 
 <template>
     <div v-if="data" class="space-y-4 px-4 py-4">
-        <p v-if="!data.isConfigured" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-gray-700 ring-1 ring-gray-200">
+        <p v-if="!data.isConfigured" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-gray-700 shadow-sm ring-1 ring-gray-200">
             {{ ctrans("DataForSEO is not set up, so Google cannot be read for a brief. Add DATAFORSEO_LOGIN and DATAFORSEO_PASSWORD to the environment.") }}
         </p>
 
         <form
             v-if="data.storeRoute"
-            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
+            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 md:grid-cols-[minmax(0,3fr)_minmax(0,1fr)_minmax(0,1fr)_auto] md:items-end"
             @submit.prevent="writeBrief">
             <label class="flex flex-col gap-1 text-sm">
                 <span class="font-medium text-gray-700">{{ ctrans("Keyword") }}</span>
@@ -266,11 +272,11 @@ const copy = async () => {
             </p>
         </form>
 
-        <p v-if="openError" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">{{ openError }}</p>
+        <p v-if="openError" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 shadow-sm ring-1 ring-gray-200">{{ openError }}</p>
 
-        <section class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Content briefs')">
+        <section class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Content briefs')">
             <div class="border-b border-gray-100 px-5 py-3">
-                <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Content briefs") }}</h2>
+                <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Content briefs") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("Each brief is built from the pages Google ranks for the keyword on the day it is written: what they cover, how long they are and the questions Google shows. Lengths are measured, the rest is written by AI from those pages.") }}</p>
             </div>
 
@@ -278,56 +284,44 @@ const copy = async () => {
                 {{ ctrans("No brief yet. Write one for a keyword you want a page to rank for.") }}
             </p>
 
-            <table v-else class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                        <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Keyword") }}</th>
-                        <th scope="col" class="px-3 py-2 font-medium">{{ ctrans("Suggested title") }}</th>
-                        <th scope="col" class="px-3 py-2 text-right font-medium" v-tooltip="ctrans('Median length of the ranking pages that could be read')">{{ ctrans("Typical length") }}</th>
-                        <th scope="col" class="px-3 py-2 font-medium">{{ ctrans("Written") }}</th>
-                        <th scope="col" class="px-5 py-2" />
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    <tr v-for="brief in data.briefs" :key="brief.id" class="align-top">
-                        <td class="px-5 py-2">
-                            <span class="font-medium text-gray-900">{{ brief.keyword }}</span>
-                            <span class="block text-xs text-gray-500">{{ marketOf(brief) }}</span>
-                        </td>
-                        <td class="max-w-md px-3 py-2">
-                            <span v-if="brief.state === 'pending'" class="text-amber-700">{{ ctrans("Reading Google and the ranking pages") }}</span>
-                            <span v-else-if="brief.state === 'failed'" role="alert" class="text-red-700">{{ brief.error ?? ctrans("The brief could not be written.") }}</span>
-                            <span v-else class="text-gray-700">{{ brief.title ?? "-" }}</span>
-                        </td>
-                        <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                            <template v-if="brief.median_words">
-                                {{ ctrans(":words words", { words: locale.number(brief.median_words) }) }}
-                                <span class="block text-xs text-gray-500">{{ ctrans(":count pages read", { count: brief.pages_read ?? 0 }) }}</span>
-                            </template>
-                            <span v-else class="text-gray-400">-</span>
-                        </td>
-                        <td class="whitespace-nowrap px-3 py-2">
-                            {{ useFormatTime(brief.created_at) }}
-                            <span v-if="brief.requested_by" class="block text-xs text-gray-500">{{ brief.requested_by }}</span>
-                        </td>
-                        <td class="whitespace-nowrap px-5 py-2 text-right">
-                            <Button v-if="brief.state === 'ready'" type="tertiary" size="xs" icon="fal fa-file-alt" :label="ctrans('Open')" :loading="openingId === brief.id" @click="open(brief)" />
-                            <Button
-                                v-if="brief.retry_route && brief.state !== 'pending'"
-                                class="ml-1"
-                                type="tertiary"
-                                size="xs"
-                                icon="fal fa-redo"
-                                :label="ctrans('Write again')"
-                                :loading="busyId === brief.id"
-                                @click="retry(brief)" />
-                            <Button v-if="brief.delete_route" class="ml-1" type="tertiary" size="xs" :label="ctrans('Delete')" :disabled="busyId === brief.id" @click="remove(brief)">
-                                <template #icon><FontAwesomeIcon icon="fal fa-trash-alt" class="text-red-500" fixed-width aria-hidden="true" /></template>
-                            </Button>
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <Table v-else :resource="staticTable(data.briefs)" name="content_briefs">
+                <template #pagination><span /></template>
+                <template #cell(keyword)="{ item: brief }">
+                    <span class="font-medium text-gray-900">{{ brief.keyword }}</span>
+                    <span class="block text-xs text-gray-500">{{ marketOf(brief) }}</span>
+                </template>
+                <template #cell(title)="{ item: brief }">
+                    <span v-if="brief.state === 'pending'" class="text-amber-700">{{ ctrans("Reading Google and the ranking pages") }}</span>
+                    <span v-else-if="brief.state === 'failed'" role="alert" class="text-red-700">{{ brief.error ?? ctrans("The brief could not be written.") }}</span>
+                    <span v-else class="text-gray-700">{{ brief.title ?? "-" }}</span>
+                </template>
+                <template #cell(typical_words)="{ item: brief }">
+                    <template v-if="brief.median_words">
+                        {{ ctrans(":words words", { words: locale.number(brief.median_words) }) }}
+                        <span class="block text-xs text-gray-500">{{ ctrans(":count pages read", { count: brief.pages_read ?? 0 }) }}</span>
+                    </template>
+                    <span v-else class="text-gray-400">-</span>
+                </template>
+                <template #cell(written)="{ item: brief }">
+                    {{ useFormatTime(brief.created_at) }}
+                    <span v-if="brief.requested_by" class="block text-xs text-gray-500">{{ brief.requested_by }}</span>
+                </template>
+                <template #cell(actions)="{ item: brief }">
+                    <Button v-if="brief.state === 'ready'" type="tertiary" size="xs" icon="fal fa-file-alt" :label="ctrans('Open')" :loading="openingId === brief.id" @click="open(brief)" />
+                    <Button
+                        v-if="brief.retry_route && brief.state !== 'pending'"
+                        class="ml-1"
+                        type="tertiary"
+                        size="xs"
+                        icon="fal fa-redo"
+                        :label="ctrans('Write again')"
+                        :loading="busyId === brief.id"
+                        @click="retry(brief)" />
+                    <Button v-if="brief.delete_route" class="ml-1" type="tertiary" size="xs" :label="ctrans('Delete')" :disabled="busyId === brief.id" @click="remove(brief)">
+                        <template #icon><FontAwesomeIcon icon="fal fa-trash-alt" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </template>
+            </Table>
         </section>
 
         <Dialog
@@ -371,7 +365,7 @@ const copy = async () => {
                     <div v-if="opened.our_page" class="md:col-span-2">
                         <dt class="text-xs font-medium text-gray-700">{{ ctrans("Our page for this search") }}</dt>
                         <dd class="mt-0.5 text-gray-800">
-                            <a :href="opened.our_page.url" target="_blank" rel="noopener noreferrer" class="text-[--app-accent-strong] underline-offset-2 hover:underline focus-visible:underline">{{ opened.our_page.url }}</a>
+                            <a :href="opened.our_page.url" target="_blank" rel="noopener noreferrer" class="text-[var(--app-accent-strong)] underline-offset-2 hover:underline focus-visible:underline">{{ opened.our_page.url }}</a>
                             <span v-if="opened.our_page.position !== null" class="ml-1 text-xs text-gray-500">{{ ctrans("position :position", { position: locale.number(opened.our_page.position) }) }}</span>
                         </dd>
                     </div>
@@ -425,30 +419,19 @@ const copy = async () => {
 
                 <section class="mt-5">
                     <h3 class="text-sm font-medium text-gray-900">{{ ctrans("Pages ranking now") }}</h3>
-                    <table class="mt-2 w-full text-sm">
-                        <thead>
-                            <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                                <th scope="col" class="py-1.5 pr-3 font-medium">#</th>
-                                <th scope="col" class="py-1.5 pr-3 font-medium">{{ ctrans("Page") }}</th>
-                                <th scope="col" class="py-1.5 pr-3 text-right font-medium">{{ ctrans("Words") }}</th>
-                                <th scope="col" class="py-1.5 text-right font-medium" v-tooltip="ctrans('H2 and H3 headings in the content')">{{ ctrans("Headings") }}</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-gray-100">
-                            <tr v-for="page in opened.pages" :key="page.position" :class="page.is_ours ? 'bg-[--app-accent-soft]' : ''">
-                                <td class="py-1.5 pr-3 tabular-nums text-gray-500">{{ page.position }}</td>
-                                <td class="max-w-md py-1.5 pr-3">
-                                    <a :href="page.url" target="_blank" rel="noopener noreferrer nofollow" class="block truncate text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ page.title ?? page.url }}</a>
-                                    <span class="text-xs text-gray-500">{{ page.domain }}<template v-if="page.is_ours"> · {{ ctrans("ours") }}</template></span>
-                                </td>
-                                <td class="py-1.5 pr-3 text-right tabular-nums">
-                                    <template v-if="page.is_read">{{ locale.number(page.word_count ?? 0) }}</template>
-                                    <span v-else class="text-xs text-gray-500" v-tooltip="ctrans('The page blocked our reader or is not a normal web page')">{{ ctrans("not read") }}</span>
-                                </td>
-                                <td class="py-1.5 text-right tabular-nums">{{ page.is_read ? page.headings.filter((heading) => heading.level > 1).length : "-" }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <Table :resource="staticTable(opened.pages)" name="content_brief_pages">
+                        <template #pagination><span /></template>
+                        <template #cell(position)="{ item: page }">{{ page.position }}</template>
+                        <template #cell(page)="{ item: page }">
+                            <a :href="page.url" target="_blank" rel="noopener noreferrer nofollow" class="block truncate text-gray-900 underline-offset-2 hover:underline focus-visible:underline">{{ page.title ?? page.url }}</a>
+                            <span class="text-xs text-gray-500">{{ page.domain }}<template v-if="page.is_ours"> · {{ ctrans("ours") }}</template></span>
+                        </template>
+                        <template #cell(words)="{ item: page }">
+                            <template v-if="page.is_read">{{ locale.number(page.word_count ?? 0) }}</template>
+                            <span v-else class="text-xs text-gray-500" v-tooltip="ctrans('The page blocked our reader or is not a normal web page')">{{ ctrans("not read") }}</span>
+                        </template>
+                        <template #cell(headings)="{ item: page }">{{ page.is_read ? page.headings.filter((heading) => heading.level > 1).length : "-" }}</template>
+                    </Table>
                 </section>
             </template>
         </Dialog>

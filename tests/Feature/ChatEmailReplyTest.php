@@ -2274,3 +2274,65 @@ test('a customer email with almost no words does not change the conversation lan
     $session->messages()->forceDelete();
     $session->forceDelete();
 });
+
+test('the language of an email reply is read from what was written now, not from the thread it quotes', function () {
+    $romanian = \App\Models\Helpers\Language::where('code', 'ro')->firstOrFail();
+    $slovak   = \App\Models\Helpers\Language::where('code', 'sk')->firstOrFail();
+
+    $session = ChatSession::create([
+        'ulid'             => (string)Str::ulid(),
+        'status'           => ChatSessionStatusEnum::ACTIVE,
+        'channel'          => ChatChannelEnum::EMAIL,
+        'guest_identifier' => 'guest_'.Str::random(5),
+        'language_id'      => $romanian->id,
+        'priority'         => ChatPriorityEnum::NORMAL,
+        'shop_id'          => $this->shop->id,
+        'ai_model_version' => 'default',
+    ]);
+
+    $create = fn (string $text) => $session->messages()->create([
+        'message_text'  => $text,
+        'original_text' => $text,
+        'message_type'  => ChatMessageTypeEnum::TEXT,
+        'sender_type'   => ChatSenderTypeEnum::GUEST,
+    ]);
+
+    $quote = "\n\nFrom: Example Shop <team@example.test>\nSent: Friday, December 11, 2026 11:05 AM\nTo: Test Carrier <quotes@carrier.test>\nSubject: preprava palety\n\nAdresa doručenia: Strada Exemplu 19, Iași, România";
+
+    $detectedTexts = [];
+    \App\Actions\Helpers\Translations\DetectLanguageWithJev::mock()->shouldReceive('handle')->andReturnUsing(function (?string $text) use (&$detectedTexts, $slovak) {
+        $detectedTexts[] = $text;
+
+        return $slovak;
+    });
+    \App\Actions\Helpers\Translations\Translate::shouldRun()->andReturn('translated');
+
+    TranslateChatMessage::run($create('Dobrý deň, cena podľa cenníka aj s palivovým príplatkom je nižšie.'.$quote)->id);
+
+    expect($detectedTexts[0])->toBe('Dobrý deň, cena podľa cenníka aj s palivovým príplatkom je nižšie.')
+        ->and($session->fresh()->active_user_language_id)->toBe($slovak->id);
+
+    $session->update(['user_language_id' => $romanian->id, 'active_user_language_id' => $romanian->id]);
+    $onlyQuote = $create(ltrim($quote));
+    TranslateChatMessage::run($onlyQuote->id);
+
+    expect($detectedTexts[1])->toBe(ltrim($quote))
+        ->and($onlyQuote->fresh()->original_language_id)->toBe($slovak->id)
+        ->and($session->fresh()->active_user_language_id)->toBe($romanian->id);
+
+    TranslateChatMessage::run($create("Dobrý den, posíláme objednávku na příští týden.\n\nOd: Example Shop <team@example.test>\nKomu: Test Carrier\nPředmět: objednávka\nStrada Exemplu 19, Iași, România")->id);
+    expect($detectedTexts[2])->toBe('Dobrý den, posíláme objednávku na příští týden.');
+
+    ChatSession::whereKey($session->id)->update(['user_language_id' => $romanian->id, 'active_user_language_id' => $romanian->id]);
+    $forward = "---------- Forwarded message ---------\nFrom: Example Shop <team@example.test>\nDate: Fri, 11 Dec 2026\nSubject: objednávka\nTo: Test Carrier\n\nDobrý deň, posielame objednávku.";
+    TranslateChatMessage::run($create($forward)->id);
+    expect($detectedTexts[3])->toBe($forward)
+        ->and($session->fresh()->active_user_language_id)->toBe($romanian->id);
+
+    ChatSession::whereKey($session->id)->update(['user_language_id' => null, 'active_user_language_id' => null]);
+    TranslateChatMessage::run($create($forward)->id);
+    expect($session->fresh()->active_user_language_id)->toBe($slovak->id);
+
+    $session->messages()->forceDelete();
+    $session->forceDelete();
+});

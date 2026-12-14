@@ -5,6 +5,8 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
+import { staticTable } from "@/Components/Seo/Ui/seoUi"
 import { computed, ref } from "vue"
 import { Head, Link } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
@@ -101,26 +103,15 @@ const folderHref = (path: string) => route(props.routes.crawl.name, { ...(props.
 
             <p v-if="!structure.depths.length" class="rounded-md border border-gray-200 p-4 text-sm text-gray-600">{{ ctrans("This crawl has no page that answered 200.") }}</p>
 
-            <table v-else class="w-full text-sm">
-                <thead class="whitespace-nowrap text-left text-xs text-gray-600">
-                    <tr>
-                        <th scope="col" class="whitespace-nowrap py-1 pr-3 font-medium">{{ ctrans("Depth") }}</th>
-                        <th scope="col" class="whitespace-nowrap w-full py-1 pr-3 font-medium"><span class="sr-only">{{ ctrans("Share of pages") }}</span></th>
-                        <th scope="col" class="whitespace-nowrap py-1 pr-3 text-right font-medium">{{ ctrans("Pages") }}</th>
-                        <th scope="col" class="whitespace-nowrap py-1 text-right font-medium">%</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <tr v-for="row in structure.depths" :key="row.label" :title="ctrans(':label: :pages pages, :share%', { label: row.label, pages: locale.number(row.pages), share: locale.number(share(row.pages)) })" class="hover:bg-gray-50">
-                        <th scope="row" class="whitespace-nowrap py-1.5 pr-3 text-left font-normal" :class="row.depth === null || (row.depth ?? 0) > 3 ? 'text-amber-800' : 'text-gray-800'">{{ row.label }}</th>
-                        <td class="py-1.5 pr-3">
-                            <div class="h-3 rounded-r bg-[var(--app-accent)]" :style="{ width: row.pages ? `max(2px, ${row.pages / maxDepthPages * 100}%)` : '0' }" aria-hidden="true" />
-                        </td>
-                        <td class="py-1.5 pr-3 text-right tabular-nums text-gray-900">{{ locale.number(row.pages) }}</td>
-                        <td class="py-1.5 text-right tabular-nums text-gray-600">{{ locale.number(share(row.pages)) }}</td>
-                    </tr>
-                </tbody>
-            </table>
+            <Table v-else :resource="staticTable(structure.depths)" name="crawl_depths">
+                <template #pagination><span /></template>
+                <template #cell(label)="{ item: row }"><span :class="row.depth === null || (row.depth ?? 0) > 3 ? 'text-amber-800' : 'text-gray-800'">{{ row.label }}</span></template>
+                <template #cell(bar)="{ item: row }">
+                    <div class="h-3 rounded-r bg-[var(--app-accent)]" :style="{ width: row.pages ? `max(2px, ${row.pages / maxDepthPages * 100}%)` : '0' }" aria-hidden="true" />
+                </template>
+                <template #cell(pages)="{ item: row }">{{ locale.number(row.pages) }}</template>
+                <template #cell(share)="{ item: row }">{{ locale.number(share(row.pages)) }}</template>
+            </Table>
 
             <p v-if="!isFullAudit" class="text-xs text-gray-600">{{ ctrans("This crawl was limited, so pages it did not reach are not counted.") }}</p>
         </section>
@@ -134,41 +125,30 @@ const folderHref = (path: string) => route(props.routes.crawl.name, { ...(props.
             <p v-if="!structure.tree.length" class="rounded-md border border-gray-200 p-4 text-sm text-gray-600">{{ ctrans("Every crawled page sits at the root of the website.") }}</p>
 
             <div v-else class="overflow-x-auto rounded-md border border-gray-200 bg-white">
-                <table class="w-full text-sm">
-                    <thead class="whitespace-nowrap border-b border-gray-200 bg-gray-50 text-left text-xs text-gray-600">
-                        <tr>
-                            <th scope="col" class="whitespace-nowrap px-3 py-2 font-medium">{{ ctrans("Folder") }}</th>
-                            <th scope="col" class="whitespace-nowrap px-3 py-2 text-right font-medium">{{ ctrans("Pages") }}</th>
-                            <th scope="col" class="whitespace-nowrap px-3 py-2 text-right font-medium">{{ ctrans("Indexable") }}</th>
-                            <th scope="col" class="whitespace-nowrap px-3 py-2 text-right font-medium">{{ ctrans("With errors") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="row in visibleRows" :key="`${row.path ?? row.name}-${row.level}`" class="hover:bg-gray-50">
-                            <td class="px-3 py-1.5">
-                                <div class="flex items-center gap-1" :style="{ paddingLeft: `${row.level * 1.25}rem` }">
-                                    <Button
-                                        v-if="row.path && row.children.length"
-                                        type="transparent"
-                                        size="xs"
-                                        class="shrink-0"
-                                        :aria-expanded="expanded.has(row.path)"
-                                        :tooltip="expanded.has(row.path) ? ctrans('Close :folder', { folder: row.name }) : ctrans('Open :folder', { folder: row.name })"
-                                        @click="toggle(row.path)"
-                                    >
-                                        <template #icon><FontAwesomeIcon :icon="expanded.has(row.path) ? faChevronDown : faChevronRight" fixed-width aria-hidden="true" /></template>
-                                    </Button>
-                                    <span v-else class="w-6 shrink-0" aria-hidden="true" />
-                                    <Link v-if="row.path" :href="folderHref(row.path)" class="truncate text-gray-900 hover:text-[var(--app-accent)] hover:underline focus-visible:underline focus-visible:outline-none" :title="row.path">{{ row.path }}</Link>
-                                    <span v-else class="text-gray-600">{{ row.name }}</span>
-                                </div>
-                            </td>
-                            <td class="px-3 py-1.5 text-right tabular-nums text-gray-900">{{ locale.number(row.pages) }}</td>
-                            <td class="px-3 py-1.5 text-right tabular-nums" :class="row.indexable < row.pages ? 'text-amber-800' : 'text-gray-700'">{{ locale.number(row.indexable) }}</td>
-                            <td class="px-3 py-1.5 text-right tabular-nums" :class="row.errors ? 'font-medium text-red-700' : 'text-gray-500'">{{ locale.number(row.errors) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <Table :resource="staticTable(visibleRows)" name="crawl_folders">
+                    <template #pagination><span /></template>
+                    <template #cell(folder)="{ item: row }">
+                        <div class="flex items-center gap-1" :style="{ paddingLeft: `${row.level * 1.25}rem` }">
+                            <Button
+                                v-if="row.path && row.children.length"
+                                type="transparent"
+                                size="xs"
+                                class="shrink-0"
+                                :aria-expanded="expanded.has(row.path)"
+                                :tooltip="expanded.has(row.path) ? ctrans('Close :folder', { folder: row.name }) : ctrans('Open :folder', { folder: row.name })"
+                                @click="toggle(row.path)"
+                            >
+                                <template #icon><FontAwesomeIcon :icon="expanded.has(row.path) ? faChevronDown : faChevronRight" fixed-width aria-hidden="true" /></template>
+                            </Button>
+                            <span v-else class="w-6 shrink-0" aria-hidden="true" />
+                            <Link v-if="row.path" :href="folderHref(row.path)" class="truncate text-gray-900 hover:text-[var(--app-accent)] hover:underline focus-visible:underline focus-visible:outline-none" :title="row.path">{{ row.path }}</Link>
+                            <span v-else class="text-gray-600">{{ row.name }}</span>
+                        </div>
+                    </template>
+                    <template #cell(pages)="{ item: row }">{{ locale.number(row.pages) }}</template>
+                    <template #cell(indexable)="{ item: row }">{{ locale.number(row.indexable) }}</template>
+                    <template #cell(errors)="{ item: row }">{{ locale.number(row.errors) }}</template>
+                </Table>
             </div>
         </section>
     </div>

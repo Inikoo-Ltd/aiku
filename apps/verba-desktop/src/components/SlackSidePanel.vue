@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from "vue"
+import { computed, onBeforeUnmount, ref, watch } from "vue"
 import type { SlackMessage } from "../api/types"
 import { firstProblemOf, loadSlackPins, loadSlackThread } from "../api/verba"
 import { faTimes } from "../icons"
 import { t, tp } from "../i18n"
 import { refreshSlackChannel, slackLiveTicks } from "../state/verba"
+import { useDropZone } from "../state/dropZone"
 import Composer from "./Composer.vue"
 import Icon from "./Icon.vue"
 import SlackMessageItem from "./SlackMessageItem.vue"
@@ -13,6 +14,10 @@ const props = defineProps<{ channelId: number, mode: "thread" | "pins", threadTs
 const emit = defineEmits<{ close: [], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], jump: [ts: string], person: [userId: number] }>()
 
 const parent = ref<SlackMessage | null>(null)
+const composer = ref<InstanceType<typeof Composer> | null>(null)
+const canDropFiles = computed(() => props.mode === "thread" && !!props.threadTs && !props.writeBlockedReason)
+
+const { isDragging, onDragOver, onDragLeave, onDrop } = useDropZone(canDropFiles, (files) => composer.value?.addFiles(files))
 const replies = ref<SlackMessage[]>([])
 const pins = ref<SlackMessage[]>([])
 
@@ -65,7 +70,7 @@ defineExpose({ reload: () => load() })
 </script>
 
 <template>
-    <aside class="panel" :aria-label="mode === 'thread' ? t('Thread') : t('Pinned messages')">
+    <aside class="panel" @dragover.prevent.stop="onDragOver" @dragleave="onDragLeave" @drop.prevent.stop="onDrop" :aria-label="mode === 'thread' ? t('Thread') : t('Pinned messages')">
         <header>
             <strong>{{ mode === "thread" ? t("Thread") : t("Pinned (:count)", { count: pins.length }) }}</strong>
             <button type="button" class="icon-button" :aria-label="t('Close')" @click="emit('close')"><Icon :icon="faTimes" /></button>
@@ -85,12 +90,14 @@ defineExpose({ reload: () => load() })
                 <p v-if="!pins.length" class="muted-text">{{ t("Nothing is pinned here.") }}</p>
             </template>
         </div>
-        <Composer v-if="mode === 'thread' && threadTs" :placeholder="t('Reply…')" :thread-ts="threadTs" :write-blocked-reason="writeBlockedReason" @thread-sent="onThreadSent" />
+        <Composer v-if="mode === 'thread' && threadTs" ref="composer" :placeholder="t('Reply…')" :thread-ts="threadTs" :write-blocked-reason="writeBlockedReason" @thread-sent="onThreadSent" />
+        <div v-if="isDragging" class="drop-zone">{{ t("Drop to attach") }}</div>
     </aside>
 </template>
 
 <style scoped>
 .panel {
+    position: relative;
     width: 360px;
     flex: none;
     border-left: 1px solid var(--chat-line);
@@ -134,4 +141,16 @@ header {
     text-align: left;
 }
 
+.drop-zone {
+    position: absolute;
+    inset: 8px;
+    border: 2px dashed var(--desk-accent);
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--desk-accent) 8%, transparent);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    color: var(--desk-accent);
+    pointer-events: none;
+}
 </style>

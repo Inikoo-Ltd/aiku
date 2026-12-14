@@ -10,12 +10,15 @@ namespace App\Models\Web;
 
 use App\Enums\Web\Crawl\CrawlScheduleFrequencyEnum;
 use App\Models\SysAdmin\User;
+use App\Models\Traits\InSeoSite;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
 class CrawlSchedule extends Model
 {
+    use InSeoSite;
+
     protected $guarded = [];
 
     protected function casts(): array

@@ -1,8 +1,8 @@
 ---
 title: Pripojenie vášho TikTok Shop
 summary: Prepojte svoj predajný účet TikTok Shop so svojím dropshippingovým účtom, vyberte obchod a opravte správy, ktoré sa môžu zobraziť pri pripájaní alebo nahrávaní produktov.
-date: 2026-11-02
-source_date: 2026-11-02
+date: 2026-12-13
+source_date: 2026-12-13
 tags: tiktok, predajný kanál, pripojiť, seller center
 category: sales-channels
 series: tiktok
@@ -82,6 +82,10 @@ Vášmu kupujúcemu fakturujete vy. My nikdy nefakturujeme vášmu kupujúcemu.
 
 Ak TikTok požaduje doklad, že môžete naše produkty ďalej predávať, požiadajte nás v chate na našej webovej stránke o splnomocňovací list.
 
+## Viac obchodov TikTok
+
+Jeden predajný účet TikTok môže mať obchod v niekoľkých krajinách (Sell Across Europe). Každý obchod je tu samostatný kanál. Ďalší pridáte takto: otvorte <b>Kanály</b>, stlačte <b>Pridať predajný kanál</b>, na karte TikTok stlačte <b>Autorizovať obchod</b>, dokončite kroky v TikToku a potom stlačte <b>Ďalej</b>. Zoznam ukazuje iba obchody, ktoré ešte nie sú pripojené, a vaše ostatné kanály TikTok fungujú ďalej. Objednávky z obchodu, ktorý nie je pripojený, sa neimportujú.
+
 ## Opätovné pripojenie kanála, ktorý ste zatvorili
 
 Ak ste svoj kanál TikTok zatvorili a ten istý účet TikTok pripojíte znova cez <b>Autorizovať obchod</b>, dostanete späť starý kanál s jeho produktmi. Druhý kanál nedostanete.
@@ -89,6 +93,8 @@ Ak ste svoj kanál TikTok zatvorili a ten istý účet TikTok pripojíte znova c
 ## Keď sa niečo pokazí
 
 <b>Nenašiel sa žiadny overený kanál TikTok.</b> Stlačili ste <b>Ďalej</b> skôr, než TikTok skončil. Znova stlačte <b>Autorizovať obchod</b>, dokončite všetky kroky v TikToku a potom stlačte <b>Ďalej</b>. Poznámka: stránka <b>Gratulujeme!</b> sa môže zobraziť, aj keď TikTok neskončil, takže ak vidíte túto správu, urobte kroky v TikToku znova.
+
+<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> Všetky obchody vášho účtu TikTok, ktoré vieme pripojiť, sú už kanály. Ak ste práve pridali obchod v TikToku, znova stlačte <b>Autorizovať obchod</b>, dokončite všetky kroky v TikToku a potom stlačte <b>Ďalej</b>.
 
 <b>Váš kanál na TikToku ešte nie je autorizovaný. Kontaktujte podporu.</b> TikTok nám pre váš účet neposkytol žiadny obchod. Skontrolujte v Seller Center, či je váš obchod nastavený a aktívny, a skúste to znova. Ak to stále zlyháva, napíšte nám do chatu na našej webovej stránke.
 

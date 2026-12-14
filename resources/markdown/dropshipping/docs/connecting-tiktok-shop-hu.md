@@ -1,8 +1,8 @@
 ---
 title: A TikTok Shop csatlakoztatása
 summary: Kapcsolja össze a TikTok Shop eladói fiókját a dropshipping fiókjával, válassza ki az üzletet, és javítsa ki azokat az üzeneteket, amelyeket csatlakozás vagy termékfeltöltés közben láthat.
-date: 2026-11-02
-source_date: 2026-11-02
+date: 2026-12-13
+source_date: 2026-12-13
 tags: tiktok, értékesítési csatorna, csatlakozás, seller center
 category: sales-channels
 series: tiktok
@@ -82,6 +82,10 @@ A saját vevőjének Ön állít ki számlát. Mi soha nem számlázzuk a vevőj
 
 Ha a TikTok igazolást kér arról, hogy továbbértékesítheti termékeinket, kérjen tőlünk meghatalmazó levelet a weboldalunkon lévő chatben.
 
+## Több TikTok üzlet
+
+Egy TikTok eladói fiókhoz több országban is tartozhat üzlet (Sell Across Europe). Itt minden üzlet külön csatorna. A következő hozzáadásához nyissa meg a <b>Csatornák</b> oldalt, nyomja meg az <b>Értékesítési csatorna hozzáadása</b> gombot, a TikTok kártyán nyomja meg az <b>Áruház hitelesítése</b> gombot, fejezze be a lépéseket a TikTokban, majd nyomja meg a <b>Következő</b> gombot. A lista csak a még nem csatlakoztatott üzleteket mutatja, a többi TikTok csatornája tovább működik. A nem csatlakoztatott üzlet rendeléseit nem importáljuk.
+
 ## Bezárt csatorna újracsatlakoztatása
 
 Ha bezárta a TikTok-csatornáját, és ugyanazt a TikTok-fiókot újra csatlakoztatja az <b>Áruház hitelesítése</b> gombbal, a régi csatornát kapja vissza a termékeivel együtt. Nem jön létre második csatorna.
@@ -89,6 +93,8 @@ Ha bezárta a TikTok-csatornáját, és ugyanazt a TikTok-fiókot újra csatlako
 ## Ha valami nem működik
 
 <b>Nem található hitelesített TikTok csatorna.</b> A <b>Következő</b> gombot azelőtt nyomta meg, hogy a TikTok befejezte volna. Nyomja meg újra az <b>Áruház hitelesítése</b> gombot, fejezze be az összes lépést a TikTokban, majd nyomja meg a <b>Következő</b> gombot. Megjegyzés: a <b>Congrats!</b> oldal akkor is megjelenhet, ha a TikTok nem fejezte be, ezért ha ezt az üzenetet látja, végezze el újra a TikTok-lépéseket.
+
+<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> TikTok fiókja minden üzlete, amelyet csatlakoztatni tudunk, már csatorna. Ha most adott hozzá üzletet a TikTokban, nyomja meg újra az <b>Áruház hitelesítése</b> gombot, fejezze be az összes lépést a TikTokban, majd nyomja meg a <b>Következő</b> gombot.
 
 <b>A TikTok csatornád még nincs engedélyezve. Kérjük, vedd fel a kapcsolatot az ügyfélszolgálattal.</b> A TikTok nem adott nekünk üzletet a fiókjához. Ellenőrizze a Seller Centerben, hogy az üzlete be van-e állítva és aktív-e, majd próbálja újra. Ha továbbra is hibát kap, kérdezzen minket a weboldalunkon lévő chatben.
 

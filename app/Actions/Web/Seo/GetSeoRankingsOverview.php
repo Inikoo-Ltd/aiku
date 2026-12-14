@@ -8,7 +8,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Enums\Web\Seo\SeoKeywordDeviceEnum;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -24,24 +24,24 @@ class GetSeoRankingsOverview
     /**
      * @return array{summary: array, intents: array, competitors: array}
      */
-    public function handle(Shop $shop): array
+    public function handle(SeoSite $site): array
     {
         $device = SeoKeywordDeviceEnum::DESKTOP;
 
         return [
-            'summary'     => $this->summary($shop, $device),
-            'intents'     => $this->intents($shop, $device),
-            'competitors' => $this->competitors($shop, $device),
+            'summary'     => $this->summary($site, $device),
+            'intents'     => $this->intents($site, $device),
+            'competitors' => $this->competitors($site, $device),
         ];
     }
 
     /**
      * Counts over the active tracked keywords at their latest check.
      */
-    private function summary(Shop $shop, SeoKeywordDeviceEnum $device): array
+    private function summary(SeoSite $site, SeoKeywordDeviceEnum $device): array
     {
         $summary = DB::table('seo_tracked_keywords')
-            ->where('shop_id', $shop->id)
+            ->where('seo_site_id', $site->id)
             ->where('device', $device->value)
             ->where('is_active', true)
             ->selectRaw('COUNT(*) AS tracked')
@@ -73,16 +73,16 @@ class GetSeoRankingsOverview
     /**
      * Share of checked keywords per intent, and how many of them we have in the top 10.
      */
-    private function intents(Shop $shop, SeoKeywordDeviceEnum $device): array
+    private function intents(SeoSite $site, SeoKeywordDeviceEnum $device): array
     {
         return DB::table('seo_tracked_keywords')
             ->leftJoin('seo_keywords', function ($join) {
-                $join->on('seo_keywords.shop_id', '=', 'seo_tracked_keywords.shop_id')
+                $join->on('seo_keywords.seo_site_id', '=', 'seo_tracked_keywords.seo_site_id')
                     ->on('seo_keywords.keyword', '=', 'seo_tracked_keywords.keyword')
                     ->on('seo_keywords.country_code', '=', 'seo_tracked_keywords.country_code')
                     ->on('seo_keywords.language_code', '=', 'seo_tracked_keywords.language_code');
             })
-            ->where('seo_tracked_keywords.shop_id', $shop->id)
+            ->where('seo_tracked_keywords.seo_site_id', $site->id)
             ->where('seo_tracked_keywords.device', $device->value)
             ->where('seo_tracked_keywords.is_active', true)
             ->whereNotNull('seo_tracked_keywords.last_checked_at')
@@ -103,7 +103,7 @@ class GetSeoRankingsOverview
     /**
      * Each competitor's positions on our tracked keywords, from the same checks.
      */
-    private function competitors(Shop $shop, SeoKeywordDeviceEnum $device): array
+    private function competitors(SeoSite $site, SeoKeywordDeviceEnum $device): array
     {
         return DB::table('seo_competitors')
             ->leftJoin('seo_competitor_rankings', 'seo_competitor_rankings.competitor_id', '=', 'seo_competitors.id')
@@ -113,7 +113,7 @@ class GetSeoRankingsOverview
                     ->where('seo_tracked_keywords.is_active', true)
                     ->whereRaw('seo_competitor_rankings.date = seo_tracked_keywords.last_checked_at::date');
             })
-            ->where('seo_competitors.shop_id', $shop->id)
+            ->where('seo_competitors.seo_site_id', $site->id)
             ->groupBy('seo_competitors.id', 'seo_competitors.domain', 'seo_competitors.label')
             ->select('seo_competitors.domain', 'seo_competitors.label')
             ->selectRaw('COUNT(seo_tracked_keywords.id) AS checked')

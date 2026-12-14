@@ -61,6 +61,7 @@ enum WebpageSubTypeEnum: string
     case BUSINESS_TIPS  = 'business_tips';
     case INTEGRATIONS_GUIDES = 'integrations_guides';
     case DROPSHIPPING_GUIDES = 'dropshipping_guides';
+    case VIDEOS = 'videos';
 
     /**
      * System pages that back a website column, keyed by sub type.
@@ -109,6 +110,7 @@ enum WebpageSubTypeEnum: string
             'business_tips'         => __('Business Tips'),
             'integrations_guides'   => __('Integrations Guides'),
             'dropshipping_guides'   => __('Dropshipping Guides'),
+            'videos'                => __('Videos'),
 
             'login_page'            => __('Login'),
             'register_page'         => __('Register'),
@@ -208,6 +210,7 @@ enum WebpageSubTypeEnum: string
                 self::INTEGRATIONS_GUIDES,
                 self::DROPSHIPPING_GUIDES,
                 self::PRODUCT_GUIDES,
+                self::VIDEOS,
             ];
         }
 
@@ -215,6 +218,7 @@ enum WebpageSubTypeEnum: string
             self::NEWSLETTERS,
             self::PRODUCT_GUIDES,
             self::BUSINESS_TIPS,
+            self::VIDEOS,
         ];
     }
 
@@ -268,6 +272,7 @@ enum WebpageSubTypeEnum: string
             self::BUSINESS_TIPS->value  => '/business-tips',
             self::INTEGRATIONS_GUIDES->value => '/integrations-guides',
             self::DROPSHIPPING_GUIDES->value => '/dropshipping-guides',
+            self::VIDEOS->value         => '/videos',
         ];
     }
 

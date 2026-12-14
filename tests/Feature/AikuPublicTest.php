@@ -100,6 +100,18 @@ test('sitemap and robots are served', function () {
         ->assertSee('Sitemap: '.route('aiku-public.sitemap'), false);
 });
 
+test('the bot page in our crawler user agent is served, listed in the sitemap, and its robots.txt example stops the crawler', function () {
+    $response = get($this->host.'/bot')->assertOk()->assertSee('AikuSiteAuditBot/1.0 (+https://aiku.io/bot)', false);
+
+    preg_match('/<pre><code>(User-agent: AikuSiteAuditBot\nDisallow: \/)<\/code><\/pre>/', $response->getContent(), $example);
+    $robots = App\Services\SiteAudit\RobotsTxt::parse($example[1], 'AikuSiteAuditBot');
+
+    expect($robots->isAllowed('/'))->toBeFalse()
+        ->and($robots->isAllowed('/any/page'))->toBeFalse();
+
+    get($this->host.'/sitemap.xml')->assertSee('<loc>'.route('aiku-public.bot').'</loc>', false);
+});
+
 test('search.json returns hits for a word from the first post title', function () {
     try {
         (new IndexNotesInTypesense())->handle();

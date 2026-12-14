@@ -82,7 +82,7 @@ const rows = computed(() => (props.data?.result?.rows ?? []).filter((row) => row
 <template>
     <div v-if="data" class="space-y-4 px-4 py-4">
         <form
-            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 ring-1 ring-gray-200 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] lg:items-end"
+            class="grid grid-cols-1 gap-3 rounded-xl bg-white p-4 shadow-sm ring-1 ring-gray-200 lg:grid-cols-[minmax(0,2fr)_minmax(0,2fr)_auto] lg:items-end"
             @submit.prevent="search">
             <label class="flex flex-col gap-1 text-sm">
                 <span class="font-medium text-gray-700">{{ ctrans("Competitors") }}</span>
@@ -108,13 +108,13 @@ const rows = computed(() => (props.data?.result?.rows ?? []).filter((row) => row
                 @click="search" />
         </form>
 
-        <p v-if="data.error" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 ring-1 ring-gray-200">{{ data.error }}</p>
+        <p v-if="data.error" role="alert" class="rounded-xl bg-white px-5 py-4 text-sm text-red-700 shadow-sm ring-1 ring-gray-200">{{ data.error }}</p>
 
         <p v-if="!data.result" class="text-sm text-gray-600">
             {{ ctrans("Pick up to :max competitors to see the domains that link to them but not to :domain. A set of domains costs a few cents of DataForSEO credit once and is kept for 30 days.", { max: data.max, domain }) }}
         </p>
 
-        <section v-else class="rounded-xl bg-white ring-1 ring-gray-200" :aria-label="ctrans('Backlink gap')">
+        <section v-else class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Backlink gap')">
             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-gray-100 px-5 py-3">
                 <div>
                     <h2 class="text-sm font-medium text-gray-900">{{ ctrans("Linking to them, not to :domain", { domain }) }}</h2>

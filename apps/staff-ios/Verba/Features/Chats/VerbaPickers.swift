@@ -194,7 +194,9 @@ struct VerbaFilePreview: View {
     @State private var pinch: CGFloat = 1
     @State private var offset: CGSize = .zero
     @State private var dragged: CGSize = .zero
-    @State private var savedName: String?
+    @State private var isDownloading = false
+    @State private var downloadFailed = false
+    @State private var sharedFile: VerbaSharedFile?
 
     private static let zoomSteps: [CGFloat] = [0.5, 0.75, 1, 1.5, 2, 3, 4]
     private static let dim = Color.white.opacity(0.6)
@@ -226,7 +228,7 @@ struct VerbaFilePreview: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .clipped()
-            Text(savedName.map { L10n.format("Saved %@ to the phone.", $0) } ?? L10n.text("Pinch or double-tap to zoom, drag to pan. Swipe for the next file."))
+            Text(downloadFailed ? L10n.text("The file could not be downloaded.") : L10n.text("Pinch or double-tap to zoom, drag to pan. Swipe for the next file."))
                 .font(.system(size: 12))
                 .foregroundStyle(Self.dim)
                 .multilineTextAlignment(.center)
@@ -235,6 +237,24 @@ struct VerbaFilePreview: View {
         }
         .background(Color(hex: 0x0C0C10).ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .sheet(item: $sharedFile) { file in
+            VerbaShareSheet(url: file.url)
+        }
+    }
+
+    private func download() {
+        guard let url = file.url, !isDownloading else { return }
+        isDownloading = true
+        downloadFailed = false
+        let name = file.name
+        Task {
+            if let downloaded = await VerbaSharedFile.download(url, named: name) {
+                sharedFile = downloaded
+            } else {
+                downloadFailed = true
+            }
+            isDownloading = false
+        }
     }
 
     private var topBar: some View {
@@ -249,8 +269,10 @@ struct VerbaFilePreview: View {
                     .foregroundStyle(Self.dim)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            iconButton("arrow.down.to.line", label: "Download") {
-                withAnimation { savedName = file.name }
+            if isDownloading {
+                ProgressView().tint(.white).frame(width: 44, height: 44)
+            } else if file.url != nil {
+                iconButton("arrow.down.to.line", label: "Download", action: download)
             }
             iconButton("xmark", label: "Close", action: onClose)
         }
@@ -281,11 +303,9 @@ struct VerbaFilePreview: View {
 
     @ViewBuilder
     private var content: some View {
-        if file.isImage {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color(hex: 0x3A3644))
-                .frame(height: 420)
-                .overlay(Text(verbatim: "[\(file.name)]").font(.system(size: 13)).foregroundStyle(Self.dim))
+        if file.isImage, let url = file.url {
+            VerbaRemoteImage(url: url, contentMode: .fit)
+                .id(url)
                 .padding(16)
                 .accessibilityLabel(Text(verbatim: file.name))
         } else {
@@ -353,7 +373,7 @@ struct VerbaFilePreview: View {
             index = newIndex
             zoom = 1
             offset = .zero
-            savedName = nil
+            downloadFailed = false
         }
     }
 

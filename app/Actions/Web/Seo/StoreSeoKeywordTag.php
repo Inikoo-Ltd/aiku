@@ -9,7 +9,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
-use App\Models\Catalogue\Shop;
+use App\Models\Web\SeoSite;
 use App\Models\Web\SeoKeywordTag;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Validation\Rule;
@@ -17,14 +17,14 @@ use Lorisleiva\Actions\ActionRequest;
 
 class StoreSeoKeywordTag extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     /**
      * @param  array{name: string}  $modelData
      */
-    public function handle(Shop $shop, array $modelData): SeoKeywordTag
+    public function handle(SeoSite $site, array $modelData): SeoKeywordTag
     {
-        return $shop->seoKeywordTags()->create($modelData);
+        return $site->keywordTags()->create($modelData);
     }
 
     public function prepareForValidation(ActionRequest $request): void
@@ -37,15 +37,16 @@ class StoreSeoKeywordTag extends OrgAction
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:64', Rule::unique('seo_keyword_tags', 'name')->where('shop_id', $this->shop->id)],
+            'name' => ['required', 'string', 'max:64', Rule::unique('seo_keyword_tags', 'name')->where('seo_site_id', $this->site->id)],
         ];
     }
 
-    public function asController(Shop $shop, ActionRequest $request): SeoKeywordTag
+    public function asController(SeoSite $seoSite, ActionRequest $request): SeoKeywordTag
     {
-        $this->initialisationFromShop($shop, $request);
+        $this->site = $seoSite;
+        $this->initialisationFromGroup($seoSite->group, $request);
 
-        return $this->handle($shop, $this->validatedData);
+        return $this->handle($seoSite, $this->validatedData);
     }
 
     public function htmlResponse(): RedirectResponse

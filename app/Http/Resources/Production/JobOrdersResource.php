@@ -18,6 +18,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property string|null $artisan
  * @property JobOrderStateEnum $state
  * @property string|null $date
+ * @property string|null $products
  * @property int $number_tasks
  * @property int $number_tasks_done
  * @property string|null $hold_reason
@@ -35,6 +36,7 @@ class JobOrdersResource extends JsonResource
             'state'             => $this->state,
             'state_label'       => JobOrderStateEnum::labels()[$this->state->value] ?? $this->state->value,
             'date'              => $this->date,
+            'products'          => $this->products,
             'number_tasks'      => (int)$this->number_tasks,
             'number_tasks_done' => (int)$this->number_tasks_done,
             'hold_reason'       => $this->hold_reason,

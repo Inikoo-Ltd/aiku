@@ -51,7 +51,7 @@ class ReconnectRetinaCustomerSalesChannel extends RetinaAction
             PlatformTypeEnum::EBAY => ReAuthorizeRetinaEbayUser::make()->action($platformUser, $request),
             PlatformTypeEnum::ALLEGRO => AuthenticateAllegroAccount::make()->redirectToAllegro($customerSalesChannel->customer),
             PlatformTypeEnum::WIX => AuthenticateWixAccount::make()->redirectToWix($customerSalesChannel->customer),
-            PlatformTypeEnum::TIKTOK => AuthenticateTiktokAccount::make()->redirectToTikTok($customerSalesChannel->customer),
+            PlatformTypeEnum::TIKTOK => AuthenticateTiktokAccount::make()->redirectToTikTok($customerSalesChannel->customer, $customerSalesChannel),
             default => null
         };
     }

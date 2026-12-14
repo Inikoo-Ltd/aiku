@@ -8,6 +8,7 @@
 
 namespace App\Actions\Accounting\EInvoice;
 
+use App\Actions\Dispatching\CarrierInvoice\ReadCarrierInvoiceDetail;
 use App\Actions\Helpers\AI\Traits\WithAICreditErrorHandler;
 use App\Actions\Helpers\AI\Traits\WithAIGateway;
 use App\Enums\Accounting\ReceivedEInvoice\ReceivedEInvoiceMatchStateEnum;
@@ -128,6 +129,7 @@ class ProcessAccountsPayableEmail
             }
 
             $receivedEInvoice->storePdf($bytes);
+            ReadCarrierInvoiceDetail::dispatch($receivedEInvoice);
 
             if (self::needsReading($receivedEInvoice)) {
                 $this->read($receivedEInvoice, $bytes);
@@ -236,6 +238,8 @@ class ProcessAccountsPayableEmail
             if ($suggest) {
                 $current->update(['match_data' => [...$current->match_data, 'suggestion' => SuggestReceivedEInvoiceMatch::run($current)]]);
             }
+
+            ResolveReceivedEInvoice::run($current);
         });
 
         $receivedEInvoice->refresh();

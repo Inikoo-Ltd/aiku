@@ -8,8 +8,8 @@
 namespace App\Actions\Web\Seo;
 
 use App\Enums\Web\Website\WebsiteStateEnum;
-use App\Models\Catalogue\Shop;
 use App\Models\Web\SeoAiPrompt;
+use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
@@ -36,7 +36,11 @@ class AskSeoAiPrompts
 
     public int $jobTries = 1;
 
-    public function handle(?Shop $shop = null, ?int $limit = null): int
+    /**
+     * Without a site: the due prompts of the sites on schedule (our live websites). With one: that
+     * site's due prompts, internal or external (INI-713).
+     */
+    public function handle(?SeoSite $site = null, ?int $limit = null): int
     {
         if (!DataForSeoClient::make()) {
             return 0;
@@ -44,8 +48,12 @@ class AskSeoAiPrompts
 
         $prompts = SeoAiPrompt::query()
             ->where('is_active', true)
-            ->whereHas('shop.website', fn (Builder $query) => $query->where('state', WebsiteStateEnum::LIVE))
-            ->when($shop, fn (Builder $query) => $query->where('shop_id', $shop->id))
+            ->when(
+                $site,
+                fn (Builder $query) => $query->where('seo_site_id', $site->id),
+                fn (Builder $query) => $query->whereHas('seoSite', fn (Builder $query) => $query->onSchedule()
+                    ->whereHas('website', fn (Builder $query) => $query->where('state', WebsiteStateEnum::LIVE)))
+            )
             ->where(fn (Builder $query) => $query
                 ->whereNull('queued_at')
                 ->orWhere('queued_at', '<', now()->subHours(self::STALE_HOURS)))

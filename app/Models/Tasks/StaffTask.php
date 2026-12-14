@@ -18,6 +18,7 @@ use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Models\SysAdmin\Group;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
+use Carbon\CarbonInterface;
 use App\Actions\Helpers\Images\GetPictureSources;
 use App\Models\Helpers\Media;
 use App\Models\Helpers\Ticket;
@@ -516,6 +517,28 @@ class StaffTask extends Model implements Auditable, HasMedia
     }
 
     /**
+     * Reminders about tasks reach people Monday to Friday, 8:00 to 18:00 in their own time zone; the hourly jobs try again later.
+     */
+    public static function isWithinReminderHours(User $user, ?CarbonInterface $at = null): bool
+    {
+        $local = ($at ?? now())->copy()->setTimezone($user->timezone_name);
+
+        return $local->isWeekday() && $local->hour >= 8 && $local->hour < 18;
+    }
+
+    /**
+     * Supervisors who hold the position in their own employment, for reminders about work nobody picked up.
+     * A position given to a user on top of their job, such as a director covering every department, does not count,
+     * unless nobody in the department holds it as their job.
+     */
+    public static function departmentReminderSupervisors(User $requester, string $department, ?int $organisationId = null): Collection
+    {
+        $employedSupervisors = self::departmentPeople($requester, $department, true, $organisationId, employedOnly: true);
+
+        return $employedSupervisors->isNotEmpty() ? $employedSupervisors : self::departmentSupervisors($requester, $department, $organisationId);
+    }
+
+    /**
      * Everyone in a department in the requester's organisations, for a task sent to the department as a whole.
      */
     public static function departmentMembers(User $requester, string $department, ?int $organisationId = null): Collection
@@ -552,7 +575,7 @@ class StaffTask extends Model implements Auditable, HasMedia
     /**
      * A task raised for one organisation, such as an automatic task of a shop, reaches that organisation's department.
      */
-    private static function departmentPeople(User $requester, string $department, bool $supervisorsOnly, ?int $organisationId = null, array $alsoPositionCodes = []): Collection
+    private static function departmentPeople(User $requester, string $department, bool $supervisorsOnly, ?int $organisationId = null, array $alsoPositionCodes = [], bool $employedOnly = false): Collection
     {
         $organisationIds = $organisationId ? [$organisationId] : self::organisationIdsOf($requester);
 
@@ -567,7 +590,7 @@ class StaffTask extends Model implements Auditable, HasMedia
             ->where('group_id', $requester->group_id)
             ->where('status', true)
             ->where(fn ($query) => $query
-                ->whereIn('id', DB::table('user_has_pseudo_job_positions')->whereIn('job_position_id', $jobPositionIds)->select('user_id'))
+                ->when(! $employedOnly, fn ($query) => $query->whereIn('id', DB::table('user_has_pseudo_job_positions')->whereIn('job_position_id', $jobPositionIds)->select('user_id')))
                 ->orWhereIn('id', DB::table('user_has_models')->where('model_type', 'Employee')
                     ->whereIn('model_id', DB::table('employee_has_job_positions')->whereIn('job_position_id', $jobPositionIds)->select('employee_id'))
                     ->select('user_id')))

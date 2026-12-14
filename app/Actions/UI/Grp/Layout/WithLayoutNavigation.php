@@ -203,6 +203,14 @@ trait WithLayoutNavigation
                                 'name'       => 'grp.org.accounting.received_e_invoices.index',
                                 'parameters' => [$organisation->slug],
                             ]
+                        ], [
+                            'label' => __('Running costs'),
+                            'icon'  => ['fal', 'fa-receipt'],
+                            'root'  => 'grp.org.accounting.running_costs.',
+                            'route' => [
+                                'name'       => 'grp.org.accounting.running_costs.index',
+                                'parameters' => [$organisation->slug],
+                            ]
                         ]] : []),
                         ...(IndexCustomersMissingPeppolId::appliesTo($organisation) ? [[
                             'label' => IndexCustomersMissingPeppolId::asksForNif($organisation) ? __('NIFs missing') : __('Peppol IDs missing'),

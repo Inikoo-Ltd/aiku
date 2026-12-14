@@ -2444,3 +2444,167 @@ test('a whatsapp template draft keeps its automatic notification and the builder
 
     $draft->forceDelete();
 });
+
+function whatsappTemplateAccountSetup(?string $shopToken): array
+{
+    [, $user, $shop] = createOwnShop('whatsapp-template-account');
+    $channel         = MetaChannel::firstOrCreate(['code' => 'whatsapp'], ['name' => 'WhatsApp']);
+    $wabaId          = 'waba'.random_int(100000, 999999);
+
+    $shop->update(['settings' => array_merge($shop->settings ?? [], [
+        'whatsapp' => array_filter(['waba_id' => $wabaId, 'phone_number_id' => 'phone-'.$wabaId, 'access_token' => $shopToken]),
+    ])]);
+
+    $template = fn (?string $templateId, string $status = 'APPROVED') => MetaMessageTemplate::create([
+        'group_id'        => $shop->group_id,
+        'organisation_id' => $shop->organisation_id,
+        'shop_id'         => $shop->id,
+        'meta_channel_id' => $channel->id,
+        'template_id'     => $templateId,
+        'name'            => 'account_'.Str::lower(Str::random(8)),
+        'language'        => 'en_GB',
+        'status'          => $status,
+        'category'        => 'MARKETING',
+    ]);
+
+    return [$shop->fresh(), $user, $wabaId, $template];
+}
+
+test('synchronizing WhatsApp templates reads the account with the shop own token and retires what the account no longer holds', function () {
+    [$shop, , $wabaId, $template] = whatsappTemplateAccountSetup('business-token');
+
+    $fromOldAccount = $template('old-'.Str::random(10));
+    $draft          = $template(null, 'DRAFT');
+    $retiredEarlier = $template('back-'.Str::random(10));
+    $retiredEarlier->update(['deleted_at' => now(), 'delete_comment' => 'Not on the WhatsApp account of this shop']);
+    $newOnMeta = 'new-'.Str::random(10);
+
+    Http::fake([
+        'graph.facebook.com/*/'.$wabaId.'/message_templates*' => Http::response(['data' => [
+            ['id' => $newOnMeta, 'name' => 'welcome_again', 'language' => 'en_GB', 'status' => 'PENDING', 'category' => 'MARKETING'],
+            ['id' => $retiredEarlier->template_id, 'name' => $retiredEarlier->name, 'language' => 'en_GB', 'status' => 'APPROVED', 'category' => 'MARKETING'],
+        ]]),
+    ]);
+
+    $result = \App\Actions\Chat\Whatsapp\Templates\SyncWhatsappMessageTemplates::make()->handle($shop);
+
+    expect($result)->toBe(['ok' => true, 'fetched' => 2, 'retired' => 1])
+        ->and(MetaMessageTemplate::where('template_id', $newOnMeta)->value('shop_id'))->toBe($shop->id)
+        ->and(MetaMessageTemplate::find($draft->id))->not->toBeNull()
+        ->and(MetaMessageTemplate::find($retiredEarlier->id))->not->toBeNull()
+        ->and(MetaMessageTemplate::find($retiredEarlier->id)?->delete_comment)->toBeNull()
+        ->and(MetaMessageTemplate::find($fromOldAccount->id))->toBeNull()
+        ->and(MetaMessageTemplate::withTrashed()->find($fromOldAccount->id)->delete_comment)->toBe('Not on the WhatsApp account of this shop');
+
+    Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'Bearer business-token'));
+    Http::assertNotSent(fn ($request) => !$request->hasHeader('Authorization', 'Bearer business-token'));
+
+    MetaMessageTemplate::withTrashed()->whereIn('id', [$fromOldAccount->id, $draft->id, $retiredEarlier->id])->orWhere('template_id', $newOnMeta)->forceDelete();
+});
+
+test('a WhatsApp template list Meta refuses or cuts short retires nothing and tells staff why', function () {
+    [$shop, $user, $wabaId, $template] = whatsappTemplateAccountSetup('business-token');
+
+    $kept       = $template('kept-'.Str::random(10));
+    $secondPage = 'https://graph.facebook.com/v25.0/'.$wabaId.'/message_templates?after=second-page';
+    $refused    = true;
+
+    Http::fake(function ($request) use (&$refused, $secondPage) {
+        if ($refused) {
+            return Http::response(['error' => ['message' => 'Unsupported get request. Object does not exist or missing permissions.']], 400);
+        }
+
+        return str_contains($request->url(), 'after=second-page')
+            ? Http::response(['error' => ['message' => 'Please retry later.']], 500)
+            : Http::response(['data' => [['id' => 'first-page-'.Str::random(6), 'name' => 'first_page', 'status' => 'APPROVED']], 'paging' => ['next' => $secondPage]]);
+    });
+
+    actingAs($user);
+    $this->post(route('grp.org.shops.show.chat.whatsapp_templates.sync', [$shop->organisation->slug, $shop->slug]))
+        ->assertSessionHas('notification.status', 'error')
+        ->assertSessionHas('notification.description', 'Unsupported get request. Object does not exist or missing permissions.');
+
+    expect(MetaMessageTemplate::find($kept->id))->not->toBeNull();
+
+    $refused = false;
+    $result  = \App\Actions\Chat\Whatsapp\Templates\SyncWhatsappMessageTemplates::make()->handle($shop);
+
+    expect($result)->toBe(['ok' => false, 'message' => 'Please retry later.'])
+        ->and(MetaMessageTemplate::find($kept->id))->not->toBeNull()
+        ->and(MetaMessageTemplate::where('shop_id', $shop->id)->where('name', 'first_page')->exists())->toBeFalse();
+
+    $kept->forceDelete();
+});
+
+test('a WhatsApp shop with no token of its own reads its templates with the organisation token, and one with its own refreshes with it', function () {
+    [$shop, , $wabaId, $template] = whatsappTemplateAccountSetup(null);
+
+    $organisation         = $shop->organisation;
+    $originalOrganisation = $organisation->settings;
+    $organisation->update(['settings' => array_merge($originalOrganisation ?? [], [
+        'meta' => array_merge(Arr::get($originalOrganisation, 'meta') ?? [], ['access_key' => 'org-token']),
+    ])]);
+
+    $onMeta = $template('held-'.Str::random(10), 'PENDING');
+
+    Http::fake([
+        'graph.facebook.com/*/'.$wabaId.'/message_templates*' => Http::response(['data' => [
+            ['id' => $onMeta->template_id, 'name' => $onMeta->name, 'language' => 'en_GB', 'status' => 'PENDING', 'category' => 'MARKETING'],
+        ]]),
+        'graph.facebook.com/*/'.$onMeta->template_id.'*' => Http::response(['id' => $onMeta->template_id, 'name' => $onMeta->name, 'status' => 'APPROVED']),
+    ]);
+
+    expect(\App\Actions\Chat\Whatsapp\Templates\SyncWhatsappMessageTemplates::make()->handle($shop))
+        ->toBe(['ok' => true, 'fetched' => 1, 'retired' => 0]);
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), '/message_templates') && $request->hasHeader('Authorization', 'Bearer org-token'));
+
+    $shop->update(['settings' => array_merge($shop->settings, [
+        'whatsapp' => array_merge($shop->settings['whatsapp'], ['access_token' => 'business-token']),
+    ])]);
+
+    $refreshed = \App\Actions\Chat\Whatsapp\Templates\RefreshWhatsappMessageTemplate::make()->handle($shop->fresh(), $onMeta->fresh());
+
+    expect($refreshed)->toMatchArray(['ok' => true, 'status' => 'APPROVED', 'changed' => true]);
+
+    Http::assertSent(fn ($request) => str_ends_with(strtok($request->url(), '?'), '/'.$onMeta->template_id) && $request->hasHeader('Authorization', 'Bearer business-token'));
+
+    $onMeta->forceDelete();
+    $organisation->update(['settings' => $originalOrganisation]);
+});
+
+test('deleting a WhatsApp template the shop account no longer holds removes it from aiku, and any other refusal keeps it', function () {
+    [$shop, , , $template] = whatsappTemplateAccountSetup('business-token');
+
+    $fromOldAccount = $template('gone-'.Str::random(10));
+    $stillOnMeta    = $template('held-'.Str::random(10));
+    $listFails      = false;
+
+    Http::fake(function ($request) use (&$listFails, $stillOnMeta) {
+        if ($request->method() === 'DELETE') {
+            return Http::response(['error' => ['message' => 'Meta refused this delete.']], 400);
+        }
+
+        return $listFails
+            ? Http::response(['error' => ['message' => 'Please retry later.']], 500)
+            : Http::response(['data' => [['id' => $stillOnMeta->template_id, 'name' => $stillOnMeta->name]]]);
+    });
+
+    $delete = \App\Actions\Chat\Whatsapp\Templates\DeleteWhatsappMessageTemplate::make();
+
+    expect($delete->handle($shop, $stillOnMeta))->toBe(['ok' => false, 'message' => 'Meta refused this delete.'])
+        ->and(MetaMessageTemplate::find($stillOnMeta->id))->not->toBeNull();
+
+    $listFails = true;
+
+    expect($delete->handle($shop, $fromOldAccount))->toBe(['ok' => false, 'message' => 'Meta refused this delete.'])
+        ->and(MetaMessageTemplate::find($fromOldAccount->id))->not->toBeNull();
+
+    $listFails = false;
+
+    expect($delete->handle($shop, $fromOldAccount))->toBe(['ok' => true])
+        ->and(MetaMessageTemplate::find($fromOldAccount->id))->toBeNull()
+        ->and(MetaMessageTemplate::find($stillOnMeta->id))->not->toBeNull();
+
+    MetaMessageTemplate::withTrashed()->whereIn('id', [$fromOldAccount->id, $stillOnMeta->id])->forceDelete();
+});

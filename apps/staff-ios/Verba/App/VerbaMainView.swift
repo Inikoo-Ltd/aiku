@@ -145,6 +145,7 @@ struct VerbaMainView: View {
         case .chat(let id): VerbaChatView(chatID: id)
         case .thread(let chatID, let messageID): VerbaThreadView(chatID: chatID, messageID: messageID)
         case .search: VerbaSearchView()
+        case .searchIn(let chatID): VerbaSearchView(chatID: chatID)
         case .settings: VerbaSettingsView()
         case .settingsPage(let page): VerbaSettingsPageView(page: page)
         }

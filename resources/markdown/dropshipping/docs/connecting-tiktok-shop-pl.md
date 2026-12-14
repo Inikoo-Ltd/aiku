@@ -1,8 +1,8 @@
 ---
 title: Połączenie TikTok Shop
 summary: Połącz konto sprzedawcy TikTok Shop z kontem dropshippingowym, wybierz sklep i napraw komunikaty, które mogą pojawić się podczas łączenia lub przesyłania produktów.
-date: 2026-11-02
-source_date: 2026-11-02
+date: 2026-12-13
+source_date: 2026-12-13
 tags: tiktok, kanał sprzedaży, połączenie, seller center
 category: sales-channels
 series: tiktok
@@ -82,6 +82,10 @@ Fakturę kupującemu wystawiają Państwo sami. My nigdy nie wystawiamy faktur P
 
 Jeśli TikTok poprosi o dowód, że mogą Państwo odsprzedawać nasze produkty, poproś nas na czacie na naszej stronie internetowej o pismo upoważniające.
 
+## Więcej niż jeden sklep TikTok
+
+Jedno konto sprzedawcy TikTok może mieć sklep w kilku krajach (Sell Across Europe). Każdy sklep jest tu osobnym kanałem. Aby dodać kolejny, otwórz <b>Kanały</b>, kliknij <b>Dodaj kanał sprzedaży</b>, na karcie TikTok kliknij <b>Autoryzacja sklepu</b>, wykonaj kroki w TikTok, a następnie kliknij <b>Następny</b>. Lista pokazuje tylko sklepy, które nie są jeszcze połączone, a pozostałe kanały TikTok działają dalej. Zamówienia ze sklepu, który nie jest połączony, nie są importowane.
+
 ## Ponowne połączenie zamkniętego kanału
 
 Jeśli zamknięto kanał TikTok i ponownie połączono to samo konto TikTok przyciskiem <b>Autoryzacja sklepu</b>, odzyskasz stary kanał wraz z jego produktami. Nie powstaje drugi kanał.
@@ -89,6 +93,8 @@ Jeśli zamknięto kanał TikTok i ponownie połączono to samo konto TikTok przy
 ## Gdy coś pójdzie nie tak
 
 <b>Nie znaleziono uwierzytelnionego kanału TikTok.</b> Kliknięto <b>Następny</b>, zanim TikTok zakończył proces. Kliknij ponownie <b>Autoryzacja sklepu</b>, wykonaj wszystkie kroki w TikTok, a następnie kliknij <b>Następny</b>. Uwaga: strona <b>Gratulacje!</b> może się pojawić nawet wtedy, gdy TikTok nie zakończył procesu, więc jeśli widzisz ten komunikat, wykonaj kroki w TikTok jeszcze raz.
+
+<b>No new TikTok shop to connect: the shops of your TikTok account are already channels here.</b> Wszystkie sklepy Twojego konta TikTok, które możemy połączyć, są już kanałami. Jeśli właśnie dodano sklep w TikTok, kliknij ponownie <b>Autoryzacja sklepu</b>, wykonaj wszystkie kroki w TikTok, a następnie kliknij <b>Następny</b>.
 
 <b>Twój kanał TikTok nie jest jeszcze autoryzowany. Skontaktuj się z pomocą techniczną.</b> TikTok nie przekazał nam żadnego sklepu dla Państwa konta. Sprawdź w Seller Center, czy sklep jest skonfigurowany i aktywny, a następnie spróbuj ponownie. Jeśli to nadal nie działa, napisz do nas na czacie na naszej stronie internetowej.
 

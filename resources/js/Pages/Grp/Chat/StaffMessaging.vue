@@ -364,7 +364,7 @@ const isTaskThread = (conversation: { context_type?: string | null }) => convers
 const isRecordChat = (conversation: { context_type?: string | null }) => !!conversation.context_type && !isTaskThread(conversation)
 const messagingConversations = computed(() => store.conversations.filter((c) => !isTaskThread(c) && !isRecordChat(c) && !c.is_alerts_feed))
 const alertsFeed = computed(() => store.conversations.find((c) => c.is_alerts_feed && !c.my_left_at) ?? null)
-const OPS_ICONS: Record<string, string> = { Order: "fal fa-shopping-cart", DeliveryNote: "fal fa-truck", PickingSession: "fal fa-cube", ChatSession: "fal fa-comment-alt", StaffTask: "fal fa-tasks" }
+const OPS_ICONS: Record<string, string> = { Order: "fal fa-shopping-cart", DeliveryNote: "fal fa-truck", PickingSession: "fal fa-cube", ReturnDeliveryNote: "fal fa-undo-alt", ChatSession: "fal fa-comment-alt", StaffTask: "fal fa-tasks" }
 const opsConversations = computed(() => store.conversations.filter((conversation) => !!conversation.context_type).sort((a, b) => Number((b.unread_count ?? 0) > 0) - Number((a.unread_count ?? 0) > 0) || (Date.parse(b.last_message_at ?? "") || 0) - (Date.parse(a.last_message_at ?? "") || 0)))
 const shownOpsConversations = computed(() => (isOpsTab.value ? opsConversations.value.filter((conversation) => !isCategorized("dm-" + conversation.ulid) && (!filterText.value || matchesFilter(conversationTitle(conversation)))) : []))
 type DirectRow = { type?: string; last_message_at?: string | null; unread_count?: number; participants: { id: number }[] }
@@ -711,7 +711,7 @@ const openCall = async (row: CallRow) => {
     chatOpenedFromCalls.value = ulid
 }
 const { slackJoin, mustJoin } = useVerbaJoin()
-const CHATS_OPEN_WITHOUT_JOINING = ["DeliveryNote", "Order", "PickingSession", "StaffTask", "Ticket"]
+const CHATS_OPEN_WITHOUT_JOINING = ["DeliveryNote", "Order", "PickingSession", "ReturnDeliveryNote", "StaffTask", "Ticket"]
 const isOpenWithoutJoining = computed(() => !isFeed.value && CHATS_OPEN_WITHOUT_JOINING.includes(selectedConversation.value?.context_type ?? ""))
 const isChatListChecked = ref(false)
 const isSelectedChatLoading = computed(() => !isFeed.value && !!selectedUlid.value && !selectedConversation.value && !isChatListChecked.value)

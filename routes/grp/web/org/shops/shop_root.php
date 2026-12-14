@@ -16,21 +16,10 @@ use App\Actions\Catalogue\Shop\UI\CreateShop;
 use App\Actions\Catalogue\Shop\UI\IndexShops;
 use App\Actions\Catalogue\Shop\UI\ShowShop;
 use App\Actions\CRM\UI\ShowCrmDashboard;
-use App\Actions\Web\WebsitePageView\UI\IndexWebsitePageViews;
-use App\Actions\Web\Crawl\ExportSiteAudit;
-use App\Actions\Web\Crawl\UI\IndexSiteAuditIssuePages;
-use App\Actions\Web\Crawl\UI\IndexSiteAuditPages;
-use App\Actions\Web\Crawl\UI\ShowSiteAudit;
-use App\Actions\Web\Seo\ExportSeoTable;
-use App\Actions\Web\Seo\UI\ShowSeoAiVisibility;
-use App\Actions\Web\Seo\UI\ShowSeoBacklinks;
-use App\Actions\Web\Seo\UI\ShowSeoCompetitors;
-use App\Actions\Web\Seo\UI\ShowSeoKeywords;
+use App\Actions\Web\Seo\UI\RedirectShopSeoToSiteTab;
+use App\Actions\Web\Website\UI\RedirectShopSeoDashboard;
 use App\Actions\Web\ShoppingAssistant\UI\ShowShoppingAssistantConversation;
 use App\Actions\Web\ShoppingAssistant\UI\ShowShoppingAssistantPerformance;
-use App\Actions\Web\Website\UI\ShowSeoDashboard;
-use App\Actions\Web\Website\UI\RedirectToSeoDashboardTab;
-use App\Actions\Web\WebsiteVisitor\UI\IndexWebsiteVisitors;
 use Illuminate\Support\Facades\Route;
 
 Route::get('', IndexShops::class)->name('index');
@@ -143,21 +132,22 @@ Route::prefix('{shop}')->name('show.')
         Route::prefix("seo")
             ->name("seo.")
             ->group(function () {
-                Route::get('', ShowSeoDashboard::class)->name('dashboard');
-                Route::get('visitors', RedirectToSeoDashboardTab::class)->name('visitors.index');
-                Route::get('visitors/webpages/{webpage}', [IndexWebsiteVisitors::class, 'inSeoWebpage'])->name('visitors.webpage')->withoutScopedBindings();
-                Route::get('page-views', RedirectToSeoDashboardTab::class)->name('page_views.index');
-                Route::get('page-views/visitors/{websiteVisitor}', [IndexWebsitePageViews::class, 'inVisitor'])->name('page_views.visitor')->withoutScopedBindings();
-                Route::get('site-audit', ShowSiteAudit::class)->name('site_audit.show');
-                Route::get('site-audit/issues/{issueType}', IndexSiteAuditIssuePages::class)->name('site_audit.issue');
-                Route::get('site-audit/pages', IndexSiteAuditPages::class)->name('site_audit.pages');
-                Route::get('site-audit/export', ExportSiteAudit::class)->name('site_audit.export');
-                Route::get('missing-pages', RedirectToSeoDashboardTab::class)->name('not_found.index');
-                Route::get('keywords', ShowSeoKeywords::class)->name('keywords.show');
-                Route::get('backlinks', ShowSeoBacklinks::class)->name('backlinks.show');
-                Route::get('competitors', ShowSeoCompetitors::class)->name('competitors.show');
-                Route::get('ai-visibility', ShowSeoAiVisibility::class)->name('ai_visibility.show');
-                Route::get('export/{table}', ExportSeoTable::class)->name('export');
+                // Traffic moved to Website analytics (INI-717)
+                Route::get('', RedirectShopSeoDashboard::class)->name('dashboard');
+                Route::get('visitors', RedirectShopSeoDashboard::class)->defaults('to', 'visitors')->name('visitors.index');
+                Route::get('visitors/webpages/{webpage}', RedirectShopSeoDashboard::class)->defaults('to', 'webpage')->name('visitors.webpage');
+                Route::get('page-views', RedirectShopSeoDashboard::class)->defaults('to', 'page_views')->name('page_views.index');
+                Route::get('page-views/visitors/{websiteVisitor}', RedirectShopSeoDashboard::class)->defaults('to', 'visitor')->name('page_views.visitor');
+                Route::get('site-audit', RedirectShopSeoToSiteTab::class)->defaults('tab', 'site_audit')->name('site_audit.show');
+                Route::get('site-audit/issues/{issueType}', RedirectShopSeoToSiteTab::class)->defaults('target', 'grp.seo.sites.site_audit.issue')->name('site_audit.issue');
+                Route::get('site-audit/pages', RedirectShopSeoToSiteTab::class)->defaults('target', 'grp.seo.sites.site_audit.pages')->name('site_audit.pages');
+                Route::get('site-audit/export', RedirectShopSeoToSiteTab::class)->defaults('target', 'grp.seo.sites.site_audit.export')->name('site_audit.export');
+                Route::get('missing-pages', RedirectShopSeoDashboard::class)->defaults('to', 'missing_pages')->name('not_found.index');
+                Route::get('keywords', RedirectShopSeoToSiteTab::class)->defaults('tab', 'keywords')->name('keywords.show');
+                Route::get('backlinks', RedirectShopSeoToSiteTab::class)->defaults('tab', 'backlinks')->name('backlinks.show');
+                Route::get('competitors', RedirectShopSeoToSiteTab::class)->defaults('tab', 'competitors')->name('competitors.show');
+                Route::get('ai-visibility', RedirectShopSeoToSiteTab::class)->defaults('tab', 'ai_visibility')->name('ai_visibility.show');
+                Route::get('export/{table}', RedirectShopSeoToSiteTab::class)->defaults('target', 'grp.seo.sites.export_table')->name('export');
             });
 
         Route::prefix("settings")

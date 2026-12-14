@@ -8,7 +8,7 @@ category: sales-channels
 series: manual
 order: 1
 shops: awd, dssk, dse
-videos: 1126153308
+videos: https://v.awreels.com/v/166a397ba5387bb6c37941df5ffd6c27.mp4
 ---
 
 <aside class="tldr">

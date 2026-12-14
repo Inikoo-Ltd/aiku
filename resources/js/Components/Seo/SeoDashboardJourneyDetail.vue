@@ -42,7 +42,7 @@ const sourceText = (source: JourneySource) => source.reference ? `${source.label
                 <li v-for="(visit, index) in journey.visits" :key="visit.id" class="rounded-lg border border-gray-200 bg-white">
                     <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-gray-100 bg-gray-50 px-3 py-2 text-sm">
                         <span class="font-medium text-gray-900">{{ ctrans("Visit :number", { number: index + 1 }) }}</span>
-                        <span class="rounded border border-[--app-accent-muted] bg-[--app-accent-soft] px-1.5 text-xs text-gray-700">{{ sourceText(visit.source) }}</span>
+                        <span class="rounded border border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] px-1.5 text-xs text-gray-700">{{ sourceText(visit.source) }}</span>
                         <span class="tabular-nums text-gray-500">{{ useFormatTime(visit.started_at, { formatTime: "hm" }) }}</span>
                         <span v-if="visit.landing_path" class="break-all text-gray-500">{{ ctrans("Landed on :path", { path: visit.landing_path }) }}</span>
                     </div>

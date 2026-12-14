@@ -5,33 +5,49 @@
   -->
 
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3"
-import { ref } from "vue"
+import { Head, router } from "@inertiajs/vue3"
+import { computed, ref } from "vue"
 import Dialog from "primevue/dialog"
+import InputText from "primevue/inputtext"
+import Textarea from "primevue/textarea"
+import Select from "primevue/select"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Table from "@/Components/Table/Table.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faVideo, faImage, faPlay } from "@fal"
+import { faVideo, faImage, faPlay, faPencil, faCopy, faExternalLink } from "@fal"
 
-library.add(faVideo, faImage, faPlay)
+library.add(faVideo, faImage, faPlay, faPencil, faCopy, faExternalLink)
+
+interface VideoPage {
+    website_id: number
+    website_name: string
+    state: string
+    url: string | null
+    manage_url: string
+    embed_code: string
+}
 
 interface HostedVideo {
     id: number
     url: string
     poster: string
     title: string | null
+    description: string | null
     vimeo_id: string | null
     size: number | null
     created_at: string
+    pages: VideoPage[]
 }
 
-defineProps<{
+const props = defineProps<{
     pageHead: object
     title: string
     data: object
+    websites: { id: number; name: string }[]
+    canEdit: boolean
 }>()
 
 const SPEED_TEST_BYTES = 2 * 1024 * 1024
@@ -68,6 +84,90 @@ const measureDownloadSpeed = async (url: string) => {
         downloadSpeed.value = ctrans("not measured")
     }
 }
+
+const editing = ref<HostedVideo | null>(null)
+const editTitle = ref("")
+const editDescription = ref("")
+const websiteToPublish = ref<number | null>(null)
+const isSaving = ref(false)
+const isPublishing = ref(false)
+const saveError = ref<string | null>(null)
+const publishError = ref<string | null>(null)
+const copiedWebsiteId = ref<number | null>(null)
+
+const edit = (video: HostedVideo) => {
+    editing.value = video
+    editTitle.value = video.title ?? ""
+    editDescription.value = video.description ?? ""
+    websiteToPublish.value = null
+    saveError.value = null
+    publishError.value = null
+    copiedWebsiteId.value = null
+}
+
+const isChanged = computed(() => !!editing.value
+    && (editTitle.value !== (editing.value.title ?? "") || editDescription.value !== (editing.value.description ?? "")))
+
+const websitesNotPublished = computed(() => props.websites.filter(
+    website => !editing.value?.pages.some(page => page.website_id === website.id)
+))
+
+const firstError = (errors: Record<string, string>) => Object.values(errors)[0] ?? ctrans("Something went wrong, try again.")
+
+const refreshEditing = () => {
+    const id = editing.value?.id
+    const fresh = ((props.data as { data?: HostedVideo[] })?.data ?? []).find(video => video.id === id)
+    if (fresh) {
+        editing.value = fresh
+    }
+}
+
+const save = () => {
+    if (!editing.value) return
+    isSaving.value = true
+    saveError.value = null
+    router.patch(
+        route("grp.models.hosted_video.update", { hostedVideo: editing.value.id }),
+        { title: editTitle.value, description: editDescription.value || null },
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: refreshEditing,
+            onError: errors => (saveError.value = firstError(errors)),
+            onFinish: () => (isSaving.value = false),
+        }
+    )
+}
+
+const publish = () => {
+    if (!editing.value || !websiteToPublish.value) return
+    isPublishing.value = true
+    publishError.value = null
+    router.post(
+        route("grp.models.hosted_video.website.publish", { hostedVideo: editing.value.id, website: websiteToPublish.value }),
+        {},
+        {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                websiteToPublish.value = null
+                refreshEditing()
+            },
+            onError: errors => (publishError.value = firstError(errors)),
+            onFinish: () => (isPublishing.value = false),
+        }
+    )
+}
+
+const copyEmbedCode = async (page: VideoPage) => {
+    await navigator.clipboard.writeText(page.embed_code)
+    copiedWebsiteId.value = page.website_id
+    setTimeout(() => {
+        if (copiedWebsiteId.value === page.website_id) {
+            copiedWebsiteId.value = null
+        }
+    }, 3000)
+}
 </script>
 
 <template>
@@ -87,6 +187,15 @@ const measureDownloadSpeed = async (url: string) => {
             <a v-if="item.vimeo_id" :href="`https://vimeo.com/${item.vimeo_id}`" target="_blank" class="secondaryLink">{{ item.vimeo_id }}</a>
         </template>
 
+        <template #cell(pages)="{ item }">
+            <div class="flex flex-wrap gap-x-3 gap-y-1">
+                <a v-for="page in item.pages" :key="page.website_id" :href="page.url ?? undefined" target="_blank"
+                    class="whitespace-nowrap text-gray-700 hover:underline" :class="{ 'text-gray-400 line-through': page.state !== 'live' }">
+                    {{ page.website_name }}
+                </a>
+            </div>
+        </template>
+
         <template #cell(size)="{ item }">
             {{ formatSize(item.size) }}
         </template>
@@ -95,8 +204,11 @@ const measureDownloadSpeed = async (url: string) => {
             {{ useFormatTime(item.created_at) }}
         </template>
 
-        <template #cell(play)="{ item }">
-            <Button type="tertiary" size="xs" icon="fal fa-play" :label="ctrans('Play')" @click="play(item)" />
+        <template #cell(actions)="{ item }">
+            <div class="flex justify-end gap-2">
+                <Button type="tertiary" size="xs" icon="fal fa-play" :label="ctrans('Play')" @click="play(item)" />
+                <Button v-if="canEdit" type="tertiary" size="xs" icon="fal fa-pencil" :label="ctrans('Edit')" @click="edit(item)" />
+            </div>
         </template>
     </Table>
 
@@ -112,5 +224,48 @@ const measureDownloadSpeed = async (url: string) => {
                 <a :href="playing.url" target="_blank" class="secondaryLink ml-auto">{{ ctrans("Open file") }}</a>
             </div>
         </template>
+    </Dialog>
+
+    <Dialog :visible="!!editing" modal dismissableMask :header="ctrans('Edit video')"
+        :style="{ width: 'min(640px, 95vw)' }" @update:visible="(isVisible: boolean) => !isVisible && (editing = null)">
+        <div v-if="editing" class="space-y-5 text-sm">
+            <div class="flex gap-4">
+                <img :src="editing.poster" alt="" class="h-20 aspect-video object-contain bg-gray-100 rounded shrink-0" />
+                <div class="flex-1 space-y-3">
+                    <div>
+                        <label for="video-title" class="block text-xs font-medium text-gray-600 mb-1">{{ ctrans("Title") }}</label>
+                        <InputText id="video-title" v-model="editTitle" class="w-full" size="small" />
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <label for="video-description" class="block text-xs font-medium text-gray-600 mb-1">{{ ctrans("Text under the video") }}</label>
+                <Textarea id="video-description" v-model="editDescription" rows="5" autoResize class="w-full" />
+                <div class="mt-2 flex items-center justify-end gap-3">
+                    <span v-if="saveError" class="text-xs text-red-600">{{ saveError }}</span>
+                    <Button type="tertiary" size="xs" :label="ctrans('Save')" :disabled="!isChanged || !editTitle.trim()" :loading="isSaving" @click="save" />
+                </div>
+            </div>
+
+            <div class="border-t border-gray-200 pt-4">
+                <div class="text-xs font-medium text-gray-600 mb-2">{{ ctrans("Blog pages") }}</div>
+                <div v-if="editing.pages.length" class="divide-y divide-gray-100 mb-3">
+                    <div v-for="page in editing.pages" :key="page.website_id" class="flex items-center gap-3 py-2">
+                        <a :href="page.url ?? undefined" target="_blank" class="font-medium text-gray-700 hover:underline">{{ page.website_name }}</a>
+                        <span v-if="page.state !== 'live'" class="text-xs text-gray-400">{{ ctrans("offline") }}</span>
+                        <a :href="page.manage_url" class="ml-auto text-xs text-gray-500 hover:underline">{{ ctrans("Manage") }}</a>
+                        <Button" type="tertiary" size="xs" icon="fal fa-copy"
+                            :label="copiedWebsiteId === page.website_id ? ctrans('Copied') : ctrans('Copy embed code')" @click="copyEmbedCode(page)" />
+                    </div>
+                </div>
+                <div v-if="websitesNotPublished.length" class="flex items-center gap-2">
+                    <Select v-model="websiteToPublish" :options="websitesNotPublished" optionLabel="name" optionValue="id" filter
+                        :placeholder="ctrans('Choose a website')" size="small" class="flex-1" />
+                    <Button type="tertiary" size="xs" :label="ctrans('Publish')" :disabled="!websiteToPublish" :loading="isPublishing" @click="publish" />
+                </div>
+                <div v-if="publishError" class="mt-2 text-xs text-red-600">{{ publishError }}</div>
+            </div>
+        </div>
     </Dialog>
 </template>

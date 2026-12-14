@@ -232,7 +232,13 @@ struct VerbaBrowseDesksSheet: View {
     private func join(_ desk: VerbaDeskListing) {
         isWorking = true
         Task {
-            let problem = await store.joinDesk(slackChannelID: desk.slackChannelID)
+            let problem: String? = if let ulid = desk.ulid {
+                await store.joinOpenChannel(ulid: ulid)
+            } else if let channelID = desk.slackChannelID {
+                await store.joinDesk(slackChannelID: channelID)
+            } else {
+                nil
+            }
             isWorking = false
             if let problem {
                 toasts.show(problem, tone: .danger)
@@ -341,20 +347,54 @@ struct VerbaTextEditSheet: View {
 
 struct VerbaEditedVersionsSheet: View {
     let message: VerbaMessage
+    let chatID: String
+    @State private var versions: [VerbaEditedVersion] = []
+    @State private var problem: String?
+    @State private var isLoading = true
 
     var body: some View {
         VerbaSheet(title: "Edited versions") {
-            version(label: "Now", text: message.body)
-            ForEach(Array(message.earlierVersions.enumerated()), id: \.offset) { index, text in
+            version(label: L10n.text("Now"), text: message.body)
+            if isLoading, versions.isEmpty {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 60)
+            } else if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.badge)
+            } else if versions.isEmpty {
+                Text("No earlier versions were kept.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.muted)
+            }
+            ForEach(Array(versions.enumerated()), id: \.offset) { index, earlier in
                 VerbaSheetDivider()
-                version(label: index == message.earlierVersions.count - 1 ? "First version" : "Earlier", text: text)
+                version(label: label(for: earlier, isFirst: index == versions.count - 1), text: earlier.text)
             }
         }
+        .task(id: message.id) {
+            do {
+                versions = try await VerbaStore.shared.editedVersions(of: message.id, in: chatID)
+                problem = nil
+            } catch {
+                problem = error.localizedDescription
+            }
+            isLoading = false
+        }
+    }
+
+    private func label(for version: VerbaEditedVersion, isFirst: Bool) -> String {
+        let name = L10n.text(isFirst ? "First version" : "Earlier")
+        guard let replacedAt = version.replacedAt else { return name }
+        let formatter = DateFormatter()
+        formatter.locale = L10n.formatLocale
+        formatter.setLocalizedDateFormatFromTemplate("d MMM HH:mm")
+        return L10n.format("%@ · replaced %@", name, formatter.string(from: replacedAt))
     }
 
     private func version(label: String, text: String) -> some View {
         VStack(alignment: .leading, spacing: 3) {
-            Text(L10n.text(label)).font(.system(size: 11, weight: .bold)).foregroundStyle(VerbaColor.muted)
+            Text(verbatim: label).font(.system(size: 11, weight: .bold)).foregroundStyle(VerbaColor.muted)
             Text(verbatim: text).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
         }
         .padding(.vertical, 4)
@@ -413,6 +453,7 @@ struct VerbaPinnedSheet: View {
     let onUnpin: (Int) -> Void
     let onClose: () -> Void
     private let store = VerbaStore.shared
+    @State private var isLoading = true
 
     var body: some View {
         let pinned = store.pinned(in: chatID)
@@ -424,7 +465,17 @@ struct VerbaPinnedSheet: View {
                 Spacer()
                 VerbaIconButton(systemName: "xmark", label: "Close", tint: VerbaColor.muted, action: onClose)
             }
-            if pinned.isEmpty {
+            if let problem = store.pinnedProblems[chatID] {
+                Text(verbatim: problem)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.badge)
+                    .padding(.vertical, 4)
+            }
+            if pinned.isEmpty, isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+            } else if pinned.isEmpty {
                 Text("Nothing is pinned here yet. Hold a message and choose Pin to channel.")
                     .font(.system(size: 14))
                     .foregroundStyle(VerbaColor.muted)
@@ -462,5 +513,9 @@ struct VerbaPinnedSheet: View {
         .padding(.horizontal, 20)
         .padding(.top, 20)
         .padding(.bottom, 12)
+        .task {
+            await store.loadPinned(in: chatID)
+            isLoading = false
+        }
     }
 }

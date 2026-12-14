@@ -45,6 +45,7 @@ const CONTEXT_ICONS: Record<string, string> = {
     Order: "fal fa-shopping-cart",
     DeliveryNote: "fal fa-truck",
     PickingSession: "fal fa-shopping-basket",
+    ReturnDeliveryNote: "fal fa-undo-alt",
     ChatSession: "fal fa-comment-alt",
     Ticket: "fal fa-life-ring",
 }
@@ -58,7 +59,7 @@ const tabs = computed(() => store.openWindows
     .map((tab) => ({ ...tab, conversation: store.conversationByUlid(tab.ulid) }))
     .filter((tab): tab is typeof tab & { conversation: StaffConversation } => !!tab.conversation && isShownHere(tab.conversation))
     .map((tab) => ({ ulid: tab.ulid, isUp: isInVerba.value ? tab.ulid === store.fullViewUlid : !tab.minimised, isPinned: !!tab.pinned, icon: iconOf(tab.conversation), title: titleOf(tab.conversation), unread: store.unreadOf(tab.conversation) })))
-const V_OPS_CONTEXTS = ["Order", "DeliveryNote", "PickingSession", "ChatSession"]
+const V_OPS_CONTEXTS = ["Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote", "ChatSession"]
 const unreadCount = computed(() => store.conversations.filter((conversation) => (outsideVerba.value ? V_OPS_CONTEXTS.includes(conversation.context_type ?? "") : !conversation.context_type && conversation.ulid !== (usePage().props.aiku_dock as { ulid: string } | null)?.ulid)).reduce((sum, conversation) => sum + store.unreadOf(conversation), 0))
 const hasUnread = computed(() => unreadCount.value > 0)
 const pinnedCount = computed(() => tabs.value.filter((tab) => tab.isPinned).length)

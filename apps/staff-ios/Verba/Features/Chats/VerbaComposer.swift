@@ -4,7 +4,8 @@ struct VerbaComposer: View {
     let placeholder: String
     @Binding var draft: String
     @Binding var replyingTo: VerbaQuote?
-    var showsPolish = false
+    var onPolish: (() -> Void)?
+    var isPolishing = false
     var isFocused: FocusState<Bool>.Binding
     var onSendLater: (() -> Void)?
     var onAttach: (() -> Void)?
@@ -14,9 +15,13 @@ struct VerbaComposer: View {
     var pendingFiles: Binding<[VerbaPendingFile]>?
     var quickReplies: [String] = []
     var onQuickReply: ((String) -> Void)?
+    var onSendVoice: ((VerbaRecordedVoice) -> Void)?
     let onSend: () -> Void
     @State private var showsFormatting = true
-    @State private var isRecording = false
+    @State private var recorder = VerbaVoiceRecorder()
+    @State private var isStartingRecording = false
+
+    private var isRecording: Bool { recorder.isRecording }
 
     static let fileLimit = 5
 
@@ -171,6 +176,13 @@ struct VerbaComposer: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .accessibilityIdentifier("verba.composer")
+                if let problem = recorder.problem {
+                    Text(verbatim: problem)
+                        .font(.system(size: 13))
+                        .foregroundStyle(VerbaColor.badge)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 4)
+                }
                 actionBar
                 if !files.isEmpty {
                     Text(L10n.format("Up to %lld files in one message.", Self.fileLimit))
@@ -255,9 +267,12 @@ struct VerbaComposer: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Send a GIF")
             Rectangle().fill(VerbaColor.line).frame(width: 1, height: 18)
-            composerIcon("mic", label: "Record a voice note") { isRecording = true }
+            if onSendVoice != nil {
+                composerIcon("mic", label: "Record a voice note") { startRecording() }
+                    .disabled(isStartingRecording)
+            }
             Spacer(minLength: 4)
-            if showsPolish {
+            if onPolish != nil {
                 polishButton(showsLabel: showsPolishLabel)
             }
             sendButton
@@ -290,9 +305,15 @@ struct VerbaComposer: View {
     }
 
     private func polishButton(showsLabel: Bool) -> some View {
-        Button {} label: {
+        Button {
+            onPolish?()
+        } label: {
             Group {
-                if showsLabel {
+                if isPolishing {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 32)
+                } else if showsLabel {
                     Text("Polish & send")
                         .font(.system(size: 12, weight: .semibold))
                         .lineLimit(1)
@@ -309,6 +330,7 @@ struct VerbaComposer: View {
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
         }
         .buttonStyle(.plain)
+        .disabled(isPolishing || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         .accessibilityLabel("Polish & send")
     }
 
@@ -316,20 +338,36 @@ struct VerbaComposer: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Circle().fill(VerbaColor.badge).frame(width: 8, height: 8)
-                Text(L10n.format("Recording · %@", "0:42"))
-                    .font(.system(size: 14))
+                Text(L10n.format("Recording · %@", String(format: "%d:%02d", Int(recorder.elapsed) / 60, Int(recorder.elapsed) % 60)))
+                    .font(.system(size: 14).monospacedDigit())
                     .foregroundStyle(VerbaColor.text)
-                Text(L10n.format("%lld seconds left", 138))
+                Text(L10n.format("%lld seconds left", recorder.secondsLeft))
                     .font(.system(size: 13))
                     .foregroundStyle(VerbaColor.muted)
             }
             HStack(spacing: 8) {
                 Spacer()
-                VerbaSecondaryButton(title: "Cancel") { isRecording = false }
-                VerbaPrimaryButton(title: "Send voice note", isCompact: true) { isRecording = false }
+                VerbaSecondaryButton(title: "Cancel") { recorder.cancel() }
+                VerbaPrimaryButton(title: "Send voice note", isCompact: true) { finishRecording() }
             }
         }
         .padding(12)
+    }
+
+    private func startRecording() {
+        guard !isStartingRecording else { return }
+        isStartingRecording = true
+        isFocused.wrappedValue = false
+        Task {
+            await recorder.start()
+            isStartingRecording = false
+        }
+    }
+
+    private func finishRecording() {
+        if let voice = recorder.finish() {
+            onSendVoice?(voice)
+        }
     }
 
     private func composerIcon(_ systemName: String, label: String, action: @escaping () -> Void) -> some View {
@@ -439,10 +477,12 @@ struct VerbaMessageActions: View {
             if hasTranslation {
                 VerbaSheetRow(systemImage: "character.bubble", title: "Show translation", action: onTranslate)
             }
-            VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)
-            VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onRaiseTicket ?? onDismiss)
-            VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onAddToTicket ?? onDismiss)
+            if !message.isCallEntry {
+                VerbaSheetDivider()
+                VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)
+                VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onRaiseTicket ?? onDismiss)
+                VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onAddToTicket ?? onDismiss)
+            }
             VerbaSheetDivider()
             VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
             VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }

@@ -155,7 +155,11 @@ class CompareCrawls extends OrgAction
      */
     private function finishedCrawls(Crawl $crawl): Collection
     {
-        return Crawl::where('website_id', $crawl->website_id)
+        $sameSite = $crawl->website_id
+            ? Crawl::where('website_id', $crawl->website_id)
+            : Crawl::whereNull('website_id')->where('seo_site_id', $crawl->seo_site_id);
+
+        return $sameSite
             ->where('type', CrawlTypeEnum::AUDIT)
             ->where('state', CrawlStateEnum::FINISH)
             ->whereNotNull('health_score')
@@ -179,7 +183,7 @@ class CompareCrawls extends OrgAction
                     [
                         'type'   => 'simple',
                         'simple' => [
-                            'route' => ['name' => 'grp.websites.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
+                            'route' => ['name' => 'grp.seo.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
                             'label' => $title,
                         ],
                     ],
@@ -194,7 +198,7 @@ class CompareCrawls extends OrgAction
                     'meta'  => [
                         [
                             'key'   => 'website',
-                            'label' => $crawl->website->domain,
+                            'label' => $crawl->domain(),
                         ],
                     ],
                 ],
@@ -212,8 +216,8 @@ class CompareCrawls extends OrgAction
                     ...($side === 'resolved' ? $this->differenceUrls($previous, $crawl, $type) : $this->differenceUrls($crawl, $previous, $type)),
                 ] : null,
                 'routes'      => [
-                    'self'  => ['name' => 'grp.websites.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
-                    'crawl' => ['name' => 'grp.websites.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
+                    'self'  => ['name' => 'grp.seo.crawler.compare', 'parameters' => ['crawl' => $crawl->id]],
+                    'crawl' => ['name' => 'grp.seo.crawler.show', 'parameters' => ['crawl' => $crawl->id]],
                 ],
             ]
         );

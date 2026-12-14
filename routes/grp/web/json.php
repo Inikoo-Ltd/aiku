@@ -20,6 +20,7 @@ use App\Actions\UI\Grp\Json\GetLayoutBadges;
 use App\Actions\UI\Grp\Json\GetLayoutOrganisationNavigation;
 use App\Actions\Helpers\WritingQuality\CheckWritingQuality;
 use App\Actions\Helpers\WritingQuality\PolishWriting;
+use App\Actions\Web\Seo\Json\GetSeoAuditEstimate;
 use App\Actions\Web\Seo\Json\GetSeoContentBrief;
 use App\Actions\Web\Crawl\UI\GetCrawlLinkGraph;
 use App\Actions\Web\Crawl\UI\GetCrawlUrlDetails;
@@ -141,6 +142,7 @@ use App\Actions\Production\Artefact\UI\IndexArtefacts;
 use App\Actions\Production\ArtefactFamily\UI\IndexArtefactFamilies;
 use App\Actions\Production\ManufactureTask\Json\GetManufactureTasks;
 use App\Actions\Production\ManufactureTaskSession\Json\GetManufactureTaskSessionMoveTargets;
+use App\Actions\Production\ManufactureTaskSession\Json\GetMissedManufactureTaskSessionSteps;
 use App\Actions\Production\RawMaterial\Json\GetRawMaterials;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
 use App\Actions\Inventory\OrgStock\Json\FetchOrgStockLabelOptions;
@@ -219,6 +221,7 @@ Route::get('hosted-videos', GetHostedVideosForPicker::class)->name('hosted_video
 Route::get('video-upload-status', GetVideoUploadStatus::class)->name('video_upload_status');
 Route::get('seo-tracked-keyword/{seoTrackedKeyword:id}/history', GetSeoKeywordHistory::class)->name('seo_tracked_keyword.history');
 Route::get('seo-content-brief/{seoContentBrief:id}', GetSeoContentBrief::class)->name('seo_content_brief.show');
+Route::get('seo-site/{seoSite:id}/audit-estimate', GetSeoAuditEstimate::class)->name('seo_site.audit_estimate');
 Route::get('crawl/{crawl:id}/url-details', GetCrawlUrlDetails::class)->name('crawl.url_details');
 Route::get('crawl/{crawl:id}/link-graph', GetCrawlLinkGraph::class)->name('crawl.link_graph');
 Route::get('countries-address-data', GetAddressData::class)->name('countries_address_data');
@@ -357,6 +360,7 @@ Route::get('production/{production:id}/raw-materials', GetRawMaterials::class)->
 Route::get('production/{production:id}/material-org-stocks', GetProductionMaterialOrgStockOptions::class)->name('production.material_org_stocks.index');
 Route::get('production/job-order/{jobOrder:id}/trial-run-brief', GetTrialRunBrief::class)->name('production.job_order.trial_run_brief');
 Route::get('manufacture-task-session/{manufactureTaskSession:id}/move-targets', GetManufactureTaskSessionMoveTargets::class)->name('manufacture_task_session.move_targets');
+Route::get('production/{production:id}/missed-session-steps', GetMissedManufactureTaskSessionSteps::class)->name('production.missed_session_steps');
 Route::get('brands', GetBrands::class)->name('brands.index');
 
 Route::get('workshop/department/{department}/sub-departments', GetSubDepartmentsInWorkshop::class)->name('workshop.sub_departments.index');

@@ -7,7 +7,7 @@ struct VerbaMessageRow: View {
     let showsOriginal: Bool
     let onToggleOriginal: () -> Void
     let onReact: (String) -> Void
-    let onApprove: () -> Void
+    let onApprove: (Bool) -> Void
     let onLongPress: () -> Void
     var onOpenProfile: (() -> Void)?
     var onOpenThread: (() -> Void)?
@@ -17,7 +17,11 @@ struct VerbaMessageRow: View {
     var onOpenReceipts: (() -> Void)?
     var onRetry: (() -> Void)?
     var onDiscard: (() -> Void)?
+    var isWorking = false
     var replyAuthors: [VerbaPerson] = []
+    var recordChips: [VerbaRecordChip] = []
+    var recordCards: [VerbaRecordCard] = []
+    @Environment(\.openURL) private var openURL
     private let settings = VerbaSettings.shared
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
@@ -213,13 +217,18 @@ struct VerbaMessageRow: View {
             if let attachment = message.attachment {
                 attachmentView(attachment)
             }
+            if !recordCards.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(recordCards, id: \.url) { recordCard($0) }
+                }
+            }
+            if !recordChips.isEmpty {
+                recordChipRow
+            }
             if let note = message.note {
                 Text(L10n.text(note))
                     .font(.system(size: 12).italic())
                     .foregroundStyle(VerbaColor.muted)
-                if note == "Answered privately to Sarah K." {
-                    VerbaSecondaryButton(title: "Share where I asked") {}
-                }
             }
             if let approval = message.approval {
                 approvalCard(approval)
@@ -372,33 +381,7 @@ struct VerbaMessageRow: View {
                     .frame(width: 160, height: 160)
             }
         case .voice(let seconds):
-            HStack(spacing: 10) {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(VerbaColor.accent, in: Circle())
-                HStack(spacing: 2) {
-                    ForEach(0..<26, id: \.self) { index in
-                        Capsule()
-                            .fill(index < 9 ? VerbaColor.accent : VerbaColor.lineStrong)
-                            .frame(width: 2.5, height: CGFloat([6, 12, 18, 10, 14, 8, 16, 20, 9][index % 9]))
-                    }
-                }
-                Text(verbatim: String(format: "%d:%02d", seconds / 60, seconds % 60))
-                    .font(.system(size: 12).monospacedDigit())
-                    .foregroundStyle(VerbaColor.muted)
-                Text(verbatim: "1x")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(VerbaColor.textSoft)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(VerbaColor.surface, in: Capsule())
-            }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 6)
-            .background(VerbaColor.surfaceSoft, in: Capsule())
-            .accessibilityLabel("Voice message")
+            VerbaVoiceNoteView(message: message, seconds: seconds)
         case .file(let name, let kind, let size):
             fileCard(name: name, kind: kind, size: size)
         }
@@ -449,23 +432,155 @@ struct VerbaMessageRow: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
     }
 
+    private var recordChipRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) { recordChipButtons }
+            VStack(alignment: .leading, spacing: 4) { recordChipButtons }
+        }
+    }
+
+    private var recordChipButtons: some View {
+        ForEach(recordChips, id: \.reference) { chip in
+            Button {
+                if let url = chip.url { openURL(url) }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: chip.isTicket ? "ticket" : "checklist")
+                        .foregroundStyle(VerbaColor.muted)
+                    Text(verbatim: chip.reference)
+                        .fontWeight(.medium)
+                        .foregroundStyle(VerbaColor.text)
+                    if let status = chip.statusLabel {
+                        Text(verbatim: status)
+                            .foregroundStyle(VerbaColor.muted)
+                    }
+                }
+                .font(.system(size: 12))
+                .lineLimit(1)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 4))
+                .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(VerbaColor.lineStrong))
+            }
+            .buttonStyle(.plain)
+            .disabled(chip.url == nil)
+            .accessibilityLabel(Text(verbatim: [chip.reference, chip.statusLabel, chip.subject].compactMap { $0 }.joined(separator: ", ")))
+        }
+    }
+
+    private func recordCard(_ card: VerbaRecordCard) -> some View {
+        Button {
+            if let url = URL(string: card.url) { openURL(url) }
+        } label: {
+            HStack(spacing: 0) {
+                Rectangle()
+                    .fill(VerbaColor.lineStrong)
+                    .frame(width: 3)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Image(systemName: card.systemImage)
+                            .font(.system(size: 11))
+                            .foregroundStyle(VerbaColor.muted)
+                        Text(verbatim: card.title)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(VerbaColor.text)
+                            .lineLimit(1)
+                        if let status = card.status {
+                            Text(verbatim: status)
+                                .font(.system(size: 11))
+                                .foregroundStyle(VerbaColor.textSoft)
+                                .padding(.horizontal, 5)
+                                .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 3))
+                                .lineLimit(1)
+                        }
+                        Spacer(minLength: 4)
+                        if let amount = card.amount {
+                            Text(verbatim: Self.money(amount, currency: card.currency))
+                                .font(.system(size: 13, weight: .medium).monospacedDigit())
+                                .foregroundStyle(VerbaColor.text)
+                                .lineLimit(1)
+                        }
+                    }
+                    if let subtitle = card.subtitle, !subtitle.isEmpty {
+                        Text(verbatim: subtitle)
+                            .font(.system(size: 13))
+                            .foregroundStyle(VerbaColor.textSoft)
+                            .lineLimit(1)
+                    }
+                    let details = recordDetails(card)
+                    if !details.isEmpty {
+                        Text(verbatim: details.joined(separator: "   "))
+                            .font(.system(size: 12).monospacedDigit())
+                            .foregroundStyle(VerbaColor.muted)
+                            .lineLimit(2)
+                    }
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+            }
+            .frame(maxWidth: 320, alignment: .leading)
+            .background(VerbaColor.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.line))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func recordDetails(_ card: VerbaRecordCard) -> [String] {
+        var details: [String] = []
+        if let context = card.context, !context.isEmpty {
+            details.append(context)
+        }
+        if let date = card.date {
+            details.append(date.formatted(.dateTime.day().month(.abbreviated).year().locale(L10n.formatLocale)))
+        }
+        for figure in card.figures {
+            let value = figure.value.map { $0.formatted(.number.precision(.fractionLength(0...2)).locale(L10n.formatLocale)) } ?? "—"
+            details.append("\(L10n.text(figure.label)) \(value)")
+        }
+        return details
+    }
+
+    private static func money(_ value: Double, currency: String?) -> String {
+        guard let currency, !currency.isEmpty else {
+            return value.formatted(.number.precision(.fractionLength(0...2)))
+        }
+        return value.formatted(.currency(code: currency).locale(Locale(identifier: "en_GB")))
+    }
+
     private func approvalCard(_ approval: VerbaApproval) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("If you approve, Aiku does exactly this, once:")
+            Text(verbatim: approval.tool)
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(VerbaColor.text)
-            Text(verbatim: approval.instruction)
-                .font(.system(size: 14))
-                .foregroundStyle(VerbaColor.text)
-            if approval.isAnswered {
-                Text("Approved")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(VerbaColor.primary)
-            } else {
-                HStack(spacing: 8) {
-                    VerbaPrimaryButton(title: "Approve", isCompact: true, action: onApprove)
-                    VerbaSecondaryButton(title: "No", action: onApprove)
+            if approval.status == .pending {
+                if let details = approval.details {
+                    ScrollView {
+                        Text(verbatim: details)
+                            .font(.system(size: 12, design: .monospaced))
+                            .foregroundStyle(VerbaColor.text)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                    }
+                    .frame(maxHeight: 220)
+                    .padding(8)
+                    .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
                 }
+                Text("Nothing has been done yet. If you approve, Aiku does exactly this, once.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                HStack(spacing: 8) {
+                    VerbaPrimaryButton(title: "Approve", isCompact: true) { onApprove(true) }
+                    VerbaSecondaryButton(title: "No") { onApprove(false) }
+                    if isWorking {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .disabled(isWorking)
+            } else {
+                Text(approvalOutcome(approval.status))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
             }
         }
         .padding(12)
@@ -474,41 +589,68 @@ struct VerbaMessageRow: View {
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.accent.opacity(0.35)))
     }
 
+    private func approvalOutcome(_ status: VerbaApproval.Status) -> LocalizedStringKey {
+        switch status {
+        case .approved: "You approved this"
+        case .declined: "You said no, nothing was done"
+        case .expired, .pending: "This ran out of time, nothing was done"
+        }
+    }
+
     private func alertCard(_ alert: VerbaAlertCard) -> some View {
-        let (label, tint, background): (String, Color, Color) = switch alert.state {
-        case .resolved(let by): (L10n.format("Resolved by %@", by), VerbaColor.primary, VerbaColor.successSoft)
-        case .taken(let by): (L10n.format("%@ is on it", by), Color(hex: 0xB45309), VerbaColor.cautionSoft)
-        case .backOn(let times): (L10n.format("Back on · Fired %lld times", times), Color(hex: 0xB45309), VerbaColor.cautionSoft)
-        case .needsSomeone: (L10n.text("Needs someone"), VerbaColor.badge, VerbaColor.dangerSoft)
+        let tint: Color = switch alert.status {
+        case .resolved: VerbaColor.primary
+        case .acknowledged: Color(hex: 0xB45309)
+        case .open: VerbaColor.badge
+        }
+        let background: Color = switch alert.status {
+        case .resolved: VerbaColor.successSoft
+        case .acknowledged: VerbaColor.cautionSoft
+        case .open: VerbaColor.dangerSoft
         }
         return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(verbatim: label)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Circle().fill(tint).frame(width: 8, height: 8)
+                Text(verbatim: alertStateText(alert))
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(tint)
-                Text(L10n.text(alert.lastSeen))
+            }
+            if alert.occurrences > 1 {
+                Text(verbatim: L10n.format("Seen %lld times, last %@", alert.occurrences, VerbaRemote.time(alert.lastSeenAt)))
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)
             }
-            Text(verbatim: alert.text)
-                .font(.system(size: 14))
-                .foregroundStyle(VerbaColor.text)
-            if case .resolved = alert.state {
-                EmptyView()
-            } else {
+            if alert.status == .resolved, let note = alert.resolutionNote, !note.isEmpty {
+                Text(verbatim: note)
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.text)
+            }
+            if alert.status != .resolved {
                 HStack(spacing: 8) {
-                    if case .needsSomeone = alert.state {
+                    if alert.status == .open {
                         VerbaPrimaryButton(title: "I'm on it", isCompact: true) { onAlertAction?(.take) }
                     }
                     VerbaSecondaryButton(title: "Resolve", systemImage: "checkmark") { onAlertAction?(.resolve) }
                     VerbaSecondaryButton(title: "Reply", systemImage: "arrowshape.turn.up.left") { onAlertAction?(.reply) }
+                    if isWorking {
+                        ProgressView().controlSize(.small)
+                    }
                 }
+                .disabled(isWorking)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(background, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(tint.opacity(0.35)))
+    }
+
+    private func alertStateText(_ alert: VerbaAlertCard) -> String {
+        switch alert.status {
+        case .resolved: L10n.format("Resolved by %@, %@", alert.resolvedBy ?? "", VerbaRemote.time(alert.resolvedAt))
+        case .acknowledged: L10n.format("%@ is on it, since %@", alert.acknowledgedBy ?? "", VerbaRemote.time(alert.acknowledgedAt))
+        case .open: L10n.text("Open, nobody is on it yet")
+        }
     }
 
     private var reactions: some View {
@@ -566,5 +708,97 @@ struct VerbaGifTile: View {
             }
             .accessibilityElement()
             .accessibilityLabel(Text(verbatim: "GIF: \(name)"))
+    }
+}
+
+struct VerbaVoiceNoteView: View {
+    let message: VerbaMessage
+    let seconds: Int
+    private let player = VerbaVoicePlayer.shared
+    private static let bars: [CGFloat] = [6, 12, 18, 10, 14, 8, 16, 20, 9]
+    private static let barCount = 26
+
+    private var isCurrent: Bool { player.isCurrent(message.id) }
+    private var isLoading: Bool { player.loadingID == message.id }
+    private var playedBars: Int { isCurrent ? Int((player.progress * Double(Self.barCount)).rounded()) : 0 }
+
+    private var timeLabel: String {
+        let shown = isCurrent ? Int((player.progress * Double(seconds)).rounded()) : seconds
+        return String(format: "%d:%02d", shown / 60, shown % 60)
+    }
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Button(action: toggle) {
+                Group {
+                    if isLoading {
+                        ProgressView().controlSize(.mini).tint(.white)
+                    } else {
+                        Image(systemName: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 12))
+                            .foregroundStyle(.white)
+                    }
+                }
+                .frame(width: 28, height: 28)
+                .background(VerbaColor.accent, in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(message.voiceURL == nil || isLoading)
+            .padding(.vertical, -8)
+            .padding(.leading, -8)
+            .accessibilityLabel(isCurrent && player.isPlaying ? "Pause voice message" : "Play voice message")
+            HStack(spacing: 2) {
+                ForEach(0..<Self.barCount, id: \.self) { index in
+                    Capsule()
+                        .fill(index < playedBars ? VerbaColor.accent : VerbaColor.lineStrong)
+                        .frame(width: 2.5, height: Self.bars[index % Self.bars.count])
+                }
+            }
+            .accessibilityHidden(true)
+            Text(verbatim: timeLabel)
+                .font(.system(size: 12).monospacedDigit())
+                .foregroundStyle(VerbaColor.muted)
+            if player.failedID == message.id {
+                Image(systemName: "exclamationmark.circle")
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.badge)
+                    .accessibilityLabel("The voice message could not be played.")
+            } else {
+                Button(action: player.cycleRate) {
+                    Text(verbatim: rateLabel)
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(VerbaColor.textSoft)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(VerbaColor.surface, in: Capsule())
+                        .frame(minWidth: 44, minHeight: 32)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, -6)
+                .accessibilityLabel("Playback speed")
+                .accessibilityValue(Text(verbatim: rateLabel))
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .background(VerbaColor.surfaceSoft, in: Capsule())
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Voice message")
+    }
+
+    private var rateLabel: String {
+        player.rate == 1.5 ? "1.5x" : "\(Int(player.rate))x"
+    }
+
+    private func toggle() {
+        guard let url = message.voiceURL else { return }
+        Task {
+            if await player.toggle(message.id, url: url) {
+                VerbaStore.shared.markVoiceListened(message.id, authorID: message.authorID)
+            }
+        }
     }
 }

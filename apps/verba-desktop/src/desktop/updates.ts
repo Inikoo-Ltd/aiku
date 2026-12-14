@@ -9,6 +9,7 @@ const CHECK_EVERY_MS = 30 * 60 * 1000
 const CHECK_ON_FOCUS_AFTER_MS = 10 * 60 * 1000
 export const SHOW_AFTER_UPDATE_KEY = "verba.show-after-update"
 const FIRST_CHECK_AFTER_MS = 20 * 1000
+const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000
 
 export const updates = reactive({
     available: null as null | { version: string, notes: string },
@@ -101,7 +102,7 @@ export async function installUpdate() {
             } else if (event.event === "Progress") {
                 updates.downloaded += event.data.chunkLength
             }
-        })
+        }, { timeout: DOWNLOAD_TIMEOUT_MS })
         await relaunch()
     } catch {
         localStorage.removeItem(SHOW_AFTER_UPDATE_KEY)

@@ -18,7 +18,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class UpdateSeoTrackedKeyword extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     /**
      * @param  array{is_active?: bool, frequency?: string, all_countries?: bool}  $modelData
@@ -43,7 +43,7 @@ class UpdateSeoTrackedKeyword extends OrgAction
 
     public function asController(SeoTrackedKeyword $seoTrackedKeyword, ActionRequest $request): SeoTrackedKeyword
     {
-        $this->initialisationFromShop($seoTrackedKeyword->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         return $this->handle($seoTrackedKeyword, $this->validatedData);
     }

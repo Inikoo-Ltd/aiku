@@ -400,6 +400,7 @@ test('a task goes to a person and a department at once, and only the department 
 });
 
 test('open tasks are reminded the day before they are due and once they are late, once per due date', function () {
+    $this->travelTo(\Illuminate\Support\Carbon::parse('next wednesday 09:30', 'UTC'));
     $worker = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
     $task   = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Ship the samples', 'assignee_id' => $worker->id, 'due_at' => now()->addDay()->toDateString()]);
     $notified = fn (\App\Models\SysAdmin\User $user, string $text) => $user->notifications()->where('data', 'like', '%'.$task->reference.' '.$text.'%')->count();
@@ -792,21 +793,107 @@ test('people offered for a task on a record are the colleagues who can open it',
     getJson(route('grp.chat.staff.coworkers.index', ['model_type' => 'Invoice', 'model_id' => 1]))->assertUnprocessable();
 });
 
-test('stale staff task nudges its assignee once per window', function () {
-    $requester = $this->user;
-    $assignee  = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+test('the morning task nudge sends each person one quiet Verba message with their three most pressing tasks, once a working day', function () {
+    $newColleague = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    $worker       = $newColleague();
+    $idle         = $newColleague();
+    $monday       = \Illuminate\Support\Carbon::parse('next monday 08:20', $worker->timezone_name);
+    $this->travelTo($monday->copy()->subDays(5));
 
-    $task = \App\Actions\Tasks\StoreStaffTask::run($requester, ['subject' => 'Quiet task', 'assignee_id' => $assignee->id]);
+    $newTask = fn (string $subject, array $extra = []) => \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => $subject, 'assignee_id' => $worker->id] + $extra);
+    $quiet   = $newTask('Quiet one');
+    $late    = $newTask('Late one', ['due_at' => $monday->copy()->subDays(2)->toDateString()]);
+    $today   = $newTask('Today one', ['due_at' => $monday->toDateString()]);
+    $older   = $newTask('Older late one', ['due_at' => $monday->copy()->subDays(4)->toDateString()]);
+    $fresh   = $newTask('Fresh one');
+    $quiet->conversation->update(['last_message_at' => $monday->copy()->subDays(5)]);
+    $fresh->conversation->update(['last_message_at' => $monday->copy()->subHour()]);
 
-    expect(\App\Actions\Tasks\NudgeStaleStaffTasks::run(48))->toBe(0);
+    $aikuMessages = fn (\App\Models\SysAdmin\User $user) => \App\Models\Chat\StaffMessage::query()
+        ->whereIn('staff_conversation_id', \Illuminate\Support\Facades\DB::table('staff_conversation_participants')->where('user_id', $user->id)->select('staff_conversation_id'))
+        ->where('user_id', \App\Actions\Tasks\GetAikuAssistant::run($user->group_id)->id)
+        ->where('body', 'like', '%Good morning, these tasks need you%')
+        ->pluck('body');
 
-    $task->conversation->update(['last_message_at' => now()->subHours(50)]);
-    $notificationsBeforeNudge = $assignee->notifications()->count();
+    $this->travelTo($monday->copy()->subDays(2));
+    \App\Actions\Tasks\SendMorningTaskNudges::run();
+    $this->travelTo($monday->copy()->setTime(6, 20));
+    \App\Actions\Tasks\SendMorningTaskNudges::run();
+    expect($aikuMessages($worker))->toBeEmpty();
 
-    expect(\App\Actions\Tasks\NudgeStaleStaffTasks::run(48))->toBe(1)
-        ->and(\App\Actions\Tasks\NudgeStaleStaffTasks::run(48))->toBe(0)
-        ->and($assignee->notifications()->count())->toBe($notificationsBeforeNudge + 1)
-        ->and($task->fresh()->data['nudged_at'])->not->toBeNull();
+    $this->travelTo($monday);
+    \App\Actions\Tasks\SendMorningTaskNudges::run();
+    \App\Actions\Tasks\SendMorningTaskNudges::run();
+
+    $messages = $aikuMessages($worker);
+    expect($messages)->toHaveCount(1)
+        ->and($aikuMessages($idle))->toBeEmpty();
+
+    $lines = explode("\n", $messages->first());
+    expect($lines[1])->toContain('['.$older->reference.' · Older late one]('.route('grp.tasks.show', $older->reference).')')->toContain('overdue 4 days')
+        ->and($lines[2])->toContain($late->reference)->toContain('overdue 2 days')
+        ->and($lines[3])->toContain($today->reference)->toContain('due today')
+        ->and($lines[4])->toBe('And 1 more in [your tasks]('.route('grp.tasks.index').')')
+        ->and($messages->first())->not->toContain($quiet->reference)->not->toContain($fresh->reference);
+});
+
+test('the morning task nudge tells department supervisors about the oldest tasks nobody has taken', function () {
+    $position = \Illuminate\Support\Facades\DB::table('job_positions')->where('group_id', $this->organisation->group_id)->where('department', 'warehouse')->where('code', 'like', '%-m')
+        ->where(fn ($query) => $query->whereNull('organisation_id')->orWhere('organisation_id', $this->organisation->id))->value('id');
+    $supervisor = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $employee   = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, \App\Models\HumanResources\Employee::factory()->definition());
+    \Illuminate\Support\Facades\DB::table('user_has_models')->insert(['group_id' => $supervisor->group_id, 'organisation_id' => $this->organisation->id, 'user_id' => $supervisor->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'status' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $employee->jobPositions()->attach($position, ['group_id' => $employee->group_id, 'organisation_id' => $this->organisation->id, 'scopes' => '{}']);
+
+    $monday = \Illuminate\Support\Carbon::parse('next monday 08:20', $supervisor->timezone_name);
+    $this->travelTo($monday->copy()->subDays(9));
+    $unclaimed = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Recount the top shelf', 'department' => 'warehouse']);
+    $unclaimed->update(['data' => array_merge($unclaimed->data, ['organisation_id' => $this->organisation->id])]);
+    $this->travelTo($monday);
+    \App\Actions\Tasks\SendMorningTaskNudges::run();
+
+    $body = \App\Models\Chat\StaffMessage::query()
+        ->whereIn('staff_conversation_id', \Illuminate\Support\Facades\DB::table('staff_conversation_participants')->where('user_id', $supervisor->id)->select('staff_conversation_id'))
+        ->where('body', 'like', '%Good morning, these tasks need you%')->value('body');
+
+    expect($body)->toContain($unclaimed->reference.' · Recount the top shelf')->toContain('nobody has taken it for 9 days');
+});
+
+test('due date reminders wait for working hours on a weekday', function () {
+    $assignee = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => [['slug' => 'group-admin', 'scopes' => []]]]))->getUser();
+    $saturday = \Illuminate\Support\Carbon::parse('next saturday 09:30', 'UTC');
+    $this->travelTo($saturday);
+    $task     = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Weekend due task', 'assignee_id' => $assignee->id, 'due_at' => $saturday->copy()->addDays(3)->toDateString()]);
+    $received = fn () => $assignee->notifications()->where('data', 'like', '%'.$task->reference.' is due tomorrow%')->count();
+
+    $this->travelTo($saturday->copy()->addDays(2)->setTime(3, 0));
+    \App\Actions\Tasks\RemindStaffTaskDueDates::run();
+    expect($received())->toBe(0);
+
+    $this->travelTo($saturday->copy()->addDays(2));
+    \App\Actions\Tasks\RemindStaffTaskDueDates::run();
+    expect($received())->toBe(1)
+        ->and(\App\Models\Tasks\StaffTask::isWithinReminderHours($assignee, \Illuminate\Support\Carbon::parse('next sunday 10:00', $assignee->timezone_name)))->toBeFalse();
+});
+
+test('reminders about unclaimed department tasks go to supervisors employed in the position, not to those given it on top of their job', function () {
+    $position = \Illuminate\Support\Facades\DB::table('job_positions')->where('group_id', $this->organisation->group_id)->where('department', 'warehouse')->where('code', 'like', '%-m')
+        ->where(fn ($query) => $query->whereNull('organisation_id')->orWhere('organisation_id', $this->organisation->id))->value('id');
+    $newUser  = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+
+    $director = $newUser();
+    \Illuminate\Support\Facades\DB::table('user_has_pseudo_job_positions')->insert(['user_id' => $director->id, 'job_position_id' => $position, 'group_id' => $director->group_id, 'scopes' => '{}']);
+
+    $supervisor = $newUser();
+    $employee   = \App\Actions\HumanResources\Employee\StoreEmployee::make()->action($this->organisation, \App\Models\HumanResources\Employee::factory()->definition());
+    \Illuminate\Support\Facades\DB::table('user_has_models')->insert(['group_id' => $supervisor->group_id, 'organisation_id' => $this->organisation->id, 'user_id' => $supervisor->id, 'model_type' => 'Employee', 'model_id' => $employee->id, 'status' => true, 'created_at' => now(), 'updated_at' => now()]);
+    $employee->jobPositions()->attach($position, ['group_id' => $employee->group_id, 'organisation_id' => $this->organisation->id, 'scopes' => '{}']);
+
+    $recipients = \App\Models\Tasks\StaffTask::departmentReminderSupervisors($this->user, 'warehouse', $this->organisation->id)->pluck('id');
+
+    expect($recipients)->toContain($supervisor->id)
+        ->and($recipients)->not->toContain($director->id)
+        ->and(\App\Models\Tasks\StaffTask::departmentSupervisors($this->user, 'warehouse', $this->organisation->id)->pluck('id'))->toContain($director->id);
 });
 
 test('engineers and qa see staff tasks but cannot be assigned one', function () {
@@ -1556,6 +1643,7 @@ test('a task carries returns with a cancel button that only its worker presses, 
         ->assertJsonPath('data.row_actions.0.done.by_name', $worker->chatName());
 
     expect($kept->refresh()->state)->toBe(\App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum::CANCEL)
+        ->and(\App\Actions\Tasks\RunStaffTaskRowAction::refusal($kept, $worker))->toBe('Already cancelled')
         ->and($task->refresh()->conversation->messages()->latest('id')->first()->body)->toBe("Cancelled return $kept->reference");
 
     $this->actingAs($worker)->postJson(route('grp.tasks.row_actions.run', [$task->reference, 0]))->assertJsonValidationErrors('row');

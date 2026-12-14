@@ -170,8 +170,8 @@ class HandOverShoppingAssistantConversation
      * A customer whose question is already with our team, in a chat still waiting or open, is not
      * offered a person again ("Please make sure they do" got the same offer back): what they add goes
      * into that chat, unless it repeats the question word for word, and they are told so, with when
-     * the team replies. When the reply just before already said when the team replies, in the same
-     * words, only "I have added this" is said. Null when they have no such chat.
+     * the team replies. Once a reply since the hand-over has said when the team replies, in the same
+     * words, only "I have added this" is said, even with an order card or a short line in between. Null when they have no such chat.
      */
     public function addToOpenChat(ShoppingAssistantConversation $conversation, Customer $customer, ShoppingAssistantMessage $customerMessage): ?string
     {
@@ -188,13 +188,14 @@ class HandOverShoppingAssistantConversation
         }
 
         $sentence = $this->addedSentence($conversation, $handOver->route, GetShoppingAssistantHandOverRoute::run($conversation->website, $customer)['in_hours']);
-        $previous = (string) $conversation->messages()
+        $alreadySaid = $conversation->messages()
             ->where('id', '<', $customerMessage->id)
             ->where('role', ShoppingAssistantMessageRoleEnum::ASSISTANT)
-            ->orderByDesc('id')
-            ->value('body');
+            ->where('created_at', '>=', $handOver->created_at)
+            ->pluck('body')
+            ->contains(fn (?string $body) => str_contains((string) $body, $sentence));
 
-        return str_contains($previous, $sentence) ? __('I have added this to your question for our team.', [], $conversation->language_code) : $sentence;
+        return $alreadySaid ? __('I have added this to your question for our team.', [], $conversation->language_code) : $sentence;
     }
 
     public function hasOpenChat(ShoppingAssistantConversation $conversation, Customer $customer): bool

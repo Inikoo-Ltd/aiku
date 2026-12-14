@@ -17,7 +17,8 @@ use RuntimeException;
 /**
  * Lets Aiku answer the info website's domain. Run it before the domain's nameservers are moved to
  * Cloudflare, so the first visitor routed to Aiku already gets the site. Refused while verification
- * still finds anything pointing at the old host.
+ * still finds anything pointing at the old host. Drops what Varnish kept for the domain before launch
+ * (its 404s, on www and the bare domain), or visitors keep getting those for days.
  */
 class LaunchStaticWebsite
 {
@@ -34,6 +35,8 @@ class LaunchStaticWebsite
         }
 
         $staticWebsite->update(['state' => StaticWebsiteStateEnum::LIVE]);
+
+        BreakStaticWebsiteCache::make()->handle($staticWebsite, withBareDomain: true);
 
         return $staticWebsite;
     }

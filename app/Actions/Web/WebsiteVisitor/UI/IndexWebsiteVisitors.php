@@ -10,7 +10,7 @@ namespace App\Actions\Web\WebsiteVisitor\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Web\Website\PruneWebsiteVisitors;
-use App\Actions\Web\Website\UI\ShowSeoDashboard;
+use App\Actions\Web\Website\UI\ShowWebsiteTraffic;
 use App\Actions\Web\Website\UI\ShowWebsiteAnalyticsDashboard;
 use App\Actions\Web\Website\WithWebsiteAnalyticsSubNavigation;
 use App\Enums\UI\Web\WebpageTabsEnum;
@@ -28,7 +28,6 @@ use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -211,11 +210,11 @@ class IndexWebsiteVisitors extends OrgAction
     }
 
     /** @noinspection PhpUnusedParameterInspection */
-    public function inSeoWebpage(Organisation $organisation, Shop $shop, Webpage $webpage, ActionRequest $request): LengthAwarePaginator
+    public function inTrafficWebpage(Organisation $organisation, Shop $shop, Website $website, Webpage $webpage, ActionRequest $request): LengthAwarePaginator
     {
-        abort_unless($shop->website && $webpage->website_id === $shop->website->id, 404);
+        abort_unless($webpage->website_id === $website->id, 404);
 
-        $this->website = $shop->website;
+        $this->website = $website;
         $this->webpage = $webpage;
         $this->initialisationFromShop($shop, $request);
 
@@ -264,9 +263,7 @@ class IndexWebsiteVisitors extends OrgAction
             ];
         }
 
-        if (!str_starts_with($request->route()->getName(), 'grp.org.shops.show.seo.')) {
-            $pageHead['subNavigation'] = $this->getWebsiteAnalyticsNavigation($this->website);
-        }
+        $pageHead['subNavigation'] = $this->getWebsiteAnalyticsNavigation($this->website);
 
         return Inertia::render(
             'Org/Web/WebsiteVisitors',
@@ -285,36 +282,18 @@ class IndexWebsiteVisitors extends OrgAction
 
     public function getBreadcrumbs(string $routeName, array $routeParameters): array
     {
-        if ($routeName == 'grp.org.shops.show.seo.visitors.webpage') {
+        if ($routeName == 'grp.org.shops.show.web.analytics.traffic.webpage') {
             return array_merge(
-                $this->getBreadcrumbs('grp.org.shops.show.seo.visitors.index', Arr::only($routeParameters, ['organisation', 'shop'])),
+                ShowWebsiteTraffic::make()->getBreadcrumbs($routeParameters),
                 [
                     [
                         'type'   => 'simple',
                         'simple' => [
                             'route' => [
-                                'name'       => 'grp.org.shops.show.seo.visitors.webpage',
+                                'name'       => 'grp.org.shops.show.web.analytics.traffic.webpage',
                                 'parameters' => $routeParameters
                             ],
                             'label' => $this->webpage?->code,
-                        ]
-                    ]
-                ]
-            );
-        }
-
-        if ($routeName == 'grp.org.shops.show.seo.visitors.index') {
-            return array_merge(
-                ShowSeoDashboard::make()->getBreadcrumbs($routeParameters),
-                [
-                    [
-                        'type'   => 'simple',
-                        'simple' => [
-                            'route' => [
-                                'name'       => 'grp.org.shops.show.seo.visitors.index',
-                                'parameters' => $routeParameters
-                            ],
-                            'label' => __('Visitors'),
                         ]
                     ]
                 ]

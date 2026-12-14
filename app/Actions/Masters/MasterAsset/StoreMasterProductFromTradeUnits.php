@@ -84,8 +84,7 @@ class StoreMasterProductFromTradeUnits extends OrgAction
                 'shop_products'        => $shopProducts,
                 'is_minion_variant'    => Arr::get($modelData, 'is_minion_variant', false),
                 'is_for_sale'          => $is_for_sale,
-                'master_prices'        => Arr::get($modelData, 'master_prices'),
-                'master_rrps'          => Arr::get($modelData, 'master_rrps'),
+                ...Arr::only($modelData, ['master_prices', 'master_rrps']),
             ];
 
             $masterAsset = StoreMasterAsset::make()->action($parent, $data);

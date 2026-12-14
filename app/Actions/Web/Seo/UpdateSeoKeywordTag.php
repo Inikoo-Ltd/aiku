@@ -16,7 +16,7 @@ use Lorisleiva\Actions\ActionRequest;
 
 class UpdateSeoKeywordTag extends OrgAction
 {
-    use WithSeoEditAuthorisation;
+    use WithSeoSiteAuthorisation;
 
     private SeoKeywordTag $tag;
 
@@ -40,14 +40,14 @@ class UpdateSeoKeywordTag extends OrgAction
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:64', Rule::unique('seo_keyword_tags', 'name')->where('shop_id', $this->tag->shop_id)->ignore($this->tag->id)],
+            'name' => ['required', 'string', 'max:64', Rule::unique('seo_keyword_tags', 'name')->where('seo_site_id', $this->tag->seo_site_id)->ignore($this->tag->id)],
         ];
     }
 
     public function asController(SeoKeywordTag $seoKeywordTag, ActionRequest $request): SeoKeywordTag
     {
         $this->tag = $seoKeywordTag;
-        $this->initialisationFromShop($seoKeywordTag->shop, $request);
+        $this->initialisationFromGroup(group(), $request);
 
         return $this->handle($seoKeywordTag, $this->validatedData);
     }

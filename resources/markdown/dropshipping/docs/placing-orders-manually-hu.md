@@ -8,7 +8,7 @@ category: orders
 series: manual
 order: 4
 shops: awd, dssk, dse
-videos: 1126165361
+videos: https://v.awreels.com/v/efe14100c3a8837fd1b0b1ad777795b9.mp4
 ---
 
 <aside class="tldr">

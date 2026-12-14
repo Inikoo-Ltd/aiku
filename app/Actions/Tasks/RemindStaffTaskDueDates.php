@@ -51,6 +51,12 @@ class RemindStaffTaskDueDates
                 }
 
                 $recipients = $this->recipients($task, $stage);
+                $atWork     = $recipients->filter(fn (User $recipient) => StaffTask::isWithinReminderHours($recipient))->values();
+                if ($recipients->isNotEmpty() && $atWork->isEmpty()) {
+                    return;
+                }
+
+                $recipients = $atWork;
                 if ($recipients->isNotEmpty()) {
                     Notification::send($recipients, new StaffTaskNotification($task, $this->title($task, $stage), $task->subject));
                     SendStaffTaskBadgeUpdateToUsers::run($recipients->pluck('id')->all());
@@ -72,7 +78,7 @@ class RemindStaffTaskDueDates
     {
         $workers = $task->assignee
             ? collect([$task->assignee])->merge($task->collaborators)
-            : ($task->department && $task->requester ? StaffTask::departmentSupervisors($task->requester, $task->department, $task->data['organisation_id'] ?? null) : collect());
+            : ($task->department && $task->requester ? StaffTask::departmentReminderSupervisors($task->requester, $task->department, $task->data['organisation_id'] ?? null) : collect());
 
         if ($stage === 'overdue' && $task->requester) {
             $workers->push($task->requester);

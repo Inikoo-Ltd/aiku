@@ -6,6 +6,7 @@ struct VerbaChatView: View {
     var isTabRoot = false
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
+    @Environment(\.openURL) private var openURL
     @Environment(VerbaTabs.self) private var tabs
     @State private var tab: VerbaChatTab = .messages
     @State private var draft = ""
@@ -17,6 +18,8 @@ struct VerbaChatView: View {
     @State private var confirmsArchive = false
     @State private var showsOriginal: Set<Int> = []
     @State private var preview: VerbaPreviewStart?
+    @State private var sharedFile: VerbaSharedFile?
+    @State private var isPolishing = false
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
     private let settings = VerbaSettings.shared
@@ -32,6 +35,15 @@ struct VerbaChatView: View {
             switch tab {
             case .messages:
                 messageList(chat)
+                if let typing = store.typingLine(in: chatID) {
+                    Text(verbatim: typing)
+                        .font(.system(size: 12).italic())
+                        .foregroundStyle(VerbaColor.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 2)
+                        .accessibilityAddTraits(.updatesFrequently)
+                }
                 if chat?.kind == .alerts {
                     alertsFooter
                 } else {
@@ -39,7 +51,8 @@ struct VerbaChatView: View {
                         placeholder: L10n.format("Message %@", composerName(chat)),
                         draft: $draft,
                         replyingTo: $replyingTo,
-                        showsPolish: chat?.kind == .ops,
+                        onPolish: polishAction,
+                        isPolishing: isPolishing,
                         isFocused: $isComposing,
                         onSendLater: {
                             sheet = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .scheduled : .sendLater
@@ -52,16 +65,10 @@ struct VerbaChatView: View {
                         quickReplies: chat?.isDesk == true ? [] : VerbaQuickReplies.replies(to: lastMessageFromOthers()),
                         onQuickReply: { reply in
                             store.send(L10n.text(reply), to: chatID, quote: nil)
-                        }
+                        },
+                        onSendVoice: voiceAction
                     ) {
-                        if pendingFiles.isEmpty {
-                            store.send(draft, to: chatID, quote: replyingTo)
-                        } else {
-                            store.send(draft, files: pendingFiles, to: chatID, quote: replyingTo)
-                        }
-                        draft = ""
-                        pendingFiles = []
-                        replyingTo = nil
+                        sendDraft()
                     }
                 }
             case .files:
@@ -71,8 +78,11 @@ struct VerbaChatView: View {
             case .team:
                 VerbaTeamVotesView(chatID: chatID)
             case .people:
-                VerbaChatPeopleView(people: (chat?.memberIDs ?? []).compactMap(store.person)) { person in
+                VerbaChatPeopleView(chatID: chatID, people: (chat?.memberIDs ?? []).compactMap(store.person)) { person in
                     tabs.showProfile(person.id)
+                } onLeft: {
+                    toasts.show(L10n.text("You left the chat"))
+                    router.back()
                 }
             }
         }
@@ -97,6 +107,9 @@ struct VerbaChatView: View {
         .fullScreenCover(item: $preview) { start in
             VerbaFilePreview(files: start.files, index: start.index) { preview = nil }
         }
+        .sheet(item: $sharedFile) { file in
+            VerbaShareSheet(url: file.url)
+        }
         .onAppear {
             tabs.visibleChatID = chatID
         }
@@ -112,6 +125,14 @@ struct VerbaChatView: View {
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.conversation.union(VerbaLiveEvent.desk), matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) }) {
             await store.refresh()
             await store.loadMessages(chatID)
+        }
+        .task(id: VerbaTypingKey(chatID: chatID, channels: store.liveChannels)) {
+            await listenForTyping()
+        }
+        .onChange(of: draft) { _, text in
+            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                store.sendTyping(in: chatID)
+            }
         }
         .onDisappear {
             if tabs.visibleChatID == chatID {
@@ -141,7 +162,7 @@ struct VerbaChatView: View {
                 .frame(width: 34)
                 if chat.isDesk {
                     VerbaIconButton(systemName: "magnifyingglass", label: "Search in this V·Desk", tint: VerbaColor.muted) {
-                        router.open(VerbaRoute.search)
+                        router.open(VerbaRoute.searchIn(chatID: chatID))
                     }
                     .frame(width: 34)
                     VerbaIconButton(systemName: "pin", label: "Pinned messages", tint: VerbaColor.muted) {
@@ -160,9 +181,15 @@ struct VerbaChatView: View {
                     .frame(width: 34)
                 }
             }
+            if let chat, !chat.isDesk, chat.pinnedCount > 0 || !store.pinned(in: chatID).isEmpty {
+                VerbaIconButton(systemName: "pin", label: "Pinned messages", tint: VerbaColor.muted) {
+                    sheet = .pinned
+                }
+                .frame(width: 34)
+            }
             if chat?.isDesk != true {
                 VerbaIconButton(systemName: "magnifyingglass", label: "Search in chat", tint: VerbaColor.muted) {
-                    router.open(VerbaRoute.search)
+                    router.open(VerbaRoute.searchIn(chatID: chatID))
                 }
                 .frame(width: 34)
                 VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
@@ -241,20 +268,53 @@ struct VerbaChatView: View {
         }
     }
 
-    private func bookmarks(_ names: [String]) -> some View {
+    private func listenForTyping() async {
+        let channels = store.liveChannels
+        guard !channels.isEmpty else { return }
+        let live = LiveUpdates.shared
+        let listeners = channels.map { channel in
+            Task { @MainActor in
+                for await event in live.events(on: channel) {
+                    if event.event == VerbaLiveEvent.typing {
+                        VerbaStore.shared.noteTyping(VerbaLiveEvent.payload(event))
+                    } else if event.event == VerbaLiveEvent.message {
+                        VerbaStore.shared.stopTyping(VerbaLiveEvent.payload(event))
+                    }
+                }
+            }
+        }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(2))
+            store.expireTypists()
+        }
+        listeners.forEach { $0.cancel() }
+    }
+
+    private func bookmarks(_ list: [VerbaBookmark]) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
-                ForEach(names, id: \.self) { name in
-                    Label {
-                        Text(verbatim: name)
-                    } icon: {
-                        Image(systemName: "bookmark")
+                ForEach(list) { bookmark in
+                    Button {
+                        if let url = bookmark.url {
+                            openURL(url)
+                        }
+                    } label: {
+                        Label {
+                            Text(verbatim: bookmark.title)
+                                .lineLimit(1)
+                        } icon: {
+                            Image(systemName: bookmark.url == nil ? "bookmark" : "link")
+                        }
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(VerbaColor.textSoft)
+                        .padding(.horizontal, 10)
+                        .frame(minHeight: 32)
+                        .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+                        .contentShape(Rectangle())
                     }
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(VerbaColor.textSoft)
-                    .padding(.horizontal, 10)
-                    .frame(minHeight: 28)
-                    .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+                    .buttonStyle(.plain)
+                    .disabled(bookmark.url == nil)
+                    .accessibilityHint(bookmark.url == nil ? "" : L10n.text("Opens the link"))
                 }
             }
             .padding(.horizontal, 14)
@@ -265,7 +325,7 @@ struct VerbaChatView: View {
     private func tabs(_ chat: VerbaChat?) -> some View {
         let shown = VerbaChatTab.allCases.filter { item in
             switch item {
-            case .people: !(chat?.isDesk ?? false)
+            case .people: true
             case .team: chat?.kind == .team
             default: true
             }
@@ -336,17 +396,20 @@ struct VerbaChatView: View {
                             showsOriginal: showsOriginal.contains(message.id),
                             onToggleOriginal: { toggleOriginal(message.id) },
                             onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
-                            onApprove: { store.answerApproval(of: message.id, in: chatID) },
+                            onApprove: { approve in store.decideApproval(of: message.id, in: chatID, approve: approve) },
                             onLongPress: { sheet = .actions(message) },
                             onOpenProfile: { tabs.showProfile(message.authorID) },
                             onOpenThread: { openThread(message.id) },
                             onOpenAttachment: { openPreview(message.id) },
-                            onDownload: { toasts.show(L10n.format("Saved %@ to the phone.", attachmentName(message))) },
+                            onDownload: { download(message) },
                             onAlertAction: { action in alertAction(action, on: message) },
                             onOpenReceipts: { sheet = .receipts(message) },
                             onRetry: { store.retry(message.id, in: chatID) },
                             onDiscard: { store.discardUnsent(message.id, in: chatID) },
-                            replyAuthors: replyAuthors(of: message.id)
+                            isWorking: store.workingCards.contains(message.id),
+                            replyAuthors: replyAuthors(of: message.id),
+                            recordChips: store.recordChips(for: message.id, in: chatID),
+                            recordCards: store.recordCards(for: message, in: chatID)
                         )
                         .id(message.id)
                     }
@@ -434,7 +497,7 @@ struct VerbaChatView: View {
                     sheet = nil
                     toasts.show(L10n.text(message.isPinned ? "Unpinned" : "Pinned to this V·Desk"))
                 },
-                onEditedVersions: message.earlierVersions.isEmpty ? nil : { sheet = .editedVersions(message) },
+                onEditedVersions: hasEditedVersions(message) ? { sheet = .editedVersions(message) } : nil,
                 onEdit: { sheet = .editMessage(message) },
                 onDelete: { deleteMessage(message) },
                 onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) }
@@ -470,7 +533,7 @@ struct VerbaChatView: View {
                 sheet = nil
             }, onClose: { sheet = nil })
         case .editedVersions(let message):
-            VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message)
+            VerbaEditedVersionsSheet(message: store.message(message.id, in: chatID) ?? message, chatID: chatID)
         case .receipts(let message):
             VerbaReceiptsSheet(message: message)
         case .reactions(let message):
@@ -515,9 +578,9 @@ struct VerbaChatView: View {
                 toasts.show(L10n.format("Forwarded to %@", place))
             }, onClose: { sheet = nil })
         case .createTask(let message):
-            VerbaCreateTaskSheet(message: message, authorName: authorName(message.authorID), onCreated: {
+            VerbaCreateTaskSheet(message: message, chatID: chatID, authorName: authorName(message.authorID), onCreated: { reference in
                 sheet = nil
-                toasts.show("Task created")
+                toasts.show(reference.isEmpty ? L10n.text("Task created") : L10n.format("Task %@ created", reference))
             }, onClose: { sheet = nil })
         case .sendLater:
             VerbaSendLaterSheet(chatID: chatID, onPick: scheduleDraft, onShowScheduled: { sheet = .scheduled })
@@ -638,8 +701,72 @@ struct VerbaChatView: View {
         preview = VerbaPreviewStart(files: files, index: index)
     }
 
-    private func attachmentName(_ message: VerbaMessage) -> String {
-        VerbaPickerItems.previewFiles(in: [message]).first?.name ?? ""
+    private func hasEditedVersions(_ message: VerbaMessage) -> Bool {
+        if !message.earlierVersions.isEmpty { return true }
+        return message.isEdited && store.chat(chatID)?.isSlack == true
+    }
+
+    private var voiceAction: ((VerbaRecordedVoice) -> Void)? {
+        guard let chat = store.chat(chatID), chat.isSlack || chat.ulid != nil else { return nil }
+        return { voice in
+            store.sendVoice(voice, to: chatID, quote: replyingTo)
+            replyingTo = nil
+        }
+    }
+
+    private var polishAction: (() -> Void)? {
+        guard let chat = store.chat(chatID) else { return nil }
+        if case .direct = chat.kind {
+            return { polishAndSend() }
+        }
+        guard chat.isSlack else { return nil }
+        return { polishAndSend() }
+    }
+
+    private func sendDraft() {
+        if pendingFiles.isEmpty {
+            store.send(draft, to: chatID, quote: replyingTo)
+        } else {
+            store.send(draft, files: pendingFiles, to: chatID, quote: replyingTo)
+        }
+        draft = ""
+        pendingFiles = []
+        replyingTo = nil
+    }
+
+    private func polishAndSend() {
+        let text = draft
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !isPolishing else { return }
+        isPolishing = true
+        Task {
+            defer { isPolishing = false }
+            do {
+                let result = try await store.polish(text)
+                guard draft == text else { return }
+                if result.status == "polished", let polished = result.text, !polished.isEmpty {
+                    draft = polished
+                } else if result.status == "kept" {
+                    toasts.show(L10n.text("Could not polish this without changing what it says, so it stays as you wrote it."), tone: .info)
+                }
+                sendDraft()
+            } catch {
+                toasts.show(error.localizedDescription, tone: .danger)
+            }
+        }
+    }
+
+    private func download(_ message: VerbaMessage) {
+        guard let file = VerbaPickerItems.previewFiles(in: [message]).first, let url = file.url else {
+            toasts.show(L10n.text("The file could not be downloaded."), tone: .danger)
+            return
+        }
+        Task {
+            if let downloaded = await VerbaSharedFile.download(url, named: file.name) {
+                sharedFile = downloaded
+            } else {
+                toasts.show(L10n.text("The file could not be downloaded."), tone: .danger)
+            }
+        }
     }
 
     private func alertAction(_ action: VerbaAlertAction, on message: VerbaMessage) {
@@ -773,4 +900,9 @@ struct VerbaPreviewStart: Identifiable {
     let index: Int
 
     var id: Int { files[index].id }
+}
+
+private struct VerbaTypingKey: Equatable {
+    let chatID: String
+    let channels: [String]
 }

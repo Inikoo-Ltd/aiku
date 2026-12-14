@@ -111,12 +111,14 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var participants: [VerbaAPIParticipant]?
     var myLeftAt: String?
     var canCall: Bool?
+    var canInvite: Bool?
     var lastMessageAt: String?
     var lastMessage: String?
     var unreadCount: Int?
     var hasMention: Bool?
     var isMuted: Bool?
     var isWatching: Bool?
+    var pinnedCount: Int?
     var team: VerbaAPITeam?
 }
 
@@ -126,6 +128,33 @@ struct VerbaAPIConversationList: Decodable, Sendable {
 
 struct VerbaAPIConversationEnvelope: Decodable, Sendable {
     let data: VerbaAPIConversation
+}
+
+struct VerbaAPIInviteAnswer: Decodable, Sendable {
+    let data: VerbaAPIConversation
+    var notInvited: String?
+}
+
+struct VerbaAPITaskOption: Decodable, Hashable, Sendable {
+    let value: String
+    let label: String
+}
+
+struct VerbaAPITaskOptions: Decodable, Sendable {
+    var departments: [VerbaAPITaskOption]?
+    var myDepartments: [String]?
+    var priorities: [VerbaAPITaskOption]?
+}
+
+struct VerbaAPIOpenChannel: Decodable, Sendable {
+    let ulid: String
+    var name: String?
+    var purpose: String?
+    var memberCount: Int?
+}
+
+struct VerbaAPIOpenChannels: Decodable, Sendable {
+    var data: [VerbaAPIOpenChannel]?
 }
 
 struct VerbaAPIReplyTo: Decodable, Hashable, Sendable {
@@ -145,6 +174,8 @@ struct VerbaAPIFile: Decodable, Hashable, Sendable {
 
 struct VerbaAPIVoice: Decodable, Hashable, Sendable {
     var duration: Double?
+    var url: String?
+    var status: String?
 }
 
 struct VerbaAPIMessage: Decodable, Hashable, Sendable {
@@ -165,7 +196,41 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var voice: VerbaAPIVoice?
     var gifUrl: String?
     var call: VerbaJSON?
+    var approval: VerbaAPIApproval?
+    var alert: VerbaAPIAlert?
     var createdAt: String?
+}
+
+struct VerbaAPIApproval: Decodable, Hashable, Sendable {
+    let ulid: String
+    var status: String?
+    var tool: String?
+    var details: String?
+}
+
+struct VerbaAPIAlert: Decodable, Hashable, Sendable {
+    let id: Int
+    var status: String?
+    var occurrences: Int?
+    var lastSeenAt: String?
+    var acknowledgedBy: String?
+    var acknowledgedAt: String?
+    var resolvedBy: String?
+    var resolvedAt: String?
+    var resolutionNote: String?
+}
+
+struct VerbaAPIPinAnswer: Decodable, Sendable {
+    var pinnedCount: Int?
+}
+
+struct VerbaAPIPolish: Decodable, Sendable {
+    var status: String?
+    var text: String?
+}
+
+struct VerbaAPIApprovalDecision: Decodable, Sendable {
+    var status: String?
 }
 
 struct VerbaAPIMessages: Decodable, Sendable {
@@ -191,6 +256,58 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var starred: [String]?
     var callsEnabled: Bool?
     var wallpaper: VerbaAPIWallpaperCatalogue?
+    var nicknames: [String: String]?
+}
+
+struct VerbaAPINicknames: Decodable, Sendable {
+    var nicknames: [String: String]?
+}
+
+struct VerbaAPIVoiceTranscript: Decodable, Sendable {
+    var text: String?
+}
+
+struct VerbaAPIRecordChip: Decodable, Sendable {
+    var reference: String
+    var statusLabel: String?
+    var subject: String?
+    var url: String?
+    var isTicket: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case reference, subject, url
+        case statusLabel = "status_label"
+        case isTicket = "is_ticket"
+    }
+}
+
+struct VerbaAPIRecordLinks: Decodable, Sendable {
+    var links: [String: [VerbaAPIRecordChip]]?
+}
+
+struct VerbaAPIRecordAmount: Decodable, Sendable {
+    var value: Double
+    var currency: String?
+}
+
+struct VerbaAPIRecordFigure: Decodable, Sendable {
+    var label: String
+    var value: Double?
+}
+
+struct VerbaAPIRecordCard: Decodable, Sendable {
+    var kind: String
+    var title: String?
+    var subtitle: String?
+    var context: String?
+    var status: String?
+    var amount: VerbaAPIRecordAmount?
+    var date: String?
+    var figures: [VerbaAPIRecordFigure]?
+}
+
+struct VerbaAPIRecordCards: Decodable, Sendable {
+    var cards: [String: VerbaAPIRecordCard]?
 }
 
 struct VerbaAPISettingsEnvelope: Decodable, Sendable {
@@ -320,6 +437,40 @@ struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
     var purpose: String?
     var memberCount: Int?
     var write: VerbaAPISlackWrite?
+    var bookmarks: [VerbaAPISlackBookmark]?
+}
+
+struct VerbaAPISlackBookmark: Decodable, Hashable, Sendable {
+    let id: Int
+    var title: String?
+    var url: String?
+}
+
+struct VerbaAPISlackHit: Decodable, Hashable, Sendable {
+    struct Channel: Decodable, Hashable, Sendable {
+        let id: Int
+        var name: String?
+    }
+
+    struct Author: Decodable, Hashable, Sendable {
+        var name: String?
+        var isBot: Bool?
+    }
+
+    struct Segment: Decodable, Hashable, Sendable {
+        var text: String?
+    }
+
+    let id: Int
+    var ts: String?
+    var channel: Channel?
+    var author: Author?
+    var sentAt: String?
+    var segments: [Segment]?
+}
+
+struct VerbaAPISlackHits: Decodable, Sendable {
+    var data: [VerbaAPISlackHit]?
 }
 
 struct VerbaAPISlackThread: Decodable, Sendable {
@@ -369,6 +520,76 @@ struct VerbaAPICallRow: Decodable, Hashable, Sendable {
     var conversationUlid: String?
     var participants: [VerbaAPICallPerson]?
     var summary: String?
+    var summaryPreview: String?
+    var actionItemsCount: Int?
+}
+
+struct VerbaAPICallSummary: Decodable, Sendable {
+    struct Call: Decodable, Sendable {
+        var title: String?
+        var kind: String?
+        var startedAt: String?
+    }
+
+    struct Written: Decodable, Hashable, Sendable {
+        var summary: String?
+        var decisions: [String]?
+        var actionItems: [String]?
+    }
+
+    struct Line: Decodable, Hashable, Sendable {
+        var at: Int?
+        var speaker: String?
+        var text: String?
+    }
+
+    struct Recording: Decodable, Hashable, Sendable {
+        let ulid: String
+        var status: String?
+        var startedBy: String?
+        var startedAt: String?
+        var durationSeconds: Int?
+        var summary: Written?
+        var transcript: [Line]?
+    }
+
+    var call: Call?
+    var recordings: [Recording]?
+}
+
+struct VerbaAPIProfileCard: Decodable, Sendable {
+    struct Organisation: Decodable, Hashable, Sendable {
+        var code: String?
+        var name: String?
+    }
+
+    struct Workplace: Decodable, Hashable, Sendable {
+        var name: String?
+        var locality: String?
+        var area: String?
+        var countryCode: String?
+    }
+
+    let id: Int
+    var organisations: [Organisation]?
+    var timezone: String?
+    var workplace: Workplace?
+    var isOutsideHours: Bool?
+    var leaveUntil: String?
+}
+
+struct VerbaAPIProfileCardEnvelope: Decodable, Sendable {
+    let data: VerbaAPIProfileCard
+}
+
+struct VerbaAPISlackVersions: Decodable, Sendable {
+    struct Version: Decodable, Sendable {
+        let id: Int
+        var replacedAt: String?
+        var nodes: VerbaJSON?
+    }
+
+    var versions: [Version]?
 }
 
 struct VerbaAPICallPage: Decodable, Sendable {
@@ -442,6 +663,16 @@ struct VerbaAPIMeeting: Decodable, Sendable {
     let url: String
     let code: String
     var title: String?
+}
+
+struct VerbaAPISlackMember: Decodable, Sendable {
+    var userId: Int?
+    var name: String?
+    var isBot: Bool?
+}
+
+struct VerbaAPISlackUpload: Decodable, Sendable {
+    let fileId: String
 }
 
 struct VerbaUploadFile: Hashable, Sendable {
@@ -660,6 +891,20 @@ struct VerbaAPI: Sendable {
         return try await client.send(endpoint, as: VerbaAPIMessageEnvelope.self).data
     }
 
+    func sendVoice(ulid: String, voice: VerbaRecordedVoice, parentID: Int?) async throws -> VerbaAPIMessage {
+        var form = MultipartForm()
+        form.add("parent_id", parentID.map(String.init))
+        form.add("voice_duration", String(format: "%.1f", voice.seconds))
+        form.add(files: [UploadFile(name: "voice-note.m4a", mimeType: "audio/mp4", data: voice.data)], as: "voice")
+        var endpoint = form.endpoint(path("conversations/\(ulid)/messages"))
+        endpoint.timeout = 120
+        return try await client.send(endpoint, as: VerbaAPIMessageEnvelope.self).data
+    }
+
+    func markVoiceListened(messageID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/voice/listened"), method: .post))
+    }
+
     func markRead(ulid: String) async throws {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/read"), method: .post))
     }
@@ -668,8 +913,44 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("delivered"), method: .post))
     }
 
+    func openChannels() async throws -> [VerbaAPIOpenChannel] {
+        try await client.send(Endpoint(path: path("open-channels")), as: VerbaAPIOpenChannels.self).data ?? []
+    }
+
+    func joinOpenChannel(ulid: String) async throws -> VerbaAPIConversation {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/join"), method: .post), as: VerbaAPIConversationEnvelope.self).data
+    }
+
+    func leaveConversation(ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/leave"), method: .post))
+    }
+
+    func addMembers(ulid: String, userIDs: [Int]) async throws -> VerbaAPIInviteAnswer {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/members"), method: .post, body: json(["user_ids": userIDs])), as: VerbaAPIInviteAnswer.self)
+    }
+
+    func setAccess(ulid: String, isOpen: Bool) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/access"), method: .patch, body: json(["is_open": isOpen])))
+    }
+
     func archive(ulid: String) async throws {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/archive"), method: .post))
+    }
+
+    func polish(_ text: String) async throws -> VerbaAPIPolish {
+        try await client.send(Endpoint(path: path("polish"), method: .post, body: json(["text": text, "channel": "verba"])), as: VerbaAPIPolish.self)
+    }
+
+    func acknowledgeAlert(id: Int) async throws -> VerbaAPIAlert {
+        try await client.send(Endpoint(path: path("alerts/\(id)/acknowledge"), method: .post), as: VerbaAPIAlert.self)
+    }
+
+    func resolveAlert(id: Int) async throws -> VerbaAPIAlert {
+        try await client.send(Endpoint(path: path("alerts/\(id)/resolve"), method: .post), as: VerbaAPIAlert.self)
+    }
+
+    func decideApproval(ulid: String, approve: Bool) async throws -> String? {
+        try await client.send(Endpoint(path: path("approvals/\(ulid)"), method: .post, body: json(["approve": approve])), as: VerbaAPIApprovalDecision.self).status
     }
 
     func setWatching(ulid: String, isWatching: Bool) async throws {
@@ -696,8 +977,8 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("messages/\(messageID)"), method: .delete))
     }
 
-    func togglePin(messageID: Int) async throws {
-        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/pin"), method: .post))
+    func pin(messageID: Int, pinned: Bool) async throws -> Int? {
+        try await client.send(Endpoint(path: path("messages/\(messageID)/pin"), method: .post, body: json(["pinned": pinned])), as: VerbaAPIPinAnswer.self).pinnedCount
     }
 
     func startDirect(userID: Int) async throws -> VerbaAPIConversation {
@@ -707,6 +988,16 @@ struct VerbaAPI: Sendable {
     func raiseTicket(source: String, messageID: Int, subject: String, description: String) async throws -> String {
         let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket"), method: .post, body: json(["subject": subject, "description": description, "confirm_copy": true])))
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? ""
+    }
+
+    func taskOptions() async throws -> VerbaAPITaskOptions {
+        try await client.send(Endpoint(path: path("tasks/options")), as: VerbaAPITaskOptions.self)
+    }
+
+    func createTask(_ fields: [String: Any]) async throws -> String {
+        let data = try await client.send(Endpoint(path: path("tasks"), method: .post, body: json(fields)))
+        let answer = try? JSONDecoder().decode(VerbaJSON.self, from: data)
+        return answer?["data"]?["reference"]?.string ?? answer?["reference"]?.string ?? ""
     }
 
     func addToTicket(source: String, messageID: Int, reference: String) async throws -> String {
@@ -796,6 +1087,27 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("slack/\(channelID)/messages")), as: VerbaAPISlackMessages.self)
     }
 
+    func slackMembers(channelID: Int) async throws -> [VerbaAPISlackMember] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/members")), as: [VerbaAPISlackMember].self)
+    }
+
+    func sendSlackFiles(channelID: Int, text: String, files: [VerbaUploadFile]) async throws {
+        var fileIDs: [String] = []
+        for file in files {
+            var form = MultipartForm()
+            form.add(files: [UploadFile(name: file.name, mimeType: file.mimeType, data: file.data)], as: "file")
+            var endpoint = form.endpoint(path("slack/\(channelID)/files"))
+            endpoint.timeout = 120
+            let uploaded = try await client.send(endpoint, as: VerbaAPISlackUpload.self)
+            fileIDs.append(uploaded.fileId)
+        }
+        var body: [String: Any] = ["file_ids": fileIDs, "idempotency_key": UUID().uuidString]
+        if !text.isEmpty {
+            body["text"] = text
+        }
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/files/send"), method: .post, body: json(body)))
+    }
+
     func sendSlack(channelID: Int, text: String, threadTS: String? = nil, alsoToChannel: Bool = false) async throws {
         var body: [String: Any] = ["text": text, "idempotency_key": UUID().uuidString]
         if let threadTS {
@@ -803,6 +1115,53 @@ struct VerbaAPI: Sendable {
             body["also_to_channel"] = alsoToChannel
         }
         _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .post, body: json(body)))
+    }
+
+    func pins(ulid: String) async throws -> [VerbaAPIMessage] {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/pins")), as: VerbaAPIMessages.self).data ?? []
+    }
+
+    func callSummary(callUlid: String) async throws -> VerbaAPICallSummary {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/summary")), as: VerbaAPICallSummary.self)
+    }
+
+    func recordLinks(source: String, messageIDs: [Int]) async throws -> [Int: [VerbaAPIRecordChip]] {
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/links"), method: .post, body: json(["ids": messageIDs])))
+        let answer = try JSONDecoder().decode(VerbaAPIRecordLinks.self, from: data)
+        return Dictionary((answer.links ?? [:]).compactMap { key, chips in Int(key).map { ($0, chips) } }, uniquingKeysWith: { first, _ in first })
+    }
+
+    func recordCards(urls: [String]) async throws -> [String: VerbaAPIRecordCard] {
+        let data = try await client.send(Endpoint(path: path("record-cards"), method: .post, body: json(["urls": urls])))
+        return try JSONDecoder().decode(VerbaAPIRecordCards.self, from: data).cards ?? [:]
+    }
+
+    func setNickname(userID: Int, nickname: String?) async throws -> [String: String] {
+        let answer = try await client.send(
+            Endpoint(path: path("people/\(userID)/nickname"), method: .post, body: json(["nickname": nickname ?? NSNull()])),
+            as: VerbaAPINicknames.self
+        )
+        return answer.nicknames ?? [:]
+    }
+
+    func transcribeVoice(_ voice: VerbaRecordedVoice) async throws -> String {
+        var form = MultipartForm()
+        form.add(files: [UploadFile(name: "voice-note.m4a", mimeType: "audio/mp4", data: voice.data)], as: "voice")
+        var endpoint = form.endpoint(path("voice/transcribe"))
+        endpoint.timeout = 60
+        return try await client.send(endpoint, as: VerbaAPIVoiceTranscript.self).text ?? ""
+    }
+
+    func profileCard(userID: Int) async throws -> VerbaAPIProfileCard {
+        try await client.send(Endpoint(path: path("people/\(userID)")), as: VerbaAPIProfileCardEnvelope.self).data
+    }
+
+    func slackVersions(channelID: Int, ts: String) async throws -> VerbaAPISlackVersions {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/versions"), queryItems: [URLQueryItem(name: "ts", value: ts)]), as: VerbaAPISlackVersions.self)
+    }
+
+    func slackPins(channelID: Int) async throws -> [VerbaAPISlackMessage] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/pins")), as: [VerbaAPISlackMessage].self)
     }
 
     func slackThread(channelID: Int, ts: String) async throws -> VerbaAPISlackThread {
@@ -829,6 +1188,19 @@ struct VerbaAPI: Sendable {
 
     func deleteSlack(channelID: Int, ts: String) async throws {
         _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .delete, body: json(["ts": ts])))
+    }
+
+    func markAllSlackRead() async throws {
+        _ = try await client.send(Endpoint(path: path("slack-read-all"), method: .post))
+    }
+
+    func sendTyping(ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/typing"), method: .post))
+    }
+
+    func slackSearch(query: String, filters: [URLQueryItem]) async throws -> [VerbaAPISlackHit] {
+        let items = filters + [URLQueryItem(name: "q", value: query)]
+        return try await client.send(Endpoint(path: path("slack-search"), queryItems: items), as: VerbaAPISlackHits.self).data ?? []
     }
 
     func markSlackRead(channelID: Int, ts: String) async throws {
