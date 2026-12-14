@@ -17,6 +17,7 @@ use App\Enums\Web\Seo\SeoSiteStatusEnum;
 use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
 use App\Models\SysAdmin\Group;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -68,7 +69,10 @@ class ShowSeoPortfolio extends OrgAction
                     'route'         => ['name' => 'grp.models.group.seo_report_subscription.toggle', 'parameters' => []],
                 ],
             ]
-        );
+        )->table(fn (InertiaTable $table) => $table->name('audit_estimate')
+            ->column(key: 'label', label: __('Module'), canBeHidden: false)
+            ->column(key: 'domains', label: __('Data to fetch'), canBeHidden: false, align: 'right')
+            ->column(key: 'cost', label: __('Cost'), canBeHidden: false, align: 'right'));
     }
 
     /**

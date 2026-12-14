@@ -4,6 +4,8 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
+import { staticTable } from "@/Components/Seo/Ui/seoUi"
 import { computed, ref, watch } from "vue"
 import { Link, router } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
@@ -207,31 +209,19 @@ const chartOptions = {
             <section :aria-labelledby="'usage-features'" class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200">
                 <h2 id="usage-features" class="border-b border-gray-100 px-5 py-3 text-sm font-semibold text-gray-900">{{ ctrans("Per feature") }}</h2>
                 <p v-if="!usage.features.length" class="px-5 py-4 text-sm text-gray-600">{{ ctrans("No request this month.") }}</p>
-                <table v-else class="w-full text-sm">
-                    <thead>
-                        <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                            <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Feature") }}</th>
-                            <th scope="col" class="px-3 py-2 font-medium">{{ ctrans("Provider") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Requests") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium">{{ ctrans("Failed") }}</th>
-                            <th scope="col" class="px-5 py-2 text-right font-medium">{{ ctrans("Spend") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="row in usage.features" :key="`${row.provider}-${row.feature}`">
-                            <td class="px-5 py-2 text-gray-900">{{ row.feature }}</td>
-                            <td class="px-3 py-2 text-gray-600">{{ providerLabels[row.provider] ?? row.provider }}</td>
-                            <td class="px-3 py-2 text-right tabular-nums">{{ locale.number(row.requests) }}</td>
-                            <td class="px-3 py-2 text-right tabular-nums" :class="row.errors ? 'text-red-700' : 'text-gray-400'">{{ locale.number(row.errors) }}</td>
-                            <td class="px-5 py-2">
-                                <div class="flex items-center justify-end gap-2">
-                                    <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${usage.spend > 0 ? row.cost / usage.spend * 100 : 0}%` }" /></span>
-                                    <span class="w-20 text-right tabular-nums text-gray-900">{{ usd(row.cost) }}</span>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+                <Table v-else :resource="staticTable(usage.features)" name="api_usage_features">
+                    <template #pagination><span /></template>
+                    <template #cell(feature)="{ item: row }">{{ row.feature }}</template>
+                    <template #cell(provider)="{ item: row }">{{ providerLabels[row.provider] ?? row.provider }}</template>
+                    <template #cell(requests)="{ item: row }">{{ locale.number(row.requests) }}</template>
+                    <template #cell(errors)="{ item: row }">{{ locale.number(row.errors) }}</template>
+                    <template #cell(cost)="{ item: row }">
+                        <div class="flex items-center justify-end gap-2">
+                            <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true"><span class="block h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${usage.spend > 0 ? row.cost / usage.spend * 100 : 0}%` }" /></span>
+                            <span class="w-20 text-right tabular-nums text-gray-900">{{ usd(row.cost) }}</span>
+                        </div>
+                    </template>
+                </Table>
             </section>
 
             <section :aria-labelledby="'usage-history'" class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200">

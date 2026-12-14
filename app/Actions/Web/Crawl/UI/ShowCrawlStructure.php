@@ -14,6 +14,7 @@ use App\Enums\Web\Crawl\CrawlTypeEnum;
 use App\Models\Web\Crawl;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -195,6 +196,8 @@ class ShowCrawlStructure extends OrgAction
                     'linkGraph' => ['name' => 'grp.json.crawl.link_graph', 'parameters' => ['crawl' => $crawl->id]],
                 ],
             ]
-        );
+        )->table(fn (InertiaTable $table) => $table->name('crawl_top_pages')
+            ->column(key: 'path', label: __('Page'), canBeHidden: false)
+            ->column(key: 'inlinks', label: __('Inlinks'), canBeHidden: false, align: 'right'));
     }
 }

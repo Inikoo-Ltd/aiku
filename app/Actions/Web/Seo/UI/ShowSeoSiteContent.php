@@ -22,6 +22,7 @@ use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use App\Services\DataForSeo\DataForSeoClient;
 use Illuminate\Support\Arr;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -70,7 +71,17 @@ class ShowSeoSiteContent extends OrgAction
                     'language_code' => $site->language_code ?? $shop->language?->code,
                 ],
             ]
-        );
+        )->table(fn (InertiaTable $table) => $table->name('content_briefs')
+            ->column(key: 'keyword', label: __('Keyword'), canBeHidden: false)
+            ->column(key: 'title', label: __('Suggested title'), canBeHidden: false)
+            ->column(key: 'typical_words', label: __('Typical length'), tooltip: __('Median length of the ranking pages that could be read'), canBeHidden: false, align: 'right')
+            ->column(key: 'written', label: __('Written'), canBeHidden: false)
+            ->column(key: 'actions', label: '', canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('content_brief_pages')
+                ->column(key: 'position', label: '#', canBeHidden: false)
+                ->column(key: 'page', label: __('Page'), canBeHidden: false)
+                ->column(key: 'words', label: __('Words'), canBeHidden: false, align: 'right')
+                ->column(key: 'headings', label: __('Headings'), tooltip: __('H2 and H3 headings in the content'), canBeHidden: false, align: 'right'));
     }
 
     /**

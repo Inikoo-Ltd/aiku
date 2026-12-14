@@ -4,6 +4,7 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
 import { computed, ref, watch } from "vue"
 import { Link, router, useForm, usePoll } from "@inertiajs/vue3"
 import axios from "axios"
@@ -18,7 +19,7 @@ import { ctrans } from "@/Composables/useTrans"
 import SeoExportButton from "@/Components/Seo/SeoExportButton.vue"
 import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
 import SeoFavicon from "@/Components/Seo/Ui/SeoFavicon.vue"
-import { bandFor, bandOf } from "@/Components/Seo/Ui/seoUi"
+import { bandFor, bandOf, staticTable } from "@/Components/Seo/Ui/seoUi"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faPencil, faPlay, faSearch, faClipboardCheck } from "@fal"
@@ -448,20 +449,15 @@ const numericPt = { columnHeaderContent: { class: "justify-end" }, bodyCell: { c
                 <p v-if="!estimate && !auditError" class="text-gray-500">{{ ctrans("Estimating the cost…") }}</p>
                 <template v-if="estimate">
                     <p class="text-gray-500">{{ ctrans("Data of the site and its :count competitors; data younger than 7 days is reused for free.", { count: estimate.competitors }) }}</p>
-                    <table class="w-full">
-                        <tbody>
-                            <tr v-for="module in estimate.modules" :key="module.module" class="border-b border-gray-100">
-                                <td class="py-1">{{ module.label }}</td>
-                                <td class="py-1 text-right text-xs text-gray-500">{{ module.domains ? ctrans(":count to fetch", { count: module.domains }) : ctrans("up to date") }}</td>
-                                <td class="py-1 text-right tabular-nums">{{ money(module.cost) }}</td>
-                            </tr>
-                            <tr class="font-semibold">
-                                <td class="py-1">{{ ctrans("Estimated cost") }}</td>
-                                <td></td>
-                                <td class="py-1 text-right tabular-nums">{{ money(estimate.total) }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                    <Table :resource="staticTable(estimate.modules)" name="audit_estimate">
+                        <template #pagination><span /></template>
+                        <template #cell(domains)="{ item: module }"><span class="text-xs text-gray-500">{{ module.domains ? ctrans(":count to fetch", { count: module.domains }) : ctrans("up to date") }}</span></template>
+                        <template #cell(cost)="{ item: module }"><span class="tabular-nums">{{ money(module.cost) }}</span></template>
+                    </Table>
+                    <p class="flex justify-between border-t border-gray-100 px-3 py-2 text-sm font-semibold">
+                        <span>{{ ctrans("Estimated cost") }}</span>
+                        <span class="tabular-nums">{{ money(estimate.total) }}</span>
+                    </p>
                     <p class="text-xs text-gray-500">{{ ctrans("SEO API budget left this month: :left", { left: money(estimate.budget_left) }) }}</p>
                 </template>
                 <p v-if="auditError" role="alert" class="text-red-600">{{ auditError }}</p>

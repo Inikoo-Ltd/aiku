@@ -12,6 +12,7 @@ use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\GetSeoApiUsage;
 use App\Models\SysAdmin\Group;
 use Illuminate\Support\Carbon;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -62,7 +63,12 @@ class ShowSeoApiUsage extends OrgAction
                     ],
                 ],
             ]
-        );
+        )->table(fn (InertiaTable $table) => $table->name('api_usage_features')
+            ->column(key: 'feature', label: __('Feature'), canBeHidden: false)
+            ->column(key: 'provider', label: __('Provider'), canBeHidden: false)
+            ->column(key: 'requests', label: __('Requests'), canBeHidden: false, align: 'right')
+            ->column(key: 'errors', label: __('Failed'), canBeHidden: false, align: 'right')
+            ->column(key: 'cost', label: __('Spend'), canBeHidden: false, align: 'right'));
     }
 
     public function getBreadcrumbs(): array

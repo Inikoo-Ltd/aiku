@@ -40,6 +40,7 @@ use App\Models\Web\Website;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -226,6 +227,13 @@ class ShowWebsiteTraffic extends OrgAction
         return match (WebsiteTrafficTabsEnum::tryFrom((string) $this->tab)) {
             WebsiteTrafficTabsEnum::VISITORS      => $visitorsIndex->tableStructure($website, prefix: WebsiteTrafficTabsEnum::VISITORS->value),
             WebsiteTrafficTabsEnum::PAGE_VIEWS    => IndexWebsitePageViews::make()->tableStructure(prefix: WebsiteTrafficTabsEnum::PAGE_VIEWS->value),
+            WebsiteTrafficTabsEnum::JOURNEY       => fn (InertiaTable $table) => $table->name('journey_orders')
+                ->column(key: 'reference', label: __('Order'), canBeHidden: false)
+                ->column(key: 'customer', label: __('Customer'), canBeHidden: false)
+                ->column(key: 'net', label: __('Net'), canBeHidden: false, align: 'right')
+                ->column(key: 'submitted_at', label: __('Order placed'), canBeHidden: false)
+                ->column(key: 'visits', label: __('Visits'), canBeHidden: false, align: 'right')
+                ->column(key: 'sources', label: __('Sources'), canBeHidden: false),
             WebsiteTrafficTabsEnum::OVERVIEW      => match ($this->tableTab) {
                 WebsitePerformanceTablesEnum::WEBPAGES             => IndexWebpagesPerformance::make()->tableStructure(prefix: WebsitePerformanceTablesEnum::WEBPAGES->value),
                 WebsitePerformanceTablesEnum::CONVERSIONS          => IndexWebsiteConversionCustomers::make()->tableStructure($website, $fromDate, $toDate, prefix: WebsitePerformanceTablesEnum::CONVERSIONS->value),
