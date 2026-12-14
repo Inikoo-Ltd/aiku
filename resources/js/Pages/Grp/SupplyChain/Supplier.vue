@@ -67,6 +67,8 @@ const props = defineProps<{
         merged_into?: InstanceType<typeof SupplierMergedInto>["$props"]["mergedInto"] | null
         can_archive: boolean
         route: routeType
+        reason_options?: { value: string; label: string }[]
+        archived?: { reason: string | null; note: string | null; by: string | null; at: string | null } | null
     }
 }>()
 
@@ -93,7 +95,7 @@ const component = computed(() => {
     <PageHeading :data="pageHead">
         <template #afterTitle2>
             <SupplierAgreementStatusBadge v-if="agreement?.supplier_agreement?.status" :status="agreement.supplier_agreement" class="ml-2" />
-            <SupplierArchivedBadge v-if="archive.is_archived" :archivedAt="archive.archived_at" class="ml-2" />
+            <SupplierArchivedBadge v-if="archive.is_archived" :archivedAt="archive.archived?.at ?? archive.archived_at" :reason="archive.archived?.reason" :note="archive.archived?.note" :by="archive.archived?.by" class="ml-2" />
             <SupplierMergedInto v-if="archive.merged_into" :mergedInto="archive.merged_into" class="ml-2" />
         </template>
         <template #other>

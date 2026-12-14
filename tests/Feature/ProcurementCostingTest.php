@@ -5501,7 +5501,9 @@ test('the agent supplier page offers a purchase order for each buying organisati
             ->where('archive.can_archive', true)
             ->where('archive.route.name', 'grp.models.supplier.archive'));
 
-    $this->patch(route('grp.models.supplier.archive', $supplier->id))->assertSessionHasNoErrors();
+    $this->patch(route('grp.models.supplier.archive', $supplier->id))->assertSessionHasErrors('reason');
+    expect($supplier->refresh()->status)->toBeTrue();
+    $this->patch(route('grp.models.supplier.archive', $supplier->id), ['reason' => 'stopped_supplying'])->assertSessionHasNoErrors();
     expect($supplier->refresh()->status)->toBeFalse();
 
     $this->get($page)
@@ -5510,7 +5512,7 @@ test('the agent supplier page offers a purchase order for each buying organisati
             ->where('archive.is_archived', true)
             ->where('archive.route.name', 'grp.models.supplier.unarchive'));
 
-    $this->patch(route('grp.models.supplier.unarchive', $supplier->id))->assertSessionHasNoErrors();
+    $this->patch(route('grp.models.supplier.unarchive', $supplier->id), ['note' => 'Supplying us again'])->assertSessionHasNoErrors();
     expect($supplier->refresh()->status)->toBeTrue();
 
     actingAs($this->adminGuest->getUser());

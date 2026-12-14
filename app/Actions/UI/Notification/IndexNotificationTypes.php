@@ -92,6 +92,7 @@ class IndexNotificationTypes
             'StockDeliveryReceivedWithoutCostsNotification'   => ['purchasing', __('Delivery received without costs')],
             'StockDeliveryFeedbackNotification'               => ['purchasing', __('Stock delivery feedback')],
             'SupplierProductAvailabilityChangedNotification'  => ['purchasing', __('Supplier product availability')],
+            'SupplierArchiveNotification'                     => ['purchasing', __('Supplier archived or unarchived')],
             'SupplierDepositRequestedNotification'            => ['purchasing', __('Supplier deposit requested')],
             'PartnerLinePokedNotification'                    => ['purchasing', __('Partner line poked')],
             'ProductionShortfallNotification'                 => ['production', __('Production shortfall')],
