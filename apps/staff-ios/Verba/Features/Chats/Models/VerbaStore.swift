@@ -43,6 +43,7 @@ final class VerbaStore {
     private(set) var teamIDs: Set<Int> = []
     private(set) var listedDesks: [VerbaAPIListedDesk] = []
     private(set) var deskListed: [String: Bool] = [:]
+    private(set) var directGaps: [String: VerbaAPIDirectGaps] = [:]
     var callsEnabled = true
     var wallpaperPatterns: [VerbaAPIWallpaperPattern] = []
     private var isWallpaperSeasonSeen = false
@@ -165,8 +166,12 @@ final class VerbaStore {
         let conversationChats = conversations.compactMap { VerbaRemote.chat($0, identity: identity, starred: starred) }
         let deskChats = (desks?.slackChannels ?? []).filter { $0.inList != false || starred.contains("slack-\($0.id)") || ($0.unreadCount ?? 0) > 0 }.map { VerbaRemote.chat($0, isPrivate: false, starred: starred) }
             + (desks?.slackPrivateChannels ?? []).map { VerbaRemote.chat($0, isPrivate: true, starred: starred) }
+        let peopleWithVerbaDM = Set(conversationChats.compactMap(\.directPersonID))
+        let slackDirectChats = (desks?.slackDirectChannels ?? [])
+            .filter { $0.isClosed != true && ($0.otherUserId.map { !peopleWithVerbaDM.contains(identity.local($0)) } ?? true) }
+            .map { VerbaRemote.directChat($0, starred: starred) }
         var seen = Set<String>()
-        chats = (conversationChats + deskChats).filter { seen.insert($0.id).inserted }
+        chats = (conversationChats + deskChats + slackDirectChats).filter { seen.insert($0.id).inserted }
         let slackUnreadByPerson = Dictionary(slackDirectUnread.map { (identity.local($0.key), $0.value.count ?? 0) }, uniquingKeysWith: +)
         for index in chats.indices {
             guard let personID = chats[index].directPersonID, let slackUnread = slackUnreadByPerson[personID], slackUnread > 0 else { continue }
@@ -220,6 +225,7 @@ final class VerbaStore {
                 messages[chatID] = list
                 deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
                 deskListed[chatID] = answer.channel?.isListed
+                directGaps[chatID] = answer.channel?.directGaps
                 update(chatID) {
                     $0.topic = answer.channel?.topic ?? answer.channel?.purpose ?? $0.topic
                     $0.memberCount = answer.channel?.memberCount ?? $0.memberCount
@@ -585,6 +591,19 @@ final class VerbaStore {
         coworkers.filter { teamIDs.contains($0.id) }
     }
 
+    func askToBring(_ userID: Int, in chatID: String) async -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        do {
+            try await api.askToBring(channelID: channelID, userID: userID)
+            if let index = directGaps[chatID]?.others?.firstIndex(where: { $0.userId == userID }) {
+                directGaps[chatID]?.others?[index].asked = true
+            }
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
     func toggleTeam(_ personID: Int) async -> String? {
         guard let identity else { return nil }
         do {
@@ -662,7 +681,7 @@ final class VerbaStore {
             guard chat.isMember, !chat.isArchived else { return false }
             return switch (section, chat.kind) {
             case (.ops, .ops): true
-            case (.verbs, .direct), (.verbs, .group), (.verbs, .team), (.verbs, .alerts): true
+            case (.verbs, .direct), (.verbs, .group), (.verbs, .team), (.verbs, .alerts), (.verbs, .slackDirect): true
             case (.desks, .desk): true
             default: false
             }
@@ -683,7 +702,7 @@ final class VerbaStore {
                 (.alerts, rest.filter { $0.kind == .alerts }),
                 (.teams, rest.filter { $0.kind == .team }),
                 (.starred, starred),
-                (.verbs, rest.filter { $0.directPersonID != nil }),
+                (.verbs, rest.filter { $0.directPersonID != nil || $0.kind == .slackDirect }),
                 (.groups, rest.filter { $0.kind == .group }),
             ]
         case .desks:

@@ -459,6 +459,9 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
     var inList: Bool?
     var unreadCount: Int?
     var unreadMentions: Int?
+    var otherUserId: Int?
+    var isClosed: Bool?
+    var workspace: String?
 }
 
 struct VerbaAPISlackDesks: Decodable, Sendable {
@@ -468,6 +471,19 @@ struct VerbaAPISlackDesks: Decodable, Sendable {
     var slackLiveTeamChannels: [String]?
     var isVerbaAdmin: Bool?
     var slackListedChannels: [VerbaAPIListedDesk]?
+    var slackDirectChannels: [VerbaAPISlackChannel]?
+}
+
+struct VerbaAPIDirectGaps: Decodable, Hashable, Sendable {
+    struct Other: Decodable, Hashable, Sendable {
+        let userId: Int
+        var name: String?
+        var asked: Bool?
+    }
+
+    var workspace: String?
+    var mine: Bool?
+    var others: [Other]?
 }
 
 struct VerbaAPIListedDesk: Decodable, Hashable, Sendable {
@@ -616,6 +632,7 @@ struct VerbaAPIRecordingTranslation: Decodable, Sendable {
 
 struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
     var isListed: Bool?
+    var directGaps: VerbaAPIDirectGaps?
     var topic: String?
     var purpose: String?
     var memberCount: Int?
@@ -1046,6 +1063,10 @@ struct VerbaAPI: Sendable {
 
     func slackDirectory() async throws -> [VerbaAPISlackDirectoryDesk] {
         try await client.send(Endpoint(path: path("slack-channels")), as: VerbaAPISlackDirectory.self).data ?? []
+    }
+
+    func askToBring(channelID: Int, userID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/bring-ask"), method: .post, body: json(["user_id": userID])))
     }
 
     func toggleTeam(userID: Int) async throws -> Bool {

@@ -211,6 +211,10 @@ struct VerbaChatListView: View {
             Image(systemName: isPrivate ? "lock" : "number")
                 .font(.system(size: 14))
                 .foregroundStyle(VerbaColor.sidebarFaint)
+        case .slackDirect:
+            Image(systemName: "bubble.left.and.bubble.right")
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.sidebarFaint)
         case .ops, .team:
             Image(systemName: "number")
                 .font(.system(size: 14))

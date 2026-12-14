@@ -52,6 +52,9 @@ struct VerbaChatView: View {
                         .padding(.horizontal, 16)
                         .padding(.bottom, 2)
                 }
+                if let gaps = store.directGaps[chatID] {
+                    VerbaDirectGapsNotice(chatID: chatID, gaps: gaps)
+                }
                 if chat?.kind == .alerts {
                     alertsFooter
                 } else {
@@ -272,6 +275,8 @@ struct VerbaChatView: View {
                 Text(L10n.format("V-Desk · %lld members", chat.memberCount)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
             case .group, .team:
                 Text(L10n.format("%lld people", chat.memberCount)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+            case .slackDirect:
+                Text(verbatim: ["Slack", chat.topic].compactMap { $0 }.joined(separator: " · ")).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
             }
         }
     }
@@ -928,4 +933,57 @@ struct VerbaPreviewStart: Identifiable {
 private struct VerbaTypingKey: Equatable {
     let chatID: String
     let channels: [String]
+}
+
+struct VerbaDirectGapsNotice: View {
+    let chatID: String
+    let gaps: VerbaAPIDirectGaps
+    @State private var askingID: Int?
+    @State private var problems: [Int: String] = [:]
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if gaps.mine == true {
+                Text(verbatim: gaps.workspace.map { L10n.format("Your messages from %@ are not in Verba yet. Bring them from your profile on the web, under Slack.", $0) } ?? L10n.text("Your messages are not in Verba yet. Bring them from your profile on the web, under Slack."))
+            }
+            ForEach(gaps.others ?? [], id: \.userId) { other in
+                let name = other.name ?? ""
+                HStack(spacing: 8) {
+                    Text(verbatim: gaps.workspace.map { L10n.format("%@'s messages from %@ are not in Verba yet.", name, $0) } ?? L10n.format("%@'s messages are not in Verba yet.", name))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    if other.asked == true {
+                        Label(L10n.format("Asked %@", name), systemImage: "checkmark")
+                            .foregroundStyle(VerbaColor.online)
+                    } else {
+                        Button {
+                            ask(other.userId)
+                        } label: {
+                            Label(L10n.format("Ask %@ to bring them", name), systemImage: "paperplane")
+                                .foregroundStyle(VerbaColor.link)
+                                .frame(minHeight: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(askingID != nil)
+                    }
+                }
+                if let problem = problems[other.userId] {
+                    Text(verbatim: problem).foregroundStyle(VerbaColor.badge)
+                }
+            }
+        }
+        .font(.system(size: 12))
+        .foregroundStyle(VerbaColor.muted)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 4)
+    }
+
+    private func ask(_ userID: Int) {
+        askingID = userID
+        problems[userID] = nil
+        Task {
+            problems[userID] = await store.askToBring(userID, in: chatID)
+            askingID = nil
+        }
+    }
 }

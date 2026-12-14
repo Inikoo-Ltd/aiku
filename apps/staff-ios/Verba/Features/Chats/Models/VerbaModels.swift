@@ -41,6 +41,7 @@ enum VerbaChatKind: Hashable, Sendable {
     case team
     case desk(isPrivate: Bool)
     case alerts
+    case slackDirect
 }
 
 enum VerbaListGroup: String, Hashable, Sendable {

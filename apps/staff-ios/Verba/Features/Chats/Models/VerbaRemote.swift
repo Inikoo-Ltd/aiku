@@ -120,6 +120,19 @@ enum VerbaRemote {
         )
     }
 
+    static func directChat(_ channel: VerbaAPISlackChannel, starred: Set<String>) -> VerbaChat {
+        VerbaChat(
+            id: "slack-\(channel.id)",
+            title: channel.name ?? "",
+            kind: .slackDirect,
+            unread: channel.unreadCount ?? 0,
+            hasMention: (channel.unreadMentions ?? 0) > 0,
+            isStarred: starred.contains("slack-\(channel.id)"),
+            topic: channel.workspace,
+            slackChannelID: channel.id
+        )
+    }
+
     static func starKey(ulid: String) -> String {
         "dm-\(ulid)"
     }
