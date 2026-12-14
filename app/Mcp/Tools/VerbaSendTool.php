@@ -91,9 +91,6 @@ class VerbaSendTool extends Tool
         }
 
         $text = trim(str_replace("\u{E000}", '', (string) $request->get('text')));
-        if ($conversation instanceof StaffConversation) {
-            $text = trim(strip_tags($text));
-        }
         if ($text === '') {
             return Response::error('Write a message first. Nothing was sent.');
         }
@@ -123,7 +120,7 @@ class VerbaSendTool extends Tool
             return Response::error('No active colleague with that username. Nothing was sent.');
         }
 
-        $text = trim(strip_tags(trim(str_replace("\u{E000}", '', (string) $request->get('text')))));
+        $text = trim(str_replace("\u{E000}", '', (string) $request->get('text')));
         if ($text === '') {
             return Response::error('Write a message first. Nothing was sent.');
         }

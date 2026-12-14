@@ -65,13 +65,10 @@ class AnswerVerbaQuestion
         return $answer;
     }
 
-    /**
-     * SendStaffMessage strips tags, so a typed < would take the rest of the message with it.
-     */
     public static function post(VerbaQuestion $question, StaffConversation $conversation, string $text, ?int $parentId): StaffMessage
     {
         return SendStaffMessage::make()->handle($conversation, GetAikuAssistant::run($question->group_id), [
-            'body'              => mb_substr(preg_replace('/<(?=\S)/', '< ', trim($text)), 0, self::MAX_LENGTH),
+            'body'              => mb_substr(trim($text), 0, self::MAX_LENGTH),
             'parent_id'         => $parentId,
             'verba_question_id' => $question->id,
             'language_id'       => $question->user->language_id,

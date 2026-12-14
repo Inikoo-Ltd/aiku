@@ -212,6 +212,17 @@ test('a status change or comment queues its Slack posts instead of waiting on Sl
     SyncTicketSlackAlert::assertPushed(1);
 });
 
+test('a ticket reply posted to its Slack thread cannot ping the channel or hide a link behind a label, HELP-5261', function () {
+    config(['services.slack.notifications.bot_user_oauth_token' => 'xoxb-test']);
+    Http::fake(['slack.com/api/chat.postMessage' => Http::response(['ok' => true])]);
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Pasted code', 'data' => ['slack_alert' => ['channel' => 'C5261', 'ts' => '5261.1']]]);
+
+    PostTicketSlackThreadReply::run($ticket, 'Me: <!channel> see <https://example.com|the invoice> and <meta name="a"> at https://aiku.io/x?a=1&b=2');
+
+    Http::assertSent(fn ($request) => str_contains($request->url(), 'chat.postMessage')
+        && $request['text'] === 'Me: &lt;!channel&gt; see &lt;https://example.com|the invoice&gt; and &lt;meta name="a"&gt; at https://aiku.io/x?a=1&amp;b=2');
+});
+
 test('slack slash command raises a bug ticket for the matching aiku user', function () {
     Config::set('services.slack.signing_secret', 'shh');
     Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');

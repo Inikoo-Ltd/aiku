@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\Ticket;
 
+use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
 use App\Actions\Helpers\Ticket\Concerns\WithSlack;
 use App\Models\Helpers\Ticket;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -28,7 +29,7 @@ class PostTicketSlackThreadReply
         $client->post('chat.postMessage', [
             'channel'   => $channel,
             'thread_ts' => $threadTs,
-            'text'      => $text,
+            'text'      => SendSlackMessage::toSlackText($text),
         ]);
     }
 }
