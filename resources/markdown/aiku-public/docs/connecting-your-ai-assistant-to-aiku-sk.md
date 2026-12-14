@@ -100,6 +100,10 @@ Asistent môže za teba aj spravovať Verbu: vytvárať V·Desky, zobraziť čle
 
 <b>Super intelligence 🧠</b> je samostatné oprávnenie pre pár ľudí, ktorým sa dôveruje so všetkými údajmi firmy. Ich asistent sa môže pýtať čokoľvek na všetko v aiku, v každom obchode a organizácii, vrátane údajov, ktoré v aiku sami nevidia, a na systémové záznamy (chyby, pomalé stránky, úlohy na pozadí). Stále iba číta.
 
+<b>Bankové zostatky</b> stoja osobitne: cez asistenta ich nečíta žiadna rola a nečíta ich ani Super intelligence. Správca skupiny ich dáva konkrétnej osobe po jednotlivých organizáciách, na karte <b>Oprávnenia</b> používateľa, v riadku <b>Bankové zostatky cez ich AI asistenta</b> v časti Účtovníctvo. Osoba potrebuje v danej organizácii aj prístup k účtovníctvu. Jej asistent potom vie povedať, koľko je v každej pripojenej banke, v každej mene, dnes alebo v niektorý minulý deň, so súčtom v mene organizácie.
+
+> *"Koľko bolo v pondelok v každej z našich bánk a koľko je to spolu?"*
+
 ## Čo vie meniť
 
 Každý druh zmeny má svoje oprávnenie, pod <b>Through their AI assistant</b> (cez ich AI asistenta) na tvojom používateľovi. Administrátor zapne iba tie, ktoré tvoja práca potrebuje. Stále potrebuješ rovnaké oprávnenie na úpravy v aiku: oprávnenie nikdy nedovolí tvojmu asistentovi urobiť niečo, čo by si nemohol urobiť sám.

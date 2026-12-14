@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\User;
 
+use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
 use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -46,6 +47,7 @@ class GetAiAssistantAccess
             'can_use_mcp_customer_service' => $user->can_use_mcp && $user->can_use_mcp_customer_service,
             'can_use_mcp_settings'         => $user->can_use_mcp && $user->can_use_mcp_settings,
             'can_use_mcp_verba_as_me'      => $user->can_use_mcp && $user->can_use_mcp_verba_as_me,
+            'bank_balances_assistant'      => $user->can_use_mcp && $user->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT) !== [],
         ];
 
         $abilities = [];
@@ -56,7 +58,7 @@ class GetAiAssistantAccess
                 'items'    => $help[$key]['items'],
                 'note'     => $key === 'can_use_mcp' ? null : $help[$key]['note'],
                 'examples' => $examples[$key],
-                'writes'   => !in_array($key, ['can_use_mcp', 'can_use_mcp_sql']),
+                'writes'   => !in_array($key, ['can_use_mcp', 'can_use_mcp_sql', 'bank_balances_assistant']),
             ];
         }
 
@@ -150,6 +152,9 @@ class GetAiAssistantAccess
             ],
             'can_use_mcp_verba_as_me'      => [
                 __('Message Aldo in Verba: how is INI-460 going?'),
+            ],
+            'bank_balances_assistant'      => [
+                __('What did each of our banks hold on Monday, and what is the total?'),
             ],
         ];
     }
@@ -352,6 +357,14 @@ class GetAiAssistantAccess
                     __('Without this, such messages come from Aiku with this person\'s name on top.'),
                 ],
                 'note'  => $confirms,
+            ],
+            'bank_balances_assistant'      => [
+                'title' => __('Read bank balances'),
+                'items' => [
+                    __('Read what each connected bank holds, in every currency, today or on a past day, with the total in the currency of the organisation.'),
+                    __('Only in the organisations where a group administrator gave them this, and where they have accounting access.'),
+                ],
+                'note'  => __('It only reads: it can never change or delete anything.'),
             ],
         ];
     }

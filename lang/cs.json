@@ -28122,6 +28122,11 @@
     ":url is not a public internet address.": ":url není veřejná internetová adresa.",
     "Redirected to :url, which is not a public internet address.": "Přesměrováno na :url, což není veřejná internetová adresa.",
     "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL adresy na :domain, které lidé otevřeli, ale nemají žádnou stránku. Přesměrujte ty s mnoha přístupy nebo zpětnými odkazy na stránku, na kterou se měly dostat. Cesty, které nebyly zobrazeny po dobu :days dnů, budou odstraněny.",
+    "Bank balances through their AI assistant": "Bankovní zůstatky přes jejich AI asistenta",
+    "Read bank balances": "Číst bankovní zůstatky",
+    "Read what each connected bank holds, in every currency, today or on a past day, with the total in the currency of the organisation.": "Čte, kolik je v každé připojené bance, v každé měně, dnes nebo v některý minulý den, se součtem v měně organizace.",
+    "Only in the organisations where a group administrator gave them this, and where they have accounting access.": "Jen v organizacích, kde jim to dal správce skupiny a kde mají přístup k účetnictví.",
+    "What did each of our banks hold on Monday, and what is the total?": "Kolik bylo v pondělí v každé z našich bank a kolik je to celkem?",
     "Email for tracking": "E-mail pro sledování",
     "Who receives the parcel, for the courier label and tracking emails": "Kdo zásilku přebírá, pro štítek dopravce a e-maily se sledováním"
 }

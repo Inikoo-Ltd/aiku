@@ -3231,6 +3231,88 @@ test('a bot signed in to the screens has no financials, sysadmin or way to chang
         ->and($fresh()->authTo('sysadmin.edit'))->toBeTrue();
 });
 
+test('bank balances are read through an assistant only by the people given them one by one, organisation by organisation', function () {
+    $group = $this->organisation->group;
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    setPermissionsTeamId($group->id);
+    $permission = \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT;
+    $newUser    = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $role       = fn (\App\Enums\SysAdmin\Authorisation\RolesEnum $role, Organisation $organisation) => \App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName($role->value, $organisation);
+    $asks       = fn (\App\Models\SysAdmin\User $user, Organisation $organisation, array $arguments = []) => \App\Mcp\Servers\AikuServer::actingAs($user)->tool(\App\Mcp\Tools\BankBalancesTool::class, ['organisation' => $organisation->slug, ...$arguments]);
+
+    $otherOrganisationData = Organisation::factory()->definition();
+    data_set($otherOrganisationData, 'code', 'bal'.random_int(1000, 9999));
+    data_set($otherOrganisationData, 'type', OrganisationTypeEnum::SHOP);
+    $given    = StoreOrganisation::make()->action($group, $otherOrganisationData);
+    $notGiven = $this->organisation;
+
+    $mine   = bankMatchingConnection($given);
+    $theirs = bankMatchingConnection($notGiven);
+    $held   = fn (BankConnection $bankConnection, float $amount, \Illuminate\Support\Carbon $takenAt, float $reserved = 0) => \App\Models\Accounting\BankBalance::factory()->of($bankConnection)->create([
+        'currency_id'     => $bankConnection->organisation->currency_id,
+        'amount'          => $amount,
+        'reserved_amount' => $reserved,
+        'date'            => $takenAt->toDateString(),
+        'taken_at'        => $takenAt,
+    ]);
+    $held($mine, 70.15, now()->subDays(8));
+    $held($mine, 123.45, now(), 10.5);
+    $held($theirs, 40.25, now());
+
+    $groupAdmin = createAdminGuest($group)->getUser();
+    $groupAdmin->update(['can_use_mcp' => true, 'can_use_mcp_sql' => true, 'mcp_sql_unrestricted' => true]);
+    $asks($groupAdmin, $given)->assertHasErrors();
+
+    $accountant = $newUser();
+    $accountant->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ACCOUNTING_SUPERVISOR, $notGiven));
+    $accountant->givePermissionTo("accounting.$given->id.view");
+    $asks($accountant, $given)->assertHasErrors();
+
+    $give     = fn () => \Pest\Laravel\patch(route('grp.models.user.bank_balances_assistant.update', [$accountant->id]), ['organisation_id' => $given->id, 'can_see' => true]);
+    $orgAdmin = $newUser();
+    $orgAdmin->assignRole($role(\App\Enums\SysAdmin\Authorisation\RolesEnum::ORG_ADMIN, $notGiven));
+    actingAs($orgAdmin->refresh());
+    $give()->assertForbidden();
+
+    actingAs($groupAdmin);
+    get(route('grp.sysadmin.users.edit', [$accountant]))->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('formData.blueprint.permissions.fields.permissions.bank_balances_assistant.organisation_ids', [])
+            ->where('formData.blueprint.permissions.fields.permissions.bank_balances_assistant.can_edit', true));
+    $give()->assertSessionHasNoErrors()->assertRedirect();
+    expect($accountant->refresh()->personalOrganisationPermissionIds($permission))->toBe([$given->id])
+        ->and($accountant->itemisedBankOutgoingOrganisationIds())->toBe([])
+        ->and($accountant->audits()->where('event', 'bank_balances_assistant')->where('user_id', $groupAdmin->id)->exists())->toBeTrue();
+
+    $today = now()->toDateString();
+    $asks($accountant, $given)->assertOk()
+        ->assertSee(['"amount":123.45', '"on_hold":10.5', '"account":"Wise matching"', '"bank":"Wise"', '"totals":{"'.$today.'":123.45}'])
+        ->assertDontSee(['70.15', '40.25']);
+    $asks($accountant, $given, ['from' => now()->subDays(10)->toDateString()])->assertOk()
+        ->assertSee(['"amount":70.15', '"amount":123.45', '"'.now()->subDays(8)->toDateString().'":70.15']);
+    $asks($accountant, $given, ['date' => now()->subDays(3)->toDateString()])->assertOk()
+        ->assertSee(['"amount":70.15', '"date":"'.now()->subDays(8)->toDateString().'"'])
+        ->assertDontSee('123.45');
+    $asks($accountant, $given, ['from' => now()->subDays(\App\Mcp\Tools\BankBalancesTool::MAX_DAYS + 1)->toDateString()])->assertHasErrors(['at most']);
+    $asks($accountant, $notGiven)->assertHasErrors(['may not read the bank balances']);
+
+    $borrower = $newUser();
+    $borrower->borrowPermissionsFrom($accountant);
+    expect($borrower->authTo("accounting.$given->id.view"))->toBeTrue()
+        ->and($accountant->canReadBankBalancesThroughAssistant($given))->toBeTrue()
+        ->and($borrower->canReadBankBalancesThroughAssistant($given))->toBeFalse();
+
+    $onlyGiven = $newUser();
+    \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($onlyGiven, ['organisation_id' => $given->id, 'can_see' => true], $permission);
+    \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($onlyGiven);
+    expect($onlyGiven->authorisedOrganisations()->pluck('organisations.id')->all())->not->toContain($given->id);
+    $asks($onlyGiven->refresh(), $given)->assertHasErrors(['Reading bank balances is not enabled for this user']);
+
+    actingAs($groupAdmin);
+    \Pest\Laravel\patch(route('grp.models.user.bank_balances_assistant.update', [$accountant->id]), ['organisation_id' => $given->id, 'can_see' => false])->assertSessionHasNoErrors()->assertRedirect();
+    expect($accountant->refresh()->personalOrganisationPermissionIds($permission))->toBe([]);
+    $asks($accountant, $given)->assertHasErrors();
+});
+
 function fioMovement(int $id, float $amount, ?string $counterAccount, ?string $message, string $currency = 'CZK'): array
 {
     return [

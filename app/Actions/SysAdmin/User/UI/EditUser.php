@@ -13,6 +13,7 @@ use App\Actions\SysAdmin\User\GetAiAssistantAccess;
 use App\Actions\SysAdmin\User\UI\Traits\HasPermissionsForm;
 use App\Actions\Traits\Authorisations\WithUserPermissionsEditAuthorisation;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
+use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\SysAdmin\Organisation;
@@ -441,6 +442,16 @@ class EditUser extends OrgAction
                                         "update_route"     => [
                                             "method"     => "patch",
                                             "name"       => "grp.models.user.itemised_bank_outgoing.update",
+                                            "parameters" => [$user->id],
+                                        ],
+                                    ],
+                                    "bank_balances_assistant" => [
+                                        "organisation_ids" => $user->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT),
+                                        "available_in"     => $user->group->organisations()->whereNot('type', OrganisationTypeEnum::AGENT)->pluck('id')->all(),
+                                        "can_edit"         => $request->user()->isGroupAdminThemselves(),
+                                        "update_route"     => [
+                                            "method"     => "patch",
+                                            "name"       => "grp.models.user.bank_balances_assistant.update",
                                             "parameters" => [$user->id],
                                         ],
                                     ],

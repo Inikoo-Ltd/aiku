@@ -19,4 +19,15 @@ enum BankConnectionProviderEnum: string
     case TATRA = 'tatra';
     case PAYPAL = 'paypal';
     case OPEN_BANKING = 'open_banking';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::WISE         => 'Wise',
+            self::FIO          => 'Fio banka',
+            self::TATRA        => 'Tatra banka',
+            self::PAYPAL       => 'PayPal',
+            self::OPEN_BANKING => 'Open banking',
+        };
+    }
 }

@@ -100,6 +100,10 @@ Tu asistente también puede gestionar Verba por ti: crear V·Desks, ver los miem
 
 <b>Super intelligence 🧠</b> es un permiso aparte para unas pocas personas de confianza con acceso a todos los datos de la empresa. Su asistente puede hacer cualquier pregunta sobre todo lo que hay en aiku, en todas las tiendas y organizaciones, incluidos datos que ellos no pueden ver en aiku, y los registros del sistema (errores, páginas lentas, tareas en segundo plano). Sigue siendo solo de lectura.
 
+<b>Los saldos bancarios</b> van aparte: ningún rol los lee a través de un asistente, y Super intelligence tampoco. Un administrador del grupo se los da a una persona organización por organización, en la pestaña <b>Permisos</b> del usuario, en la línea <b>Saldos bancarios a través de su asistente de IA</b> dentro de Contabilidad. La persona necesita además acceso a contabilidad en esa organización. Su asistente puede entonces decir cuánto hay en cada banco conectado, en cada moneda, hoy o en un día pasado, con el total en la moneda de la organización.
+
+> *"¿Cuánto había el lunes en cada uno de nuestros bancos y cuál es el total?"*
+
 ## Qué puede cambiar
 
 Cada tipo de cambio tiene su propio permiso, en <b>Through their AI assistant</b> (a través de su asistente de IA) en tu usuario. Un administrador activa solo los que tu trabajo necesita. Sigues necesitando el mismo permiso de edición en aiku: un permiso nunca deja que tu asistente haga algo que tú no podrías hacer.
