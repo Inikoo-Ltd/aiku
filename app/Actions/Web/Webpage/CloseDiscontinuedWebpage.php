@@ -63,7 +63,12 @@ class CloseDiscontinuedWebpage
         ];
     }
 
-    protected function resolveNearestLiveParent(ProductCategory|Product $target): ?Webpage
+    /**
+     * The page a closed product or category page should send visitors to: its family (when that has something for
+     * sale), sub-department or department, the first whose page is live, else the home page. Also offered as the
+     * suggested redirect when staff close or delete a page by hand (HELP-5257).
+     */
+    public function resolveNearestLiveParent(ProductCategory|Product $target): ?Webpage
     {
         $parents = [];
 
@@ -80,6 +85,7 @@ class CloseDiscontinuedWebpage
                 || $parent->state === ProductCategoryStateEnum::DISCONTINUED
                 || !$parent->webpage
                 || $parent->webpage->state !== WebpageStateEnum::LIVE
+                || ($parent->type === ProductCategoryTypeEnum::FAMILY && !$this->hasProductsForSale($parent, $target instanceof Product ? $target->id : null))
             ) {
                 continue;
             }
@@ -91,6 +97,22 @@ class CloseDiscontinuedWebpage
         $storefront = $target->shop->website?->storefront;
 
         return $storefront?->state === WebpageStateEnum::LIVE ? $storefront : null;
+    }
+
+    /**
+     * Whether the family page lists anything, by the rules of the storefront's family product list (WithIrisProductsInWebpage)
+     */
+    private function hasProductsForSale(ProductCategory $family, ?int $closingProductId): bool
+    {
+        return Product::where('products.family_id', $family->id)
+            ->when($closingProductId, fn ($query) => $query->where('products.id', '!=', $closingProductId))
+            ->join('webpages', 'webpages.id', '=', 'products.webpage_id')
+            ->where('webpages.state', WebpageStateEnum::LIVE)
+            ->where('products.price', '>', 0)
+            ->where(fn ($query) => $query->where(fn ($query) => $query->where('products.is_minion_variant', false)->where('products.is_for_sale', true))
+                ->orWhere('products.is_variant_leader', true))
+            ->where(fn ($query) => $query->whereNull('products.variant_id')->orWhere('products.is_variant_leader', true))
+            ->exists();
     }
 
 }

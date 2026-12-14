@@ -86,3 +86,54 @@ test('apply re-points only the redirects still going to the storefront, and a se
 test('rows of websites not asked for are left out, HELP-5115', function () {
     expect(RepointRedirectsFromSpreadsheet::run($this->file, ['some-other-website'])->isEmpty())->toBeTrue();
 });
+
+test('a csv with Old URL and New URL columns re-points any redirect, matches by last path segment and creates the missing ones, HELP-5257', function () {
+    $other   = StoreWebpage::make()->action($this->home, Webpage::factory()->definition());
+    $other->update(['state' => WebpageStateEnum::LIVE]);
+    $domain  = 'https://www.'.$this->website->domain;
+    $csv     = tempnam(sys_get_temp_dir(), 'redirects').'.csv';
+    file_put_contents($csv, implode("\n", [
+        'Old URL,New URL',
+        $this->toOtherPage->from_url.','.$other->canonical_url,
+        $domain.'/old-folder/'.$this->toStorefront->from_path.','.$other->canonical_url,
+        $domain.'/old-offer-xyz,'.$other->canonical_url,
+        $domain.'/'.$this->target->url.','.$other->canonical_url,
+    ]));
+
+    expect(RepointRedirectsFromSpreadsheet::run($csv, [$this->website->slug])->pluck('status')->all())->toBe([
+        'skipped: no longer points to the storefront',
+        'change',
+        'error: no redirect from this url',
+        'error: no redirect from this url',
+    ]);
+
+    expect(RepointRedirectsFromSpreadsheet::run($csv, [$this->website->slug], true, true, true)->pluck('status')->all())->toBe([
+        'changed',
+        'changed',
+        'created',
+        'skipped: the old url is a live page',
+    ]);
+
+    $created = Redirect::where('website_id', $this->website->id)->where('from_path', 'old-offer-xyz')->firstOrFail();
+    expect($this->toOtherPage->refresh()->to_webpage_id)->toBe($other->id)
+        ->and($this->toStorefront->refresh()->to_webpage_id)->toBe($other->id)
+        ->and($created->to_webpage_id)->toBe($other->id)
+        ->and($created->type)->toBe(RedirectTypeEnum::PERMANENT)
+        ->and(RepointRedirectsFromSpreadsheet::run($csv, [$this->website->slug], true, true, true)->pluck('status')->take(3)->all())->toBe(['unchanged', 'unchanged', 'unchanged']);
+
+    @unlink($csv);
+});
+
+test('rows whose old urls end with the same path are refused, HELP-5257', function () {
+    $csv = tempnam(sys_get_temp_dir(), 'redirects').'.csv';
+    file_put_contents($csv, implode("\n", [
+        'Old URL,New URL',
+        'https://www.'.$this->website->domain.'/a/same-ending-xyz,'.$this->target->canonical_url,
+        'https://www.'.$this->website->domain.'/b/same-ending-xyz,'.$this->home->canonical_url,
+    ]));
+
+    expect(RepointRedirectsFromSpreadsheet::run($csv, [$this->website->slug], true, true, true)->pluck('status')->unique()->all())->toBe(['error: several rows end with the same path'])
+        ->and(Redirect::where('website_id', $this->website->id)->where('from_path', 'same-ending-xyz')->exists())->toBeFalse();
+
+    @unlink($csv);
+});

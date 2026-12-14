@@ -3000,3 +3000,37 @@ test('incoming stock says goods already at the warehouse are there, not still wi
         ->and(\App\Actions\Catalogue\Product\GetProductIncomingStock::stockDeliveryStateLabel('received'))->toBe('At the warehouse, to be checked')
         ->and(\App\Actions\Catalogue\Product\GetProductIncomingStock::stockDeliveryStateLabel('dispatched'))->toBe('Dispatched');
 });
+
+test('a closed product page goes to its family only while the family has something for sale, else to the department, HELP-5257', function () {
+    $shop = tap(
+        StoreShop::make()->action($this->organisation, array_merge(Shop::factory()->definition(), ['type' => ShopTypeEnum::B2B->value])),
+        fn (Shop $shop) => StoreWebsite::make()->action($shop, Website::factory()->definition())
+    )->refresh();
+    $shop->website->refresh()->storefront->update(['state' => WebpageStateEnum::LIVE]);
+
+    $department = StoreProductCategory::make()->action($shop, array_merge(ProductCategory::factory()->definition(), ['type' => ProductCategoryTypeEnum::DEPARTMENT->value]));
+    $department->updateQuietly(['state' => ProductCategoryStateEnum::ACTIVE]);
+    $departmentPage = StoreProductCategoryWebpage::make()->action($department->refresh());
+    $departmentPage->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+
+    $family = StoreProductCategory::make()->action($department, array_merge(ProductCategory::factory()->definition(), ['type' => ProductCategoryTypeEnum::FAMILY->value]));
+    $family->updateQuietly(['state' => ProductCategoryStateEnum::ACTIVE]);
+    $familyPage = StoreProductCategoryWebpage::make()->action($family->refresh());
+    $familyPage->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+
+    $newProduct = fn (): Product => StoreProduct::make()->action($family->refresh(), array_merge(Product::factory()->definition(), ['trade_units' => [['id' => $this->tradeUnit1->id, 'quantity' => 1]], 'price' => 10]));
+    $closing    = $newProduct();
+    $sibling    = $newProduct();
+    StoreProductWebpage::make()->action($closing)->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+    DB::table('products')->where('id', $closing->id)->update(['is_for_sale' => true, 'price' => 10]);
+    DB::table('products')->where('id', $sibling->id)->update(['is_for_sale' => false]);
+
+    $resolve = fn (): ?Webpage => \App\Actions\Web\Webpage\CloseDiscontinuedWebpage::make()->resolveNearestLiveParent(Product::find($closing->id));
+
+    expect($resolve()?->id)->toBe($departmentPage->id);
+
+    StoreProductWebpage::make()->action($sibling)->updateQuietly(['state' => WebpageStateEnum::LIVE]);
+    DB::table('products')->where('id', $sibling->id)->update(['is_for_sale' => true, 'price' => 10]);
+
+    expect($resolve()?->id)->toBe($familyPage->id);
+});

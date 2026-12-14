@@ -9,6 +9,9 @@
 namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\OrgAction;
+use App\Actions\Web\Webpage\CloseDiscontinuedWebpage;
+use App\Models\Catalogue\Product;
+use App\Models\Catalogue\ProductCategory;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Models\Catalogue\Shop;
 use App\Models\Fulfilment\Fulfilment;
@@ -61,6 +64,14 @@ class EditWebpage extends OrgAction
         $isBlog = $webpage->type == WebpageTypeEnum::BLOG;
         $isSystemPage = $webpage->type == WebpageTypeEnum::SYSTEM_PAGE;
         $isBlogDashboardPage = $isSystemPage && $webpage->sub_type == WebpageSubTypeEnum::BLOG_DASHBOARD_PAGE;
+
+        // Closing or deleting a page suggests its nearest live family, sub-department or department, not the home page (HELP-5257)
+        $suggestedWebpage  = $webpage->model instanceof Product || $webpage->model instanceof ProductCategory
+            ? CloseDiscontinuedWebpage::make()->resolveNearestLiveParent($webpage->model)
+            : null;
+        $suggestedRedirect = getFieldWebpageData($suggestedWebpage ?? Webpage::where('type', WebpageTypeEnum::STOREFRONT)->where('shop_id', $webpage->shop_id)->first());
+        $redirectInitOptions = collect([$webpage->redirectWebpage ? getFieldWebpageData($webpage->redirectWebpage) : null, $suggestedRedirect])
+            ->filter(fn ($option) => Arr::get($option, 'id'))->unique('id')->values()->all();
 
         $fields = [
             "seo_image"        => [
@@ -342,10 +353,8 @@ class EditWebpage extends OrgAction
                                     'required'           => true,
                                     'options'            => Options::forEnum(WebpageStateEnum::class),
                                     'searchable'         => true,
-                                    'default_storefront' => getFieldWebpageData(Webpage::where('type', WebpageTypeEnum::STOREFRONT)->where('shop_id', $webpage->shop_id)->first()),
-                                    'init_options'       => $webpage->redirectWebpage ? [
-                                        getFieldWebpageData($webpage->redirectWebpage)
-                                    ] : null,
+                                    'default_storefront' => $suggestedRedirect,
+                                    'init_options'       => $redirectInitOptions,
                                     'value'              => [
                                         'state'               => $webpage->state,
                                         'redirect_webpage_id' => $webpage->redirect_webpage_id,
@@ -361,10 +370,8 @@ class EditWebpage extends OrgAction
                                     'type'               => 'delete_webpage',
                                     'noSaveButton'       => true,
                                     'current_state'      => $webpage->state,
-                                    'default_storefront' => getFieldWebpageData(Webpage::where('type', WebpageTypeEnum::STOREFRONT)->where('shop_id', $webpage->shop_id)->first()),
-                                    'init_options'       => $webpage->redirectWebpage ? [
-                                        getFieldWebpageData($webpage->redirectWebpage)
-                                    ] : null,
+                                    'default_storefront' => $suggestedRedirect,
+                                    'init_options'       => $redirectInitOptions,
                                     'value'              => [
                                         'state'               => $webpage->state,
                                         'redirect_webpage_id' => $webpage->redirect_webpage_id,

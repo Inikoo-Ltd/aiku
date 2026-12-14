@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\Redirect;
 
+use App\Actions\Web\Webpage\PurgeVarnishPath;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Models\Web\Redirect;
 use App\Models\Web\Webpage;
@@ -24,18 +25,26 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
  * belongs to the website whose domain is in its From URL. Only redirects that still point to the storefront are
  * changed, to a live page of the same website, through UpdateRedirect so caches are cleared as in the UI.
  * Nothing is saved unless told to apply, and running it again changes nothing already done.
+ *
+ * HELP-5257: "Old URL" / "New URL" columns (and .csv files) are read too. An old URL with no redirect of its own is
+ * matched by its last path segment, as the storefront does. With --any-target a redirect is re-pointed wherever it
+ * goes now, and with --create an old URL with no redirect gets a new 301, unless its path is a live page.
  */
 class RepointRedirectsFromSpreadsheet
 {
     use AsAction;
 
-    public const string FROM_HEADER = 'from url';
+    /** @var array<int, string> */
+    public const array FROM_HEADERS = ['from url', 'old url'];
 
-    public const string TO_HEADER = 'new url destination';
+    /** @var array<int, string> */
+    public const array TO_HEADERS = ['new url destination', 'new url'];
 
     public string $commandSignature = 'website:repoint_redirects_from_spreadsheet
-        {file : path to the spreadsheet (.xlsx)}
+        {file : path to the spreadsheet (.xlsx or .csv)}
         {--website=* : only these website slugs; every website in the file when left out}
+        {--any-target : also re-point redirects that do not go to the storefront}
+        {--create : add a redirect for an old url that has none}
         {--apply : change the redirects; without it nothing is saved}';
 
     public string $commandDescription = 'Point redirects that go to the storefront to the pages given in a spreadsheet (dry run unless --apply)';
@@ -45,11 +54,11 @@ class RepointRedirectsFromSpreadsheet
      *
      * @return Collection<int, array{website: string, from: string, to: string, status: string}>
      */
-    public function handle(string $path, array $websiteSlugs = [], bool $apply = false): Collection
+    public function handle(string $path, array $websiteSlugs = [], bool $apply = false, bool $anyTarget = false, bool $create = false): Collection
     {
         return $this->readRows($path)
             ->groupBy(fn (array $row) => $this->domainOf($row['from']))
-            ->flatMap(function (Collection $rows, string $domain) use ($websiteSlugs, $apply) {
+            ->flatMap(function (Collection $rows, string $domain) use ($websiteSlugs, $apply, $anyTarget, $create) {
                 $website = Website::whereRaw('lower(domain) = ?', [$domain])->first();
                 if ($websiteSlugs && !in_array($website?->slug, $websiteSlugs)) {
                     return [];
@@ -59,21 +68,28 @@ class RepointRedirectsFromSpreadsheet
                     return $rows->map(fn (array $row) => ['website' => $domain, 'from' => $row['from'], 'to' => $row['to'], 'status' => 'error: no website with domain '.$domain]);
                 }
 
-                $redirects    = Redirect::where('website_id', $website->id)->get()->groupBy(fn (Redirect $redirect) => $this->normalise((string) $redirect->from_url));
+                $allRedirects = Redirect::where('website_id', $website->id)->get();
+                $redirects    = $allRedirects->groupBy(fn (Redirect $redirect) => $this->normalise((string) $redirect->from_url));
+                $byPath       = $allRedirects->groupBy(fn (Redirect $redirect) => strtolower((string) $redirect->from_path));
                 $liveWebpages = Webpage::where('website_id', $website->id)->where('state', WebpageStateEnum::LIVE)->get(['id', 'url', 'canonical_url']);
                 $livePages    = $liveWebpages->groupBy(fn (Webpage $webpage) => $this->normalise((string) $webpage->canonical_url));
                 $livePaths    = $liveWebpages->pluck('url')->flip();
+                $rowsPerPath  = $rows->countBy(fn (array $row) => $this->lastSegment($row['from']));
 
                 return $rows->map(fn (array $row) => [
                     'website' => $website->slug,
                     'from'    => $row['from'],
                     'to'      => $row['to'],
                     'status'  => $this->repoint(
-                        $redirects->get($this->normalise($row['from'])),
+                        $website,
+                        $row['from'],
+                        $redirects->get($this->normalise($row['from'])) ?? $byPath->get($this->lastSegment($row['from'])),
                         $livePages->get($this->normalise($row['to'])),
                         $livePaths,
-                        $website->storefront_id,
-                        $apply
+                        $apply,
+                        $anyTarget,
+                        $create,
+                        $rowsPerPath->get($this->lastSegment($row['from'])) > 1
                     ),
                 ]);
             })->values();
@@ -84,12 +100,15 @@ class RepointRedirectsFromSpreadsheet
      * @param  Collection<int, Webpage>|null  $targets
      * @param  Collection<string, int>  $livePaths
      */
-    private function repoint(?Collection $redirects, ?Collection $targets, Collection $livePaths, ?int $storefrontId, bool $apply): string
+    private function repoint(Website $website, string $from, ?Collection $redirects, ?Collection $targets, Collection $livePaths, bool $apply, bool $anyTarget, bool $create, bool $sharesPathWithOtherRows): string
     {
-        if (!$redirects) {
+        if (!$redirects && !$create) {
             return 'error: no redirect from this url';
         }
-        if ($redirects->count() > 1) {
+        if ($sharesPathWithOtherRows) {
+            return 'error: several rows end with the same path';
+        }
+        if ($redirects && $redirects->count() > 1) {
             return 'error: several redirects from this url';
         }
         if (!$targets) {
@@ -99,14 +118,32 @@ class RepointRedirectsFromSpreadsheet
             return 'error: several live pages have the new url';
         }
 
+        $target = $targets->first();
+
+        if (!$redirects) {
+            if ($livePaths->has($this->lastSegment($from))) {
+                return 'skipped: the old url is a live page';
+            }
+            if ($apply) {
+                StoreRedirectFromWebsite::make()->action($website, [
+                    'from_url' => $this->pathOf($from),
+                    'to_url'   => $target->id,
+                ]);
+                $this->purgeFullPath($website, $from);
+
+                return 'created';
+            }
+
+            return 'create';
+        }
+
         $redirect = $redirects->first();
-        $target   = $targets->first();
 
         if ($redirect->to_webpage_id === $target->id) {
             return 'unchanged';
         }
 
-        if ($redirect->to_webpage_id !== $storefrontId) {
+        if (!$anyTarget && $redirect->to_webpage_id !== $website->storefront_id) {
             return 'skipped: no longer points to the storefront';
         }
 
@@ -116,6 +153,7 @@ class RepointRedirectsFromSpreadsheet
 
         if ($apply) {
             UpdateRedirect::make()->action($redirect, ['to_webpage_id' => $target->id]);
+            $this->purgeFullPath($website, $from);
 
             return 'changed';
         }
@@ -133,9 +171,9 @@ class RepointRedirectsFromSpreadsheet
         foreach (IOFactory::load($path)->getAllSheets() as $sheet) {
             $sheetRows = $sheet->toArray(null, true, false);
             $header    = array_map(fn ($cell) => strtolower(trim((string) $cell)), array_shift($sheetRows) ?? []);
-            $fromIndex = array_search(self::FROM_HEADER, $header, true);
-            $toIndex   = array_search(self::TO_HEADER, $header, true);
-            if ($fromIndex === false || $toIndex === false) {
+            $fromIndex = $this->columnOf($header, self::FROM_HEADERS);
+            $toIndex   = $this->columnOf($header, self::TO_HEADERS);
+            if ($fromIndex === null || $toIndex === null) {
                 continue;
             }
 
@@ -149,6 +187,43 @@ class RepointRedirectsFromSpreadsheet
         }
 
         return $rows;
+    }
+
+    /**
+     * @param  array<int, string>  $header
+     * @param  array<int, string>  $names
+     */
+    private function columnOf(array $header, array $names): ?int
+    {
+        foreach ($names as $name) {
+            $index = array_search($name, $header, true);
+            if ($index !== false) {
+                return $index;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Varnish keys a cached answer by the full request path, while redirects purge only "/<last segment>"
+     */
+    private function purgeFullPath(Website $website, string $from): void
+    {
+        $path = $this->pathOf($from);
+        if (str_contains($path, '/')) {
+            PurgeVarnishPath::run($website, $path);
+        }
+    }
+
+    private function pathOf(string $url): string
+    {
+        return Str::of($this->normalise($url))->after('://')->after('/')->toString();
+    }
+
+    private function lastSegment(string $url): string
+    {
+        return Str::afterLast($this->pathOf($url), '/');
     }
 
     private function normalise(string $url): string
@@ -171,7 +246,7 @@ class RepointRedirectsFromSpreadsheet
         }
 
         $apply   = (bool) $command->option('apply');
-        $results = $this->handle($path, $command->option('website'), $apply);
+        $results = $this->handle($path, $command->option('website'), $apply, (bool) $command->option('any-target'), (bool) $command->option('create'));
 
         $command->table(
             ['Website', 'Status', 'Rows'],
@@ -188,7 +263,7 @@ class RepointRedirectsFromSpreadsheet
         }
 
         if (!$apply) {
-            $command->info('Dry run: nothing was changed. Run again with --apply to change the rows marked change.');
+            $command->info('Dry run: nothing was changed. Run again with --apply to change the rows marked change or create.');
         }
 
         return 0;
