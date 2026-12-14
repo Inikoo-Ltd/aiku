@@ -255,7 +255,7 @@ const copyEmbedCode = async (page: VideoPage) => {
                         <a :href="page.url ?? undefined" target="_blank" class="font-medium text-gray-700 hover:underline">{{ page.website_name }}</a>
                         <span v-if="page.state !== 'live'" class="text-xs text-gray-400">{{ ctrans("offline") }}</span>
                         <a :href="page.manage_url" class="ml-auto text-xs text-gray-500 hover:underline">{{ ctrans("Manage") }}</a>
-                        <Button" type="tertiary" size="xs" icon="fal fa-copy"
+                        <Button type="tertiary" size="xs" icon="fal fa-copy"
                             :label="copiedWebsiteId === page.website_id ? ctrans('Copied') : ctrans('Copy embed code')" @click="copyEmbedCode(page)" />
                     </div>
                 </div>
