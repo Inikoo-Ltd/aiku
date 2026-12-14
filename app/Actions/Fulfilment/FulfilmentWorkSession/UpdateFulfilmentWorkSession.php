@@ -48,6 +48,10 @@ class UpdateFulfilmentWorkSession extends OrgAction
                 return $session;
             }
 
+            if ($session->recurring_bill_transaction_id) {
+                throw ValidationException::withMessages(['started_at' => __('This work is charged to the customer: take the charge off before changing it')]);
+            }
+
             $wasRunning = $session->ended_at === null;
             $session->fill(Arr::only($modelData, ['activity', 'fulfilment_customer_id', 'note']));
 

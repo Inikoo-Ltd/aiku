@@ -26,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $fulfilment_customer_slug
  * @property string|null $recorded_by
  * @property int $seconds
+ * @property int|null $recurring_bill_transaction_id
+ * @property string|null $charged_quantity
+ * @property string|null $charged_service
  */
 class FulfilmentWorkSessionsResource extends JsonResource
 {
@@ -46,6 +49,9 @@ class FulfilmentWorkSessionsResource extends JsonResource
             'note'                     => $this->note,
             'recorded_by'              => $this->recorded_by,
             'left_running'             => $this->left_running_at !== null,
+            'charged'                  => $this->recurring_bill_transaction_id !== null,
+            'charged_quantity'         => $this->recurring_bill_transaction_id !== null ? (float) $this->charged_quantity : null,
+            'charged_service'          => $this->recurring_bill_transaction_id !== null ? $this->charged_service : null,
         ];
     }
 }

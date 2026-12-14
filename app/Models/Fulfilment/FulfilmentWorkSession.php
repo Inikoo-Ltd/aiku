@@ -64,6 +64,7 @@ class FulfilmentWorkSession extends Model
             'started_at'      => 'datetime',
             'ended_at'        => 'datetime',
             'left_running_at' => 'datetime',
+            'charged_at'      => 'datetime',
         ];
     }
 
@@ -100,5 +101,10 @@ class FulfilmentWorkSession extends Model
     public function recordedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'recorded_by_user_id');
+    }
+
+    public function recurringBillTransaction(): BelongsTo
+    {
+        return $this->belongsTo(RecurringBillTransaction::class);
     }
 }

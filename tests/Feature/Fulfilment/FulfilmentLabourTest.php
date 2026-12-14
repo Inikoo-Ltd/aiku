@@ -8,18 +8,30 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Billables\Service\StoreService;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer;
+use App\Actions\Fulfilment\FulfilmentWorkSession\ChargeFulfilmentWorkSession;
 use App\Actions\Fulfilment\FulfilmentWorkSession\DeleteFulfilmentWorkSession;
 use App\Actions\Fulfilment\FulfilmentWorkSession\StopFulfilmentWorkSessionsLeftRunning;
 use App\Actions\Fulfilment\FulfilmentWorkSession\StoreFulfilmentWorkSessions;
 use App\Actions\Fulfilment\FulfilmentWorkSession\UI\GetFulfilmentLabourDashboard;
+use App\Actions\Fulfilment\FulfilmentWorkSession\UnchargeFulfilmentWorkSession;
 use App\Actions\Fulfilment\FulfilmentWorkSession\UpdateFulfilmentWorkSession;
+use App\Actions\Fulfilment\RecurringBill\StoreRecurringBill;
+use App\Actions\Fulfilment\RecurringBillTransaction\DeleteRecurringBillTransaction;
+use App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement;
 use App\Actions\HumanResources\Employee\StoreEmployee;
 use App\Actions\SysAdmin\Guest\StoreGuest;
+use App\Enums\Billables\Rental\RentalUnitEnum;
+use App\Enums\Billables\Service\ServiceStateEnum;
 use App\Enums\CRM\Customer\CustomerStateEnum;
 use App\Enums\CRM\Customer\CustomerStatusEnum;
+use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
+use App\Enums\Fulfilment\RentalAgreement\RentalAgreementBillingCycleEnum;
+use App\Enums\Fulfilment\RentalAgreement\RentalAgreementStateEnum;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Models\Fulfilment\FulfilmentWorkSession;
+use App\Models\Fulfilment\RecurringBillTransaction;
 use App\Models\Helpers\Address;
 use App\Models\HumanResources\Employee;
 use App\Models\SysAdmin\Guest;
@@ -298,4 +310,102 @@ test('UI labour page shows the dashboard and the work recorded, and only supervi
     $outsider = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
     actingAs($outsider->refresh());
     get($labour)->assertForbidden();
+});
+
+test('a finished job is charged to the open bill of its customer for the quantity confirmed, and stays locked while charged', function () {
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    $worker   = ($this->newWorker)();
+    $customer = StoreFulfilmentCustomer::make()->action($this->fulfilment, [
+        'state'           => CustomerStateEnum::ACTIVE,
+        'status'          => CustomerStatusEnum::APPROVED,
+        'contact_name'    => 'labour charge test',
+        'company_name'    => 'Labour Charge '.Str::upper(Str::random(6)),
+        'interest'        => ['items_storage'],
+        'contact_address' => Address::factory()->definition(),
+    ]);
+    $service = StoreService::make()->action($this->fulfilment->shop, [
+        'code'  => 'LAB'.Str::upper(Str::random(5)),
+        'name'  => 'Half hour of warehouse work',
+        'price' => 13.75,
+        'unit'  => RentalUnitEnum::DAY->value,
+        'state' => ServiceStateEnum::ACTIVE,
+    ]);
+    $charge = ['asset_id' => $service->asset_id, 'quantity' => 3];
+
+    $session = StoreFulfilmentWorkSessions::make()->action($this->fulfilment, [
+        'employee_ids'           => [$worker->id],
+        'activity'               => 'loading_unloading',
+        'fulfilment_customer_id' => $customer->id,
+        'started_at'             => now()->subHours(3)->toIso8601String(),
+        'ended_at'               => now()->subHours(2)->subMinutes(35)->toIso8601String(),
+    ])->first();
+
+    expect(fn () => ChargeFulfilmentWorkSession::make()->action($session, $charge))->toThrow(ValidationException::class, 'no open bill');
+
+    $rentalAgreement = StoreRentalAgreement::make()->action($customer, [
+        'billing_cycle' => RentalAgreementBillingCycleEnum::MONTHLY,
+        'state'         => RentalAgreementStateEnum::ACTIVE,
+    ]);
+    if (!$customer->refresh()->currentRecurringBill) {
+        StoreRecurringBill::make()->action($rentalAgreement, ['start_date' => now()]);
+    }
+    $recurringBill = $customer->refresh()->currentRecurringBill;
+    expect($recurringBill)->not->toBeNull();
+
+    $running = StoreFulfilmentWorkSessions::make()->action($this->fulfilment, ['employee_ids' => [$worker->id], 'activity' => 'other', 'fulfilment_customer_id' => $customer->id])->first();
+    expect(fn () => ChargeFulfilmentWorkSession::make()->action($running, $charge))->toThrow(ValidationException::class, 'Stop the job');
+
+    $chargeRoute = route('grp.models.fulfilment_work_session.charge', ['fulfilmentWorkSession' => $session->id]);
+    post($chargeRoute, ['asset_id' => $service->asset_id, 'quantity' => 0])->assertSessionHasErrors('quantity');
+    post($chargeRoute, $charge)->assertSessionHasNoErrors();
+
+    $session->refresh();
+    $line = RecurringBillTransaction::find($session->recurring_bill_transaction_id);
+    expect($line)->not->toBeNull()
+        ->and($line->recurring_bill_id)->toBe($recurringBill->id)
+        ->and($line->item_type)->toBe('Service')
+        ->and((float) $line->quantity)->toBe(3.0)
+        ->and((float) $line->net_amount)->toBe(41.25)
+        ->and((float) $session->charged_quantity)->toBe(3.0)
+        ->and($session->charged_by_user_id)->toBe($this->adminGuest->getUser()->id)
+        ->and((float) $recurringBill->refresh()->net_amount)->toBe(41.25);
+
+    post($chargeRoute, $charge)->assertSessionHasErrors('quantity');
+    expect(RecurringBillTransaction::where('recurring_bill_id', $recurringBill->id)->count())->toBe(1)
+        ->and(fn () => UpdateFulfilmentWorkSession::make()->action($session, ['activity' => 'other']))->toThrow(ValidationException::class, 'take the charge off')
+        ->and(fn () => DeleteFulfilmentWorkSession::make()->action($session))->toThrow(ValidationException::class, 'take the charge off');
+
+    $customerRow = collect(GetFulfilmentLabourDashboard::run($this->fulfilment, 'week')['customers'])->firstWhere('id', $customer->id);
+    expect($customerRow['charged_seconds'])->toBe(25 * 60)
+        ->and($customerRow['seconds'])->toBeGreaterThanOrEqual(25 * 60);
+
+    get(route('grp.org.fulfilments.show.operations.labour', [$this->organisation->slug, $this->fulfilment->slug]).'?tab=sessions&sessions_elements[activity]=loading_unloading&sessions_filter[global]='.urlencode(Str::after($worker->contact_name, 'Labour Worker ')))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('sessions.data.0.charged', true)
+            ->where('sessions.data.0.charged_quantity', 3)
+            ->where('sessions.data.0.charged_service', 'Half hour of warehouse work'));
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $warehouseSupervisor = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
+    $warehouseSupervisor->givePermissionTo("supervisor-incoming.{$this->fulfilment->warehouses->first()->id}");
+    actingAs($warehouseSupervisor->refresh());
+    delete($chargeRoute)->assertForbidden();
+    post(route('grp.models.fulfilment_work_session.charge', ['fulfilmentWorkSession' => $running->id]), $charge)->assertForbidden();
+    actingAs($this->adminGuest->getUser());
+
+    delete($chargeRoute)->assertSessionHasNoErrors();
+    expect($session->refresh()->recurring_bill_transaction_id)->toBeNull()
+        ->and($session->charged_quantity)->toBeNull()
+        ->and(RecurringBillTransaction::find($line->id))->toBeNull()
+        ->and(UpdateFulfilmentWorkSession::make()->action($session, ['activity' => 'other'])->activity->value)->toBe('other');
+
+    $session = ChargeFulfilmentWorkSession::make()->action($session, ['asset_id' => $service->asset_id, 'quantity' => 1.5]);
+    expect((float) RecurringBillTransaction::find($session->recurring_bill_transaction_id)->net_amount)->toBe(20.63);
+    DeleteRecurringBillTransaction::make()->action($session->recurringBillTransaction);
+    expect($session->refresh()->recurring_bill_transaction_id)->toBeNull();
+
+    $session = ChargeFulfilmentWorkSession::make()->action($session, $charge);
+    $recurringBill->update(['status' => RecurringBillStatusEnum::FORMER]);
+    expect(fn () => UnchargeFulfilmentWorkSession::make()->action($session))->toThrow(ValidationException::class, 'already invoiced')
+        ->and($session->refresh()->recurring_bill_transaction_id)->not->toBeNull();
 });

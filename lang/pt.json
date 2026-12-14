@@ -1,4 +1,11 @@
 {
+    "This work is already charged": "Este trabalho já está cobrado",
+    "Stop the job before charging it": "Pare o trabalho antes de o cobrar",
+    "Set the customer the work was for before charging it": "Indique para que cliente foi o trabalho antes de o cobrar",
+    "This customer has no open bill to put the charge on": "Este cliente não tem uma fatura aberta onde colocar o encargo",
+    "This work is charged to the customer: take the charge off before changing it": "Este trabalho está cobrado ao cliente: retire o encargo antes de o alterar",
+    "This work is charged to the customer: take the charge off before deleting it": "Este trabalho está cobrado ao cliente: retire o encargo antes de o eliminar",
+    "This charge is on a bill already invoiced.": "Este encargo está numa fatura já emitida.",
     "The start cannot be in the future": "O início não pode ser no futuro",
     "Somebody else has just put one of these people on a job, try again": "Outra pessoa acabou de atribuir um trabalho a uma destas pessoas, tente novamente",
     ":name already has :activity from :from to :to": ":name já tem :activity de :from a :to",

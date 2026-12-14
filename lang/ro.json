@@ -1,4 +1,11 @@
 {
+    "This work is already charged": "Această lucrare este deja taxată",
+    "Stop the job before charging it": "Opriți lucrarea înainte de a o taxa",
+    "Set the customer the work was for before charging it": "Indicați clientul pentru care a fost lucrarea înainte de a o taxa",
+    "This customer has no open bill to put the charge on": "Acest client nu are o factură deschisă pe care să se pună taxa",
+    "This work is charged to the customer: take the charge off before changing it": "Această lucrare este taxată clientului: scoateți taxa înainte de a o modifica",
+    "This work is charged to the customer: take the charge off before deleting it": "Această lucrare este taxată clientului: scoateți taxa înainte de a o șterge",
+    "This charge is on a bill already invoiced.": "Această taxă este pe o factură deja emisă.",
     "The start cannot be in the future": "Începutul nu poate fi în viitor",
     "Somebody else has just put one of these people on a job, try again": "Altcineva tocmai a repartizat una dintre aceste persoane la o lucrare, încercați din nou",
     ":name already has :activity from :from to :to": ":name are deja :activity de la :from la :to",

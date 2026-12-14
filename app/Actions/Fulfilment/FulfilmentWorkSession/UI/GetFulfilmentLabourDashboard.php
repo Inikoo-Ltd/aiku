@@ -92,6 +92,7 @@ class GetFulfilmentLabourDashboard
                 'fulfilment_work_sessions.employee_id',
                 'fulfilment_work_sessions.activity',
                 'fulfilment_work_sessions.fulfilment_customer_id',
+                'fulfilment_work_sessions.recurring_bill_transaction_id',
                 'employees.contact_name as employee_name',
                 'customers.name as customer_name',
                 'fulfilment_customers.slug as fulfilment_customer_slug',
@@ -125,8 +126,9 @@ class GetFulfilmentLabourDashboard
                 'id'      => $fulfilmentCustomerId ?: null,
                 'name'    => $sessions->first()->customer_name,
                 'slug'    => $sessions->first()->fulfilment_customer_slug,
-                'seconds' => (int) $sessions->sum('seconds'),
-                'people'  => $sessions->pluck('employee_id')->unique()->count(),
+                'seconds'         => (int) $sessions->sum('seconds'),
+                'charged_seconds' => (int) $sessions->whereNotNull('recurring_bill_transaction_id')->sum('seconds'),
+                'people'          => $sessions->pluck('employee_id')->unique()->count(),
             ])->sortByDesc('seconds')->values(),
         ];
     }

@@ -61,6 +61,7 @@ class IndexFulfilmentWorkSessions
             ->leftJoin('fulfilment_customers', 'fulfilment_customers.id', '=', 'fulfilment_work_sessions.fulfilment_customer_id')
             ->leftJoin('customers', 'customers.id', '=', 'fulfilment_customers.customer_id')
             ->leftJoin('users', 'users.id', '=', 'fulfilment_work_sessions.recorded_by_user_id')
+            ->leftJoin('assets as charged_assets', 'charged_assets.id', '=', 'fulfilment_work_sessions.charged_asset_id')
             ->where('fulfilment_work_sessions.fulfilment_id', $fulfilment->id);
 
         foreach ($this->getElementGroups($fulfilment) as $key => $elementGroup) {
@@ -87,6 +88,9 @@ class IndexFulfilmentWorkSessions
                 'customers.name as customer_name',
                 'fulfilment_customers.slug as fulfilment_customer_slug',
                 'users.contact_name as recorded_by',
+                'fulfilment_work_sessions.recurring_bill_transaction_id',
+                'fulfilment_work_sessions.charged_quantity',
+                'charged_assets.name as charged_service',
             ])
             ->selectRaw(FulfilmentWorkSession::SECONDS_SQL.' as seconds')
             ->allowedSorts(['employee_name', 'activity', 'customer_name', 'started_at', 'seconds'])

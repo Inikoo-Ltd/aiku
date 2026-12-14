@@ -12,6 +12,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithFulfilmentLabourAuthorisation;
 use App\Models\Fulfilment\FulfilmentWorkSession;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 class DeleteFulfilmentWorkSession extends OrgAction
@@ -20,6 +21,10 @@ class DeleteFulfilmentWorkSession extends OrgAction
 
     public function handle(FulfilmentWorkSession $session): void
     {
+        if ($session->recurring_bill_transaction_id) {
+            throw ValidationException::withMessages(['charge' => __('This work is charged to the customer: take the charge off before deleting it')]);
+        }
+
         $session->delete();
     }
 

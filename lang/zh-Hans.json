@@ -1,4 +1,11 @@
 {
+    "This work is already charged": "这项工作已收费",
+    "Stop the job before charging it": "请先停止这项工作再收费",
+    "Set the customer the work was for before charging it": "收费前请先填写这项工作是为哪位客户做的",
+    "This customer has no open bill to put the charge on": "该客户没有可记入这笔费用的未结账单",
+    "This work is charged to the customer: take the charge off before changing it": "这项工作已向客户收费：修改前请先取消收费",
+    "This work is charged to the customer: take the charge off before deleting it": "这项工作已向客户收费：删除前请先取消收费",
+    "This charge is on a bill already invoiced.": "这笔费用所在的账单已开票。",
     "The start cannot be in the future": "开始时间不能在将来",
     "Somebody else has just put one of these people on a job, try again": "刚刚有其他人给其中一人安排了工作，请重试",
     ":name already has :activity from :from to :to": ":name 在 :from 至 :to 已有 :activity",
