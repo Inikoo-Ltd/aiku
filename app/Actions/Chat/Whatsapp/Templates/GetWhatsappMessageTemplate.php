@@ -21,17 +21,20 @@ class GetWhatsappMessageTemplate
     use WithWhatsappCredentials;
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return array{ok: bool, templates: array<int, array<string, mixed>>, message?: string}
      */
     public function handle(Shop $shop): array
     {
-        $wabaId      = (string) Arr::get($shop->settings, 'whatsapp.waba_id');
-        $accessToken = (string) Arr::get($shop->organisation->settings, 'meta.access_key');
+        ['waba_id' => $wabaId, 'access_token' => $accessToken] = $this->whatsappCredentials($shop);
 
         if ($wabaId === '' || $accessToken === '') {
             Log::warning('WhatsApp WABA ID or access token is not set', ['shop' => $shop->slug]);
 
-            return [];
+            return [
+                'ok'        => false,
+                'templates' => [],
+                'message'   => __('Set the WhatsApp WABA ID and access token before synchronizing templates.'),
+            ];
         }
 
         $url = $this->whatsappEndpoint($wabaId.'/message_templates');
@@ -46,14 +49,21 @@ class GetWhatsappMessageTemplate
                     'status' => $response->status(),
                     'body'   => $response->json(),
                 ]);
-                break;
+
+                return [
+                    'ok'        => false,
+                    'templates' => [],
+                    'message'   => Arr::get($response->json(), 'error.error_user_msg')
+                        ?: Arr::get($response->json(), 'error.message')
+                        ?: __('Meta did not return the templates of this WhatsApp account.'),
+                ];
             }
 
             $templates = array_merge($templates, $response->json('data') ?? []);
             $url       = $response->json('paging.next');
         }
 
-        return $templates;
+        return ['ok' => true, 'templates' => $templates];
     }
 
     public function getCommandSignature(): string
@@ -65,7 +75,15 @@ class GetWhatsappMessageTemplate
     {
         $shop = Shop::where('slug', $command->argument('shop'))->firstOrFail();
 
-        $this->handle($shop);
+        $result = $this->handle($shop);
+
+        if (!$result['ok']) {
+            $command->error($result['message']);
+
+            return 1;
+        }
+
+        $command->info(count($result['templates']).' templates on Meta');
 
         return 0;
     }

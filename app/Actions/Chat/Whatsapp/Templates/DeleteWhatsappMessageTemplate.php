@@ -27,7 +27,9 @@ class DeleteWhatsappMessageTemplate extends OrgAction
     /**
      * Meta deletes by name, which removes every language variant of the template. The
      * local rows follow only once Meta confirms, so a failed call never leaves Aiku
-     * claiming a template is gone while it still exists upstream.
+     * claiming a template is gone while it still exists upstream. A template Meta refuses
+     * to delete because the shop's account does not hold it, as after the shop moved to
+     * another WhatsApp account, is gone upstream already and only the local rows go.
      *
      * @return array{ok: bool, message?: string}
      */
@@ -54,6 +56,15 @@ class DeleteWhatsappMessageTemplate extends OrgAction
         ]);
 
         if ($response->failed()) {
+            $onMeta            = GetWhatsappMessageTemplate::run($shop);
+            $templateIdsOnMeta = array_map('strval', Arr::pluck($onMeta['templates'], 'id'));
+
+            if ($onMeta['ok'] && !in_array((string) $metaMessageTemplate->template_id, $templateIdsOnMeta, true)) {
+                SyncWhatsappMessageTemplates::make()->retireTemplatesMissingFromMeta($shop, $templateIdsOnMeta, $metaMessageTemplate->name);
+
+                return ['ok' => true];
+            }
+
             return [
                 'ok'      => false,
                 'message' => Arr::get($response->json(), 'error.message') ?: __('Meta refused to delete the template.'),

@@ -24,37 +24,82 @@ class SyncWhatsappMessageTemplates extends OrgAction
     use WithWhatsappTemplateLocalData;
     use WithWhatsappTemplateEditAuthorisation;
 
-    public function handle(Shop $shop): int
+    /**
+     * Meta's list is the truth only when it was read whole: a refused or half-read list
+     * changes nothing here, so a failed call never retires a template that still exists.
+     *
+     * @return array{ok: bool, fetched?: int, retired?: int, message?: string}
+     */
+    public function handle(Shop $shop): array
     {
         $metaChannel = MetaChannel::where('code', 'whatsapp')->firstOrFail();
 
-        $templates = GetWhatsappMessageTemplate::run($shop);
+        $result = GetWhatsappMessageTemplate::run($shop);
 
-        foreach ($templates as $template) {
-            $templateId = (string) Arr::get($template, 'id');
-            $existing   = MetaMessageTemplate::where('template_id', $templateId)->first();
-
-            MetaMessageTemplate::updateOrCreate(
-                [
-                    'template_id' => $templateId,
-                ],
-                [
-                    'group_id'         => $shop->group_id,
-                    'organisation_id'  => $shop->organisation_id,
-                    'shop_id'          => $shop->id,
-                    'meta_channel_id'  => $metaChannel->id,
-                    'name'             => Arr::get($template, 'name', ''),
-                    'parameter_format' => Arr::get($template, 'parameter_format'),
-                    'language'         => Arr::get($template, 'language'),
-                    'status'           => Arr::get($template, 'status'),
-                    'category'         => Arr::get($template, 'category'),
-                    'data'             => $this->mergeLocalData($template, $existing),
-                    'synchronize_at'   => now(),
-                ]
-            );
+        if (!$result['ok']) {
+            return ['ok' => false, 'message' => $result['message']];
         }
 
-        return count($templates);
+        $templateIdsOnMeta = [];
+
+        foreach ($result['templates'] as $template) {
+            $templateId = (string) Arr::get($template, 'id');
+
+            if ($templateId === '') {
+                continue;
+            }
+
+            $templateIdsOnMeta[] = $templateId;
+            $existing            = MetaMessageTemplate::withTrashed()->where('template_id', $templateId)->first();
+
+            $attributes = [
+                'group_id'         => $shop->group_id,
+                'organisation_id'  => $shop->organisation_id,
+                'shop_id'          => $shop->id,
+                'meta_channel_id'  => $metaChannel->id,
+                'name'             => Arr::get($template, 'name', ''),
+                'parameter_format' => Arr::get($template, 'parameter_format'),
+                'language'         => Arr::get($template, 'language'),
+                'status'           => Arr::get($template, 'status'),
+                'category'         => Arr::get($template, 'category'),
+                'data'             => $this->mergeLocalData($template, $existing),
+                'synchronize_at'   => now(),
+                'delete_comment'   => null,
+            ];
+
+            if (!$existing) {
+                MetaMessageTemplate::create(['template_id' => $templateId] + $attributes);
+
+                continue;
+            }
+
+            if ($existing->trashed()) {
+                $existing->restore();
+            }
+
+            $existing->update($attributes);
+        }
+
+        return [
+            'ok'      => true,
+            'fetched' => count($templateIdsOnMeta),
+            'retired' => $this->retireTemplatesMissingFromMeta($shop, $templateIdsOnMeta),
+        ];
+    }
+
+    /**
+     * @param  array<int, string>  $templateIdsOnMeta
+     */
+    public function retireTemplatesMissingFromMeta(Shop $shop, array $templateIdsOnMeta, ?string $name = null): int
+    {
+        return MetaMessageTemplate::where('shop_id', $shop->id)
+            ->whereNotNull('template_id')
+            ->whereNotIn('template_id', $templateIdsOnMeta)
+            ->when($name, fn ($query) => $query->where('name', $name))
+            ->update([
+                'deleted_at'     => now(),
+                'delete_comment' => __('Not on the WhatsApp account of this shop'),
+            ]);
     }
 
     public function asController(Organisation $organisation, Shop $shop, ActionRequest $request): RedirectResponse
@@ -69,12 +114,25 @@ class SyncWhatsappMessageTemplates extends OrgAction
             ]);
         }
 
-        $count = $this->handle($shop);
+        $result = $this->handle($shop);
+
+        if (!$result['ok']) {
+            return Redirect::back()->with('notification', [
+                'status'      => 'error',
+                'title'       => __('WhatsApp templates not synchronized'),
+                'description' => $result['message'],
+            ]);
+        }
 
         return Redirect::back()->with('notification', [
             'status'      => 'success',
             'title'       => __('WhatsApp templates synchronized'),
-            'description' => __(':count templates fetched from Meta.', ['count' => $count]),
+            'description' => $result['retired'] > 0
+                ? __(':count templates fetched from Meta. :retired no longer on the WhatsApp account were removed.', [
+                    'count'   => $result['fetched'],
+                    'retired' => $result['retired'],
+                ])
+                : __(':count templates fetched from Meta.', ['count' => $result['fetched']]),
         ]);
     }
 }

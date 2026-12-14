@@ -35,7 +35,7 @@ class RefreshWhatsappMessageTemplate extends OrgAction
      */
     public function handle(Shop $shop, MetaMessageTemplate $metaMessageTemplate): array
     {
-        $accessToken = (string) Arr::get($shop->organisation->settings, 'meta.access_key');
+        ['access_token' => $accessToken] = $this->whatsappCredentials($shop);
 
         if ($accessToken === '' || blank($metaMessageTemplate->template_id)) {
             return [
