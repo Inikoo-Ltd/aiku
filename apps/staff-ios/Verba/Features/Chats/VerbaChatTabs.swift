@@ -160,7 +160,7 @@ struct VerbaChatFilesView: View {
             nextCursor = answer["next_cursor"]?.cursorText
             problem = nil
             hasLoaded = true
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             problem = error.localizedDescription
@@ -388,7 +388,7 @@ struct VerbaChatStatsView: View {
         do {
             stats = try await VerbaAPI().chatStats(ulid: chat.ulid, slackChannelID: chat.slackChannelID, range: range.serverRange)
             problem = nil
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             stats = nil

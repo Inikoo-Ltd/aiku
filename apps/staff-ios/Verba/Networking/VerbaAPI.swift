@@ -493,6 +493,23 @@ struct VerbaAPIListedDesk: Decodable, Hashable, Sendable {
     var requested: Bool?
 }
 
+struct VerbaAPISlackPerson: Decodable, Sendable {
+    let slackId: String
+    var name: String?
+    var userId: Int?
+}
+
+struct VerbaAPIConversationHits: Decodable, Sendable {
+    struct Item: Decodable, Sendable {
+        let messageId: Int
+        var author: String?
+        var sentAt: String?
+        var text: String?
+    }
+
+    var items: [Item]?
+}
+
 struct VerbaAPITeamToggle: Decodable, Sendable {
     var inTeam: Bool?
 }
@@ -1496,6 +1513,14 @@ struct VerbaAPI: Sendable {
     func slackSearch(query: String, filters: [URLQueryItem]) async throws -> [VerbaAPISlackHit] {
         let items = filters + [URLQueryItem(name: "q", value: query)]
         return try await client.send(Endpoint(path: path("slack-search"), queryItems: items), as: VerbaAPISlackHits.self).data ?? []
+    }
+
+    func slackPeople() async throws -> [VerbaAPISlackPerson] {
+        try await client.send(Endpoint(path: path("slack-search/people")), as: [VerbaAPISlackPerson].self)
+    }
+
+    func conversationSearch(ulid: String, query: String) async throws -> [VerbaAPIConversationHits.Item] {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/search"), queryItems: [URLQueryItem(name: "q", value: query)]), as: VerbaAPIConversationHits.self).items ?? []
     }
 
     func markSlackRead(channelID: Int, ts: String) async throws {

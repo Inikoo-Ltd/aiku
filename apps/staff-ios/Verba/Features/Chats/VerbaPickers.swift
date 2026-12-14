@@ -122,7 +122,7 @@ struct VerbaGifPickerSheet: View {
             gifs = reset ? found : gifs + found.filter { gif in !gifs.contains { $0.id == gif.id } }
             nextPage = answer["next"]?.int
             problem = nil
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             if reset { problem = error.localizedDescription }

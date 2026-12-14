@@ -684,7 +684,7 @@ struct VerbaAddToTicketSheet: View {
             do {
                 found = try await store.searchTickets(query.trimmingCharacters(in: .whitespaces))
                 hasSearched = true
-            } catch is CancellationError {
+            } catch where error.isCancellation {
                 return
             } catch {
                 problem = error.localizedDescription

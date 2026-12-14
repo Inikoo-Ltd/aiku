@@ -44,6 +44,7 @@ final class VerbaStore {
     private(set) var listedDesks: [VerbaAPIListedDesk] = []
     private(set) var deskListed: [String: Bool] = [:]
     private(set) var directGaps: [String: VerbaAPIDirectGaps] = [:]
+    private var slackIDByUserID: [Int: String]?
     var callsEnabled = true
     var wallpaperPatterns: [VerbaAPIWallpaperPattern] = []
     private var isWallpaperSeasonSeen = false
@@ -118,7 +119,7 @@ final class VerbaStore {
             loadProblem = nil
             hasLoaded = true
             try? await api.markDelivered()
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             loadProblem = error.localizedDescription
@@ -257,7 +258,7 @@ final class VerbaStore {
             chatProblems[chatID] = nil
             markRead(chatID)
             Task { await loadRecords(chatID) }
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             chatProblems[chatID] = error.localizedDescription
@@ -388,7 +389,7 @@ final class VerbaStore {
             }
             homeProblem = nil
             hasLoadedHome = true
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             homeProblem = error.localizedDescription
@@ -405,7 +406,7 @@ final class VerbaStore {
             hasLoadedActivity = true
             activityUnread = 0
             run { try await $0.markActivitySeen() }
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             activityProblem = error.localizedDescription
@@ -450,7 +451,7 @@ final class VerbaStore {
             missedCalls = 0
             callSummariesUnread = 0
             run { try await $0.markCallsSeen() }
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             callsProblem = error.localizedDescription
@@ -472,9 +473,16 @@ final class VerbaStore {
         if let days = filter.before.minDaysAgo { items.append(URLQueryItem(name: "before", value: Self.isoDay(daysAgo: days - 1))) }
         let deskChannelID = filter.chatID.flatMap(chat)?.slackChannelID
         let searchesVerba = deskChannelID == nil
-        let searchesSlack = words.count >= 2 && !filter.isFromMe && filter.personID == nil && (filter.chatID == nil || deskChannelID != nil)
+        var personSlackID: String?
+        if let personID = filter.personID {
+            personSlackID = await slackID(of: identity.remote(personID))
+        }
+        let searchesSlack = words.count >= 2 && !filter.isFromMe && (filter.personID == nil || personSlackID != nil) && (filter.chatID == nil || deskChannelID != nil)
+        let chatULID = filter.chatID.flatMap(chat).flatMap { $0.isSlack ? nil : $0.ulid }
+        let searchesInChat = words.count >= 2 && chatULID != nil && !filter.isFromMe && filter.personID == nil && !filter.hasFile && filter.after.maxDaysAgo == nil && filter.before.minDaysAgo == nil
         var slackItems: [URLQueryItem] = []
         if let deskChannelID { slackItems.append(URLQueryItem(name: "channel", value: String(deskChannelID))) }
+        if let personSlackID { slackItems.append(URLQueryItem(name: "person", value: personSlackID)) }
         if filter.hasFile { slackItems.append(URLQueryItem(name: "has_file", value: "1")) }
         if let days = filter.after.maxDaysAgo { slackItems.append(URLQueryItem(name: "from", value: Self.isoDay(daysAgo: days))) }
         if let days = filter.before.minDaysAgo { slackItems.append(URLQueryItem(name: "to", value: Self.isoDay(daysAgo: days))) }
@@ -484,8 +492,22 @@ final class VerbaStore {
             let api = api
             async let verbaHits = searchesVerba ? api.search(query: words.count >= 2 ? words : "", filters: items) : []
             async let slackHits = searchesSlack ? api.slackSearch(query: words, filters: slackItems) : []
+            async let inChatHits = searchesInChat ? api.conversationSearch(ulid: chatULID ?? "", query: words) : []
             let map = ulidToChatID
             var found = try await verbaHits.compactMap { VerbaRemote.searchHit($0, identity: identity, ulidToChatID: map) }
+            if let chatID = filter.chatID {
+                let shownIDs = Set(found.map(\.message.id))
+                for hit in (try? await inChatHits) ?? [] where !shownIDs.contains(hit.messageId) {
+                    let sent = VerbaRemote.date(hit.sentAt)
+                    found.append((chatID, VerbaMessage(
+                        id: hit.messageId,
+                        authorID: authorID(named: hit.author),
+                        day: VerbaRemote.dayLabel(sent),
+                        time: VerbaRemote.time(sent),
+                        body: hit.text ?? ""
+                    )))
+                }
+            }
             let deskHits = (try? await slackHits) ?? []
             for hit in deskHits {
                 guard let channelID = hit.channel?.id else { continue }
@@ -507,11 +529,30 @@ final class VerbaStore {
             }
             searchResults = found
             searchProblem = nil
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             searchProblem = error.localizedDescription
         }
+    }
+
+    private func slackID(of userID: Int) async -> String? {
+        if slackIDByUserID == nil, let people = try? await api.slackPeople() {
+            slackIDByUserID = Dictionary(people.compactMap { person in person.userId.map { ($0, person.slackId) } }, uniquingKeysWith: { first, _ in first })
+        }
+        return slackIDByUserID?[userID]
+    }
+
+    private func authorID(named name: String?) -> Int {
+        guard let name, !name.isEmpty else { return Self.slackGuestID(for: "") }
+        if let known = people.first(where: { $0.name == name }) {
+            return known.id
+        }
+        let guestID = Self.slackGuestID(for: name)
+        if person(guestID) == nil {
+            people.append(VerbaPerson(id: guestID, name: name, handle: VerbaRemote.handle(of: name), isOnline: false))
+        }
+        return guestID
     }
 
     private static func isoDay(daysAgo: Int) -> String {
@@ -887,7 +928,7 @@ final class VerbaStore {
             } + openListings
             deskDirectory.sort { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
             deskDirectoryProblem = nil
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             deskDirectoryProblem = error.localizedDescription
@@ -1161,7 +1202,7 @@ final class VerbaStore {
                 pinnedMessages[chatID] = try await api.pins(ulid: ulid).map { VerbaRemote.message($0, identity: identity, participants: members) }
             }
             pinnedProblems[chatID] = nil
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             pinnedProblems[chatID] = error.localizedDescription
@@ -1498,7 +1539,7 @@ final class VerbaStore {
                 }
             }
             scheduledProblem = nil
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             scheduledProblem = error.localizedDescription
@@ -1619,7 +1660,7 @@ final class VerbaStore {
             if let at = messages[chatID]?.firstIndex(where: { $0.id == messageID }) {
                 messages[chatID]?[at].replyCount = replies.count
             }
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             threadProblems[messageID] = error.localizedDescription

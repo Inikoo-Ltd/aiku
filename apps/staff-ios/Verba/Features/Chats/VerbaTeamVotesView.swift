@@ -165,7 +165,7 @@ struct VerbaTeamVotesView: View {
         do {
             room = VerbaTeamRoom(try await VerbaAPI().teamRoom(ulid: ulid))
             problem = nil
-        } catch is CancellationError {
+        } catch where error.isCancellation {
             return
         } catch {
             if room == nil { problem = error.localizedDescription }
