@@ -8,6 +8,7 @@
 
 namespace App\Actions\Fulfilment\PalletReturn\UI;
 
+use App\Actions\Fulfilment\PalletReturn\UpdatePalletReturn;
 use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\Fulfilment\PalletReturn\Pdf\WithPalletReturnPrintDocuments;
 use App\Enums\Catalogue\Leaflet\LeafletTypeEnum;
@@ -52,6 +53,11 @@ class GetPalletReturnBoxStats
             'pallet_types' => GetPalletTypes::options($palletReturn->organisation),
             'shipments' => $palletReturn?->shipments ? ShipmentsResource::collection($palletReturn->shipments()->with('shipper')->get())->toArray(request()) : null,
             'platform_customer' => Arr::get($palletReturn->data, 'destination'),
+            'recipient'         => [
+                ...array_fill_keys(UpdatePalletReturn::RECIPIENT_FIELDS, null),
+                ...Arr::only(Arr::get($palletReturn->data, 'destination', []), UpdatePalletReturn::RECIPIENT_FIELDS),
+                'is_editable' => ! in_array($palletReturn->state, [PalletReturnStateEnum::DISPATCHED, PalletReturnStateEnum::CANCEL]),
+            ],
             'customer_shipping' => [
                 'courier'         => $palletReturn->customer_courier?->value,
                 'courier_label'   => $palletReturn->customer_courier ? PalletReturnCourierEnum::labels()[$palletReturn->customer_courier->value] : null,

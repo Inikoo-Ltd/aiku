@@ -24263,5 +24263,7 @@
     "This domain points to a private network address, not a public website.": "यो डोमेनले सार्वजनिक वेबसाइट होइन, निजी नेटवर्क ठेगानातर्फ संकेत गर्छ।",
     ":url is not a public internet address.": ":url सार्वजनिक इन्टरनेट ठेगाना होइन।",
     "Redirected to :url, which is not a public internet address.": ":url मा रिडाइरेक्ट गरियो, जुन सार्वजनिक इन्टरनेट ठेगाना होइन।",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain मा मानिसहरूले खोलेका तर पृष्ठ नभएका URL हरू। धेरै हिट वा ब्याकलिङ्क भएकालाई तिनले पुग्नुपर्ने पृष्ठमा रिडाइरेक्ट गर्नुहोस्। :days दिनसम्म नदेखिएका पाथहरू हटाइन्छन्।"
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain मा मानिसहरूले खोलेका तर पृष्ठ नभएका URL हरू। धेरै हिट वा ब्याकलिङ्क भएकालाई तिनले पुग्नुपर्ने पृष्ठमा रिडाइरेक्ट गर्नुहोस्। :days दिनसम्म नदेखिएका पाथहरू हटाइन्छन्।",
+    "Email for tracking": "ट्र्याकिङका लागि इमेल",
+    "Who receives the parcel, for the courier label and tracking emails": "पार्सल कसले प्राप्त गर्छ, कुरियर लेबल र ट्र्याकिङ इमेलका लागि"
 }

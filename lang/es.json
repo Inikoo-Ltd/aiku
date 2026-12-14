@@ -38373,5 +38373,7 @@
     "overdue :count day|overdue :count days": "atrasada :count día|atrasada :count días",
     "quiet for :count day|quiet for :count days": "sin movimiento :count día|sin movimiento :count días",
     "nobody has taken it for :count day|nobody has taken it for :count days": "nadie la ha cogido en :count día|nadie la ha cogido en :count días",
-    "And :count more in [your tasks](:url)": "Y :count más en [tus tareas](:url)"
+    "And :count more in [your tasks](:url)": "Y :count más en [tus tareas](:url)",
+    "Email for tracking": "Email para el seguimiento",
+    "Who receives the parcel, for the courier label and tracking emails": "Quién recibe el paquete, para la etiqueta del transportista y los emails de seguimiento"
 }

@@ -27921,5 +27921,7 @@
     "This domain points to a private network address, not a public website.": "Diese Domain verweist auf eine private Netzwerkadresse, nicht auf eine öffentliche Website.",
     ":url is not a public internet address.": ":url ist keine öffentliche Internetadresse.",
     "Redirected to :url, which is not a public internet address.": "Weitergeleitet zu :url, das keine öffentliche Internetadresse ist.",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URLs auf :domain, die aufgerufen wurden, aber keine Seite haben. Leiten Sie die mit vielen Aufrufen oder Backlinks auf die Seite weiter, die erreicht werden sollte. Pfade, die seit :days Tagen nicht mehr aufgerufen wurden, werden entfernt."
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URLs auf :domain, die aufgerufen wurden, aber keine Seite haben. Leiten Sie die mit vielen Aufrufen oder Backlinks auf die Seite weiter, die erreicht werden sollte. Pfade, die seit :days Tagen nicht mehr aufgerufen wurden, werden entfernt.",
+    "Email for tracking": "E-Mail für die Sendungsverfolgung",
+    "Who receives the parcel, for the courier label and tracking emails": "Wer das Paket empfängt, für das Kurieretikett und die Tracking-E-Mails"
 }

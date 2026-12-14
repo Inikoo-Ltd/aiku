@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PalletReturnRecipient from "@/Components/Fulfilment/PalletReturns/PalletReturnRecipient.vue";
 import { ctrans } from "@/Composables/useTrans";
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue";
 import DatePicker from "@vuepic/vue-datepicker";
@@ -409,6 +410,11 @@ const disableBeforeToday = (date: Date) => {
               <span>{{ctrans('Edit')}}</span>
             </div>
           </div>
+          <PalletReturnRecipient
+            v-if="box_stats.recipient"
+            class="mt-2"
+            :recipient="box_stats.recipient"
+            :updateRoute="address_management.updateRoute" />
         </div>
       </div>
 

@@ -10052,5 +10052,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights nije vratio nikakva mjerenja.",
     "This domain points to a private network address, not a public website.": "Ova domena upućuje na adresu privatne mreže, a ne na javnu web-stranicu.",
     ":url is not a public internet address.": ":url nije javna internetska adresa.",
-    "Redirected to :url, which is not a public internet address.": "Preusmjereno na :url, što nije javna internetska adresa."
+    "Redirected to :url, which is not a public internet address.": "Preusmjereno na :url, što nije javna internetska adresa.",
+    "Email for tracking": "E-pošta za praćenje",
+    "Who receives the parcel, for the courier label and tracking emails": "Tko prima paket, za naljepnicu kurira i e-poruke za praćenje"
 }

@@ -38390,5 +38390,7 @@
     "overdue :count day|overdue :count days": "{1} po termíne :count deň|[2,4] po termíne :count dni|[5,*] po termíne :count dní",
     "quiet for :count day|quiet for :count days": "{1} bez odozvy :count deň|[2,4] bez odozvy :count dni|[5,*] bez odozvy :count dní",
     "nobody has taken it for :count day|nobody has taken it for :count days": "{1} nikto si ju nevzal :count deň|[2,4] nikto si ju nevzal :count dni|[5,*] nikto si ju nevzal :count dní",
-    "And :count more in [your tasks](:url)": "A ďalšie :count vo [vašich úlohách](:url)"
+    "And :count more in [your tasks](:url)": "A ďalšie :count vo [vašich úlohách](:url)",
+    "Email for tracking": "E-mail na sledovanie",
+    "Who receives the parcel, for the courier label and tracking emails": "Kto zásielku preberá, pre štítok kuriéra a e-maily so sledovaním"
 }

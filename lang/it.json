@@ -14081,5 +14081,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights non ha restituito alcuna misurazione.",
     "This domain points to a private network address, not a public website.": "Questo dominio punta a un indirizzo di rete privata, non a un sito web pubblico.",
     ":url is not a public internet address.": ":url non è un indirizzo internet pubblico.",
-    "Redirected to :url, which is not a public internet address.": "Reindirizzato a :url, che non è un indirizzo internet pubblico."
+    "Redirected to :url, which is not a public internet address.": "Reindirizzato a :url, che non è un indirizzo internet pubblico.",
+    "Email for tracking": "Email per il tracciamento",
+    "Who receives the parcel, for the courier label and tracking emails": "Chi riceve il pacco, per l'etichetta del corriere e le email di tracciamento"
 }

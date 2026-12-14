@@ -38233,5 +38233,7 @@
     "This domain points to a private network address, not a public website.": "Este domínio aponta para um endereço de rede privada, não para um site público.",
     ":url is not a public internet address.": ":url não é um endereço público de internet.",
     "Redirected to :url, which is not a public internet address.": "Redirecionado para :url, que não é um endereço público de internet.",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URLs em :domain que as pessoas abriram, mas que não têm página. Redirecione os que têm muitos acessos ou backlinks para a página a que deviam chegar. Os caminhos não vistos há :days dias são removidos."
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URLs em :domain que as pessoas abriram, mas que não têm página. Redirecione os que têm muitos acessos ou backlinks para a página a que deviam chegar. Os caminhos não vistos há :days dias são removidos.",
+    "Email for tracking": "Email para rastreamento",
+    "Who receives the parcel, for the courier label and tracking emails": "Quem recebe a encomenda, para a etiqueta da transportadora e os emails de rastreamento"
 }

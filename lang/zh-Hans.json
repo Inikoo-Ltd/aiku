@@ -38417,5 +38417,7 @@
     "This domain points to a private network address, not a public website.": "此域名指向私有网络地址，而不是公开网站。",
     ":url is not a public internet address.": ":url 不是公共互联网地址。",
     "Redirected to :url, which is not a public internet address.": "已重定向到 :url，该地址不是公共互联网地址。",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain 上有人打开但没有页面的 URL。将访问次数或反向链接多的重定向到其原本要访问的页面。:days 天内未出现的路径将被移除。"
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain 上有人打开但没有页面的 URL。将访问次数或反向链接多的重定向到其原本要访问的页面。:days 天内未出现的路径将被移除。",
+    "Email for tracking": "用于跟踪的电子邮箱",
+    "Who receives the parcel, for the courier label and tracking emails": "包裹收件人，用于快递标签和物流跟踪邮件"
 }

@@ -37611,5 +37611,7 @@
     "This domain points to a private network address, not a public website.": "Acest domeniu indică o adresă de rețea privată, nu un site public.",
     ":url is not a public internet address.": ":url nu este o adresă publică de internet.",
     "Redirected to :url, which is not a public internet address.": "Redirecționat către :url, care nu este o adresă publică de internet.",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL-uri de pe :domain pe care oamenii le-au deschis, dar care nu au pagină. Redirecționați-le pe cele cu multe accesări sau backlink-uri către pagina pe care voiau să o atingă. Căile care nu au mai fost văzute în ultimele zile (:days) sunt eliminate."
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": "URL-uri de pe :domain pe care oamenii le-au deschis, dar care nu au pagină. Redirecționați-le pe cele cu multe accesări sau backlink-uri către pagina pe care voiau să o atingă. Căile care nu au mai fost văzute în ultimele zile (:days) sunt eliminate.",
+    "Email for tracking": "Email pentru urmărire",
+    "Who receives the parcel, for the courier label and tracking emails": "Cine primește coletul, pentru eticheta curierului și emailurile de urmărire"
 }

@@ -8114,5 +8114,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights не повернув жодних вимірювань.",
     "This domain points to a private network address, not a public website.": "Цей домен вказує на адресу приватної мережі, а не на публічний вебсайт.",
     ":url is not a public internet address.": ":url не є публічною інтернет-адресою.",
-    "Redirected to :url, which is not a public internet address.": "Перенаправлено на :url, що не є публічною інтернет-адресою."
+    "Redirected to :url, which is not a public internet address.": "Перенаправлено на :url, що не є публічною інтернет-адресою.",
+    "Email for tracking": "Email для відстеження",
+    "Who receives the parcel, for the courier label and tracking emails": "Хто отримує посилку, для етикетки кур'єра та листів відстеження"
 }

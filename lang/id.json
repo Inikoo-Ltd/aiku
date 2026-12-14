@@ -24560,5 +24560,7 @@
     "overdue :count day|overdue :count days": "terlambat :count hari|terlambat :count hari",
     "quiet for :count day|quiet for :count days": "tidak ada kabar :count hari|tidak ada kabar :count hari",
     "nobody has taken it for :count day|nobody has taken it for :count days": "belum diambil siapa pun selama :count hari|belum diambil siapa pun selama :count hari",
-    "And :count more in [your tasks](:url)": "Dan :count lagi di [tugas Anda](:url)"
+    "And :count more in [your tasks](:url)": "Dan :count lagi di [tugas Anda](:url)",
+    "Email for tracking": "Email untuk pelacakan",
+    "Who receives the parcel, for the courier label and tracking emails": "Siapa yang menerima paket, untuk label kurir dan email pelacakan"
 }

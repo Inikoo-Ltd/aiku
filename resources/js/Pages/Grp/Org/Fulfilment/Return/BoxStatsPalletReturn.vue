@@ -5,6 +5,7 @@
   -->
 
 <script setup lang="ts">
+import PalletReturnRecipient from "@/Components/Fulfilment/PalletReturns/PalletReturnRecipient.vue"
 import JsBarcode from "jsbarcode"
 import { computed, onMounted, onUnmounted, ref, inject, toRaw } from "vue"
 import { capitalize } from "@/Composables/capitalize"
@@ -802,6 +803,11 @@ const base64HtmlToPdf = async (base64: string, index) => {
               <span>{{ctrans('Edit')}}</span>
 						</div>
 					</div>
+					<PalletReturnRecipient
+						v-if="boxStats.recipient"
+						class="mt-2"
+						:recipient="{ ...boxStats.recipient, is_editable: boxStats.recipient.is_editable && !isWarehouseDispatchingPalletReturnPage && !!address_management?.updateRoute }"
+						:updateRoute="address_management?.updateRoute" />
 				</div>
 			</div>
 		</BoxStatPallet>

@@ -10446,5 +10446,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights не върна никакви измервания.",
     "This domain points to a private network address, not a public website.": "Този домейн сочи към адрес в частна мрежа, а не към публичен уебсайт.",
     ":url is not a public internet address.": ":url не е публичен интернет адрес.",
-    "Redirected to :url, which is not a public internet address.": "Пренасочено към :url, което не е публичен интернет адрес."
+    "Redirected to :url, which is not a public internet address.": "Пренасочено към :url, което не е публичен интернет адрес.",
+    "Email for tracking": "Имейл за проследяване",
+    "Who receives the parcel, for the courier label and tracking emails": "Кой получава пратката, за етикета на куриера и имейлите за проследяване"
 }
