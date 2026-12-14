@@ -4,6 +4,8 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
+import { staticTable } from "@/Components/Seo/Ui/seoUi"
 import { computed, ref } from "vue"
 import { router, useForm } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
@@ -200,72 +202,57 @@ const promptMarket = (prompt: Prompt) => {
                 {{ ctrans("No prompt yet. Write the questions a customer asks before buying what this site sells.") }}
             </p>
 
-            <table v-else class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                        <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Prompt") }}</th>
-                        <th scope="col" class="px-3 py-2 font-medium">{{ ctrans("Last answer") }}</th>
-                        <th scope="col" class="px-3 py-2 text-center font-medium">{{ ctrans("Brand named") }}</th>
-                        <th scope="col" class="px-3 py-2 text-center font-medium">{{ ctrans("Cited") }}</th>
-                        <th scope="col" class="px-3 py-2 font-medium">{{ ctrans("Competitors named") }}</th>
-                        <th scope="col" class="px-3 py-2 text-right font-medium" v-tooltip="ctrans('Answers naming us out of the answers of the last :days days', { days: data.days })">{{ ctrans("Named, :days days", { days: data.days }) }}</th>
-                        <th v-if="canEdit" scope="col" class="px-3 py-2 text-center font-medium">{{ ctrans("Active") }}</th>
-                        <th scope="col" class="px-5 py-2" />
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    <tr v-for="prompt in data.prompts" :key="prompt.id" class="align-top" :class="prompt.is_active ? '' : 'text-gray-500'">
-                        <td class="max-w-md px-5 py-2">
-                            <span :class="prompt.is_active ? 'text-gray-900' : ''">{{ prompt.prompt }}</span>
-                            <span class="block text-xs text-gray-500">{{ promptMarket(prompt) }}</span>
-                        </td>
-                        <td class="whitespace-nowrap px-3 py-2">
-                            <template v-if="prompt.latest">{{ useFormatTime(prompt.latest.date) }}</template>
-                            <span v-else-if="prompt.is_pending" class="text-amber-700">{{ ctrans("Waiting for ChatGPT") }}</span>
-                            <span v-else class="text-gray-500">{{ ctrans("Not asked yet") }}</span>
-                        </td>
-                        <td class="px-3 py-2 text-center">
-                            <template v-if="prompt.latest">
-                                <span v-if="prompt.latest.is_mentioned" class="text-green-700">
-                                    {{ ctrans("Yes") }}
-                                    <span v-if="prompt.latest.brand_position" class="block text-xs" v-tooltip="ctrans('Our place in the list the answer gives, of :count entries', { count: prompt.latest.brands.length })">{{ ctrans("#:place of :count", { place: prompt.latest.brand_position, count: prompt.latest.brands.length }) }}</span>
-                                </span>
-                                <span v-else class="text-red-700">{{ ctrans("No") }}</span>
-                            </template>
-                            <span v-else class="text-gray-400">-</span>
-                        </td>
-                        <td class="px-3 py-2 text-center">
-                            <template v-if="prompt.latest">
-                                <span v-if="prompt.latest.is_cited" class="text-green-700" v-tooltip="prompt.latest.our_citations.map((citation) => citation.url).join('\n')">
-                                    {{ ctrans("Yes") }}
-                                    <span class="block text-xs">{{ ctrans(":count pages", { count: prompt.latest.our_citations.length }) }}</span>
-                                </span>
-                                <span v-else class="text-red-700">{{ ctrans("No") }}</span>
-                            </template>
-                            <span v-else class="text-gray-400">-</span>
-                        </td>
-                        <td class="px-3 py-2">
-                            <template v-if="prompt.latest?.competitors.length">
-                                <span v-for="competitor in prompt.latest.competitors" :key="competitor.name" class="mr-2 inline-block">
-                                    {{ competitor.name }}<span v-if="competitor.is_cited" class="text-xs text-gray-500"> ({{ ctrans("cited") }})</span>
-                                </span>
-                            </template>
-                            <span v-else class="text-gray-400">-</span>
-                        </td>
-                        <td class="whitespace-nowrap px-3 py-2 text-right tabular-nums">
-                            <template v-if="prompt.runs">{{ ctrans(":count of :total", { count: prompt.mentioned, total: prompt.runs }) }}</template>
-                            <span v-else class="text-gray-400">-</span>
-                        </td>
-                        <td v-if="canEdit" class="px-3 py-2 text-center">
-                            <ToggleSwitch :modelValue="prompt.is_active" :disabled="togglingId === prompt.id" :aria-label="ctrans('Ask this prompt every week')" @update:modelValue="toggle(prompt)" />
-                        </td>
-                        <td class="whitespace-nowrap px-5 py-2 text-right">
-                            <Button v-if="prompt.latest?.answer" type="tertiary" size="xs" :label="ctrans('Answer')" @click="shownPrompt = prompt" />
-                            <Button v-if="canEdit" class="ml-1" type="tertiary" size="xs" :label="ctrans('Delete')" @click="remove(prompt)" />
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
+            <Table v-else :resource="staticTable(data.prompts)" name="ai_prompts">
+                <template #pagination><span /></template>
+                <template #cell(prompt)="{ item: prompt }">
+                    <span :class="prompt.is_active ? 'text-gray-900' : ''">{{ prompt.prompt }}</span>
+                    <span class="block text-xs text-gray-500">{{ promptMarket(prompt) }}</span>
+                </template>
+                <template #cell(latest)="{ item: prompt }">
+                    <template v-if="prompt.latest">{{ useFormatTime(prompt.latest.date) }}</template>
+                    <span v-else-if="prompt.is_pending" class="text-amber-700">{{ ctrans("Waiting for ChatGPT") }}</span>
+                    <span v-else class="text-gray-500">{{ ctrans("Not asked yet") }}</span>
+                </template>
+                <template #cell(is_mentioned)="{ item: prompt }">
+                    <template v-if="prompt.latest">
+                        <span v-if="prompt.latest.is_mentioned" class="text-green-700">
+                            {{ ctrans("Yes") }}
+                            <span v-if="prompt.latest.brand_position" class="block text-xs" v-tooltip="ctrans('Our place in the list the answer gives, of :count entries', { count: prompt.latest.brands.length })">{{ ctrans("#:place of :count", { place: prompt.latest.brand_position, count: prompt.latest.brands.length }) }}</span>
+                        </span>
+                        <span v-else class="text-red-700">{{ ctrans("No") }}</span>
+                    </template>
+                    <span v-else class="text-gray-400">-</span>
+                </template>
+                <template #cell(is_cited)="{ item: prompt }">
+                    <template v-if="prompt.latest">
+                        <span v-if="prompt.latest.is_cited" class="text-green-700" v-tooltip="prompt.latest.our_citations.map((citation) => citation.url).join('\n')">
+                            {{ ctrans("Yes") }}
+                            <span class="block text-xs">{{ ctrans(":count pages", { count: prompt.latest.our_citations.length }) }}</span>
+                        </span>
+                        <span v-else class="text-red-700">{{ ctrans("No") }}</span>
+                    </template>
+                    <span v-else class="text-gray-400">-</span>
+                </template>
+                <template #cell(competitors)="{ item: prompt }">
+                    <template v-if="prompt.latest?.competitors.length">
+                        <span v-for="competitor in prompt.latest.competitors" :key="competitor.name" class="mr-2 inline-block">
+                            {{ competitor.name }}<span v-if="competitor.is_cited" class="text-xs text-gray-500"> ({{ ctrans("cited") }})</span>
+                        </span>
+                    </template>
+                    <span v-else class="text-gray-400">-</span>
+                </template>
+                <template #cell(named)="{ item: prompt }">
+                    <template v-if="prompt.runs">{{ ctrans(":count of :total", { count: prompt.mentioned, total: prompt.runs }) }}</template>
+                    <span v-else class="text-gray-400">-</span>
+                </template>
+                <template #cell(is_active)="{ item: prompt }">
+                    <ToggleSwitch :modelValue="prompt.is_active" :disabled="togglingId === prompt.id" :aria-label="ctrans('Ask this prompt every week')" @update:modelValue="toggle(prompt)" />
+                </template>
+                <template #cell(actions)="{ item: prompt }">
+                    <Button v-if="prompt.latest?.answer" type="tertiary" size="xs" :label="ctrans('Answer')" @click="shownPrompt = prompt" />
+                    <Button v-if="canEdit" class="ml-1" type="tertiary" size="xs" :label="ctrans('Delete')" @click="remove(prompt)" />
+                </template>
+            </Table>
         </section>
 
         <Dialog

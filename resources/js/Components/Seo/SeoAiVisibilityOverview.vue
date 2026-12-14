@@ -4,6 +4,7 @@
   -->
 
 <script setup lang="ts">
+import Table from "@/Components/Table/Table.vue"
 import { computed } from "vue"
 import Chart from "primevue/chart"
 import { accentColor } from "@/Components/Seo/seoCharts"
@@ -13,7 +14,7 @@ import { useLocaleStore } from "@/Stores/locale"
 import SeoKpi from "@/Components/Seo/Ui/SeoKpi.vue"
 import SeoDelta from "@/Components/Seo/Ui/SeoDelta.vue"
 import SeoFavicon from "@/Components/Seo/Ui/SeoFavicon.vue"
-import { youTag } from "@/Components/Seo/Ui/seoUi"
+import { staticTable, youTag } from "@/Components/Seo/Ui/seoUi"
 
 type BrandRow = {
     competitor_id: number | null
@@ -149,39 +150,28 @@ const platformTitle = (platform: MentionsPlatform) => platform.platform === "cha
                 <h2 class="text-sm font-semibold text-gray-900">{{ ctrans("Share of voice in ChatGPT") }}</h2>
                 <p class="text-xs text-gray-500">{{ ctrans("How often ChatGPT names each brand and cites its website in the answers to our prompts. Add competitors on the Competitors page.") }}</p>
             </div>
-            <table class="w-full text-sm">
-                <thead>
-                    <tr class="border-b border-gray-100 text-left text-xs text-gray-500">
-                        <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Brand") }}</th>
-                        <th scope="col" class="w-1/3 px-3 py-2 font-medium" v-tooltip="ctrans('Answers that write one of the brand names or link to the website')">{{ ctrans("Brand named") }}</th>
-                        <th scope="col" class="px-3 py-2 text-right font-medium" v-tooltip="ctrans('Answers that cite a page of the website as a source')">{{ ctrans("Cited") }}</th>
-                        <th scope="col" class="px-5 py-2 text-right font-medium" v-tooltip="ctrans('Average place in the list an answer gives (its numbered suppliers or headings), when the brand is in it. 1 is the first entry.')">{{ ctrans("Place in the list") }}</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    <tr v-for="row in data.brands" :key="row.competitor_id ?? 'ours'" :class="row.is_ours ? 'bg-[var(--app-accent-soft)]/40' : ''">
-                        <td class="px-5 py-2">
-                            <span class="flex items-center gap-2.5">
-                                <SeoFavicon v-if="row.domain" :domain="row.domain" />
-                                <span class="min-w-0">
-                                    <span class="font-medium text-gray-900">{{ brandName(row) }}<span v-if="row.is_ours" :class="youTag">{{ ctrans("You") }}</span></span>
-                                    <span class="block text-xs text-gray-500">{{ row.is_ours ? row.label : row.domain }}</span>
-                                </span>
-                            </span>
-                        </td>
-                        <td class="px-3 py-2">
-                            <div class="flex items-center gap-3">
-                                <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
-                                    <div class="h-full rounded-full" :class="row.is_ours ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: `${row.mention_rate ?? 0}%` }" />
-                                </div>
-                                <span class="w-14 text-right tabular-nums">{{ percent(row.mention_rate) }}</span>
-                            </div>
-                        </td>
-                        <td class="px-3 py-2 text-right tabular-nums">{{ percent(row.citation_rate) }}</td>
-                        <td class="px-5 py-2 text-right tabular-nums">{{ row.brand_position === null ? "-" : locale.number(row.brand_position) }}</td>
-                    </tr>
-                </tbody>
-            </table>
+            <Table :resource="staticTable(data.brands)" name="ai_share_of_voice">
+                <template #pagination><span /></template>
+                <template #cell(brand)="{ item: row }">
+                    <span class="flex items-center gap-2.5">
+                        <SeoFavicon v-if="row.domain" :domain="row.domain" />
+                        <span class="min-w-0">
+                            <span class="font-medium text-gray-900">{{ brandName(row) }}<span v-if="row.is_ours" :class="youTag">{{ ctrans("You") }}</span></span>
+                            <span class="block text-xs text-gray-500">{{ row.is_ours ? row.label : row.domain }}</span>
+                        </span>
+                    </span>
+                </template>
+                <template #cell(mention_rate)="{ item: row }">
+                    <div class="flex items-center gap-3">
+                        <div class="h-2.5 flex-1 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
+                            <div class="h-full rounded-full" :class="row.is_ours ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: `${row.mention_rate ?? 0}%` }" />
+                        </div>
+                        <span class="w-14 text-right tabular-nums">{{ percent(row.mention_rate) }}</span>
+                    </div>
+                </template>
+                <template #cell(citation_rate)="{ item: row }">{{ percent(row.citation_rate) }}</template>
+                <template #cell(brand_position)="{ item: row }">{{ row.brand_position === null ? "-" : locale.number(row.brand_position) }}</template>
+            </Table>
         </section>
 
         <section v-if="chartData" class="rounded-xl bg-white shadow-sm ring-1 ring-gray-200" :aria-label="ctrans('Trend')">
@@ -206,32 +196,21 @@ const platformTitle = (platform: MentionsPlatform) => platform.platform === "cha
                     {{ platformTitle(platform) }}
                     <span class="font-normal text-gray-500">{{ ctrans("fetched :date", { date: useFormatTime(platform.date) }) }}</span>
                 </h3>
-                <table class="w-full text-sm">
-                    <thead>
-                        <tr class="text-left text-xs text-gray-500">
-                            <th scope="col" class="px-5 py-2 font-medium">{{ ctrans("Domain") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium" v-tooltip="platform.previous_date ? ctrans('Answers mentioning the domain, with the change since :date', { date: useFormatTime(platform.previous_date) }) : ctrans('Answers mentioning the domain')">{{ ctrans("Mentions") }}</th>
-                            <th scope="col" class="px-3 py-2 text-right font-medium" v-tooltip="ctrans('Share of the mentions of all the domains here')">{{ ctrans("Share of total") }}</th>
-                            <th scope="col" class="px-5 py-2 text-right font-medium" v-tooltip="ctrans('Estimated monthly searches behind the answers that mention the domain')">{{ ctrans("AI search volume") }}</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-gray-100">
-                        <tr v-for="row in platform.rows" :key="row.domain" :class="row.is_ours ? 'bg-[var(--app-accent-soft)]/40' : ''">
-                            <td class="px-5 py-2">
-                                <span class="flex items-center gap-2.5">
-                                    <SeoFavicon :domain="row.domain" />
-                                    <span>{{ row.domain }}<span v-if="row.is_ours" :class="youTag">{{ ctrans("You") }}</span></span>
-                                    <span v-if="row.label" class="text-xs text-gray-500">{{ row.label }}</span>
-                                </span>
-                            </td>
-                            <td class="px-3 py-2 text-right tabular-nums">
-                                <span class="inline-flex items-baseline gap-1.5">{{ locale.number(row.mentions) }}<SeoDelta :current="row.mentions" :previous="row.previous_mentions" /></span>
-                            </td>
-                            <td class="px-3 py-2 text-right tabular-nums">{{ percent(row.share) }}</td>
-                            <td class="px-5 py-2 text-right tabular-nums">{{ locale.number(row.ai_search_volume) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+                <Table :resource="staticTable(platform.rows)" name="ai_llm_mentions">
+                    <template #pagination><span /></template>
+                    <template #cell(domain)="{ item: row }">
+                        <span class="flex items-center gap-2.5">
+                            <SeoFavicon :domain="row.domain" />
+                            <span>{{ row.domain }}<span v-if="row.is_ours" :class="youTag">{{ ctrans("You") }}</span></span>
+                            <span v-if="row.label" class="text-xs text-gray-500">{{ row.label }}</span>
+                        </span>
+                    </template>
+                    <template #cell(mentions)="{ item: row }">
+                        <span class="inline-flex items-baseline gap-1.5">{{ locale.number(row.mentions) }}<SeoDelta :current="row.mentions" :previous="row.previous_mentions" /></span>
+                    </template>
+                    <template #cell(share)="{ item: row }">{{ percent(row.share) }}</template>
+                    <template #cell(ai_search_volume)="{ item: row }">{{ locale.number(row.ai_search_volume) }}</template>
+                </Table>
             </div>
         </section>
     </div>

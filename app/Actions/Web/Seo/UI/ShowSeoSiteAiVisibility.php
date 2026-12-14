@@ -20,6 +20,7 @@ use App\Models\Helpers\Language;
 use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use Closure;
+use App\InertiaTable\InertiaTable;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -110,6 +111,34 @@ class ShowSeoSiteAiVisibility extends OrgAction
                     fn () => GetSeoAiVisibility::make()->citedPages($site)
                 ),
             ]
-        );
+        )->table(fn (InertiaTable $table) => $table->name('ai_prompts')
+            ->column(key: 'prompt', label: __('Prompt'), canBeHidden: false)
+            ->column(key: 'latest', label: __('Last answer'), canBeHidden: false)
+            ->column(key: 'is_mentioned', label: __('Brand named'), canBeHidden: false, align: 'center')
+            ->column(key: 'is_cited', label: __('Cited'), canBeHidden: false, align: 'center')
+            ->column(key: 'competitors', label: __('Competitors named'), canBeHidden: false)
+            ->column(key: 'named', label: __('Named, :days days', ['days' => GetSeoAiVisibility::DAYS]), tooltip: __('Answers naming us out of the answers of the last :days days', ['days' => GetSeoAiVisibility::DAYS]), canBeHidden: false, align: 'right')
+            ->column(key: 'is_active', label: __('Active'), canBeHidden: false, align: 'center')
+            ->column(key: 'actions', label: '', canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('ai_cited_pages')
+                ->column(key: 'page', label: __('Page'), canBeHidden: false)
+                ->column(key: 'prompts', label: __('Prompts'), canBeHidden: false, align: 'right')
+                ->column(key: 'citations', label: __('Citations'), tooltip: __('Times cited, counting every weekly answer'), canBeHidden: false, align: 'right')
+                ->column(key: 'best_position', label: __('Best place'), tooltip: __('Best place among the sources of an answer. 1 is the first source.'), canBeHidden: false, align: 'right')
+                ->column(key: 'last_cited', label: __('Last cited'), canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('ai_cited_domains')
+                ->column(key: 'domain', label: __('Website'), canBeHidden: false)
+                ->column(key: 'prompts', label: __('Prompts'), canBeHidden: false, align: 'right')
+                ->column(key: 'citations', label: __('Citations'), canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('ai_share_of_voice')
+                ->column(key: 'brand', label: __('Brand'), canBeHidden: false)
+                ->column(key: 'mention_rate', label: __('Brand named'), tooltip: __('Answers that write one of the brand names or link to the website'), canBeHidden: false)
+                ->column(key: 'citation_rate', label: __('Cited'), tooltip: __('Answers that cite a page of the website as a source'), canBeHidden: false, align: 'right')
+                ->column(key: 'brand_position', label: __('Place in the list'), tooltip: __('Average place in the list an answer gives (its numbered suppliers or headings), when the brand is in it. 1 is the first entry.'), canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('ai_llm_mentions')
+                ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
+                ->column(key: 'mentions', label: __('Mentions'), tooltip: __('Answers mentioning the domain'), canBeHidden: false, align: 'right')
+                ->column(key: 'share', label: __('Share of total'), tooltip: __('Share of the mentions of all the domains here'), canBeHidden: false, align: 'right')
+                ->column(key: 'ai_search_volume', label: __('AI search volume'), tooltip: __('Estimated monthly searches behind the answers that mention the domain'), canBeHidden: false, align: 'right'));
     }
 }
