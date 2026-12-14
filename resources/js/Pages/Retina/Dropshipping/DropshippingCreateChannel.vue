@@ -335,7 +335,7 @@ onMounted(() => {
 	}
 
 	if (route().params?.["continueEbayRegistration"]) {
-		openCreateEbayModal()
+		openCreateEbayModal(route().params?.["customerSalesChannel"])
 	}
 
 	if (route().params?.["shop"]) {
@@ -395,11 +395,13 @@ const openCreateTiktokModal = () => {
 	isModalTiktok.value = true
 }
 
-const openCreateEbayModal = async () => {
+const openCreateEbayModal = async (continueCustomerSalesChannelId?: number | string) => {
 	isPlatformCreateLoading.value = true
 	try {
 		const { data } = await axios.get(
-			route("retina.dropshipping.customer_sales_channels.ebay.creating_check")
+			route("retina.dropshipping.customer_sales_channels.ebay.creating_check", {
+				customer_sales_channel_id: continueCustomerSalesChannelId ?? undefined,
+			})
 		)
 
 		resetStepper()
@@ -675,7 +677,7 @@ provide("goNext", goNext)
 						xtype="primary"
 						type="primary"
 						full
-						@click="openCreateEbayModal" />
+						@click="() => openCreateEbayModal()" />
 
 					<Button v-else :label="ctrans('Maintenance')" type="tertiary" disabled full />
 				</div>

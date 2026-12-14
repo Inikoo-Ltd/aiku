@@ -37,7 +37,7 @@ class ReconnectEbayChannel
 
         $existing = self::otherRowForSameAccount($ebayUser, $userId);
 
-        if (!$existing || self::mustKeepOwnChannel($ebayUser, $existing)) {
+        if (!$existing || self::mustKeepOwnChannel($ebayUser)) {
             return $ebayUser->customerSalesChannel;
         }
 
@@ -87,10 +87,12 @@ class ReconnectEbayChannel
 
     /**
      * Re-authorising a live channel must never close it: a takeover closes the fresh row's channel and leaves its
-     * orders there, so their tracking never reaches eBay (PRE-55). A closed sibling only wins over an empty,
-     * just-minted channel (PRE-32), and a channel with orders is never folded away.
+     * orders there, so their tracking never reaches eBay (PRE-55). Its listings are never folded away either: the
+     * open sibling can be a channel whose row was handed this account's token by mistake, and the fold moved a
+     * whole store's listings onto it and closed the store (PRE-194). Only an empty, just-minted channel gives way,
+     * to an open sibling or to a closed one that comes back with its products (PRE-32).
      */
-    public static function mustKeepOwnChannel(EbayUser $fresh, EbayUser $existing): bool
+    public static function mustKeepOwnChannel(EbayUser $fresh): bool
     {
         $own = $fresh->customerSalesChannel;
 
@@ -98,12 +100,7 @@ class ReconnectEbayChannel
             return false;
         }
 
-        if ($own->orders()->exists()) {
-            return true;
-        }
-
-        return $existing->customerSalesChannel->status != CustomerSalesChannelStatusEnum::OPEN
-            && $own->portfolios()->exists();
+        return $own->orders()->exists() || $own->portfolios()->exists();
     }
 
     private function takeOverChannel(EbayUser $fresh, EbayUser $stale): CustomerSalesChannel

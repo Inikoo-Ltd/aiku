@@ -28,7 +28,7 @@ class ReAuthorizeRetinaEbayUser extends RetinaAction
     {
         $ebayUser->update(['step' => EbayUserStepEnum::MARKETPLACE]);
 
-        return $this->getEbayAuthUrl();
+        return $this->getEbayAuthUrl(CallbackRetinaEbayUser::make()->stateFor($ebayUser));
     }
 
     public function jsonResponse(string $url): string

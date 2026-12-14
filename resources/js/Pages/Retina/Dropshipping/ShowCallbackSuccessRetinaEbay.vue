@@ -30,6 +30,7 @@ library.add(faCheckCircle, faUnlink, faArrowRight, faExclamationTriangle, faCloc
 const props = defineProps<{
     success?: boolean
     connectWooCommerce?: boolean
+    ebayNotice?: { refused: boolean, message: string } | null
 }>()
 
 const wooState = ref<"connecting" | "connected" | "failed">("connecting")
@@ -54,7 +55,7 @@ const connectWooCommerce = async () => {
 }
 
 onMounted(() => {
-    if (props.success === false) {
+    if (props.success === false || props.ebayNotice) {
         return
     }
     if (props.connectWooCommerce) {
@@ -80,6 +81,12 @@ onMounted(() => {
               <p v-if="wooError">{{ wooError }}</p>
           </div>
       </template>
+      <div v-else-if="props.ebayNotice" class="flex flex-col gap-2 max-w-2xl">
+          <h1 v-if="props.ebayNotice.refused" class="text-lg font-semibold text-red-600">{{ ctrans("Your eBay account was not connected") }}</h1>
+          <h1 v-else class="text-lg font-semibold">{{ ctrans("Your store was successfully authenticated") }}</h1>
+          <p>{{ props.ebayNotice.message }}</p>
+          <ButtonWithLink :routeTarget="{ name: 'retina.dropshipping.customer_sales_channels.index' }" type="tertiary" icon="fal fa-arrow-right" :label="ctrans('Go to my channels')" class="w-fit" />
+      </div>
       <h1 v-else-if="props.success !== false">{{ ctrans("Your store was successfully authenticated. You can close this window now.") }}</h1>
       <div v-else class="flex flex-col gap-2 max-w-2xl">
           <h1 class="text-lg font-semibold">{{ ctrans("Your store approved the connection but could not send us the keys") }}</h1>

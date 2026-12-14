@@ -35,7 +35,8 @@ const onSubmitEbay = async () => {
     try {
         await openTabForRequest(async () => {
             const response = await axios.post(
-                route(props.type_ebay.connectRoute.name, props.type_ebay.connectRoute.parameters));
+                route(props.type_ebay.connectRoute.name, props.type_ebay.connectRoute.parameters),
+                { ebay_user_id: ebayId.value });
             return response.data;
         });
         isLoadingStep.value = false;

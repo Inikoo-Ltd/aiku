@@ -26,20 +26,27 @@ class CheckEbayUserCreating extends RetinaAction
     use WithActionUpdate;
     use WithEbayApiRequest;
 
-    public function handle(Customer $customer): EbayUser|null
+    /**
+     * Continue Registration finishes the channel the customer is looking at; the Add eBay button resumes only a
+     * channel that never sold anything, the same one step one would reuse (PRE-194).
+     */
+    public function handle(Customer $customer, ?int $customerSalesChannelId = null): EbayUser|null
     {
-        return EbayUser::where('customer_id', $customer->id)
-            ->whereNot('step', EbayUserStepEnum::COMPLETED)
-            ->whereNotNull('customer_sales_channel_id')
-            ->orderBy('updated_at', 'desc')
-            ->first();
+        if ($customerSalesChannelId) {
+            return EbayUser::where('customer_id', $customer->id)
+                ->where('customer_sales_channel_id', $customerSalesChannelId)
+                ->whereNot('step', EbayUserStepEnum::COMPLETED)
+                ->first();
+        }
+
+        return StoreEbayUser::unfinishedRow($customer);
     }
 
     public function asController(ActionRequest $request): EbayUser|null
     {
         $this->initialisation($request);
 
-        return $this->handle($this->customer);
+        return $this->handle($this->customer, $request->integer('customer_sales_channel_id') ?: null);
     }
 
     /**
