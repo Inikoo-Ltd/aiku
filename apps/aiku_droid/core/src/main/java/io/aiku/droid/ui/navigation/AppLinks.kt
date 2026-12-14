@@ -23,7 +23,7 @@ object RouteOwners {
             className.startsWith(VERBA_PACKAGE) -> AikuApp.Verba
             className.startsWith(CLOCKING_PACKAGE) -> AikuApp.Hiru
             else -> when (route) {
-                is VerbaRoute, is VerbaChatRoute, is VerbaSlackChatRoute, is VerbaProfileRoute, is VerbaMediaRoute,
+                is VerbaRoute, is VerbaChatRoute, is VerbaSlackChatRoute, is VerbaSlackThreadRoute, is VerbaProfileRoute, is VerbaMediaRoute,
                 is VerbaDeskDetailsRoute, VerbaSettingsRoute, VerbaSearchRoute, VerbaNewChatRoute, is VerbaCallRoute,
                 is VerbaCallSummaryRoute,
                 -> AikuApp.Verba

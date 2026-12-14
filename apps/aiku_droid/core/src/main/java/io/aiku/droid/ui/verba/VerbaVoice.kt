@@ -10,6 +10,7 @@ import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -68,6 +70,12 @@ object VerbaVoiceFormat {
         return String.format(java.util.Locale.ROOT, "%d:%02d", seconds / SECONDS_IN_MINUTE, seconds % SECONDS_IN_MINUTE)
     }
 
+    val SPEEDS = listOf(1f, 1.5f, 2f)
+
+    fun nextSpeed(current: Float): Float = SPEEDS[(SPEEDS.indexOf(current) + 1).mod(SPEEDS.size)]
+
+    fun speedLabel(speed: Float): String = (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()) + "×"
+
     fun progress(positionMillis: Int, durationMillis: Int): Float =
         if (durationMillis <= 0) 0f else (positionMillis.toFloat() / durationMillis).coerceIn(0f, 1f)
 
@@ -89,6 +97,8 @@ fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color
     var isPreparing by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     var hasMarkedListened by remember { mutableStateOf(myId in voice.listenedBy) }
+    var speed by remember { mutableFloatStateOf(VerbaVoiceFormat.SPEEDS.first()) }
+    val applySpeed = { playing: MediaPlayer -> runCatching { playing.playbackParams = playing.playbackParams.setSpeed(speed) } }
     val totalSeconds = voice.duration?.toLong() ?: 0L
 
     DisposableEffect(message.id) {
@@ -107,6 +117,7 @@ fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color
     val failed = { toasts.show(resources.getString(R.string.verba_voice_failed), ToastKind.Error) }
     val start: (MediaPlayer) -> Unit = { ready ->
         ready.start()
+        applySpeed(ready)
         isPlaying = true
         if (message.userId != myId && !hasMarkedListened) {
             hasMarkedListened = true
@@ -172,6 +183,20 @@ fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color
             Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(progress).background(colors.link))
         }
         Text(text = VerbaVoiceFormat.clock(if (isPlaying) (totalSeconds * progress).toLong() else totalSeconds), fontSize = 12.sp, color = textColour.copy(alpha = 0.7f))
+        Text(
+            text = VerbaVoiceFormat.speedLabel(speed),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            color = textColour,
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .background(textColour.copy(alpha = 0.12f))
+                .clickable(role = Role.Button, onClickLabel = stringResource(R.string.verba_voice_speed)) {
+                    speed = VerbaVoiceFormat.nextSpeed(speed)
+                    player?.takeIf { isPlaying }?.let { applySpeed(it) }
+                }
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        )
     }
 }
 

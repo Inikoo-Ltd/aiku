@@ -45,6 +45,7 @@ import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.ui.navigation.VerbaNewChatRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
 import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
+import io.aiku.droid.ui.navigation.VerbaSlackThreadRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -81,6 +82,14 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
             factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, route.channelId) } },
         )
         VerbaSlackChatScreen(chat = chat, fallbackTitle = route.title)
+    }
+    composable<VerbaSlackThreadRoute> { entry ->
+        val route = entry.toRoute<VerbaSlackThreadRoute>()
+        val thread: VerbaSlackThreadViewModel = viewModel(
+            key = "verba-slack-thread-${route.channelId}-${route.ts}",
+            factory = viewModelFactory { initializer { VerbaSlackThreadViewModel(container.verbaClient, route.channelId, route.ts) } },
+        )
+        VerbaSlackThreadScreen(thread = thread, channelTitle = route.title)
     }
     composable<VerbaNewChatRoute> { VerbaNewChatScreen() }
     verbaChatExtrasDestinations(container)

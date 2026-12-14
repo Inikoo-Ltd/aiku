@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,11 +33,14 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -56,10 +60,20 @@ import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaSlackChannelHeader
 import io.aiku.droid.data.api.VerbaSlackMessage
+import io.aiku.droid.data.api.VerbaRecordSource
+import io.aiku.droid.data.api.VerbaSchedulePlace
 import io.aiku.droid.data.api.markSlackRead
+import io.aiku.droid.data.api.polish
+import io.aiku.droid.data.api.schedule
+import io.aiku.droid.data.api.slackVersions
 import io.aiku.droid.data.api.sendSlackMessage
 import io.aiku.droid.data.api.slackMessages
+import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AppHeader
+import io.aiku.droid.ui.components.LocalToasts
+import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.navigation.LocalStaff
+import io.aiku.droid.ui.navigation.VerbaSlackThreadRoute
 import io.aiku.droid.ui.components.HeaderIconButton
 import io.aiku.droid.ui.components.MainBar
 import io.aiku.droid.ui.components.OfflineIndicator
@@ -91,12 +105,15 @@ data class VerbaSlackChatUiState(
     val isSending: Boolean = false,
     val sendProblem: String? = null,
     val isSessionExpired: Boolean = false,
+    val isPolishing: Boolean = false,
 )
 
 class VerbaSlackChatViewModel(private val client: VerbaClient, val channelId: Long) : ViewModel() {
 
     private val mutableState = MutableStateFlow(VerbaSlackChatUiState())
     val state: StateFlow<VerbaSlackChatUiState> = mutableState.asStateFlow()
+    val records = VerbaRecordLoader(client, VerbaRecordSource.SLACK, viewModelScope)
+    val scheduledBook = VerbaScheduledBook(client, viewModelScope)
 
     init {
         load()
@@ -115,6 +132,7 @@ class VerbaSlackChatViewModel(private val client: VerbaClient, val channelId: Lo
                             problem = null,
                         )
                     }
+                    records.load(result.value.data.map { it.id to it.text })
                     result.value.data.maxByOrNull { it.ts }?.let { newest -> client.markSlackRead(channelId, newest.ts) }
                 }
                 else -> mutableState.update { it.copy(isLoading = false, problem = result.problem(), isSessionExpired = result is GoodsOutResult.SessionExpired) }
@@ -130,8 +148,9 @@ class VerbaSlackChatViewModel(private val client: VerbaClient, val channelId: Lo
         viewModelScope.launch {
             mutableState.update { it.copy(isLoadingOlder = true) }
             when (val result = client.slackMessages(channelId, cursor)) {
-                is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(messages = merge(it.messages, result.value.data), nextCursor = result.value.nextCursor, isLoadingOlder = false)
+                is GoodsOutResult.Loaded -> {
+                    mutableState.update { it.copy(messages = merge(it.messages, result.value.data), nextCursor = result.value.nextCursor, isLoadingOlder = false) }
+                    records.load(result.value.data.map { it.id to it.text })
                 }
                 else -> mutableState.update { it.copy(isLoadingOlder = false) }
             }
@@ -161,6 +180,50 @@ class VerbaSlackChatViewModel(private val client: VerbaClient, val channelId: Lo
         }
     }
 
+    fun polish(isSendingAfter: Boolean, onOutcome: (VerbaPolishOutcome) -> Unit) {
+        val current = mutableState.value
+        val text = current.draft.trim()
+        if (text.isEmpty() || current.isPolishing || current.isSending) {
+            return
+        }
+        mutableState.update { it.copy(isPolishing = true, sendProblem = null) }
+        viewModelScope.launch {
+            val result = client.polish(text)
+            mutableState.update { it.copy(isPolishing = false) }
+            if (mutableState.value.draft.trim() != text) {
+                return@launch
+            }
+            when (result) {
+                is GoodsOutResult.Loaded -> {
+                    if (result.value.isPolished) {
+                        mutableState.update { it.copy(draft = result.value.text) }
+                    }
+                    onOutcome(if (result.value.isKept) VerbaPolishOutcome.Kept else VerbaPolishOutcome.Done)
+                    if (isSendingAfter) {
+                        send()
+                    }
+                }
+                else -> onOutcome(VerbaPolishOutcome.Failed((VerbaChatViewModel.changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason))
+            }
+        }
+    }
+
+    fun schedule(moment: java.time.ZonedDateTime, onDone: (VerbaChangeOutcome) -> Unit) {
+        val text = mutableState.value.draft.trim()
+        if (text.isEmpty()) {
+            onDone(VerbaChangeOutcome.Refused(null))
+            return
+        }
+        viewModelScope.launch {
+            val result = client.schedule(VerbaSchedulePlace.Slack(channelId), text, VerbaSchedule.wireOf(moment, scheduledBook.accountZone))
+            if (result is GoodsOutResult.Loaded) {
+                scheduledBook.added(result.value)
+                mutableState.update { state -> if (state.draft.trim() == text) state.copy(draft = "") else state }
+            }
+            onDone(VerbaChatViewModel.changeOutcomeOf(result))
+        }
+    }
+
     companion object {
         fun merge(current: List<VerbaSlackMessage>, incoming: List<VerbaSlackMessage>): List<VerbaSlackMessage> =
             (current.associateBy { it.id } + incoming.associateBy { it.id }).values.sortedByDescending { it.ts.toDoubleOrNull() ?: 0.0 }
@@ -180,6 +243,16 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String) {
     val title = channel?.name?.let { if (channel.isPrivate || channel.isDirect) it else "#$it" } ?: fallbackTitle
     val listState = rememberLazyListState()
     var isMenuOpen by remember { mutableStateOf(false) }
+    var actionsFor by remember { mutableStateOf<VerbaSlackMessage?>(null) }
+    var versionsFor by remember { mutableStateOf<VerbaSlackMessage?>(null) }
+    var isSendLaterOpen by remember { mutableStateOf(false) }
+    var isScheduledOpen by remember { mutableStateOf(false) }
+    val records by chat.records.state.collectAsStateWithLifecycle()
+    val client = LocalVerbaClient.current
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
+    val myId = hub.settings?.userId?.takeIf { it > 0 } ?: LocalStaff.current.userId
+    val openThread = { message: VerbaSlackMessage -> navigator.open(VerbaSlackThreadRoute(channelId = chat.channelId, ts = message.threadTs ?: message.ts, title = title)) }
     val liveChannels = listOfNotNull(channel?.liveChannel?.let { "private-$it" }, hub.desks.liveChannel?.let { "private-$it" }).distinct()
 
     SessionExpiredGuard(isExpired = state.isSessionExpired)
@@ -245,7 +318,13 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String) {
                     items(count = state.messages.size, key = { state.messages[it].id }) { index ->
                         val message = state.messages[index]
                         val previous = state.messages.getOrNull(index + 1)
-                        SlackMessageRow(message = message, isRunStart = previous == null || previous.author.name != message.author.name || previous.isSystem)
+                        SlackMessageRow(
+                            message = message,
+                            isRunStart = previous == null || previous.author.name != message.author.name || previous.isSystem,
+                            records = records,
+                            onLongPress = { actionsFor = message },
+                            onOpenThread = { openThread(message) },
+                        )
                     }
                 }
             }
@@ -282,7 +361,25 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String) {
                         },
                         modifier = Modifier.weight(1f).heightIn(min = 40.dp).clip(shape).background(colors.background).border(1.dp, colors.border, shape),
                     )
-                    HeaderlessIcon(icon = R.drawable.ic_ui_next, description = stringResource(R.string.verba_chat_send), onClick = chat::send, tint = if (state.draft.isNotBlank()) colors.link else colors.textTertiary)
+                    if (state.draft.isNotBlank()) {
+                        val polishButton = hub.settings?.polishButton
+                        Box(modifier = Modifier.padding(bottom = 4.dp)) {
+                            VerbaPolishButton(
+                                isPolishing = state.isPolishing,
+                                isSendingAfter = polishButton != POLISH_ONLY,
+                                onClick = {
+                                    chat.polish(isSendingAfter = polishButton != POLISH_ONLY) { outcome ->
+                                        when (outcome) {
+                                            VerbaPolishOutcome.Kept -> toasts.show(resources.getString(R.string.verba_polish_kept), ToastKind.Info)
+                                            is VerbaPolishOutcome.Failed -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_polish_failed), ToastKind.Error)
+                                            VerbaPolishOutcome.Done -> Unit
+                                        }
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    VerbaSendButton(isEnabled = state.draft.isNotBlank() && !state.isPolishing, onSend = chat::send, onSendLater = { isSendLaterOpen = true })
                 }
             }
         }
@@ -293,13 +390,93 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String) {
         }
     }
     if (isMenuOpen) {
-        VerbaChatMenuSheet(conversation = null, title = title, otherUserId = channel?.otherUserId, onSearch = { isMenuOpen = false }, onDismiss = { isMenuOpen = false })
+        VerbaChatMenuSheet(
+            conversation = null,
+            title = title,
+            otherUserId = channel?.otherUserId,
+            onSearch = { isMenuOpen = false },
+            onDismiss = { isMenuOpen = false },
+            onScheduled = {
+                isMenuOpen = false
+                isScheduledOpen = true
+            },
+        )
+    }
+    actionsFor?.let { message ->
+        VerbaSlackMessageActionsSheet(
+            message = message,
+            onReplyInThread = { openThread(message) },
+            onEditedVersions = if (message.versionsUrl != null) { { versionsFor = message } } else null,
+            onDismiss = { actionsFor = null },
+        )
+    }
+    versionsFor?.let { message ->
+        VerbaEditedVersionsSheet(
+            current = message.text,
+            load = { (client.slackVersions(chat.channelId, message.ts) as? GoodsOutResult.Loaded)?.value?.map { VerbaVersionLine(it.text, it.replacedAt) } },
+            onDismiss = { versionsFor = null },
+        )
+    }
+    if (isSendLaterOpen) {
+        VerbaSendLaterSheet(
+            book = chat.scheduledBook,
+            myId = myId,
+            onPick = { moment ->
+                isSendLaterOpen = false
+                chat.schedule(moment) { outcome ->
+                    when (outcome) {
+                        VerbaChangeOutcome.Done -> toasts.show(resources.getString(R.string.verba_scheduled_for, VerbaSchedule.label(moment, java.time.LocalDate.now(), resources.getString(R.string.verba_today))), ToastKind.Success)
+                        is VerbaChangeOutcome.Refused -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_scheduled_failed), ToastKind.Error)
+                    }
+                }
+            },
+            onShowScheduled = {
+                isSendLaterOpen = false
+                isScheduledOpen = true
+            },
+            onDismiss = { isSendLaterOpen = false },
+        )
+    }
+    if (isScheduledOpen) {
+        VerbaScheduledSheet(book = chat.scheduledBook, myId = myId, onDismiss = { isScheduledOpen = false })
     }
 }
 
 @Composable
-@OptIn(ExperimentalLayoutApi::class)
-private fun SlackMessageRow(message: VerbaSlackMessage, isRunStart: Boolean) {
+fun VerbaSlackMessageActionsSheet(message: VerbaSlackMessage, onReplyInThread: (() -> Unit)?, onEditedVersions: (() -> Unit)?, onDismiss: () -> Unit) {
+    val clipboard = LocalClipboard.current
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val close = { action: () -> Unit -> { action(); onDismiss() } }
+    AikuBottomSheet(title = message.text.take(80).ifBlank { stringResource(R.string.verba_message_actions) }, onDismiss = onDismiss) {
+        onReplyInThread?.let { VerbaSheetAction(icon = R.drawable.ic_ui_chat, label = stringResource(R.string.verba_action_reply_thread), onClick = close(it)) }
+        if (message.text.isNotBlank()) {
+            VerbaSheetAction(
+                icon = R.drawable.ic_verba_copy,
+                label = stringResource(R.string.verba_action_copy),
+                onClick = close {
+                    scope.launch {
+                        clipboard.setClipEntry(androidx.compose.ui.platform.ClipEntry(android.content.ClipData.newPlainText("verba", message.text)))
+                        toasts.show(resources.getString(R.string.verba_copied), ToastKind.Info)
+                    }
+                },
+            )
+        }
+        onEditedVersions?.let { VerbaSheetAction(icon = R.drawable.ic_fa_history, label = stringResource(R.string.verba_versions_title), onClick = close(it)) }
+        Spacer(modifier = Modifier.padding(bottom = 8.dp))
+    }
+}
+
+@Composable
+@OptIn(ExperimentalLayoutApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun SlackMessageRow(
+    message: VerbaSlackMessage,
+    isRunStart: Boolean,
+    records: VerbaRecordState = VerbaRecordState(),
+    onLongPress: (() -> Unit)? = null,
+    onOpenThread: (() -> Unit)? = null,
+) {
     val colors = LocalAikuColors.current
     if (message.isSystem) {
         Text(
@@ -312,7 +489,12 @@ private fun SlackMessageRow(message: VerbaSlackMessage, isRunStart: Boolean) {
         return
     }
     val name = message.author.name.orEmpty()
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = if (isRunStart) 8.dp else 1.dp)) {
+    val pressing = if (onLongPress != null && !message.isDeleted) {
+        Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.verba_message_actions))
+    } else {
+        Modifier
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().then(pressing).padding(start = 14.dp, end = 14.dp, top = if (isRunStart) 8.dp else 1.dp)) {
         if (isRunStart) {
             VerbaAvatar(name = name, url = message.author.avatar?.url, size = 36.dp)
         } else {
@@ -331,6 +513,13 @@ private fun SlackMessageRow(message: VerbaSlackMessage, isRunStart: Boolean) {
                 color = if (message.isDeleted) colors.textTertiary else colors.text,
                 fontStyle = if (message.isDeleted) FontStyle.Italic else FontStyle.Normal,
             )
+            if (message.isEdited && !message.isDeleted) {
+                Text(text = stringResource(R.string.verba_chat_edited), fontSize = 11.sp, color = colors.textTertiary)
+            }
+            if (!message.isDeleted) {
+                VerbaRecordCards(cards = records.cardsFor(message.text))
+                VerbaRecordChips(chips = records.chipsFor(message.id))
+            }
             if (message.reactions.isNotEmpty()) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     message.reactions.forEach { reaction ->
@@ -345,7 +534,13 @@ private fun SlackMessageRow(message: VerbaSlackMessage, isRunStart: Boolean) {
                 }
             }
             if (message.replyCount > 0) {
-                Text(text = stringResource(R.string.verba_chat_replies, message.replyCount), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.link)
+                Text(
+                    text = stringResource(R.string.verba_chat_replies, message.replyCount),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colors.link,
+                    modifier = if (onOpenThread != null) Modifier.clip(RoundedCornerShape(6.dp)).clickable(role = Role.Button, onClick = onOpenThread).padding(vertical = 4.dp) else Modifier,
+                )
             }
         }
     }

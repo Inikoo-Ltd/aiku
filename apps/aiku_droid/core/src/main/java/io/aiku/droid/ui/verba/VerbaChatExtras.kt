@@ -55,11 +55,28 @@ fun NavGraphBuilder.verbaChatExtrasDestinations(container: AppContainer) {
 }
 
 @Composable
-fun VerbaChatMenuSheet(conversation: VerbaConversation?, title: String, otherUserId: Long?, onSearch: () -> Unit, onDismiss: () -> Unit) {
+fun VerbaChatMenuSheet(
+    conversation: VerbaConversation?,
+    title: String,
+    otherUserId: Long?,
+    onSearch: () -> Unit,
+    onDismiss: () -> Unit,
+    onPinned: (() -> Unit)? = null,
+    onScheduled: (() -> Unit)? = null,
+) {
     var page by remember { mutableStateOf(MenuPage.Menu) }
     val canNickname = otherUserId != null && (conversation == null || conversation.isDirect)
     when (page) {
         MenuPage.Menu -> AikuBottomSheet(title = title, onDismiss = onDismiss) {
+            onPinned?.let { open ->
+                val count = conversation?.pinnedCount
+                VerbaSheetAction(
+                    icon = R.drawable.ic_verba_pin,
+                    label = if (count != null) stringResource(R.string.verba_pinned_title, count) else stringResource(R.string.verba_pinned_menu),
+                    onClick = open,
+                )
+            }
+            onScheduled?.let { open -> VerbaSheetAction(icon = R.drawable.ic_ui_clock, label = stringResource(R.string.verba_scheduled_title), onClick = open) }
             if (canNickname) {
                 VerbaSheetAction(icon = R.drawable.ic_ui_edit, label = stringResource(R.string.verba_menu_nickname), onClick = { page = MenuPage.Nickname })
             }

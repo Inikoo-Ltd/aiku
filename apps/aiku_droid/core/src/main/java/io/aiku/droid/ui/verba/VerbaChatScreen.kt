@@ -128,7 +128,23 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     var forwardFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var editFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var deleteFor by remember { mutableStateOf<VerbaMessage?>(null) }
+    var seenByFor by remember { mutableStateOf<VerbaMessage?>(null) }
+    var versionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
+    var isPinnedOpen by remember { mutableStateOf(false) }
+    var isSendLaterOpen by remember { mutableStateOf(false) }
+    var isScheduledOpen by remember { mutableStateOf(false) }
     var isMenuOpen by remember { mutableStateOf(false) }
+    val records by chat.records.state.collectAsStateWithLifecycle()
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
+    val showOutcome = { done: Int, failed: Int ->
+        { outcome: VerbaChangeOutcome ->
+            when (outcome) {
+                VerbaChangeOutcome.Done -> toasts.show(resources.getString(done), ToastKind.Success)
+                is VerbaChangeOutcome.Refused -> toasts.show(outcome.reason ?: resources.getString(failed), ToastKind.Error)
+            }
+        }
+    }
     var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
     var currentMatch by rememberSaveable { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
@@ -267,6 +283,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                                         scope.launch { listState.animateScrollToItem(target) }
                                     }
                                 },
+                                records = records,
                             )
                         }
                     }
@@ -281,10 +298,30 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
             )
         }
+        val polishButton = hub.settings?.polishButton
         VerbaComposer(
             state = state,
             placeholder = stringResource(R.string.verba_chat_placeholder, title.substringBefore(' ')),
             hub = hub,
+            myId = myId,
+            participants = conversation?.participants.orEmpty().takeUnless { conversation?.isDirect == true }.orEmpty(),
+            quickReplies = VerbaQuickReplies.kindFor(VerbaQuickReplies.lastFromOthers(state.messages, myId)),
+            isPolishSendingAfter = polishButton != POLISH_ONLY,
+            onPolish = if (conversation?.isDirect == true) {
+                {
+                    chat.polish(isSendingAfter = polishButton != POLISH_ONLY) { outcome ->
+                        when (outcome) {
+                            VerbaPolishOutcome.Kept -> toasts.show(resources.getString(R.string.verba_polish_kept), ToastKind.Info)
+                            is VerbaPolishOutcome.Failed -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_polish_failed), ToastKind.Error)
+                            VerbaPolishOutcome.Done -> Unit
+                        }
+                    }
+                }
+            } else {
+                null
+            },
+            onSendLater = { isSendLaterOpen = true },
+            onQuickReply = { reply -> chat.send(reply) },
             onDraft = chat::onDraft,
             onSend = { chat.send() },
             onCancelReply = chat::cancelReply,
@@ -312,8 +349,67 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             canDelete = VerbaMessageChanges.canDelete(message, myId, conversation),
             onEdit = { editFor = message },
             onDelete = { deleteFor = message },
+            onTogglePin = if (VerbaMessageChanges.canPin(message, conversation)) {
+                { chat.togglePin(message, showOutcome(if (message.isPinned) R.string.verba_unpinned else R.string.verba_pinned, R.string.verba_pin_failed)) }
+            } else {
+                null
+            },
+            onSeenBy = if (!VerbaReceipts.of(message, conversation, myId).isEmpty) { { seenByFor = message } } else null,
+            onEditedVersions = if (state.earlierVersions[message.id].orEmpty().isNotEmpty()) { { versionsFor = message } } else null,
             onDismiss = { actionsFor = null },
         )
+    }
+    seenByFor?.let { message ->
+        VerbaReceiptsSheet(receipts = VerbaReceipts.of(message, conversation, myId), hub = hub, onDismiss = { seenByFor = null })
+    }
+    versionsFor?.let { message ->
+        val shown = state.messages.firstOrNull { it.id == message.id } ?: message
+        VerbaEditedVersionsSheet(
+            current = shown.body.orEmpty(),
+            load = { state.earlierVersions[message.id].orEmpty().map { VerbaVersionLine(it) } },
+            onDismiss = { versionsFor = null },
+        )
+    }
+    if (isPinnedOpen) {
+        LaunchedEffect(Unit) { chat.loadPins() }
+        VerbaPinnedSheet(
+            pinned = state.pinnedShown,
+            isLoading = state.pinned == null && !state.hasPinnedProblem,
+            hasProblem = state.hasPinnedProblem,
+            hub = hub,
+            onOpen = { message ->
+                isPinnedOpen = false
+                val target = rows.indexOfFirst { it.id == message.id }
+                if (target >= 0) {
+                    scope.launch { listState.animateScrollToItem(target) }
+                }
+            },
+            onUnpin = { message -> chat.togglePin(message, showOutcome(R.string.verba_unpinned, R.string.verba_pin_failed)) },
+            onDismiss = { isPinnedOpen = false },
+        )
+    }
+    if (isSendLaterOpen) {
+        VerbaSendLaterSheet(
+            book = chat.scheduledBook,
+            myId = myId,
+            onPick = { moment ->
+                isSendLaterOpen = false
+                chat.schedule(moment) { outcome ->
+                    when (outcome) {
+                        VerbaChangeOutcome.Done -> toasts.show(resources.getString(R.string.verba_scheduled_for, VerbaSchedule.label(moment, LocalDate.now(), resources.getString(R.string.verba_today))), ToastKind.Success)
+                        is VerbaChangeOutcome.Refused -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_scheduled_failed), ToastKind.Error)
+                    }
+                }
+            },
+            onShowScheduled = {
+                isSendLaterOpen = false
+                isScheduledOpen = true
+            },
+            onDismiss = { isSendLaterOpen = false },
+        )
+    }
+    if (isScheduledOpen) {
+        VerbaScheduledSheet(book = chat.scheduledBook, myId = myId, onDismiss = { isScheduledOpen = false })
     }
     editFor?.let { message ->
         VerbaEditMessageSheet(
@@ -346,6 +442,14 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                 searchQuery = ""
             },
             onDismiss = { isMenuOpen = false },
+            onPinned = {
+                isMenuOpen = false
+                isPinnedOpen = true
+            },
+            onScheduled = {
+                isMenuOpen = false
+                isScheduledOpen = true
+            },
         )
     }
 }
@@ -450,6 +554,7 @@ fun VerbaMessageItem(
     onReact: (String) -> Unit,
     onToggleTranslation: () -> Unit,
     onOpenQuote: (Long) -> Unit,
+    records: VerbaRecordState = VerbaRecordState(),
 ) {
     val settings = hub.settings
     val isMine = message.userId == myId
@@ -475,6 +580,8 @@ fun VerbaMessageItem(
                 isCurrentMatch = isCurrentMatch,
                 onToggleTranslation = onToggleTranslation,
                 onOpenQuote = onOpenQuote,
+                records = records,
+                participants = conversation?.participants.orEmpty(),
             )
         }
         val openProfile = { if (!isMine) navigator.open(VerbaProfileRoute(userId = message.userId, conversationUlid = conversation?.ulid)) }
@@ -648,13 +755,22 @@ private fun MessageContent(
     isCurrentMatch: Boolean,
     onToggleTranslation: () -> Unit,
     onOpenQuote: (Long) -> Unit,
+    records: VerbaRecordState,
+    participants: List<io.aiku.droid.data.api.VerbaParticipant>,
 ) {
     val colors = LocalAikuColors.current
     val textColour = if (isOnColour) textOn(ownBubbleColour(hub.settings)) else colors.text
     val translation = message.translationsByLanguage.values.firstOrNull()
+    val mentionHandles = message.mentions.mapNotNull { id -> participants.firstOrNull { it.id == id }?.handle }
     val shownBody = if (isTranslated && translation != null) translation else message.body
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (message.isPinned) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Icon(painter = painterResource(R.drawable.ic_verba_pin), contentDescription = null, tint = textColour.copy(alpha = 0.6f), modifier = Modifier.size(12.dp))
+                Text(text = stringResource(R.string.verba_pinned), fontSize = 11.sp, color = textColour.copy(alpha = 0.6f))
+            }
+        }
         if (message.isForwarded) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Icon(painter = painterResource(R.drawable.ic_verba_forward), contentDescription = null, tint = textColour.copy(alpha = 0.6f), modifier = Modifier.size(12.dp))
@@ -689,11 +805,13 @@ private fun MessageContent(
         message.voice?.let { voice -> VerbaVoiceNote(message = message, voice = voice, textColour = textColour) }
         if (!shownBody.isNullOrBlank() && message.gifUrl == null) {
             Text(
-                text = highlighted(shownBody, highlight, isCurrentMatch, mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName)),
+                text = highlighted(shownBody, highlight, isCurrentMatch, mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName) + mentionHandles),
                 fontSize = 15.sp,
                 color = textColour,
             )
         }
+        VerbaRecordCards(cards = records.cardsFor(message.body))
+        VerbaRecordChips(chips = records.chipsFor(message.id))
         if (message.isEdited) {
             Text(text = stringResource(R.string.verba_chat_edited), fontSize = 11.sp, color = textColour.copy(alpha = 0.6f))
         }
@@ -919,6 +1037,13 @@ private fun VerbaComposer(
     state: VerbaChatUiState,
     placeholder: String,
     hub: VerbaHubState,
+    myId: Long,
+    participants: List<io.aiku.droid.data.api.VerbaParticipant>,
+    quickReplies: VerbaQuickReplies.Kind?,
+    isPolishSendingAfter: Boolean,
+    onPolish: (() -> Unit)?,
+    onSendLater: () -> Unit,
+    onQuickReply: (String) -> Unit,
     onDraft: (String) -> Unit,
     onSend: () -> Unit,
     onCancelReply: () -> Unit,
@@ -940,6 +1065,13 @@ private fun VerbaComposer(
 
     Column(modifier = modifier.fillMaxWidth().background(colors.surface)) {
         HorizontalDivider(thickness = 1.dp, color = colors.border)
+        val mentionQuery = VerbaMentions.queryOf(state.draft)
+        val mentionMatches = mentionQuery?.let { VerbaMentions.matches(participants, myId, it) }.orEmpty()
+        if (mentionMatches.isNotEmpty()) {
+            VerbaMentionSuggestions(matches = mentionMatches, hub = hub, onPick = { onDraft(VerbaMentions.insert(state.draft, it)) })
+        } else if (state.draft.isEmpty() && state.attachments.isEmpty() && state.replyTo == null && !state.isSending) {
+            VerbaQuickReplyRow(kind = quickReplies, onPick = onQuickReply)
+        }
         state.replyTo?.let { reply ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1009,14 +1141,21 @@ private fun VerbaComposer(
                     .background(colors.background)
                     .border(1.dp, colors.border, shape),
             )
+            if (onPolish != null && state.draft.isNotBlank() && state.attachments.isEmpty()) {
+                Box(modifier = Modifier.padding(bottom = 4.dp)) {
+                    VerbaPolishButton(isPolishing = state.isPolishing, isSendingAfter = isPolishSendingAfter, onClick = onPolish)
+                }
+            }
             if (state.canSend) {
-                HeaderlessIcon(icon = R.drawable.ic_ui_next, description = stringResource(R.string.verba_chat_send), onClick = onSend, tint = colors.link)
+                VerbaSendButton(isEnabled = !state.isPolishing, onSend = onSend, onSendLater = if (state.attachments.isEmpty()) onSendLater else null)
             } else {
                 VerbaVoiceRecorderButton(onRecorded = onVoice)
             }
         }
     }
 }
+
+const val POLISH_ONLY = "polish"
 
 private fun android.content.Context.displayNameOf(uri: android.net.Uri): String =
     contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -1041,6 +1180,9 @@ fun VerbaMessageActionsSheet(
     canDelete: Boolean = false,
     onEdit: () -> Unit = {},
     onDelete: () -> Unit = {},
+    onTogglePin: (() -> Unit)? = null,
+    onSeenBy: (() -> Unit)? = null,
+    onEditedVersions: (() -> Unit)? = null,
 ) {
     val colors = LocalAikuColors.current
     val clipboard = LocalClipboard.current
@@ -1080,7 +1222,12 @@ fun VerbaMessageActionsSheet(
         if (message.translationsByLanguage.isNotEmpty() && message.userId != myId) {
             VerbaSheetAction(icon = R.drawable.ic_verba_translate, label = stringResource(R.string.verba_action_translate), onClick = close(onToggleTranslation))
         }
+        onTogglePin?.let { toggle ->
+            VerbaSheetAction(icon = R.drawable.ic_verba_pin, label = stringResource(if (message.isPinned) R.string.verba_action_unpin else R.string.verba_action_pin), onClick = close(toggle))
+        }
         VerbaMessageExtraActions(message = message, onDone = onDismiss)
+        onSeenBy?.let { open -> VerbaSheetAction(icon = R.drawable.ic_ui_check_double, label = stringResource(R.string.verba_action_seen_by), onClick = close(open)) }
+        onEditedVersions?.let { open -> VerbaSheetAction(icon = R.drawable.ic_fa_history, label = stringResource(R.string.verba_versions_title), onClick = close(open)) }
         if (!message.body.isNullOrBlank()) {
             VerbaSheetAction(
                 icon = R.drawable.ic_verba_copy,

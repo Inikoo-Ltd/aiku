@@ -8,7 +8,13 @@ import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaOutgoing
+import io.aiku.droid.data.api.VerbaRecordSource
+import io.aiku.droid.data.api.VerbaSchedulePlace
 import io.aiku.droid.data.api.VerbaUpload
+import io.aiku.droid.data.api.pinMessage
+import io.aiku.droid.data.api.pins
+import io.aiku.droid.data.api.polish
+import io.aiku.droid.data.api.schedule
 import io.aiku.droid.data.api.conversations
 import io.aiku.droid.data.api.deleteMessage
 import io.aiku.droid.data.api.editMessage
@@ -53,7 +59,22 @@ data class VerbaChatUiState(
     val typists: List<VerbaTypist> = emptyList(),
     val isSessionExpired: Boolean = false,
     val translatedIds: Set<Long> = emptySet(),
+    val earlierVersions: Map<Long, List<String>> = emptyMap(),
+    val isPolishing: Boolean = false,
+    val pinned: List<VerbaMessage>? = null,
+    val hasPinnedProblem: Boolean = false,
 ) {
+    fun absorbing(incoming: List<VerbaMessage>): VerbaChatUiState =
+        copy(messages = VerbaChatViewModel.merge(messages, incoming), earlierVersions = VerbaEditedVersions.track(messages, incoming, earlierVersions))
+
+    val pinnedShown: List<VerbaMessage>
+        get() {
+            val loaded = messages.associateBy { it.id }
+            val fromServer = pinned.orEmpty().map { loaded[it.id] ?: it }
+            val pinnedHere = messages.filter { message -> message.isPinned && fromServer.none { it.id == message.id } }
+            return (fromServer + pinnedHere).filter { it.isPinned }
+        }
+
     val canSend: Boolean get() = !isSending && (draft.isNotBlank() || attachments.isNotEmpty())
 }
 
@@ -66,6 +87,8 @@ class VerbaChatViewModel(
     private val mutableState = MutableStateFlow(VerbaChatUiState())
     private val deletedIds = mutableSetOf<Long>()
     val state: StateFlow<VerbaChatUiState> = mutableState.asStateFlow()
+    val records = VerbaRecordLoader(client, VerbaRecordSource.VERBA, viewModelScope)
+    val scheduledBook = VerbaScheduledBook(client, viewModelScope)
 
     private var lastTypingSentAt = 0L
     private var refreshJob: Job? = null
@@ -79,9 +102,7 @@ class VerbaChatViewModel(
             mutableState.update { it.copy(isLoading = true, problem = null) }
             loadConversation()
             when (val result = client.messages(ulid)) {
-                is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(messages = merge(it.messages, result.value.filterNot { message -> message.id in deletedIds }), hasOlder = result.value.size >= PAGE_SIZE, isLoading = false)
-                }
+                is GoodsOutResult.Loaded -> absorb(result.value) { it.copy(hasOlder = result.value.size >= PAGE_SIZE, isLoading = false) }
                 else -> mutableState.update { it.copy(isLoading = false, problem = result.problem(), isSessionExpired = result is GoodsOutResult.SessionExpired) }
             }
         }
@@ -93,7 +114,7 @@ class VerbaChatViewModel(
         }
         refreshJob = viewModelScope.launch {
             when (val result = client.messages(ulid)) {
-                is GoodsOutResult.Loaded -> mutableState.update { it.copy(messages = merge(it.messages, result.value.filterNot { message -> message.id in deletedIds }), problem = null) }
+                is GoodsOutResult.Loaded -> absorb(result.value) { it.copy(problem = null) }
                 else -> Unit
             }
         }
@@ -108,9 +129,7 @@ class VerbaChatViewModel(
         viewModelScope.launch {
             mutableState.update { it.copy(isLoadingOlder = true) }
             when (val result = client.messages(ulid, beforeId = oldestId)) {
-                is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(messages = merge(it.messages, result.value.filterNot { message -> message.id in deletedIds }), hasOlder = result.value.size >= PAGE_SIZE, isLoadingOlder = false)
-                }
+                is GoodsOutResult.Loaded -> absorb(result.value) { it.copy(hasOlder = result.value.size >= PAGE_SIZE, isLoadingOlder = false) }
                 else -> mutableState.update { it.copy(isLoadingOlder = false) }
             }
         }
@@ -169,9 +188,8 @@ class VerbaChatViewModel(
         mutableState.update { it.copy(isSending = true, sendProblem = null, tooBig = null) }
         viewModelScope.launch {
             when (val result = client.sendMessage(ulid, outgoing)) {
-                is GoodsOutResult.Loaded -> mutableState.update {
+                is GoodsOutResult.Loaded -> absorb(listOf(result.value)) {
                     it.copy(
-                        messages = merge(it.messages, listOf(result.value)),
                         isSending = false,
                         draft = if (clearsDraft) "" else it.draft,
                         attachments = if (outgoing.attachments.isNotEmpty()) emptyList() else it.attachments,
@@ -241,6 +259,79 @@ class VerbaChatViewModel(
         }
     }
 
+    fun togglePin(message: VerbaMessage, onDone: (VerbaChangeOutcome) -> Unit) {
+        val isPinned = !message.isPinned
+        replaceMessage(message.copy(isPinned = isPinned))
+        viewModelScope.launch {
+            val result = client.pinMessage(message.id, isPinned)
+            if (result is GoodsOutResult.Loaded) {
+                mutableState.update { state ->
+                    state.copy(
+                        conversation = state.conversation?.copy(pinnedCount = result.value.pinnedCount),
+                        pinned = state.pinned?.let { list -> if (isPinned) listOf(message.copy(isPinned = true)) + list.filterNot { it.id == message.id } else list.filterNot { it.id == message.id } },
+                    )
+                }
+            } else {
+                replaceMessage(message)
+            }
+            onDone(changeOutcomeOf(result))
+        }
+    }
+
+    fun loadPins() {
+        viewModelScope.launch {
+            when (val result = client.pins(ulid)) {
+                is GoodsOutResult.Loaded -> mutableState.update { state -> state.copy(pinned = result.value.map { it.copy(isPinned = true) }, hasPinnedProblem = false) }
+                else -> mutableState.update { it.copy(hasPinnedProblem = true, isSessionExpired = result is GoodsOutResult.SessionExpired) }
+            }
+        }
+    }
+
+    fun polish(isSendingAfter: Boolean, onOutcome: (VerbaPolishOutcome) -> Unit) {
+        val current = mutableState.value
+        val text = current.draft.trim()
+        if (text.isEmpty() || current.isPolishing || current.isSending) {
+            return
+        }
+        mutableState.update { it.copy(isPolishing = true, sendProblem = null) }
+        viewModelScope.launch {
+            val result = client.polish(text)
+            mutableState.update { it.copy(isPolishing = false) }
+            if (mutableState.value.draft.trim() != text) {
+                return@launch
+            }
+            when (result) {
+                is GoodsOutResult.Loaded -> {
+                    if (result.value.isPolished) {
+                        mutableState.update { it.copy(draft = result.value.text.take(MESSAGE_MAX_LENGTH)) }
+                    }
+                    onOutcome(if (result.value.isKept) VerbaPolishOutcome.Kept else VerbaPolishOutcome.Done)
+                    if (isSendingAfter) {
+                        send()
+                    }
+                }
+                else -> onOutcome(VerbaPolishOutcome.Failed((changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason))
+            }
+        }
+    }
+
+    fun schedule(moment: java.time.ZonedDateTime, onDone: (VerbaChangeOutcome) -> Unit) {
+        val current = mutableState.value
+        val text = current.draft.trim()
+        if (text.isEmpty()) {
+            onDone(VerbaChangeOutcome.Refused(null))
+            return
+        }
+        viewModelScope.launch {
+            val result = client.schedule(VerbaSchedulePlace.Conversation(ulid), text, VerbaSchedule.wireOf(moment, scheduledBook.accountZone), current.replyTo?.id)
+            if (result is GoodsOutResult.Loaded) {
+                scheduledBook.added(result.value)
+                mutableState.update { state -> if (state.draft.trim() == text) state.copy(draft = "", replyTo = null) else state }
+            }
+            onDone(changeOutcomeOf(result))
+        }
+    }
+
     fun onLiveEvent(event: LiveEvent, myId: Long) {
         val payload = runCatching { VerbaJson.json.parseToJsonElement(event.data) as? JsonObject }.getOrNull() ?: return
         val conversationUlid = (payload["conversation_ulid"])?.jsonPrimitive?.content
@@ -274,12 +365,7 @@ class VerbaChatViewModel(
                     refreshNewest()
                     return
                 }
-                mutableState.update { state ->
-                    state.copy(
-                        messages = merge(state.messages, listOf(message)),
-                        typists = state.typists.filterNot { it.userId == message.userId },
-                    )
-                }
+                absorb(listOf(message)) { state -> state.copy(typists = state.typists.filterNot { it.userId == message.userId }) }
                 if (event.event == LiveEventNames.STAFF_MESSAGE && message.userId != myId) {
                     viewModelScope.launch { client.markRead(ulid) }
                 }
@@ -295,7 +381,19 @@ class VerbaChatViewModel(
     }
 
     private fun replaceMessage(message: VerbaMessage) {
-        mutableState.update { state -> state.copy(messages = state.messages.map { if (it.id == message.id) message else it }) }
+        mutableState.update { state ->
+            state.copy(
+                messages = state.messages.map { if (it.id == message.id) message else it },
+                earlierVersions = VerbaEditedVersions.track(state.messages, listOf(message), state.earlierVersions),
+                pinned = state.pinned?.map { if (it.id == message.id) message else it },
+            )
+        }
+    }
+
+    private fun absorb(incoming: List<VerbaMessage>, change: (VerbaChatUiState) -> VerbaChatUiState = { it }) {
+        val kept = incoming.filterNot { it.id in deletedIds }
+        mutableState.update { change(it.absorbing(kept)) }
+        records.load(kept.map { it.id to it.body })
     }
 
     companion object {
@@ -315,6 +413,13 @@ class VerbaChatViewModel(
             else -> VerbaChangeOutcome.Refused(null)
         }
 
+        fun changeOutcomeOf(result: GoodsOutResult<*>): VerbaChangeOutcome = when (result) {
+            is GoodsOutResult.Loaded -> VerbaChangeOutcome.Done
+            is GoodsOutResult.Invalid -> VerbaChangeOutcome.Refused(result.errors.values.flatten().firstOrNull() ?: result.message.ifBlank { null })
+            is GoodsOutResult.Forbidden -> VerbaChangeOutcome.Refused(result.message.ifBlank { null })
+            else -> VerbaChangeOutcome.Refused(null)
+        }
+
         fun withoutMessage(messages: List<VerbaMessage>, id: Long): List<VerbaMessage> =
             messages.filterNot { it.id == id }.map { if (it.replyTo?.id == id) it.copy(replyTo = null) else it }
 
@@ -322,6 +427,12 @@ class VerbaChatViewModel(
             reactions.mapValues { (_, people) -> kotlinx.serialization.json.JsonArray(people.map { kotlinx.serialization.json.JsonPrimitive(it) }) },
         )
     }
+}
+
+sealed interface VerbaPolishOutcome {
+    data object Done : VerbaPolishOutcome
+    data object Kept : VerbaPolishOutcome
+    data class Failed(val reason: String?) : VerbaPolishOutcome
 }
 
 sealed interface VerbaChangeOutcome {

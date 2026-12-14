@@ -65,6 +65,7 @@ data class VerbaConversation(
     @SerialName("unread_count") val unreadCount: Int = 0,
     @SerialName("has_mention") val hasMention: Boolean = false,
     @SerialName("is_muted") val isMuted: Boolean = false,
+    @SerialName("pinned_count") val pinnedCount: Int? = null,
     val team: VerbaTeam? = null,
 ) {
     val isOps: Boolean get() = contextType != null
@@ -116,6 +117,7 @@ data class VerbaMessage(
     @SerialName("parent_id") val parentId: Long? = null,
     @SerialName("reply_to") val replyTo: VerbaReplyTo? = null,
     @SerialName("is_important") val isImportant: Boolean = false,
+    @SerialName("is_pinned") val isPinned: Boolean = false,
     @SerialName("is_forwarded") val isForwarded: Boolean = false,
     @SerialName("is_edited") val isEdited: Boolean = false,
     val body: String? = null,
@@ -307,6 +309,10 @@ data class VerbaSlackMessage(
     @SerialName("is_system") val isSystem: Boolean = false,
     @SerialName("sent_at") val sentAt: String? = null,
     @SerialName("reply_count") val replyCount: Int = 0,
+    @SerialName("is_broadcast") val isBroadcast: Boolean = false,
+    @SerialName("is_edited") val isEdited: Boolean = false,
+    @SerialName("is_pinned") val isPinned: Boolean = false,
+    @SerialName("versions_url") val versionsUrl: String? = null,
     val author: VerbaSlackAuthor = VerbaSlackAuthor(),
     val nodes: JsonElement? = null,
     val reactions: List<VerbaSlackReaction> = emptyList(),

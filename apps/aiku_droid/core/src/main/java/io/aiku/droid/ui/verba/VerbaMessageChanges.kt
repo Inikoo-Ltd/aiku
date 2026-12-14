@@ -29,6 +29,12 @@ import io.aiku.droid.ui.theme.LocalAikuColors
 
 object VerbaMessageChanges {
 
+    fun canPin(message: VerbaMessage, conversation: VerbaConversation?): Boolean =
+        message.id > 0 &&
+            !message.isCallEntry &&
+            conversation != null &&
+            conversation.myLeftAt == null
+
     fun canDelete(message: VerbaMessage, myId: Long, conversation: VerbaConversation?): Boolean =
         message.userId == myId &&
             message.id > 0 &&

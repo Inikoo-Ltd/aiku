@@ -228,11 +228,14 @@ suspend fun VerbaClient.openContext(contextType: String, contextId: Long): Goods
 suspend fun VerbaClient.slackMessages(channelId: Long, cursor: String? = null): GoodsOutResult<VerbaSlackMessages> =
     getAs("slack/$channelId/messages", listOfNotNull(cursor?.let { "cursor" to it }))
 
-suspend fun VerbaClient.sendSlackMessage(channelId: Long, text: String, threadTs: String? = null): GoodsOutResult<Unit> =
+suspend fun VerbaClient.sendSlackMessage(channelId: Long, text: String, threadTs: String? = null, isAlsoToChannel: Boolean = false): GoodsOutResult<Unit> =
     send("slack/$channelId/messages", buildJsonObject {
         put("text", text)
         put("idempotency_key", java.util.UUID.randomUUID().toString())
-        threadTs?.let { put("thread_ts", it) }
+        threadTs?.let {
+            put("thread_ts", it)
+            put("also_to_channel", isAlsoToChannel)
+        }
     })
 
 suspend fun VerbaClient.markSlackRead(channelId: Long, ts: String): GoodsOutResult<Unit> =
