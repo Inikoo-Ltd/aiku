@@ -8,7 +8,6 @@ import Tabs from '@/Components/Navigation/Tabs.vue'
 import { useTabChange } from '@/Composables/tab-change'
 import { capitalize } from '@/Composables/capitalize'
 import { ctrans } from '@/Composables/useTrans'
-import { notify } from '@kyvg/vue3-notification'
 
 import {
     PageHeadingTypes
@@ -24,13 +23,15 @@ import Button from '@/Components/Elements/Buttons/Button.vue'
 import Modal from '@/Components/Utils/Modal.vue'
 
 import { faPlus } from "@fas"
+import { faSortAmountDown } from "@fal"
 import { faHatCowboy } from "@far"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import TableCollections from '@/Components/Tables/Grp/Org/Catalogue/TableCollections.vue'
 import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue"
+import CollectionProductsOrder from "@/Components/Catalogue/CollectionProductsOrder.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-library.add(faPlus)
+library.add(faPlus, faSortAmountDown)
 
 const props = defineProps<{
     title: string,
@@ -39,6 +40,7 @@ const props = defineProps<{
     showcase?: { stats: {} }
     families?: {}
     products?: {}
+    products_order?: object
     product_sales?: {}
     collections?: {}
     history?: {};
@@ -77,6 +79,7 @@ const component = computed(() => {
         showcase: CollectionsShowcase,
         families: TableFamilies,
         products: TableProducts,
+        products_order: CollectionProductsOrder,
         product_sales: TableProducts,
         collections: TableCollections,
         history: TableHistories,
@@ -115,20 +118,10 @@ const onSubmitAttach = async ({
         preserveScroll: true,
         onSuccess: () => {
             closeModal()
-            notify({
-                title: ctrans('Success'),
-                text: ctrans(`Successfully attach :tscope.`, { tscope: scope }),
-                type: 'success',
-            })
             resetSelection()
         },
         onError: (errors: any) => {
-            errorMessage.value = errors
-            notify({
-                title: ctrans('Something went wrong.'),
-                text: ctrans(`Failed to attach :tscope, please try again.`, { tscope: scope }),
-                type: 'error',
-            })
+            errorMessage.value = String(Object.values(errors ?? {})[0] ?? ctrans('Failed to attach :tscope, please try again.', { tscope: scope }))
         },
         onFinish: () => {
             isLoading.value = false
@@ -248,6 +241,7 @@ const onSubmitAttach = async ({
                 })
             "
         />
+        <p v-if="errorMessage" class="mt-2 text-xs text-red-500">{{ errorMessage }}</p>
     </Modal>
 
     <!-- Modal: Collections -->
@@ -270,6 +264,7 @@ const onSubmitAttach = async ({
                 })
             "
         />
+        <p v-if="errorMessage" class="mt-2 text-xs text-red-500">{{ errorMessage }}</p>
     </Modal>
 
     <!-- Modal: Families -->
@@ -292,5 +287,6 @@ const onSubmitAttach = async ({
                 })
             "
         />
+        <p v-if="errorMessage" class="mt-2 text-xs text-red-500">{{ errorMessage }}</p>
     </Modal>
 </template>

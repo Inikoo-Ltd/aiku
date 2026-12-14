@@ -8,6 +8,8 @@
 
 namespace App\Actions\Catalogue\Shop;
 
+use App\Actions\Catalogue\Collection\SyncCollectionProductsPositionFromMaster;
+use App\Models\Catalogue\Collection;
 use App\Actions\Ordering\Order\CheckClaimCompensation;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateProductsInOtherShops;
 use App\Actions\Catalogue\Product\Hydrators\HydrateProductsStockFromOtherWarehouses;
@@ -512,6 +514,13 @@ class UpdateShop extends OrgAction
             data_set($modelData, 'settings.catalog.family_order_follow_master', Arr::pull($modelData, 'family_order_follow_master'));
         }
 
+        $collectionProductOrderSwitchedToMaster = false;
+        if (Arr::has($modelData, 'collection_product_order_follow_master')) {
+            $collectionProductOrderSwitchedToMaster = Arr::get($modelData, 'collection_product_order_follow_master')
+                && !data_get($shop->settings, 'catalog.collection_product_order_follow_master', true);
+            data_set($modelData, 'settings.catalog.collection_product_order_follow_master', Arr::pull($modelData, 'collection_product_order_follow_master'));
+        }
+
         // Stock on Iris
 
         if (Arr::has($modelData, 'hold_orders_until_shipping_paid')) {
@@ -946,6 +955,11 @@ class UpdateShop extends OrgAction
         }
         $changes = $shop->getChanges();
         $shop->refresh();
+
+        if ($collectionProductOrderSwitchedToMaster) {
+            Collection::where('shop_id', $shop->id)->whereNotNull('master_collection_id')->get()
+                ->each(fn (Collection $collection) => SyncCollectionProductsPositionFromMaster::dispatch($collection));
+        }
 
         if (!is_null($appointmentWidgetEnabled)) {
             EnableShopAppointmentWidget::run($shop, $appointmentWidgetEnabled);
@@ -1403,6 +1417,7 @@ class UpdateShop extends OrgAction
             'related_product_categories_follow_master'                => ['sometimes', 'boolean'],
             'family_indexing_follow_master'                           => ['sometimes', 'boolean'],
             'family_order_follow_master'                              => ['sometimes', 'boolean'],
+            'collection_product_order_follow_master'                  => ['sometimes', 'boolean'],
             'allow_stocks_to_be_shown_on_iris'                        => ['sometimes', 'boolean'],
             'send_orders_before_filled'                               => ['sometimes', 'boolean'],
             'hold_orders_until_shipping_paid'                         => ['sometimes', 'boolean'],

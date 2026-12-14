@@ -237,6 +237,10 @@ class ShowMasterCollection extends OrgAction
                 //     fn () => MasterCollectionsResource::collection(GetMasterCollectionsInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::COLLECTIONS->value))
                 //     : Inertia::optional(fn () => MasterCollectionsResource::collection(GetMasterCollectionsInMasterCollection::run($masterCollection, prefix: MasterCollectionTabsEnum::COLLECTIONS->value))),
 
+                MasterCollectionTabsEnum::PRODUCTS_ORDER->value => $this->tab == MasterCollectionTabsEnum::PRODUCTS_ORDER->value ?
+                    fn () => GetMasterCollectionProductsOrder::run($masterCollection, $this->canEdit)
+                    : Inertia::optional(fn () => GetMasterCollectionProductsOrder::run($masterCollection, $this->canEdit)),
+
                 MasterCollectionTabsEnum::IMAGES->value => $this->tab == MasterCollectionTabsEnum::IMAGES->value ?
                     fn () =>  GetMasterCollectionsImages::run($masterCollection)
                     : Inertia::optional(fn () => GetMasterCollectionsImages::run($masterCollection)),

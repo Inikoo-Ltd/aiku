@@ -45,5 +45,7 @@ class SyncIndirectProductsToCollection implements ShouldBeUnique
         if ($toAdd) {
             $collection->products()->attach($toAdd, ['type' => 'indirect']);
         }
+
+        SyncCollectionProductsPositionFromMaster::run($collection, false);
     }
 }

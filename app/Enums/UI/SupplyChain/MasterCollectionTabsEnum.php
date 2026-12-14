@@ -23,6 +23,7 @@ enum MasterCollectionTabsEnum: string
     case SHOWCASE = 'showcase';
     case IMAGES = 'images';
     case SALES = 'sales';
+    case PRODUCTS_ORDER = 'products_order';
 
     // case PRODUCTS = 'products';
     // case FAMILIES = 'families';
@@ -57,6 +58,10 @@ enum MasterCollectionTabsEnum: string
             MasterCollectionTabsEnum::SALES => [
                 'title' => __('Sales'),
                 'icon'  => 'fal fa-money-bill-wave',
+            ],
+            MasterCollectionTabsEnum::PRODUCTS_ORDER => [
+                'title' => __('Products order in website'),
+                'icon'  => 'fal fa-sort-amount-down',
             ],
             MasterCollectionTabsEnum::HISTORY => [
                 'align' => 'right',

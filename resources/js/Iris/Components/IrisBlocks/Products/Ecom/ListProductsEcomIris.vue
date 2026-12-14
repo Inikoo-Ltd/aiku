@@ -74,7 +74,8 @@ const q = ref("")
 const orderByFromUrl = typeof window !== "undefined"
     ? new URLSearchParams(window.location.search).get("order_by")
     : null
-const defaultOrderBy = props.fieldValue?.sub_type == 'family' ? 'recommended' : '-created_at'
+const hasRecommendedOrder = ['family', 'collection'].includes(props.fieldValue?.sub_type)
+const defaultOrderBy = hasRecommendedOrder ? 'recommended' : '-created_at'
 const orderBy = ref(orderByFromUrl || defaultOrderBy)
 const page = ref(toRaw(props.fieldValue.products.meta.current_page))
 const lastPage = ref(toRaw(props.fieldValue.products.meta.last_page))
@@ -289,7 +290,7 @@ const sortOptions = computed(() => {
         baseOptions.splice(1, 0, { label: ctrans("Price"), value: "price" })
         baseOptions.splice(1, 0, { label: ctrans("RRP"), value: "rrp" })
     }
-    if (props.fieldValue?.sub_type == 'family') {
+    if (hasRecommendedOrder) {
         baseOptions.splice(1, 0, { label: ctrans("Recommended"), value: "recommended" })
     }
     return baseOptions
@@ -377,8 +378,8 @@ const toggleSort = (key: string) => {
         isAscending.value = true
     }
 
-    if (props.fieldValue?.sub_type == 'family' && key == 'recommended') orderBy.value = key
-    if (key == 'created_at') orderBy.value = `-${key}`
+    if (hasRecommendedOrder && key == 'recommended') orderBy.value = key
+    else if (key == 'created_at') orderBy.value = `-${key}`
     else orderBy.value = isAscending.value ? key : `-${key}`
     updateQueryParams()
     handleSearch()

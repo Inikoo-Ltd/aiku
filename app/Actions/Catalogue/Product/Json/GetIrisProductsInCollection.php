@@ -45,6 +45,15 @@ class GetIrisProductsInCollection extends IrisAction
             $prePage = 20;
         }
 
+        $orderBy = request()->query('sort');
+        if (!$orderBy || $orderBy === 'recommended' || $orderBy === '-recommended') {
+            $queryBuilder->orderByRaw('collection_has_models.position ASC NULLS LAST')
+                ->orderBy('products.created_at', 'desc')
+                ->orderBy('products.id', 'desc');
+
+            return $this->getUnsortedData($queryBuilder, $prePage);
+        }
+
         return $this->getData($queryBuilder, $prePage);
     }
 

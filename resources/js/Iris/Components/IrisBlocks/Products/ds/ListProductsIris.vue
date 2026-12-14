@@ -79,10 +79,9 @@ const loadingInitial = ref(false)
 const loadingMore = ref(false)
 const loadError = ref<string | null>(null)
 const q = ref("")
+const hasRecommendedOrder = ["family", "collection"].includes(props.fieldValue?.sub_type)
 const orderBy = ref(
-	layout.params?.order_by || props.fieldValue?.sub_type == "family"
-		? "recommended"
-		: "-created_at"
+	layout.params?.order_by || (hasRecommendedOrder ? "recommended" : "-created_at")
 )
 const page = ref(toRaw(props.fieldValue.products.meta.current_page))
 const lastPage = ref(toRaw(props.fieldValue.products.meta.last_page))
@@ -292,14 +291,14 @@ const sortOptions = computed(() => {
 		baseOptions.splice(1, 0, { label: ctrans("Price"), value: "price" })
 		baseOptions.splice(1, 0, { label: ctrans("RRP"), value: "rrp" })
 	}
-	if (props.fieldValue?.sub_type == "family") {
+	if (hasRecommendedOrder) {
 		baseOptions.splice(1, 0, { label: ctrans("Recommended"), value: "recommended" })
 	}
 	return baseOptions
 })
 
-const sortKey = ref("created_at")
-const isAscending = ref(true)
+const sortKey = ref(orderBy.value.replace(/^-/, ""))
+const isAscending = ref(!orderBy.value.startsWith("-"))
 
 const getArrow = (key: typeof sortKey.value) => {
 	if (sortKey.value !== key) return ""
@@ -355,7 +354,7 @@ const toggleSort = (key: string) => {
 		sortKey.value = key
 		isAscending.value = true
 	}
-	if (props.fieldValue?.sub_type == "family" && key == "recommended") orderBy.value = key
+	if (hasRecommendedOrder && key == "recommended") orderBy.value = key
 	else orderBy.value = isAscending.value ? key : `-${key}`
 	updateQueryParams()
 	handleSearch()

@@ -326,6 +326,10 @@ class ShowCollection extends OrgAction
                     fn () => ProductsResource::collection(IndexProductsInCollection::run($collection, prefix: CollectionTabsEnum::PRODUCTS->value))
                     : Inertia::optional(fn () => ProductsResource::collection(IndexProductsInCollection::run($collection, prefix: CollectionTabsEnum::PRODUCTS->value))),
 
+                CollectionTabsEnum::PRODUCTS_ORDER->value => $this->tab == CollectionTabsEnum::PRODUCTS_ORDER->value ?
+                    fn () => GetCollectionProductsOrder::run($collection, $this->canEdit)
+                    : Inertia::optional(fn () => GetCollectionProductsOrder::run($collection, $this->canEdit)),
+
                 CollectionTabsEnum::PRODUCT_SALES->value => $this->tab == CollectionTabsEnum::PRODUCT_SALES->value ?
                     fn () => ProductsResource::collection(IndexProductsInCollection::run($collection, prefix: CollectionTabsEnum::PRODUCT_SALES->value))
                     : Inertia::optional(fn () => ProductsResource::collection(IndexProductsInCollection::run($collection, prefix: CollectionTabsEnum::PRODUCT_SALES->value))),

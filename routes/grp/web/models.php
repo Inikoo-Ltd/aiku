@@ -122,6 +122,7 @@ use App\Actions\Chat\ChatSession\StartCustomerEmailChat;
 use App\Actions\CRM\CustomerEmailTemplate\UpdateCustomerEmailTemplate;
 use App\Actions\Catalogue\Collection\AttachCollectionToModel;
 use App\Actions\Catalogue\Collection\AttachModelsToCollection;
+use App\Actions\Catalogue\Collection\ReorderProductsInCollection;
 use App\Actions\Catalogue\Collection\AttachMultipleParentsToACollection;
 use App\Actions\Catalogue\Collection\DeleteCollection;
 use App\Actions\Catalogue\Collection\DetachCollectionFromModel;
@@ -576,6 +577,7 @@ use App\Actions\Masters\MasterAsset\UploadAudioToMasterProduct;
 use App\Actions\Masters\MasterAsset\UploadImagesToMasterProduct;
 use App\Actions\Masters\MasterCollection\AttachMasterCollectionToModel;
 use App\Actions\Masters\MasterCollection\AttachModelsToMasterCollection;
+use App\Actions\Masters\MasterCollection\ReorderMasterProductsInMasterCollection;
 use App\Actions\Masters\MasterCollection\AttachMultipleParentsToAMasterCollection;
 use App\Actions\Masters\MasterCollection\DeleteImageFromMasterCollection;
 use App\Actions\Masters\MasterCollection\DeleteMasterCollection;
@@ -1218,6 +1220,7 @@ Route::prefix('master-product-category/{masterProductCategory:id}')->name('maste
 
 Route::prefix('master-collection/{masterCollection:id}')->name('master_collection.')->group(function () {
     Route::post('attach-models', AttachModelsToMasterCollection::class)->name('attach-models');
+    Route::patch('products-order', ReorderMasterProductsInMasterCollection::class)->name('products_order.update');
     Route::delete('detach-models', DetachMasterModelFromMasterCollection::class)->name('detach-models');
     Route::delete('delete', DeleteMasterCollection::class)->name('delete');
     Route::patch('update', UpdateMasterCollection::class)->name('update');
@@ -2129,6 +2132,7 @@ Route::delete('/guest/{guest:id}', DeleteGuest::class)->name('guest.delete');
 
 Route::name('collection.')->prefix('collection/{collection:id}')->group(function () {
     Route::post('attach-models', AttachModelsToCollection::class)->name('attach-models');
+    Route::patch('products-order', ReorderProductsInCollection::class)->name('products_order.update');
     Route::patch('update', UpdateCollection::class)->name('update');
     Route::delete('detach-models', DetachModelFromCollection::class)->name('detach-models');
     Route::delete('delete', DeleteCollection::class)->name('delete');
