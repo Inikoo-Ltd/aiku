@@ -15,6 +15,7 @@ use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Dropshipping\EbayUserStepEnum;
 use App\Models\CRM\Customer;
+use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\EbayUser;
 use Exception;
 use Illuminate\Support\Arr;
@@ -36,6 +37,8 @@ class CallbackRetinaEbayUser extends RetinaAction
     public const string STATE_PURPOSE = 'ebay-state';
 
     public const string NOTICE_SESSION_KEY = 'ebay_connect_notice';
+
+    public const int OFFERS_TO_ASK = 3;
 
     /**
      * The state names the eBay row the customer started from (the create wizard, Continue Registration or
@@ -73,14 +76,8 @@ class CallbackRetinaEbayUser extends RetinaAction
                     return route('retina.dropshipping.platform.ebay_callback.success');
                 }
 
-                $connectedAccount  = Arr::get($ebayUser->data, 'ebay_user');
-                $authorisedAccount = $this->authorisedAccount($tokenData['access_token']);
-
-                if (self::isAnotherAccountOnLiveChannel($ebayUser, Arr::get($authorisedAccount, 'userId'))) {
-                    $this->notify(true, __('You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.', [
-                        'authorised' => Arr::get($authorisedAccount, 'username') ?? Arr::get($authorisedAccount, 'userId'),
-                        'connected'  => Arr::get($connectedAccount, 'username') ?? Arr::get($connectedAccount, 'userId'),
-                    ]));
+                if ($refusal = $this->anotherAccountRefusal($ebayUser, $tokenData['access_token'])) {
+                    $this->notify(true, $refusal);
 
                     return route('retina.dropshipping.platform.ebay_callback.success');
                 }
@@ -172,19 +169,75 @@ class CallbackRetinaEbayUser extends RetinaAction
 
     /**
      * A channel that already sells on one eBay account never takes a token for another: its listings and offers
-     * exist only on the first account, so every stock and price push would go to the wrong seller (PRE-194).
+     * exist only on the first account, so every stock and price push would go to the wrong seller (PRE-194). The
+     * account is the one stored on the row. A row that never stored one (on prod, 15 Dec 2026, 814 open channels
+     * with portfolios, all waiting for a reconnect) is checked by asking eBay, with the new token, for the
+     * channel's own offers. Anything eBay does not answer clearly lets the token through, as before.
      */
-    public static function isAnotherAccountOnLiveChannel(EbayUser $ebayUser, ?string $authorisedUserId): bool
+    private function anotherAccountRefusal(EbayUser $ebayUser, string $accessToken): ?string
     {
-        $connectedUserId = Arr::get($ebayUser->data, 'ebay_user.userId');
+        $customerSalesChannel = $ebayUser->customerSalesChannel;
 
-        if (!$connectedUserId || !$authorisedUserId || (string) $connectedUserId === (string) $authorisedUserId) {
+        if (!$customerSalesChannel || (!$customerSalesChannel->portfolios()->exists() && !$customerSalesChannel->orders()->exists())) {
+            return null;
+        }
+
+        $authorisedAccount = $this->authorisedAccount($accessToken);
+        $authorisedName    = Arr::get($authorisedAccount, 'username') ?? Arr::get($authorisedAccount, 'userId') ?? '?';
+        $connectedAccount  = Arr::get($ebayUser->data, 'ebay_user');
+
+        if (Arr::get($connectedAccount, 'userId')) {
+            if (!Arr::get($authorisedAccount, 'userId') || (string) Arr::get($connectedAccount, 'userId') === (string) Arr::get($authorisedAccount, 'userId')) {
+                return null;
+            }
+
+            return __('You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.', [
+                'authorised' => $authorisedName,
+                'connected'  => Arr::get($connectedAccount, 'username') ?? Arr::get($connectedAccount, 'userId'),
+            ]);
+        }
+
+        if ($this->offersAreOnAnotherAccount($customerSalesChannel, $accessToken)) {
+            return __('You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.', [
+                'authorised' => $authorisedName,
+            ]);
+        }
+
+        return null;
+    }
+
+    /**
+     * An offer id exists only on the account that created it: eBay answers 404 for it on any other. Several are
+     * asked, because an offer the seller deleted is a 404 on the right account too.
+     */
+    private function offersAreOnAnotherAccount(CustomerSalesChannel $customerSalesChannel, string $accessToken): bool
+    {
+        $offerIds = $customerSalesChannel->portfolios()
+            ->where('platform_status', true)
+            ->whereNotNull('platform_product_id')
+            ->latest('updated_at')
+            ->limit(self::OFFERS_TO_ASK)
+            ->pluck('platform_product_id');
+
+        if ($offerIds->isEmpty()) {
             return false;
         }
 
-        $customerSalesChannel = $ebayUser->customerSalesChannel;
+        foreach ($offerIds as $offerId) {
+            try {
+                $response = Http::withHeaders($this->identityUserHeaders($accessToken))->get($this->getEbayBaseUrl().'/sell/inventory/v1/offer/'.rawurlencode($offerId));
+            } catch (Exception $e) {
+                Log::warning('eBay offer could not be read with a new token: '.$e->getMessage());
 
-        return $customerSalesChannel && ($customerSalesChannel->portfolios()->exists() || $customerSalesChannel->orders()->exists());
+                return false;
+            }
+
+            if ($response->status() !== 404) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function notify(bool $refused, string $message): void

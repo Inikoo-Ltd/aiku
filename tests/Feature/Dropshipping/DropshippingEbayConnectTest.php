@@ -93,9 +93,22 @@ function ebayConnectAuthorisesAs(string $ebayAccountId, string $username): void
         if (str_contains($request->url(), '/commerce/identity/')) {
             return Http::response(['userId' => $ebayAccountId, 'username' => $username]);
         }
+        if (str_contains($request->url(), '/sell/inventory/v1/offer/offer-elsewhere')) {
+            return Http::response(['errors' => [['errorId' => 25713, 'message' => 'This Offer is not available.']]], 404);
+        }
 
         return Http::response([]);
     });
+}
+
+function ebayConnectNewProduct($ctx): Product
+{
+    $family = $ctx->shop->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->first();
+
+    return StoreProduct::make()->action($family, array_merge(Product::factory()->definition(), [
+        'trade_units' => [['id' => $ctx->product->tradeUnits->first()->id, 'quantity' => 1]],
+        'price'       => 50,
+    ]));
 }
 
 function ebayConnectStateFromAuthoriseUrl(Customer $customer, EbayUser $ebayUser): string
@@ -264,9 +277,10 @@ test('the folded portfolios go back to their closed channel, which the next auth
     expect($puppyChannel->refresh()->status)->toBe(CustomerSalesChannelStatusEnum::CLOSED)
         ->and($puppyOnly->refresh()->customer_sales_channel_id)->toBe($gaiaChannel->id);
 
-    $preview = RepairEbayReturnFoldedPortfolios::make()->handle($gaiaChannel, $puppyChannel, 'EBAY-PUPPY', [$puppyOnly->id, $gaiaOwn->id + 1000000], true);
+    $preview = RepairEbayReturnFoldedPortfolios::make()->handle($gaiaChannel, $puppyChannel, 'EBAY-PUPPY', [$puppyOnly->id, $gaiaOwn->id + 1000000], dryRun: true);
 
-    expect($preview['returned'])->toBe([$puppyOnly->id])
+    expect($preview['moved'])->toBe([$puppyOnly->id])
+        ->and($preview['target_open'])->toBeFalse()
         ->and($preview['ebay_user_id'])->toBe($gaia->id)
         ->and($preview['account'])->toBe(['userId' => 'EBAY-PUPPY', 'username' => 'puppyshop'])
         ->and($puppyOnly->refresh()->customer_sales_channel_id)->toBe($gaiaChannel->id);
@@ -296,16 +310,100 @@ test('the folded portfolios go back to their closed channel, which the next auth
         ->and($earlier->customerSalesChannel->refresh()->status)->toBe(CustomerSalesChannelStatusEnum::CLOSED);
 });
 
-test('returning folded portfolios refuses an open target and an eBay account the customer never authorised', function () {
+test('folded portfolios move to the open channel the customer reconnected their account on, keeping their status, with the selling settings of the channel they sold on', function () {
+    $customer = ebayConnectCustomer($this->shop);
+
+    $original        = ebayConnectSellingChannel($this, $customer, 'puppyshop', 'EBAY-PUPPY');
+    $originalChannel = $original->customerSalesChannel;
+    $originalChannel->update([
+        'settings'               => array_merge($originalChannel->settings ?? [], ['pricing' => ['type' => 'fixed', 'value' => 5], 'do_not_update_prices' => false]),
+        'max_quantity_advertise' => 3,
+    ]);
+
+    $gaia        = ebayConnectSellingChannel($this, $customer, 'gaiaspirit', 'EBAY-GAIA');
+    $gaiaChannel = $gaia->customerSalesChannel;
+    $gaiaOwn     = $gaiaChannel->portfolios()->first();
+    $folded      = StorePortfolio::make()->action($gaiaChannel, ebayConnectNewProduct($this), []);
+    CloseCustomerSalesChannel::run($originalChannel->refresh());
+
+    $reconnected        = StoreEbayUser::make()->handle($customer, ['name' => 'koraessencestore']);
+    $reconnectedChannel = $reconnected->customerSalesChannel;
+    $reconnected->update(['step' => EbayUserStepEnum::COMPLETED, 'data' => ['ebay_user' => ['userId' => 'EBAY-PUPPY', 'username' => 'koraessencestore']]]);
+    $reconnectedChannel->update([
+        'settings'               => array_merge($reconnectedChannel->settings ?? [], ['pricing' => ['type' => 'fixed', 'value' => 0], 'do_not_update_prices' => false]),
+        'max_quantity_advertise' => 0,
+    ]);
+
+    $preview = RepairEbayReturnFoldedPortfolios::make()->handle($gaiaChannel, $reconnectedChannel->refresh(), 'EBAY-PUPPY', [$folded->id], $originalChannel->refresh(), dryRun: true);
+
+    expect($preview['moved'])->toBe([$folded->id])
+        ->and($preview['target_open'])->toBeTrue()
+        ->and($preview['ebay_user_id'])->toBe($reconnected->id)
+        ->and($preview['settings']['settings.pricing'])->toBe([['type' => 'fixed', 'value' => 0], ['type' => 'fixed', 'value' => 5]])
+        ->and($preview['settings']['max_quantity_advertise'])->toBe([0, 3])
+        ->and($folded->refresh()->customer_sales_channel_id)->toBe($gaiaChannel->id)
+        ->and($reconnectedChannel->refresh()->max_quantity_advertise)->toBe(0);
+
+    RepairEbayReturnFoldedPortfolios::make()->handle($gaiaChannel, $reconnectedChannel, 'EBAY-PUPPY', [$folded->id], $originalChannel);
+
+    $reconnectedChannel->refresh();
+
+    expect($folded->refresh()->customer_sales_channel_id)->toBe($reconnectedChannel->id)
+        ->and($folded->status)->toBeTrue()
+        ->and($reconnectedChannel->status)->toBe(CustomerSalesChannelStatusEnum::OPEN)
+        ->and(Arr::get($reconnectedChannel->settings, 'pricing'))->toBe(['type' => 'fixed', 'value' => 5])
+        ->and($reconnectedChannel->max_quantity_advertise)->toBe(3)
+        ->and($reconnectedChannel->number_portfolios)->toBe(1)
+        ->and($gaiaChannel->refresh()->portfolios()->pluck('id')->all())->toBe([$gaiaOwn->id])
+        ->and(Arr::get($reconnected->refresh()->data, 'ebay_user.username'))->toBe('koraessencestore');
+});
+
+test('returning folded portfolios refuses a target on another eBay account, an account the customer never authorised, and an account open on a second channel', function () {
     $customer = ebayConnectCustomer($this->shop);
     $puppy    = ebayConnectSellingChannel($this, $customer, 'puppyshop', 'EBAY-PUPPY');
     $gaia     = ebayConnectSellingChannel($this, $customer, 'gaiaspirit', 'EBAY-GAIA');
 
-    expect(fn () => RepairEbayReturnFoldedPortfolios::make()->handle($gaia->customerSalesChannel, $puppy->customerSalesChannel, 'EBAY-PUPPY', [], true))
-        ->toThrow(RuntimeException::class, 'is not closed');
+    expect(fn () => RepairEbayReturnFoldedPortfolios::make()->handle($gaia->customerSalesChannel, $puppy->customerSalesChannel, 'EBAY-GAIA', [], dryRun: true))
+        ->toThrow(RuntimeException::class, 'sells on the eBay account EBAY-PUPPY, not EBAY-GAIA');
 
     CloseCustomerSalesChannel::run($puppy->customerSalesChannel);
 
-    expect(fn () => RepairEbayReturnFoldedPortfolios::make()->handle($gaia->customerSalesChannel, $puppy->customerSalesChannel->refresh(), 'EBAY-STRANGER', [], true))
+    expect(fn () => RepairEbayReturnFoldedPortfolios::make()->handle($gaia->customerSalesChannel, $puppy->customerSalesChannel->refresh(), 'EBAY-STRANGER', [], dryRun: true))
         ->toThrow(RuntimeException::class, 'never authorised');
+
+    ebayConnectSellingChannel($this, $customer, 'puppyshop-again', 'EBAY-PUPPY');
+
+    expect(fn () => RepairEbayReturnFoldedPortfolios::make()->handle($gaia->customerSalesChannel, $puppy->customerSalesChannel->refresh(), 'EBAY-PUPPY', [], dryRun: true))
+        ->toThrow(RuntimeException::class, 'is open on the eBay account EBAY-PUPPY too');
+});
+
+test('a channel whose eBay row never recorded its account refuses a token whose account does not hold its offers, and takes one that does', function () {
+    $customer = ebayConnectCustomer($this->shop);
+
+    $elsewhere = ebayConnectSellingChannel($this, $customer, 'no-identity-elsewhere', null);
+    $elsewhere->update(['step' => EbayUserStepEnum::MARKETPLACE]);
+    $elsewhere->customerSalesChannel->portfolios()->update(['platform_product_id' => 'offer-elsewhere-1', 'platform_status' => true]);
+
+    ebayConnectAuthorisesAs('EBAY-GAIA', 'gaiaspirit');
+
+    CallbackRetinaEbayUser::make()->handle($customer, ['code' => 'abc', 'state' => ebayConnectStateFromAuthoriseUrl($customer, $elsewhere)]);
+
+    $notice = session(CallbackRetinaEbayUser::NOTICE_SESSION_KEY);
+
+    expect(Arr::get($elsewhere->refresh()->settings, 'credentials.ebay_access_token'))->toBe('no-identity-elsewhere-access')
+        ->and($elsewhere->step)->toBe(EbayUserStepEnum::MARKETPLACE)
+        ->and($notice['refused'])->toBeTrue()
+        ->and($notice['message'])->toContain('gaiaspirit');
+
+    session()->forget(CallbackRetinaEbayUser::NOTICE_SESSION_KEY);
+
+    $here = ebayConnectSellingChannel($this, $customer, 'no-identity-here', null);
+    $here->update(['step' => EbayUserStepEnum::MARKETPLACE]);
+    $here->customerSalesChannel->portfolios()->update(['platform_product_id' => 'offer-here-1', 'platform_status' => true]);
+
+    CallbackRetinaEbayUser::make()->handle($customer, ['code' => 'abc', 'state' => ebayConnectStateFromAuthoriseUrl($customer, $here)]);
+
+    expect(Arr::get($here->refresh()->settings, 'credentials.ebay_access_token'))->toBe('new-access')
+        ->and(Arr::get($here->data, 'ebay_user.userId'))->toBe('EBAY-GAIA')
+        ->and(session(CallbackRetinaEbayUser::NOTICE_SESSION_KEY))->toBeNull();
 });
