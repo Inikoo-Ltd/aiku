@@ -65,14 +65,15 @@ const whenOptions = [
     { value: "past", label: ctrans("Already done") },
 ]
 
-const form = useForm<{
+type LabourForm = {
     employee_ids: number[]
     activity: string | null
     fulfilment_customer_id: number | null
     started_at: Date | null
     ended_at: Date | null
     note: string
-}>({
+}
+const blankForm = (): LabourForm => ({
     employee_ids: [],
     activity: null,
     fulfilment_customer_id: null,
@@ -80,8 +81,8 @@ const form = useForm<{
     ended_at: null,
     note: "",
 })
+const form = useForm<LabourForm>(blankForm())
 
-const staffOptions = computed(() => props.staff.map((person) => ({ ...person, label: person.is_clocked_in ? person.name : ctrans(":name (not clocked in)", { name: person.name }) })))
 const peopleError = computed(() => {
     const key = Object.keys(form.errors).find((errorKey) => errorKey.startsWith("employee_ids"))
     return key ? (form.errors as Record<string, string>)[key] : ""
@@ -99,7 +100,8 @@ const openAssign = () => {
     editing.value = null
     confirmingDelete.value = false
     when.value = "now"
-    form.reset()
+    // Not form.reset(): a successful save makes the saved values the form's defaults.
+    Object.assign(form, blankForm())
     form.clearErrors()
     isDialogOpen.value = true
 }
@@ -188,14 +190,21 @@ const sameDay = (row: SessionRow) => !!row.ended_at && timeIn(row.started_at, pr
     </PageHeading>
     <Tabs :current="currentTab" :navigation="tabs['navigation']" @update:tab="handleTabUpdate" />
 
-    <FulfilmentLabourDashboard v-if="currentTab === 'dashboard'" :data="dashboard" :canRecord="can_record" :stoppingId="stoppingId" @assign="openAssign" @edit="openEdit" @stop="stop" />
+    <FulfilmentLabourDashboard v-if="currentTab === 'dashboard'" :data="dashboard" :canRecord="can_record" :stoppingId="stoppingId" :stopErrors="stopErrors" @assign="openAssign" @edit="openEdit" @stop="stop" />
 
     <Table v-else-if="currentTab === 'sessions'" :resource="sessions" name="sessions" class="mt-5">
         <template #cell(employee_name)="{ item: row }">
             <div class="font-medium">{{ row.employee_name }}</div>
-            <span v-if="row.left_running" class="mt-0.5 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700">
+            <component
+                :is="can_record ? 'button' : 'span'"
+                v-if="row.left_running"
+                :type="can_record ? 'button' : undefined"
+                class="mt-0.5 inline-flex w-fit items-center gap-1 whitespace-nowrap rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-700"
+                :class="can_record ? 'hover:bg-amber-100 focus:outline-none focus:ring-2 focus:ring-[var(--app-accent)]' : ''"
+                @click="can_record && openEdit(row)"
+            >
                 <FontAwesomeIcon :icon="faExclamationTriangle" aria-hidden="true" />{{ ctrans("Left running: set the end") }}
-            </span>
+            </component>
         </template>
 
         <template #cell(activity)="{ item: row }">
@@ -250,15 +259,21 @@ const sameDay = (row: SessionRow) => !!row.ended_at && timeIn(row.started_at, pr
                 <MultiSelect
                     v-else
                     v-model="form.employee_ids"
-                    :options="staffOptions"
-                    optionLabel="label"
+                    :options="staff"
+                    optionLabel="name"
                     optionValue="id"
                     filter
                     display="chip"
-                    :maxSelectedLabels="6"
+                    :showToggleAll="false"
                     class="w-full"
+                    :pt="{ label: { class: '!flex-wrap !whitespace-normal' } }"
                     :placeholder="ctrans('Choose who is doing the work')"
-                />
+                >
+                    <template #option="{ option }">
+                        <span>{{ option.name }}</span>
+                        <span v-if="!option.is_clocked_in" class="ml-1.5 text-xs text-gray-400">{{ ctrans("Not clocked in") }}</span>
+                    </template>
+                </MultiSelect>
                 <div v-if="peopleError" class="mt-1 text-xs text-red-600">{{ peopleError }}</div>
             </div>
 

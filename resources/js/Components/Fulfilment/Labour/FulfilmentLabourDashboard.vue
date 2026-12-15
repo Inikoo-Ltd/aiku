@@ -13,15 +13,15 @@ import { Line } from "vue-chartjs"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { hoursLabel, timeIn, seriesColors } from "@/Components/Warehouse/Team/format"
+import { hoursLabel, timeIn } from "@/Components/Warehouse/Team/format"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import {
     faStop, faPencil, faUserPlus, faDolly, faTruckLoading, faInboxIn, faPalletAlt, faTools, faExclamationTriangle,
-    faInfoCircle, faUsers, faClock, faPercent, faArrowUp, faArrowDown, faMinus,
+    faInfoCircle, faUsers, faClock, faPercent, faArrowUp, faArrowDown,
 } from "@fal"
 
-library.add(faStop, faPencil, faUserPlus, faDolly, faTruckLoading, faInboxIn, faPalletAlt, faTools, faExclamationTriangle, faInfoCircle, faUsers, faClock, faPercent, faArrowUp, faArrowDown, faMinus)
+library.add(faStop, faPencil, faUserPlus, faDolly, faTruckLoading, faInboxIn, faPalletAlt, faTools, faExclamationTriangle, faInfoCircle, faUsers, faClock, faPercent, faArrowUp, faArrowDown)
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip)
 
 export interface LabourSession {
@@ -63,6 +63,7 @@ const props = defineProps<{
     data?: LabourDashboardData
     canRecord: boolean
     stoppingId: number | null
+    stopErrors?: Record<number, string>
 }>()
 
 const emit = defineEmits<{
@@ -129,7 +130,8 @@ const runningFor = (startedAt: string) => {
 const change = (kpi: Kpi) => {
     if (kpi.value === null || kpi.previous === null || kpi.previous === 0) return null
     const percent = Math.round(((kpi.value - kpi.previous) / kpi.previous) * 100)
-    return { text: `${Math.abs(percent)}%`, icon: percent > 0 ? faArrowUp : percent < 0 ? faArrowDown : faMinus }
+    if (percent === 0) return null
+    return { text: `${Math.abs(percent)}%`, icon: percent > 0 ? faArrowUp : faArrowDown }
 }
 const kpiTiles = computed(() => {
     const kpis = props.data?.kpis
@@ -147,10 +149,12 @@ const barWidth = (seconds: number, max: number) => `${Math.max(2, Math.round((se
 
 const dayLabels = computed(() => (props.data?.daily.days ?? []).map((day) => formatInTimeZone(`${day}T12:00:00Z`, "UTC", "d MMM")))
 const trendHasData = computed(() => (props.data?.daily.hours ?? []).some((hours) => hours > 0))
+// Chart.js draws on a canvas, so it takes the organisation's colour as a value, not as var(--app-accent).
+const accent = () => getComputedStyle(document.documentElement).getPropertyValue("--app-accent").trim() || "#6b7280"
 const trendChart = computed(() => ({
     labels: dayLabels.value,
     datasets: [
-        { label: ctrans("Hours on fulfilment"), data: props.data?.daily.hours ?? [], borderColor: seriesColors.picked, backgroundColor: seriesColors.picked, tension: 0, borderWidth: 1.5, pointRadius: 2, pointHoverRadius: 4, fill: false },
+        { label: ctrans("Hours on fulfilment"), data: props.data?.daily.hours ?? [], borderColor: accent(), backgroundColor: accent(), tension: 0, borderWidth: 1.5, pointRadius: 2, pointHoverRadius: 4, fill: false },
     ],
 }))
 const trendOptions = computed(() => ({
@@ -240,6 +244,7 @@ const trendOptions = computed(() => ({
                             </Button>
                         </div>
                     </div>
+                    <p v-if="stopErrors?.[session.id]" class="mt-1 text-xs text-red-600">{{ stopErrors[session.id] }}</p>
                     <div v-if="session.note" class="mt-2 truncate border-t border-gray-100 pt-2 text-xs text-gray-500">{{ session.note }}</div>
                 </div>
             </div>
@@ -283,7 +288,7 @@ const trendOptions = computed(() => ({
                             <span class="shrink-0 whitespace-nowrap tabular-nums">{{ hoursLabel(person.seconds, "0m") }}</span>
                         </div>
                         <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
-                            <div class="h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${Math.max(2, person.share ?? 100)}%` }" />
+                            <div v-if="person.share !== null" class="h-full rounded-full bg-[var(--app-accent)]" :style="{ width: `${Math.max(2, person.share)}%` }" />
                         </div>
                         <div class="mt-0.5 text-xs" :class="person.share === null ? 'text-amber-700' : 'text-gray-500'">
                             <template v-if="person.share === null">{{ ctrans("No clocking in this period") }}</template>
