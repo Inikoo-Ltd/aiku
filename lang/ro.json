@@ -37681,5 +37681,19 @@
     "Choose the packaging supplier first": "Alegeți mai întâi furnizorul de ambalaje",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Acest furnizor este configurat în :organisations, dar nu puteți edita achizițiile acolo. Cereți unui manager de achiziții să vă dea acces sau să plaseze comanda.",
     ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code este o opțiune de variantă, dar nu are variantă în acest magazin. Adăugați-l mai întâi la o variantă, apoi poate fi pus la vânzare.",
-    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Ce plătesc cumpărătorii dvs. de pe eBay pentru expediere la fiecare comandă, 0 pentru expediere gratuită. Nu este suma pe care v-o percepem noi: expedierea noastră vă este facturată la fiecare comandă, ca de obicei."
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Ce plătesc cumpărătorii dvs. de pe eBay pentru expediere la fiecare comandă, 0 pentru expediere gratuită. Nu este suma pe care v-o percepem noi: expedierea noastră vă este facturată la fiecare comandă, ca de obicei.",
+    "Customer collects": "Clientul ridică personal",
+    "No carrier and no tracking number: the customer picks the order up at the warehouse.": "Fără curier și fără număr de urmărire: clientul ridică comanda de la depozit.",
+    "Set for collection": "Setează pentru ridicare",
+    "The order follows: shipping is removed and the collection charge and tax are recalculated.": "Comanda se adaptează: transportul este eliminat, iar taxa de ridicare și taxele sunt recalculate.",
+    "This order is already invoiced. Setting it for collection does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.": "Această comandă este deja facturată. Setarea pentru ridicare nu modifică factura: transportul, taxele suplimentare și TVA-ul rămân așa cum sunt. Cereți echipei de contabilitate să corecteze factura, dacă este nevoie.",
+    "Could not set the delivery note for collection": "Nota de livrare nu a putut fi setată pentru ridicare",
+    "For collection: the customer collects this order at the warehouse.": "Ridicare personală: clientul ridică această comandă de la depozit.",
+    "Ship it instead": "Expediază în schimb",
+    "This order is already invoiced. Shipping it instead does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.": "Această comandă este deja facturată. Expedierea în locul ridicării nu modifică factura: transportul, taxele suplimentare și TVA-ul rămân așa cum sunt. Cereți echipei de contabilitate să corecteze factura, dacă este nevoie.",
+    "Could not change the delivery note back to shipping": "Nota de livrare nu a putut fi trecută înapoi la expediere",
+    "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "O notă de livrare expediată sau anulată nu mai poate fi schimbată între ridicare și expediere.",
+    "Orders from an external channel cannot be set for collection.": "Comenzile dintr-un canal extern nu pot fi setate pentru ridicare.",
+    "This shop has no collection address. Add one in the shop settings first.": "Acest magazin nu are adresă de ridicare. Adăugați mai întâi una în setările magazinului.",
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Această notă de livrare are deja o expediție. Ștergeți-o înainte de a seta nota pentru ridicare."
 }

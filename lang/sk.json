@@ -38460,5 +38460,19 @@
     "Choose the packaging supplier first": "Najprv vyberte dodávateľa obalov",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Tento dodávateľ je nastavený v :organisations, ale tam nemôžete upravovať nákup. Požiadajte vedúceho nákupu, aby vám dal prístup alebo objednávku zadal.",
     ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code je možnosť variantu, ale v tomto obchode nemá variant. Najprv ho pridajte do variantu, potom ho možno dať do predaja.",
-    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Koľko platia vaši kupujúci na eBay za poštovné pri každej objednávke, 0 pre poštovné zadarmo. Nie je to suma, ktorú účtujeme vám: našu dopravu vám účtujeme pri každej objednávke ako zvyčajne."
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Koľko platia vaši kupujúci na eBay za poštovné pri každej objednávke, 0 pre poštovné zadarmo. Nie je to suma, ktorú účtujeme vám: našu dopravu vám účtujeme pri každej objednávke ako zvyčajne.",
+    "Customer collects": "Zákazník si vyzdvihne",
+    "No carrier and no tracking number: the customer picks the order up at the warehouse.": "Bez prepravcu a bez sledovacieho čísla: zákazník si objednávku vyzdvihne v sklade.",
+    "Set for collection": "Nastaviť na vyzdvihnutie",
+    "The order follows: shipping is removed and the collection charge and tax are recalculated.": "Objednávka sa prispôsobí: doprava sa odstráni a poplatok za vyzdvihnutie a daň sa prepočítajú.",
+    "This order is already invoiced. Setting it for collection does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.": "Táto objednávka je už vyfakturovaná. Nastavenie na vyzdvihnutie faktúru nezmení: doprava, poplatky a daň na nej zostávajú bez zmeny. Ak treba faktúru opraviť, obráťte sa na účtovné oddelenie.",
+    "Could not set the delivery note for collection": "Dodací list sa nepodarilo nastaviť na vyzdvihnutie",
+    "For collection: the customer collects this order at the warehouse.": "Na vyzdvihnutie: zákazník si túto objednávku vyzdvihne v sklade.",
+    "Ship it instead": "Radšej odoslať",
+    "This order is already invoiced. Shipping it instead does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.": "Táto objednávka je už vyfakturovaná. Odoslanie namiesto vyzdvihnutia faktúru nezmení: doprava, poplatky a daň na nej zostávajú bez zmeny. Ak treba faktúru opraviť, obráťte sa na účtovné oddelenie.",
+    "Could not change the delivery note back to shipping": "Dodací list sa nepodarilo vrátiť späť na odoslanie",
+    "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "Odoslaný alebo zrušený dodací list už nemožno meniť medzi vyzdvihnutím a odoslaním.",
+    "Orders from an external channel cannot be set for collection.": "Objednávky z externého kanála nemožno nastaviť na vyzdvihnutie.",
+    "This shop has no collection address. Add one in the shop settings first.": "Tento obchod nemá adresu na vyzdvihnutie. Najprv ju pridajte v nastaveniach obchodu.",
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Tento dodací list už má zásielku. Pred nastavením na vyzdvihnutie ju odstráňte."
 }

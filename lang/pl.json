@@ -37727,5 +37727,19 @@
     "Choose the packaging supplier first": "Najpierw wybierz dostawcę opakowań",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Ten dostawca jest skonfigurowany w :organisations, ale nie możesz tam edytować zakupów. Poproś kierownika zakupów o nadanie dostępu lub o złożenie zamówienia.",
     ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code jest opcją wariantu, ale nie ma wariantu w tym sklepie. Najpierw dodaj go do wariantu, a potem będzie można wystawić go na sprzedaż.",
-    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Ile Twoi kupujący na eBay płacą za wysyłkę każdego zamówienia, 0 oznacza darmową wysyłkę. To nie jest kwota, którą my Ci naliczamy: naszą wysyłkę naliczamy Ci jak zwykle przy każdym zamówieniu."
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Ile Twoi kupujący na eBay płacą za wysyłkę każdego zamówienia, 0 oznacza darmową wysyłkę. To nie jest kwota, którą my Ci naliczamy: naszą wysyłkę naliczamy Ci jak zwykle przy każdym zamówieniu.",
+    "Customer collects": "Klient odbiera osobiście",
+    "No carrier and no tracking number: the customer picks the order up at the warehouse.": "Bez przewoźnika i bez numeru przesyłki: klient odbiera zamówienie w magazynie.",
+    "Set for collection": "Ustaw do odbioru",
+    "The order follows: shipping is removed and the collection charge and tax are recalculated.": "Zamówienie się dostosuje: wysyłka zostanie usunięta, a opłata za odbiór i podatek zostaną przeliczone.",
+    "This order is already invoiced. Setting it for collection does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.": "To zamówienie jest już zafakturowane. Ustawienie do odbioru nie zmienia faktury: wysyłka, opłaty i podatek pozostają bez zmian. Jeśli fakturę trzeba poprawić, zwróć się do działu księgowości.",
+    "Could not set the delivery note for collection": "Nie udało się ustawić dowodu dostawy do odbioru",
+    "For collection: the customer collects this order at the warehouse.": "Do odbioru: klient odbiera to zamówienie w magazynie.",
+    "Ship it instead": "Jednak wyślij",
+    "This order is already invoiced. Shipping it instead does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.": "To zamówienie jest już zafakturowane. Wysłanie zamiast odbioru nie zmienia faktury: wysyłka, opłaty i podatek pozostają bez zmian. Jeśli fakturę trzeba poprawić, zwróć się do działu księgowości.",
+    "Could not change the delivery note back to shipping": "Nie udało się przywrócić dowodu dostawy do wysyłki",
+    "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "Wysłanego lub anulowanego dowodu dostawy nie można już zmieniać między odbiorem a wysyłką.",
+    "Orders from an external channel cannot be set for collection.": "Zamówień z kanału zewnętrznego nie można ustawić do odbioru.",
+    "This shop has no collection address. Add one in the shop settings first.": "Ten sklep nie ma adresu odbioru. Najpierw dodaj go w ustawieniach sklepu.",
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Ten dowód dostawy ma już przesyłkę. Usuń ją przed ustawieniem do odbioru."
 }

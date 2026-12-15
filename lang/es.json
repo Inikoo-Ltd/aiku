@@ -38443,5 +38443,19 @@
     "Choose the packaging supplier first": "Elige primero el proveedor de embalaje",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este proveedor está dado de alta en :organisations, pero no puedes editar compras allí. Pide a un responsable de compras que te dé acceso o que haga el pedido.",
     ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code es una opción de variante pero no tiene variante en esta tienda. Añádalo primero a una variante y después podrá ponerse a la venta.",
-    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Lo que pagan sus compradores de eBay por el envío de cada pedido; 0 para envío gratis. No es lo que le cobramos nosotros: nuestro envío se le cobra en cada pedido como siempre."
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Lo que pagan sus compradores de eBay por el envío de cada pedido; 0 para envío gratis. No es lo que le cobramos nosotros: nuestro envío se le cobra en cada pedido como siempre.",
+    "Customer collects": "El cliente lo recoge",
+    "No carrier and no tracking number: the customer picks the order up at the warehouse.": "Sin transportista ni número de seguimiento: el cliente recoge el pedido en el almacén.",
+    "Set for collection": "Marcar para recogida",
+    "The order follows: shipping is removed and the collection charge and tax are recalculated.": "El pedido se adapta: se quita el envío y se recalculan el cargo por recogida y el impuesto.",
+    "This order is already invoiced. Setting it for collection does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.": "Este pedido ya está facturado. Marcarlo para recogida no cambia la factura: su envío, cargos e impuesto se quedan como están. Pide al equipo de contabilidad que corrija la factura si hace falta.",
+    "Could not set the delivery note for collection": "No se pudo marcar el albarán para recogida",
+    "For collection: the customer collects this order at the warehouse.": "Para recogida: el cliente recoge este pedido en el almacén.",
+    "Ship it instead": "Enviarlo en su lugar",
+    "This order is already invoiced. Shipping it instead does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.": "Este pedido ya está facturado. Enviarlo en su lugar no cambia la factura: su envío, cargos e impuesto se quedan como están. Pide al equipo de contabilidad que corrija la factura si hace falta.",
+    "Could not change the delivery note back to shipping": "No se pudo volver a poner el albarán para envío",
+    "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "Un albarán enviado o cancelado ya no puede cambiar entre recogida y envío.",
+    "Orders from an external channel cannot be set for collection.": "Los pedidos de un canal externo no se pueden marcar para recogida.",
+    "This shop has no collection address. Add one in the shop settings first.": "Esta tienda no tiene dirección de recogida. Añade una primero en los ajustes de la tienda.",
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Este albarán ya tiene un envío. Elimínalo antes de marcar el albarán para recogida."
 }
