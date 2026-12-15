@@ -428,7 +428,7 @@ class GetShoppingAssistantTools
             ),
             $this->tool(
                 'product_documents',
-                'The public documents of one product and its compliance details: SDS (safety data sheet), IFRA certificate, allergen declaration, declaration of conformity, CPSR, test reports and how-to-use guides, plus its CPNP number, ingredients and countries of origin. Use it whenever the customer asks for any of these, for a product or a kind of product. The download links, the CPNP number and the ingredients are added under your reply by the system; you get only which documents exist. Returns no products.',
+                'The public documents of one product and its compliance details: SDS (safety data sheet), IFRA certificate, allergen declaration, declaration of conformity, CPSR, test reports and how-to-use guides, plus its CPNP number, ingredients and countries of origin. Use it whenever the customer asks for any of these, for a product or a kind of product. The download links, the CPNP number and the ingredients are added under your reply by the system; you get only which documents exist, never the ingredients themselves, so never say the ingredients list answers a question about a particular ingredient. Returns no products.',
                 [
                     'query' => ['type' => 'string', 'description' => 'The product the customer asked about, by name or code, in their words.'],
                 ],
@@ -2446,7 +2446,9 @@ class GetShoppingAssistantTools
                 'other_close_products' => $matches->slice(1)->pluck('name')->values()->all(),
                 'note'                 => $documents->isEmpty() && !$details
                     ? 'We have no public documents for this product online. Say so by its name, and offer a person (answer_kind offer_person, offer_reason not_sure) if they need a document.'
-                    : 'Say by the product name which of these we have: the download links and the CPNP number and ingredients are added under your reply, so never write a link or a number. Each product page lists its documents too. If the product may not be the one they meant, name other_close_products and ask.',
+                    : 'Say by the product name which of these we have: the download links and the CPNP number and ingredients are added under your reply, so never write a link or a number. Each product page lists its documents too. If the product may not be the one they meant, name other_close_products and ask.'.($singleTradeUnit && filled($product->marketing_ingredients)
+                        ? ' You never see the ingredients list, which is usually written in INCI (Latin and chemical) names, so never say it shows, answers or confirms anything about a particular ingredient (which essential oils or fragrance it has, allergens, whether it contains or is free of something). An allergen declaration or IFRA certificate in documents does cover allergens: name it. If they asked about a particular ingredient, use answer_kind offer_person with offer_reason not_sure; the ingredients list stays under the offer.'
+                        : ''),
             ],
             'products'  => [],
             'error'     => null,
