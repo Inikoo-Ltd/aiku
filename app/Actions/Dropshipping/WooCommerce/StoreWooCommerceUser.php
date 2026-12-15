@@ -8,8 +8,8 @@
 
 namespace App\Actions\Dropshipping\WooCommerce;
 
+use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
-use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Dropshipping\CustomerSalesChannelStateEnum;
@@ -128,9 +128,7 @@ class StoreWooCommerceUser extends OrgAction
         ]);
 
         if ($wasClosed) {
-            foreach ($customerSalesChannel->portfolios as $portfolio) {
-                UpdatePortfolio::run($portfolio, ['status' => true]);
-            }
+            ReopenCustomerSalesChannelPostActions::dispatch($customerSalesChannel);
         }
 
         return $wooCommerceUser;

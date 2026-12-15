@@ -8,8 +8,8 @@
 
 namespace App\Actions\Dropshipping\Tiktok\User;
 
+use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\UpdateCustomerSalesChannel;
-use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Enums\Dropshipping\CustomerSalesChannelStateEnum;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Models\Dropshipping\TiktokUser;
@@ -51,9 +51,7 @@ class ReconnectTiktokUser
             ]);
 
             if ($wasClosed) {
-                foreach ($customerSalesChannel->portfolios as $portfolio) {
-                    UpdatePortfolio::run($portfolio, ['status' => true]);
-                }
+                ReopenCustomerSalesChannelPostActions::dispatch($customerSalesChannel);
             }
         }
 
