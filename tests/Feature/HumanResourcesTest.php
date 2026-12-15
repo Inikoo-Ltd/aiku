@@ -2057,6 +2057,123 @@ test('can delete leave concurrency rule', function () {
     expect(LeaveConcurrencyRule::find($rule->id))->toBeNull();
 });
 
+function createJobPositionLeaveConcurrencyFixture($test, string $ruleType, ?int $limit, ?string $targetRole = null): array
+{
+    $jobPosition = StoreJobPosition::make()->action($test->organisation, [
+        'code'  => 'JPLC'.rand(1000, 9999),
+        'name'  => 'Concurrency Job Position',
+        'scope' => \App\Enums\HumanResources\JobPosition\JobPositionScopeEnum::ORGANISATION,
+    ]);
+
+    $employees = collect(range(1, 3))->map(function () use ($test, $jobPosition) {
+        $employee = Employee::factory()->create([
+            'organisation_id' => $test->organisation->id,
+            'group_id'        => $test->group->id,
+        ]);
+        SyncEmployeeJobPositions::make()->handle($employee, [$jobPosition->id => []]);
+
+        return $employee;
+    });
+
+    $rule = createLeaveConcurrencyRuleFixture($test->organisation, array_filter([
+        'name'      => 'Job position rule '.rand(1000, 9999),
+        'rule_type' => $ruleType,
+        'limit'     => $limit,
+    ]));
+
+    $rule->targets()->create([
+        'target_type' => 'JobPosition',
+        'target_id'   => $jobPosition->id,
+        'role'        => $targetRole,
+    ]);
+
+    return [$rule, $employees];
+}
+
+function createLeaveForConcurrency(Employee $employee, LeaveStatusEnum $status): Leave
+{
+    return Leave::create([
+        'group_id'        => $employee->group_id,
+        'organisation_id' => $employee->organisation_id,
+        'employee_id'     => $employee->id,
+        'employee_name'   => $employee->contact_name,
+        'type'            => 'annual',
+        'start_date'      => '2099-03-10',
+        'end_date'        => '2099-03-12',
+        'duration_days'   => 3,
+        'is_half_day'     => false,
+        'session'         => 'Full',
+        'reason'          => 'Concurrency check',
+        'status'          => $status,
+    ]);
+}
+
+function leaveConcurrencyConflictsFor(LeaveConcurrencyRule $rule, Employee $employee): array
+{
+    $conflicts = (new \App\Services\HumanResources\LeaveConcurrencyService())->checkOverlap(
+        $employee,
+        'annual',
+        \Illuminate\Support\Carbon::parse('2099-03-11'),
+        \Illuminate\Support\Carbon::parse('2099-03-11')
+    );
+
+    return array_values(array_filter($conflicts, fn (array $conflict) => $conflict['rule_name'] === $rule->name));
+}
+
+test('quota leave concurrency rule targeting a job position limits its holders', function () {
+    [$rule, $employees] = createJobPositionLeaveConcurrencyFixture($this, 'quota', 1);
+
+    expect(leaveConcurrencyConflictsFor($rule, $employees[1]))->toBeEmpty();
+
+    createLeaveForConcurrency($employees[0], LeaveStatusEnum::PENDING);
+
+    $conflicts = leaveConcurrencyConflictsFor($rule, $employees[1]);
+
+    expect($conflicts)->toHaveCount(1)
+        ->and($conflicts[0]['type'])->toBe('quota_exceeded');
+
+    $outsider = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->group->id,
+    ]);
+
+    expect(leaveConcurrencyConflictsFor($rule, $outsider))->toBeEmpty();
+});
+
+test('bidirectional leave concurrency rule targeting a job position blocks during approved leave', function () {
+    [$rule, $employees] = createJobPositionLeaveConcurrencyFixture($this, 'bidirectional', null);
+
+    createLeaveForConcurrency($employees[0], LeaveStatusEnum::APPROVED);
+
+    $conflicts = leaveConcurrencyConflictsFor($rule, $employees[1]);
+
+    expect($conflicts)->toHaveCount(1)
+        ->and($conflicts[0]['type'])->toBe('bidirectional_block');
+});
+
+test('dependency leave concurrency rule with a job position subject blocks dependents', function () {
+    [$rule, $subjects] = createJobPositionLeaveConcurrencyFixture($this, 'dependency', null, 'subject');
+
+    $dependent = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->group->id,
+    ]);
+    $rule->targets()->create([
+        'target_type' => 'Employee',
+        'target_id'   => $dependent->id,
+        'role'        => 'dependent',
+    ]);
+
+    expect(leaveConcurrencyConflictsFor($rule, $dependent))->toBeEmpty();
+
+    createLeaveForConcurrency($subjects[0], LeaveStatusEnum::PENDING);
+
+    $conflicts = leaveConcurrencyConflictsFor($rule, $dependent);
+
+    expect($conflicts)->toHaveCount(1)
+        ->and($conflicts[0]['type'])->toBe('dependency_block');
+});
+
 
 // RESTRICTED PERIODS ACTIONS
 
@@ -7234,6 +7351,73 @@ test('a department leave approver decides and sees only the leave of that depart
 
     $this->get(route('grp.media.download', createAttachedMedia($warehouseLeave->getMorphClass(), $warehouseLeave->id, 'WarehouseSickNote')->ulid))->assertOk();
     $this->get(route('grp.media.download', createAttachedMedia($officeLeave->getMorphClass(), $officeLeave->id, 'OfficeSickNote')->ulid))->assertNotFound();
+});
+
+test('an approver edits or deletes an approved leave from the leave dashboard, and a rejected leave stays as it is', function () {
+    $leave = createPendingLeaveFixture($this->organisation, $this->group);
+    $leave->employee->update(['department' => 'Office']);
+    $leave->update(['status' => LeaveStatusEnum::APPROVED, 'start_date' => '2026-07-06', 'end_date' => '2026-07-07', 'duration_days' => 2]);
+
+    $rejectedLeave = createPendingLeaveFixture($this->organisation, $this->group);
+    $rejectedLeave->update(['status' => LeaveStatusEnum::REJECTED]);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $hrApprover = createLeaveApproverFixture($this->organisation, 1);
+    $hrApprover->user->update(['status' => true]);
+    $hrApprover->user->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $hrApprover->user->forgetWildcardPermissionIndex();
+
+    $warehouseApprover = createLeaveApproverFixture($this->organisation, 1);
+    $warehouseApprover->update(['department' => 'Warehouse']);
+    $warehouseApprover->user->update(['status' => true]);
+    $warehouseApprover->user->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $warehouseApprover->user->forgetWildcardPermissionIndex();
+
+    $dashboardQuery = ['year' => 2026, 'month' => 7, 'employee_id' => $leave->employee_id];
+    $leaveIsEditable = fn (bool $canEdit) => fn (AssertableInertia $page) => $page
+        ->where('can_delete', true)
+        ->where('calendarData', fn ($rows) => collect($rows)->flatMap(fn ($row) => $row['leaves'])->firstWhere('id', $leave->id)['can_edit'] === $canEdit)
+        ->where('monthGrid.rows', fn ($rows) => collect($rows)->flatMap(fn ($row) => $row['cells'])->pluck('leave')->filter()->firstWhere('id', $leave->id)['can_edit'] === $canEdit)
+        ->etc();
+    $requestsQuery = ['status' => 'all', 'from' => '2026-07-01', 'to' => '2026-07-31'];
+    $requestIsEditable = fn (bool $canEdit) => fn (AssertableInertia $page) => $page
+        ->missing('can_edit_admin')
+        ->where('leaves.data', fn ($rows) => collect($rows)->firstWhere('id', $leave->id)['can_edit'] === $canEdit)
+        ->etc();
+
+    actingAs($warehouseApprover->user);
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))
+        ->assertOk()
+        ->assertInertia($leaveIsEditable(false));
+    get(route('grp.org.hr.leaves.index', [$this->organisation->slug, ...$requestsQuery]))
+        ->assertOk()
+        ->assertInertia($requestIsEditable(false));
+
+    actingAs($hrApprover->user);
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))
+        ->assertOk()
+        ->assertInertia($leaveIsEditable(true));
+    get(route('grp.org.hr.leaves.index', [$this->organisation->slug, ...$requestsQuery]))
+        ->assertOk()
+        ->assertInertia($requestIsEditable(true));
+
+    $this->patch(route('grp.org.hr.leaves.admin.update', [$this->organisation->slug, $leave->id]), [
+        'end_date' => '2026-07-08',
+        'reason'   => 'One more day',
+    ])->assertSessionHasNoErrors();
+
+    $leave->refresh();
+    expect($leave->status)->toBe(LeaveStatusEnum::APPROVED)
+        ->and($leave->end_date->toDateString())->toBe('2026-07-08')
+        ->and($leave->duration_days)->toEqual(3)
+        ->and($leave->reason)->toBe('One more day');
+
+    $this->patch(route('grp.org.hr.leaves.admin.update', [$this->organisation->slug, $rejectedLeave->id]), ['reason' => 'Changed after rejection'])
+        ->assertForbidden();
+    expect($rejectedLeave->refresh()->reason)->toBe('Family trip');
+
+    $this->delete(route('grp.org.hr.leaves.delete', [$this->organisation->slug, $leave->id]))->assertRedirect();
+    expect(Leave::find($leave->id))->toBeNull();
 });
 
 test('a leave request is sent to the approver of the department, and to the approvers of every department only when that one cannot take it', function () {

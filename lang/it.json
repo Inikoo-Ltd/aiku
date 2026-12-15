@@ -1,4 +1,10 @@
 {
+    "Rejected leaves cannot be edited.": "Le assenze rifiutate non possono essere modificate.",
+    "Export failed. Please try again.": "Esportazione non riuscita. Riprova.",
+    "The leave could not be deleted.": "Impossibile eliminare l'assenza.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Questa assenza è già approvata. Le modifiche si applicano subito, senza una nuova approvazione, e i suoi giorni nel saldo ferie vengono ricalcolati.",
+    "Mark unread": "Segna come non letto",
+    "Could not mark as unread, try again": "Impossibile segnare come non letto, riprova",
     "Only for the main user": "Solo per l'utente principale",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Questa pagina può essere aperta solo dall'utente principale di questo account, :main. Hai effettuato l'accesso come :username: esci e accedi come :main per aprirla.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Nessun nuovo negozio TikTok da collegare: i negozi del tuo account TikTok sono già canali qui. Se hai appena aggiunto un negozio su TikTok, premi di nuovo «Autorizza negozio» e completa tutti i passaggi su TikTok prima di premere «Avanti».",
@@ -13711,6 +13717,8 @@
     "Ex-staff": "Ex dipendenti",
     "Last DM": "Ultimo messaggio diretto",
     "Only for these shop types": "Solo per questi tipi di negozio",
+    "Safe place": "Luogo sicuro",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Consente ad APC di lasciare il pacco in un luogo sicuro quando non c'è nessuno, su ogni etichetta prenotata.",
     ":shipper is not used for :shop_type shops.": ":shipper non è usato per i negozi :shop_type.",
     ":count fewer units than ordered now": ":count unità in meno rispetto all'ordine attuale",
     ":count more units than ordered now": ":count unità in più rispetto all'ordine attuale",
@@ -14081,5 +14089,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights non ha restituito alcuna misurazione.",
     "This domain points to a private network address, not a public website.": "Questo dominio punta a un indirizzo di rete privata, non a un sito web pubblico.",
     ":url is not a public internet address.": ":url non è un indirizzo internet pubblico.",
-    "Redirected to :url, which is not a public internet address.": "Reindirizzato a :url, che non è un indirizzo internet pubblico."
+    "Redirected to :url, which is not a public internet address.": "Reindirizzato a :url, che non è un indirizzo internet pubblico.",
+    "Email for tracking": "Email per il tracciamento",
+    "Who receives the parcel, for the courier label and tracking emails": "Chi riceve il pacco, per l'etichetta del corriere e le email di tracciamento"
 }

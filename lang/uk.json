@@ -1,4 +1,10 @@
 {
+    "Rejected leaves cannot be edited.": "Відхилені відпустки не можна редагувати.",
+    "Export failed. Please try again.": "Не вдалося експортувати. Спробуйте ще раз.",
+    "The leave could not be deleted.": "Не вдалося видалити відпустку.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Цю відпустку вже схвалено. Ваші зміни діють одразу, без нового схвалення, а її дні в балансі відпусток перераховуються.",
+    "Mark unread": "Позначити як непрочитане",
+    "Could not mark as unread, try again": "Не вдалося позначити як непрочитане, спробуйте ще раз",
     "Only for the main user": "Лише для основного користувача",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Цю сторінку може відкрити лише основний користувач цього облікового запису, :main. Ви увійшли як :username: вийдіть і увійдіть як :main, щоб її відкрити.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Немає нового магазину TikTok для підключення: магазини вашого облікового запису TikTok уже є тут каналами. Якщо ви щойно додали магазин у TikTok, натисніть «Авторизувати магазин» ще раз і завершіть усі кроки в TikTok, перш ніж натискати «Далі».",
@@ -7741,6 +7747,8 @@
     "Ex-staff": "Колишні працівники",
     "Last DM": "Останнє особисте повідомлення",
     "Only for these shop types": "Лише для цих типів магазинів",
+    "Safe place": "Безпечне місце",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Дозволяє APC залишити посилку в безпечному місці, коли нікого немає вдома, для кожної заброньованої етикетки.",
     ":shipper is not used for :shop_type shops.": ":shipper не використовується для магазинів типу :shop_type.",
     ":count fewer units than ordered now": ":count од. менше, ніж замовлено зараз",
     ":count more units than ordered now": ":count од. більше, ніж замовлено зараз",
@@ -8114,5 +8122,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights не повернув жодних вимірювань.",
     "This domain points to a private network address, not a public website.": "Цей домен вказує на адресу приватної мережі, а не на публічний вебсайт.",
     ":url is not a public internet address.": ":url не є публічною інтернет-адресою.",
-    "Redirected to :url, which is not a public internet address.": "Перенаправлено на :url, що не є публічною інтернет-адресою."
+    "Redirected to :url, which is not a public internet address.": "Перенаправлено на :url, що не є публічною інтернет-адресою.",
+    "Email for tracking": "Email для відстеження",
+    "Who receives the parcel, for the courier label and tracking emails": "Хто отримує посилку, для етикетки кур'єра та листів відстеження"
 }

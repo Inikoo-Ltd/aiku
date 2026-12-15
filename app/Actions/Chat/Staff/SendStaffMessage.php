@@ -39,7 +39,7 @@ class SendStaffMessage
     {
         self::ensureMayStart($conversation, $sender, $modelData['parent_id'] ?? null);
 
-        $body      = trim(strip_tags($modelData['body'] ?? ''));
+        $body      = trim((string) ($modelData['body'] ?? ''));
         $forwardOf = ($modelData['forward_of'] ?? null) instanceof StaffMessage ? $modelData['forward_of'] : null;
 
         $message = $conversation->messages()->create([

@@ -245,10 +245,11 @@ describe('staff messaging', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
         $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
-        \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->user, ['body' => '<b>hello</b> there']);
+        $pasted = 'Paste this into the <head> section, a < b > c: <meta name="verification" content="k1b-zy"> <script>alert(1)</script>';
+        \App\Actions\Chat\Staff\SendStaffMessage::run($conversation, $this->user, ['body' => "  {$pasted}\n"]);
 
         Event::assertDispatched(\App\Events\StaffMessageSent::class);
-        expect($conversation->messages()->first()->body)->toBe('hello there');
+        expect($conversation->messages()->first()->body)->toBe($pasted);
 
         $mine   = \App\Actions\Chat\Staff\Json\GetStaffConversations::run($this->user)->firstWhere('id', $conversation->id);
         $theirs = \App\Actions\Chat\Staff\Json\GetStaffConversations::run($this->otherUser)->firstWhere('id', $conversation->id);
@@ -4010,7 +4011,7 @@ describe('@Aiku in Verba, INI-460', function () {
 
         expect(\App\Models\Chat\VerbaQuestion::count())->toBe($before + 1)
             ->and($question->fresh()->answer->mentions)->toBe([])
-            ->and($question->fresh()->answer->body)->toContain('< 5');
+            ->and($question->fresh()->answer->body)->toContain('about 3 <5');
     });
 
     test('a question sent from the mobile app is raised too', function () {

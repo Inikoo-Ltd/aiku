@@ -20,6 +20,7 @@ import SeoDelta from "@/Components/Seo/Ui/SeoDelta.vue"
 import SeoScoreGauge from "@/Components/Seo/Ui/SeoScoreGauge.vue"
 import SeoBarList from "@/Components/Seo/Ui/SeoBarList.vue"
 import { compact, positionClass, staticTable, youTag } from "@/Components/Seo/Ui/seoUi"
+import { coreWebVitalRating, ratingStyles } from "@/Components/DataDisplay/coreWebVitals"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faFilePdf, faExclamationTriangle, faChevronRight } from "@fal"
@@ -150,22 +151,26 @@ const SUMMARY_HINTS: Record<string, string> = {
     paid_traffic: ctrans("Monthly visits from Google Ads"),
 }
 
-type PageSpeed = { date: string, url: string, score: number | null, field_scope: string | null, lcp_ms: number | null, inp_ms: number | null, cls: number | null, lab_lcp_ms: number | null, lab_cls: number | null, lab_tbt_ms: number | null }
+type PageSpeed = { date: string, url: string, field_scope: string | null, lcp_ms: number | null, inp_ms: number | null, cls: number | null }
 
 const performance = computed(() => (props.audit?.figures as { performance?: Record<string, PageSpeed | null> } | null)?.performance ?? null)
 
-const rate = (value: number | null, good: number, poor: number) => value === null ? "text-gray-400" : value <= good ? "text-green-700" : value <= poor ? "text-amber-700" : "text-red-700"
+const vitals = (speed: PageSpeed) => [
+    { label: "LCP", value: speed.lcp_ms === null ? "-" : `${locale.number(Math.round(speed.lcp_ms / 100) / 10)} s`, rating: coreWebVitalRating("lcp", speed.lcp_ms) },
+    { label: "INP", value: speed.inp_ms === null ? "-" : `${locale.number(speed.inp_ms)} ms`, rating: coreWebVitalRating("inp", speed.inp_ms) },
+    { label: "CLS", value: speed.cls === null ? "-" : locale.number(speed.cls), rating: coreWebVitalRating("cls", speed.cls) },
+]
 
-const vitals = (speed: PageSpeed) => {
-    const field = speed.field_scope !== null
-    const lcp = field ? speed.lcp_ms : speed.lab_lcp_ms
-    const cls = field ? speed.cls : speed.lab_cls
+const verdict = (speed: PageSpeed) => {
+    const ratings = vitals(speed).map((vital) => vital.rating).filter((rating) => rating !== null)
 
-    return [
-        { label: "LCP", value: lcp === null ? "-" : `${locale.number(Math.round(lcp / 100) / 10)} s`, class: rate(lcp, 2500, 4000) },
-        { label: "INP", value: field && speed.inp_ms !== null ? `${locale.number(speed.inp_ms)} ms` : "-", class: rate(field ? speed.inp_ms : null, 200, 500) },
-        { label: "CLS", value: cls === null ? "-" : locale.number(cls), class: rate(cls, 0.1, 0.25) },
-    ]
+    return ratings.includes("poor") ? "poor" : ratings.includes("needs_improvement") ? "needs_improvement" : ratings.length ? "good" : null
+}
+
+const VERDICTS = {
+    good: { text: ctrans("Passes Core Web Vitals"), class: "bg-green-50 text-green-800 ring-green-600/20" },
+    needs_improvement: { text: ctrans("Needs improvement"), class: "bg-amber-50 text-amber-800 ring-amber-600/20" },
+    poor: { text: ctrans("Fails Core Web Vitals"), class: "bg-red-50 text-red-800 ring-red-600/20" },
 }
 
 type DomainProfile = { technologies: Record<string, Record<string, string[]>> | null, technologies_date: string | null, whois_included?: boolean, registrar: string | null, registered_at: string | null, expires_at: string | null, whois_date: string | null }
@@ -350,23 +355,25 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                     </ul>
                 </SeoCard>
 
-                <SeoCard v-if="performance && (performance.mobile || performance.desktop)" :title="ctrans('Performance of the home page')" :source="ctrans('Google PageSpeed Insights, :date', { date: performance.mobile?.date ?? performance.desktop?.date ?? '-' })">
+                <SeoCard v-if="performance && (performance.mobile || performance.desktop)" :title="ctrans('Core Web Vitals')" :source="ctrans('Real users over 28 days, :date', { date: performance.mobile?.date ?? performance.desktop?.date ?? '-' })">
                     <div class="grid gap-4 sm:grid-cols-2">
-                        <article v-for="device in ['mobile', 'desktop']" :key="device" class="flex flex-col items-center rounded-lg bg-gray-50 p-3 text-center">
-                            <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ device === "mobile" ? ctrans("Mobile") : ctrans("Desktop") }}</h3>
+                        <article v-for="device in ['mobile', 'desktop']" :key="device" class="rounded-lg bg-gray-50 p-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ device === "mobile" ? ctrans("Mobile") : ctrans("Desktop") }}</h3>
+                                <span v-if="performance[device] && verdict(performance[device]!)" class="rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset" :class="VERDICTS[verdict(performance[device]!)!].class">{{ VERDICTS[verdict(performance[device]!)!].text }}</span>
+                            </div>
                             <template v-if="performance[device]">
-                                <SeoScoreGauge class="mt-2" size="sm" :score="performance[device]!.score" :label="ctrans('PageSpeed score')" />
-                                <dl class="mt-2 grid w-full grid-cols-3 gap-2 text-sm">
+                                <dl class="mt-3 grid grid-cols-3 gap-2 text-sm">
                                     <div v-for="vital in vitals(performance[device]!)" :key="vital.label">
                                         <dt class="text-xs text-gray-500">{{ vital.label }}</dt>
-                                        <dd class="font-medium tabular-nums" :class="vital.class">{{ vital.value }}</dd>
+                                        <dd class="font-semibold tabular-nums" :class="vital.rating ? ratingStyles[vital.rating].text : 'text-gray-400'">{{ vital.value }}</dd>
                                     </div>
                                 </dl>
                                 <p class="mt-2 text-xs text-gray-500">
-                                    {{ performance[device]!.field_scope === "page" ? ctrans("Core Web Vitals of real Chrome users of this page, last 28 days.") : performance[device]!.field_scope === "origin" ? ctrans("Core Web Vitals of real Chrome users of the whole site, last 28 days.") : ctrans("Chrome has too few real users here: lab measures, no INP.") }}
+                                    {{ performance[device]!.field_scope === "visitors" ? ctrans("Measured in our own visitors' browsers: Chrome has too few users of this site.") : ctrans("Chrome users of the whole site, from the Chrome UX Report.") }}
                                 </p>
                             </template>
-                            <p v-else class="mt-2 text-sm text-gray-500">{{ ctrans("Not measured in this audit.") }}</p>
+                            <p v-else class="mt-2 text-sm text-gray-500">{{ ctrans("Chrome has too few users of this site to report it.") }}</p>
                         </article>
                     </div>
                 </SeoCard>

@@ -9,13 +9,15 @@
 namespace App\Imports\Fulfilment;
 
 use App\Actions\Fulfilment\Pallet\AttachPalletToReturnFromImport;
-use App\Actions\Fulfilment\StoredItem\AttachStoredItemToReturn;
+use App\Actions\Fulfilment\StoredItem\AllocateStoredItemToReturn;
 use App\Enums\Fulfilment\Pallet\PalletTypeEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum;
 use App\Imports\WithImport;
 use App\Models\Fulfilment\PalletReturn;
+use App\Models\Fulfilment\StoredItem;
 use App\Models\Helpers\Upload;
 use Exception;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Arr;
 use Maatwebsite\Excel\Concerns\SkipsOnFailure;
 use Maatwebsite\Excel\Concerns\ToCollection;
@@ -69,14 +71,11 @@ class PalletReturnItemImport implements ToCollection, WithHeadingRow, SkipsOnFai
             }
         } else {
             try {
-                AttachStoredItemToReturn::run(
-                    $this->scope,
-                    $modelData
-                );
+                $this->allocateStoredItem($rowData);
 
                 $this->setRecordAsCompleted($uploadRecord);
-            } catch (Exception $e) {
-                $fail = $e->getMessage();
+            } catch (ValidationException $e) {
+                $fail = collect($e->errors())->flatten()->implode(' ');
             } catch (\Throwable $e) {
                 $fail = $e->getMessage();
             }
@@ -87,10 +86,32 @@ class PalletReturnItemImport implements ToCollection, WithHeadingRow, SkipsOnFai
         }
     }
 
+    private function allocateStoredItem(array $rowData): void
+    {
+        $reference  = (string) Arr::get($rowData, 'reference');
+        $quantity   = (float) Arr::get($rowData, 'quantity');
+        $storedItem = StoredItem::query()
+            ->where('fulfilment_customer_id', $this->scope->fulfilment_customer_id)
+            ->where('reference', $reference)
+            ->first();
+
+        if (!$storedItem) {
+            throw ValidationException::withMessages(['reference' => __('SKO ":reference" not found.', ['reference' => $reference])]);
+        }
+
+        $freeQuantity = AllocateStoredItemToReturn::freeQuantity($this->scope, $storedItem);
+        if ($quantity > $freeQuantity) {
+            throw ValidationException::withMessages(['quantity' => __('Only :free of ":reference" available.', ['free' => $freeQuantity, 'reference' => $reference])]);
+        }
+
+        AllocateStoredItemToReturn::run($this->scope, $storedItem, $quantity);
+    }
+
     public function rules(): array
     {
         return [
             'reference' => ['required'],
+            'quantity'  => ['nullable', 'numeric', 'min:0'],
         ];
     }
 }

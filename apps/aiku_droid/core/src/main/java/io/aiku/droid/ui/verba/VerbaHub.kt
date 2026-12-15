@@ -11,7 +11,7 @@ import io.aiku.droid.data.api.VerbaSettings
 import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.data.api.VerbaSlackDesks
 import io.aiku.droid.data.api.conversations
-import io.aiku.droid.data.api.coworkers
+import io.aiku.droid.data.api.coworkerPage
 import io.aiku.droid.data.api.markDelivered
 import io.aiku.droid.data.api.settings
 import io.aiku.droid.data.api.slackDesks
@@ -42,6 +42,7 @@ data class VerbaHubState(
     val hasLoaded: Boolean = false,
     val problem: GoodsOutProblem? = null,
     val isSessionExpired: Boolean = false,
+    val myPresence: io.aiku.droid.data.api.VerbaMyPresence? = null,
 ) {
     val starred: Set<String> get() = settings?.starred?.toSet().orEmpty()
 
@@ -74,6 +75,9 @@ interface VerbaHubController {
     fun toggleStar(key: String, onDone: (isStarred: Boolean) -> Unit = {})
     fun saveSettings(changes: JsonObject, onDone: (Boolean) -> Unit = {})
     fun replaceSettings(settings: VerbaSettings)
+    fun replacePresence(presence: io.aiku.droid.data.api.VerbaMyPresence) = Unit
+    fun replaceConversation(conversation: VerbaConversation) = Unit
+    fun dropConversation(ulid: String) = Unit
 }
 
 object NoVerbaHub : VerbaHubController {
@@ -106,6 +110,7 @@ class VerbaHubViewModel(private val client: VerbaClient) : ViewModel(), VerbaHub
     override val state: StateFlow<VerbaHubState> = mutableState.asStateFlow()
 
     private var refreshJob: Job? = null
+    private var localChanges = 0
 
     override fun refresh() {
         if (refreshJob?.isActive == true) {
@@ -113,19 +118,22 @@ class VerbaHubViewModel(private val client: VerbaClient) : ViewModel(), VerbaHub
         }
         refreshJob = viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true) }
+            val changesAtStart = localChanges
             val settings = async { client.settings() }
             val conversations = async { client.conversations() }
             val desks = async { client.slackDesks() }
-            val coworkers = async { client.coworkers() }
+            val coworkers = async { client.coworkerPage() }
             val results = listOf(settings.await(), conversations.await(), desks.await(), coworkers.await())
             val failure = results.firstOrNull { it !is GoodsOutResult.Loaded }
+            val isOvertaken = localChanges != changesAtStart
             mutableState.update { current ->
                 current.copy(
                     settings = (settings.await() as? GoodsOutResult.Loaded)?.value ?: current.settings,
-                    conversations = (conversations.await() as? GoodsOutResult.Loaded)?.value?.data ?: current.conversations,
+                    conversations = (conversations.await() as? GoodsOutResult.Loaded)?.value?.data?.takeUnless { isOvertaken } ?: current.conversations,
                     listAvatars = (conversations.await() as? GoodsOutResult.Loaded)?.value?.avatars ?: current.listAvatars,
                     desks = (desks.await() as? GoodsOutResult.Loaded)?.value ?: current.desks,
-                    coworkers = (coworkers.await() as? GoodsOutResult.Loaded)?.value ?: current.coworkers,
+                    coworkers = (coworkers.await() as? GoodsOutResult.Loaded)?.value?.data ?: current.coworkers,
+                    myPresence = (coworkers.await() as? GoodsOutResult.Loaded)?.value?.me?.takeUnless { isOvertaken } ?: current.myPresence,
                     isLoading = false,
                     hasLoaded = true,
                     problem = failure?.problem(),
@@ -134,6 +142,13 @@ class VerbaHubViewModel(private val client: VerbaClient) : ViewModel(), VerbaHub
             }
             if (conversations.await() is GoodsOutResult.Loaded) {
                 client.markDelivered()
+            }
+            if (isOvertaken) {
+                val finished = coroutineContext[Job]
+                viewModelScope.launch {
+                    finished?.join()
+                    refresh()
+                }
             }
         }
     }
@@ -181,5 +196,23 @@ class VerbaHubViewModel(private val client: VerbaClient) : ViewModel(), VerbaHub
 
     override fun replaceSettings(settings: VerbaSettings) {
         mutableState.update { it.copy(settings = settings) }
+    }
+
+    override fun replacePresence(presence: io.aiku.droid.data.api.VerbaMyPresence) {
+        localChanges++
+        mutableState.update { it.copy(myPresence = presence) }
+    }
+
+    override fun replaceConversation(conversation: VerbaConversation) {
+        localChanges++
+        mutableState.update { state ->
+            val known = state.conversations.any { it.ulid == conversation.ulid }
+            state.copy(conversations = if (known) state.conversations.map { if (it.ulid == conversation.ulid) conversation else it } else listOf(conversation) + state.conversations)
+        }
+    }
+
+    override fun dropConversation(ulid: String) {
+        localChanges++
+        mutableState.update { state -> state.copy(conversations = state.conversations.filterNot { it.ulid == ulid }) }
     }
 }

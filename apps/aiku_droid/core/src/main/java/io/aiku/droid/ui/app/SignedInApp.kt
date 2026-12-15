@@ -237,6 +237,8 @@ import io.aiku.droid.ui.verba.LocalVerbaHub
 import io.aiku.droid.ui.verba.LocalVerbaClient
 import io.aiku.droid.ui.verba.LocalVerbaPhonePush
 import io.aiku.droid.ui.verba.VerbaPhonePush
+import io.aiku.droid.ui.verba.VerbaCallRules
+import io.aiku.droid.ui.verba.VerbaOngoingCall
 import io.aiku.droid.ui.verba.VerbaHubViewModel
 import io.aiku.droid.ui.verba.verbaDestinations
 import io.aiku.droid.ui.verba.VerbaContextChatScreen
@@ -481,6 +483,9 @@ private fun WarehouseApp(
     val pendingLink by container.appLinks.pending.collectAsStateWithLifecycle()
     LaunchedEffect(pendingLink) {
         container.appLinks.take()?.let(navigator::open)
+    }
+    LaunchedEffect(Unit) {
+        VerbaOngoingCall.active.value?.takeIf { VerbaCallRules.isLive(it.state.value.phase) }?.let { navigator.open(it.route) }
     }
     val pendingPush by container.pushInbox.pending.collectAsStateWithLifecycle()
     LaunchedEffect(pendingPush) {

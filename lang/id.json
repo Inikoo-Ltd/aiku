@@ -1,4 +1,11 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code adalah opsi varian tetapi tidak memiliki varian di toko ini. Tambahkan ke varian terlebih dahulu, lalu dapat dijual.",
+    "Rejected leaves cannot be edited.": "Cuti yang ditolak tidak dapat diubah.",
+    "Export failed. Please try again.": "Ekspor gagal. Silakan coba lagi.",
+    "The leave could not be deleted.": "Cuti tidak dapat dihapus.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Cuti ini sudah disetujui. Perubahan Anda langsung berlaku, tanpa persetujuan baru, dan hari-harinya di saldo cuti dihitung ulang.",
+    "Mark unread": "Tandai belum dibaca",
+    "Could not mark as unread, try again": "Tidak dapat menandai sebagai belum dibaca, coba lagi",
     "Only for the main user": "Hanya untuk pengguna utama",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Halaman ini hanya dapat dibuka oleh pengguna utama akun ini, :main. Anda masuk sebagai :username: keluar lalu masuk sebagai :main untuk membukanya.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Tidak ada toko TikTok baru untuk dihubungkan: toko-toko akun TikTok Anda sudah menjadi kanal di sini. Jika Anda baru menambahkan toko di TikTok, tekan \"Otorisasi Toko\" lagi dan selesaikan semua langkah di TikTok sebelum menekan \"Berikutnya\".",
@@ -24189,6 +24196,8 @@
     "Ex-staff": "Mantan staf",
     "Last DM": "DM terakhir",
     "Only for these shop types": "Hanya untuk jenis toko ini",
+    "Safe place": "Tempat aman",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Mengizinkan APC meninggalkan paket di tempat aman saat tidak ada orang, pada setiap label yang dipesan.",
     ":shipper is not used for :shop_type shops.": ":shipper tidak digunakan untuk toko :shop_type.",
     ":count fewer units than ordered now": ":count unit lebih sedikit dari pesanan sekarang",
     ":count more units than ordered now": ":count unit lebih banyak dari pesanan sekarang",
@@ -24560,5 +24569,7 @@
     "overdue :count day|overdue :count days": "terlambat :count hari|terlambat :count hari",
     "quiet for :count day|quiet for :count days": "tidak ada kabar :count hari|tidak ada kabar :count hari",
     "nobody has taken it for :count day|nobody has taken it for :count days": "belum diambil siapa pun selama :count hari|belum diambil siapa pun selama :count hari",
-    "And :count more in [your tasks](:url)": "Dan :count lagi di [tugas Anda](:url)"
+    "And :count more in [your tasks](:url)": "Dan :count lagi di [tugas Anda](:url)",
+    "Email for tracking": "Email untuk pelacakan",
+    "Who receives the parcel, for the courier label and tracking emails": "Siapa yang menerima paket, untuk label kurir dan email pelacakan"
 }

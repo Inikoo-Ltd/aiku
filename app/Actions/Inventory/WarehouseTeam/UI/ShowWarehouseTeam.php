@@ -13,6 +13,7 @@ use App\Actions\Traits\Authorisations\WithWarehouseTeamAuthorisation;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\UI\Inventory\WarehouseTeamTabsEnum;
+use App\Models\Fulfilment\Fulfilment;
 use App\Models\HumanResources\Employee;
 use App\Models\Inventory\Warehouse;
 use App\Models\SysAdmin\Organisation;
@@ -97,6 +98,13 @@ class ShowWarehouseTeam extends OrgAction
                 WarehouseTeamTabsEnum::DASHBOARD->value => $this->tab == WarehouseTeamTabsEnum::DASHBOARD->value ? $dashboard : Inertia::optional($dashboard),
                 WarehouseTeamTabsEnum::CLOCKINGS->value => $this->tab == WarehouseTeamTabsEnum::CLOCKINGS->value ? $clockings : Inertia::optional($clockings),
 
+                'fulfilment_labour'     => $warehouse->fulfilments()->with('shop:id,name')->get()->map(fn (Fulfilment $fulfilment) => [
+                    'label' => $fulfilment->shop->name,
+                    'route' => [
+                        'name'       => 'grp.org.fulfilments.show.operations.labour',
+                        'parameters' => [$warehouse->organisation->slug, $fulfilment->slug],
+                    ],
+                ])->values(),
                 'backlog_route'         => [
                     'name'       => 'grp.org.warehouses.show.dispatching.backlog',
                     'parameters' => $request->route()->originalParameters(),

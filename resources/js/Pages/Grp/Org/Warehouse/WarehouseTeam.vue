@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { Head, useForm } from "@inertiajs/vue3"
+import { Head, Link, useForm } from "@inertiajs/vue3"
 import { computed, ref } from "vue"
 import { format, parseISO } from "date-fns"
 import Dialog from "primevue/dialog"
@@ -25,9 +25,9 @@ import { ctrans } from "@/Composables/useTrans"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { Tabs as TSTabs } from "@/types/Tabs"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faUserHardHat, faPlus, faTachometerAlt, faClock } from "@fal"
+import { faUserHardHat, faPlus, faTachometerAlt, faClock, faUserClock } from "@fal"
 
-library.add(faUserHardHat, faPlus, faTachometerAlt, faClock)
+library.add(faUserHardHat, faPlus, faTachometerAlt, faClock, faUserClock)
 
 type Route = { name: string; parameters: Record<string, number> }
 
@@ -43,6 +43,7 @@ const props = defineProps<{
     update_clocking_route: Route
     delete_clocking_route: Route
     backlog_route: { name: string; parameters: Record<string, string | number> }
+    fulfilment_labour: { label: string; route: { name: string; parameters: (string | number)[] } }[]
 }>()
 
 const currentTab = ref(props.tabs.current)
@@ -109,6 +110,9 @@ const submitClocking = () => {
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead">
         <template #otherBefore>
+            <Link v-for="labour in fulfilment_labour" :key="labour.route.parameters.join('/')" :href="route(labour.route.name, labour.route.parameters)">
+                <Button type="tertiary" :icon="faUserClock" :label="fulfilment_labour.length > 1 ? ctrans('Fulfilment labour: :name', { name: labour.label }) : ctrans('Fulfilment labour')" data-track="action:warehouse-team-fulfilment-labour" />
+            </Link>
             <Button type="create" :icon="faPlus" :label="ctrans('Add clocking')" @click="openAddClocking()" />
         </template>
     </PageHeading>

@@ -32,6 +32,7 @@ use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\Supplier;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Number;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -154,6 +155,8 @@ class GetProductDevelopmentActivity
                     ...$this->noteChange(__('Purchase orders that can go ahead'), implode(', ', $new['purchase_orders'] ?? []) ?: null),
                 ]],
                 RecordProductDevelopmentActivity::PACKAGING_SAMPLE_CHANGES_REQUIRED => [__('Sent back the sample of :artwork: the artwork needs a new version', ['artwork' => $new['artwork'] ?? '']), $this->noteChange(__('Comment'), $new['comment'] ?? null)],
+                RecordProductDevelopmentActivity::ARTWORK_PRICE_SET => [__('Set the price of :artwork from :supplier at :cost', ['artwork' => $new['artwork'] ?? '', 'supplier' => $new['supplier'] ?? '', 'cost' => isset($new['currency']) ? Number::currency((float) ($new['cost'] ?? 0), $new['currency']) : (string) ($new['cost'] ?? '')]), []],
+                RecordProductDevelopmentActivity::ARTWORK_ORDERED => [__('Ordered :section on purchase order :reference', ['section' => $new['section'] ?? '', 'reference' => $new['purchase_order'] ?? '']), [['label' => __('SKUs'), 'old' => null, 'new' => implode(', ', $new['lines'] ?? [])]]],
                 RecordProductDevelopmentActivity::ARTWORK_TRADE_UNIT_CREATED => [__('Created trade unit :code from :artwork', ['code' => $new['trade_unit'] ?? '', 'artwork' => $new['artwork'] ?? '']), []],
                 RecordProductDevelopmentActivity::ARTWORK_CHANGES_REQUIRED => [__('Asked for changes on :artwork v:version', ['artwork' => $new['artwork'] ?? '', 'version' => $new['version'] ?? '']), $this->noteChange(__('Comment'), $new['comment'] ?? null)],
                 RecordProductDevelopmentActivity::SKU_BRIEF_CHANGED => [__('Changed the brief of :sku', ['sku' => $new['sku'] ?? '']), [['label' => __('Brief'), 'old' => $this->displayValue('brief', $old['brief'] ?? null), 'new' => $this->displayValue('brief', $new['brief'] ?? null)]]],

@@ -84,7 +84,7 @@ fun VerbaSettingsScreen() {
         refresh = PullRefresh(isRefreshing = hub.isLoading && settings != null, onRefresh = hubController::refresh),
     ) {
         SegmentedControl(
-            options = listOf(stringResource(R.string.verba_settings_look), stringResource(R.string.verba_settings_notifications)),
+            options = listOf(stringResource(R.string.verba_settings_look), stringResource(R.string.profile_notifications), stringResource(R.string.verba_status)),
             selectedIndex = tab,
             onSelect = { tab = it },
         )
@@ -93,10 +93,10 @@ fun VerbaSettingsScreen() {
             SkeletonListCard()
             return@AppScreen
         }
-        if (tab == 0) {
-            VerbaLookAndFeel(settings = settings, save = save)
-        } else {
-            VerbaNotificationsAndBox(settings = settings, save = save)
+        when (tab) {
+            0 -> VerbaLookAndFeel(settings = settings, save = save)
+            1 -> VerbaNotificationsAndBox(settings = settings, save = save)
+            else -> VerbaAvailabilitySettings()
         }
     }
 }

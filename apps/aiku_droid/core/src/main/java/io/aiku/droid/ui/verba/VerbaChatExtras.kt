@@ -63,6 +63,8 @@ fun VerbaChatMenuSheet(
     onDismiss: () -> Unit,
     onPinned: (() -> Unit)? = null,
     onScheduled: (() -> Unit)? = null,
+    isMuted: Boolean = false,
+    onToggleMute: (() -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(MenuPage.Menu) }
     val canNickname = otherUserId != null && (conversation == null || conversation.isDirect)
@@ -79,6 +81,12 @@ fun VerbaChatMenuSheet(
             onScheduled?.let { open -> VerbaSheetAction(icon = R.drawable.ic_ui_clock, label = stringResource(R.string.verba_scheduled_title), onClick = open) }
             if (canNickname) {
                 VerbaSheetAction(icon = R.drawable.ic_ui_edit, label = stringResource(R.string.verba_menu_nickname), onClick = { page = MenuPage.Nickname })
+            }
+            onToggleMute?.let { toggle ->
+                VerbaMuteAction(isMuted = isMuted, onClick = {
+                    toggle()
+                    onDismiss()
+                })
             }
             if (conversation != null) {
                 VerbaSheetAction(icon = R.drawable.ic_verba_wallpaper, label = stringResource(R.string.verba_menu_wallpaper), onClick = { page = MenuPage.Wallpaper })

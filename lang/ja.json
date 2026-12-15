@@ -1,4 +1,10 @@
 {
+    "Rejected leaves cannot be edited.": "却下された休暇は編集できません。",
+    "Export failed. Please try again.": "エクスポートに失敗しました。もう一度お試しください。",
+    "The leave could not be deleted.": "休暇を削除できませんでした。",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "この休暇はすでに承認されています。変更は新たな承認なしですぐに反映され、休暇残日数も再計算されます。",
+    "Mark unread": "未読にする",
+    "Could not mark as unread, try again": "未読にできませんでした。もう一度お試しください",
     "Auth Store": "ストアを認可",
     "Only for the main user": "メインユーザー専用",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "このページはこのアカウントのメインユーザー（:main）のみが開けます。現在 :username としてログインしています。開くにはログアウトして :main としてログインしてください。",
@@ -2083,6 +2089,8 @@
     "Ex-staff": "元スタッフ",
     "Last DM": "最後のDM",
     "Only for these shop types": "これらのショップタイプのみ",
+    "Safe place": "置き配",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "不在時にAPCが荷物を安全な場所に置けるようにします（予約するすべてのラベルに適用）。",
     ":shipper is not used for :shop_type shops.": ":shipper は :shop_type ショップでは使用されません。",
     ":count fewer units than ordered now": "現在の注文より :count 個少ない",
     ":count more units than ordered now": "現在の注文より :count 個多い",
@@ -2461,5 +2469,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights から測定値が返されませんでした。",
     "This domain points to a private network address, not a public website.": "このドメインは公開ウェブサイトではなく、プライベートネットワークのアドレスを指しています。",
     ":url is not a public internet address.": ":url は公開インターネットアドレスではありません。",
-    "Redirected to :url, which is not a public internet address.": ":url にリダイレクトされましたが、公開インターネットアドレスではありません。"
+    "Redirected to :url, which is not a public internet address.": ":url にリダイレクトされましたが、公開インターネットアドレスではありません。",
+    "Email for tracking": "追跡用メールアドレス",
+    "Who receives the parcel, for the courier label and tracking emails": "荷物の受取人（配送ラベルと追跡メール用）"
 }

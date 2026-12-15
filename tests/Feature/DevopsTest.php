@@ -1691,7 +1691,7 @@ describe('Alerts feed in Verba, INI-665', function () {
 
         $alert = ($this->latestAlert)();
         expect($alert->user->username)->toBe(GetAikuAssistant::USERNAME)
-            ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge < slug>")
+            ->and($alert->body)->toBe("🧨 Queue Backlog Alert 🧨\n\nBacklog: `queues:default` holds 9 jobs\nClear it: php artisan purge <slug>")
             ->and($alert->alert->status)->toBe(App\Models\Chat\StaffAlert::STATUS_OPEN);
     });
 

@@ -1,4 +1,11 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code भेरियन्ट विकल्प हो तर यस पसलमा यसको कुनै भेरियन्ट छैन। पहिले यसलाई भेरियन्टमा थप्नुहोस्, त्यसपछि बिक्रीका लागि राख्न सकिन्छ।",
+    "Rejected leaves cannot be edited.": "अस्वीकृत बिदाहरू सम्पादन गर्न सकिँदैन।",
+    "Export failed. Please try again.": "निर्यात असफल भयो। कृपया फेरि प्रयास गर्नुहोस्।",
+    "The leave could not be deleted.": "बिदा मेटाउन सकिएन।",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "यो बिदा पहिले नै स्वीकृत छ। तपाईंका परिवर्तनहरू नयाँ स्वीकृति बिना तुरुन्तै लागू हुन्छन्, र बिदा बाँकीमा यसका दिनहरू फेरि गणना गरिन्छन्।",
+    "Mark unread": "नपढिएको चिन्ह लगाउनुहोस्",
+    "Could not mark as unread, try again": "नपढिएको भनी चिन्ह लगाउन सकिएन, फेरि प्रयास गर्नुहोस्",
     "Only for the main user": "मुख्य प्रयोगकर्ताको लागि मात्र",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "यो पृष्ठ यस खाताको मुख्य प्रयोगकर्ता, :main ले मात्र खोल्न सक्छ। तपाईं :username को रूपमा लग इन हुनुहुन्छ: यसलाई खोल्न लग आउट गरी :main को रूपमा लग इन गर्नुहोस्।",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "जोड्नका लागि कुनै नयाँ TikTok पसल छैन: तपाईंको TikTok खाताका पसलहरू यहाँ पहिले नै च्यानल हुन्। यदि तपाईंले भर्खरै TikTok मा पसल थप्नुभएको हो भने, फेरि \"स्टोर अधिकृत गर्नुहोस्\" थिच्नुहोस् र \"अर्को\" थिच्नुअघि TikTok मा सबै चरणहरू पूरा गर्नुहोस्।",
@@ -23898,6 +23905,8 @@
     "Ex-staff": "पूर्व कर्मचारी",
     "Last DM": "अन्तिम प्रत्यक्ष सन्देश",
     "Only for these shop types": "यी पसल प्रकारहरूका लागि मात्र",
+    "Safe place": "सुरक्षित स्थान",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "कोही नहुँदा APC लाई पार्सल सुरक्षित स्थानमा छोड्न दिन्छ, हरेक बुक गरिएको लेबलमा।",
     ":shipper is not used for :shop_type shops.": ":shipper :shop_type पसलहरूका लागि प्रयोग गरिँदैन।",
     ":count fewer units than ordered now": "अहिले अर्डर गरिएभन्दा :count युनिट कम",
     ":count more units than ordered now": "अहिले अर्डर गरिएभन्दा :count युनिट बढी",
@@ -24263,5 +24272,7 @@
     "This domain points to a private network address, not a public website.": "यो डोमेनले सार्वजनिक वेबसाइट होइन, निजी नेटवर्क ठेगानातर्फ संकेत गर्छ।",
     ":url is not a public internet address.": ":url सार्वजनिक इन्टरनेट ठेगाना होइन।",
     "Redirected to :url, which is not a public internet address.": ":url मा रिडाइरेक्ट गरियो, जुन सार्वजनिक इन्टरनेट ठेगाना होइन।",
-    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain मा मानिसहरूले खोलेका तर पृष्ठ नभएका URL हरू। धेरै हिट वा ब्याकलिङ्क भएकालाई तिनले पुग्नुपर्ने पृष्ठमा रिडाइरेक्ट गर्नुहोस्। :days दिनसम्म नदेखिएका पाथहरू हटाइन्छन्।"
+    "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain मा मानिसहरूले खोलेका तर पृष्ठ नभएका URL हरू। धेरै हिट वा ब्याकलिङ्क भएकालाई तिनले पुग्नुपर्ने पृष्ठमा रिडाइरेक्ट गर्नुहोस्। :days दिनसम्म नदेखिएका पाथहरू हटाइन्छन्।",
+    "Email for tracking": "ट्र्याकिङका लागि इमेल",
+    "Who receives the parcel, for the courier label and tracking emails": "पार्सल कसले प्राप्त गर्छ, कुरियर लेबल र ट्र्याकिङ इमेलका लागि"
 }

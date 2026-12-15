@@ -2,16 +2,27 @@ package io.aiku.droid.ui.verba
 
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaConversation
+import io.aiku.droid.data.api.VerbaCoworker
 import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaParticipant
+import io.aiku.droid.data.api.VerbaSlackAuthor
+import io.aiku.droid.data.api.VerbaSlackMessage
+import io.aiku.droid.data.api.VerbaSlackReaction
+import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.api.VerbaVoice
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 class VerbaMessageChangesTest {
 
@@ -187,5 +198,110 @@ class VerbaMessageChangesTest {
 
         assertEquals(VerbaChangeOutcome.Refused("Pick a time in the future."), VerbaChatViewModel.changeOutcomeOf(refused))
         assertEquals(VerbaChangeOutcome.Done, VerbaChatViewModel.changeOutcomeOf(GoodsOutResult.Loaded(Unit)))
+    }
+
+    private val slackMine = VerbaSlackMessage(id = 1, ts = "1.1", nodes = JsonObject(mapOf("text" to JsonPrimitive("Hi"))), author = VerbaSlackAuthor(userId = me))
+
+    @Test
+    fun `my own Slack message can be edited, deleted and pinned`() {
+        assertTrue(VerbaSlackRules.canEdit(slackMine, me))
+        assertTrue(VerbaSlackRules.canDelete(slackMine, me))
+        assertTrue(VerbaSlackRules.canPin(slackMine, canWrite = true))
+        assertFalse(VerbaSlackRules.canPin(slackMine, canWrite = false))
+    }
+
+    @Test
+    fun `a Slack message by someone else or by the system cannot be changed`() {
+        val theirs = slackMine.copy(author = VerbaSlackAuthor(userId = 217))
+
+        assertFalse(VerbaSlackRules.canDelete(theirs, me))
+        assertFalse(VerbaSlackRules.canEdit(slackMine.copy(isSystem = true), me))
+        assertFalse(VerbaSlackRules.canDelete(slackMine.copy(isDeleted = true), me))
+        assertFalse(VerbaSlackRules.canEdit(slackMine.copy(nodes = null), me))
+        assertTrue(VerbaSlackRules.canDelete(slackMine.copy(nodes = null), me))
+    }
+
+    @Test
+    fun `tapping a reaction I already gave takes it away`() {
+        val thumbs = VerbaSlackReaction(name = "thumbsup", count = 2)
+
+        assertFalse(VerbaSlackRules.isAdding(slackMine.copy(myReactions = listOf("thumbsup")), thumbs))
+        assertTrue(VerbaSlackRules.isAdding(slackMine, thumbs))
+    }
+
+    @Test
+    fun `Slack files follow the desk's limit or 95 MB`() {
+        val big = VerbaUpload(name = "a.pdf", mimeType = "application/pdf", sizeBytes = 50L * 1024 * 1024) { null }
+
+        assertEquals(VerbaSlackRules.FILE_MAX_BYTES, VerbaSlackRules.fileLimit(null))
+        assertEquals(VerbaSlackRules.FILE_MAX_BYTES, VerbaSlackRules.fileLimit(0))
+        assertFalse(VerbaSlackRules.isTooBig(big, null))
+        assertTrue(VerbaSlackRules.isTooBig(big, 10L * 1024 * 1024))
+    }
+
+    @Test
+    fun `a voice note is named after the moment it was recorded`() {
+        val recording = VerbaUpload(name = "rec.tmp", mimeType = "application/octet-stream", sizeBytes = 10) { null }
+
+        val note = VerbaSlackRules.voiceNoteOf(recording, LocalDateTime.of(2026, 12, 14, 9, 5, 7))
+
+        assertEquals("voice-note-20261214-090507.m4a", note.name)
+        assertEquals("audio/mp4", note.mimeType)
+    }
+
+    private val group = VerbaConversation(ulid = "g", type = "group", isOpen = true, participants = listOf(VerbaParticipant(id = me, name = "Eka"), VerbaParticipant(id = 1, name = "Ana")))
+
+    @Test
+    fun `an open group can be left, a direct chat and a left group cannot`() {
+        assertTrue(VerbaGroupRules.canLeave(group))
+        assertFalse(VerbaGroupRules.canLeave(chat))
+        assertFalse(VerbaGroupRules.canLeave(group.copy(myLeftAt = "2026-12-14T09:00:00Z")))
+        assertFalse(VerbaGroupRules.canLeave(group.copy(isOpen = false)))
+        assertTrue(VerbaGroupRules.canLeave(group.copy(isOpen = false, canInvite = true)))
+    }
+
+    @Test
+    fun `only coworkers outside the group can be added`() {
+        val coworkers = listOf(VerbaCoworker(id = me), VerbaCoworker(id = 1), VerbaCoworker(id = 2))
+
+        assertEquals(listOf(2L), VerbaGroupRules.invitable(group, coworkers, me).map { it.id })
+    }
+
+    @Test
+    fun `browse matches name or topic and ignores a leading hash`() {
+        assertTrue(VerbaGroupRules.matches("warehouse", null, "#ware"))
+        assertTrue(VerbaGroupRules.matches("general", "Stock counts", "stock"))
+        assertFalse(VerbaGroupRules.matches("general", null, "stock"))
+        assertTrue(VerbaGroupRules.matches("general", null, "  "))
+    }
+
+    @Test
+    fun `a bookmark link gets https when typed without a scheme`() {
+        assertEquals("https://aiku.io/x", VerbaBookmarkRules.linkOf(" aiku.io/x "))
+        assertTrue(VerbaBookmarkRules.isValid("Docs", "aiku.io"))
+        assertFalse(VerbaBookmarkRules.isValid(" ", "aiku.io"))
+        assertFalse(VerbaBookmarkRules.isValid("Docs", "ftp://aiku.io"))
+    }
+
+    @Test
+    fun `clear after gives the moment the status ends`() {
+        val now = ZonedDateTime.of(2026, 12, 14, 9, 0, 0, 0, ZoneId.of("Asia/Makassar"))
+
+        assertNull(VerbaClearAfter.Never.untilOf(now))
+        assertEquals(now.plusMinutes(30), VerbaClearAfter.HalfHour.untilOf(now))
+        assertEquals(LocalTime.of(23, 59, 59), VerbaClearAfter.Today.untilOf(now)?.toLocalTime())
+        assertEquals("2026-12-14T10:00:00+08:00", VerbaPresenceRules.wireOf(VerbaClearAfter.Hour.untilOf(now)))
+        assertEquals(VerbaClearAfter.FourHours, VerbaClearAfter.of("240"))
+    }
+
+    @Test
+    fun `do not disturb shows the choice that covers the time left`() {
+        val now = Instant.parse("2026-12-14T09:00:00Z")
+
+        assertEquals(VerbaDoNotDisturb.Off, VerbaPresenceRules.shownChoice(null, now))
+        assertEquals(VerbaDoNotDisturb.Hour, VerbaPresenceRules.shownChoice(now.plusSeconds(50 * 60), now))
+        assertEquals(VerbaDoNotDisturb.UntilTurnedOff, VerbaPresenceRules.shownChoice(Instant.parse("2099-12-31T00:00:00Z"), now))
+        assertEquals(LocalTime.of(22, 30), VerbaPresenceRules.timeOf("22:30"))
+        assertNull(VerbaPresenceRules.timeOf("late"))
     }
 }

@@ -89,24 +89,20 @@ class TakeSeoAuditSnapshot
     }
 
     /**
-     * The latest PageSpeed Insights of the home page per device (INI-683).
+     * The latest Core Web Vitals of the site per device, from the Chrome UX Report or our visitors (INI-746).
      */
     private function performance(SeoSite $site): array
     {
-        return collect(FetchSeoPageSpeed::STRATEGIES)->mapWithKeys(function (string $strategy) use ($site) {
+        return collect(array_keys(FetchSeoPageSpeed::DEVICES))->mapWithKeys(function (string $strategy) use ($site) {
             $speed = SeoPageSpeed::where('seo_site_id', $site->id)->where('strategy', $strategy)->orderByDesc('date')->first();
 
             return [$strategy => $speed ? [
                 'date'        => $speed->date->toDateString(),
                 'url'         => $speed->url,
-                'score'       => $speed->performance_score,
                 'field_scope' => $speed->field_scope,
                 'lcp_ms'      => $speed->lcp_ms,
                 'inp_ms'      => $speed->inp_ms,
                 'cls'         => $this->decimal($speed->cls),
-                'lab_lcp_ms'  => $speed->lab_lcp_ms,
-                'lab_cls'     => $this->decimal($speed->lab_cls),
-                'lab_tbt_ms'  => $speed->lab_tbt_ms,
             ] : null];
         })->all();
     }

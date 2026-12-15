@@ -31,6 +31,7 @@ enum PurchaseOrderAttachmentScopeEnum: string
     case BILL_OF_LADING = 'Bill of lading';
     case CERTIFICATE_OF_ORIGIN = 'Certificate of origin';
     case SHIPPING_QUOTE = 'Shipping quote';
+    case ARTWORK      = 'Artwork';
     case OTHER        = 'Other';
 
     /**
@@ -72,6 +73,7 @@ enum PurchaseOrderAttachmentScopeEnum: string
             'Bill of lading' => __('Bill of lading'),
             'Certificate of origin' => __('Certificate of origin'),
             'Shipping quote' => __('Shipping quote'),
+            'Artwork'      => __('Artwork'),
             'Other'        => __('Other'),
         ];
     }

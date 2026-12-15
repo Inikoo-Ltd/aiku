@@ -1,4 +1,11 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code bir varyant seçeneğidir ancak bu mağazada varyantı yok. Önce bir varyanta ekleyin, ardından satışa sunulabilir.",
+    "Rejected leaves cannot be edited.": "Reddedilen izinler düzenlenemez.",
+    "Export failed. Please try again.": "Dışa aktarma başarısız oldu. Lütfen tekrar deneyin.",
+    "The leave could not be deleted.": "İzin silinemedi.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Bu izin zaten onaylandı. Değişiklikleriniz yeni bir onay olmadan hemen uygulanır ve izin bakiyesindeki günleri yeniden hesaplanır.",
+    "Mark unread": "Okunmadı olarak işaretle",
+    "Could not mark as unread, try again": "Okunmadı olarak işaretlenemedi, tekrar deneyin",
     "Only for the main user": "Yalnızca ana kullanıcı için",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Bu sayfa yalnızca bu hesabın ana kullanıcısı :main tarafından açılabilir. :username olarak giriş yaptınız: açmak için çıkış yapıp :main olarak giriş yapın.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Bağlanacak yeni TikTok mağazası yok: TikTok hesabınızın mağazaları burada zaten kanal. TikTok'ta yeni bir mağaza eklediyseniz, \"Mağazayı yetkilendir\"ye yeniden basın ve \"İleri\"ye basmadan önce TikTok'taki tüm adımları tamamlayın.",
@@ -17030,6 +17037,8 @@
     "Ex-staff": "Eski çalışanlar",
     "Last DM": "Son doğrudan mesaj",
     "Only for these shop types": "Yalnızca bu mağaza türleri için",
+    "Safe place": "Güvenli yer",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Kimse yokken APC'nin paketi güvenli bir yere bırakmasına izin verir; rezerve edilen her etikette geçerlidir.",
     ":shipper is not used for :shop_type shops.": ":shipper, :shop_type mağazaları için kullanılmaz.",
     ":count fewer units than ordered now": "Şu an siparişten :count birim daha az",
     ":count more units than ordered now": "Şu an siparişten :count birim daha fazla",
@@ -17396,5 +17405,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights hiçbir ölçüm döndürmedi.",
     "This domain points to a private network address, not a public website.": "Bu alan adı herkese açık bir web sitesine değil, özel bir ağ adresine işaret ediyor.",
     ":url is not a public internet address.": ":url herkese açık bir internet adresi değil.",
-    "Redirected to :url, which is not a public internet address.": ":url adresine yönlendirildi; bu herkese açık bir internet adresi değil."
+    "Redirected to :url, which is not a public internet address.": ":url adresine yönlendirildi; bu herkese açık bir internet adresi değil.",
+    "Email for tracking": "Takip için e-posta",
+    "Who receives the parcel, for the courier label and tracking emails": "Paketi kim teslim alacak, kurye etiketi ve takip e-postaları için"
 }

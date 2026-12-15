@@ -1546,3 +1546,55 @@ test('language readiness counts the live categories and collections with a name 
         ->and($after['categories'])->toBe($before['categories'] - 1)
         ->and($after['names'])->toBe($before['names']);
 });
+
+test('a variant option with no variant in its shop cannot be put for sale and says why', function () {
+    $this->product->updateQuietly(['is_main' => false, 'is_minion_variant' => true, 'variant_id' => null, 'is_for_sale' => false]);
+
+    patch(route('grp.models.product.update', $this->product->id), ['is_for_sale' => true])
+        ->assertSessionHasErrors('is_for_sale');
+    expect($this->product->refresh()->is_for_sale)->toBeFalse();
+
+    $this->product->updateQuietly(['is_main' => true, 'is_minion_variant' => false]);
+    patch(route('grp.models.product.update', $this->product->id), ['is_for_sale' => true])
+        ->assertSessionHasNoErrors();
+});
+
+test('turning a variant on makes its options sellable, not just flagged for sale', function () {
+    createWebsite($this->shop);
+    $this->shop->refresh();
+
+    $minion = StoreProduct::make()->action($this->product->family, array_merge(Product::factory()->definition(), [
+        'code'  => 'ULM'.substr(uniqid(), -8),
+        'price' => 10,
+        'unit'  => 'piece',
+    ]));
+    $minion->updateQuietly(['is_main' => false, 'is_for_sale' => false, 'status' => \App\Enums\Catalogue\Product\ProductStatusEnum::NOT_FOR_SALE]);
+
+    $masterVariant = \App\Models\Masters\MasterVariant::create([
+        'group_id'         => $this->masterShop->group_id,
+        'master_shop_id'   => $this->masterShop->id,
+        'master_family_id' => $this->masterFamily->id,
+        'code'             => $this->masterAsset->code,
+        'leader_id'        => $this->masterAsset->id,
+        'data'             => ['products' => []],
+    ]);
+
+    $variant = \App\Models\Catalogue\Variant::create([
+        'master_variant_id' => $masterVariant->id,
+        'group_id'        => $this->shop->group_id,
+        'organisation_id' => $this->shop->organisation_id,
+        'shop_id'         => $this->shop->id,
+        'family_id'       => $this->product->family_id,
+        'code'            => $this->product->code,
+        'leader_id'       => $this->product->id,
+        'status'          => false,
+        'data'            => ['products' => [$this->product->id => [], $minion->id => []]],
+    ]);
+
+    \App\Actions\Catalogue\Variant\UpdateVariant::run($variant, ['status' => true]);
+
+    $minion->refresh();
+    expect($minion->variant_id)->toBe($variant->id)
+        ->and($minion->is_for_sale)->toBeTrue()
+        ->and($minion->status)->not->toBe(\App\Enums\Catalogue\Product\ProductStatusEnum::NOT_FOR_SALE);
+});

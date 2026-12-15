@@ -2451,3 +2451,57 @@ test('a failing procurement mailbox is reported without failing the whole fetch 
 
     $this->artisan('procurement-mailbox:fetch', ['organisation' => $this->organisation->slug])->assertExitCode(0);
 });
+
+test('mail kept with its html but a blank text, sent with an empty plain part, gets its text back from the backfill', function () {
+    $settings = $this->shop->settings ?? [];
+    $settings['gmail'] = ['email' => 'care@shop.test', 'refresh_token' => \Illuminate\Support\Facades\Crypt::encryptString('rt'), 'history_id' => '1'];
+    $this->shop->update(['settings' => $settings]);
+
+    $part = fn (string $mimeType, string $text) => ['mimeType' => $mimeType, 'body' => ['data' => rtrim(strtr(base64_encode($text), '+/', '-_'), '=')]];
+
+    \Illuminate\Support\Facades\Http::fake([
+        'oauth2.googleapis.com/token'                          => \Illuminate\Support\Facades\Http::response(['access_token' => 'at']),
+        'gmail.googleapis.com/gmail/v1/users/me/messages/lb1*' => \Illuminate\Support\Facades\Http::response([
+            'id'       => 'lb1',
+            'threadId' => 'tlibero',
+            'payload'  => [
+                'mimeType' => 'multipart/alternative',
+                'headers'  => [['name' => 'From', 'value' => 'Cliente <cliente@libero.it>']],
+                'parts'    => [$part('text/plain', "\r\n"), $part('text/html', '<div>IT16943 Vorrei sapere quando arriva</div>')],
+            ],
+        ]),
+        'gmail.googleapis.com/*'                               => \Illuminate\Support\Facades\Http::response([]),
+    ]);
+
+    $session = ChatSession::create([
+        'ulid'        => (string) Str::ulid(),
+        'shop_id'     => $this->shop->id,
+        'language_id' => 68,
+        'status'      => ChatSessionStatusEnum::ACTIVE->value,
+        'priority'    => ChatPriorityEnum::NORMAL->value,
+        'channel'     => ChatChannelEnum::EMAIL->value,
+    ]);
+
+    $blank = ChatMessage::create([
+        'chat_session_id' => $session->id,
+        'message_type'    => ChatMessageTypeEnum::TEXT,
+        'sender_type'     => ChatSenderTypeEnum::GUEST,
+        'message_text'    => '',
+        'original_text'   => '',
+        'html_body'       => '<div>IT16943 Vorrei sapere quando arriva</div>',
+        'metadata'        => ['gmail_message_id' => 'lb1'],
+    ]);
+
+    $this->artisan('chat:backfill-email-bodies', ['--shop' => $this->shop->id, '--blank-text' => true, '--dry-run' => true])->assertSuccessful();
+    expect($blank->fresh()->message_text)->toBe('');
+
+    $this->artisan('chat:backfill-email-bodies', ['--shop' => $this->shop->id, '--blank-text' => true])->assertSuccessful();
+
+    $blank->refresh();
+    expect($blank->message_text)->toBe('IT16943 Vorrei sapere quando arriva')
+        ->and($blank->original_text)->toBe('IT16943 Vorrei sapere quando arriva')
+        ->and($blank->html_body)->toBe('<div>IT16943 Vorrei sapere quando arriva</div>');
+
+    $session->messages()->forceDelete();
+    $session->forceDelete();
+});

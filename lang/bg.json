@@ -1,4 +1,10 @@
 {
+    "Rejected leaves cannot be edited.": "Отхвърлените отпуски не могат да се редактират.",
+    "Export failed. Please try again.": "Експортът не бе успешен. Моля, опитайте отново.",
+    "The leave could not be deleted.": "Отпуската не можа да бъде изтрита.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Тази отпуска вече е одобрена. Промените ви се прилагат веднага, без ново одобрение, и дните ѝ в баланса на отпуските се преизчисляват.",
+    "Mark unread": "Маркирай като непрочетено",
+    "Could not mark as unread, try again": "Не можа да се маркира като непрочетено, опитайте отново",
     "Only for the main user": "Само за основния потребител",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Тази страница може да бъде отворена само от основния потребител на този акаунт, :main. Вписани сте като :username: излезте и влезте като :main, за да я отворите.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Няма нов магазин в TikTok за свързване: магазините на вашия акаунт в TikTok вече са канали тук. Ако току-що сте добавили магазин в TikTok, натиснете отново „Авторизирай магазина“ и завършете всички стъпки в TikTok, преди да натиснете „Напред“.",
@@ -10073,6 +10079,8 @@
     "Ex-staff": "Бивши служители",
     "Last DM": "Последно лично съобщение",
     "Only for these shop types": "Само за тези видове магазини",
+    "Safe place": "Безопасно място",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Позволява на APC да остави пратката на безопасно място, когато няма никой, за всеки резервиран етикет.",
     ":shipper is not used for :shop_type shops.": ":shipper не се използва за магазини от тип :shop_type.",
     ":count fewer units than ordered now": ":count бройки по-малко от поръчаните сега",
     ":count more units than ordered now": ":count бройки повече от поръчаните сега",
@@ -10446,5 +10454,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights не върна никакви измервания.",
     "This domain points to a private network address, not a public website.": "Този домейн сочи към адрес в частна мрежа, а не към публичен уебсайт.",
     ":url is not a public internet address.": ":url не е публичен интернет адрес.",
-    "Redirected to :url, which is not a public internet address.": "Пренасочено към :url, което не е публичен интернет адрес."
+    "Redirected to :url, which is not a public internet address.": "Пренасочено към :url, което не е публичен интернет адрес.",
+    "Email for tracking": "Имейл за проследяване",
+    "Who receives the parcel, for the courier label and tracking emails": "Кой получава пратката, за етикета на куриера и имейлите за проследяване"
 }

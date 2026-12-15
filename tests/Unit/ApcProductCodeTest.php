@@ -129,3 +129,43 @@ it('rejects parcels beyond every apc service', function () {
         ->and($this->apc->fitsExcessParcel([apcParcel(205, 30, 30, 31)]))->toBeFalse()
         ->and($this->apc->fitsExcessParcel(array_fill(0, 3, apcParcel(205, 30, 30, 25))))->toBeFalse();
 });
+
+function apcReturn(?string $customerReference, ?string $companyName, array $data = []): \App\Models\Fulfilment\PalletReturn
+{
+    $customer           = new \App\Models\CRM\Customer(['name' => $companyName, 'company_name' => $companyName]);
+    $fulfilmentCustomer = new \App\Models\Fulfilment\FulfilmentCustomer();
+    $fulfilmentCustomer->data = $data;
+    $fulfilmentCustomer->setRelation('customer', $customer);
+
+    $palletReturn = new \App\Models\Fulfilment\PalletReturn();
+    $palletReturn->reference          = '000035-awf-r210';
+    $palletReturn->customer_reference = $customerReference;
+    $palletReturn->setRelation('fulfilmentCustomer', $fulfilmentCustomer);
+
+    return $palletReturn;
+}
+
+it('puts the customer word before their own reference on fulfilment returns (HELP-5270)', function () {
+    expect($this->apc->reference(apcReturn('8E9Z28766Q Zenergy', 'The CAHM Collective')))->toBe('CAHM 8E9Z28766Q Zenergy')
+        ->and($this->apc->reference(apcReturn('winter woof extra', 'Mellor & Russell Direct Distribution Limited')))->toBe('Mellor winter woof extra')
+        ->and($this->apc->reference(apcReturn('PO 26/06/18', 'Raja UK - DGL Ltd')))->toBe('Raja PO 26/06/18')
+        ->and($this->apc->reference(apcReturn(null, 'The CAHM Collective')))->toBe('CAHM 000035-awf-r210')
+        ->and($this->apc->reference(apcReturn('  ', 'The CAHM Collective')))->toBe('CAHM 000035-awf-r210')
+        ->and($this->apc->reference(apcReturn('1992 clark', 'B West Limited')))->toBe('West 1992 clark')
+        ->and($this->apc->reference(apcReturn('1992 clark', null)))->toBe('1992 clark')
+        ->and($this->apc->reference(apcReturn('cahm 8E9Z28766Q', 'The CAHM Collective')))->toBe('cahm 8E9Z28766Q');
+});
+
+it('lets the courier invoice recognise the word on the label, whatever the name starts with', function () {
+    $customer = apcReturn(null, 'B West Limited')->fulfilmentCustomer;
+
+    expect($customer->courierLabelName())->toBe('West')
+        ->and(apcReturn(null, 'ITM Power UK Limited')->fulfilmentCustomer->courierLabelName())->toBe('ITM')
+        ->and($this->apc->reference(apcReturn('x1', 'Café Rouge')))->toBe('Cafe x1');
+});
+
+it('uses the name on labels staff set, and cuts long references at 30 characters from the end', function () {
+    expect($this->apc->reference(apcReturn('8E9Z28766Q Zenergy', 'The CAHM Collective', ['courier_label_name' => 'CAHMC'])))->toBe('CAHMC 8E9Z28766Q Zenergy')
+        ->and($this->apc->reference(apcReturn('Binghams Food BIM4175 collection 15/12/26', 'Binghams Food Sheffield')))->toBe('Binghams Food BIM4175 collecti')
+        ->and(strlen($this->apc->reference(apcReturn(str_repeat('x', 50), 'Chipperfield Garden Machinery'))))->toBe(30);
+});

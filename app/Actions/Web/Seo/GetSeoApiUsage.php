@@ -42,6 +42,7 @@ class GetSeoApiUsage
         'site_audit_ai_review'                    => 'Site audit AI review',
         'domain_analytics/'                       => 'Technologies and WHOIS',
         'pagespeedonline/'                        => 'Page speed',
+        'chromeuxreport/'                         => 'Page speed',
         'ai_optimization/'                        => 'AI visibility',
         'serp/'                                   => 'Rank tracking',
         'backlinks/domain_intersection'           => 'Backlink gap',

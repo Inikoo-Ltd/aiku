@@ -6,13 +6,16 @@ import Table from "@/Components/Table/Table.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import Select from "@/Components/Forms/Fields/Select.vue"
+import Select from "primevue/select"
+import InputText from "primevue/inputtext"
+import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
+import Checkbox from "primevue/checkbox"
+import { checkboxAccentClass, fieldFocusClass, inputFocusClass } from "@/Composables/useHrFormControls"
 import { capitalize } from "@/Composables/capitalize"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTrash, faProjectDiagram } from "@fal"
-import { notify } from "@kyvg/vue3-notification"
 
 library.add(faTrash, faProjectDiagram)
 
@@ -33,6 +36,7 @@ const isEditMode = ref(false)
 const editingLeaveConcurrencyRuleId = ref<number | null>(null)
 const showTargetModal = ref(false)
 const editingLeaveConcurrencyRuleIdForTargets = ref<number | null>(null)
+const targetError = ref<string | null>(null)
 
 const form = useForm<{
 	name: string
@@ -75,6 +79,7 @@ const resetTargetForm = () => {
 const resetTargetFields = () => {
 	targetForm.reset()
 	targetForm.clearErrors()
+	targetError.value = null
 }
 
 const openModal = () => {
@@ -108,6 +113,7 @@ watch(
 	() => {
 		targetForm.target_id = null
 		targetForm.clearErrors("target_id")
+		targetError.value = null
 	}
 )
 
@@ -144,6 +150,7 @@ const submit = () => {
 
 const submitTarget = () => {
 	if (editingLeaveConcurrencyRuleIdForTargets.value) {
+		targetError.value = null
 		targetForm.post(
 			route("grp.org.hr.leave_concurrency_rules.targets.store", {
 				...route().params,
@@ -160,11 +167,7 @@ const submitTarget = () => {
 						? firstError[0]
 						: firstError ?? ctrans("Target not found.")
 
-					notify({
-						title: ctrans("Failed"),
-						text: String(message),
-						type: "error",
-					})
+					targetError.value = String(message)
 				},
 			}
 		)
@@ -183,6 +186,24 @@ const deleteTarget = (leaveConcurrencyRuleId: number, targetId: number) => {
 		}
 	)
 }
+
+const editingRuleForTargets = computed(() =>
+	props.data.data.find((rule: any) => rule.id === editingLeaveConcurrencyRuleIdForTargets.value)
+)
+
+const targetOptions = computed(() =>
+	targetForm.target_type === "JobPosition" ? props.jobPositions : props.employees
+)
+
+const targetPlaceholder = computed(() =>
+	targetForm.target_type === "JobPosition" ? ctrans("Select job position") : ctrans("Select employee")
+)
+
+const targetTypeLabel = (targetType: string): string =>
+	props.targetTypeOptions.find((option) => option.value === targetType)?.label ?? targetType
+
+const roleLabel = (role: string): string =>
+	props.roleOptions.find((option) => option.value === role)?.label ?? role
 
 const modalTitle = computed(() =>
 	isEditMode.value ? ctrans("Edit leave concurrency rule") : ctrans("Create leave concurrency rule")
@@ -208,9 +229,9 @@ const modalTitle = computed(() =>
 				<span
 					v-for="target in item.targets.slice(0, 3)"
 					:key="target.id"
-					class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[--app-accent-soft] text-[--app-accent-deep]">
+					class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)]">
 					{{ target.target_type === "Employee" ? employees.find((e) => e.value === target.target_id)?.label ?? target.target_id : jobPositions.find((j) => j.value === target.target_id)?.label ?? target.target_id }}
-					<span v-if="target.role" class="ml-1 text-[--app-accent]">({{ target.role }})</span>
+					<span v-if="target.role" class="ml-1 text-[var(--app-accent)]">({{ roleLabel(target.role) }})</span>
 				</span>
 				<span
 					v-if="item.targets.length > 3"
@@ -269,32 +290,33 @@ const modalTitle = computed(() =>
 
 		<form class="space-y-4" @submit.prevent="submit">
 			<div>
-				<label class="block text-sm font-medium text-gray-700">
-					{{ ctrans("Name") }}
+				<label for="leave-concurrency-rule-name" class="mb-1 block text-sm font-medium text-gray-700">
+					{{ ctrans("Name") }} <span class="text-red-500">*</span>
 				</label>
-				<input
+				<InputText
+					id="leave-concurrency-rule-name"
 					v-model="form.name"
-					type="text"
-					class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]" />
+					fluid
+					:invalid="!!form.errors.name"
+					:class="inputFocusClass" />
 				<div v-if="form.errors.name" class="mt-1 text-sm text-red-600">
 					{{ form.errors.name }}
 				</div>
 			</div>
 
 			<div>
-				<label class="block text-sm font-medium text-gray-700">
-					{{ ctrans("Rule Type") }}
+				<label for="leave-concurrency-rule-type" class="mb-1 block text-sm font-medium text-gray-700">
+					{{ ctrans("Rule Type") }} <span class="text-red-500">*</span>
 				</label>
-				<select
+				<Select
 					v-model="form.rule_type"
-					class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-[--app-accent] focus:ring-[--app-accent]">
-					<option
-						v-for="option in props.ruleTypeOptions"
-						:key="option.value"
-						:value="option.value">
-						{{ option.label }}
-					</option>
-				</select>
+					inputId="leave-concurrency-rule-type"
+					:options="props.ruleTypeOptions"
+					optionLabel="label"
+					optionValue="value"
+					fluid
+					:invalid="!!form.errors.rule_type"
+					:class="fieldFocusClass" />
 				<div v-if="form.errors.rule_type" class="mt-1 text-sm text-red-600">
 					{{ form.errors.rule_type }}
 				</div>
@@ -302,28 +324,36 @@ const modalTitle = computed(() =>
 
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-4" v-if="form.rule_type === 'quota'">
 				<div>
-					<label class="block text-sm font-medium text-gray-700">
-						{{ ctrans("Limit") }}
+					<label for="leave-concurrency-rule-limit" class="mb-1 block text-sm font-medium text-gray-700">
+						{{ ctrans("Limit") }} <span class="text-red-500">*</span>
 					</label>
-					<input
-						v-model.number="form.limit"
-						type="number"
-						min="1"
-						class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]" />
+					<InputNumber
+						v-model="form.limit"
+						inputId="leave-concurrency-rule-limit"
+						:min="1"
+						:useGrouping="false"
+						fluid
+						:invalid="!!form.errors.limit"
+						:class="fieldFocusClass"
+						@input="(event: InputNumberInputEvent) => (form.limit = typeof event.value === 'number' ? event.value : null)" />
 					<div v-if="form.errors.limit" class="mt-1 text-sm text-red-600">
 						{{ form.errors.limit }}
 					</div>
 				</div>
 
 				<div>
-					<label class="block text-sm font-medium text-gray-700">
+					<label for="leave-concurrency-rule-max-overlap" class="mb-1 block text-sm font-medium text-gray-700">
 						{{ ctrans("Max Overlap Days") }}
 					</label>
-					<input
-						v-model.number="form.max_overlap_days"
-						type="number"
-						min="0"
-						class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]" />
+					<InputNumber
+						v-model="form.max_overlap_days"
+						inputId="leave-concurrency-rule-max-overlap"
+						:min="0"
+						:useGrouping="false"
+						fluid
+						:invalid="!!form.errors.max_overlap_days"
+						:class="fieldFocusClass"
+						@input="(event: InputNumberInputEvent) => (form.max_overlap_days = typeof event.value === 'number' ? event.value : null)" />
 					<div v-if="form.errors.max_overlap_days" class="mt-1 text-sm text-red-600">
 						{{ form.errors.max_overlap_days }}
 					</div>
@@ -331,11 +361,7 @@ const modalTitle = computed(() =>
 			</div>
 
 			<div class="flex items-center mt-6">
-				<input
-					id="is_active"
-					v-model="form.is_active"
-					type="checkbox"
-					class="h-4 w-4 rounded border-gray-300 text-[--app-accent] focus:ring-[--app-accent]" />
+				<Checkbox v-model="form.is_active" inputId="is_active" binary :class="checkboxAccentClass" />
 				<label for="is_active" class="ml-2 block text-sm text-gray-700">
 					{{ ctrans("Active") }}
 				</label>
@@ -360,77 +386,66 @@ const modalTitle = computed(() =>
 		<form class="space-y-4" @submit.prevent="submitTarget">
 			<div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
 				<div>
-					<label class="block text-sm font-medium text-gray-700">
-						{{ ctrans("Target Type") }}
+					<label for="leave-concurrency-target-type" class="mb-1 block text-sm font-medium text-gray-700">
+						{{ ctrans("Target Type") }} <span class="text-red-500">*</span>
 					</label>
-					<select
+					<Select
 						v-model="targetForm.target_type"
-						class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-[--app-accent] focus:ring-[--app-accent]">
-						<option value="" disabled>
-							{{ ctrans("Select target type") }}
-						</option>
-						<option
-							v-for="option in props.targetTypeOptions"
-							:key="option.value"
-							:value="option.value">
-							{{ option.label }}
-						</option>
-					</select>
+						inputId="leave-concurrency-target-type"
+						:options="props.targetTypeOptions"
+						optionLabel="label"
+						optionValue="value"
+						fluid
+						:placeholder="ctrans('Select target type')"
+						:invalid="!!targetForm.errors.target_type"
+						:class="fieldFocusClass" />
 					<div v-if="targetForm.errors.target_type" class="mt-1 text-sm text-red-600">
 						{{ targetForm.errors.target_type }}
 					</div>
 				</div>
 
 				<div>
-					<label class="block text-sm font-medium text-gray-700">
-						{{ ctrans("Target") }}
+					<label for="leave-concurrency-target" class="mb-1 block text-sm font-medium text-gray-700">
+						{{ ctrans("Target") }} <span class="text-red-500">*</span>
 					</label>
 					<Select
-						v-if="targetForm.target_type === 'Employee'"
-						:form="targetForm"
-						fieldName="target_id"
-						:options="props.employees"
-						:fieldData="{
-							placeholder: ctrans('Select employee'),
-							searchable: true
-						}" />
-					<Select
-						v-else-if="targetForm.target_type === 'JobPosition'"
-						:form="targetForm"
-						fieldName="target_id"
-						:options="props.jobPositions"
-						:fieldData="{
-							placeholder: ctrans('Select job position'),
-							searchable: true
-						}" />
+						v-model="targetForm.target_id"
+						inputId="leave-concurrency-target"
+						:options="targetOptions"
+						optionLabel="label"
+						optionValue="value"
+						filter
+						fluid
+						:placeholder="targetPlaceholder"
+						:invalid="!!targetForm.errors.target_id"
+						:class="fieldFocusClass" />
+					<div v-if="targetForm.errors.target_id" class="mt-1 text-sm text-red-600">
+						{{ targetForm.errors.target_id }}
+					</div>
 				</div>
 			</div>
 
-			<div
-				v-if="
-					data.data.find((r: any) => r.id === editingLeaveConcurrencyRuleIdForTargets)
-						?.rule_type === 'dependency'
-				">
-				<label class="block text-sm font-medium text-gray-700">
+			<div v-if="editingRuleForTargets?.rule_type === 'dependency'">
+				<label for="leave-concurrency-target-role" class="mb-1 block text-sm font-medium text-gray-700">
 					{{ ctrans("Role") }}
 				</label>
-				<select
+				<Select
 					v-model="targetForm.role"
-					class="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm bg-white focus:border-[--app-accent] focus:ring-[--app-accent]">
-					<option value="">
-						{{ ctrans("Select role") }}
-					</option>
-					<option
-						v-for="option in props.roleOptions"
-						:key="option.value"
-						:value="option.value">
-						{{ option.label }}
-					</option>
-				</select>
+					inputId="leave-concurrency-target-role"
+					:options="props.roleOptions"
+					optionLabel="label"
+					optionValue="value"
+					showClear
+					fluid
+					:placeholder="ctrans('Select role')"
+					:invalid="!!targetForm.errors.role"
+					:class="fieldFocusClass" />
 				<div v-if="targetForm.errors.role" class="mt-1 text-sm text-red-600">
 					{{ targetForm.errors.role }}
 				</div>
 			</div>
+
+			<p v-if="targetError" class="text-sm text-red-600">{{ targetError }}</p>
 
 			<div class="mt-6 flex justify-end gap-2">
 				<Button type="tertiary" @click="resetTargetForm">
@@ -448,13 +463,11 @@ const modalTitle = computed(() =>
 			</h3>
 			<div class="space-y-2">
 				<div
-					v-for="target in data.data.find(
-						(r: any) => r.id === editingLeaveConcurrencyRuleIdForTargets
-					)?.targets || []"
+					v-for="target in editingRuleForTargets?.targets || []"
 					:key="target.id"
 					class="flex items-center justify-between p-3 bg-gray-50 rounded-md">
 					<div>
-						<span class="font-medium text-gray-700">{{ target.target_type }}</span>
+						<span class="font-medium text-gray-700">{{ targetTypeLabel(target.target_type) }}</span>
 						<span v-if="target.target_type === 'Employee'" class="ml-2 text-gray-500">
 							{{
 								props.employees.find((e) => e.value === target.target_id)?.label ??
@@ -475,8 +488,8 @@ const modalTitle = computed(() =>
 						<span v-else class="ml-2 text-gray-500">ID: {{ target.target_id }}</span>
 						<span
 							v-if="target.role"
-							class="ml-2 px-2 py-1 bg-[--app-accent-soft] text-[--app-accent-deep] rounded-full text-xs">
-							{{ target.role }}
+							class="ml-2 px-2 py-1 bg-[var(--app-accent-soft)] text-[var(--app-accent-deep)] rounded-full text-xs">
+							{{ roleLabel(target.role) }}
 						</span>
 					</div>
 					<Button

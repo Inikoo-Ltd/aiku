@@ -50,7 +50,16 @@ class UpdateRetinaPalletReturn extends RetinaAction
             'internal_notes' => ['sometimes', 'nullable', 'string', 'max:4000'],
             'collection_notes' => ['sometimes', 'nullable', 'string', 'max:4000'],
             'customer_courier' => ['sometimes', 'nullable', Rule::enum(PalletReturnCourierEnum::class)],
+            ...UpdatePalletReturn::recipientRules(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function getValidationAttributes(): array
+    {
+        return UpdatePalletReturn::recipientAttributes();
     }
 
     public function asController(PalletReturn $palletReturn, ActionRequest $request): PalletReturn

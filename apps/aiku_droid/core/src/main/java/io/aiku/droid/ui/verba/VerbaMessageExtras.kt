@@ -83,22 +83,32 @@ suspend fun VerbaClient.markVoiceListened(messageId: Long): GoodsOutResult<Unit>
 @Composable
 fun VerbaMessageExtraActions(message: VerbaMessage, onDone: () -> Unit) {
     val client = LocalVerbaClient.current
+    var isTicketOpen by remember { mutableStateOf(false) }
+
+    VerbaRemindActions(remind = { moment -> client.remind(message.id, moment) }, onDone = onDone)
+    VerbaSheetAction(icon = R.drawable.ic_verba_ticket, label = stringResource(R.string.verba_ticket_action), onClick = { isTicketOpen = true })
+    if (isTicketOpen) {
+        VerbaTicketSheet(message = message, onDismiss = { isTicketOpen = false }, onDone = onDone)
+    }
+}
+
+@Composable
+fun VerbaRemindActions(remind: suspend (LocalDateTime) -> GoodsOutResult<VerbaReminderAnswer>, onDone: () -> Unit) {
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var isReminderOpen by remember { mutableStateOf(false) }
-    var isTicketOpen by remember { mutableStateOf(false) }
 
     val remindAt = { moment: LocalDateTime ->
         scope.launch {
-            when (val result = client.remind(message.id, moment)) {
+            when (val result = remind(moment)) {
                 is GoodsOutResult.Loaded -> toasts.show(resources.getString(R.string.verba_remind_set, result.value.remindAt.ifBlank { VerbaReminders.wireOf(moment) }), ToastKind.Success)
                 is GoodsOutResult.Invalid -> toasts.show(result.message.ifBlank { resources.getString(R.string.verba_remind_failed) }, ToastKind.Error)
                 else -> toasts.show(resources.getString(R.string.verba_remind_failed), ToastKind.Error)
             }
+            onDone()
         }
-        onDone()
     }
 
     VerbaSheetAction(icon = R.drawable.ic_verba_alarm, label = stringResource(R.string.verba_remind_me), onClick = { isReminderOpen = !isReminderOpen })
@@ -119,10 +129,6 @@ fun VerbaMessageExtraActions(message: VerbaMessage, onDone: () -> Unit) {
                 },
             )
         }
-    }
-    VerbaSheetAction(icon = R.drawable.ic_verba_ticket, label = stringResource(R.string.verba_ticket_action), onClick = { isTicketOpen = true })
-    if (isTicketOpen) {
-        VerbaTicketSheet(message = message, onDismiss = { isTicketOpen = false }, onDone = onDone)
     }
 }
 

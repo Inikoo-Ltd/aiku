@@ -608,7 +608,7 @@ class SendOrderToWarehouse extends OrgAction
         $deliveryNoteData = [
             'delivery_address'          => $order->deliveryAddress,
             'date'                      => $date,
-            'reference'                 => $order->reference,
+            'reference'                 => $this->deliveryNoteReference($order),
             'state'                     => DeliveryNoteStateEnum::UNASSIGNED,
             'submitted_at'              => now(),
             'warehouse_id'              => $warehouseId,
@@ -751,6 +751,22 @@ class SendOrderToWarehouse extends OrgAction
         $order->refresh();
 
         return $order->state !== OrderStateEnum::SUBMITTED || $order->deliveryNotes()->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)->exists() ? false : null;
+    }
+
+    /**
+     * A delivery note takes its order's reference, which is unique only in its shop, while delivery note references are
+     * unique in the company. Two shops of one company numbering orders alike (UA and BG both count 000001 up) then clash:
+     * UA 000081 was paid and could not reach the warehouse because BG already had a note 000081. When another shop holds
+     * the reference, the note carries the shop code in front (UA-000081) and the picker still reads the order number.
+     */
+    private function deliveryNoteReference(Order $order): string
+    {
+        $clashes = DeliveryNote::where('organisation_id', ($this->dispatcher ?? $order->organisation)->id)
+            ->where('shop_id', '!=', $order->shop_id)
+            ->whereRaw('lower(reference) = lower(?)', [$order->reference])
+            ->exists();
+
+        return $clashes ? Str::upper($order->shop->code).'-'.$order->reference : $order->reference;
     }
 
     /**

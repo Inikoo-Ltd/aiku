@@ -50,6 +50,12 @@ const props = defineProps<{
             can_edit: boolean
             update_route: routeType
         }
+        bank_balances_assistant?: {
+            organisation_ids: number[]
+            available_in: number[]
+            can_edit: boolean
+            update_route: routeType
+        }
     }
     updateRoute: routeType
 }>()

@@ -3607,6 +3607,10 @@ test('an order email with a PO, a send line and an items table becomes a return 
         ->and($palletReturn->is_collection)->toBeFalse()
         ->and($palletReturn->deliveryAddress->only(['address_line_1', 'locality', 'postal_code', 'country_code']))->toBe(['address_line_1' => '1 Test Street', 'locality' => 'Testtown', 'postal_code' => 'TE1 1ST', 'country_code' => 'GB'])
         ->and(ShippingPalletReturnResource::make($palletReturn)->resolve())->toMatchArray(['to_contact_name' => 'Ada Testperson', 'to_phone' => '+447000000001', 'to_email' => 'orders-5051@example.test'])
+        ->and(ShippingPalletReturnResource::make($palletReturn->replicate()->fill(['data' => []]))->resolve()['to_email'])->toBe($fulfilmentCustomer->customer->email)
+        ->and(ShippingPalletReturnResource::make($palletReturn->replicate()->fill(['data' => UpdatePalletReturn::withRecipient([], ['company_name' => 'Javelin', 'contact_name' => 'Kate Testperson', 'email' => 'kate@example.test', 'phone' => ' '])]))->resolve())
+        ->toMatchArray(['to_company_name' => 'Javelin', 'to_contact_name' => 'Kate Testperson', 'to_first_name' => 'Kate', 'to_last_name' => 'Testperson', 'to_email' => 'kate@example.test', 'to_phone' => $fulfilmentCustomer->customer->phone])
+        ->and(UpdatePalletReturn::withRecipient(['destination' => ['company_name' => 'Javelin', 'contact_name' => 'Kate Testperson', 'first_name' => 'Kate', 'last_name' => 'Testperson']], ['contact_name' => '']))->toBe(['destination' => ['company_name' => 'Javelin']])
         ->and($palletReturn->customer_notes)->toContain('1 Test Street')
         ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
         ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBeNull()
@@ -4375,15 +4379,15 @@ test('portal customer sets one quantity per SKO, only stored pallets are picked,
     return $palletReturn;
 })->depends('stored item reserved by an open return cannot be over-allocated to another return');
 
-test('fulfilment orders take stock from pallets in fulfilment picking locations first', function (PalletDelivery $palletDelivery) {
+test('fulfilment orders take stock from pallets in fulfilment picking locations first, then the pallet with the least stock', function (PalletDelivery $palletDelivery) {
     $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
     $storedItem         = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'pick-face-5153']);
     [$bulkLocation, $pickingLocation] = Location::where('warehouse_id', $this->warehouse->id)->orderBy('id')->limit(2)->get()->all();
 
     $bulkPallet    = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
     $pickingPallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
-    SyncStoredItemToPallet::make()->action($bulkPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 500]]]);
-    SyncStoredItemToPallet::make()->action($pickingPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 5]]]);
+    SyncStoredItemToPallet::make()->action($bulkPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 5]]]);
+    SyncStoredItemToPallet::make()->action($pickingPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 500]]]);
     Pallet::whereKey($bulkPallet->id)->update(['state' => PalletStateEnum::STORING, 'location_id' => $bulkLocation->id]);
     Pallet::whereKey($pickingPallet->id)->update(['state' => PalletStateEnum::STORING, 'location_id' => $pickingLocation->id]);
 
@@ -4395,6 +4399,40 @@ test('fulfilment orders take stock from pallets in fulfilment picking locations 
         ->and($quantityFrom($return, $pickingPallet))->toBe(0.0);
     $return->items()->delete();
 
+    $upload = Upload::create([
+        'group_id'          => $return->group_id,
+        'organisation_id'   => $return->organisation_id,
+        'model'             => 'PalletReturnItem',
+        'parent_type'       => $return->getMorphClass(),
+        'parent_id'         => $return->id,
+        'original_filename' => 'skos.xlsx',
+        'filename'          => 'skos.xlsx',
+        'filesize'          => 0,
+        'number_rows'       => 0,
+        'number_success'    => 0,
+        'number_fails'      => 0,
+    ]);
+    $import    = new \App\Imports\Fulfilment\PalletReturnItemImport($return, $upload);
+    $importRow = function (array $values) use ($import) {
+        $row          = collect($values);
+        $uploadRecord = $import->createUploadRecord($row, 2);
+        $import->storeModel($row, $uploadRecord);
+
+        return $uploadRecord->refresh()->status;
+    };
+
+    expect($importRow(['reference' => 'pick-face-5153', 'quantity' => 1]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::COMPLETE->value)
+        ->and($quantityFrom($return, $bulkPallet))->toBe(1.0)
+        ->and($quantityFrom($return, $pickingPallet))->toBe(0.0)
+        ->and($importRow(['reference' => 'pick-face-5153', 'quantity' => 506]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
+        ->and($importRow(['reference' => 'no-such-sko-5264', 'quantity' => 1]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
+        ->and($quantityFrom($return, $bulkPallet))->toBe(1.0);
+    $return->items()->delete();
+
+    $template = new \App\Exports\StoredItem\PalletReturnPalletStoredItemExport($fulfilmentCustomer);
+    expect($template->headings())->toBe(['Reference', 'Stock', 'Quantity'])
+        ->and($template->map($storedItem->refresh()))->toBe([$storedItem->reference, $storedItem->total_quantity, null]);
+
     UpdateLocation::make()->action($pickingLocation, ['is_fulfilment_picking' => true]);
 
     AllocateStoredItemToReturn::run($return, $storedItem, 3);
@@ -4402,8 +4440,8 @@ test('fulfilment orders take stock from pallets in fulfilment picking locations 
         ->and($quantityFrom($return, $bulkPallet))->toBe(0.0);
     $return->items()->delete();
 
-    AllocateStoredItemToReturn::run($return, $storedItem, 8);
-    expect($quantityFrom($return, $pickingPallet))->toBe(5.0)
+    AllocateStoredItemToReturn::run($return, $storedItem, 503);
+    expect($quantityFrom($return, $pickingPallet))->toBe(500.0)
         ->and($quantityFrom($return, $bulkPallet))->toBe(3.0);
 
     $return->items()->delete();

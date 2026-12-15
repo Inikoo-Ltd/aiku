@@ -29,3 +29,257 @@ video[data-static-video-pending] {
 .showOnMobile .cart-link {
     display: none !important;
 }
+
+.aiku-video-carousel {
+    --aiku-video-gap: 16px;
+    --aiku-video-radius: 12px;
+    --aiku-video-arrow: #111;
+    --aiku-video-per-view: 4;
+    position: relative;
+    width: 100%;
+    max-width: var(--aiku-video-max-width, 1200px);
+    margin-inline: auto;
+    text-align: left;
+}
+
+.aiku-video-carousel:not(.aiku-video-carousel--ready),
+.aiku-video-carousel__track {
+    display: flex;
+    gap: var(--aiku-video-gap);
+}
+
+.aiku-video-carousel:not(.aiku-video-carousel--ready),
+.aiku-video-carousel__viewport {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.aiku-video-carousel:not(.aiku-video-carousel--ready)::-webkit-scrollbar,
+.aiku-video-carousel__viewport::-webkit-scrollbar {
+    display: none;
+}
+
+.aiku-video-carousel:not(.aiku-video-carousel--ready) > .aiku-video-carousel__item,
+.aiku-video-carousel__slide {
+    flex: 0 0 calc((100% - (var(--aiku-video-per-view) - 1) * var(--aiku-video-gap)) / var(--aiku-video-per-view));
+    scroll-snap-align: start;
+}
+
+.aiku-video-carousel__item,
+.aiku-video-carousel__tile {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 9 / 16;
+    overflow: hidden;
+    border-radius: var(--aiku-video-radius);
+    background: #111;
+}
+
+.aiku-video-carousel__tile {
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+}
+
+.aiku-video-carousel__item img,
+.aiku-video-carousel__item video,
+.aiku-video-carousel__tile video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.aiku-video-carousel__tile:focus-visible {
+    outline: 3px solid var(--aiku-video-arrow);
+    outline-offset: 3px;
+}
+
+.aiku-video-carousel__play {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.aiku-video-carousel__play svg {
+    width: 16px;
+    height: 16px;
+}
+
+.aiku-video-carousel__tile:hover .aiku-video-carousel__play {
+    transform: scale(1.1);
+    background: rgba(0, 0, 0, 0.65);
+}
+
+.aiku-video-carousel__arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    color: var(--aiku-video-arrow);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+.aiku-video-carousel--scrollable .aiku-video-carousel__arrow {
+    display: grid;
+}
+
+.aiku-video-carousel__arrow svg {
+    width: 20px;
+    height: 20px;
+}
+
+.aiku-video-carousel__arrow:disabled {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.aiku-video-carousel__arrow--previous {
+    left: -12px;
+}
+
+.aiku-video-carousel__arrow--next {
+    right: -12px;
+}
+
+@media (hover: none) {
+    .aiku-video-carousel--scrollable .aiku-video-carousel__arrow {
+        display: none;
+    }
+}
+
+html.aiku-video-lightbox-open {
+    overflow: hidden;
+}
+
+.aiku-video-lightbox {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+}
+
+.aiku-video-lightbox[open] {
+    display: grid;
+    place-items: center;
+}
+
+.aiku-video-lightbox::backdrop {
+    background: rgba(0, 0, 0, 0.85);
+}
+
+.aiku-video-lightbox__frame {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    pointer-events: none;
+}
+
+.aiku-video-lightbox__frame > * {
+    pointer-events: auto;
+}
+
+.aiku-video-lightbox__frame video {
+    display: block;
+    height: min(85dvh, calc(90vw * 16 / 9));
+    max-width: 90vw;
+    aspect-ratio: 9 / 16;
+    border-radius: 12px;
+    background: #000;
+    object-fit: contain;
+}
+
+.aiku-video-lightbox__link {
+    color: #fff;
+    font-size: 14px;
+    opacity: 0.8;
+}
+
+.aiku-video-lightbox__link:hover {
+    opacity: 1;
+}
+
+.aiku-video-lightbox__close,
+.aiku-video-lightbox__previous,
+.aiku-video-lightbox__next {
+    position: fixed;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.15);
+    color: #fff;
+    cursor: pointer;
+}
+
+.aiku-video-lightbox__close:hover,
+.aiku-video-lightbox__previous:hover,
+.aiku-video-lightbox__next:hover {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.aiku-video-lightbox__close svg,
+.aiku-video-lightbox__previous svg,
+.aiku-video-lightbox__next svg {
+    width: 22px;
+    height: 22px;
+}
+
+.aiku-video-lightbox__close {
+    top: 16px;
+    right: 16px;
+}
+
+.aiku-video-lightbox__previous {
+    top: 50%;
+    left: 16px;
+    transform: translateY(-50%);
+}
+
+.aiku-video-lightbox__next {
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+}
+
+.aiku-video-lightbox [hidden] {
+    display: none;
+}
+
+@media (max-width: 639px) {
+    .aiku-video-lightbox__previous,
+    .aiku-video-lightbox__next {
+        top: auto;
+        bottom: 16px;
+        transform: none;
+    }
+}

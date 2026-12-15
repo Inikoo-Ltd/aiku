@@ -20,6 +20,7 @@ use App\Models\HumanResources\LeaveApprover;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -183,6 +184,12 @@ class IndexLeavesAdmin extends OrgAction
             ->orderBy('contact_name')
             ->get(['id', 'contact_name']);
 
+        $approverDepartments = LeaveApprover::query()
+            ->where('organisation_id', $this->organisation->id)
+            ->where('user_id', Auth::id())
+            ->where('is_active', true)
+            ->pluck('department');
+
         $canEditLeaves = $request->user()->authTo(["human-resources.{$this->organisation->id}.edit", "org-supervisor.{$this->organisation->id}.human-resources"]);
 
         return Inertia::render(
@@ -201,9 +208,11 @@ class IndexLeavesAdmin extends OrgAction
                     'title'         => __('Leave Requests'),
                     'subNavigation' => $this->canViewHumanResources ? $this->getLeaveSubNavigation($request) : [],
                 ],
-                'leaves' => $leaves->through(fn (Leave $leave) => $this->canViewHumanResources
-                    ? LeaveResource::make($leave)->resolve($request)
-                    : [...LeaveResource::make($leave)->resolve($request), 'employee_slug' => null]),
+                'leaves' => $leaves->through(fn (Leave $leave) => [
+                    ...LeaveResource::make($leave)->resolve($request),
+                    ...($this->canViewHumanResources ? [] : ['employee_slug' => null]),
+                    'can_edit' => $this->canEditLeave($leave, $approverDepartments),
+                ]),
                 'filters' => [
                     'search' => (string) $request->input('filter.global', ''),
                     ...$this->resolveFilters($request),
@@ -216,11 +225,6 @@ class IndexLeavesAdmin extends OrgAction
                     $this->resolveFilters($request)['from'],
                     $this->resolveFilters($request)['to'],
                 ),
-                'can_edit_admin' => Auth::check() && LeaveApprover::query()
-                    ->where('organisation_id', $this->organisation->id)
-                    ->where('user_id', Auth::id())
-                    ->where('is_active', true)
-                    ->exists(),
                 'holidays' => $this->getHolidayDates(),
                 'can_record' => $canEditLeaves,
                 'can_delete' => $canEditLeaves,
@@ -237,6 +241,20 @@ class IndexLeavesAdmin extends OrgAction
                 'employee_leave_periods' => UpdateLeaveCover::approvedLeavePeriods($employees->pluck('id'), today()->subYear()),
             ]
         )->table($this->tableStructure());
+    }
+
+    /**
+     * @param  Collection<int, string|null>  $approverDepartments
+     */
+    private function canEditLeave(Leave $leave, Collection $approverDepartments): bool
+    {
+        if (!in_array($leave->status, [LeaveStatusEnum::PENDING, LeaveStatusEnum::APPROVED], true)) {
+            return false;
+        }
+
+        $department = $leave->employee?->department;
+
+        return $approverDepartments->contains(fn (?string $approverDepartment) => $approverDepartment === null || $approverDepartment === $department);
     }
 
     private function getHolidayDates(): array

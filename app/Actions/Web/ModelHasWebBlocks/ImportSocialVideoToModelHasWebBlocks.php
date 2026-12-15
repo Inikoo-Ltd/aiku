@@ -14,9 +14,11 @@ use App\Console\Commands\FetchMetaSocialInsights;
 use App\Enums\CRM\SocialMedia\SocialMediaPlatformEnum;
 use App\Enums\CRM\SocialMedia\SocialMediaPostTypeEnum;
 use App\Models\Catalogue\Shop;
+use App\Models\SysAdmin\Group;
 use App\Models\CRM\SocialMediaPost;
 use App\Models\Dropshipping\ModelHasWebBlocks;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -31,7 +33,7 @@ use Throwable;
  * media_url Meta returns is downloaded, never a URL from the request, and only for a synced reel or
  * video whose permalink has exactly the pasted shortcode. Timeouts keep the whole import inside
  * Octane's 45 s request limit, and a download stops as soon as it passes MAX_VIDEO_BYTES. The reel is found among the posts already synced for the group, else on the account of the block's
- * own shop: first around the creation date its shortcode encodes, so old reels need no deep paging,
+ * own shop (for an info website, on its own account, then on those of every shop of the group): first around the creation date its shortcode encodes, so old reels need no deep paging,
  * then in the latest posts until LOOKUP_SECONDS runs out. Meta withholds media_url for some reels (licensed music); those are
  * refused with a request to upload the file.
  *
@@ -69,10 +71,46 @@ class ImportSocialVideoToModelHasWebBlocks extends OrgAction
         }
 
         if ($shortcode = $this->instagramShortcode($url)) {
-            return $this->fromInstagram($shop, $shortcode);
+            return $this->fromInstagram($shop->group_id, $this->shopAccounts(collect([$shop])), $shortcode, __('This reel is not in our synced posts and this shop has no Instagram account connected. Upload the video file instead.'));
         }
 
         throw ValidationException::withMessages(['url' => __('Paste the link of an Instagram reel or of a TikTok video.')]);
+    }
+
+    /**
+     * A reel posted by the page's own Instagram account, searched first, or by any account the group's
+     * shops have connected, for pages that belong to no shop, such as the info websites.
+     *
+     * @param array{instagram_id: string, token: string}|null $ownAccount
+     *
+     * @return array{platform: string, video_url: string, poster_url: string|null, permalink: string}
+     */
+    public function fromInstagramInGroup(Group $group, string $url, ?array $ownAccount = null): array
+    {
+        $shortcode = $this->instagramShortcode($url);
+        if (!$shortcode) {
+            throw ValidationException::withMessages(['url' => __('Paste the link of an Instagram reel.')]);
+        }
+
+        $accounts = collect($ownAccount ? [$ownAccount] : [])->concat($this->shopAccounts($group->shops()->get()));
+
+        return $this->fromInstagram($group->id, $accounts, $shortcode, __('This reel is not in our synced posts and no Instagram account is connected. Connect the Instagram account in the settings of the info website, or upload the video file instead.'));
+    }
+
+    /**
+     * @param Collection<int, Shop> $shops
+     *
+     * @return Collection<int, array{instagram_id: string, token: string}>
+     */
+    private function shopAccounts(Collection $shops): Collection
+    {
+        return $shops
+            ->filter(fn (Shop $shop) => filled(data_get($shop->settings, 'meta_social.instagram_account_id')))
+            ->map(fn (Shop $shop) => [
+                'instagram_id' => (string) data_get($shop->settings, 'meta_social.instagram_account_id'),
+                'token'        => FetchMetaSocialInsights::token($shop),
+            ])
+            ->values();
     }
 
     public function tiktokId(string $url): ?string
@@ -106,9 +144,12 @@ class ImportSocialVideoToModelHasWebBlocks extends OrgAction
         ];
     }
 
-    private function fromInstagram(Shop $shop, string $shortcode): array
+    /**
+     * @param Collection<int, array{instagram_id: string, token: string}> $accounts the Instagram accounts searched when the reel is not synced yet
+     */
+    private function fromInstagram(int $groupId, Collection $accounts, string $shortcode, string $noAccountMessage): array
     {
-        $media = $this->instagramMedia($shop, $shortcode);
+        $media = $this->instagramMedia($groupId, $accounts, $shortcode, $noAccountMessage);
 
         if (!$media) {
             throw ValidationException::withMessages(['url' => __('This reel was not found among the posts we can search on our connected Instagram accounts. Upload the video file instead.')]);
@@ -130,13 +171,16 @@ class ImportSocialVideoToModelHasWebBlocks extends OrgAction
         ];
     }
 
-    private function instagramMedia(Shop $shop, string $shortcode): ?array
+    /**
+     * @param Collection<int, array{instagram_id: string, token: string}> $accounts
+     */
+    private function instagramMedia(int $groupId, Collection $accounts, string $shortcode, string $noAccountMessage): ?array
     {
         $fields = 'id,media_type,permalink,media_url,thumbnail_url';
 
         $post = SocialMediaPost::query()
             ->whereHas('socialMediaAccount', fn ($query) => $query
-                ->where('group_id', $shop->group_id)
+                ->where('group_id', $groupId)
                 ->where('platform', SocialMediaPlatformEnum::INSTAGRAM))
             ->whereIn('type', [SocialMediaPostTypeEnum::REEL, SocialMediaPostTypeEnum::VIDEO])
             ->where('permalink', 'like', '%/'.addcslashes($shortcode, '_%\\').'/%')
@@ -149,28 +193,33 @@ class ImportSocialVideoToModelHasWebBlocks extends OrgAction
             return $this->graph($post->external_id, ['fields' => $fields], FetchMetaSocialInsights::token($post->socialMediaAccount->shop));
         }
 
-        $instagramId = data_get($shop->settings, 'meta_social.instagram_account_id');
-        if (!$instagramId) {
-            throw ValidationException::withMessages(['url' => __('This reel is not in our synced posts and this shop has no Instagram account connected. Upload the video file instead.')]);
+        if ($accounts->isEmpty()) {
+            throw ValidationException::withMessages(['url' => $noAccountMessage]);
         }
 
-        $token    = FetchMetaSocialInsights::token($shop);
         $deadline = now()->addSeconds(self::LOOKUP_SECONDS);
         $query    = ['fields' => $fields, 'limit' => self::MEDIA_PER_PAGE];
 
         if ($createdAt = $this->shortcodeCreatedAt($shortcode)) {
-            $media = $this->searchMedia($instagramId, $shortcode, [
+            $aroundCreation = [
                 ...$query,
                 'since' => $createdAt->copy()->subDay()->timestamp,
                 'until' => $createdAt->copy()->addDays(self::DAYS_FROM_CREATION_TO_PUBLICATION)->min(now())->timestamp,
-            ], $token, $deadline);
+            ];
+            foreach ($accounts as $account) {
+                if ($media = $this->searchMedia($account['instagram_id'], $shortcode, $aroundCreation, $account['token'], $deadline)) {
+                    return $media;
+                }
+            }
+        }
 
-            if ($media) {
+        foreach ($accounts as $account) {
+            if ($media = $this->searchMedia($account['instagram_id'], $shortcode, $query, $account['token'], $deadline)) {
                 return $media;
             }
         }
 
-        return $this->searchMedia($instagramId, $shortcode, $query, $token, $deadline);
+        return null;
     }
 
     public function shortcodeCreatedAt(string $shortcode): ?Carbon

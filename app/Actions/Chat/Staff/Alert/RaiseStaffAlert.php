@@ -58,7 +58,7 @@ class RaiseStaffAlert
             }
 
             if ($open) {
-                if (self::lastWordsOf($open) !== trim(strip_tags($text))) {
+                if (self::lastWordsOf($open) !== trim($text)) {
                     SendStaffMessage::run($feed, $aiku, ['body' => $text, 'parent_id' => $open->staff_message_id]);
                 }
                 $open->update(['occurrences' => $open->occurrences + 1, 'last_seen_at' => now()]);
@@ -80,12 +80,12 @@ class RaiseStaffAlert
     }
 
     /**
-     * SendStaffMessage strips tags, so a typed < would take the rest of the alert with it; Verba shows no markdown bold.
+     * Verba shows no markdown bold.
      */
     public static function text(string $title, string $body = ''): string
     {
         return mb_substr(
-            preg_replace('/<(?=\S)/', '< ', str_replace('**', '', implode("\n\n", array_filter([$title, $body])))),
+            str_replace('**', '', implode("\n\n", array_filter([$title, $body]))),
             0,
             self::MESSAGE_LIMIT
         );

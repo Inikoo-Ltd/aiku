@@ -3325,6 +3325,88 @@ describe('master prices tool', function () {
         $family->update(['master_product_category_id' => null]);
         $this->shop->update(['master_shop_id' => $masterShopId]);
     });
+
+    test('master collection families tool adds a family to the master and its shop collections, logs and reverts to what each had', function () {
+        [, $product] = createProduct($this->shop);
+        $family      = $product->family;
+        $family->update(['master_product_category_id' => $this->masterFamily->id]);
+        $this->user->update(['can_use_mcp_web' => true]);
+
+        $masterCollection = App\Actions\Masters\MasterCollection\StoreMasterCollection::make()->action($this->masterShop, [
+            'code' => 'MCF-'.uniqid(),
+            'name' => 'Valentines '.uniqid(),
+        ], createChildren: false);
+        $collection = App\Actions\Catalogue\Collection\StoreCollection::make()->action($this->shop, [
+            'code' => 'CF-'.uniqid(),
+            'name' => 'Valentines',
+        ]);
+        $collection->update(['master_collection_id' => $masterCollection->id]);
+
+        $tool = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MasterCollectionFamiliesTool::class, [
+            'collection' => strtolower($masterCollection->code),
+            ...$arguments,
+        ]);
+        $hasFamily = fn () => [
+            $masterCollection->masterFamilies()->where('master_product_categories.id', $this->masterFamily->id)->exists(),
+            $collection->families()->where('product_categories.id', $family->id)->exists(),
+        ];
+
+        $tool([])->assertOk()->assertSee('"families":[]')->assertSee($this->shop->code);
+        $tool(['add' => [strtolower($this->masterFamily->code), 'NOPE-'.$product->id]])->assertOk()
+            ->assertSee('"to_add":["'.$this->masterFamily->code.'"]')->assertSee('"not_families":["NOPE-'.$product->id.'"]')
+            ->assertSee('"adds":["'.$this->masterFamily->code.'"]')->assertSee('"changed":false');
+        expect($hasFamily())->toBe([false, false]);
+
+        $tool(['add' => [$this->masterFamily->code], 'remove' => [$this->masterFamily->code], 'request_text' => 'yes'])->assertHasErrors(['both in add and remove']);
+
+        $tool(['add' => [$this->masterFamily->code], 'request_text' => 'yes, add it'])->assertOk()->assertSee('change_log_id');
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES)->latest('id')->first();
+        expect($hasFamily())->toBe([true, true])
+            ->and($change->request_text)->toBe('yes, add it')
+            ->and($change->data['after_text'])->toContain($this->masterFamily->code)
+            ->and($change->canBeRevertedBy($this->user))->toBeTrue();
+
+        $tool(['add' => [$this->masterFamily->code]])->assertOk()->assertSee('"already_in":["'.$this->masterFamily->code.'"]')->assertSee('Nothing to change');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user);
+        expect($hasFamily())->toBe([false, false]);
+
+        // A shop collection that had the family on its own keeps it when the master change is reverted.
+        App\Actions\Catalogue\Collection\AttachModelToCollection::run($collection, $family);
+        $tool(['add' => [$this->masterFamily->code]])->assertOk()->assertSee('"already_has":["'.$this->masterFamily->code.'"]');
+        $tool(['add' => [$this->masterFamily->code], 'request_text' => 'yes'])->assertOk()->assertSee('change_log_id');
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES)->latest('id')->first();
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user);
+        expect($hasFamily())->toBe([false, true]);
+
+        // Found from the URL of a shop's collection page, in any case and with www.
+        $website = createWebsite($this->shop);
+        $page    = App\Actions\Web\Webpage\StoreWebpage::make()->action($website->storefront, App\Models\Web\Webpage::factory()->definition());
+        $page->update(['model_type' => 'Collection', 'model_id' => $collection->id]);
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MasterCollectionFamiliesTool::class, [
+            'collection' => 'https://www.'.preg_replace('/^www\./', '', $website->domain).'/'.strtoupper($page->url).'/',
+        ])->assertOk()->assertSee($masterCollection->code);
+
+        // Removing takes it out of the master and the shop collections; reverting puts both back, even with a deleted family linked.
+        $deletedFamily = App\Actions\Catalogue\ProductCategory\StoreProductCategory::make()->action(
+            $family->department,
+            [...App\Models\Catalogue\ProductCategory::factory()->definition(), 'type' => App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum::FAMILY->value]
+        );
+        App\Actions\Catalogue\Collection\AttachModelToCollection::run($collection, $deletedFamily);
+        $deletedFamily->delete();
+        $tool(['add' => [$this->masterFamily->code], 'request_text' => 'add it again'])->assertOk();
+        $tool(['remove' => [$this->masterFamily->code]])->assertOk()->assertSee('"to_remove":["'.$this->masterFamily->code.'"]')->assertSee('"removes":["'.$this->masterFamily->code.'"]');
+        $tool(['remove' => [$this->masterFamily->code], 'request_text' => 'yes, take it out'])->assertOk()->assertSee('change_log_id');
+        expect($hasFamily())->toBe([false, false]);
+
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES)->latest('id')->first();
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user);
+        expect($hasFamily())->toBe([true, true])
+            ->and(DB::table('collection_has_models')->where('collection_id', $collection->id)->where('model_type', 'ProductCategory')->where('model_id', $deletedFamily->id)->count())->toBe(1);
+
+        $family->update(['master_product_category_id' => null]);
+    });
 });
 
 describe('trade unit properties tool', function () {
@@ -3588,6 +3670,9 @@ describe('sql tiers', function () {
                 ->and($can($unrestricted, 'users', 'username'))->toBeTrue()
                 ->and($can($unrestricted, 'invoices', 'net_amount'))->toBeTrue()
                 ->and($can($unrestricted, 'staff_messages', 'body'))->toBeFalse()
+                ->and($can($unrestricted, 'bank_balances', 'amount'))->toBeFalse()
+                ->and($can($other, 'bank_balances', 'amount'))->toBeFalse()
+                ->and($can($tiers, 'bank_balances', 'amount'))->toBeFalse()
                 ->and($can($other, 'organisations', 'name'))->toBeTrue()
                 ->and($can($other, 'shops', 'name'))->toBeFalse()
                 ->and($can($other, 'staff_messages', 'body'))->toBeTrue()
@@ -6121,6 +6206,147 @@ describe('changing info websites through the assistant', function () {
         expect($seo('/')['url'])->toBe($url)
             ->and($home)->not->toContain('old.test')
             ->and(substr_count($home, 'property="og:image"'))->toBe(1);
+    });
+
+    it('adds a synced instagram reel of the group to a video carousel that plays only our own videos', function () {
+        config(['filesystems.disks.catalogue-iris-r2.url' => 'storage.aiku.test']);
+        Illuminate\Support\Facades\Storage::fake('catalogue-iris-r2');
+        $shortcode = 'Hop'.Illuminate\Support\Str::random(8);
+        $mediaId   = (string) random_int(10 ** 15, 10 ** 16);
+        App\Models\CRM\SocialMediaAccount::firstOrCreate(
+            ['shop_id' => $this->shop->id, 'platform' => App\Enums\CRM\SocialMedia\SocialMediaPlatformEnum::INSTAGRAM, 'external_id' => 'ig-'.$this->shop->id],
+            ['group_id' => $this->shop->group_id, 'organisation_id' => $this->shop->organisation_id, 'name' => $this->shop->name]
+        )->posts()->create([
+            'external_id'  => $mediaId,
+            'type'         => App\Enums\CRM\SocialMedia\SocialMediaPostTypeEnum::REEL,
+            'permalink'    => 'https://www.instagram.com/reel/'.$shortcode.'/',
+            'published_at' => now(),
+        ]);
+        Illuminate\Support\Facades\Http::fake([
+            'graph.facebook.com/*/'.$mediaId.'*' => Illuminate\Support\Facades\Http::response([
+                'id'            => $mediaId,
+                'media_type'    => 'VIDEO',
+                'permalink'     => 'https://www.instagram.com/reel/'.$shortcode.'/',
+                'media_url'     => 'https://scontent.cdninstagram.com/reel.mp4',
+                'thumbnail_url' => 'https://scontent.cdninstagram.com/reel.jpg',
+            ]),
+            'scontent.cdninstagram.com/reel.mp4' => Illuminate\Support\Facades\Http::response('mp4-'.$shortcode),
+            'scontent.cdninstagram.com/reel.jpg' => Illuminate\Support\Facades\Http::response('jpg-'.$shortcode),
+        ]);
+
+        $video = infoWebsiteToolJson(AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsiteVideoTool::class, [
+            'website' => $this->staticWebsite->domain,
+            'url'     => 'https://www.instagram.com/reel/'.$shortcode.'/?igsh=abc',
+            'title'   => 'Hare reel',
+        ]));
+
+        $videoUrl  = 'https://storage.aiku.test/web-videos/'.md5('mp4-'.$shortcode).'.mp4';
+        $posterUrl = 'https://storage.aiku.test/web-videos/'.md5('jpg-'.$shortcode).'.jpg';
+        expect($video['video_url'])->toBe($videoUrl)
+            ->and($video['poster_url'])->toBe($posterUrl)
+            ->and($video['item_html'])->toBe('<a class="aiku-video-carousel__item" href="https://www.instagram.com/reel/'.$shortcode.'/" data-aiku-video="'.$videoUrl.'"><img src="'.$posterUrl.'" alt="Hare reel" loading="lazy" width="540" height="960"></a>');
+
+        $preview = fn (string $html) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsitePreviewTool::class, [
+            'website' => $this->staticWebsite->domain, 'operation' => 'update_page', 'page' => '/',
+            'edits'   => [['action' => 'insert_after', 'find' => '<p>We ship from Sheffield.</p>', 'html' => $html]],
+        ]);
+        $preview('<div class="aiku-video-carousel"><a class="aiku-video-carousel__item" data-aiku-video="https://evil.test/web-videos/x.mp4"></a></div>')->assertHasErrors();
+        $preview('<div class="aiku-video-carousel" data-per-view="4">'.$video['item_html'].'</div>')->assertOk();
+    });
+
+    it('finds an instagram reel that is not synced yet on the accounts of the group shops', function () {
+        config(['filesystems.disks.catalogue-iris-r2.url' => 'storage.aiku.test']);
+        Illuminate\Support\Facades\Storage::fake('catalogue-iris-r2');
+        $this->shop->update(['settings' => array_merge($this->shop->settings ?? [], ['meta_social' => ['instagram_account_id' => '17840000000000002', 'access_token' => 'token']])]);
+        Illuminate\Support\Facades\Http::fake([
+            'graph.facebook.com/*' => Illuminate\Support\Facades\Http::response(['data' => [[
+                'id'         => '1',
+                'media_type' => 'VIDEO',
+                'permalink'  => 'https://www.instagram.com/reel/C8W7HjrMfdu/',
+                'media_url'  => 'https://scontent.cdninstagram.com/new.mp4',
+            ]]]),
+            'scontent.cdninstagram.com/new.mp4' => Illuminate\Support\Facades\Http::response('new-reel'),
+        ]);
+
+        $video = infoWebsiteToolJson(AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsiteVideoTool::class, [
+            'website' => $this->staticWebsite->domain,
+            'url'     => 'https://www.instagram.com/reel/C8W7HjrMfdu/',
+        ]));
+
+        expect($video['video_url'])->toBe('https://storage.aiku.test/web-videos/'.md5('new-reel').'.mp4')
+            ->and($video['poster_url'])->toBeNull()
+            ->and($video['item_html'])->toContain('<video src="https://storage.aiku.test/web-videos/'.md5('new-reel').'.mp4#t=0.1" muted playsinline preload="metadata"');
+    });
+
+    it('keeps the instagram account of an info website, its token encrypted, and searches it before the shops', function () {
+        config(['filesystems.disks.catalogue-iris-r2.url' => 'storage.aiku.test']);
+        Illuminate\Support\Facades\Storage::fake('catalogue-iris-r2');
+        Pest\Laravel\actingAs($this->user);
+
+        Pest\Laravel\get(route('grp.marketing.info_websites.show', [$this->staticWebsite->slug]))->assertOk()
+            ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('pageHead.actions.0.route.name', 'grp.marketing.info_websites.edit'));
+        Pest\Laravel\get(route('grp.marketing.info_websites.edit', [$this->staticWebsite->slug]))->assertOk()
+            ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('EditModel')
+                ->where('formData.blueprint.0.fields.instagram_access_token.value', ''));
+
+        $update = fn (array $data) => Pest\Laravel\patch(route('grp.models.static_website.update', [$this->staticWebsite->id]), $data);
+        $update(['instagram_account_id' => 'not-digits'])->assertSessionHasErrors('instagram_account_id');
+        $update(['instagram_account_id' => '17840000000000077'])->assertRedirect();
+        $update(['instagram_access_token' => 'site-token'])->assertRedirect();
+
+        $this->staticWebsite->refresh();
+        expect(data_get($this->staticWebsite->settings, 'instagram.access_token'))->not->toBe('site-token')
+            ->and($this->staticWebsite->instagramAccount())->toBe(['instagram_id' => '17840000000000077', 'token' => 'site-token']);
+
+        Illuminate\Support\Facades\Http::fake([
+            'graph.facebook.com/*/17840000000000077/media*' => Illuminate\Support\Facades\Http::response(['data' => [[
+                'id'         => '7',
+                'media_type' => 'VIDEO',
+                'permalink'  => 'https://www.instagram.com/reel/C8W7HjrMfdv/',
+                'media_url'  => 'https://scontent.cdninstagram.com/site.mp4',
+            ]]]),
+            'scontent.cdninstagram.com/site.mp4' => Illuminate\Support\Facades\Http::response('site-reel'),
+            'graph.facebook.com/*'               => Illuminate\Support\Facades\Http::response(['data' => []]),
+        ]);
+
+        $video = infoWebsiteToolJson(AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsiteVideoTool::class, [
+            'website' => $this->staticWebsite->domain,
+            'url'     => 'https://www.instagram.com/reel/C8W7HjrMfdv/',
+        ]));
+
+        expect($video['video_url'])->toBe('https://storage.aiku.test/web-videos/'.md5('site-reel').'.mp4');
+        $graphCalls = Illuminate\Support\Facades\Http::recorded(fn ($request) => str_contains($request->url(), 'graph.facebook.com'));
+        expect($graphCalls->first()[0]->url())->toContain('/17840000000000077/media')
+            ->and($graphCalls->first()[0]->header('Authorization')[0])->toBe('Bearer site-token');
+
+        $update(['instagram_account_id' => ''])->assertRedirect();
+        expect($this->staticWebsite->refresh()->instagramAccount())->toBeNull()
+            ->and($this->staticWebsite->settings)->not->toHaveKey('instagram');
+    });
+
+    it('adds an uploaded mp4 to a video carousel and refuses other files', function () {
+        config(['filesystems.disks.catalogue-iris-r2.url' => 'storage.aiku.test']);
+        Illuminate\Support\Facades\Storage::fake('catalogue-iris-r2');
+        $mp4 = "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom\x00\x00\x00\x08free".Illuminate\Support\Str::random(8);
+        $add = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\InfoWebsiteVideoTool::class, array_merge(['website' => $this->staticWebsite->domain], $arguments));
+        $upload = function (string $name, string $contents) {
+            $uploadId = (string) Illuminate\Support\Str::ulid();
+            Illuminate\Support\Facades\Storage::disk(config('media-library.disk_name'))->put(App\Actions\Helpers\Ticket\StoreTicketUpload::path($this->user->id, $uploadId).'/'.$name, $contents);
+
+            return $uploadId;
+        };
+
+        $uploadId = $upload('reel.mp4', $mp4);
+        $video    = infoWebsiteToolJson($add(['upload_id' => $uploadId]));
+
+        expect($video['video_url'])->toBe('https://storage.aiku.test/web-videos/'.md5($mp4).'.mp4')
+            ->and($video['permalink'])->toBeNull()
+            ->and($video['item_html'])->toStartWith('<div class="aiku-video-carousel__item" data-aiku-video="'.$video['video_url'].'">')
+            ->and(App\Actions\Helpers\Ticket\StoreTicketUpload::find($this->user->id, $uploadId))->toBeNull();
+
+        $add(['upload_id' => $upload('notes.txt', 'not a video')])->assertHasErrors(['Only MP4 and WebM videos can be added. Nothing was stored.']);
+        $add([])->assertHasErrors();
+        $add(['url' => 'https://www.youtube.com/watch?v=abc'])->assertHasErrors();
     });
 });
 

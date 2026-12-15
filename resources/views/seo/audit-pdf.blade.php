@@ -153,27 +153,26 @@
     <div class="source">{{ __('Estimated traffic: monthly visits from Google. Traffic value: what that traffic would cost in Google Ads.') }}</div>
 
     @if (array_filter($performance))
-        <h2>{{ __('Performance of the home page') }}</h2>
+        <h2>{{ __('Core Web Vitals') }}</h2>
         <table>
             <tr>
                 @foreach (['mobile' => __('Mobile'), 'desktop' => __('Desktop')] as $device => $label)
-                    @php $speed = $performance[$device] ?? null; $field = $speed && $speed['field_scope'] !== null; @endphp
+                    @php $speed = $performance[$device] ?? null; @endphp
                     <td class="card" style="width:50%">
                         <strong>{{ $label }}</strong>
                         @if ($speed)
-                            <div><span class="big">{{ $speed['score'] ?? '-' }}</span> <span class="small muted">{{ __('PageSpeed score') }}</span></div>
-                            <div>LCP {{ ($lcp = $field ? $speed['lcp_ms'] : $speed['lab_lcp_ms']) !== null ? $n($lcp / 1000).' s' : '-' }}
-                                · INP {{ $field && $speed['inp_ms'] !== null ? $n($speed['inp_ms']).' ms' : '-' }}
-                                · CLS {{ $n($field ? $speed['cls'] : $speed['lab_cls']) }}</div>
-                            <div class="small muted">{{ match ($speed['field_scope']) { 'page' => __('Core Web Vitals of real Chrome users of this page, last 28 days.'), 'origin' => __('Core Web Vitals of real Chrome users of the whole site, last 28 days.'), default => __('Chrome has too few real users here: lab measures, no INP.') } }}</div>
+                            <div>LCP {{ $speed['lcp_ms'] !== null ? $n($speed['lcp_ms'] / 1000).' s' : '-' }}
+                                · INP {{ $speed['inp_ms'] !== null ? $n($speed['inp_ms']).' ms' : '-' }}
+                                · CLS {{ $n($speed['cls']) }}</div>
+                            <div class="small muted">{{ $speed['field_scope'] === 'visitors' ? __("Measured in our own visitors' browsers: Chrome has too few users of this site.") : __('Chrome users of the whole site, from the Chrome UX Report.') }}</div>
                         @else
-                            <div class="muted">{{ __('Not measured in this audit.') }}</div>
+                            <div class="muted">{{ __('Chrome has too few users of this site to report it.') }}</div>
                         @endif
                     </td>
                 @endforeach
             </tr>
         </table>
-        <div class="source">{{ __('Source: Google PageSpeed Insights, :date.', ['date' => $performance['mobile']['date'] ?? $performance['desktop']['date'] ?? '-']) }}</div>
+        <div class="source">{{ __('Source: Chrome UX Report, real users over 28 days, :date.', ['date' => $performance['mobile']['date'] ?? $performance['desktop']['date'] ?? '-']) }}</div>
     @endif
 
     @if ($profile)

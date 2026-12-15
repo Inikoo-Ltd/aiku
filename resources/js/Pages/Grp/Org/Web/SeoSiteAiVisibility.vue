@@ -59,7 +59,7 @@ const run = () => {
 
     router.post(route(props.runRoute.name, props.runRoute.parameters), {}, {
         preserveScroll: true,
-        only: [currentTab.value],
+        only: [currentTab.value, "flash"],
         onStart: () => {
             isRunning.value = true
             runError.value = null

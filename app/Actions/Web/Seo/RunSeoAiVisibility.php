@@ -8,10 +8,12 @@
 namespace App\Actions\Web\Seo;
 
 use App\Actions\OrgAction;
+use App\Models\Web\SeoAiPrompt;
 use App\Models\Web\SeoSite;
 use App\Services\DataForSeo\DataForSeoClient;
 use App\Services\SeoApi\SeoApiBudget;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -27,7 +29,7 @@ class RunSeoAiVisibility extends OrgAction
     /**
      * @throws ValidationException
      */
-    public function handle(SeoSite $site): void
+    public function handle(SeoSite $site): int
     {
         if (!DataForSeoClient::make()) {
             throw ValidationException::withMessages(['fetch' => __('DataForSEO is not set up, so nothing is fetched.')]);
@@ -37,27 +39,48 @@ class RunSeoAiVisibility extends OrgAction
             throw ValidationException::withMessages(['fetch' => __('The monthly SEO API budget is spent, so nothing is fetched.')]);
         }
 
-        AskSeoAiPrompts::run($site);
+        $asked = AskSeoAiPrompts::run($site);
         FetchSeoAiMentions::dispatch($site, today());
+
+        return $asked;
+    }
+
+    public static function nextPromptDate(SeoSite $site): ?Carbon
+    {
+        $lastRun = SeoAiPrompt::where('seo_site_id', $site->id)->where('is_active', true)->min('last_run_at');
+
+        return $lastRun ? Carbon::parse($lastRun)->addDays(AskSeoAiPrompts::DAYS_BETWEEN_RUNS) : null;
     }
 
     /**
      * @throws ValidationException
      */
-    public function asController(SeoSite $seoSite, ActionRequest $request): void
+    public function asController(SeoSite $seoSite, ActionRequest $request): int
     {
         $this->site = $seoSite;
         $this->initialisationFromGroup($seoSite->group, $request);
 
-        $this->handle($seoSite);
+        return $this->handle($seoSite);
     }
 
-    public function htmlResponse(): RedirectResponse
+    public function htmlResponse(int $asked): RedirectResponse
     {
+        if ($asked) {
+            return back()->with('notification', [
+                'status'      => 'success',
+                'title'       => trans_choice('Sending :count prompt to ChatGPT|Sending :count prompts to ChatGPT', $asked, ['count' => $asked]),
+                'description' => __('The answers and the mentions of this site and its competitors appear within a few minutes.'),
+            ]);
+        }
+
+        $next = self::nextPromptDate($this->site);
+
         return back()->with('notification', [
-            'status'      => 'success',
-            'title'       => __('Fetching AI visibility'),
-            'description' => __('The due prompts are being sent to ChatGPT and the mentions of this site and its competitors are being fetched. The new figures appear within a few minutes.'),
+            'status'      => 'info',
+            'title'       => __('No prompt is due'),
+            'description' => $next
+                ? __('Each prompt is asked once a week; the next can be asked on :date. The mentions of this site and its competitors are being fetched.', ['date' => $next->isoFormat('LL')])
+                : __('Add an active prompt to ask ChatGPT. The mentions of this site and its competitors are being fetched.'),
         ]);
     }
 }

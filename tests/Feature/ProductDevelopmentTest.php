@@ -3072,6 +3072,142 @@ test('purchasing turns an approved box artwork into its own trade unit, which be
         ->and($sourced->components()->count())->toBe(0);
 });
 
+test('labels and boxes are priced from the section\'s packaging supplier and ordered on one purchase order with their artwork, HELP-5246', function () {
+    [$productDevelopment, $people] = developmentWithDesignTeam($this, 2);
+    [$first, $second]              = $productDevelopment->items()->orderBy('id')->get()->all();
+    $box                           = $productDevelopment->designSections()->where('name', 'Box')->firstOrFail();
+    $review                        = \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make();
+    $firstArtwork                  = uploadArtwork($box, $people['designer'], $first->id);
+    $secondArtwork                 = uploadArtwork($box, $people['designer'], $second->id);
+    $review->action($firstArtwork->fresh(), $people['approver'], ['operation' => 'approve']);
+
+    $agent        = \App\Actions\SupplyChain\Agent\StoreAgent::make()->action($this->group, \App\Models\SupplyChain\Agent::factory()->definition());
+    $printer      = \App\Actions\SupplyChain\Supplier\StoreSupplier::make()->action($agent, \App\Models\SupplyChain\Supplier::factory()->definition());
+    $organisation = createOrganisation();
+    $orgSupplier  = \App\Models\Procurement\OrgSupplier::where('organisation_id', $organisation->id)->where('supplier_id', $printer->id)->first()
+        ?? \App\Actions\Procurement\OrgSupplier\StoreOrgSupplier::make()->action($organisation, $printer);
+    $code         = 'BOX-'.Str::upper(Str::random(6));
+    $priceRoute   = fn (\App\Models\Goods\ProductDevelopmentArtwork $artwork) => route('grp.models.product_development.artwork.price', ['productDevelopmentArtwork' => $artwork->id]);
+    $orderRoute   = route('grp.models.product_development.design_section.purchase_order', ['productDevelopmentDesignSection' => $box->id]);
+    $boxSection   = fn () => collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $this->user)['sections'])->firstWhere('name', 'Box');
+    $price        = ['code' => $code, 'name' => 'Box – first', 'cost' => 0.12, 'units_per_carton' => 1000, 'org_supplier_ids' => [$orgSupplier->id]];
+
+    expect($boxSection()['purchasing']['can_order'])->toBeFalse()
+        ->and($boxSection()['rows'][0]['artwork']['set_price'])->toBeNull();
+    patch($priceRoute($firstArtwork), $price)->assertSessionHasErrors('cost');
+
+    patch(route('grp.models.product_development.design_section.supplier', ['productDevelopmentDesignSection' => $box->id]), ['packaging_supplier_id' => $printer->id])->assertRedirect();
+    expect($box->fresh()->packaging_supplier_id)->toBe($printer->id)
+        ->and($box->fresh()->packaging_supplier)->toBe($printer->nickname() ?? $printer->officialName())
+        ->and($boxSection()['purchasing']['org_suppliers'])->toContain(['value' => $orgSupplier->id, 'label' => $organisation->name])
+        ->and($boxSection()['rows'][0]['artwork']['set_price']['needs_trade_unit'])->toBeTrue()
+        ->and($boxSection()['rows'][1]['artwork']['set_price'])->toBeNull();
+
+    actingAs($people['designer']);
+    patch($priceRoute($firstArtwork), $price)->assertForbidden();
+    patch(route('grp.models.product_development.design_section.supplier', ['productDevelopmentDesignSection' => $box->id]), ['packaging_supplier_id' => null])->assertForbidden();
+    get(route('grp.product_developments.json.packaging_suppliers', [$productDevelopment->slug]))->assertForbidden();
+    expect(collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $people['designer'])['sections'])->firstWhere('name', 'Box')['purchasing'])->toBeNull();
+    actingAs($this->user);
+    expect(collect(get(route('grp.product_developments.json.packaging_suppliers', [$productDevelopment->slug]))->assertOk()->json())->pluck('value'))->toContain($printer->id);
+
+    patch($priceRoute($firstArtwork), $price)->assertSessionHasNoErrors()->assertRedirect();
+    $firstArtwork    = $firstArtwork->fresh();
+    $supplierProduct = $firstArtwork->supplierProduct;
+    $orgStock        = \App\Actions\Procurement\OrgSupplierProducts\ResolveOrgStockForSupplierProduct::run($organisation, $supplierProduct);
+    expect($firstArtwork->tradeUnit->code)->toBe($code)
+        ->and($supplierProduct->supplier_id)->toBe($printer->id)
+        ->and((float) $supplierProduct->cost)->toBe(0.12)
+        ->and($supplierProduct->units_per_carton)->toBe(1000)
+        ->and($orgStock?->stock->tradeUnits->pluck('id')->all())->toBe([$firstArtwork->trade_unit_id])
+        ->and($boxSection()['rows'][0]['artwork']['price']['code'])->toBe($supplierProduct->code)
+        ->and($boxSection()['purchasing']['can_order'])->toBeTrue();
+
+    patch($priceRoute($firstArtwork), [...$price, 'code' => null, 'name' => null, 'cost' => 0.15])->assertSessionHasNoErrors();
+    expect($firstArtwork->fresh()->supplier_product_id)->toBe($supplierProduct->id)
+        ->and((float) $supplierProduct->fresh()->cost)->toBe(0.15);
+
+    post($orderRoute, ['org_supplier_id' => $orgSupplier->id, 'lines' => [['artwork_id' => $secondArtwork->id, 'quantity' => 100]]])->assertSessionHasErrors('lines.0.artwork_id');
+
+    post($orderRoute, ['org_supplier_id' => $orgSupplier->id, 'lines' => [['artwork_id' => $firstArtwork->id, 'quantity' => 5000]]])->assertSessionHasNoErrors()->assertRedirect();
+    $purchaseOrder = \App\Models\Procurement\PurchaseOrder::where('parent_type', 'OrgSupplier')->where('parent_id', $orgSupplier->id)->where('state', \App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::IN_PROCESS)->latest('id')->firstOrFail();
+    $line          = $purchaseOrder->purchaseOrderTransactions()->where('supplier_product_id', $supplierProduct->id)->first();
+    expect($line)->not->toBeNull()
+        ->and((float) $line->quantity_ordered)->toBe(5000.0)
+        ->and($line->org_stock_id)->toBe($orgStock->id)
+        ->and($purchaseOrder->sample_required)->toBeTrue()
+        ->and(collect(\App\Actions\Goods\ProductDevelopment\ProductDevelopmentPurchaseOrders::rows($productDevelopment->fresh()))->pluck('reference'))->toContain($purchaseOrder->reference)
+        ->and($boxSection()['rows'][0]['artwork']['price']['orders'][0]['reference'])->toBe($purchaseOrder->reference);
+
+    post($orderRoute, ['org_supplier_id' => $orgSupplier->id, 'lines' => [['artwork_id' => $firstArtwork->id, 'quantity' => 10]]])
+        ->assertSessionHasErrors(['lines.0.quantity' => __(':code is already on purchase order :reference, change its quantity there', ['code' => $supplierProduct->code, 'reference' => $purchaseOrder->reference])]);
+
+    $activity = collect(GetProductDevelopmentActivity::make()->handle($productDevelopment->fresh()))->pluck('sentence')->implode(' ');
+    expect($activity)->toContain('Set the price of')
+        ->and($activity)->toContain('Ordered Box on purchase order '.$purchaseOrder->reference)
+        ->and($boxSection()['purchasing']['organisations_without_rights'])->not->toContain($organisation->name);
+
+    $ownerWithoutPurchasing = newGuestUser($this);
+    $productDevelopment->update(['owner_id' => $ownerWithoutPurchasing->id]);
+    $ownerPurchasing = collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $ownerWithoutPurchasing)['sections'])->firstWhere('name', 'Box')['purchasing'];
+    expect($ownerPurchasing['org_suppliers'])->toBe([])
+        ->and($ownerPurchasing['organisations_without_rights'])->toContain($organisation->name);
+});
+
+test('several SKUs of a design section get the same price at once, and an error names the SKU it is about, HELP-5246', function () {
+    [$productDevelopment, $people] = developmentWithDesignTeam($this, 3);
+    $items                         = $productDevelopment->items()->orderBy('id')->get();
+    $box                           = $productDevelopment->designSections()->where('name', 'Box')->firstOrFail();
+    $review                        = \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make();
+    $artworks                      = $items->map(fn ($item) => uploadArtwork($box, $people['designer'], $item->id));
+    $review->action($artworks[0]->fresh(), $people['approver'], ['operation' => 'approve']);
+    $review->action($artworks[1]->fresh(), $people['approver'], ['operation' => 'approve']);
+
+    $agent        = \App\Actions\SupplyChain\Agent\StoreAgent::make()->action($this->group, \App\Models\SupplyChain\Agent::factory()->definition());
+    $printer      = \App\Actions\SupplyChain\Supplier\StoreSupplier::make()->action($agent, \App\Models\SupplyChain\Supplier::factory()->definition());
+    $organisation = createOrganisation();
+    $orgSupplier  = \App\Models\Procurement\OrgSupplier::where('organisation_id', $organisation->id)->where('supplier_id', $printer->id)->first()
+        ?? \App\Actions\Procurement\OrgSupplier\StoreOrgSupplier::make()->action($organisation, $printer);
+    \App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionSupplier::make()->action($box, ['packaging_supplier_id' => $printer->id]);
+
+    $pricesRoute = route('grp.models.product_development.design_section.prices', ['productDevelopmentDesignSection' => $box->id]);
+    $prices      = ['cost' => 0.2, 'units_per_carton' => 500, 'org_supplier_ids' => [$orgSupplier->id]];
+    $purchasing  = fn () => collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $this->user)['sections'])->firstWhere('name', 'Box')['purchasing'];
+
+    expect($purchasing()['can_price'])->toBeTrue()
+        ->and($purchasing()['routes']['prices']['name'])->toBe('grp.models.product_development.design_section.prices');
+
+    patch($pricesRoute, [...$prices, 'artwork_ids' => [$artworks[0]->id, $artworks[2]->id]])->assertSessionHasErrors('artwork_ids.1');
+
+    actingAs($people['designer']);
+    patch($pricesRoute, [...$prices, 'artwork_ids' => [$artworks[0]->id]])->assertForbidden();
+    actingAs($this->user);
+
+    $taken = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, [
+        'code' => \App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artworks[1]->fresh()),
+        'name' => 'Already used',
+    ]);
+    patch($pricesRoute, [...$prices, 'artwork_ids' => [$artworks[0]->id, $artworks[1]->id]])
+        ->assertSessionHasErrors(['artwork_ids' => $items[1]->tradeUnit->code.': '.__('A trade unit with this code already exists')]);
+    expect($artworks[0]->fresh()->supplier_product_id)->toBeNull();
+
+    $taken->update(['code' => $taken->code.'-OLD']);
+    patch($pricesRoute, [...$prices, 'artwork_ids' => [$artworks[0]->id, $artworks[1]->id]])->assertSessionHasNoErrors()->assertRedirect();
+
+    $priced = $artworks->take(2)->map(fn ($artwork) => $artwork->fresh()->supplierProduct);
+    expect($priced->pluck('supplier_id')->unique()->all())->toBe([$printer->id])
+        ->and($priced->map(fn ($supplierProduct) => (float) $supplierProduct->cost)->all())->toBe([0.2, 0.2])
+        ->and($priced->pluck('code')->all())->toBe([
+            \App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artworks[0]->fresh()),
+            \App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artworks[1]->fresh()),
+        ])
+        ->and($artworks[2]->fresh()->supplier_product_id)->toBeNull();
+
+    patch($pricesRoute, [...$prices, 'cost' => 0.25, 'artwork_ids' => [$artworks[0]->id, $artworks[1]->id]])->assertSessionHasNoErrors();
+    expect($artworks->take(2)->map(fn ($artwork) => (float) $artwork->fresh()->supplierProduct->cost)->all())->toBe([0.25, 0.25])
+        ->and($artworks->take(2)->map(fn ($artwork) => $artwork->fresh()->supplier_product_id)->all())->toBe($priced->pluck('id')->all());
+});
+
 test('a design round inside a sentence keeps the capital a language gives its nouns', function () {
     app()->setLocale('de');
     $german = App\Enums\Goods\ProductDevelopment\ProductDevelopmentDesignRoundEnum::sentenceLabels()['concept'];

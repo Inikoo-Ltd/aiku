@@ -1,31 +1,34 @@
 package io.aiku.droid.ui.verba
 
-import android.Manifest
-import androidx.activity.compose.LocalActivity
-import android.content.pm.PackageManager
 import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -35,12 +38,16 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,60 +57,36 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import io.aiku.droid.R
-import io.aiku.droid.data.live.LiveChannelNames
-import io.aiku.droid.ui.live.LocalLiveChannels
+import io.aiku.droid.ui.components.AikuBottomSheet
+import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.navigation.LocalAppNavigator
-import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.ui.theme.LocalAikuColors
 import io.livekit.android.renderer.TextureViewRenderer
 import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filter
+import livekit.org.webrtc.RendererCommon
+
+private enum class CallSheet { Audio, More }
 
 @Composable
-fun VerbaCallScreen(call: VerbaCallViewModel, title: String) {
+fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) {
     val state by call.state.collectAsStateWithLifecycle()
     val colors = LocalAikuColors.current
     val navigator = LocalAppNavigator.current
-    val context = LocalContext.current
-    val live = LocalLiveChannels.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val myId = LocalStaff.current.userId
-    val needed = buildList {
-        add(Manifest.permission.RECORD_AUDIO)
-        if (state.isVideo) add(Manifest.permission.CAMERA)
-    }
-    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        if (granted[Manifest.permission.RECORD_AUDIO] == true || ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
-            if (state.phase == VerbaCallPhase.Incoming) call.answer() else call.startIfOutgoing()
-        } else {
-            call.hangUp()
-        }
-    }
-    val askThen = { action: () -> Unit ->
-        val missing = needed.filter { ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED }
-        if (missing.isEmpty()) action() else permissions.launch(missing.toTypedArray())
-    }
+    val permissions = rememberCallPermissions()
+    var sheet by remember { mutableStateOf<CallSheet?>(null) }
+    val isLive = VerbaCallRules.isLive(state.phase)
 
     LaunchedEffect(Unit) {
-        if (state.phase == VerbaCallPhase.Connecting) {
-            askThen(call::startIfOutgoing)
-        }
-    }
-    LaunchedEffect(live, myId, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            live.events(LiveChannelNames.personal(myId))
-                .filter { it.event == LIVE_STAFF_CALL }
-                .collect { call.onCallEvent(it.data) }
+        when {
+            state.phase == VerbaCallPhase.Connecting -> permissions.withMicrophone(onRefused = call::hangUp, action = call::startIfOutgoing)
+            state.phase == VerbaCallPhase.Incoming && isAnswering -> permissions.withMicrophone(action = call::answer)
         }
     }
     LaunchedEffect(state.phase) {
@@ -113,7 +96,7 @@ fun VerbaCallScreen(call: VerbaCallViewModel, title: String) {
         }
     }
     KeepScreenForCall()
-    BackHandler(enabled = state.phase in setOf(VerbaCallPhase.InCall, VerbaCallPhase.Ringing, VerbaCallPhase.Connecting)) { call.hangUp() }
+    BackHandler(enabled = isLive) { call.hangUp() }
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,56 +109,206 @@ fun VerbaCallScreen(call: VerbaCallViewModel, title: String) {
     ) {
         Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(text = statusText(state), fontSize = 14.sp, color = colors.onNavSecondary, modifier = Modifier.padding(top = 4.dp))
+        if (state.phase == VerbaCallPhase.InCall && state.isVideo && state.isMetered) {
+            Text(
+                text = stringResource(R.string.verba_call_mobile_data),
+                fontSize = 12.sp,
+                color = colors.onNavSecondary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
         Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-            val people = state.people
-            if (people.isEmpty() || state.phase == VerbaCallPhase.Incoming) {
-                VerbaAvatar(name = title, url = null, size = 120.dp)
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(if (people.size <= 2) 1 else 2),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxSize(),
-                ) {
-                    items(people, key = { it.identity + it.isLocal }) { person ->
-                        CallTile(person = person, call = call, label = if (person.isLocal) stringResource(R.string.verba_call_you) else person.name)
-                    }
-                }
-            }
+            CallStage(state = state, call = call, title = title)
         }
         if (state.phase == VerbaCallPhase.Incoming) {
             Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
                 CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_decline), fill = colors.danger, onClick = call::decline)
-                CallButton(icon = if (state.isVideo) R.drawable.ic_verba_video else R.drawable.ic_ui_phone, label = stringResource(R.string.verba_call_answer), fill = colors.success, onClick = { askThen(call::answer) })
+                CallButton(
+                    icon = if (state.isVideo) R.drawable.ic_verba_video else R.drawable.ic_ui_phone,
+                    label = stringResource(R.string.verba_call_answer),
+                    fill = colors.success,
+                    onClick = { permissions.withMicrophone(action = call::answer) },
+                )
             }
-        } else if (state.phase != VerbaCallPhase.Ended && state.phase != VerbaCallPhase.Failed) {
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                CallButton(
-                    icon = if (state.isMicrophoneOn) R.drawable.ic_verba_mic else R.drawable.ic_verba_mic_off,
-                    label = stringResource(if (state.isMicrophoneOn) R.string.verba_call_mute else R.string.verba_call_unmute),
-                    fill = if (state.isMicrophoneOn) colors.navActive else colors.onNav,
-                    tint = if (state.isMicrophoneOn) colors.onNav else colors.nav,
-                    onClick = call::toggleMicrophone,
-                )
-                if (state.isVideo) {
-                    CallButton(
-                        icon = if (state.isCameraOn) R.drawable.ic_verba_video else R.drawable.ic_verba_video_off,
-                        label = stringResource(if (state.isCameraOn) R.string.verba_call_camera_off else R.string.verba_call_camera_on),
-                        fill = if (state.isCameraOn) colors.navActive else colors.onNav,
-                        tint = if (state.isCameraOn) colors.onNav else colors.nav,
-                        onClick = call::toggleCamera,
-                    )
+        } else if (isLive) {
+            CallControls(state = state, call = call, permissions = permissions, onSheet = { sheet = it })
+        }
+    }
+
+    when (sheet) {
+        CallSheet.Audio -> AudioSheet(state = state, onChoose = { option -> call.chooseAudio(option); sheet = null }, onDismiss = { sheet = null })
+        CallSheet.More -> MoreSheet(state = state, onSwitchCamera = { call.switchCamera(); sheet = null }, onDismiss = { sheet = null })
+        null -> Unit
+    }
+}
+
+@Composable
+private fun CallControls(state: VerbaCallUiState, call: VerbaCallEngine, permissions: VerbaCallPermissions, onSheet: (CallSheet) -> Unit) {
+    val colors = LocalAikuColors.current
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+        val slot = Modifier.weight(1f)
+        CallButton(
+            icon = if (state.isMicrophoneOn) R.drawable.ic_verba_mic else R.drawable.ic_verba_mic_off,
+            label = stringResource(if (state.isMicrophoneOn) R.string.verba_call_mute else R.string.verba_call_unmute),
+            fill = if (state.isMicrophoneOn) colors.navActive else colors.onNav,
+            tint = if (state.isMicrophoneOn) colors.onNav else colors.nav,
+            onClick = call::toggleMicrophone,
+            modifier = slot,
+        )
+        if (state.isVideo) {
+            CallButton(
+                icon = if (state.isCameraOn) R.drawable.ic_verba_video else R.drawable.ic_verba_video_off,
+                label = stringResource(if (state.isCameraOn) R.string.verba_call_camera_off else R.string.verba_call_camera_on),
+                fill = if (state.isCameraOn) colors.navActive else colors.onNav,
+                tint = if (state.isCameraOn) colors.onNav else colors.nav,
+                onClick = { if (state.isCameraOn) call.toggleCamera() else permissions.withCamera(call::toggleCamera) },
+                modifier = slot,
+            )
+        }
+        val option = state.audioOption
+        CallButton(
+            icon = audioIconOf(option?.route),
+            label = option?.let { stringResource(shortLabelOf(it.route)) } ?: stringResource(R.string.verba_call_audio),
+            fill = if (option?.route == VerbaAudioRoute.Phone || option == null) colors.navActive else colors.onNav,
+            tint = if (option?.route == VerbaAudioRoute.Phone || option == null) colors.onNav else colors.nav,
+            onClick = {
+                if (VerbaCallRules.needsRouteChoice(state.audioOptions)) {
+                    onSheet(CallSheet.Audio)
+                } else {
+                    VerbaCallRules.quickSwitch(state.audioOptions, option)?.let(call::chooseAudio)
                 }
-                CallButton(
-                    icon = R.drawable.ic_verba_speaker,
-                    label = stringResource(if (state.isSpeakerOn) R.string.verba_call_speaker_off else R.string.verba_call_speaker_on),
-                    fill = if (state.isSpeakerOn) colors.onNav else colors.navActive,
-                    tint = if (state.isSpeakerOn) colors.nav else colors.onNav,
-                    onClick = call::toggleSpeaker,
-                )
-                CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_hang_up), fill = colors.danger, onClick = call::hangUp)
+            },
+            modifier = slot,
+        )
+        CallButton(icon = R.drawable.ic_ui_more, label = stringResource(R.string.verba_call_more), fill = colors.navActive, tint = colors.onNav, onClick = { onSheet(CallSheet.More) }, modifier = slot)
+        CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_hang_up), fill = colors.danger, onClick = call::hangUp, modifier = slot)
+    }
+}
+
+@Composable
+private fun AudioSheet(state: VerbaCallUiState, onChoose: (VerbaAudioOption) -> Unit, onDismiss: () -> Unit) {
+    AikuBottomSheet(title = stringResource(R.string.verba_call_audio_title), onDismiss = onDismiss) {
+        state.audioOptions.forEach { option ->
+            ChoiceRow(
+                title = audioNameOf(option),
+                selected = option == state.audioOption,
+                onClick = { onChoose(option) },
+            )
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun MoreSheet(state: VerbaCallUiState, onSwitchCamera: () -> Unit, onDismiss: () -> Unit) {
+    val colors = LocalAikuColors.current
+    AikuBottomSheet(title = stringResource(R.string.verba_call_more), onDismiss = onDismiss) {
+        if (state.isCameraOn) {
+            VerbaSheetAction(icon = R.drawable.ic_verba_switch_camera, label = stringResource(R.string.verba_call_switch_camera), onClick = onSwitchCamera)
+        }
+        Row(
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            Icon(painter = painterResource(R.drawable.ic_verba_screen_share), contentDescription = null, tint = colors.textTertiary, modifier = Modifier.size(22.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(text = stringResource(R.string.verba_call_share_screen), fontSize = 15.sp, color = colors.textTertiary)
+                Text(text = stringResource(R.string.verba_call_share_screen_unavailable), fontSize = 13.sp, lineHeight = 18.sp, color = colors.textTertiary)
             }
         }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun CallStage(state: VerbaCallUiState, call: VerbaCallEngine, title: String) {
+    val people = state.people
+    val sharedScreen = state.sharedScreen
+    val you = stringResource(R.string.verba_call_you)
+    val labelOf = { person: VerbaCallTile -> if (person.isLocal) you else person.name }
+    when {
+        people.isEmpty() || state.phase == VerbaCallPhase.Incoming -> VerbaAvatar(name = title, url = null, size = 120.dp)
+        sharedScreen != null -> Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxSize()) {
+            SharedScreenStage(screen = sharedScreen, call = call, modifier = Modifier.weight(1f).fillMaxWidth())
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                items(people, key = { it.identity + it.isLocal }) { person ->
+                    CallTile(person = person, call = call, label = labelOf(person), isFrontCamera = state.isFrontCamera, modifier = Modifier.width(SMALL_TILE_WIDTH))
+                }
+            }
+        }
+        else -> LazyVerticalGrid(
+            columns = GridCells.Fixed(if (people.size <= 2) 1 else 2),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            items(people, key = { it.identity + it.isLocal }) { person ->
+                CallTile(person = person, call = call, label = labelOf(person), isFrontCamera = state.isFrontCamera, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+@Composable
+private fun SharedScreenStage(screen: VerbaSharedScreen, call: VerbaCallEngine, modifier: Modifier) {
+    val colors = LocalAikuColors.current
+    val shape = RoundedCornerShape(16.dp)
+    var zoom by remember(screen.identity) { mutableStateOf(VerbaZoom()) }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val sharer = screen.name.ifBlank { stringResource(R.string.verba_call_someone) }
+    val description = stringResource(R.string.verba_call_sharing_screen, sharer)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(colors.navActive)
+            .border(1.dp, colors.navRing, shape)
+            .onSizeChanged { size = it }
+            .semantics { contentDescription = description }
+            .pointerInput(screen.identity) {
+                detectTapGestures(onDoubleTap = { zoom = VerbaCallRules.doubleTapped(zoom) })
+            }
+            .pointerInput(screen.identity) {
+                detectTransformGestures { _, pan, gestureZoom, _ ->
+                    zoom = VerbaCallRules.zoomed(zoom, gestureZoom, pan.x, pan.y, size.width.toFloat(), size.height.toFloat())
+                }
+            },
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = zoom.scale
+                    scaleY = zoom.scale
+                    translationX = zoom.offsetX
+                    translationY = zoom.offsetY
+                },
+        ) {
+            VideoTile(track = screen.video, call = call, isMirrored = false, isFitted = true)
+        }
+        CallLabel(text = description, modifier = Modifier.align(Alignment.TopStart).padding(8.dp))
+        if (!zoom.isZoomed) {
+            CallLabel(text = stringResource(R.string.verba_call_pinch_to_zoom), modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun CallLabel(text: String, modifier: Modifier = Modifier, iconOff: Boolean = false) {
+    val colors = LocalAikuColors.current
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.nav.copy(alpha = 0.7f))
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+    ) {
+        if (iconOff) {
+            Icon(painter = painterResource(R.drawable.ic_verba_mic_off), contentDescription = null, tint = colors.onNav, modifier = Modifier.size(14.dp))
+        }
+        Text(text = text, fontSize = 12.sp, color = colors.onNav, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -202,13 +335,12 @@ private fun statusText(state: VerbaCallUiState): String {
 }
 
 @Composable
-private fun CallTile(person: VerbaCallTile, call: VerbaCallViewModel, label: String) {
+private fun CallTile(person: VerbaCallTile, call: VerbaCallEngine, label: String, isFrontCamera: Boolean, modifier: Modifier) {
     val colors = LocalAikuColors.current
     val shape = RoundedCornerShape(16.dp)
     Box(
         contentAlignment = Alignment.Center,
-        modifier = Modifier
-            .fillMaxWidth()
+        modifier = modifier
             .aspectRatio(TILE_RATIO)
             .clip(shape)
             .background(colors.navActive)
@@ -216,33 +348,24 @@ private fun CallTile(person: VerbaCallTile, call: VerbaCallViewModel, label: Str
     ) {
         val video = person.video
         if (video != null) {
-            VideoTile(track = video, call = call)
+            VideoTile(track = video, call = call, isMirrored = person.isLocal && isFrontCamera, isFitted = false)
         } else {
             VerbaAvatar(name = label, url = null, size = 72.dp)
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(8.dp)
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.nav.copy(alpha = 0.7f))
-                .padding(horizontal = 8.dp, vertical = 3.dp),
-        ) {
-            if (!person.isMicrophoneOn) {
-                Icon(painter = painterResource(R.drawable.ic_verba_mic_off), contentDescription = null, tint = colors.onNav, modifier = Modifier.size(14.dp))
-            }
-            Text(text = label, fontSize = 12.sp, color = colors.onNav, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
+        CallLabel(text = label, iconOff = !person.isMicrophoneOn, modifier = Modifier.align(Alignment.BottomStart).padding(8.dp))
     }
 }
 
 @Composable
-private fun VideoTile(track: VideoTrack, call: VerbaCallViewModel) {
+private fun VideoTile(track: VideoTrack, call: VerbaCallEngine, isMirrored: Boolean, isFitted: Boolean) {
     val room = call.activeRoom ?: return
     val context = LocalContext.current
-    val renderer = remember(track) { TextureViewRenderer(context).also { room.initVideoRenderer(it) } }
+    val renderer = remember(track) {
+        TextureViewRenderer(context).also {
+            room.initVideoRenderer(it)
+            it.setScalingType(if (isFitted) RendererCommon.ScalingType.SCALE_ASPECT_FIT else RendererCommon.ScalingType.SCALE_ASPECT_FILL)
+        }
+    }
     DisposableEffect(track, renderer) {
         track.addRenderer(renderer)
         onDispose {
@@ -250,27 +373,53 @@ private fun VideoTile(track: VideoTrack, call: VerbaCallViewModel) {
             renderer.release()
         }
     }
-    AndroidView(factory = { renderer }, modifier = Modifier.fillMaxSize())
+    AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
 }
 
 @Composable
-private fun CallButton(@DrawableRes icon: Int, label: String, fill: Color, onClick: () -> Unit, tint: Color = Color.White) {
+private fun CallButton(
+    @DrawableRes icon: Int,
+    label: String,
+    fill: Color,
+    onClick: () -> Unit,
+    tint: Color = Color.White,
+    modifier: Modifier = Modifier.width(CALL_BUTTON_WIDTH),
+) {
     val colors = LocalAikuColors.current
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp), modifier = modifier) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
-                .size(60.dp)
+                .size(56.dp)
                 .clip(CircleShape)
                 .background(fill)
                 .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
                 .semantics { contentDescription = label },
         ) {
-            Icon(painter = painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
+            Icon(painter = painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
         }
-        Text(text = label, fontSize = 12.sp, color = colors.onNavSecondary, maxLines = 1)
+        Text(text = label, fontSize = 11.sp, color = colors.onNavSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }
+
+@DrawableRes
+private fun audioIconOf(route: VerbaAudioRoute?): Int = when (route) {
+    VerbaAudioRoute.Speaker -> R.drawable.ic_verba_speaker
+    VerbaAudioRoute.Wired -> R.drawable.ic_verba_headset
+    VerbaAudioRoute.Bluetooth -> R.drawable.ic_verba_bluetooth
+    VerbaAudioRoute.Phone, null -> R.drawable.ic_ui_phone
+}
+
+private fun shortLabelOf(route: VerbaAudioRoute): Int = when (route) {
+    VerbaAudioRoute.Phone -> R.string.verba_call_audio_phone
+    VerbaAudioRoute.Speaker -> R.string.verba_call_audio_speaker
+    VerbaAudioRoute.Wired -> R.string.verba_call_audio_headset
+    VerbaAudioRoute.Bluetooth -> R.string.verba_call_audio_bluetooth
+}
+
+@Composable
+private fun audioNameOf(option: VerbaAudioOption): String =
+    if (option.route == VerbaAudioRoute.Bluetooth && option.deviceName.isNotBlank()) option.deviceName else stringResource(shortLabelOf(option.route))
 
 @Composable
 private fun KeepScreenForCall() {
@@ -293,3 +442,5 @@ private fun KeepScreenForCall() {
 
 private const val CLOSE_AFTER_MILLIS = 1_500L
 private const val TILE_RATIO = 0.8f
+private val SMALL_TILE_WIDTH = 96.dp
+private val CALL_BUTTON_WIDTH = 64.dp

@@ -28,7 +28,7 @@ class EditStaffMessage
 
     public function handle(StaffMessage $message, User $user, string $body): StaffMessage
     {
-        $body = trim(strip_tags($body));
+        $body = trim($body);
         if (!self::isEditableBy($message, $user)) {
             throw ValidationException::withMessages(['body' => __('This message cannot be edited')]);
         }

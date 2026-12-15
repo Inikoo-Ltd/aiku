@@ -76,6 +76,32 @@ test('group domains outside Aiku are our own, external sites are not', function 
         ->not->toContain('puckator.co.uk');
 });
 
+test('a group domain is one internal SEO site in GB, merged with an external copy that keeps its data, and cannot be added again, INI-744', function () {
+    $group = group();
+    SeoSite::where('group_id', $group->id)->where('domain', 'hatinest.co.uk')->delete();
+
+    $empty    = SeoSite::create(['group_id' => $group->id, 'domain' => 'hatinest.co.uk', 'ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'brand_terms' => ['hatinest']]);
+    $external = SeoSite::create(['group_id' => $group->id, 'domain' => 'hatinest.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'brand_terms' => ['hatinest']]);
+    $competitor = StoreSeoCompetitor::make()->handle($external, ['domain' => 'aw-test-hat-rival.co.uk']);
+
+    SyncSeoSites::run();
+
+    $sites = SeoSite::where('group_id', $group->id)->where('domain', 'hatinest.co.uk')->get();
+
+    expect($sites)->toHaveCount(1)
+        ->and($sites->first()->id)->toBe($external->id)
+        ->and($sites->first()->ownership)->toBe(SeoSiteOwnershipEnum::INTERNAL)
+        ->and($sites->first()->plan)->toBeNull()
+        ->and($sites->first()->country_code)->toBe('GB')
+        ->and($sites->first()->language_code)->toBe('en')
+        ->and(SeoSite::find($empty->id))->toBeNull()
+        ->and($competitor->refresh()->seo_site_id)->toBe($external->id)
+        ->and(SeoSite::where('domain', 'eazycolours.co.uk')->value('country_code'))->toBe('GB');
+
+    expect(fn () => StoreSeoSite::make()->action($group, ['domain' => 'hatinest.co.uk', 'country_code' => 'FR', 'language_code' => 'fr', 'status' => 'research', 'plan' => 'free']))
+        ->toThrow(Illuminate\Validation\ValidationException::class, 'This domain is one of our own websites');
+});
+
 test('brand terms are guessed from the domain name', function () {
     expect(SyncSeoSites::brandTerms('www.awgifts.sk'))->toBe(['awgifts'])
         ->and(SyncSeoSites::brandTerms('aw-dropship.eu'))->toBe(['aw-dropship', 'aw dropship']);
@@ -540,28 +566,38 @@ test('the AI review of an external crawl picks the home page and the pages its k
     expect(App\Actions\Web\Crawl\ReviewSiteAuditPagesWithAi::make()->pagesToReview($crawl)->pluck('url')->all())->toBe([$url('/'), $url('/candles'), $url('/soap')]);
 });
 
-test('PageSpeed of the home page keeps the score, real-user Core Web Vitals of the page or its origin and lab measures, once a week, in the snapshot', function () {
+test('Core Web Vitals of a site come from the Chrome UX Report of its origin, www included, once a week, our visitors when Chrome has none, and go in the snapshot, INI-746', function () {
+    config(['app.analytics.google.crux_api_key' => 'test']);
     $site = SeoSite::firstOrCreate(
         ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-speed.co.uk', 'country_code' => 'GB'],
         ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
     );
     App\Models\Web\SeoPageSpeed::where('seo_site_id', $site->id)->delete();
-    $field   = ['metrics' => ['LARGEST_CONTENTFUL_PAINT_MS' => ['percentile' => 2300], 'INTERACTION_TO_NEXT_PAINT' => ['percentile' => 180], 'CUMULATIVE_LAYOUT_SHIFT_SCORE' => ['percentile' => 12]]];
-    $lab     = ['finalDisplayedUrl' => 'https://www.aw-test-speed.co.uk/', 'categories' => ['performance' => ['score' => 0.67]], 'audits' => ['largest-contentful-paint' => ['numericValue' => 3120.4], 'cumulative-layout-shift' => ['numericValue' => 0.0412], 'total-blocking-time' => ['numericValue' => 410.7]]];
-    Illuminate\Support\Facades\Http::fake(function ($request) use ($field, $lab) {
-        return Illuminate\Support\Facades\Http::response($request->data()['strategy'] === 'mobile'
-            ? ['loadingExperience' => $field, 'lighthouseResult' => $lab]
-            : ['loadingExperience' => ['metrics' => []], 'originLoadingExperience' => $field, 'lighthouseResult' => $lab]);
-    });
+    $record = ['record' => ['metrics' => [
+        'largest_contentful_paint'  => ['percentiles' => ['p75' => 2300]],
+        'interaction_to_next_paint' => ['percentiles' => ['p75' => 180]],
+        'cumulative_layout_shift'   => ['percentiles' => ['p75' => '0.12']],
+    ]]];
+    Illuminate\Support\Facades\Http::fake(fn ($request) => $request['origin'] === 'https://www.aw-test-speed.co.uk' && $request['formFactor'] === 'PHONE'
+        ? Illuminate\Support\Facades\Http::response($record)
+        : Illuminate\Support\Facades\Http::response(['error' => ['code' => 404, 'message' => 'chrome ux report data not found']], 404));
 
-    expect(App\Actions\Web\Seo\FetchSeoPageSpeed::run($site))->toBe(['mobile' => 'stored', 'desktop' => 'stored'])
-        ->and(App\Actions\Web\Seo\FetchSeoPageSpeed::run($site))->toBe(['mobile' => 'fresh', 'desktop' => 'fresh']);
+    expect(App\Actions\Web\Seo\FetchSeoPageSpeed::run($site))->toBe(['mobile' => 'stored', 'desktop' => 'no_data'])
+        ->and(App\Actions\Web\Seo\FetchSeoPageSpeed::run($site))->toBe(['mobile' => 'fresh', 'desktop' => 'no_data']);
 
     $performance = TakeSeoAuditSnapshot::run($site)['performance'];
 
-    expect($performance['mobile'])->toMatchArray(['score' => 67, 'field_scope' => 'page', 'lcp_ms' => 2300, 'inp_ms' => 180, 'cls' => 0.12, 'lab_lcp_ms' => 3120, 'lab_cls' => 0.041, 'lab_tbt_ms' => 411, 'url' => 'https://www.aw-test-speed.co.uk/'])
-        ->and($performance['desktop']['field_scope'])->toBe('origin');
-    Illuminate\Support\Facades\Http::assertSentCount(2);
+    expect($performance['mobile'])->toMatchArray(['field_scope' => 'origin', 'lcp_ms' => 2300, 'inp_ms' => 180, 'cls' => 0.12, 'url' => 'https://www.aw-test-speed.co.uk'])
+        ->and($performance['desktop'])->toBeNull();
+    Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => str_contains($request->url(), 'pagespeedonline'));
+
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    App\Models\Web\SeoPageSpeed::where('seo_site_id', $internal->id)->delete();
+    app()->instance(App\Actions\Web\WebVital\GetWebsitePageSpeedSummary::class, Mockery::mock(App\Actions\Web\WebVital\GetWebsitePageSpeedSummary::class)
+        ->shouldReceive('handle')->andReturn(['crux' => null, 'visitors' => ['days' => 28, 'devices' => ['phone' => ['samples' => 80, 'lcp' => 2900, 'inp' => 240, 'cls' => 0.05], 'desktop' => null]]])->getMock());
+
+    expect(App\Actions\Web\Seo\FetchSeoPageSpeed::run($internal))->toBe(['mobile' => 'visitors', 'desktop' => 'no_data'])
+        ->and(App\Models\Web\SeoPageSpeed::where('seo_site_id', $internal->id)->where('strategy', 'mobile')->value('field_scope'))->toBe('visitors');
 });
 
 test('a domain profile keeps technologies for 30 days and WHOIS for 90, WHOIS only on Paid, and the snapshot and estimate use it', function () {
@@ -814,6 +850,14 @@ test('the AI visibility tab works for any SEO site: prompts, brand names, answer
     Illuminate\Support\Facades\Queue::assertNotPushed(App\Actions\Web\Seo\AskSeoAiPrompt::class, fn ($job) => $job->parameters[0]->is($prompt));
 
     expect(App\Actions\Web\Seo\AskSeoAiPrompts::run($site))->toBe(1);
+
+    $prompt->refresh()->update(['last_run_at' => today()->subDays(2), 'queued_at' => null]);
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))
+        ->assertSessionHas('notification', fn (array $notification) => $notification['title'] === 'No prompt is due' && str_contains($notification['description'], today()->addDays(5)->isoFormat('LL')));
+
+    $prompt->refresh()->update(['last_run_at' => null, 'queued_at' => null]);
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))
+        ->assertSessionHas('notification', fn (array $notification) => $notification['title'] === 'Sending 1 prompt to ChatGPT');
 
     $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
     Pest\Laravel\get(route('grp.org.shops.show.seo.ai_visibility.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'prompts']))

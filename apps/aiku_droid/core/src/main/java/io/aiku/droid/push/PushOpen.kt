@@ -16,8 +16,25 @@ sealed interface VerbaPushOpen {
         override val route: Any get() = VerbaChatRoute(ulid = conversationUlid, title = title, messageId = messageId)
     }
 
-    data class Call(val callId: Long, val callUlid: String, val conversationUlid: String, val title: String, val isVideo: Boolean) : VerbaPushOpen {
-        override val route: Any get() = VerbaCallRoute(callId = callId, conversationUlid = conversationUlid, title = title, isVideo = isVideo, isIncoming = true, callUlid = callUlid)
+    data class Call(
+        val callId: Long,
+        val callUlid: String,
+        val conversationUlid: String,
+        val title: String,
+        val isVideo: Boolean,
+        val isIncoming: Boolean = true,
+        val isAnswering: Boolean = false,
+    ) : VerbaPushOpen {
+        override val route: Any
+            get() = VerbaCallRoute(
+                callId = callId,
+                conversationUlid = conversationUlid,
+                title = title,
+                isVideo = isVideo,
+                isIncoming = isIncoming,
+                callUlid = callUlid,
+                isAnswering = isAnswering,
+            )
     }
 }
 
@@ -60,6 +77,8 @@ object PushData {
     const val CALL_MISSED = "missed_call"
     const val CALL_OVER = "call_over"
     const val ACTION_ANSWER = "answer"
+    const val ACTION_RING = "ring"
+    const val ACTION_RETURN = "return"
     const val ACTION_OPEN = "open"
 
     val keys = listOf(
@@ -94,10 +113,14 @@ object PushData {
             TYPE_VERBA_CALL -> {
                 val callUlid = data[CALL].trimmedOrNull()
                 val callId = data[CALL_ID].trimmedOrNull()?.toLongOrNull()
+                val action = data[VERBA_ACTION].trimmedOrNull()
+                val isVideo = data[IS_VIDEO].trimmedOrNull() == "1"
                 when {
                     conversation == null -> null
-                    data[VERBA_ACTION].trimmedOrNull() == ACTION_ANSWER && callUlid != null && callId != null ->
-                        VerbaPushOpen.Call(callId = callId, callUlid = callUlid, conversationUlid = conversation, title = title, isVideo = data[IS_VIDEO].trimmedOrNull() == "1")
+                    action == ACTION_RETURN && callUlid != null ->
+                        VerbaPushOpen.Call(callId = 0, callUlid = callUlid, conversationUlid = conversation, title = title, isVideo = isVideo, isIncoming = false)
+                    action in setOf(ACTION_ANSWER, ACTION_RING) && callUlid != null && callId != null ->
+                        VerbaPushOpen.Call(callId = callId, callUlid = callUlid, conversationUlid = conversation, title = title, isVideo = isVideo, isAnswering = action == ACTION_ANSWER)
                     else -> VerbaPushOpen.Chat(conversationUlid = conversation, title = title, messageId = null)
                 }
             }

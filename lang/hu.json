@@ -1,4 +1,10 @@
 {
+    "Rejected leaves cannot be edited.": "Az elutasított szabadságok nem szerkeszthetők.",
+    "Export failed. Please try again.": "Az exportálás sikertelen. Kérjük, próbálja újra.",
+    "The leave could not be deleted.": "A szabadságot nem sikerült törölni.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Ez a szabadság már jóvá van hagyva. A módosítások azonnal érvénybe lépnek, új jóváhagyás nélkül, és a napjait újraszámoljuk a szabadságkeretben.",
+    "Mark unread": "Megjelölés olvasatlanként",
+    "Could not mark as unread, try again": "Nem sikerült olvasatlanként megjelölni, próbálja újra",
     "Only for the main user": "Csak a fő felhasználó számára",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Ezt az oldalt csak a fiók fő felhasználója, :main nyithatja meg. Ön :username néven van bejelentkezve: jelentkezzen ki, majd jelentkezzen be :main néven a megnyitásához.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Nincs új csatlakoztatható TikTok-áruház: a TikTok-fiókja áruházai itt már csatornák. Ha most adott hozzá egy áruházat a TikTokon, kattintson újra az „Áruház engedélyezése” gombra, és fejezze be a TikTok összes lépését, mielőtt a „Tovább” gombra kattint.",
@@ -9796,6 +9802,8 @@
     "Ex-staff": "Volt munkatársak",
     "Last DM": "Utolsó közvetlen üzenet",
     "Only for these shop types": "Csak ezekhez a bolttípusokhoz",
+    "Safe place": "Biztonságos hely",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Lehetővé teszi, hogy az APC biztonságos helyen hagyja a csomagot, ha senki sincs otthon, minden lefoglalt címkénél.",
     ":shipper is not used for :shop_type shops.": "A(z) :shipper nem használható :shop_type boltokhoz.",
     ":count fewer units than ordered now": ":count egységgel kevesebb a most rendeltnél",
     ":count more units than ordered now": ":count egységgel több a most rendeltnél",
@@ -10169,5 +10177,7 @@
     "PageSpeed Insights returned no measures.": "A PageSpeed Insights nem adott vissza mérési adatokat.",
     "This domain points to a private network address, not a public website.": "Ez a domain magánhálózati címre mutat, nem nyilvános webhelyre.",
     ":url is not a public internet address.": "A(z) :url nem nyilvános internetcím.",
-    "Redirected to :url, which is not a public internet address.": "Átirányítva ide: :url, amely nem nyilvános internetcím."
+    "Redirected to :url, which is not a public internet address.": "Átirányítva ide: :url, amely nem nyilvános internetcím.",
+    "Email for tracking": "E-mail a nyomon követéshez",
+    "Who receives the parcel, for the courier label and tracking emails": "Ki veszi át a csomagot, a futárcímkéhez és a nyomkövetési e-mailekhez"
 }

@@ -99,6 +99,10 @@ Your assistant can also manage Verba for you: create V·Desks, list members, sch
 
 <b>Super intelligence 🧠</b> is a separate permission for a few people trusted with all company data. Their assistant can ask any question of everything in aiku, in every shop and organisation, including data they cannot see in aiku, and the system records (errors, slow pages, background jobs). It still only reads.
 
+<b>Bank balances</b> stand apart: no role reads them through an assistant, and neither does Super intelligence. A group administrator gives them to a person one organisation at a time, on the <b>Permissions</b> tab of the user, on the line <b>Bank balances through their AI assistant</b> under Accounting. The person needs accounting access in that organisation too. Their assistant can then say what each connected bank holds, in every currency, today or on a past day, with the total in the currency of the organisation.
+
+> *"What did each of our banks hold on Monday, and what is the total?"*
+
 ## What it can change
 
 Each kind of change has its own permission, under <b>Through their AI assistant</b> on your user. An administrator turns on only the ones your work needs. You still need the same edit permission in aiku: a permission never lets your assistant do something you could not do yourself.

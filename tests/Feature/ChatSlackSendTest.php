@@ -1349,7 +1349,7 @@ describe('Verba through MCP, INI-596', function () {
         $send   = ['to' => '@'.mb_strtoupper($this->bob->username), 'text' => 'Please <b>test</b> INI-623'];
         $yes    = fn (array $arguments, string $token) => ($this->tool)(VerbaSendTool::class, [...$arguments, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell bob to test']);
 
-        ($this->tool)(VerbaSendTool::class, $send)->assertOk()->assertSee(['Nothing was sent', '"from":"aiku"', ' via aiku\nPlease test INI-623', $this->bob->username]);
+        ($this->tool)(VerbaSendTool::class, $send)->assertOk()->assertSee(['Nothing was sent', '"from":"aiku"', ' via aiku\nPlease <b>test</b> INI-623', $this->bob->username]);
         expect($direct()->exists())->toBeFalse();
 
         $yes($send, 'made-up')->assertHasErrors(['confirm_token is unknown']);
@@ -1363,7 +1363,7 @@ describe('Verba through MCP, INI-596', function () {
         $conversation = $direct()->sole();
         expect($conversation->type)->toBe('dm')
             ->and($conversation->participants->pluck('id')->sort()->values()->all())->toBe(collect([$aiku->id, $this->bob->id])->sort()->values()->all())
-            ->and($conversation->messages()->sole()->only(['user_id', 'body']))->toBe(['user_id' => $aiku->id, 'body' => $name." via aiku\nPlease test INI-623"])
+            ->and($conversation->messages()->sole()->only(['user_id', 'body']))->toBe(['user_id' => $aiku->id, 'body' => $name." via aiku\nPlease <b>test</b> INI-623"])
             ->and($conversation->hasParticipant($this->writer))->toBeFalse()
             ->and(StaffConversation::where('dm_key', StaffConversation::dmKey([$this->writer->id, $this->bob->id]))->exists())->toBeFalse();
 
@@ -1433,7 +1433,7 @@ describe('Verba through MCP, INI-596', function () {
         $refused([], 'either conversation or to');
         $refused(['to' => $this->bob->username, 'conversation' => $this->verbaDm->ulid], 'either conversation or to');
         $refused(['to' => $this->bob->username, 'reply_to' => 1], 'go with conversation');
-        $refused(['to' => $this->bob->username, 'text' => '<b></b>'], 'Write a message first');
+        $refused(['to' => $this->bob->username, 'text' => "\u{E000}"], 'Write a message first');
     });
 
     test('someone who left reads up to the moment they left and cannot write', function () {
@@ -1450,7 +1450,7 @@ describe('Verba through MCP, INI-596', function () {
 
     test('sends to Verba and Slack only after confirm, through the existing actions, once, with no real mentions and nothing in the request log', function () {
         $verba = ['conversation' => $this->verbaDm->ulid, 'text' => 'Pallet <b>ready</b>'];
-        ($this->tool)(VerbaSendTool::class, $verba)->assertOk()->assertSee(['Nothing was sent', '"text":"Pallet ready"']);
+        ($this->tool)(VerbaSendTool::class, $verba)->assertOk()->assertSee(['Nothing was sent', '"text":"Pallet <b>ready</b>"']);
         expect($this->verbaDm->messages()->count())->toBe(0);
 
         ($this->tool)(VerbaSendTool::class, [...$verba, 'confirm' => true, 'confirm_token' => 'made-up', 'request_text' => 'yes'])->assertHasErrors(['confirm_token is unknown']);
@@ -1459,8 +1459,8 @@ describe('Verba through MCP, INI-596', function () {
         $token = ($this->confirmToken)($verba);
         ($this->tool)(VerbaSendTool::class, [...$verba, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell reader the pallet is ready'])->assertOk();
         ($this->tool)(VerbaSendTool::class, [...$verba, 'confirm' => true, 'confirm_token' => $token, 'request_text' => 'tell reader the pallet is ready'])->assertHasErrors(['used']);
-        expect($this->verbaDm->messages()->sole()->only(['user_id', 'body']))->toBe(['user_id' => $this->writer->id, 'body' => 'Pallet ready']);
-        ($this->tool)(VerbaTool::class, ['conversation' => $this->verbaDm->ulid], $this->reader)->assertOk()->assertSee('Pallet ready');
+        expect($this->verbaDm->messages()->sole()->only(['user_id', 'body']))->toBe(['user_id' => $this->writer->id, 'body' => 'Pallet <b>ready</b>']);
+        ($this->tool)(VerbaTool::class, ['conversation' => $this->verbaDm->ulid], $this->reader)->assertOk()->assertSee('Pallet <b>ready</b>');
 
         $slack = ['conversation' => 'slack-'.$this->general->id, 'text' => "Hi \u{E000}!channel\u{E000} and \u{E000}@UBOB{$this->s}\u{E000}"];
         ($this->tool)(VerbaSendTool::class, $slack)->assertOk()->assertSee('Slack, as the user');

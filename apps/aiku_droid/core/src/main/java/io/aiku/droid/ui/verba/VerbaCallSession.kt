@@ -1,22 +1,42 @@
 package io.aiku.droid.ui.verba
 
+import android.Manifest
+import android.app.Activity
+import android.app.Application
 import android.content.Context
-import android.media.AudioDeviceInfo
-import android.media.AudioManager
-import android.os.Build
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
+import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.os.Bundle
+import androidx.core.content.ContextCompat
+import com.twilio.audioswitch.AudioDevice
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaJson
+import io.aiku.droid.ui.navigation.VerbaCallRoute
+import io.livekit.android.AudioOptions
 import io.livekit.android.LiveKit
+import io.livekit.android.LiveKitOverrides
+import io.livekit.android.RoomOptions
+import io.livekit.android.audio.AudioSwitchHandler
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.Participant
+import io.livekit.android.room.track.CameraPosition
+import io.livekit.android.room.track.LocalVideoTrack
+import io.livekit.android.room.track.LocalVideoTrackOptions
+import io.livekit.android.room.track.RemoteTrackPublication
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.VideoTrack
+import io.livekit.android.room.participant.VideoTrackPublishDefaults
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -90,42 +110,101 @@ data class VerbaCallTile(
     val video: VideoTrack?,
 )
 
+data class VerbaSharedScreen(val identity: String, val name: String, val video: VideoTrack)
+
 data class VerbaCallUiState(
     val phase: VerbaCallPhase,
     val call: VerbaCall? = null,
     val people: List<VerbaCallTile> = emptyList(),
+    val sharedScreen: VerbaSharedScreen? = null,
     val isMicrophoneOn: Boolean = true,
     val isCameraOn: Boolean = false,
-    val isSpeakerOn: Boolean = false,
+    val isFrontCamera: Boolean = true,
     val isVideo: Boolean = false,
+    val audioOptions: List<VerbaAudioOption> = emptyList(),
+    val audioOption: VerbaAudioOption? = null,
+    val isMetered: Boolean = false,
+    val isInBackground: Boolean = false,
     val wasUnanswered: Boolean = false,
     val connectedAtMillis: Long? = null,
 )
 
-class VerbaCallViewModel(
+object VerbaOngoingCall {
+    private val engines = ConcurrentHashMap<String, VerbaCallEngine>()
+    private val mutableActive = MutableStateFlow<VerbaCallEngine?>(null)
+    val active: StateFlow<VerbaCallEngine?> = mutableActive.asStateFlow()
+
+    fun engineFor(callUlid: String, create: () -> VerbaCallEngine): VerbaCallEngine =
+        engines[callUlid]?.takeUnless { it.isOver } ?: create().also { engines[callUlid] = it }
+
+    internal fun becameActive(engine: VerbaCallEngine) {
+        mutableActive.value?.takeIf { it !== engine }?.hangUp()
+        mutableActive.value = engine
+    }
+
+    internal fun ended(engine: VerbaCallEngine) {
+        engines.remove(engine.callUlid, engine)
+        if (mutableActive.value === engine) {
+            mutableActive.value = null
+        }
+    }
+}
+
+class VerbaCallEngine(
     private val client: VerbaClient,
     private val appContext: Context,
+    callEvents: Flow<String>,
     val callUlid: String,
+    val conversationUlid: String,
+    val title: String,
     isIncoming: Boolean,
     isVideo: Boolean,
-) : ViewModel() {
-
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val mutableState = MutableStateFlow(
         VerbaCallUiState(
             phase = if (isIncoming) VerbaCallPhase.Incoming else VerbaCallPhase.Connecting,
             isVideo = isVideo,
-            isCameraOn = isVideo,
-            isSpeakerOn = isVideo,
         ),
     )
     val state: StateFlow<VerbaCallUiState> = mutableState.asStateFlow()
 
     private val isOutgoing = !isIncoming
     private var room: Room? = null
+    private var audioHandler: AudioSwitchHandler? = null
+    private var devices: List<AudioDevice> = emptyList()
     private var pingJob: Job? = null
     private var hasLeft = false
+    private var wasCameraOnBeforeBackground = false
+    private var startedActivities = 0
+    private val activityWatcher = ActivityWatcher()
+    private val networkWatcher = NetworkWatcher()
 
     val activeRoom: Room? get() = room
+
+    val isOver: Boolean get() = mutableState.value.phase == VerbaCallPhase.Ended || mutableState.value.phase == VerbaCallPhase.Failed
+
+    val route: VerbaCallRoute
+        get() = VerbaCallRoute(
+            callId = 0,
+            conversationUlid = conversationUlid,
+            title = title,
+            isVideo = mutableState.value.isVideo,
+            isIncoming = false,
+            callUlid = callUlid,
+        )
+
+    init {
+        scope.launch { callEvents.collect { onCallEvent(it) } }
+        if (isIncoming) {
+            scope.launch {
+                delay(INCOMING_GIVE_UP_MILLIS)
+                if (mutableState.value.phase == VerbaCallPhase.Incoming) {
+                    finish(wasUnanswered = true)
+                }
+            }
+        }
+    }
 
     fun answer() {
         if (mutableState.value.phase != VerbaCallPhase.Incoming) {
@@ -142,8 +221,8 @@ class VerbaCallViewModel(
     }
 
     fun decline() {
-        viewModelScope.launch { client.declineCall(callUlid) }
-        mutableState.update { it.copy(phase = VerbaCallPhase.Ended) }
+        scope.launch { client.declineCall(callUlid) }
+        finish(wasUnanswered = false)
     }
 
     fun hangUp() {
@@ -153,22 +232,34 @@ class VerbaCallViewModel(
     fun toggleMicrophone() {
         val next = !mutableState.value.isMicrophoneOn
         mutableState.update { it.copy(isMicrophoneOn = next) }
-        viewModelScope.launch { runCatching { room?.localParticipant?.setMicrophoneEnabled(next) } }
+        scope.launch { runCatching { room?.localParticipant?.setMicrophoneEnabled(next) } }
     }
 
     fun toggleCamera() {
         val next = !mutableState.value.isCameraOn
-        mutableState.update { it.copy(isCameraOn = next) }
-        viewModelScope.launch {
-            runCatching { room?.localParticipant?.setCameraEnabled(next) }
+        mutableState.update { it.copy(isCameraOn = next, isFrontCamera = if (next) it.isFrontCamera else true) }
+        scope.launch {
+            room?.let { current ->
+                if (next) {
+                    useCameraPreset(current)
+                }
+                runCatching { current.localParticipant.setCameraEnabled(next) }
+            }
             refreshPeople()
+            VerbaCallService.refresh(appContext)
         }
     }
 
-    fun toggleSpeaker() {
-        val next = !mutableState.value.isSpeakerOn
-        mutableState.update { it.copy(isSpeakerOn = next) }
-        routeAudio(next)
+    fun switchCamera() {
+        val track = room?.localParticipant?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack ?: return
+        val toFront = !mutableState.value.isFrontCamera
+        runCatching { track.switchCamera(null, if (toFront) CameraPosition.FRONT else CameraPosition.BACK) }
+            .onSuccess { mutableState.update { it.copy(isFrontCamera = toFront) } }
+    }
+
+    fun chooseAudio(option: VerbaAudioOption) {
+        val handler = audioHandler ?: return
+        devices.firstOrNull { VerbaCallRules.optionOf(it) == option }?.let(handler::selectDevice)
     }
 
     fun onCallEvent(data: String) {
@@ -185,28 +276,41 @@ class VerbaCallViewModel(
     }
 
     private fun connect() {
-        viewModelScope.launch {
+        VerbaOngoingCall.becameActive(this)
+        VerbaCallService.start(appContext)
+        scope.launch {
             val join = VerbaCallHandoff.take(callUlid) ?: when (val result = client.joinCall(callUlid)) {
                 is GoodsOutResult.Loaded -> result.value
                 else -> {
-                    mutableState.update { it.copy(phase = VerbaCallPhase.Failed) }
+                    fail()
                     return@launch
                 }
             }
             mutableState.update { it.copy(call = join.call, isVideo = join.call.isVideo || it.isVideo) }
-            val created = LiveKit.create(appContext)
+            val handler = AudioSwitchHandler(appContext).apply {
+                preferredDeviceList = VerbaCallRules.preferredDevices(mutableState.value.isVideo)
+                registerAudioDeviceChangeListener { available, selected -> onAudioDevices(available, selected) }
+            }
+            audioHandler = handler
+            val created = LiveKit.create(
+                appContext,
+                RoomOptions(adaptiveStream = false, dynacast = true),
+                LiveKitOverrides(audioOptions = AudioOptions(audioHandler = handler)),
+            )
             room = created
             launch { created.events.events.collect { event -> onRoomEvent(event) } }
             val isConnected = runCatching { created.connect(join.url, join.token) }.isSuccess
             if (!isConnected) {
-                mutableState.update { it.copy(phase = VerbaCallPhase.Failed) }
+                fail()
                 return@launch
             }
+            networkWatcher.start()
+            activityWatcher.start()
             runCatching { created.localParticipant.setMicrophoneEnabled(mutableState.value.isMicrophoneOn) }
             if (mutableState.value.isCameraOn) {
+                useCameraPreset(created)
                 runCatching { created.localParticipant.setCameraEnabled(true) }
             }
-            routeAudio(mutableState.value.isSpeakerOn)
             val hasOthers = created.remoteParticipants.isNotEmpty()
             mutableState.update {
                 it.copy(
@@ -215,6 +319,7 @@ class VerbaCallViewModel(
                 )
             }
             refreshPeople()
+            applyRemoteVideo()
             startPinging()
             if (isOutgoing && !hasOthers) {
                 launch {
@@ -227,6 +332,13 @@ class VerbaCallViewModel(
         }
     }
 
+    private fun onAudioDevices(available: List<AudioDevice>, selected: AudioDevice?) {
+        devices = available
+        mutableState.update {
+            it.copy(audioOptions = available.map(VerbaCallRules::optionOf), audioOption = selected?.let(VerbaCallRules::optionOf))
+        }
+    }
+
     private fun onRoomEvent(event: RoomEvent) {
         when (event) {
             is RoomEvent.ParticipantConnected -> mutableState.update {
@@ -234,6 +346,9 @@ class VerbaCallViewModel(
             }
             is RoomEvent.Disconnected -> finish(wasUnanswered = false)
             else -> Unit
+        }
+        if (event is RoomEvent.TrackPublished || event is RoomEvent.TrackSubscribed || event is RoomEvent.ParticipantConnected) {
+            applyRemoteVideo()
         }
         refreshPeople()
     }
@@ -252,12 +367,72 @@ class VerbaCallViewModel(
                 video = (participant.getTrackPublication(Track.Source.CAMERA)?.track as? VideoTrack)?.takeIf { participant.isCameraEnabled },
             )
         }
-        mutableState.update { it.copy(people = people) }
+        val sharedScreen = current.remoteParticipants.values.firstNotNullOfOrNull { participant ->
+            val publication = participant.getTrackPublication(Track.Source.SCREEN_SHARE)
+            (publication?.track as? VideoTrack)?.takeIf { !publication.muted }?.let { track ->
+                VerbaSharedScreen(identity = participant.identity?.value.orEmpty(), name = participant.name.orEmpty(), video = track)
+            }
+        }
+        mutableState.update { it.copy(people = people, sharedScreen = sharedScreen) }
+    }
+
+    private fun applyRemoteVideo() {
+        val current = room ?: return
+        val isReceiving = VerbaCallRules.isReceivingVideo(mutableState.value.isInBackground)
+        val cameraQuality = VerbaCallRules.cameraQuality(mutableState.value.isMetered)
+        current.remoteParticipants.values
+            .flatMap { it.trackPublications.values }
+            .filterIsInstance<RemoteTrackPublication>()
+            .filter { it.kind == Track.Kind.VIDEO }
+            .forEach { publication ->
+                runCatching {
+                    publication.setEnabled(isReceiving)
+                    if (publication.source == Track.Source.CAMERA) {
+                        publication.setVideoQuality(cameraQuality)
+                    }
+                }
+            }
+    }
+
+    private fun useCameraPreset(current: Room) {
+        val preset = VerbaCallRules.cameraPreset(mutableState.value.isMetered)
+        val position = if (mutableState.value.isFrontCamera) CameraPosition.FRONT else CameraPosition.BACK
+        current.videoTrackCaptureDefaults = LocalVideoTrackOptions(position = position, captureParams = preset.capture)
+        current.videoTrackPublishDefaults = VideoTrackPublishDefaults(videoEncoding = preset.encoding)
+    }
+
+    private fun onBackgroundChanged(isInBackground: Boolean) {
+        if (mutableState.value.isInBackground == isInBackground) {
+            return
+        }
+        mutableState.update { it.copy(isInBackground = isInBackground) }
+        applyRemoteVideo()
+        val local = room?.localParticipant ?: return
+        if (isInBackground) {
+            wasCameraOnBeforeBackground = mutableState.value.isCameraOn
+            if (wasCameraOnBeforeBackground) {
+                scope.launch { runCatching { local.setCameraEnabled(false) } }
+            }
+        } else if (wasCameraOnBeforeBackground && mutableState.value.isCameraOn) {
+            wasCameraOnBeforeBackground = false
+            scope.launch {
+                runCatching { local.setCameraEnabled(true) }
+                refreshPeople()
+            }
+        }
+    }
+
+    private fun onMeteredChanged(isMetered: Boolean) {
+        if (mutableState.value.isMetered == isMetered) {
+            return
+        }
+        mutableState.update { it.copy(isMetered = isMetered) }
+        applyRemoteVideo()
     }
 
     private fun startPinging() {
         pingJob?.cancel()
-        pingJob = viewModelScope.launch {
+        pingJob = scope.launch {
             while (isActive) {
                 delay(PING_MILLIS)
                 client.pingCall(callUlid)
@@ -266,58 +441,119 @@ class VerbaCallViewModel(
     }
 
     private fun leave(isRingTimeout: Boolean) {
-        if (!hasLeft) {
+        if (!hasLeft && mutableState.value.phase != VerbaCallPhase.Incoming) {
             hasLeft = true
-            viewModelScope.launch { client.leaveCall(callUlid, isRingTimeout) }
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { client.leaveCall(callUlid, isRingTimeout) }
         }
         finish(wasUnanswered = isRingTimeout)
     }
 
+    private fun fail() {
+        mutableState.update { it.copy(phase = VerbaCallPhase.Failed) }
+        release()
+    }
+
     private fun finish(wasUnanswered: Boolean) {
-        if (mutableState.value.phase == VerbaCallPhase.Ended) {
+        if (isOver) {
             return
         }
-        pingJob?.cancel()
-        releaseRoom()
-        mutableState.update { it.copy(phase = VerbaCallPhase.Ended, wasUnanswered = wasUnanswered, people = emptyList()) }
+        mutableState.update { it.copy(phase = VerbaCallPhase.Ended, wasUnanswered = wasUnanswered, people = emptyList(), sharedScreen = null) }
+        release()
     }
 
-    private fun releaseRoom() {
-        val current = room ?: return
+    private fun release() {
+        pingJob?.cancel()
+        networkWatcher.stop()
+        activityWatcher.stop()
+        val current = room
         room = null
-        routeAudio(false)
-        runCatching {
-            current.disconnect()
-            current.release()
-        }
-    }
-
-    private fun routeAudio(isSpeakerOn: Boolean) {
-        val audio = appContext.getSystemService(AudioManager::class.java) ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (isSpeakerOn) {
-                audio.availableCommunicationDevices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }?.let { audio.setCommunicationDevice(it) }
-            } else {
-                audio.clearCommunicationDevice()
+        audioHandler = null
+        if (current != null) {
+            runCatching {
+                current.disconnect()
+                current.release()
             }
-        } else {
-            @Suppress("DEPRECATION")
-            audio.isSpeakerphoneOn = isSpeakerOn
+        }
+        VerbaOngoingCall.ended(this)
+        scope.launch {
+            delay(RELEASE_DELAY_MILLIS)
+            scope.cancel()
         }
     }
 
-    override fun onCleared() {
-        if (!hasLeft && mutableState.value.phase in setOf(VerbaCallPhase.InCall, VerbaCallPhase.Ringing, VerbaCallPhase.Connecting) && room != null) {
-            hasLeft = true
-            val ulid = callUlid
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch { client.leaveCall(ulid) }
+    private inner class ActivityWatcher : Application.ActivityLifecycleCallbacks {
+        private var isWatching = false
+
+        fun start() {
+            if (isWatching) {
+                return
+            }
+            isWatching = true
+            startedActivities = 1
+            (appContext as? Application)?.registerActivityLifecycleCallbacks(this)
         }
-        pingJob?.cancel()
-        releaseRoom()
+
+        fun stop() {
+            if (isWatching) {
+                isWatching = false
+                (appContext as? Application)?.unregisterActivityLifecycleCallbacks(this)
+            }
+        }
+
+        override fun onActivityStarted(activity: Activity) {
+            startedActivities++
+            onBackgroundChanged(isInBackground = false)
+        }
+
+        override fun onActivityStopped(activity: Activity) {
+            startedActivities = (startedActivities - 1).coerceAtLeast(0)
+            if (startedActivities == 0) {
+                onBackgroundChanged(isInBackground = true)
+            }
+        }
+
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
+    private inner class NetworkWatcher : ConnectivityManager.NetworkCallback() {
+        private val connectivity = appContext.getSystemService(ConnectivityManager::class.java)
+        private var isWatching = false
+
+        fun start() {
+            if (isWatching || connectivity == null) {
+                return
+            }
+            isWatching = true
+            onMeteredChanged(connectivity.isActiveNetworkMetered)
+            runCatching { connectivity.registerDefaultNetworkCallback(this) }
+        }
+
+        fun stop() {
+            if (isWatching) {
+                isWatching = false
+                runCatching { connectivity?.unregisterNetworkCallback(this) }
+            }
+        }
+
+        override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            val isMetered = !networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+            scope.launch { onMeteredChanged(isMetered) }
+        }
     }
 
     companion object {
         const val PING_MILLIS = 20_000L
         const val RING_TIMEOUT_MILLIS = 35_000L
+        const val INCOMING_GIVE_UP_MILLIS = 60_000L
+        private const val RELEASE_DELAY_MILLIS = 2_000L
+
+        fun hasPermission(context: Context, permission: String): Boolean =
+            ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+        fun hasCamera(context: Context): Boolean = hasPermission(context, Manifest.permission.CAMERA)
     }
 }

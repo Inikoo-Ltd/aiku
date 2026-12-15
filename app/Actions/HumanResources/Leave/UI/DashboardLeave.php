@@ -8,6 +8,7 @@ use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\HumanResources\Leave\LeaveStatusEnum;
 use App\Models\HumanResources\Employee;
 use App\Models\HumanResources\Leave;
+use App\Models\HumanResources\LeaveApprover;
 use App\Models\HumanResources\LeaveType;
 use App\Models\SysAdmin\Organisation;
 use App\Services\HumanResources\LeaveTypeResolver;
@@ -24,6 +25,11 @@ class DashboardLeave extends OrgAction
     use WithLeaveSubNavigation;
 
     /**
+     * @var array<int, string|null>
+     */
+    private array $approverDepartments = [];
+
+    /**
      * @param Organisation $organisation
      * @param ActionRequest $request
      *
@@ -32,6 +38,13 @@ class DashboardLeave extends OrgAction
     public function handle(Organisation $organisation, ActionRequest $request): Response
     {
         $this->initialisation($organisation, $request);
+
+        $this->approverDepartments = LeaveApprover::query()
+            ->where('organisation_id', $organisation->id)
+            ->where('user_id', $request->user()->id)
+            ->where('is_active', true)
+            ->pluck('department')
+            ->all();
 
         $year = (int)$request->input('year', now()->year);
         $month = (int)$request->input('month', now()->month);
@@ -133,6 +146,7 @@ class DashboardLeave extends OrgAction
                         'duration_days' => $leave->duration_days,
                         'reason' => $leave->reason,
                         'status' => $leave->status?->value,
+                        'can_edit' => $this->canEditLeave($leave),
                     ];
                 }),
             ];
@@ -206,6 +220,7 @@ class DashboardLeave extends OrgAction
                 'week_start' => $weekStart?->toDateString(),
             ],
             'calendarData' => $calendarData,
+            'can_delete' => $request->user()->authTo(["human-resources.{$organisation->id}.edit", "org-supervisor.{$organisation->id}.human-resources"]),
             'monthGrid' => $view === 'month'
                 ? $this->monthGrid($organisation, [
                     'year' => $year,
@@ -325,7 +340,7 @@ class DashboardLeave extends OrgAction
             ->whereDate('start_date', '<=', $monthEnd->toDateString())
             ->whereDate('end_date', '>=', $monthStart->toDateString())
             ->when(!empty($filters['type']), fn ($query) => $query->where('type', $filters['type']))
-            ->with('leaveType')
+            ->with(['leaveType', 'employee'])
             ->orderByRaw("case when status = ? then 0 else 1 end", [LeaveStatusEnum::APPROVED->value])
             ->orderBy('start_date')
             ->get()
@@ -421,7 +436,19 @@ class DashboardLeave extends OrgAction
             'duration_days' => $leave->duration_days,
             'reason' => $leave->reason,
             'status' => $leave->status?->value,
+            'can_edit' => $this->canEditLeave($leave),
         ];
+    }
+
+    private function canEditLeave(Leave $leave): bool
+    {
+        if (!in_array($leave->status, [LeaveStatusEnum::PENDING, LeaveStatusEnum::APPROVED], true)) {
+            return false;
+        }
+
+        $department = $leave->employee?->department;
+
+        return collect($this->approverDepartments)->contains(fn (?string $approverDepartment) => $approverDepartment === null || $approverDepartment === $department);
     }
 
     private function leaveHexColor(?string $color): string

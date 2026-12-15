@@ -229,6 +229,13 @@ test('the author edits and deletes their own message, keeping the old text and h
     expect($mine->refresh()->previous_bodies[0]['body'])->toBe("Bay mpa {$this->s}");
     Event::assertDispatched(\App\Events\StaffMessageSent::class, fn ($event) => $event->message->id === $mine->id && $event->event === 'staff-message-updated');
 
+    $code = '<meta name="verification" content="k1b-zy"> in the <head>';
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $theirs->id), ['body' => $code])->assertForbidden();
+    $pasted = $this->conversation->messages()->create(['user_id' => $this->viewer->id, 'body' => 'in the']);
+    actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $pasted->id), ['body' => $code])->assertOk()->assertJsonPath('data.body', $code);
+    expect($pasted->refresh()->body)->toBe($code);
+    $pasted->forceDelete();
+
     actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $mine->id), ['body' => ' '])->assertUnprocessable();
     actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $theirs->id), ['body' => 'Changed'])->assertForbidden();
     actingAs($this->viewer)->patchJson(route('grp.chat.staff.messages.update', $voice->id), ['body' => 'Changed'])->assertForbidden();

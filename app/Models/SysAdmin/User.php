@@ -243,14 +243,36 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
      */
     public function itemisedBankOutgoingOrganisationIds(): array
     {
+        return $this->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED);
+    }
+
+    /**
+     * The organisations where a permission was given to this person directly: never through a role, a leave cover or
+     * the permissions they borrow.
+     *
+     * @return array<int, int>
+     */
+    public function personalOrganisationPermissionIds(OrganisationPermissionsEnum $permission): array
+    {
         $this->bindPermissionsTeam();
 
         return $this->permissions()
             ->where('permissions.scope_type', 'Organisation')
-            ->whereRaw("permissions.name = ? || permissions.scope_id", [OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED->value.'.'])
+            ->whereRaw("permissions.name = ? || permissions.scope_id", [$permission->value.'.'])
             ->pluck('permissions.scope_id')
             ->map(fn ($id) => (int) $id)
             ->all();
+    }
+
+    /**
+     * What the banks of an organisation hold is read through an AI assistant only by the people given it one by one,
+     * who also see it on the Cash page: no role, job position or SQL access carries it.
+     */
+    public function canReadBankBalancesThroughAssistant(Organisation $organisation): bool
+    {
+        return $this->status
+            && $this->authTo("accounting.$organisation->id.view")
+            && in_array($organisation->id, $this->personalOrganisationPermissionIds(OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT), true);
     }
 
     public function canSeeItemisedBankOutgoing(Organisation $organisation): bool

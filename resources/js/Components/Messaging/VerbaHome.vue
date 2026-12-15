@@ -75,10 +75,15 @@ interface Person {
     avatar: object | null
 }
 
-const props = defineProps<{ tab?: VerbaTab; privateOptIn?: boolean; canCreatePublic?: boolean; canCreateDesks?: boolean }>()
+type HomeDesk = { key: string; label: string; workspace: string | null; href: string; visit: Record<string, unknown>; icon: string; unread: number; mentions: number }
+const props = defineProps<{ tab?: VerbaTab; desks?: HomeDesk[]; privateOptIn?: boolean; canCreatePublic?: boolean; canCreateDesks?: boolean }>()
 
 const { offersPush, busy, failed, enable } = useVerbaDeviceOffers()
 
+const sharedDeskLabels = computed(() => {
+    const labels = (props.desks ?? []).map((desk) => desk.label)
+    return new Set(labels.filter((label, index) => labels.indexOf(label) !== index))
+})
 const isDesksTab = computed(() => props.tab === "desks" || props.tab === "groups")
 
 const emit = defineEmits<{ newVerb: []; newVerbration: []; newPublicDesk: []; privateOptIn: [] }>()
@@ -385,6 +390,21 @@ onMounted(async () => {
                         </Button>
                     </div>
 
+                    <div v-if="isDesksTab && desks?.length" class="rounded-xl border border-gray-200 bg-white py-2">
+                        <h2 class="px-5 pb-1 pt-2 text-base font-semibold text-gray-900">{{ ctrans("Your V·Desks") }}</h2>
+                        <Link
+                            v-for="desk in desks"
+                            :key="desk.key"
+                            :href="desk.href"
+                            v-bind="desk.visit"
+                            class="flex items-center gap-x-3 px-5 py-1.5 text-sm hover:bg-gray-50">
+                            <FontAwesomeIcon :icon="desk.icon" class="text-gray-400" fixed-width aria-hidden="true" />
+                            <span class="min-w-0 flex-1 truncate" :class="desk.unread > 0 ? 'font-semibold text-gray-900' : 'text-gray-600'">{{ desk.label }}<span v-if="desk.workspace && sharedDeskLabels.has(desk.label)" class="ml-2 font-normal text-gray-400">{{ desk.workspace }}</span></span>
+                            <span v-if="desk.mentions > 0" class="shrink-0 rounded-full bg-red-500 px-1.5 text-xs font-semibold leading-5 text-white">@{{ desk.mentions }}</span>
+                            <span v-else-if="desk.unread > 0" class="shrink-0 rounded-full bg-gray-100 px-1.5 text-xs leading-5 text-gray-700">{{ desk.unread }}</span>
+                        </Link>
+                    </div>
+
                     <div v-if="isDesksTab" class="rounded-xl border border-gray-200 bg-white p-5">
                         <h2 class="text-base font-semibold text-gray-900">{{ ctrans("Bring a Slack private channel") }}</h2>
                         <ol class="mt-2 list-decimal space-y-1 pl-5 text-sm text-gray-600">
@@ -394,7 +414,7 @@ onMounted(async () => {
                         </ol>
                     </div>
 
-                    <div class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-gray-500">
+                    <div v-if="!isDesksTab || !desks?.length" class="flex flex-col items-center rounded-xl border border-dashed border-gray-300 bg-white px-6 py-12 text-center text-gray-500">
                         <FontAwesomeIcon :icon="isDesksTab ? 'fal fa-hashtag' : tab === 'calls' ? 'fal fa-phone' : 'fal fa-edit'" class="mb-3 text-3xl text-gray-400" fixed-width aria-hidden="true" />
                         <p class="text-sm">{{ isDesksTab ? ctrans("Pick a V·Desk on the left, search every channel at the top, or start a private one.") : tab === "calls" ? ctrans("Pick a call on the left to open its chat, or call someone at the top.") : ctrans("Pick a chat on the left, or start a new Verb.") }}</p>
                         <Button v-if="!isDesksTab || canCreateDesks" type="tertiary" class="mt-4 bg-white" :label="isDesksTab ? ctrans('New private V·Desk') : ctrans('New Verb')" @click="isDesksTab ? emit('newVerbration') : emit('newVerb')">

@@ -32,7 +32,7 @@ class SendStaffBotMessage
         $message = SendStaffMessage::run(
             StoreStaffConversation::run($bot, ['user_ids' => [$recipient->id]]),
             $bot,
-            ['body' => preg_replace('/<(?=\S)/', '< ', implode("\n", array_filter([$title, $body, $url]))), 'is_important' => $isImportant]
+            ['body' => implode("\n", array_filter([$title, $body, $url])), 'is_important' => $isImportant]
         );
 
         if ($isImportant) {

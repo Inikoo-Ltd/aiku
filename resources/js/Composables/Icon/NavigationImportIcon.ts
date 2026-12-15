@@ -9,7 +9,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faArrowSquareLeft, faHouseLeave } from "@fas"
 import {
 	faColumns, faVial, faInfoCircle, faSignInAlt, faHome, faCalendarMinus, faClock, faInbox, faAd,
-	faBoxUsd, faUsersCog, faChartLine, faUserHardHat, faBlenderPhone, faUser, faInventory, faConveyorBeltAlt,
+	faBoxUsd, faUsersCog, faChartLine, faUserHardHat, faUserClock, faBlenderPhone, faUser, faInventory, faConveyorBeltAlt,
 	faChevronDown, faPalletAlt, faAbacus, faCloudRainbow, faShoppingCart, faMountains, faTasksAlt, faTruck,
 	faFlaskPotion, faFillDrip, faBullhorn, faBadgePercent, faBoxFragile, faChargingStation, faBallot, faSlidersH, faChartLineDown,
 	faArrowFromLeft, faArrowToBottom, faWarehouse, faFax
@@ -28,7 +28,7 @@ library.add(
 	faInbox,
 	faAd,
 	faWhatsapp,
-	faBoxUsd, faUsersCog, faChartLine, faUserHardHat, faBlenderPhone, faUser, faInventory, faConveyorBeltAlt,
+	faBoxUsd, faUsersCog, faChartLine, faUserHardHat, faUserClock, faBlenderPhone, faUser, faInventory, faConveyorBeltAlt,
 	faChevronDown, faPalletAlt, faAbacus, faCloudRainbow, faShoppingCart, faMountains, faTasksAlt, faTruck,
 	faFlaskPotion, faFillDrip, faBullhorn, faBadgePercent, faBoxFragile, faChargingStation, faBallot, faSlidersH, faChartLineDown,
 	faArrowFromLeft, faArrowToBottom, faWarehouse, faFax

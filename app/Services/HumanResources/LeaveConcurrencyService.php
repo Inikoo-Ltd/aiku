@@ -73,8 +73,8 @@ class LeaveConcurrencyService
                 case 'Employee':
                     $matches = $target->target_id === $employee->id;
                     break;
-                case 'Department':
-                    $matches = $target->target_id === $employee->department_id;
+                case 'JobPosition':
+                    $matches = $employee->jobPositions()->where('job_positions.id', $target->target_id)->exists();
                     break;
                 case 'LeaveType':
                     $matches = $target->target_id === $this->getLeaveTypeId($leaveTypeCode, $employee->organisation_id);
@@ -233,11 +233,10 @@ class LeaveConcurrencyService
         foreach ($rule->targets as $target) {
             if ($target->target_type === 'Employee') {
                 $employeeIds->push($target->target_id);
-            } elseif ($target->target_type === 'Department') {
-                $departmentEmployeeIds = Employee::where('department_id', $target->target_id)
-                    ->where('organisation_id', $organisationId)
-                    ->pluck('id');
-                $employeeIds = $employeeIds->merge($departmentEmployeeIds);
+            } elseif ($target->target_type === 'JobPosition') {
+                $employeeIds = $employeeIds->merge(
+                    $this->employeesWithJobPosition($target->target_id, $organisationId)->pluck('id')
+                );
             }
         }
 
@@ -308,13 +307,18 @@ class LeaveConcurrencyService
                 ->get();
         }
 
-        if ($target->target_type === 'Department') {
-            return Employee::where('department_id', $target->target_id)
-                ->where('organisation_id', $organisationId)
-                ->get();
+        if ($target->target_type === 'JobPosition') {
+            return $this->employeesWithJobPosition($target->target_id, $organisationId)->get();
         }
 
-        return collect();
+        return new \Illuminate\Database\Eloquent\Collection();
+    }
+
+    private function employeesWithJobPosition(int $jobPositionId, int $organisationId): \Illuminate\Database\Eloquent\Builder
+    {
+        return Employee::query()
+            ->where('organisation_id', $organisationId)
+            ->whereHas('jobPositions', fn ($query) => $query->where('job_positions.id', $jobPositionId));
     }
 
     private function getLeaveTypeId(string $leaveTypeCode, int $organisationId): ?int

@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +47,9 @@ import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaRecordSource
 import io.aiku.droid.data.api.VerbaSlackMessage
+import io.aiku.droid.data.api.VerbaSlackReaction
+import io.aiku.droid.data.api.VerbaSlackReactionChoice
+import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.data.api.sendSlackMessage
 import io.aiku.droid.data.api.slackThread
 import io.aiku.droid.ui.components.AikuButton
@@ -84,6 +88,8 @@ class VerbaSlackThreadViewModel(private val client: VerbaClient, val channelId: 
     private val mutableState = MutableStateFlow(VerbaSlackThreadUiState())
     val state: StateFlow<VerbaSlackThreadUiState> = mutableState.asStateFlow()
     val records = VerbaRecordLoader(client, VerbaRecordSource.SLACK, viewModelScope)
+    val writer = VerbaSlackWriter(client, channelId, viewModelScope, onChanged = ::load)
+    val outbox = VerbaSlackOutbox(client, channelId, threadTs = ts, scope = viewModelScope, onSent = ::load)
 
     init {
         load()
@@ -119,6 +125,10 @@ class VerbaSlackThreadViewModel(private val client: VerbaClient, val channelId: 
     fun send() {
         val current = mutableState.value
         val text = current.draft.trim()
+        if (outbox.state.value.attachments.isNotEmpty()) {
+            outbox.sendFiles(text) { mutableState.update { state -> if (state.draft.trim() == text) state.copy(draft = "") else state } }
+            return
+        }
         if (text.isEmpty() || current.isSending) {
             return
         }
@@ -148,6 +158,11 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
     val lifecycleOwner = LocalLifecycleOwner.current
     val listState = rememberLazyListState()
     val liveChannels = listOfNotNull(hub.desks.liveChannel?.let { "private-$it" })
+    val sheets = remember { VerbaSlackSheets() }
+    val outbox by thread.outbox.state.collectAsStateWithLifecycle()
+    val pickFiles = rememberVerbaFilePicker(onPicked = thread.outbox::attach)
+    val myId = hub.settings?.userId?.takeIf { it > 0 } ?: LocalStaff.current.userId
+    val toggleReaction = { message: VerbaSlackMessage -> { reaction: VerbaSlackReaction -> thread.writer.react(message, VerbaSlackReactionChoice.Named(reaction.name), VerbaSlackRules.isAdding(message, reaction)) } }
 
     SessionExpiredGuard(isExpired = state.isSessionExpired)
     LaunchedEffect(liveChannels, lifecycleOwner) {
@@ -178,7 +193,9 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
                 }
                 parent == null -> Text(text = stringResource(R.string.verba_thread_gone), color = colors.textSecondary, modifier = Modifier.align(Alignment.Center).padding(24.dp))
                 else -> LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 12.dp), modifier = Modifier.fillMaxSize()) {
-                    item(key = "parent") { SlackMessageRow(message = parent.copy(replyCount = 0), isRunStart = true, records = records) }
+                    item(key = "parent") {
+                        SlackMessageRow(message = parent.copy(replyCount = 0), isRunStart = true, records = records, onLongPress = { sheets.actionsFor = parent }, onToggleReaction = toggleReaction(parent))
+                    }
                     item(key = "count") {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 2.dp)) {
                             Text(
@@ -192,7 +209,13 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
                     items(count = state.replies.size, key = { state.replies[it].id }) { index ->
                         val reply = state.replies[index]
                         val previous = state.replies.getOrNull(index - 1)
-                        SlackMessageRow(message = reply, isRunStart = previous == null || previous.author.name != reply.author.name, records = records)
+                        SlackMessageRow(
+                            message = reply,
+                            isRunStart = previous == null || previous.author.name != reply.author.name,
+                            records = records,
+                            onLongPress = { sheets.actionsFor = reply },
+                            onToggleReaction = toggleReaction(reply),
+                        )
                     }
                 }
             }
@@ -201,6 +224,7 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
             state.sendProblem?.let { problem ->
                 Text(text = problem.ifBlank { stringResource(R.string.verba_chat_send_failed) }, fontSize = 12.sp, color = colors.danger)
             }
+            VerbaSlackOutboxNotes(outbox = outbox, maxFileBytes = thread.outbox.maxFileBytes, onRemove = thread.outbox::remove)
             val shape = RoundedCornerShape(12.dp)
             BasicTextField(
                 value = state.draft,
@@ -219,13 +243,14 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
                 modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(shape).background(colors.background).border(1.dp, colors.border, shape),
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HeaderlessIcon(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_chat_add), onClick = pickFiles)
                 Box(modifier = Modifier.weight(1f)) {
                     CheckboxRow(label = stringResource(R.string.verba_thread_also_channel), checked = state.isAlsoToChannel, onCheckedChange = { thread.toggleAlsoToChannel() })
                 }
                 AikuButton(
                     text = stringResource(R.string.verba_thread_reply),
-                    enabled = state.draft.isNotBlank(),
-                    isLoading = state.isSending,
+                    enabled = (state.draft.isNotBlank() || outbox.attachments.isNotEmpty()) && !outbox.isBusy,
+                    isLoading = state.isSending || outbox.isSendingFiles,
                     height = 40.dp,
                     onClick = thread::send,
                 )
@@ -237,4 +262,5 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
+    VerbaSlackMessageSheets(sheets = sheets, writer = thread.writer, myId = myId, canWrite = true, onReplyInThread = null)
 }

@@ -139,7 +139,7 @@ const checkNow = (ranking?: RankingRow) => {
 
     router.post(route(checkNowData.route.name, checkNowData.route.parameters), ranking ? { tracked_keyword_ids: ranking.check_ids } : {}, {
         preserveScroll: true,
-        only: [props.tab],
+        only: [props.tab, "flash"],
         onStart: () => {
             checking.value = ranking ? ranking.id : "all"
             runError.value = null

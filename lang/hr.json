@@ -1,4 +1,10 @@
 {
+    "Rejected leaves cannot be edited.": "Odbijeni dopusti ne mogu se uređivati.",
+    "Export failed. Please try again.": "Izvoz nije uspio. Pokušajte ponovno.",
+    "The leave could not be deleted.": "Dopust nije moguće izbrisati.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Ovaj dopust je već odobren. Vaše promjene primjenjuju se odmah, bez novog odobrenja, a njegovi dani u stanju dopusta ponovno se računaju.",
+    "Mark unread": "Označi kao nepročitano",
+    "Could not mark as unread, try again": "Nije moguće označiti kao nepročitano, pokušajte ponovno",
     "Only for the main user": "Samo za glavnog korisnika",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Ovu stranicu može otvoriti samo glavni korisnik ovog računa, :main. Prijavljeni ste kao :username: odjavite se i prijavite kao :main da biste je otvorili.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Nema nove TikTok trgovine za povezivanje: trgovine vašeg TikTok računa ovdje su već kanali. Ako ste upravo dodali trgovinu u TikToku, ponovno pritisnite „Autoriziraj trgovinu” i dovršite sve korake u TikToku prije nego što pritisnete „Dalje”.",
@@ -9679,6 +9685,8 @@
     "Ex-staff": "Bivši zaposlenici",
     "Last DM": "Posljednja izravna poruka",
     "Only for these shop types": "Samo za ove vrste trgovina",
+    "Safe place": "Sigurno mjesto",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Omogućuje APC-u da paket ostavi na sigurnom mjestu kad nikoga nema, na svakoj rezerviranoj etiketi.",
     ":shipper is not used for :shop_type shops.": ":shipper se ne koristi za trgovine vrste :shop_type.",
     ":count fewer units than ordered now": ":count komada manje nego što je sada naručeno",
     ":count more units than ordered now": ":count komada više nego što je sada naručeno",
@@ -10052,5 +10060,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights nije vratio nikakva mjerenja.",
     "This domain points to a private network address, not a public website.": "Ova domena upućuje na adresu privatne mreže, a ne na javnu web-stranicu.",
     ":url is not a public internet address.": ":url nije javna internetska adresa.",
-    "Redirected to :url, which is not a public internet address.": "Preusmjereno na :url, što nije javna internetska adresa."
+    "Redirected to :url, which is not a public internet address.": "Preusmjereno na :url, što nije javna internetska adresa.",
+    "Email for tracking": "E-pošta za praćenje",
+    "Who receives the parcel, for the courier label and tracking emails": "Tko prima paket, za naljepnicu kurira i e-poruke za praćenje"
 }

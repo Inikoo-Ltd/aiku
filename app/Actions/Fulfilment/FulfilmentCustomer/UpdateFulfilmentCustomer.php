@@ -74,6 +74,11 @@ class UpdateFulfilmentCustomer extends OrgAction
 
         $modelData = $this->withClickAndDropAccount($fulfilmentCustomer, $modelData);
 
+        if (Arr::exists($modelData, 'courier_label_name')) {
+            data_set($modelData, 'data.courier_label_name', trim((string) $modelData['courier_label_name']) ?: null);
+            data_forget($modelData, 'courier_label_name');
+        }
+
         foreach ($modelData as $key => $value) {
             data_set(
                 $modelData,
@@ -204,6 +209,14 @@ class UpdateFulfilmentCustomer extends OrgAction
             'click_and_drop_api_key'               => ['sometimes', 'nullable', 'string', 'max:255'],
             'click_and_drop_service_code'          => ['sometimes', 'nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
             'click_and_drop_shipping_account_name' => ['sometimes', 'nullable', 'string', 'max:50'],
+            'courier_label_name'                   => ['sometimes', 'nullable', 'string', 'max:15', 'regex:/^\s*[A-Za-z]{3,}\s*$/'],
+        ];
+    }
+
+    public function getValidationMessages(): array
+    {
+        return [
+            'courier_label_name.regex' => __('One word of at least three letters, without spaces or numbers.'),
         ];
     }
 

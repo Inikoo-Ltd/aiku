@@ -136,7 +136,7 @@ class CreateProductDevelopment extends OrgAction
                         ->map(fn (Brand $brand) => ['value' => $brand->id, 'label' => $brand->name])->all(),
                     'agents'    => Agent::where('group_id', $group->id)->orderBy('name')->get(['id', 'name'])
                         ->map(fn (Agent $agent) => ['value' => $agent->id, 'label' => $agent->name])->all(),
-                    'suppliers' => $this->supplierOptions($group),
+                    'suppliers' => self::supplierOptions($group),
                 ],
                 'searchRoutes' => [
                     'trade_units'          => ['name' => 'grp.product_developments.json.search', 'parameters' => ['scope' => 'trade_units']],
@@ -155,7 +155,7 @@ class CreateProductDevelopment extends OrgAction
     /**
      * @return array<int, array<string, mixed>>
      */
-    private function supplierOptions(Group $group): array
+    public static function supplierOptions(Group $group): array
     {
         $suppliers    = Supplier::where('group_id', $group->id)->where('status', true)->orderBy('code')->get(['id', 'code', 'name', 'company_name', 'contact_name', 'agent_id']);
         $optionFields = GetSupplierOptionFields::make()->handle($suppliers);

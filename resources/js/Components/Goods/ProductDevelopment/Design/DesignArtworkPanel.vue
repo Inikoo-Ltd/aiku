@@ -72,6 +72,16 @@ export interface Artwork {
     packaging_sample: PackagingSample
     trade_unit: { code: string, name: string, route: routeType } | null
     create_trade_unit: { route: routeType, code: string, name: string, needs_quantity: boolean } | null
+    price: ArtworkPrice | null
+    set_price: { route: routeType, needs_trade_unit: boolean, code: string | null, name: string | null, needs_quantity: boolean } | null
+}
+
+export interface ArtworkPrice {
+    code: string
+    cost: number
+    currency: string | null
+    units_per_carton: number | null
+    orders: { reference: string, state: string, quantity: number, route: routeType }[]
 }
 
 export interface PackagingSample {

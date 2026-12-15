@@ -111,6 +111,10 @@ class RecordProductDevelopmentActivity
 
     public const string ARTWORK_TRADE_UNIT_CREATED = 'artwork_trade_unit_created';
 
+    public const string ARTWORK_PRICE_SET = 'artwork_price_set';
+
+    public const string ARTWORK_ORDERED = 'artwork_ordered';
+
     public const string CANCELLED = 'cancelled';
 
     public const string CONVERTED_TO_IN_HOUSE = 'converted_to_in_house';

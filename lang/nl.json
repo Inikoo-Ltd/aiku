@@ -1,4 +1,10 @@
 {
+    "Rejected leaves cannot be edited.": "Afgewezen verlof kan niet worden bewerkt.",
+    "Export failed. Please try again.": "Exporteren mislukt. Probeer het opnieuw.",
+    "The leave could not be deleted.": "Het verlof kon niet worden verwijderd.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Dit verlof is al goedgekeurd. Uw wijzigingen gelden meteen, zonder nieuwe goedkeuring, en de dagen ervan in het verlofsaldo worden opnieuw berekend.",
+    "Mark unread": "Markeren als ongelezen",
+    "Could not mark as unread, try again": "Kon niet als ongelezen markeren, probeer het opnieuw",
     "Only for the main user": "Alleen voor de hoofdgebruiker",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Deze pagina kan alleen worden geopend door de hoofdgebruiker van dit account, :main. U bent ingelogd als :username: log uit en log in als :main om de pagina te openen.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Geen nieuwe TikTok-winkel om te koppelen: de winkels van uw TikTok-account zijn hier al kanalen. Als u net een winkel in TikTok hebt toegevoegd, klik dan opnieuw op 'Winkel autoriseren' en voltooi alle stappen in TikTok voordat u op 'Volgende' klikt.",
@@ -10528,6 +10534,8 @@
     "Ex-staff": "Oud-medewerkers",
     "Last DM": "Laatste direct bericht",
     "Only for these shop types": "Alleen voor deze winkeltypes",
+    "Safe place": "Veilige plek",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Laat APC het pakket op een veilige plek achterlaten als er niemand thuis is, bij elk geboekt label.",
     ":shipper is not used for :shop_type shops.": ":shipper wordt niet gebruikt voor :shop_type-winkels.",
     ":count fewer units than ordered now": ":count eenheden minder dan nu besteld",
     ":count more units than ordered now": ":count eenheden meer dan nu besteld",
@@ -10900,5 +10908,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights gaf geen meetwaarden terug.",
     "This domain points to a private network address, not a public website.": "Dit domein verwijst naar een privénetwerkadres, niet naar een openbare website.",
     ":url is not a public internet address.": ":url is geen openbaar internetadres.",
-    "Redirected to :url, which is not a public internet address.": "Doorgestuurd naar :url, dat geen openbaar internetadres is."
+    "Redirected to :url, which is not a public internet address.": "Doorgestuurd naar :url, dat geen openbaar internetadres is.",
+    "Email for tracking": "E-mail voor tracking",
+    "Who receives the parcel, for the courier label and tracking emails": "Wie het pakket ontvangt, voor het koerierslabel en de tracking-e-mails"
 }

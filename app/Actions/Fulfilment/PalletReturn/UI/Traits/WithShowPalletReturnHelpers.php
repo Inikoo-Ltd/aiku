@@ -79,7 +79,7 @@ trait WithShowPalletReturnHelpers
         return [
             'event'           => 'action-progress',
             'channel'         => 'grp.personal.'.$this->organisation->id,
-            'required_fields' => ['reference'],
+            'required_fields' => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM ? ['reference', 'quantity'] : ['reference'],
             'template'        => [
                 'label' => 'Download template (.xlsx)',
             ],

@@ -9,6 +9,7 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
 import okio.source
 import java.io.File
@@ -21,7 +22,7 @@ interface VerbaApi {
 
     suspend fun patch(token: String, path: String, body: JsonElement): GoodsOutResult<String>
 
-    suspend fun delete(token: String, path: String): GoodsOutResult<String>
+    suspend fun delete(token: String, path: String, body: JsonElement? = null): GoodsOutResult<String>
 
     suspend fun postParts(token: String, path: String, fields: List<Pair<String, String>>, files: List<Pair<String, VerbaUpload>>): GoodsOutResult<String>
 
@@ -71,8 +72,11 @@ class OkHttpVerbaApi(private val http: OkHttpMobileApi) : VerbaApi {
     override suspend fun patch(token: String, path: String, body: JsonElement): GoodsOutResult<String> =
         answer(http.execute(http.patch(urlOf(path), body.toString(), token)))
 
-    override suspend fun delete(token: String, path: String): GoodsOutResult<String> =
-        answer(http.execute(Request.Builder().url(urlOf(path)).delete().header("Authorization", "Bearer $token").build()))
+    override suspend fun delete(token: String, path: String, body: JsonElement?): GoodsOutResult<String> {
+        val payload = body?.toString()?.toRequestBody("application/json".toMediaTypeOrNull())
+        val request = Request.Builder().url(urlOf(path)).delete(payload).header("Authorization", "Bearer $token").build()
+        return answer(http.execute(request))
+    }
 
     override suspend fun postParts(token: String, path: String, fields: List<Pair<String, String>>, files: List<Pair<String, VerbaUpload>>): GoodsOutResult<String> {
         val body = MultipartBody.Builder()
@@ -133,6 +137,9 @@ class VerbaClient(val api: VerbaApi, private val sessions: SessionRepository) {
         withToken { api.post(it, path, body) }.map { }
 
     suspend fun remove(path: String): GoodsOutResult<Unit> = withToken { api.delete(it, path) }.map { }
+
+    suspend inline fun <reified T> removeAs(path: String, body: JsonElement? = null): GoodsOutResult<T> =
+        withToken { api.delete(it, path, body) }.decode()
 
     suspend inline fun <reified T> postPartsAs(path: String, fields: List<Pair<String, String>>, files: List<Pair<String, VerbaUpload>>): GoodsOutResult<T> =
         withToken { api.postParts(it, path, fields, files) }.decode()

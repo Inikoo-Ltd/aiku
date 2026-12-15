@@ -15,6 +15,7 @@ use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use Illuminate\Console\Command;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -33,6 +34,9 @@ class SyncSeoSites
         'holland-pearse.com',
         'emmyjaneboutique.com',
     ];
+
+    /** Country and language of the group domains outside Aiku, all British businesses. */
+    public const array GROUP_DOMAINS_MARKET = ['GB', 'en'];
 
     public string $commandSignature = 'seo:sync_sites';
 
@@ -62,14 +66,53 @@ class SyncSeoSites
         $group = Group::orderBy('id')->first();
 
         foreach ($group ? self::GROUP_DOMAINS : [] as $domain) {
-            SeoSite::firstOrCreate(
-                ['group_id' => $group->id, 'domain' => $domain, 'country_code' => null],
-                ['ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'brand_terms' => self::brandTerms($domain)]
-            );
+            $this->syncGroupDomain($group, $domain);
             $synced++;
         }
 
         return $synced;
+    }
+
+    /**
+     * A group domain outside Aiku is one internal SEO site in its market. When the same domain was
+     * also added as an external site, that site, which holds the audits, becomes the internal one.
+     */
+    public function syncGroupDomain(Group $group, string $domain): SeoSite
+    {
+        [$countryCode, $languageCode] = self::GROUP_DOMAINS_MARKET;
+
+        $sites    = SeoSite::where('group_id', $group->id)->where('domain', $domain)->whereNull('website_id')->orderBy('id')->get();
+        $site     = $sites->firstWhere('country_code', $countryCode) ?? $sites->first() ?? new SeoSite(['brand_terms' => self::brandTerms($domain)]);
+        $leftover = $sites->reject(fn (SeoSite $other) => $other->is($site));
+
+        foreach ($leftover as $other) {
+            $this->moveSeoSiteData($other, $site);
+            $other->delete();
+        }
+
+        $site->fill([
+            'group_id'      => $group->id,
+            'domain'        => $domain,
+            'ownership'     => SeoSiteOwnershipEnum::INTERNAL,
+            'status'        => SeoSiteStatusEnum::ACTIVE,
+            'plan'          => null,
+            'country_code'  => $countryCode,
+            'language_code' => $languageCode,
+        ])->save();
+
+        return $site;
+    }
+
+    private function moveSeoSiteData(SeoSite $from, SeoSite $to): void
+    {
+        $tables = DB::table('information_schema.columns')
+            ->where('table_schema', 'public')
+            ->where('column_name', 'seo_site_id')
+            ->pluck('table_name');
+
+        foreach ($tables as $table) {
+            DB::table($table)->where('seo_site_id', $from->id)->update(['seo_site_id' => $to->id]);
+        }
     }
 
     /**

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -35,6 +36,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property StaticWebsiteLiveDomainStatusEnum|null $live_domain_status
  * @property string|null $nameservers
  * @property \Illuminate\Support\Carbon|null $live_domain_checked_at
+ * @property array<string, mixed> $settings
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Group $group
@@ -71,6 +73,10 @@ class StaticWebsite extends Model
     ];
 
     protected $guarded = [];
+
+    protected $attributes = [
+        'settings' => '{}',
+    ];
 
     protected static function booted(): void
     {
@@ -112,6 +118,28 @@ class StaticWebsite extends Model
             'crawled_at'             => 'datetime',
             'live_domain_status'     => StaticWebsiteLiveDomainStatusEnum::class,
             'live_domain_checked_at' => 'datetime',
+            'settings'               => 'array',
+        ];
+    }
+
+    /**
+     * The Instagram account of the site's own brand, for a brand whose account belongs to no shop. Its
+     * token is kept encrypted; without one the installation's Meta token is used.
+     *
+     * @return array{instagram_id: string, token: string}|null
+     */
+    public function instagramAccount(): ?array
+    {
+        $instagramId = (string) data_get($this->settings, 'instagram.account_id');
+        if ($instagramId === '') {
+            return null;
+        }
+
+        $token = (string) data_get($this->settings, 'instagram.access_token');
+
+        return [
+            'instagram_id' => $instagramId,
+            'token'        => $token !== '' ? Crypt::decryptString($token) : (string) config('services.meta_ads.access_token'),
         ];
     }
 

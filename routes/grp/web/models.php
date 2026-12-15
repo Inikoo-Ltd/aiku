@@ -31,6 +31,10 @@ use App\Actions\Goods\ProductDevelopment\Recipe\UploadProductDevelopmentSamplePh
 use App\Actions\Goods\ProductDevelopment\Design\UploadProductDevelopmentPackagingSamplePhotos;
 use App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentPackagingSample;
 use App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit;
+use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentArtworkPrice;
+use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionSupplier;
+use App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionPrices;
+use App\Actions\Goods\ProductDevelopment\Design\StoreProductDevelopmentDesignSectionPurchaseOrder;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentChecklistItem;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentItemOnLabel;
 use App\Actions\Goods\ProductDevelopment\SetProductDevelopmentComplianceTemplate;
@@ -311,6 +315,11 @@ use App\Actions\Fulfilment\Fulfilment\StoreFulfilmentFromUI;
 use App\Actions\Fulfilment\Fulfilment\UpdateFulfilment;
 use App\Actions\Fulfilment\CourierInvoice\UpdateCourierInvoiceLine;
 use App\Actions\Fulfilment\CourierInvoice\UploadCourierInvoice;
+use App\Actions\Fulfilment\FulfilmentWorkSession\ChargeFulfilmentWorkSession;
+use App\Actions\Fulfilment\FulfilmentWorkSession\DeleteFulfilmentWorkSession;
+use App\Actions\Fulfilment\FulfilmentWorkSession\StoreFulfilmentWorkSessions;
+use App\Actions\Fulfilment\FulfilmentWorkSession\UnchargeFulfilmentWorkSession;
+use App\Actions\Fulfilment\FulfilmentWorkSession\UpdateFulfilmentWorkSession;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomer;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreFulfilmentCustomerNote;
 use App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer;
@@ -1633,6 +1642,7 @@ Route::prefix('rental-agreement/{rentalAgreement:id}')->group(function () {
 });
 
 Route::post('static-website-snapshot/{snapshot:id}/restore', App\Actions\Web\StaticWebsite\RestoreStaticWebsiteSnapshot::class)->name('static_website_snapshot.restore');
+Route::patch('static-website/{staticWebsite:id}', App\Actions\Web\StaticWebsite\UpdateStaticWebsite::class)->name('static_website.update')->withoutScopedBindings();
 Route::post('static-website/{staticWebsite:id}/break-cache', App\Actions\Web\StaticWebsite\BreakStaticWebsiteCache::class)->name('static_website.break_cache')->withoutScopedBindings();
 Route::post('static-webpage/{webpage:id}/break-cache', [App\Actions\Web\StaticWebsite\BreakStaticWebsiteCache::class, 'inWebpage'])->name('static_webpage.break_cache')->withoutScopedBindings();
 
@@ -1750,6 +1760,7 @@ Route::name('fulfilment.')->prefix('fulfilment/{fulfilment:id}')->group(function
     Route::post('website', [StoreWebsite::class, 'inFulfilment'])->name('website.store');
     Route::post('fulfilment-customer', StoreFulfilmentCustomer::class)->name('fulfilment_customer.store');
     Route::post('courier-invoices', UploadCourierInvoice::class)->name('courier_invoices.upload');
+    Route::post('work-sessions', StoreFulfilmentWorkSessions::class)->name('work_sessions.store');
     Route::patch('website/{website:id}', [UpdateWebsite::class, 'inFulfilment'])->name('website.update')->withoutScopedBindings();
 
     Route::post('website/{website:id}/webpage', [StoreWebpage::class, 'inFulfilment'])->name('webpage.store')->withoutScopedBindings();
@@ -1768,6 +1779,10 @@ Route::name('outboxes.')->prefix('outboxes/{outbox}')->group(function () {
 });
 
 Route::patch('courier-invoice-line/{courierInvoiceLine:id}', UpdateCourierInvoiceLine::class)->name('courier_invoice_line.update');
+Route::patch('fulfilment-work-session/{fulfilmentWorkSession:id}', UpdateFulfilmentWorkSession::class)->name('fulfilment_work_session.update');
+Route::delete('fulfilment-work-session/{fulfilmentWorkSession:id}', DeleteFulfilmentWorkSession::class)->name('fulfilment_work_session.delete');
+Route::post('fulfilment-work-session/{fulfilmentWorkSession:id}/charge', ChargeFulfilmentWorkSession::class)->name('fulfilment_work_session.charge');
+Route::delete('fulfilment-work-session/{fulfilmentWorkSession:id}/charge', UnchargeFulfilmentWorkSession::class)->name('fulfilment_work_session.uncharge');
 Route::post('fulfilment-customer-note/{fulfilmentCustomer}', StoreFulfilmentCustomerNote::class)->name('fulfilment_customer_note.store');
 Route::patch('fulfilment-customer/{fulfilmentCustomer:id}', UpdateFulfilmentCustomer::class)->name('fulfilment_customer.update');
 Route::patch('customer/{customer:id}/approve', ApproveCustomer::class)->name('customer.approve');
@@ -2567,6 +2582,9 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('{productDevelopment:id}/design-section', StoreProductDevelopmentDesignSection::class)->name('design_section.store')->withoutScopedBindings();
     Route::patch('design-section/{productDevelopmentDesignSection:id}', UpdateProductDevelopmentDesignSection::class)->name('design_section.update')->withoutScopedBindings();
     Route::delete('design-section/{productDevelopmentDesignSection:id}', DeleteProductDevelopmentDesignSection::class)->name('design_section.delete')->withoutScopedBindings();
+    Route::patch('design-section/{productDevelopmentDesignSection:id}/supplier', SetProductDevelopmentDesignSectionSupplier::class)->name('design_section.supplier')->withoutScopedBindings();
+    Route::patch('design-section/{productDevelopmentDesignSection:id}/prices', SetProductDevelopmentDesignSectionPrices::class)->name('design_section.prices')->withoutScopedBindings();
+    Route::post('design-section/{productDevelopmentDesignSection:id}/purchase-order', StoreProductDevelopmentDesignSectionPurchaseOrder::class)->name('design_section.purchase_order')->withoutScopedBindings();
     Route::post('design-section/{productDevelopmentDesignSection:id}/artwork', UploadProductDevelopmentArtwork::class)->name('design_section.artwork.upload')->withoutScopedBindings();
     Route::post('design-section/{productDevelopmentDesignSection:id}/artwork/aiku', StartProductDevelopmentArtworkInAiku::class)->name('design_section.artwork.aiku')->withoutScopedBindings();
     Route::patch('artwork/{productDevelopmentArtwork:id}/layout', UpdateProductDevelopmentArtworkLayout::class)->name('artwork.layout')->withoutScopedBindings();
@@ -2578,6 +2596,7 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('artwork/{productDevelopmentArtwork:id}/packaging-sample/photos', UploadProductDevelopmentPackagingSamplePhotos::class)->name('artwork.packaging_sample.photos')->withoutScopedBindings();
     Route::patch('artwork/{productDevelopmentArtwork:id}/packaging-sample', ReviewProductDevelopmentPackagingSample::class)->name('artwork.packaging_sample.review')->withoutScopedBindings();
     Route::post('artwork/{productDevelopmentArtwork:id}/trade-unit', CreateProductDevelopmentArtworkTradeUnit::class)->name('artwork.trade_unit')->withoutScopedBindings();
+    Route::patch('artwork/{productDevelopmentArtwork:id}/price', SetProductDevelopmentArtworkPrice::class)->name('artwork.price')->withoutScopedBindings();
     Route::post('artwork/{productDevelopmentArtwork:id}/ai-check', CheckProductDevelopmentArtworkWithAi::class)->name('artwork.ai_check')->withoutScopedBindings();
     Route::post('item/{productDevelopmentItem:id}/label-translation', TranslateProductDevelopmentLabel::class)->name('item.label_translation.store')->withoutScopedBindings();
     Route::delete('label-translation/{labelTranslation:id}', DeleteProductDevelopmentLabelTranslation::class)->name('label_translation.delete')->withoutScopedBindings();

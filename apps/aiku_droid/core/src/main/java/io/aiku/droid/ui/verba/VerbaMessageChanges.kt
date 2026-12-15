@@ -55,10 +55,15 @@ object VerbaMessageChanges {
 
 @Composable
 fun VerbaEditMessageSheet(message: VerbaMessage, onSave: (String, (VerbaChangeOutcome) -> Unit) -> Unit, onDismiss: () -> Unit) {
+    VerbaEditTextSheet(original = message.body.orEmpty(), key = message.id, onSave = onSave, onDismiss = onDismiss)
+}
+
+@Composable
+fun VerbaEditTextSheet(original: String, key: Any, onSave: (String, (VerbaChangeOutcome) -> Unit) -> Unit, onDismiss: () -> Unit, maxLength: Int = VerbaChatViewModel.MESSAGE_MAX_LENGTH) {
     val colors = LocalAikuColors.current
     val toasts = LocalToasts.current
     val resources = LocalResources.current
-    var draft by remember(message.id) { mutableStateOf(message.body.orEmpty()) }
+    var draft by remember(key) { mutableStateOf(original) }
     var isSaving by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
 
@@ -68,7 +73,7 @@ fun VerbaEditMessageSheet(message: VerbaMessage, onSave: (String, (VerbaChangeOu
         footer = {
             AikuButton(
                 text = stringResource(R.string.verba_edit_save),
-                enabled = draft.isNotBlank() && draft.trim() != message.body.orEmpty().trim(),
+                enabled = draft.isNotBlank() && draft.trim() != original.trim(),
                 isLoading = isSaving,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -92,7 +97,7 @@ fun VerbaEditMessageSheet(message: VerbaMessage, onSave: (String, (VerbaChangeOu
             PlainTextField(
                 value = draft,
                 onValueChange = {
-                    draft = it.take(VerbaChatViewModel.MESSAGE_MAX_LENGTH)
+                    draft = it.take(maxLength)
                     problem = null
                 },
                 isMultiLine = true,

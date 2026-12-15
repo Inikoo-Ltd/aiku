@@ -506,7 +506,7 @@ const shownDirects = computed(() => {
 const hiddenDirects = computed(() => directChats.value.filter((conversation) => !shownDirects.value.includes(conversation)))
 const shownOps = computed(() => (outsideVerba.value ? opsChats.value : opsChats.value.slice(0, ASK_ROWS)))
 
-const sortedDesks = computed(() => [...store.slackDesks].sort((a, b) => Number(b.is_starred) - Number(a.is_starred) || Number(b.unread > 0) - Number(a.unread > 0) || (a.name ?? "").localeCompare(b.name ?? "")))
+const sortedDesks = computed(() => [...store.slackDesks].sort((a, b) => Number(b.mentions > 0) - Number(a.mentions > 0) || Number(b.is_starred) - Number(a.is_starred) || Number(b.unread > 0) - Number(a.unread > 0) || (a.name ?? "").localeCompare(b.name ?? "")))
 const shownDesks = computed(() => sortedDesks.value.slice(0, GROUP_ROWS))
 const unreadCircles = (counts: number[]) => counts.filter((count) => count > 0).slice(0, 5).map((count) => Math.min(1, 0.35 + count * 0.13))
 const hiddenDeskCircles = computed(() => unreadCircles(sortedDesks.value.slice(GROUP_ROWS).map((desk) => desk.mentions)))
@@ -518,6 +518,11 @@ const openHiddenDirects = () => {
 }
 const hiddenDirectCircles = computed(() => unreadCircles(hiddenDirects.value.map((conversation) => store.unreadOf(conversation))))
 const hiddenAskCircles = computed(() => unreadCircles(opsChats.value.slice(ASK_ROWS).map((conversation) => store.unreadOf(conversation))))
+const openHiddenDesks = () => {
+    const mentioned = sortedDesks.value.slice(GROUP_ROWS).find((desk) => desk.mentions > 0)
+    if (mentioned) openDesk(mentioned)
+    else router.visit(route('grp.chat.staff.slack.index'))
+}
 const moreDesks = computed(() => sortedDesks.value.length - shownDesks.value.length)
 const deskUnread = computed(() => store.slackDesks.reduce((sum, desk) => sum + desk.unread, 0))
 const deskMentions = computed(() => store.slackDesks.reduce((sum, desk) => sum + desk.mentions, 0))
@@ -927,7 +932,7 @@ onUnmounted(() => {
                         <span class="flex-1" />
                         <span v-if="desk.mentions > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
                     </a>
-                    <a v-if="moreDesks > 0" data-rail="more_desks" :href="route('grp.chat.staff.slack.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="router.visit(route('grp.chat.staff.slack.index'))">{{ ctrans(':count more in Verba', { count: moreDesks }) }}<span v-if="hiddenDeskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDeskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
+                    <a v-if="moreDesks > 0" data-rail="more_desks" :href="route('grp.chat.staff.slack.index')" class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline" @click.prevent="openHiddenDesks">{{ ctrans(':count more in Verba', { count: moreDesks }) }}<span v-if="hiddenDeskCircles.length" class="ml-1.5 inline-flex align-middle" aria-hidden="true"><span v-for="(opacity, index) in hiddenDeskCircles" :key="index" class="h-2.5 w-2.5 rounded-full bg-[var(--chat-red)] ring-1 ring-[var(--chat-bg)]" :class="index > 0 && '-ml-1'" :style="{ opacity }" /></span></a>
                 </template>
 
                 <SidebarRecentCalls v-if="!outsideVerba" />

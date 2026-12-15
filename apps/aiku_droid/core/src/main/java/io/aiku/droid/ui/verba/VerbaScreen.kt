@@ -313,6 +313,16 @@ private fun DesksSection(hub: VerbaHubState) {
         modifier = Modifier.padding(horizontal = 16.dp),
     )
     SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_desks_search), modifier = Modifier.padding(horizontal = 16.dp))
+    var isBrowsing by rememberSaveable { mutableStateOf(false) }
+    Text(
+        text = stringResource(R.string.verba_browse_desks),
+        fontWeight = FontWeight.SemiBold,
+        color = LocalAikuColors.current.link,
+        modifier = Modifier.padding(horizontal = 16.dp).clickable(role = Role.Button) { isBrowsing = true }.padding(vertical = 4.dp),
+    )
+    if (isBrowsing) {
+        VerbaBrowseDesksSheet(onDismiss = { isBrowsing = false })
+    }
     if (channels.isEmpty() && conversations.isEmpty()) {
         EmptyState(icon = R.drawable.ic_verba_hashtag, title = stringResource(R.string.verba_desks_empty_title), body = stringResource(R.string.verba_desks_empty_body), modifier = Modifier.padding(horizontal = 16.dp))
         return
@@ -332,7 +342,8 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
     val today = remember { LocalDate.now() }
     val yesterday = stringResource(R.string.verba_yesterday)
     val starToggle = rememberStarToggle()
-    val now = remember { Instant.now().epochSecond }
+    var optionsFor by remember { mutableStateOf<Pair<VerbaConversation, String>?>(null) }
+    val controls = rememberConversationControls()
 
     Column(modifier = Modifier.fillMaxWidth().background(LocalAikuColors.current.surface)) {
         conversations.forEachIndexed { index, conversation ->
@@ -340,7 +351,6 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
                 RowDivider()
             }
             val title = conversationTitle(conversation, myId, hub)
-            val other = conversation.participants.firstOrNull { it.id != myId }
             VerbaChatRow(
                 title = title,
                 preview = conversationPreview(conversation, myId, hub),
@@ -352,8 +362,13 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
                 onClick = { navigator.open(VerbaChatRoute(ulid = conversation.ulid, title = title)) },
                 onToggleStar = { starToggle(conversation.starKey) },
                 leading = { VerbaConversationAvatar(conversation = conversation, myId = myId, hub = hub) },
+                isMuted = conversation.isMuted,
+                onLongPress = { optionsFor = conversation to title },
             )
         }
+    }
+    optionsFor?.let { (conversation, title) ->
+        VerbaConversationRowSheet(conversation = conversation, title = title, controls = controls, onDismiss = { optionsFor = null })
     }
 }
 

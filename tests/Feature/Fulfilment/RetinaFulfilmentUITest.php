@@ -651,6 +651,7 @@ test('show pallet return (pallet tab)', function () {
                     ->where('title', $this->palletReturn->reference)
                     ->etc()
             )
+            ->where('upload_pallet.upload_spreadsheet.required_fields', $this->palletReturn->type === \App\Enums\Fulfilment\PalletReturn\PalletReturnTypeEnum::STORED_ITEM ? ['reference', 'quantity'] : ['reference'])
             ->has('tabs');
     });
 });

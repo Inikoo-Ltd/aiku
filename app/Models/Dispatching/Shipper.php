@@ -142,6 +142,15 @@ class Shipper extends Model implements Auditable
         return $shopTypes === [] || in_array($shopType?->value, $shopTypes, true);
     }
 
+    /**
+     * HELP-5275. APC can leave a parcel in a safe place when nobody answers; the fulfilment account asks for it on
+     * every label it books.
+     */
+    public function allowsSafePlace(): bool
+    {
+        return (bool) data_get($this->settings, 'safe_place');
+    }
+
     public function scopeServingShopType(Builder $query, ShopTypeEnum $shopType): Builder
     {
         return $query->where(fn (Builder $query) => $query

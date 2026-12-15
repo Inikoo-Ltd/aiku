@@ -1,4 +1,10 @@
 {
+    "Rejected leaves cannot be edited.": "Avslagen ledighet kan inte redigeras.",
+    "Export failed. Please try again.": "Exporten misslyckades. Försök igen.",
+    "The leave could not be deleted.": "Ledigheten kunde inte tas bort.",
+    "This leave is already approved. Your changes apply at once, without a new approval, and its days in the leave balance are counted again.": "Den här ledigheten är redan godkänd. Dina ändringar gäller direkt, utan nytt godkännande, och dess dagar i ledighetssaldot räknas om.",
+    "Mark unread": "Markera som oläst",
+    "Could not mark as unread, try again": "Kunde inte markera som oläst, försök igen",
     "Only for the main user": "Endast för huvudanvändaren",
     "This page can only be opened by the main user of this account, :main. You are logged in as :username: log out and log in as :main to open it.": "Den här sidan kan bara öppnas av kontots huvudanvändare, :main. Du är inloggad som :username: logga ut och logga in som :main för att öppna den.",
     "No new TikTok shop to connect: the shops of your TikTok account are already channels here. If you just added a shop in TikTok, press Auth Store again and finish all the steps in TikTok before pressing Next.": "Ingen ny TikTok-butik att ansluta: butikerna i ditt TikTok-konto är redan kanaler här. Om du nyss har lagt till en butik i TikTok trycker du på ”Auktorisera butik” igen och slutför alla steg i TikTok innan du trycker på ”Nästa”.",
@@ -10542,6 +10548,8 @@
     "Ex-staff": "Tidigare anställda",
     "Last DM": "Senaste direktmeddelande",
     "Only for these shop types": "Endast för dessa butikstyper",
+    "Safe place": "Säker plats",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Låter APC lämna paketet på en säker plats när ingen är hemma, på varje bokad etikett.",
     ":shipper is not used for :shop_type shops.": ":shipper används inte för :shop_type-butiker.",
     ":count fewer units than ordered now": ":count enheter färre än beställt nu",
     ":count more units than ordered now": ":count enheter fler än beställt nu",
@@ -10915,5 +10923,7 @@
     "PageSpeed Insights returned no measures.": "PageSpeed Insights returnerade inga mätvärden.",
     "This domain points to a private network address, not a public website.": "Den här domänen pekar på en privat nätverksadress, inte på en offentlig webbplats.",
     ":url is not a public internet address.": ":url är inte en offentlig internetadress.",
-    "Redirected to :url, which is not a public internet address.": "Omdirigerad till :url, som inte är en offentlig internetadress."
+    "Redirected to :url, which is not a public internet address.": "Omdirigerad till :url, som inte är en offentlig internetadress.",
+    "Email for tracking": "E-post för spårning",
+    "Who receives the parcel, for the courier label and tracking emails": "Vem som tar emot paketet, för kurirens etikett och spårningsmejlen"
 }

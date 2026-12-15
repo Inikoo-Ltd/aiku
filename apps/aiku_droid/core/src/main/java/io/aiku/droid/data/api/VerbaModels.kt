@@ -65,6 +65,9 @@ data class VerbaConversation(
     @SerialName("unread_count") val unreadCount: Int = 0,
     @SerialName("has_mention") val hasMention: Boolean = false,
     @SerialName("is_muted") val isMuted: Boolean = false,
+    @SerialName("is_watching") val isWatching: Boolean = false,
+    @SerialName("can_invite") val canInvite: Boolean = false,
+    @SerialName("is_alerts_feed") val isAlertsFeed: Boolean = false,
     @SerialName("pinned_count") val pinnedCount: Int? = null,
     val team: VerbaTeam? = null,
 ) {
@@ -261,6 +264,7 @@ data class VerbaSlackDesks(
     @SerialName("slack_live_channel") val liveChannel: String? = null,
     @SerialName("slack_live_team_channels") val liveTeamChannels: List<String> = emptyList(),
     @SerialName("desk_starred") val starred: List<String> = emptyList(),
+    @SerialName("slack_listed_channels") val listedChannels: List<VerbaListedDesk> = emptyList(),
 ) {
     val everyChannel: List<VerbaSlackChannel> get() = (channels + privateChannels.map { it.copy(isPrivate = true) }).distinctBy { it.id }
 
@@ -271,7 +275,11 @@ data class VerbaSlackDesks(
 data class VerbaSlackDesksEnvelope(val data: VerbaSlackDesks)
 
 @Serializable
-data class VerbaSlackWrite(val allowed: Boolean = false, val reason: String? = null)
+data class VerbaSlackWrite(
+    val allowed: Boolean = false,
+    val reason: String? = null,
+    @SerialName("max_file_bytes") val maxFileBytes: Long? = null,
+)
 
 @Serializable
 data class VerbaSlackChannelHeader(
@@ -287,6 +295,9 @@ data class VerbaSlackChannelHeader(
     @SerialName("member_count") val memberCount: Int = 0,
     @SerialName("brought_by") val broughtBy: String? = null,
     val write: VerbaSlackWrite = VerbaSlackWrite(),
+    val bookmarks: List<VerbaSlackBookmark> = emptyList(),
+    @SerialName("is_mine") val isMine: Boolean? = null,
+    @SerialName("pinned_count") val pinnedCount: Int = 0,
     val wallpaper: VerbaWallpaper? = null,
     @SerialName("wallpaper_is_set") val isWallpaperSet: Boolean = false,
 )
@@ -322,6 +333,11 @@ data class VerbaSlackMessage(
     val files: JsonElement? = null,
 ) {
     val text: String get() = VerbaJson.textOf(nodes).trim()
+
+    val fileList: List<VerbaSlackFile>
+        get() = (files as? kotlinx.serialization.json.JsonArray)
+            ?.mapNotNull { runCatching { VerbaJson.json.decodeFromJsonElement(VerbaSlackFile.serializer(), it) }.getOrNull() }
+            .orEmpty()
 }
 
 @Serializable

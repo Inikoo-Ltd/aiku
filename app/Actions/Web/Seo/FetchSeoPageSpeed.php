@@ -7,9 +7,11 @@
 
 namespace App\Actions\Web\Seo;
 
+use App\Actions\Web\WebVital\GetWebsitePageSpeedSummary;
 use App\Models\Web\SeoApiRequest;
 use App\Models\Web\SeoPageSpeed;
 use App\Models\Web\SeoSite;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -17,48 +19,81 @@ use Lorisleiva\Actions\Concerns\AsObject;
 use Throwable;
 
 /**
- * PageSpeed Insights of an SEO site's home page on mobile and desktop (INI-683): one free Google
- * request per device gives the Lighthouse performance score and the Core Web Vitals of real
- * Chrome users. A device fetched in the last `FRESH_DAYS` days is not fetched again.
+ * Core Web Vitals of an SEO site per device (INI-746): the p75 LCP, INP and CLS of real Chrome users
+ * of its origin over the last 28 days, from the Chrome UX Report. Our own sites without Chrome data
+ * fall back to the measures of our own visitors. A device fetched in the last `FRESH_DAYS` days is
+ * not fetched again.
  */
 class FetchSeoPageSpeed
 {
     use AsObject;
 
-    public const array STRATEGIES = ['mobile', 'desktop'];
+    /** @var array<string, array{0: string, 1: string}> device => [CrUX form factor, visitors' device] */
+    public const array DEVICES = ['mobile' => ['PHONE', 'phone'], 'desktop' => ['DESKTOP', 'desktop']];
 
-    private const string ENDPOINT = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
+    private const string ENDPOINT = 'https://chromeuxreport.googleapis.com/v1/records:queryRecord';
+
+    private const array METRICS = ['largest_contentful_paint', 'interaction_to_next_paint', 'cumulative_layout_shift'];
 
     /**
-     * @return array<string, string> per device: stored, fresh or the error
+     * @return array<string, string> per device: stored, visitors, fresh, no_data or the error
      */
     public function handle(SeoSite $site, int $freshDays = RunSeoAudit::FRESH_DAYS): array
     {
-        $url     = 'https://'.$site->domain.'/';
         $results = [];
 
-        foreach (self::STRATEGIES as $strategy) {
-            $isFresh = SeoPageSpeed::where('seo_site_id', $site->id)->where('strategy', $strategy)
+        foreach (self::DEVICES as $device => [$formFactor, $visitorDevice]) {
+            $isFresh = SeoPageSpeed::where('seo_site_id', $site->id)->where('strategy', $device)
                 ->whereDate('date', '>=', today()->subDays($freshDays - 1))->exists();
 
-            $results[$strategy] = $isFresh ? 'fresh' : $this->fetch($site, $url, $strategy);
+            $results[$device] = $isFresh ? 'fresh' : $this->fetch($site, $device, $formFactor, $visitorDevice);
         }
 
         return $results;
     }
 
-    private function fetch(SeoSite $site, string $url, string $strategy): string
+    private function fetch(SeoSite $site, string $device, string $formFactor, string $visitorDevice): string
+    {
+        if (!config('app.analytics.google.crux_api_key')) {
+            return __('The Chrome UX Report key is not set up.');
+        }
+
+        foreach (array_unique(['https://'.$site->domain, 'https://www.'.$site->domain]) as $origin) {
+            $response = $this->query($site, $origin, $formFactor);
+
+            if (is_string($response)) {
+                return $response;
+            }
+
+            if ($response->status() === 404) {
+                continue;
+            }
+
+            $p75 = fn (string $metric) => Arr::get($response->json(), "record.metrics.$metric.percentiles.p75");
+
+            return $this->store($site, $device, $origin, 'origin', $p75('largest_contentful_paint'), $p75('interaction_to_next_paint'), $p75('cumulative_layout_shift')) ? 'stored' : 'no_data';
+        }
+
+        $visitors = $site->website ? (GetWebsitePageSpeedSummary::make()->handle($site->website)['visitors']['devices'][$visitorDevice] ?? null) : null;
+
+        if (!$visitors) {
+            return 'no_data';
+        }
+
+        return $this->store($site, $device, 'https://'.$site->domain, 'visitors', $visitors['lcp'], $visitors['inp'], $visitors['cls']) ? 'visitors' : 'no_data';
+    }
+
+    private function query(SeoSite $site, string $origin, string $formFactor): Response|string
     {
         $startedAt = hrtime(true);
 
         try {
-            $response = Http::timeout(120)->get(self::ENDPOINT, array_filter([
-                'url'      => $url,
-                'strategy' => $strategy,
-                'category' => 'performance',
-                'key'      => config('app.analytics.google.crux_api_key'),
-            ]));
-            $error = $response->failed() ? (string) ($response->json('error.message') ?: $response->reason()) : null;
+            $response = Http::timeout(30)->post(self::ENDPOINT.'?key='.config('app.analytics.google.crux_api_key'), [
+                'origin'     => $origin,
+                'formFactor' => $formFactor,
+                'metrics'    => self::METRICS,
+            ]);
+            $error = $response->failed() && $response->status() !== 404 ? (string) ($response->json('error.message') ?: $response->reason()) : null;
         } catch (Throwable $e) {
             $response = null;
             $error    = $e->getMessage();
@@ -66,49 +101,32 @@ class FetchSeoPageSpeed
 
         SeoApiRequest::create([
             'provider'    => 'google',
-            'endpoint'    => 'pagespeedonline/v5/runPagespeed',
+            'endpoint'    => 'chromeuxreport/v1/records:queryRecord',
             'seo_site_id' => $site->id,
             'is_success'  => $error === null,
-            'rows'        => $error === null ? 1 : 0,
+            'rows'        => $response?->successful() ? 1 : 0,
             'duration_ms' => intdiv(hrtime(true) - $startedAt, 1_000_000),
             'cost'        => 0,
             'error'       => $error ? Str::limit($error, 2000) : null,
         ]);
 
-        if ($error !== null) {
-            return $error;
+        return $error ?? $response;
+    }
+
+    private function store(SeoSite $site, string $device, string $url, string $scope, mixed $lcp, mixed $inp, mixed $cls): bool
+    {
+        if (!is_numeric($lcp) && !is_numeric($inp) && !is_numeric($cls)) {
+            return false;
         }
 
-        $result = $response->json();
+        SeoPageSpeed::updateOrCreate(['seo_site_id' => $site->id, 'strategy' => $device, 'date' => today()], [
+            'url'         => $url,
+            'field_scope' => $scope,
+            'lcp_ms'      => is_numeric($lcp) ? (int) round((float) $lcp) : null,
+            'inp_ms'      => is_numeric($inp) ? (int) round((float) $inp) : null,
+            'cls'         => is_numeric($cls) ? round((float) $cls, 3) : null,
+        ]);
 
-        $field = Arr::get($result, 'loadingExperience.metrics') ? Arr::get($result, 'loadingExperience') : Arr::get($result, 'originLoadingExperience');
-        $scope = match (true) {
-            !Arr::get($field ?? [], 'metrics')                                                   => null,
-            $field === Arr::get($result, 'originLoadingExperience') || Arr::get($field, 'origin_fallback') => 'origin',
-            default                                                                              => 'page',
-        };
-        $metric = fn (string $key) => Arr::get($field ?? [], "metrics.$key.percentile");
-        $lab    = fn (string $audit) => Arr::get($result, "lighthouseResult.audits.$audit.numericValue");
-        $score  = Arr::get($result, 'lighthouseResult.categories.performance.score');
-
-        $values = [
-            'url'               => (string) Arr::get($result, 'lighthouseResult.finalDisplayedUrl', $url),
-            'performance_score' => is_numeric($score) ? (int) round($score * 100) : null,
-            'field_scope'       => $scope,
-            'lcp_ms'            => $metric('LARGEST_CONTENTFUL_PAINT_MS'),
-            'inp_ms'            => $metric('INTERACTION_TO_NEXT_PAINT'),
-            'cls'               => is_numeric($metric('CUMULATIVE_LAYOUT_SHIFT_SCORE')) ? $metric('CUMULATIVE_LAYOUT_SHIFT_SCORE') / 100 : null,
-            'lab_lcp_ms'        => is_numeric($lab('largest-contentful-paint')) ? (int) round($lab('largest-contentful-paint')) : null,
-            'lab_cls'           => is_numeric($lab('cumulative-layout-shift')) ? round($lab('cumulative-layout-shift'), 3) : null,
-            'lab_tbt_ms'        => is_numeric($lab('total-blocking-time')) ? (int) round($lab('total-blocking-time')) : null,
-        ];
-
-        if (Arr::whereNotNull(Arr::except($values, ['url', 'field_scope'])) === []) {
-            return (string) (Arr::get($result, 'lighthouseResult.runtimeError.message') ?: __('PageSpeed Insights returned no measures.'));
-        }
-
-        SeoPageSpeed::updateOrCreate(['seo_site_id' => $site->id, 'strategy' => $strategy, 'date' => today()], $values);
-
-        return 'stored';
+        return true;
     }
 }

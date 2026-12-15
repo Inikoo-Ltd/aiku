@@ -15,6 +15,7 @@ use App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkT
 use App\Actions\Goods\ProductDevelopment\Design\DeleteProductDevelopmentDesignSection;
 use App\Actions\Goods\ProductDevelopment\Design\DownloadProductDevelopmentArtwork;
 use App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentArtworks;
+use App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentPackagingPurchases;
 use App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentDesignRounds;
 use App\Actions\Goods\ProductDevelopment\Design\UpdateProductDevelopmentArtworkLayout;
 use App\Actions\Goods\ProductDevelopment\Design\UploadProductDevelopmentArtwork;
@@ -59,6 +60,11 @@ class GetProductDevelopmentDesignOverview
 
     private bool $canGiveComplianceOk = false;
 
+    /**
+     * @var Collection<int, Collection<int, array<string, mixed>>> live order lines by supplier product id
+     */
+    private Collection $orders;
+
     private User $viewer;
 
     /**
@@ -75,7 +81,8 @@ class GetProductDevelopmentDesignOverview
         $this->canGiveComplianceOk      = $access->canGiveComplianceOk($viewer, $productDevelopment);
         $locked    = ProductDevelopmentDesignRounds::isArtworkLocked($productDevelopment);
         $items     = $productDevelopment->items()->with('tradeUnit')->orderBy('position')->orderBy('id')->get();
-        $sections  = $productDevelopment->designSections()->with(['artworks.media', 'artworks.updatedBy', 'artworks.reviewedBy', 'artworks.complianceOkBy', 'artworks.versions.submittedBy', 'artworks.versions.reviewedBy', 'artworks.versions.sampleReviewedBy', 'artworks.packagingSamplePhotos.media', 'artworks.earlierSamplePhotos.media', 'artworks.packagingSampleReviewedBy', 'artworks.tradeUnit', 'artworks.checks.requestedBy'])->get();
+        $sections  = $productDevelopment->designSections()->with(['artworks.media', 'artworks.updatedBy', 'artworks.reviewedBy', 'artworks.complianceOkBy', 'artworks.versions.submittedBy', 'artworks.versions.reviewedBy', 'artworks.versions.sampleReviewedBy', 'artworks.packagingSamplePhotos.media', 'artworks.earlierSamplePhotos.media', 'artworks.packagingSampleReviewedBy', 'artworks.tradeUnit', 'artworks.checks.requestedBy', 'artworks.supplierProduct.currency', 'packagingSupplier.currency'])->get();
+        $this->orders = ProductDevelopmentPackagingPurchases::orders($sections->flatMap(fn (ProductDevelopmentDesignSection $section) => $section->artworks->pluck('supplier_product_id'))->filter()->unique()->values()->all());
 
         $this->commentCounts = $productDevelopment->comments()
             ->where('model_type', 'ProductDevelopmentArtwork')
@@ -136,6 +143,8 @@ class GetProductDevelopmentDesignOverview
             'name'               => $section->name,
             'description'        => $section->description,
             'packaging_supplier' => $section->packaging_supplier,
+            'packaging_supplier_id' => $section->packaging_supplier_id,
+            'purchasing'         => $this->purchasing($productDevelopment, $section),
             'editor_kind'        => $section->editor_kind,
             'needs_compliance_text' => $section->needs_compliance_text,
             'progress'           => ['done' => $approved, 'total' => $items->count()],
@@ -195,6 +204,61 @@ class GetProductDevelopmentDesignOverview
     private function hasFile(?ProductDevelopmentArtwork $artwork): bool
     {
         return $artwork && ProductDevelopmentArtworks::hasFile($artwork);
+    }
+
+    /**
+     * Choosing the packaging supplier, and ordering the section's priced pieces from it: for purchasing only.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function purchasing(ProductDevelopment $productDevelopment, ProductDevelopmentDesignSection $section): ?array
+    {
+        if (!$this->canCreateTradeUnits) {
+            return null;
+        }
+
+        return [
+            'can_order'     => $section->packaging_supplier_id !== null,
+            'can_price'     => $section->packaging_supplier_id !== null && $section->artworks->contains(fn (ProductDevelopmentArtwork $artwork) => ProductDevelopmentPackagingPurchases::isPriceable($artwork)),
+            'needs_quantity' => $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE,
+            'org_suppliers' => ProductDevelopmentPackagingPurchases::orgSupplierOptions($section, $this->viewer),
+            'organisations_without_rights' => ProductDevelopmentPackagingPurchases::organisationsWithoutPurchasingRights($section, $this->viewer),
+            'currency'      => $section->packagingSupplier?->currency?->code,
+            'routes'        => [
+                'supplier'         => ['name' => 'grp.models.product_development.design_section.supplier', 'parameters' => ['productDevelopmentDesignSection' => $section->id]],
+                'supplier_options' => ['name' => 'grp.product_developments.json.packaging_suppliers', 'parameters' => ['productDevelopment' => $productDevelopment->slug]],
+                'order'            => ['name' => 'grp.models.product_development.design_section.purchase_order', 'parameters' => ['productDevelopmentDesignSection' => $section->id]],
+                'prices'           => ['name' => 'grp.models.product_development.design_section.prices', 'parameters' => ['productDevelopmentDesignSection' => $section->id]],
+            ],
+        ];
+    }
+
+    /**
+     * What the printed piece costs from the section's packaging supplier and where it is on order, and how to set its price.
+     *
+     * @return array{price: array<string, mixed>|null, set_price: array<string, mixed>|null}
+     */
+    private function pricing(ProductDevelopment $productDevelopment, ProductDevelopmentDesignSection $section, ProductDevelopmentArtwork $artwork): array
+    {
+        $supplierProduct = ProductDevelopmentPackagingPurchases::supplierProduct($artwork, $section);
+        $canSetPrice     = $this->canCreateTradeUnits && $section->packaging_supplier_id && ProductDevelopmentPackagingPurchases::isPriceable($artwork);
+
+        return [
+            'price'     => $supplierProduct ? [
+                'code'             => $supplierProduct->code,
+                'cost'             => (float) $supplierProduct->cost,
+                'currency'         => $supplierProduct->currency?->code,
+                'units_per_carton' => $supplierProduct->units_per_carton,
+                'orders'           => $this->orders->get($supplierProduct->id, collect())->all(),
+            ] : null,
+            'set_price' => $canSetPrice ? [
+                'route'            => ['name' => 'grp.models.product_development.artwork.price', 'parameters' => ['productDevelopmentArtwork' => $artwork->id]],
+                'needs_trade_unit' => !$artwork->trade_unit_id,
+                'code'             => $artwork->trade_unit_id ? null : CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artwork),
+                'name'             => $artwork->trade_unit_id ? null : CreateProductDevelopmentArtworkTradeUnit::suggestedName($artwork),
+                'needs_quantity'   => !$artwork->trade_unit_id && $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE,
+            ] : null,
+        ];
     }
 
     /**
@@ -265,6 +329,7 @@ class GetProductDevelopmentDesignOverview
                     'name'           => CreateProductDevelopmentArtworkTradeUnit::suggestedName($artwork),
                     'needs_quantity' => $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE,
                 ] : null,
+                ...$this->pricing($productDevelopment, $section, $artwork),
                 'packaging_sample' => [
                     'status'      => $artwork->packaging_sample_status,
                     'note'        => $artwork->packaging_sample_note,

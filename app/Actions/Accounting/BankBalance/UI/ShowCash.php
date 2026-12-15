@@ -13,7 +13,6 @@ use App\Actions\Accounting\UI\ShowAccountingDashboard;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithAccountingPagesAuthorisation;
 use App\Actions\UI\Dashboards\ShowGroupDashboard;
-use App\Enums\Accounting\BankConnection\BankConnectionProviderEnum;
 use App\Enums\Accounting\BankConnection\BankConnectionStateEnum;
 use App\Enums\Accounting\BankTransaction\BankTransactionStatusEnum;
 use App\Models\Accounting\BankBalance;
@@ -61,6 +60,14 @@ class ShowCash extends OrgAction
         return $organisations->flatMap(fn (Organisation $organisation) => self::NOT_CONNECTED[$organisation->slug] ?? [])->unique()->values()->all();
     }
 
+    /**
+     * The SQL of a currency's rate against the pivot currency on a day: the last rate on or before it.
+     */
+    public static function exchangeRateSql(int $pivotCurrencyId, string $currencyId, string $date): string
+    {
+        return "case when $currencyId = $pivotCurrencyId then 1 else (select ce.exchange from currency_exchanges ce where ce.currency_id = $currencyId and ce.date <= $date order by ce.date desc limit 1) end";
+    }
+
     /** @var Collection<int, Organisation>|null */
     private ?Collection $groupOrganisations = null;
 
@@ -75,7 +82,7 @@ class ShowCash extends OrgAction
         $organisations ??= $parent instanceof Organisation ? collect([$parent]) : collect();
         $target          = (int) $parent->currency_id;
         $pivot           = (int) Currency::where('code', config('app.currency_exchange.pivot'))->value('id');
-        $rate            = fn (string $currencyId, string $date = 'bank_balances.date') => "case when $currencyId = $pivot then 1 else (select ce.exchange from currency_exchanges ce where ce.currency_id = $currencyId and ce.date <= $date order by ce.date desc limit 1) end";
+        $rate            = fn (string $currencyId, string $date = 'bank_balances.date') => self::exchangeRateSql($pivot, $currencyId, $date);
         $today           = now()->toDateString();
 
         $snapshots = BankBalance::query()
@@ -126,13 +133,7 @@ class ShowCash extends OrgAction
                 return [
                     'id'                => $bankConnection->id,
                     'name'              => $bankConnection->name,
-                    'bank'              => match ($bankConnection->provider) {
-                        BankConnectionProviderEnum::WISE         => 'Wise',
-                        BankConnectionProviderEnum::FIO          => 'Fio banka',
-                        BankConnectionProviderEnum::TATRA        => 'Tatra banka',
-                        BankConnectionProviderEnum::PAYPAL       => 'PayPal',
-                        BankConnectionProviderEnum::OPEN_BANKING => 'Open banking',
-                    },
+                    'bank'              => $bankConnection->provider->label(),
                     'organisation'      => $bankConnection->organisation->name,
                     'organisation_code' => $bankConnection->organisation->code,
                     'status'            => match (true) {

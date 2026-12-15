@@ -1,16 +1,7 @@
 import { localeTag, t } from "../i18n"
-const lineBreakTags = /<\s*(br|\/p|\/div|\/li|\/blockquote|\/pre)\s*\/?>/gi
 
 export function plainTextOf(body: string | null | undefined): string {
-    if (!body) {
-        return ""
-    }
-    if (!body.includes("<")) {
-        return body
-    }
-    const withLineBreaks = body.replace(lineBreakTags, (tag) => `${tag}\n`)
-    const parsed = new DOMParser().parseFromString(withLineBreaks, "text/html")
-    return (parsed.body.textContent ?? "").replace(/\n{3,}/g, "\n\n").trim()
+    return body ?? ""
 }
 
 export function initialsOf(name: string): string {

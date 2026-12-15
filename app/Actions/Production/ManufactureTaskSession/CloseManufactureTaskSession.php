@@ -124,6 +124,15 @@ class CloseManufactureTaskSession extends OrgAction
                 ]);
             }
             $mixPoolKey     = ShareMixPool::poolKey($task);
+            $roomAfterPrevious = $isRecordedInKg || $mixPoolKey ? null : $this->roomAfterPreviousStep($members);
+            if ($roomAfterPrevious && (float) $modelData['quantity_made'] > $roomAfterPrevious['room']->sum() + 0.001) {
+                throw ValidationException::withMessages([
+                    'quantity_made' => __('Only :room more can be entered here, that is all :step has made for this order. Record :step first', [
+                        'room' => round($roomAfterPrevious['room']->sum(), 3),
+                        'step' => $roomAfterPrevious['step'],
+                    ]),
+                ]);
+            }
             $overproduced   = $isRecordedInKg || $mixPoolKey ? 0 : round((float) $modelData['quantity_made'] - $left, 3);
             $authorisedBy   = null;
             if ($overproduced > 0 && !$session->is_combined) {
@@ -157,7 +166,7 @@ class CloseManufactureTaskSession extends OrgAction
                 $shares  = ShareMixPool::make()->shareOut($session, $task, $mixPoolKey);
                 $members = $shares->map(fn ($share) => $share->jobOrderItemTask)->prepend($task)->unique('id')->values();
             } else {
-                $shares = $session->is_combined ? $this->shareOut($session, $members, $modelData, !$isRecordedInKg) : collect();
+                $shares = $session->is_combined ? $this->shareOut($session, $members, $modelData, !$isRecordedInKg, $roomAfterPrevious['room'] ?? null) : collect();
             }
 
             $session->fill([
@@ -320,6 +329,53 @@ class CloseManufactureTaskSession extends OrgAction
     }
 
     /**
+     * HELP-5268: a step never records more pieces than the step it waits for made on the whole order
+     * (root job and its carried parts), counted in pieces so trays and pieces compare. Order totals,
+     * not the line's own, because carried lines are credited with work made on other parts. A shared
+     * (pooled) previous step is left out: its extra pieces are not stored on lines. So is one reopened
+     * by a void, so a step already under way keeps going.
+     *
+     * @param Collection<int, JobOrderItemTask> $members
+     * @return array{room: Collection<int, float>, step: string}|null what each member may still take, keyed by task id; null when the steps before limit nothing
+     */
+    private function roomAfterPreviousStep(Collection $members): ?array
+    {
+        $orderRoom    = [];
+        $limitingStep = null;
+
+        $room = $members->mapWithKeys(function (JobOrderItemTask $member) use (&$orderRoom, &$limitingStep) {
+            $left     = round(max(0, (float) $member->quantity_required - (float) $member->quantity_made), 3);
+            $previous = $member->jobOrderItem->tasks
+                ->filter(fn (JobOrderItemTask $step) => $member->awaits($step) && !$step->isRecordedInKg())
+                ->sortByDesc('position')
+                ->first();
+
+            if (!$previous || $previous->state != JobOrderItemTaskStateEnum::DONE || !$member->artefact_manufacture_task_id || !$previous->artefact_manufacture_task_id || ShareMixPool::poolKey($previous)) {
+                return [$member->id => $left];
+            }
+
+            $item = $member->jobOrderItem;
+            $key  = Arr::get($item->jobOrder->data, 'carried_from', $item->job_order_id).'|'.$item->artefact_id.'|'.$member->artefact_manufacture_task_id;
+            if (!array_key_exists($key, $orderRoom)) {
+                $orderSteps      = $item->orderItems()->flatMap(fn (JobOrderItem $line) => $line->tasks);
+                $piecesMade      = fn (int $recipeStepId) => $orderSteps->where('artefact_manufacture_task_id', $recipeStepId)
+                    ->sum(fn (JobOrderItemTask $step) => (float) $step->quantity_made / $step->unitsPerArtefact());
+                $orderRoom[$key] = max(0, $piecesMade($previous->artefact_manufacture_task_id) - $piecesMade($member->artefact_manufacture_task_id));
+            }
+
+            $take             = min($left, floor($orderRoom[$key] * $member->unitsPerArtefact() * 1000 + 1e-6) / 1000);
+            $orderRoom[$key] = max(0, $orderRoom[$key] - $take / $member->unitsPerArtefact());
+            if ($take < $left - 0.001) {
+                $limitingStep ??= $previous->stepName();
+            }
+
+            return [$member->id => $take];
+        });
+
+        return $limitingStep ? ['room' => $room, 'step' => $limitingStep] : null;
+    }
+
+    /**
      * A job finished short is closed in whole packs (SettleShortJobOrderItemTask::wholePacks), so the
      * artisan is told first how many pieces that leaves loose and can make the pack up instead.
      * Saving again with loose_confirmed closes it (HELP-4673). A line that shares packs with other
@@ -418,10 +474,10 @@ class CloseManufactureTaskSession extends OrgAction
      * @param Collection<int, JobOrderItemTask> $members
      * @return Collection<int, ManufactureTaskSessionShare> keyed by task id
      */
-    private function shareOut(ManufactureTaskSession $session, Collection $members, array $modelData, bool $wholeUnits = true): Collection
+    private function shareOut(ManufactureTaskSession $session, Collection $members, array $modelData, bool $wholeUnits = true, ?Collection $room = null): Collection
     {
         $weights  = ManufactureTaskSession::combinedWeights($members);
-        $leftPerMember = $members->mapWithKeys(fn (JobOrderItemTask $member) => [$member->id => round(max(0, (float) $member->quantity_required - (float) $member->quantity_made), 3)]);
+        $leftPerMember = $room ?? $members->mapWithKeys(fn (JobOrderItemTask $member) => [$member->id => round(max(0, (float) $member->quantity_required - (float) $member->quantity_made), 3)]);
         $quantityMade = (float) $modelData['quantity_made'];
         $made     = match (true) {
             abs($quantityMade - $leftPerMember->sum()) < 0.001 => $leftPerMember->all(),
