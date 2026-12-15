@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\Route;
 
 /**
  * The tabs of the workspace of an SEO site (INI-709). Each tab is its own page; a tab shows once its
- * route exists (the modules move in INI-710 to INI-715), and internal-only tabs never show for
- * external sites, whose data is not ours.
+ * route exists (the modules move in INI-710 to INI-715), and internal-only tabs only show for our
+ * sites with a website in Aiku: external sites and the group domains outside Aiku have no such data.
  */
 enum SeoSiteTabsEnum: string
 {
@@ -65,7 +65,7 @@ enum SeoSiteTabsEnum: string
 
     public function isAvailableFor(SeoSite $site): bool
     {
-        return Route::has($this->routeName()) && (!$this->isInternalOnly() || $site->ownership === SeoSiteOwnershipEnum::INTERNAL);
+        return Route::has($this->routeName()) && (!$this->isInternalOnly() || ($site->ownership === SeoSiteOwnershipEnum::INTERNAL && $site->website_id));
     }
 
     /**

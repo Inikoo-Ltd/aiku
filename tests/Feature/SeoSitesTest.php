@@ -682,18 +682,20 @@ test('the SEO menu holds the SEO tools of the group SEO team, WebOps keeps the r
     Pest\Laravel\get($old('/websites/crawler/12/structure'))->assertStatus(301)->assertRedirectContains('/seo/crawler/12/structure');
 });
 
-test('the workspace of an SEO site shows every tab of our own sites, and never the internal-only tabs of an external site', function () {
+test('the workspace of an SEO site shows every tab of our own sites, and never the internal-only tabs of an external site or a group domain outside Aiku', function () {
     $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
     $external = SeoSite::firstOrCreate(
         ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-workspace.co.uk', 'country_code' => 'GB'],
         ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
     );
+    $groupDomain = SyncSeoSites::make()->syncGroupDomain(group(), 'aw-test-group-domain.co.uk');
     $tabs = fn (SeoSite $site) => array_keys(App\Enums\UI\Web\SeoSiteTabsEnum::workspace($site, App\Enums\UI\Web\SeoSiteTabsEnum::OVERVIEW)['navigation']);
 
     $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($internal, App\Enums\UI\Web\SeoSiteTabsEnum::SEARCH_CONSOLE);
 
     expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console', 'page_speed', 'missing_pages', 'content'])
         ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
+        ->and($tabs($groupDomain))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
         ->and($workspace['current'])->toBe('search_console')
         ->and($workspace['routes']['search_console'])->toBe(['name' => 'grp.seo.sites.search_console', 'parameters' => [$internal->id]]);
 });
