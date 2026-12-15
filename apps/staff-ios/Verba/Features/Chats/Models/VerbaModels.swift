@@ -82,6 +82,15 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
         slackChannelID != nil
     }
 
+    func keepingLoadedDetails(of earlier: VerbaChat) -> VerbaChat {
+        var chat = self
+        chat.memberCount = earlier.memberCount
+        chat.topic = topic ?? earlier.topic
+        chat.bookmarks = earlier.bookmarks
+        chat.wallpaper = wallpaper ?? earlier.wallpaper
+        return chat
+    }
+
     var isDesk: Bool {
         if case .desk = kind { return true }
         return false

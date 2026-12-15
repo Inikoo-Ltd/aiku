@@ -1216,8 +1216,8 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("slack/\(channelID)/unread"), method: .post, body: json(ts.map { ["ts": $0] } ?? [:])), as: VerbaAPIMarkedUnread.self)
     }
 
-    func markDelivered() async throws {
-        _ = try await client.send(Endpoint(path: path("delivered"), method: .post))
+    func markDelivered(ulids: [String]) async throws {
+        _ = try await client.send(Endpoint(path: path("delivered"), method: .post, body: json(["conversation_ulids": ulids])))
     }
 
     func openChannels() async throws -> [VerbaAPIOpenChannel] {

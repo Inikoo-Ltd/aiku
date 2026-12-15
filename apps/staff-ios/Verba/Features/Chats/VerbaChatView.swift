@@ -7,6 +7,7 @@ struct VerbaChatView: View {
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(VerbaTabs.self) private var tabs
     @State private var tab: VerbaChatTab = .messages
     @State private var draft = ""
@@ -132,6 +133,13 @@ struct VerbaChatView: View {
         }
         .refreshable {
             await store.loadMessages(chatID)
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                await store.refresh()
+                await store.loadMessages(chatID)
+            }
         }
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.conversation.union(VerbaLiveEvent.desk), matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) || store.isAboutDirectSlack(chatID, $0) }) {
             await store.refresh()

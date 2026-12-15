@@ -10,6 +10,7 @@ final class VerbaStore {
     nonisolated static let aikuID = -1
     nonisolated static let unknownID = -2
     nonisolated static let alertsChatID = "alerts"
+    private static let deliveredBatch = 50
 
     nonisolated static func slackGuestID(for name: String) -> Int {
         let hash = name.unicodeScalars.reduce(5381) { ($0 &* 33 &+ Int($1.value)) % 1_000_000 }
@@ -120,11 +121,18 @@ final class VerbaStore {
             }
             loadProblem = nil
             hasLoaded = true
-            try? await api.markDelivered()
+            await acknowledgeDelivery()
         } catch where error.isCancellation {
             return
         } catch {
             loadProblem = error.localizedDescription
+        }
+    }
+
+    private func acknowledgeDelivery() async {
+        let waiting = chats.filter { $0.unread > 0 }.compactMap(\.ulid)
+        for start in stride(from: 0, to: waiting.count, by: Self.deliveredBatch) {
+            try? await api.markDelivered(ulids: Array(waiting[start..<min(start + Self.deliveredBatch, waiting.count)]))
         }
     }
 
@@ -174,7 +182,10 @@ final class VerbaStore {
             .filter { $0.isClosed != true && ($0.otherUserId.map { !peopleWithVerbaDM.contains(identity.local($0)) } ?? true) }
             .map { VerbaRemote.directChat($0, starred: starred) }
         var seen = Set<String>()
-        chats = (conversationChats + deskChats + slackDirectChats).filter { seen.insert($0.id).inserted }
+        let earlier = Dictionary(chats.filter(\.isSlack).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        chats = (conversationChats + deskChats + slackDirectChats)
+            .filter { seen.insert($0.id).inserted }
+            .map { chat in earlier[chat.id].map(chat.keepingLoadedDetails) ?? chat }
         let slackUnreadByPerson = Dictionary(slackDirectUnread.map { (identity.local($0.key), $0.value.count ?? 0) }, uniquingKeysWith: +)
         for index in chats.indices {
             guard let personID = chats[index].directPersonID, let slackUnread = slackUnreadByPerson[personID], slackUnread > 0 else { continue }
@@ -220,8 +231,9 @@ final class VerbaStore {
             if let channelID = chat.slackChannelID {
                 let answer = try await api.slackMessages(channelID: channelID)
                 var guests: [Int: VerbaPerson] = [:]
-                let list = (answer.data ?? []).compactMap { VerbaRemote.slackMessage($0, identity: identity, people: &guests) }
-                    .sorted { $0.id < $1.id }
+                let list = (answer.data ?? [])
+                    .sorted { ($0.ts ?? "", $0.id) < ($1.ts ?? "", $1.id) }
+                    .compactMap { VerbaRemote.slackMessage($0, identity: identity, people: &guests) }
                 for guest in guests.values where person(guest.id) == nil {
                     people.append(guest)
                 }
