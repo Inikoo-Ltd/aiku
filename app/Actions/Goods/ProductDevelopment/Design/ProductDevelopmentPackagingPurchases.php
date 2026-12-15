@@ -33,6 +33,31 @@ class ProductDevelopmentPackagingPurchases
      */
     public static function orgSuppliers(ProductDevelopmentDesignSection $section, User $user): Collection
     {
+        return self::supplierOrgSuppliers($section)
+            ->filter(fn (OrgSupplier $orgSupplier) => self::canBuyIn($orgSupplier, $user))
+            ->values();
+    }
+
+    /**
+     * The organisations buying from the section's packaging supplier where the person may not edit procurement,
+     * so the dialogs can say why they cannot order there.
+     *
+     * @return array<int, string>
+     */
+    public static function organisationsWithoutPurchasingRights(ProductDevelopmentDesignSection $section, User $user): array
+    {
+        return self::supplierOrgSuppliers($section)
+            ->reject(fn (OrgSupplier $orgSupplier) => self::canBuyIn($orgSupplier, $user))
+            ->map(fn (OrgSupplier $orgSupplier) => $orgSupplier->organisation->name)
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return Collection<int, OrgSupplier>
+     */
+    private static function supplierOrgSuppliers(ProductDevelopmentDesignSection $section): Collection
+    {
         if (!$section->packaging_supplier_id) {
             return collect();
         }
@@ -41,9 +66,12 @@ class ProductDevelopmentPackagingPurchases
             ->where('supplier_id', $section->packaging_supplier_id)
             ->with('organisation')
             ->orderBy('organisation_id')
-            ->get()
-            ->filter(fn (OrgSupplier $orgSupplier) => $user->authTo("procurement.{$orgSupplier->organisation_id}.edit"))
-            ->values();
+            ->get();
+    }
+
+    private static function canBuyIn(OrgSupplier $orgSupplier, User $user): bool
+    {
+        return $user->authTo("procurement.{$orgSupplier->organisation_id}.edit");
     }
 
     /**

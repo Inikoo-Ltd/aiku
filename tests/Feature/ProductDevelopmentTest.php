@@ -3144,7 +3144,14 @@ test('labels and boxes are priced from the section\'s packaging supplier and ord
 
     $activity = collect(GetProductDevelopmentActivity::make()->handle($productDevelopment->fresh()))->pluck('sentence')->implode(' ');
     expect($activity)->toContain('Set the price of')
-        ->and($activity)->toContain('Ordered Box on purchase order '.$purchaseOrder->reference);
+        ->and($activity)->toContain('Ordered Box on purchase order '.$purchaseOrder->reference)
+        ->and($boxSection()['purchasing']['organisations_without_rights'])->not->toContain($organisation->name);
+
+    $ownerWithoutPurchasing = newGuestUser($this);
+    $productDevelopment->update(['owner_id' => $ownerWithoutPurchasing->id]);
+    $ownerPurchasing = collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $ownerWithoutPurchasing)['sections'])->firstWhere('name', 'Box')['purchasing'];
+    expect($ownerPurchasing['org_suppliers'])->toBe([])
+        ->and($ownerPurchasing['organisations_without_rights'])->toContain($organisation->name);
 });
 
 test('several SKUs of a design section get the same price at once, and an error names the SKU it is about, HELP-5246', function () {

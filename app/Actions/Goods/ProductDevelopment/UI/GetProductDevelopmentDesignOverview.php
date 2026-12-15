@@ -222,6 +222,7 @@ class GetProductDevelopmentDesignOverview
             'can_price'     => $section->packaging_supplier_id !== null && $section->artworks->contains(fn (ProductDevelopmentArtwork $artwork) => ProductDevelopmentPackagingPurchases::isPriceable($artwork)),
             'needs_quantity' => $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE,
             'org_suppliers' => ProductDevelopmentPackagingPurchases::orgSupplierOptions($section, $this->viewer),
+            'organisations_without_rights' => ProductDevelopmentPackagingPurchases::organisationsWithoutPurchasingRights($section, $this->viewer),
             'currency'      => $section->packagingSupplier?->currency?->code,
             'routes'        => [
                 'supplier'         => ['name' => 'grp.models.product_development.design_section.supplier', 'parameters' => ['productDevelopmentDesignSection' => $section->id]],

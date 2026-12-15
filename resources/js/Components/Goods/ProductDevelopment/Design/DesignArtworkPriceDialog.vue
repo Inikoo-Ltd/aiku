@@ -15,7 +15,7 @@ import Checkbox from "primevue/checkbox"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import ProductDialogHeader from "@/Components/Product/ProductDialogHeader.vue"
 import type { ArtworkRow } from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkPanel.vue"
-import type { SectionPurchasing } from "@/Components/Goods/ProductDevelopment/Design/packagingPurchasing"
+import { type SectionPurchasing, noOrganisationReason } from "@/Components/Goods/ProductDevelopment/Design/packagingPurchasing"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -102,7 +102,7 @@ function save() {
 
             <div class="space-y-1">
                 <span class="text-xs font-medium text-gray-700">{{ ctrans("Organisations that order it") }} <span class="text-red-500">*</span></span>
-                <p v-if="!orgSuppliers.length" class="text-xs text-amber-700">{{ ctrans("No organisation you buy for has this supplier set up yet.") }}</p>
+                <p v-if="!orgSuppliers.length" class="text-xs text-amber-700">{{ noOrganisationReason(target.section.purchasing) }}</p>
                 <label v-for="option in orgSuppliers" :key="option.value" class="flex items-center gap-2">
                     <Checkbox v-model="form.org_supplier_ids" :value="option.value" />
                     <span>{{ option.label }}</span>

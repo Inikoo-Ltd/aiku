@@ -14,7 +14,7 @@ import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@common/Components/Image.vue"
 import type { ArtworkRow } from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkPanel.vue"
-import type { SectionPurchasing } from "@/Components/Goods/ProductDevelopment/Design/packagingPurchasing"
+import { type SectionPurchasing, noOrganisationReason } from "@/Components/Goods/ProductDevelopment/Design/packagingPurchasing"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -76,6 +76,7 @@ function submit() {
             <label class="block space-y-1">
                 <span class="text-xs font-medium text-gray-700">{{ ctrans("Organisation") }} <span class="text-red-500">*</span></span>
                 <Select v-model="orgSupplierId" :options="section.purchasing.org_suppliers" optionLabel="label" optionValue="value" :placeholder="ctrans('Select an organisation')" class="w-full" overlayClass="text-sm" :invalid="!!errors.org_supplier_id" />
+                <p v-if="!section.purchasing.org_suppliers.length" class="text-xs text-amber-700">{{ noOrganisationReason(section.purchasing) }}</p>
             </label>
 
             <table class="w-full text-sm">
