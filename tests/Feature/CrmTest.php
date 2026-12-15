@@ -144,6 +144,8 @@ use App\Models\CRM\WebUser;
 use App\Models\CRM\WebUserLogin;
 use App\Models\CRM\WebUserFailedLogin;
 use App\Models\Helpers\Address;
+use App\Actions\CRM\Customer\UpdateCustomerDeliveryAddress;
+use App\Actions\CRM\Customer\UpdateCustomerAddress;
 use App\Models\Helpers\Country;
 use App\Models\Ordering\Order;
 use App\Models\Tasks\StaffTask;
@@ -4458,6 +4460,49 @@ test('a basket going to the old default delivery address follows the new one; on
 
     expect($followingBasket->refresh()->deliveryAddress->address_line_1)->toBe($secondNewAddress['address_line_1'])
         ->and($elsewhereBasket->refresh()->deliveryAddress->address_line_1)->toBe($oneOffAddress['address_line_1']);
+});
+
+test('choosing another saved address as the default delivery address moves the basket going to the old default', function () {
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+
+    UpdateCustomer::make()->action($customer, ['delivery_address' => Address::factory()->definition()]);
+    $customer->refresh();
+    $firstDeliveryAddressId = $customer->delivery_address_id;
+
+    UpdateCustomer::make()->action($customer, ['delivery_address' => Address::factory()->definition()]);
+    $customer->refresh();
+    $secondDeliveryAddress = $customer->deliveryAddress;
+
+    $basket = StoreOrder::make()->action($customer, []);
+    expect($basket->refresh()->deliveryAddress->getChecksum())->toBe($secondDeliveryAddress->getChecksum());
+
+    UpdateCustomer::make()->action($customer, ['delivery_address_id' => $firstDeliveryAddressId]);
+    $firstChecksum = Address::find($firstDeliveryAddressId)->getChecksum();
+    expect($basket->refresh()->deliveryAddress->getChecksum())->toBe($firstChecksum);
+
+    UpdateCustomerDeliveryAddress::run($customer->refresh(), ['delivery_address_id' => $secondDeliveryAddress->id]);
+    expect($basket->refresh()->deliveryAddress->getChecksum())->toBe($secondDeliveryAddress->getChecksum());
+});
+
+test('editing an address only touches the customer own addresses, and editing the default delivery one moves the basket', function () {
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    UpdateCustomer::make()->action($customer, ['delivery_address' => Address::factory()->definition()]);
+    $customer->refresh();
+    $basket = StoreOrder::make()->action($customer, []);
+
+    $stranger         = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $strangersAddress = $stranger->address;
+    $strangersLine    = $strangersAddress->address_line_1;
+
+    expect(fn () => UpdateCustomerAddress::run($customer, ['address' => ['id' => $strangersAddress->id] + Address::factory()->definition()]))
+        ->toThrow(ValidationException::class)
+        ->and($strangersAddress->refresh()->address_line_1)->toBe($strangersLine);
+
+    $edited = ['id' => $customer->delivery_address_id] + Address::factory()->definition();
+    UpdateCustomerAddress::run($customer, ['address' => $edited]);
+
+    expect($customer->refresh()->deliveryAddress->address_line_1)->toBe($edited['address_line_1'])
+        ->and($basket->refresh()->deliveryAddress->address_line_1)->toBe($edited['address_line_1']);
 });
 
 test('shop types page shows the coverage of the shop and lists its active customers by shop type', function () {

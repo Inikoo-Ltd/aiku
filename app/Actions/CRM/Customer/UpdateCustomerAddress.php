@@ -11,9 +11,9 @@ namespace App\Actions\CRM\Customer;
 use App\Actions\Helpers\Address\UpdateAddress;
 use App\Actions\OrgAction;
 use App\Models\CRM\Customer;
-use App\Models\Helpers\Address;
 use App\Models\Helpers\Country;
 use Illuminate\Support\Arr;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use App\Actions\Traits\Authorisations\WithCustomerAddressEditAuthorisation;
 
@@ -30,12 +30,23 @@ class UpdateCustomerAddress extends OrgAction
         unset($addressData['label']);
         unset($addressData['can_edit']);
         unset($addressData['can_delete']);
-        $updatedAddress     = UpdateAddress::run(Address::find(Arr::get($addressData, 'id')), $addressData);
+        $address = $customer->addresses()->where('addresses.id', Arr::get($addressData, 'id'))->first();
+        if (!$address) {
+            throw ValidationException::withMessages(['address' => __('validation.exists', ['attribute' => 'address'])]);
+        }
+
+        $previousDeliveryChecksum = $address->id == $customer->delivery_address_id ? $address->getChecksum() : null;
+
+        $updatedAddress     = UpdateAddress::run($address, $addressData);
         $pivotData['label'] = $label;
         $customer->addresses()->updateExistingPivot(
             $updatedAddress->id,
             $pivotData
         );
+
+        if ($previousDeliveryChecksum) {
+            UpdateCustomer::basketsFollowTheDefaultDeliveryAddress($customer->refresh(), $previousDeliveryChecksum);
+        }
     }
 
     public function rules(): array

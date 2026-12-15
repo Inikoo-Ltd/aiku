@@ -185,7 +185,7 @@ class UpdateCustomer extends OrgAction
             }
 
             $customer->refresh();
-            $this->basketsFollowTheDefaultDeliveryAddress($customer, $previousDeliveryChecksum);
+            self::basketsFollowTheDefaultDeliveryAddress($customer, $previousDeliveryChecksum);
         }
 
         $taxNumberChanged = Arr::hasAny($modelData, ['tax_number', 'mark_tax_number_valid']);
@@ -317,7 +317,16 @@ class UpdateCustomer extends OrgAction
 
         $oldRegisteredAt = $customer->registered_at;
 
+        // Choosing another saved address as the default is the same act, for the customer, as editing it (PRE-200).
+        $previousDeliveryChecksum = Arr::has($modelData, 'delivery_address_id') && Arr::get($modelData, 'delivery_address_id') != $customer->delivery_address_id
+            ? $customer->deliveryAddress?->getChecksum()
+            : null;
+
         $customer = $this->update($customer, $modelData, ['data', 'contact_name_components']);
+
+        if ($previousDeliveryChecksum) {
+            self::basketsFollowTheDefaultDeliveryAddress($customer->refresh(), $previousDeliveryChecksum);
+        }
 
         $changes = Arr::except($customer->getChanges(), ['updated_at', 'last_fetched_at']);
 
@@ -541,7 +550,7 @@ class UpdateCustomer extends OrgAction
      * A basket still going to the old default delivery address follows the new one (PRE-37). A basket the customer
      * sent somewhere else, a collection, a dropshipping order (it goes to the client) and an Aurora basket keep what they have.
      */
-    private function basketsFollowTheDefaultDeliveryAddress(Customer $customer, ?string $previousDeliveryChecksum): void
+    public static function basketsFollowTheDefaultDeliveryAddress(Customer $customer, ?string $previousDeliveryChecksum): void
     {
         $newDeliveryAddress = $customer->deliveryAddress;
 

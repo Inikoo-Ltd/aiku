@@ -1991,7 +1991,7 @@ test('retina order, basket, address, login and api token writes act on the custo
     expect($ownOrder->fresh()->customer_notes)->toBe('leave at the door');
     $this->patchJson(route('retina.models.order.update_gr_gift', $ownOrder->id), ['gift_id' => null])->assertSuccessful();
     $this->patchJson(route('retina.models.order.submit', $ownOrder->id))->assertSuccessful();
-    $this->patchJson(route('retina.models.customer.address.update', $ownChannel->customer_id), ['address' => Address::factory()->definition()])->assertSuccessful();
+    $this->patchJson(route('retina.models.customer.address.update', $ownChannel->customer_id), ['address' => ['id' => $ownChannel->customer->address_id] + Address::factory()->definition()])->assertSuccessful();
     $this->patchJson(route('retina.models.customer.delivery-address.update', $ownChannel->customer_id), [])->assertSuccessful();
     $this->patchJson(route('retina.models.web-users.update', $ownWebUser->id), ['contact_name' => 'Own Name'])->assertSuccessful();
 

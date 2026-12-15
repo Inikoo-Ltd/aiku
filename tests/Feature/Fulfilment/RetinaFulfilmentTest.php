@@ -955,6 +955,7 @@ test('Update retina customer delivery address', function () {
     expect($customer)->toBeInstanceOf(Customer::class)
         ->and($customer->delivery_address_id)->toBe($ownAddressId)
         ->and(fn () => UpdateRetinaCustomerDeliveryAddress::make()->action($customer, ['delivery_address_id' => $strangersAddress->id]))->toThrow(ValidationException::class)
+        ->and(fn () => UpdateRetinaCustomer::make()->action($customer, ['delivery_address_id' => $strangersAddress->id]))->toThrow(ValidationException::class)
         ->and(fn () => DeleteRetinaCustomerDeliveryAddress::make()->action($customer, $strangersAddress))->toThrow(HttpException::class)
         ->and(Address::find($strangersAddress->id))->not->toBeNull();
 

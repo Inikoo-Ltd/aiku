@@ -15,6 +15,7 @@ use App\Actions\Accounting\EInvoice\BuildUblInvoice;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
 use App\Actions\CRM\Customer\UpdateCustomer;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
@@ -167,7 +168,18 @@ class UpdateRetinaCustomer extends RetinaAction
             'tax_number'                   => ['sometimes', 'nullable', 'array', CompanyIdLabels::spanishVatNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code ?? $this->customer?->address?->country_code, $this->customer?->taxNumber?->number)],
             'is_re'                        => ['sometimes', 'boolean'],
             'delivery_address'             => ['sometimes', 'nullable', new ValidAddress(requireFullAddress: !$this->asAction)],
-            'delivery_address_id'          => ['sometimes', 'integer'],
+            'delivery_address_id'          => [
+                'bail',
+                'sometimes',
+                'integer',
+                function (string $attribute, mixed $value, Closure $fail) {
+                    $isOwn = $value == $this->customer?->address_id
+                        || DB::table('model_has_addresses')->where('model_type', 'Customer')->where('model_id', $this->customer?->id)->where('address_id', $value)->exists();
+                    if (!$isOwn) {
+                        $fail('validation.exists')->translate();
+                    }
+                },
+            ],
             'tags'                         => ['sometimes', 'array'],
             'is_gift_opted_out'            => ['sometimes', 'boolean'],
             'identity_document_number'     => ['sometimes', 'nullable', 'string', CompanyIdLabels::nationalNumberRule(fn () => Country::find($this->get('contact_address.country_id'))?->code ?? $this->customer?->address?->country_code, $this->customer?->shop, $this->customer?->identity_document_number)],

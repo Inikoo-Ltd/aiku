@@ -21,9 +21,13 @@ class UpdateCustomerDeliveryAddress extends OrgAction
 
     public function handle(Customer $customer, array $modelData): Customer
     {
-        if (isset($modelData['delivery_address_id'])) {
+        if (isset($modelData['delivery_address_id']) && $modelData['delivery_address_id'] != $customer->delivery_address_id) {
+            $previousDeliveryChecksum = $customer->deliveryAddress?->getChecksum();
+
             $customer->delivery_address_id = $modelData['delivery_address_id'];
             $customer->save();
+
+            UpdateCustomer::basketsFollowTheDefaultDeliveryAddress($customer->refresh(), $previousDeliveryChecksum);
         }
 
         return $customer;
