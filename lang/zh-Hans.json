@@ -14958,6 +14958,7 @@
     "Send later": "稍后发送",
     "Send this message later": "稍后发送此消息",
     "Tomorrow at 9:00 (:day)": "明天 9:00（:day）",
+    "Next Monday at 9:00 (:day)": "下周一 9:00 (:day)",
     "A Slack public channel, created as you: everyone in Verba and Slack can find it and join.": "以您的身份创建的 Slack 公开频道：Verba 和 Slack 中的所有人都可以找到并加入。",
     "Could not join. Try again.": "无法加入。请重试。",
     "Find a V·Desk": "查找 V·Desk",
