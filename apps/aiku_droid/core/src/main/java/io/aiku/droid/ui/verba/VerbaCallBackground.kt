@@ -85,6 +85,14 @@ class VerbaCallBackgroundStore(context: Context) {
         get() = VerbaCallBackgrounds.decode(preferences.getString(CHOICE_KEY, null), hasPicture)
         set(value) = preferences.edit { putString(CHOICE_KEY, VerbaCallBackgrounds.encode(value)) }
 
+    var dataMode: VerbaDataMode
+        get() = VerbaDataMode.of(preferences.getString(DATA_MODE_KEY, null))
+        set(value) = preferences.edit { putString(DATA_MODE_KEY, value.key) }
+
+    var layout: VerbaCallLayout
+        get() = VerbaCallLayout.of(preferences.getString(LAYOUT_KEY, null))
+        set(value) = preferences.edit { putString(LAYOUT_KEY, value.key) }
+
     fun keepPicture(uri: Uri): Boolean = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         appContext.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -124,6 +132,8 @@ class VerbaCallBackgroundStore(context: Context) {
     private companion object {
         const val PREFERENCES = "aiku_verba_call"
         const val CHOICE_KEY = "background"
+        const val DATA_MODE_KEY = "data_mode"
+        const val LAYOUT_KEY = "layout"
         const val PICTURE_FILE = "verba_call_background.jpg"
     }
 }

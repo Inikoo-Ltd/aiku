@@ -146,6 +146,7 @@ fun VerbaCallListContent() {
     val today = remember { LocalDate.now() }
     val yesterday = stringResource(R.string.verba_yesterday)
     var isPickerOpen by remember { mutableStateOf(false) }
+    var isMeetingOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { calls.load() }
     LaunchedEffect(hub.isLoading) {
@@ -195,14 +196,26 @@ fun VerbaCallListContent() {
             }
         }
     }
-    AikuButton(
-        text = stringResource(R.string.verba_calls_new_call),
-        onClick = { isPickerOpen = true },
-        icon = R.drawable.ic_ui_phone,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-    )
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        AikuButton(
+            text = stringResource(R.string.verba_calls_new_call),
+            onClick = { isPickerOpen = true },
+            icon = R.drawable.ic_ui_phone,
+            modifier = Modifier.weight(1f),
+        )
+        AikuButton(
+            text = stringResource(R.string.verba_call_new_meeting),
+            onClick = { isMeetingOpen = true },
+            icon = R.drawable.ic_verba_video,
+            style = ButtonStyle.Soft,
+            modifier = Modifier.weight(1f),
+        )
+    }
     if (isPickerOpen) {
         VerbaPeoplePickerSheet(title = stringResource(R.string.verba_home_pick_call_title), hub = hub, onDismiss = { isPickerOpen = false })
+    }
+    if (isMeetingOpen) {
+        NewMeetingSheet(onDismiss = { isMeetingOpen = false })
     }
 }
 
