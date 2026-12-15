@@ -3,7 +3,6 @@
     "Courier labels": "快递面单",
     "Name on labels": "面单上的名称",
     "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "放在 APC 面单上客户订单参考号前面的一个词，例如 CAHM 8E9Z28766Q Zenergy。留空则使用客户名称的第一个词。",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code 是变体选项，但在此店铺中没有变体。请先将其添加到变体中，然后才能上架销售。",
     "Rejected leaves cannot be edited.": "已拒绝的假期无法编辑。",
     "Export failed. Please try again.": "导出失败，请重试。",
     "The leave could not be deleted.": "无法删除该假期。",
@@ -38473,5 +38472,6 @@
     "Set price": "设置价格",
     "Priced once the design is approved": "设计批准后定价",
     "Choose the packaging supplier first": "请先选择包装供应商",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "该供应商已在 :organisations 设置，但您无权编辑那里的采购。请联系采购经理为您开通权限或代为下单。"
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "该供应商已在 :organisations 设置，但您无权编辑那里的采购。请联系采购经理为您开通权限或代为下单。",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code 是变体选项，但在此店铺中没有变体。请先将其添加到变体中，然后才能上架销售。"
 }

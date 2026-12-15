@@ -3,7 +3,6 @@
     "Courier labels": "Etichete de curierat",
     "Name on labels": "Nume pe etichete",
     "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Un cuvânt pus înaintea referinței comenzii clientului pe etichetele APC, de ex. CAHM 8E9Z28766Q Zenergy. Lăsați gol pentru a folosi primul cuvânt din numele clientului.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code este o opțiune de variantă, dar nu are variantă în acest magazin. Adăugați-l mai întâi la o variantă, apoi poate fi pus la vânzare.",
     "Rejected leaves cannot be edited.": "Concediile respinse nu pot fi editate.",
     "Export failed. Please try again.": "Exportul a eșuat. Vă rugăm să încercați din nou.",
     "The leave could not be deleted.": "Concediul nu a putut fi șters.",
@@ -37667,5 +37666,6 @@
     "Set price": "Setați prețul",
     "Priced once the design is approved": "Prețul se setează după aprobarea designului",
     "Choose the packaging supplier first": "Alegeți mai întâi furnizorul de ambalaje",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Acest furnizor este configurat în :organisations, dar nu puteți edita achizițiile acolo. Cereți unui manager de achiziții să vă dea acces sau să plaseze comanda."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Acest furnizor este configurat în :organisations, dar nu puteți edita achizițiile acolo. Cereți unui manager de achiziții să vă dea acces sau să plaseze comanda.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code este o opțiune de variantă, dar nu are variantă în acest magazin. Adăugați-l mai întâi la o variantă, apoi poate fi pus la vânzare."
 }

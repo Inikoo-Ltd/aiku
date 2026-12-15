@@ -3,7 +3,6 @@
     "Courier labels": "Etiquetas de mensajería",
     "Name on labels": "Nombre en las etiquetas",
     "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Una palabra que va delante de su referencia de pedido en las etiquetas de APC, p. ej. CAHM 8E9Z28766Q Zenergy. Déjelo vacío para usar la primera palabra de su nombre.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code es una opción de variante pero no tiene variante en esta tienda. Añádalo primero a una variante y después podrá ponerse a la venta.",
     "Rejected leaves cannot be edited.": "Las ausencias rechazadas no se pueden editar.",
     "Export failed. Please try again.": "La exportación ha fallado. Inténtelo de nuevo.",
     "The leave could not be deleted.": "No se pudo eliminar la ausencia.",
@@ -38429,5 +38428,6 @@
     "Set price": "Poner precio",
     "Priced once the design is approved": "Se pone precio cuando se aprueba el diseño",
     "Choose the packaging supplier first": "Elige primero el proveedor de embalaje",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este proveedor está dado de alta en :organisations, pero no puedes editar compras allí. Pide a un responsable de compras que te dé acceso o que haga el pedido."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este proveedor está dado de alta en :organisations, pero no puedes editar compras allí. Pide a un responsable de compras que te dé acceso o que haga el pedido.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code es una opción de variante pero no tiene variante en esta tienda. Añádalo primero a una variante y después podrá ponerse a la venta."
 }

@@ -3,7 +3,6 @@
     "Courier labels": "Etiquetas da transportadora",
     "Name on labels": "Nome nas etiquetas",
     "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Uma palavra colocada antes da referência da encomenda do cliente nas etiquetas da APC, p. ex. CAHM 8E9Z28766Q Zenergy. Deixe vazio para usar a primeira palavra do nome do cliente.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code é uma opção de variante mas não tem variante nesta loja. Adicione-o primeiro a uma variante e depois poderá ser colocado à venda.",
     "Rejected leaves cannot be edited.": "As ausências rejeitadas não podem ser editadas.",
     "Export failed. Please try again.": "A exportação falhou. Tente novamente.",
     "The leave could not be deleted.": "Não foi possível eliminar a ausência.",
@@ -38289,5 +38288,6 @@
     "Set price": "Definir preço",
     "Priced once the design is approved": "Preço definido quando o design for aprovado",
     "Choose the packaging supplier first": "Escolha primeiro o fornecedor de embalagem",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este fornecedor está configurado em :organisations, mas não pode editar compras aí. Peça a um responsável de compras que lhe dê acesso ou que faça a encomenda."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este fornecedor está configurado em :organisations, mas não pode editar compras aí. Peça a um responsável de compras que lhe dê acesso ou que faça a encomenda.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code é uma opção de variante mas não tem variante nesta loja. Adicione-o primeiro a uma variante e depois poderá ser colocado à venda."
 }

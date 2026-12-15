@@ -3,7 +3,6 @@
     "Courier labels": "Etykiety kurierskie",
     "Name on labels": "Nazwa na etykietach",
     "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Jedno słowo umieszczane przed numerem zamówienia klienta na etykietach APC, np. CAHM 8E9Z28766Q Zenergy. Zostaw puste, aby użyć pierwszego słowa nazwy klienta.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code jest opcją wariantu, ale nie ma wariantu w tym sklepie. Najpierw dodaj go do wariantu, a potem będzie można wystawić go na sprzedaż.",
     "Rejected leaves cannot be edited.": "Odrzuconych urlopów nie można edytować.",
     "Export failed. Please try again.": "Eksport nie powiódł się. Spróbuj ponownie.",
     "The leave could not be deleted.": "Nie udało się usunąć urlopu.",
@@ -37713,5 +37712,6 @@
     "Set price": "Ustaw cenę",
     "Priced once the design is approved": "Cena ustalana po zatwierdzeniu projektu",
     "Choose the packaging supplier first": "Najpierw wybierz dostawcę opakowań",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Ten dostawca jest skonfigurowany w :organisations, ale nie możesz tam edytować zakupów. Poproś kierownika zakupów o nadanie dostępu lub o złożenie zamówienia."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Ten dostawca jest skonfigurowany w :organisations, ale nie możesz tam edytować zakupów. Poproś kierownika zakupów o nadanie dostępu lub o złożenie zamówienia.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code jest opcją wariantu, ale nie ma wariantu w tym sklepie. Najpierw dodaj go do wariantu, a potem będzie można wystawić go na sprzedaż."
 }
