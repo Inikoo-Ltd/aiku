@@ -72,7 +72,7 @@ class AllocateStoredItemToReturn
             ->sortBy(fn (PalletStoredItem $palletStoredItem) => [
                 in_array($palletStoredItem->id, $palletStoredItemIdsInReturn) ? 0 : 1,
                 $palletStoredItem->pallet?->location?->is_fulfilment_picking ? 0 : 1,
-                -$palletStoredItem->getMaxQuantityForReturn($palletReturn),
+                $palletStoredItem->getMaxQuantityForReturn($palletReturn),
                 $palletStoredItem->id,
             ])
             ->values();
