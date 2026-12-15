@@ -1380,8 +1380,9 @@ test('ebay callback reopens a channel closed by mistake with its products when t
         ->and(EbayUser::withTrashed()->find($stale->id)->trashed())->toBeTrue()
         ->and(EbayUser::withTrashed()->find($emptyExtra->id)->trashed())->toBeTrue();
 
-    $fresh  = StoreEbayUser::make()->handle($customer, ['name' => 'closed-by-mistake']);
-    $minted = $fresh->customerSalesChannel;
+    $fresh    = StoreEbayUser::make()->handle($customer, ['name' => 'closed-by-mistake']);
+    $minted   = $fresh->customerSalesChannel;
+    $closedAt = $keep->closed_at;
 
     CallbackRetinaEbayUser::make()->handle($customer, ['code' => 'abc']);
 
@@ -1394,7 +1395,15 @@ test('ebay callback reopens a channel closed by mistake with its products when t
         ->and($keep->status)->toBe(CustomerSalesChannelStatusEnum::OPEN)
         ->and($keep->closed_at)->toBeNull()
         ->and($keep->name)->toBe('closed-by-mistake')
-        ->and($keep->portfolios()->where('status', true)->count())->toBe(1)
+        ->and($keep->portfolios()->where('status', true)->count())->toBe(0);
+    \App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions::assertPushed(
+        fn ($job, array $arguments) => $arguments[0]->id === $keep->id && $arguments[1]?->equalTo($closedAt)
+    );
+
+    \App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions::run($keep, $closedAt);
+    $keep->refresh();
+
+    expect($keep->portfolios()->where('status', true)->count())->toBe(1)
         ->and($keep->number_portfolios)->toBe(1)
         ->and($removedPortfolio->refresh()->status)->toBeFalse()
         ->and($minted->refresh()->status)->toBe(CustomerSalesChannelStatusEnum::CLOSED)

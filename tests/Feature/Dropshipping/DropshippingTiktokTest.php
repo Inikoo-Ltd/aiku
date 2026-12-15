@@ -14,6 +14,7 @@ use App\Actions\Comms\Email\SendChannelOrderOnHoldEmail;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\Dropshipping\CustomerSalesChannel\CloseCustomerSalesChannel;
+use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\UpdateCustomerSalesChannel;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Dropshipping\Tiktok\Order\FulfillOrderToTiktok;
@@ -1861,6 +1862,26 @@ test('reconnecting one expired shop of a tiktok account reuses its channel and b
         ->and($germany->refresh_token)->toBe('fresh-refresh')
         ->and($germany->customerSalesChannel->refresh()->platform_status)->toBeTrue()
         ->and($germany->customerSalesChannel->state)->toBe(CustomerSalesChannelStateEnum::READY);
+});
+
+test('reconnecting a closed tiktok channel answers at once and switches its products back on in a queued job, MER-25', function () {
+    $tiktokUser = tiktokChannel($this->customer);
+    $channel    = $tiktokUser->customerSalesChannel;
+    $portfolio  = StorePortfolio::make()->action($channel, $this->product, []);
+
+    CloseCustomerSalesChannel::make()->handle($channel);
+    expect($portfolio->fresh()->status)->toBeFalse();
+
+    Queue::fake();
+    ReconnectTiktokUser::run(TiktokUser::withTrashed()->find($tiktokUser->id));
+
+    expect($channel->fresh()->status)->toBe(CustomerSalesChannelStatusEnum::OPEN)
+        ->and($portfolio->fresh()->status)->toBeFalse();
+    ReopenCustomerSalesChannelPostActions::assertPushed(fn ($job, array $arguments) => $arguments[0]->id === $channel->id);
+
+    ReopenCustomerSalesChannelPostActions::run($channel->fresh());
+
+    expect($portfolio->fresh()->status)->toBeTrue();
 });
 
 test('a closed channel whose shop another live channel now has comes back without that shop, INI-740', function () {

@@ -8,8 +8,8 @@
 
 namespace App\Actions\Dropshipping\Ebay;
 
+use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\UpdateCustomerSalesChannel;
-use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\EbayUser;
@@ -140,18 +140,11 @@ class ReconnectEbayChannel
             ]);
         });
 
-        if ($wasClosed) {
-            $closedPortfolios = $keep->portfolios()
-                ->where('status', false)
-                ->when($closedAt, fn ($query) => $query->where('updated_at', '>=', $closedAt))
-                ->get();
-
-            foreach ($closedPortfolios as $portfolio) {
-                UpdatePortfolio::run($portfolio, ['status' => true]);
-            }
-        }
-
         MergeEbayChannelInto::run($minted->refresh(), $keep->refresh());
+
+        if ($wasClosed) {
+            ReopenCustomerSalesChannelPostActions::dispatch($keep, $closedAt);
+        }
 
         return $keep->refresh();
     }
