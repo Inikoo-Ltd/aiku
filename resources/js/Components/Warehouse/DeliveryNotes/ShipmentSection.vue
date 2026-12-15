@@ -31,7 +31,7 @@ import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
 import { useStaffMessaging } from "@/Stores/staff-messaging"
 
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
-import { faBarcodeRead, faPrint, faChevronDown, faLock, faExclamationTriangle } from '@fal'
+import { faBarcodeRead, faPrint, faChevronDown, faLock, faExclamationTriangle, faHandHoldingBox } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { useLocaleStore } from "@/Stores/locale"
 library.add(faBarcodeRead, faPrint, faExclamationTriangle)
@@ -104,6 +104,12 @@ const props = withDefaults(defineProps<{
 	currencyCode?: string
 	external_shop?: {
 		engine_value: string
+	} | null
+	collection_option?: {
+		can_set: boolean
+		can_unset: boolean
+		order_keeps_amounts: boolean
+		route: routeType
 	} | null
 	isEditable?: boolean
 }>(), {
@@ -197,6 +203,26 @@ const isLoadingButton = ref<string | boolean>(false)
 const isLoadingData = ref<string | boolean>(false)
 const formTrackingNumber = useForm({ shipping_id: "", tracking_number: "", cost: null, sender_name: "" })
 const isModalShipment = ref(false)
+
+const isSettingCollection = ref(false)
+const collectionError = ref<string | null>(null)
+const onSetForCollection = () => {
+	if (!props.collection_option?.route?.name) {
+		return
+	}
+	collectionError.value = null
+	router.patch(
+		route(props.collection_option.route.name, props.collection_option.route.parameters),
+		{ for_collection: true },
+		{
+			preserveScroll: true,
+			onStart: () => (isSettingCollection.value = true),
+			onSuccess: () => (isModalShipment.value = false),
+			onError: (errors) => (collectionError.value = errors.collection ?? Object.values(errors)[0] ?? ctrans("Could not set the delivery note for collection")),
+			onFinish: () => (isSettingCollection.value = false),
+		}
+	)
+}
 const optionShippingList = ref([])
 const optionsCreateLabel = ref([])
 const onOpenModalTrackingNumber = async () => {
@@ -706,7 +732,7 @@ const onClickButtonShipmentPlatform = () => {
 							v-tooltip="ctrans('Click to open file')"
 							target="_blank"
 							:href="shipment.combined_label_url"
-							class="w-fit text-gray-400 hover:text-blue-600">
+							class="w-fit text-gray-400 hover:text-[var(--app-accent)]">
 							<FontAwesomeIcon
 								icon="fal fa-barcode-read"
 								class=""
@@ -796,7 +822,7 @@ const onClickButtonShipmentPlatform = () => {
 					<button
 						v-if="canChooseOtherShipper"
 						type="button"
-						class="ml-px px-2 rounded bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer"
+						class="ml-px px-2 rounded bg-[var(--app-accent)] hover:bg-[var(--app-accent-strong)] text-[var(--app-accent-text)] cursor-pointer"
 						v-tooltip="ctrans('More shipping options')"
 						@click="isOtherShipperMenuOpen = !isOtherShipperMenuOpen">
 						<FontAwesomeIcon :icon="faChevronDown" fixed-width aria-hidden="true" />
@@ -913,7 +939,7 @@ const onClickButtonShipmentPlatform = () => {
 						:class="[
 							preferredShipper.api_shipper ? 'cursor-pointer' : 'col-span-2',
 							formTrackingNumber.shipping_id?.id == preferredShipper.id
-								? 'bg-indigo-200 border-indigo-400'
+								? 'bg-[var(--app-accent-muted)] border-[var(--app-accent)]'
 								: 'hover:bg-gray-100 border-gray-300',
 						]">
 						<div class="min-w-0">
@@ -1032,7 +1058,7 @@ const onClickButtonShipmentPlatform = () => {
 								class="relative isolate w-full min-h-28 border-2 rounded-lg px-5 py-4 cursor-pointer transition-colors"
 								:class="[
 									formTrackingNumber.shipping_id?.id == shipment.id
-										? 'bg-indigo-200 border-indigo-400'
+										? 'bg-[var(--app-accent-muted)] border-[var(--app-accent)]'
 										: 'hover:bg-gray-100 border-gray-300',
 								]">
 								<div v-tooltip="shipment.name" class="font-bold text-lg">
@@ -1204,6 +1230,41 @@ const onClickButtonShipmentPlatform = () => {
 							@click="() => onSubmitShipment()" />
 					</div>
 				</div>
+				</div>
+
+				<!-- Section: Customer collects -->
+				<div v-if="collection_option?.can_set" class="border border-gray-200 rounded-md mt-3 px-3 py-2.5">
+					<div class="flex items-center justify-between gap-3">
+						<div class="min-w-0">
+							<div class="text-sm font-medium">{{ ctrans("Customer collects") }}</div>
+							<div class="text-xs text-gray-500">
+								{{ ctrans("No carrier and no tracking number: the customer picks the order up at the warehouse.") }}
+							</div>
+						</div>
+						<div class="shrink-0 flex items-center gap-x-2">
+							<FontAwesomeIcon
+								v-if="collection_option.order_keeps_amounts"
+								v-tooltip="ctrans('This order is already invoiced. Setting it for collection does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.')"
+								icon="fal fa-exclamation-triangle"
+								class="text-amber-500 cursor-help"
+								fixed-width
+								aria-hidden="true" />
+							<Button
+								type="tertiary"
+								data-track="action:delivery_note.collection.set"
+								:label="ctrans('Set for collection')"
+								:loading="isSettingCollection"
+								@click="onSetForCollection">
+								<template #icon>
+									<FontAwesomeIcon :icon="faHandHoldingBox" class="text-green-600" fixed-width aria-hidden="true" />
+								</template>
+							</Button>
+						</div>
+					</div>
+					<p v-if="!collection_option.order_keeps_amounts" class="mt-2 text-xs text-gray-500">
+						{{ ctrans("The order follows: shipping is removed and the collection charge and tax are recalculated.") }}
+					</p>
+					<p v-if="collectionError" class="mt-2 text-xs text-red-600">{{ collectionError }}</p>
 				</div>
 
 				<!-- Loading: fetching service list -->

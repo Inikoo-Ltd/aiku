@@ -14,6 +14,7 @@ use App\Actions\CRM\Customer\UI\ShowCustomer;
 use App\Actions\Dispatching\DeliveryNote\CustomsExport\GetDeliveryNoteCustomsItems;
 use App\Actions\Dispatching\DeliveryNote\DeliveryNoteBoxPackingList;
 use App\Actions\Dispatching\DeliveryNote\GetDeliveryNoteConsumables;
+use App\Actions\Dispatching\DeliveryNote\SetDeliveryNoteCollection;
 use App\Actions\Catalogue\PreferredShipping\WithPreferredShipperResolver;
 use App\Actions\Dispatching\DeliveryNoteItem\UI\IndexDeliveryNoteItems;
 use App\Actions\Dispatching\DeliveryNoteItem\UI\IndexDeliveryNoteItemsStateHandling;
@@ -1058,6 +1059,28 @@ class ShowDeliveryNote extends OrgAction
             || $user->isAuthorisedInOrganisation($shopOrganisationId);
     }
 
+    /**
+     * @return array{can_set: bool, can_unset: bool, order_keeps_amounts: bool, route: array{name: string, parameters: array<string, int>}}
+     */
+    private function getCollectionOption(DeliveryNote $deliveryNote): array
+    {
+        $user    = request()->user();
+        $canWork = $user instanceof \App\Models\SysAdmin\User && $deliveryNote->canBeShippedBy($user);
+
+        return [
+            'can_set'             => $canWork && !$deliveryNote->collection_address_id && SetDeliveryNoteCollection::refusal($deliveryNote, true) === null,
+            'can_unset'           => $canWork && (bool) $deliveryNote->collection_address_id && SetDeliveryNoteCollection::refusal($deliveryNote, false) === null,
+            'order_keeps_amounts' => $deliveryNote->type !== DeliveryNoteTypeEnum::ORDER
+                || $deliveryNote->orders->contains(fn ($order) => !SetDeliveryNoteCollection::orderFollowsTheNote($order)),
+            'route'               => [
+                'name'       => 'grp.models.delivery_note.collection.set',
+                'parameters' => [
+                    'deliveryNote' => $deliveryNote->id,
+                ],
+            ],
+        ];
+    }
+
     public function getBoxStats(DeliveryNote $deliveryNote): array
     {
         $estWeight     = ($deliveryNote->estimated_weight ?? 0) / 1000;
@@ -1182,6 +1205,7 @@ class ShowDeliveryNote extends OrgAction
 
             ],
             'shipper_directive'            => $this->getShipperDirective($deliveryNote),
+            'collection_option'            => $this->getCollectionOption($deliveryNote),
             'shop_type'                    => $deliveryNote->shop->type,
             'shipping_fields'              => [
                 'company_name' => $deliveryNote->company_name,
