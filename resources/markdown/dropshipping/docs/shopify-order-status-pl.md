@@ -82,6 +82,8 @@ Jeśli zamówienie nadal nie dociera, należy sprawdzić:
 
 **Moje zamówienie testowe w Shopify nie dotarło.** Zamówienie testowe trafia do nas tylko wtedy, gdy zawiera połączone produkty mające stan w lokalizacji <b>aiku-</b>. Prosimy o ostrożność: zamówienie, które do nas dociera, jest prawdziwym zamówieniem. Opłacamy je i wysyłamy. Jeśli zostało złożone przez pomyłkę, prosimy szybko poprosić nas o anulowanie na czacie na naszej stronie. Możemy anulować tylko przed wysyłką.
 
+**Zamówienie zostało już złożone u nas ręcznie, a Shopify nadal pokazuje Request fulfillment.** Prosimy nie klikać <b>Request fulfillment</b>: żądanie dotrze do nas jako nowe zamówienie na każdy połączony produkt, który zawiera, a my je opłacimy i wyślemy drugą paczkę. Dopóki żądanie nie zostanie wysłane, nic do nas nie dociera. Aby samodzielnie zamknąć pozycje w Shopify, należy otworzyć zamówienie, kliknąć <b>…</b> przy niezrealizowanych pozycjach, wybrać <b>Change location</b> i wskazać jedną z własnych lokalizacji zamiast <b>aiku-</b>. Następnie należy kliknąć <b>Mark as fulfilled</b> i dodać numer przesyłki zamówienia ręcznego, gdy je wyślemy. Następnym razem należy połączyć produkt w <b>Moje produkty</b> i kliknąć <b>Request fulfillment</b> zamiast zamawiać ręcznie.
+
 **Zamówienie pozostaje Złożony i Niezapłacony.** Saldo było za małe i żadna karta nie zadziałała. Należy je opłacić zgodnie z sekcją <b>Opłacenie oczekującego zamówienia</b> i zapisać kartę na przyszłość.
 
 **Zamówienie pokazuje „We cannot deliver to ...”.** Z tej strony nie wysyłamy do tego kraju. Zamówienie nie jest opłacone i nie zostanie wysłane. Należy zaktualizować adres dostawy lub napisać do nas na czacie na naszej stronie.

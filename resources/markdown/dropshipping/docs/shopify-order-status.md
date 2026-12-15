@@ -82,6 +82,8 @@ If the order still does not come, check these:
 
 **My test order on Shopify did not come over.** A test order only comes to us if it contains connected products stocked at the <b>aiku-</b> location. Be careful: an order that does come to us is a real order. We pay it and send it. If you made one by mistake, ask us in the chat on our website quickly to cancel it. We can only cancel before it is dispatched.
 
+**I placed the order with you manually, and Shopify still shows Request fulfillment.** Do not press <b>Request fulfillment</b>: the request reaches us as a new order for every connected product in it, and we pay it and send a second parcel. While you leave it, nothing reaches us. To close the items in Shopify yourself, open the order, click <b>…</b> on the unfulfilled items, choose <b>Change location</b> and pick one of your own locations instead of <b>aiku-</b>. Then press <b>Mark as fulfilled</b>, and add the tracking number of your manual order once we have dispatched it. Next time, connect the product in <b>My Products</b> and press <b>Request fulfillment</b> instead of ordering manually.
+
 **The order stays Submitted and Unpaid.** There was not enough balance and no card worked. Pay it as shown in <b>Pay an order that is waiting</b>, and save a card for the next ones.
 
 **The order says "We cannot deliver to ...".** We do not send to that country from this website. The order is not paid and is not sent. Update the delivery address, or ask us in the chat on our website.

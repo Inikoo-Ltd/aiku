@@ -82,6 +82,8 @@ Se l'ordine ancora non arriva, controlla questi punti:
 
 **Il mio ordine di prova su Shopify non è arrivato.** Un ordine di prova arriva a noi solo se contiene prodotti collegati con stock nella sede <b>aiku-</b>. Attenzione: un ordine che ci arriva è un ordine vero. Lo paghiamo e lo spediamo. Se ne hai fatto uno per sbaglio, chiedici rapidamente nella chat del nostro sito di annullarlo. Possiamo annullarlo solo prima che sia spedito.
 
+**Ho fatto l'ordine manualmente da voi e Shopify mostra ancora Request fulfillment.** Non premere <b>Request fulfillment</b>: la richiesta ci arriva come un nuovo ordine per ogni prodotto collegato che contiene, e lo paghiamo e spediamo un secondo pacco. Finché non la richiedi, non ci arriva nulla. Per chiudere da solo gli articoli in Shopify, apri l'ordine, clicca su <b>…</b> sugli articoli non evasi, scegli <b>Change location</b> e seleziona una delle tue sedi al posto di <b>aiku-</b>. Poi premi <b>Mark as fulfilled</b> e aggiungi il numero di tracciamento del tuo ordine manuale quando lo abbiamo spedito. La prossima volta, collega il prodotto in <b>My Products</b> e premi <b>Request fulfillment</b> invece di ordinare manualmente.
+
 **L'ordine resta Submitted e Unpaid.** Non c'era abbastanza saldo e nessuna carta ha funzionato. Pagalo come mostrato in <b>Pagare un ordine in attesa</b>, e salva una carta per i prossimi.
 
 **L'ordine dice "We cannot deliver to ...".** Non spediamo in quel paese da questo sito. L'ordine non è pagato e non viene spedito. Aggiorna l'indirizzo di consegna, oppure chiedici nella chat del nostro sito.
