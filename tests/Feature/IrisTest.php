@@ -827,6 +827,29 @@ test('shopify fulfilment location doc explains our AW Connect shipping profile a
     ['pt', 'Lojas com envio por mercados', 'o checkout mostra a tarifa que paga a maior parte do país'],
 ]);
 
+test('shopify order status doc warns not to request fulfilment for an order already placed manually, in every language', function (string $language, string $warning) {
+    $website = asDropshippingWebsite($this->website, 'dssk', $language);
+
+    $slug = $language === 'en' ? 'shopify-order-status' : "shopify-order-status-$language";
+
+    expect(ShowIrisDoc::make()->handle($website, $slug)['doc']['html'])
+        ->toContain($warning)
+        ->toContain('<b>Change location</b>')
+        ->toContain('<b>Mark as fulfilled</b>');
+})->with([
+    ['en', 'Do not press <b>Request fulfillment</b>'],
+    ['cs', 'Nestiskněte <b>Request fulfillment</b>'],
+    ['de', 'Drücken Sie nicht <b>Request fulfillment</b>'],
+    ['es', 'No pulses <b>Request fulfillment</b>'],
+    ['fr', 'N\'appuyez pas sur <b>Request fulfillment</b>'],
+    ['hu', 'Ne nyomja meg a <b>Request fulfillment</b> gombot'],
+    ['it', 'Non premere <b>Request fulfillment</b>'],
+    ['nl', 'Druk niet op <b>Request fulfillment</b>'],
+    ['pl', 'Prosimy nie klikać <b>Request fulfillment</b>'],
+    ['pt', 'Não cliques em <b>Request fulfillment</b>'],
+    ['sk', 'Nestláčajte <b>Request fulfillment</b>'],
+]);
+
 test('exporting product data doc says available quantity counts packs, with 250 for on demand', function () {
     $website = asDropshippingWebsite($this->website, 'dssk', 'en');
 

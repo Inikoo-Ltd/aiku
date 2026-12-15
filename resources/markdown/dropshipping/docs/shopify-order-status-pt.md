@@ -82,6 +82,8 @@ Se a encomenda continuar sem aparecer, verifica isto:
 
 **A minha encomenda de teste no Shopify não chegou.** Uma encomenda de teste só nos chega se tiver produtos ligados com stock no local <b>aiku-</b>. Tem cuidado: uma encomenda que nos chega é uma encomenda real. Pagamo-la e enviamo-la. Se fizeste uma por engano, pede-nos rapidamente no chat do nosso site para a cancelarmos. Só podemos cancelar antes de ser despachada.
 
+**Fiz a encomenda manualmente convosco e o Shopify continua a mostrar Request fulfillment.** Não cliques em <b>Request fulfillment</b>: o pedido chega-nos como uma nova encomenda para cada produto ligado que tenha, e pagamo-la e enviamos um segundo pacote. Enquanto não o pedires, não nos chega nada. Para fechares tu os artigos no Shopify, abre a encomenda, clica em <b>…</b> nos artigos não expedidos, escolhe <b>Change location</b> e seleciona um dos teus próprios locais em vez de <b>aiku-</b>. Depois clica em <b>Mark as fulfilled</b> e adiciona o número de seguimento da tua encomenda manual quando a tivermos despachado. Da próxima vez, liga o produto em <b>My Products</b> e clica em <b>Request fulfillment</b> em vez de encomendar manualmente.
+
 **A encomenda fica Submitted e Unpaid.** Não havia saldo suficiente e nenhum cartão funcionou. Paga-a como mostrado em <b>Pagar uma encomenda que está em espera</b>, e guarda um cartão para as próximas.
 
 **A encomenda diz "We cannot deliver to ...".** ("Não podemos entregar em ...") Não entregamos nesse país a partir deste site. A encomenda não é paga nem enviada. Atualiza a morada de entrega, ou pergunta-nos no chat do nosso site.
