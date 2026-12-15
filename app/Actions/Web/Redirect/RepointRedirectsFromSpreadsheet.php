@@ -29,6 +29,8 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
  * HELP-5257: "Old URL" / "New URL" columns (and .csv files) are read too. An old URL with no redirect of its own is
  * matched by its last path segment, as the storefront does. With --any-target a redirect is re-pointed wherever it
  * goes now, and with --create an old URL with no redirect gets a new 301, unless its path is a live page.
+ *
+ * HELP-5277: a "Recommended Destination URL" column is read as the new URL.
  */
 class RepointRedirectsFromSpreadsheet
 {
@@ -38,7 +40,7 @@ class RepointRedirectsFromSpreadsheet
     public const array FROM_HEADERS = ['from url', 'old url'];
 
     /** @var array<int, string> */
-    public const array TO_HEADERS = ['new url destination', 'new url'];
+    public const array TO_HEADERS = ['new url destination', 'new url', 'recommended destination url'];
 
     public string $commandSignature = 'website:repoint_redirects_from_spreadsheet
         {file : path to the spreadsheet (.xlsx or .csv)}
