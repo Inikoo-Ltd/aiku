@@ -17,14 +17,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $strategy
  * @property \Illuminate\Support\Carbon $date
  * @property string $url
- * @property int|null $performance_score
  * @property string|null $field_scope
  * @property int|null $lcp_ms
  * @property int|null $inp_ms
  * @property string|null $cls
- * @property int|null $lab_lcp_ms
- * @property string|null $lab_cls
- * @property int|null $lab_tbt_ms
  */
 class SeoPageSpeed extends Model
 {
