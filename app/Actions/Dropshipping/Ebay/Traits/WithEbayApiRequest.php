@@ -2156,7 +2156,7 @@ trait WithEbayApiRequest
 
         $default = $this->getDefaultCarrierForMarketplace($marketplaceId);
 
-        $price           = $this->firstFilledValue([Arr::get($attributes, 'price')], 1);
+        $price           = $this->firstFilledValue([Arr::get($attributes, 'price')], 0);
         $maxDispatchTime = $this->firstFilledValue([Arr::get($attributes, 'max_dispatch_time')], Arr::get($this->getEbayConfig(), 'handling_days'));
 
         $data = [

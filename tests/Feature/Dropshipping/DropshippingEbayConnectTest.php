@@ -16,6 +16,7 @@ use App\Actions\Dropshipping\Ebay\AuthorizeRetinaEbayUser;
 use App\Actions\Dropshipping\Ebay\CallbackRetinaEbayUser;
 use App\Actions\Dropshipping\Ebay\CheckEbayChannel;
 use App\Actions\Dropshipping\CustomerSalesChannel\CloseCustomerSalesChannel;
+use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\Ebay\CheckEbayUserCreating;
 use App\Actions\Dropshipping\Ebay\MergeEbayChannelInto;
 use App\Actions\Dropshipping\Ebay\StoreEbayUser;
@@ -293,11 +294,19 @@ test('the folded portfolios go back to their closed channel, which the next auth
         ->and(Arr::get(EbayUser::withTrashed()->find($gaia->id)->data, 'ebay_user.userId'))->toBe('EBAY-PUPPY');
 
     $reconnecting = StoreEbayUser::make()->handle($customer, ['name' => 'puppyshop-again']);
+    $closedAt     = $puppyChannel->refresh()->closed_at;
     ebayConnectAuthorisesAs('EBAY-PUPPY', 'puppyshop');
 
     CallbackRetinaEbayUser::make()->handle($customer, ['code' => 'abc', 'state' => ebayConnectStateFromAuthoriseUrl($customer, $reconnecting)]);
 
     $puppyChannel->refresh();
+
+    expect($puppyOnly->refresh()->status)->toBeFalse();
+    ReopenCustomerSalesChannelPostActions::assertPushed(
+        fn ($job, array $arguments) => $arguments[0]->id === $puppyChannel->id && $arguments[1]?->equalTo($closedAt)
+    );
+
+    ReopenCustomerSalesChannelPostActions::run($puppyChannel, $closedAt);
 
     expect($reconnecting->refresh()->customer_sales_channel_id)->toBe($puppyChannel->id)
         ->and(Arr::get($reconnecting->settings, 'credentials.ebay_access_token'))->toBe('new-access')

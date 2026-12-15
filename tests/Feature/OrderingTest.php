@@ -5098,6 +5098,66 @@ test('a collection invoice stores the collection address it was issued with', fu
     expect($invoice->deliveryAddress?->address_line_1)->toBe('Affinity Park');
 });
 
+test('the warehouse sets a delivery note for collection and the order follows unless it is already invoiced (HELP-5271)', function () {
+    DB::beginTransaction();
+    try {
+        $showroom = \App\Models\Helpers\Address::create(array_merge(
+            \App\Models\Helpers\Address::factory()->definition(),
+            ['group_id' => $this->shop->group_id]
+        ));
+        $this->shop->update(['collection_address_id' => $showroom->id]);
+
+        $packedNoteWithItsOrder = function (): array {
+            $order = StoreOrder::make()->action(freshCustomerLike($this->shop, $this->customer), Order::factory()->definition());
+            StoreTransaction::make()->action($order, $this->product->currentHistoricProduct, Transaction::factory()->definition());
+            SubmitOrder::make()->action($order->refresh());
+            $deliveryNote = $order->refresh()->deliveryNotes()->first() ?? SendOrderToWarehouse::make()->action($order, []);
+            $deliveryNote->update(['state' => DeliveryNoteStateEnum::PACKED]);
+
+            return [$order->refresh(), $deliveryNote->refresh()];
+        };
+        $setCollection = fn (DeliveryNote $deliveryNote, bool $forCollection) => \App\Actions\Dispatching\DeliveryNote\SetDeliveryNoteCollection::make()->action($deliveryNote, $forCollection);
+
+        [$order, $deliveryNote] = $packedNoteWithItsOrder();
+        expect($deliveryNote->collection_address_id)->toBeNull();
+
+        $deliveryNote = $setCollection($deliveryNote, true);
+        expect($deliveryNote->collection_address_id)->toBe($showroom->id)
+            ->and($deliveryNote->shipping_data)->toBe(['is_collection' => true])
+            ->and($order->refresh()->collection_address_id)->toBe($showroom->id)
+            ->and((float) $order->shipping_amount)->toBe(0.0);
+
+        $deliveryNote = $setCollection($deliveryNote, false);
+        expect($deliveryNote->collection_address_id)->toBeNull()
+            ->and($deliveryNote->shipping_data)->toBe([])
+            ->and($order->refresh()->collection_address_id)->toBeNull();
+
+        [$invoicedOrder, $noteOfInvoicedOrder] = $packedNoteWithItsOrder();
+        $invoicedOrder->updateQuietly(['state' => OrderStateEnum::FINALISED]);
+        $totalBefore = $invoicedOrder->refresh()->total_amount;
+
+        $noteOfInvoicedOrder = $setCollection($noteOfInvoicedOrder, true);
+        expect($noteOfInvoicedOrder->collection_address_id)->toBe($showroom->id)
+            ->and($invoicedOrder->refresh()->collection_address_id)->toBeNull()
+            ->and($invoicedOrder->total_amount)->toBe($totalBefore);
+
+        [, $labelledNote] = $packedNoteWithItsOrder();
+        $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'col5271', 'name' => 'col5271', 'trade_as' => 'col5271']);
+        StoreShipment::make()->action($labelledNote, $shipper, ['reference' => 'col5271', 'tracking' => 'col5271']);
+        expect(fn () => $setCollection($labelledNote->refresh(), true))->toThrow(ValidationException::class);
+
+        [, $dispatchedNote] = $packedNoteWithItsOrder();
+        $dispatchedNote->updateQuietly(['state' => DeliveryNoteStateEnum::DISPATCHED]);
+        expect(fn () => $setCollection($dispatchedNote->refresh(), true))->toThrow(ValidationException::class);
+
+        $this->shop->update(['collection_address_id' => null]);
+        [, $noteOfShopWithoutCollection] = $packedNoteWithItsOrder();
+        expect(fn () => $setCollection($noteOfShopWithoutCollection, true))->toThrow(ValidationException::class);
+    } finally {
+        DB::rollBack();
+    }
+});
+
 test('an order switched to collection is taxed where it is collected, not where the customer lives', function () {
     DB::beginTransaction();
     try {

@@ -9,7 +9,9 @@
 namespace App\Http\Resources\Fulfilment;
 
 use App\Actions\Utils\Abbreviate;
+use App\Enums\Fulfilment\FulfilmentWorkSession\FulfilmentWorkSessionActivityEnum;
 use App\Models\Billables\Service;
+use App\Models\Fulfilment\FulfilmentWorkSession;
 use App\Models\Fulfilment\Pallet;
 use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Fulfilment\PalletReturn;
@@ -132,6 +134,13 @@ class RecurringBillTransactionsResource extends JsonResource
         if ($this->item_type == 'Service') {
             $service  = Service::find($this->item_id);
             $editType = $service->edit_type ?? null;
+
+            $workSession = FulfilmentWorkSession::where('recurring_bill_transaction_id', $this->id)->first();
+            if ($workSession) {
+                $desc_model       = __('Labour');
+                $desc_title       = FulfilmentWorkSessionActivityEnum::labels()[$workSession->activity->value];
+                $desc_after_title = $workSession->started_at->format('d M Y');
+            }
 
             $palletID = Arr::get($this->data, 'pallet_id');
 

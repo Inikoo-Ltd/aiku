@@ -1,9 +1,14 @@
 package io.aiku.droid.ui.verba
 
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -24,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -37,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,11 +51,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -64,15 +73,20 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.ui.components.AikuBottomSheet
+import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
+import io.aiku.droid.ui.components.LocalToasts
+import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.theme.LocalAikuColors
 import io.livekit.android.renderer.TextureViewRenderer
 import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.delay
 import livekit.org.webrtc.RendererCommon
+import livekit.org.webrtc.VideoSink
 
-private enum class CallSheet { Audio, More }
+private enum class CallSheet { Audio, More, Background }
 
 @Composable
 fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) {
@@ -82,6 +96,18 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
     val permissions = rememberCallPermissions()
     var sheet by remember { mutableStateOf<CallSheet?>(null) }
     val isLive = VerbaCallRules.isLive(state.phase)
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
+
+    LaunchedEffect(call) {
+        call.notices.collect { notice ->
+            val text = when (notice) {
+                VerbaCallNotice.BackgroundFailed -> R.string.verba_call_background_failed
+                VerbaCallNotice.PictureFailed -> R.string.verba_call_background_picture_failed
+            }
+            toasts.show(resources.getString(text), ToastKind.Error)
+        }
+    }
 
     LaunchedEffect(Unit) {
         when {
@@ -98,6 +124,67 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
     KeepScreenForCall()
     BackHandler(enabled = isLive) { call.hangUp() }
 
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.nav)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(16.dp),
+        ) {
+            Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(text = statusText(state), fontSize = 14.sp, color = colors.onNavSecondary, modifier = Modifier.padding(top = 4.dp))
+            if (state.phase == VerbaCallPhase.InCall && state.isVideo && state.isMetered) {
+                Text(
+                    text = stringResource(R.string.verba_call_mobile_data),
+                    fontSize = 12.sp,
+                    color = colors.onNavSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                CallStage(state = state, call = call, title = title)
+            }
+            if (state.phase == VerbaCallPhase.Incoming) {
+                Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                    CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_decline), fill = colors.danger, onClick = call::decline)
+                    CallButton(
+                        icon = if (state.isVideo) R.drawable.ic_verba_video else R.drawable.ic_ui_phone,
+                        label = stringResource(R.string.verba_call_answer),
+                        fill = colors.success,
+                        onClick = { permissions.withMicrophone(action = call::answer) },
+                    )
+                }
+            } else if (isLive) {
+                CallControls(state = state, call = call, permissions = permissions, onSheet = { sheet = it })
+            }
+        }
+        state.cameraPreview?.let { preview ->
+            CameraPreview(preview = preview, isFrontCamera = state.isFrontCamera, call = call, onBackground = { sheet = CallSheet.Background })
+        }
+    }
+
+    when (sheet) {
+        CallSheet.Audio -> AudioSheet(state = state, onChoose = { option -> call.chooseAudio(option); sheet = null }, onDismiss = { sheet = null })
+        CallSheet.More -> MoreSheet(
+            state = state,
+            onSwitchCamera = { call.switchCamera(); sheet = null },
+            onBackground = { sheet = CallSheet.Background },
+            onDismiss = { sheet = null },
+        )
+        CallSheet.Background -> BackgroundSheet(state = state, call = call, onDismiss = { sheet = null })
+        null -> Unit
+    }
+}
+
+@Composable
+private fun CameraPreview(preview: VerbaCameraPreview, isFrontCamera: Boolean, call: VerbaCallEngine, onBackground: () -> Unit) {
+    val colors = LocalAikuColors.current
+    val shape = RoundedCornerShape(16.dp)
+    BackHandler(onBack = call::closePreview)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
@@ -107,39 +194,59 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
             .navigationBarsPadding()
             .padding(16.dp),
     ) {
-        Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(text = statusText(state), fontSize = 14.sp, color = colors.onNavSecondary, modifier = Modifier.padding(top = 4.dp))
-        if (state.phase == VerbaCallPhase.InCall && state.isVideo && state.isMetered) {
-            Text(
-                text = stringResource(R.string.verba_call_mobile_data),
-                fontSize = 12.sp,
-                color = colors.onNavSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp),
+        Text(text = stringResource(R.string.verba_call_preview_title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center)
+        Text(
+            text = stringResource(R.string.verba_call_preview_note),
+            fontSize = 14.sp,
+            color = colors.onNavSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(vertical = 16.dp)
+                .clip(shape)
+                .background(colors.navActive)
+                .border(1.dp, colors.navRing, shape),
+        ) {
+            val video = preview.video
+            if (video != null) {
+                VideoTile(track = video, call = call, isMirrored = isFrontCamera, isFitted = false)
+            } else {
+                Text(text = stringResource(R.string.verba_call_preview_starting), fontSize = 14.sp, color = colors.onNavSecondary)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+            CallButton(
+                icon = R.drawable.ic_verba_wallpaper,
+                label = stringResource(R.string.verba_call_background),
+                fill = colors.navActive,
+                tint = colors.onNav,
+                onClick = onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            CallButton(
+                icon = R.drawable.ic_verba_switch_camera,
+                label = stringResource(R.string.verba_call_switch_camera),
+                fill = colors.navActive,
+                tint = colors.onNav,
+                onClick = call::switchCamera,
+                modifier = Modifier.weight(1f),
             )
         }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-            CallStage(state = state, call = call, title = title)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            AikuButton(text = stringResource(R.string.verba_cancel), onClick = call::closePreview, style = ButtonStyle.Soft, modifier = Modifier.weight(1f))
+            AikuButton(
+                text = stringResource(R.string.verba_call_camera_on),
+                onClick = call::shareCamera,
+                icon = R.drawable.ic_verba_video,
+                enabled = preview.video != null,
+                modifier = Modifier.weight(1f),
+            )
         }
-        if (state.phase == VerbaCallPhase.Incoming) {
-            Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-                CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_decline), fill = colors.danger, onClick = call::decline)
-                CallButton(
-                    icon = if (state.isVideo) R.drawable.ic_verba_video else R.drawable.ic_ui_phone,
-                    label = stringResource(R.string.verba_call_answer),
-                    fill = colors.success,
-                    onClick = { permissions.withMicrophone(action = call::answer) },
-                )
-            }
-        } else if (isLive) {
-            CallControls(state = state, call = call, permissions = permissions, onSheet = { sheet = it })
-        }
-    }
-
-    when (sheet) {
-        CallSheet.Audio -> AudioSheet(state = state, onChoose = { option -> call.chooseAudio(option); sheet = null }, onDismiss = { sheet = null })
-        CallSheet.More -> MoreSheet(state = state, onSwitchCamera = { call.switchCamera(); sheet = null }, onDismiss = { sheet = null })
-        null -> Unit
     }
 }
 
@@ -201,11 +308,14 @@ private fun AudioSheet(state: VerbaCallUiState, onChoose: (VerbaAudioOption) -> 
 }
 
 @Composable
-private fun MoreSheet(state: VerbaCallUiState, onSwitchCamera: () -> Unit, onDismiss: () -> Unit) {
+private fun MoreSheet(state: VerbaCallUiState, onSwitchCamera: () -> Unit, onBackground: () -> Unit, onDismiss: () -> Unit) {
     val colors = LocalAikuColors.current
     AikuBottomSheet(title = stringResource(R.string.verba_call_more), onDismiss = onDismiss) {
         if (state.isCameraOn) {
             VerbaSheetAction(icon = R.drawable.ic_verba_switch_camera, label = stringResource(R.string.verba_call_switch_camera), onClick = onSwitchCamera)
+        }
+        if (state.isVideo) {
+            VerbaSheetAction(icon = R.drawable.ic_verba_wallpaper, label = stringResource(R.string.verba_call_background), onClick = onBackground)
         }
         Row(
             verticalAlignment = Alignment.Top,
@@ -218,6 +328,81 @@ private fun MoreSheet(state: VerbaCallUiState, onSwitchCamera: () -> Unit, onDis
                 Text(text = stringResource(R.string.verba_call_share_screen_unavailable), fontSize = 13.sp, lineHeight = 18.sp, color = colors.textTertiary)
             }
         }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun BackgroundSheet(state: VerbaCallUiState, call: VerbaCallEngine, onDismiss: () -> Unit) {
+    val colors = LocalAikuColors.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(call::useBackgroundPicture) }
+    AikuBottomSheet(title = stringResource(R.string.verba_call_background), onDismiss = onDismiss) {
+        ChoiceRow(
+            title = stringResource(R.string.verba_call_background_none),
+            selected = state.background == VerbaCallBackground.None,
+            onClick = { call.chooseBackground(VerbaCallBackground.None) },
+        )
+        ChoiceRow(
+            title = stringResource(R.string.verba_call_background_blur),
+            selected = state.background == VerbaCallBackground.Blur,
+            onClick = { call.chooseBackground(VerbaCallBackground.Blur) },
+        )
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
+            VerbaCallBackgrounds.presets.forEach { preset ->
+                val choice = VerbaCallBackground.Preset(preset.id)
+                val isChosen = state.background == choice
+                val label = stringResource(preset.label)
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .selectable(selected = isChosen, role = Role.RadioButton, onClick = { call.chooseBackground(choice) })
+                        .padding(4.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(Brush.linearGradient(preset.stops.map { Color(it) }))
+                            .border(width = if (isChosen) 3.dp else 1.dp, color = if (isChosen) colors.link else colors.border, shape = RoundedCornerShape(10.dp)),
+                    )
+                    Text(text = label, fontSize = 11.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+        if (state.hasBackgroundPicture) {
+            ChoiceRow(
+                title = stringResource(R.string.verba_call_background_picture),
+                selected = state.background == VerbaCallBackground.Picture,
+                onClick = { call.chooseBackground(VerbaCallBackground.Picture) },
+            )
+        }
+        VerbaSheetAction(
+            icon = R.drawable.ic_ui_photo,
+            label = stringResource(if (state.hasBackgroundPicture) R.string.verba_call_background_change_picture else R.string.verba_call_background_choose_picture),
+            onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        )
+        if (state.hasBackgroundPicture) {
+            VerbaSheetAction(
+                icon = R.drawable.ic_verba_wallpaper,
+                label = stringResource(R.string.verba_call_background_remove_picture),
+                onClick = call::forgetBackgroundPicture,
+                tint = colors.danger,
+            )
+        }
+        Text(
+            text = stringResource(R.string.verba_call_background_note),
+            fontSize = 12.sp,
+            lineHeight = 17.sp,
+            color = colors.textTertiary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
         Spacer(modifier = Modifier.height(8.dp))
     }
 }
@@ -373,7 +558,40 @@ private fun VideoTile(track: VideoTrack, call: VerbaCallEngine, isMirrored: Bool
             renderer.release()
         }
     }
-    AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
+    if (!isFitted) {
+        AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
+        return
+    }
+    val frameRatio = rememberFrameRatio(track)
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { renderer },
+            update = { it.setMirror(isMirrored) },
+            modifier = if (frameRatio > 0f) Modifier.aspectRatio(frameRatio) else Modifier.fillMaxSize(),
+        )
+    }
+}
+
+@Composable
+private fun rememberFrameRatio(track: VideoTrack): Float {
+    var frameRatio by remember(track) { mutableFloatStateOf(0f) }
+    DisposableEffect(track) {
+        val mainThread = Handler(Looper.getMainLooper())
+        var lastRatio = 0f
+        val watcher = VideoSink { frame ->
+            val ratio = VerbaCallRules.frameRatio(frame.rotatedWidth, frame.rotatedHeight)
+            if (ratio != lastRatio) {
+                lastRatio = ratio
+                mainThread.post { frameRatio = ratio }
+            }
+        }
+        track.addRenderer(watcher)
+        onDispose {
+            track.removeRenderer(watcher)
+            mainThread.removeCallbacksAndMessages(null)
+        }
+    }
+    return frameRatio
 }
 
 @Composable

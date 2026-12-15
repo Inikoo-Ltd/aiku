@@ -137,3 +137,15 @@ test('rows whose old urls end with the same path are refused, HELP-5257', functi
 
     @unlink($csv);
 });
+
+test('a From URL and Recommended Destination URL sheet is read, HELP-5277', function () {
+    $csv = tempnam(sys_get_temp_dir(), 'redirects').'.csv';
+    file_put_contents($csv, implode("\n", [
+        'From URL,Recommended Destination URL',
+        $this->toStorefront->from_url.','.$this->target->canonical_url,
+    ]));
+
+    expect(RepointRedirectsFromSpreadsheet::run($csv, [$this->website->slug])->pluck('status')->all())->toBe(['change']);
+
+    @unlink($csv);
+});

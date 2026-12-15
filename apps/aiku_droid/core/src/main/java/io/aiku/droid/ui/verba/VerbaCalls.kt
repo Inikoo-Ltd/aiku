@@ -45,10 +45,51 @@ fun NavGraphBuilder.verbaCallDestinations(container: AppContainer) {
                     title = route.title,
                     isIncoming = route.isIncoming,
                     isVideo = route.isVideo,
+                    isMeeting = route.isMeeting,
                 )
             }
         }
         VerbaCallScreen(call = call, title = route.title, isAnswering = route.isAnswering)
+    }
+}
+
+@Composable
+fun rememberMeetingJoiner(): (code: String) -> Unit {
+    val client = LocalVerbaClient.current
+    val navigator = LocalAppNavigator.current
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val permissions = rememberCallPermissions()
+    var isJoining by remember { mutableStateOf(false) }
+    return { code ->
+        if (!isJoining) {
+            permissions.withMicrophone {
+                isJoining = true
+                scope.launch {
+                    when (val result = client.joinMeeting(code)) {
+                        is GoodsOutResult.Loaded -> {
+                            val join = result.value
+                            VerbaCallHandoff.hand(join)
+                            navigator.open(
+                                VerbaCallRoute(
+                                    callId = 0,
+                                    conversationUlid = join.call.conversationUlid.orEmpty(),
+                                    title = join.call.conversationName?.takeIf { it.isNotBlank() } ?: resources.getString(R.string.verba_meeting),
+                                    isVideo = true,
+                                    isIncoming = false,
+                                    callUlid = join.call.ulid,
+                                    isMeeting = true,
+                                ),
+                            )
+                        }
+                        is GoodsOutResult.Forbidden, is GoodsOutResult.NotFound -> toasts.show(resources.getString(R.string.verba_meeting_closed), ToastKind.Error)
+                        else -> toasts.show(resources.getString(R.string.verba_meeting_join_failed), ToastKind.Error)
+                    }
+                    isJoining = false
+                }
+            }
+        }
     }
 }
 

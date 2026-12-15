@@ -66,16 +66,29 @@ sealed interface VerbaLinkTarget {
     data class Chat(val ulid: String, val messageId: Long? = null) : VerbaLinkTarget
     data class Slack(val channelId: Long) : VerbaLinkTarget
     data class CallSummary(val callUlid: String) : VerbaLinkTarget
+    data class Meeting(val code: String) : VerbaLinkTarget
 }
+
+data class VerbaTextLink(val start: Int, val end: Int, val url: String)
 
 object VerbaLinks {
     private val chat = Regex("/vx/(?:ops/|groups/)?c/([0-9A-Za-z]{26})")
     private val slack = Regex("/vx/(?:groups/slack|d/slack|slack)/(\\d+)")
     private val message = Regex("[?&]message=(\\d+)")
     private val summary = Regex("[?&]summary=([0-9A-Za-z]{26})")
+    private val meeting = Regex("^https?://[^/?#]+/meet/([A-Za-z0-9]{24})(?:[/?#]|$)", RegexOption.IGNORE_CASE)
+    private val textUrl = Regex("""https?://[^\s<>"'`|]+""", RegexOption.IGNORE_CASE)
+    private val trailing = Regex("""[.,;:!?)\]}>*_~]+$""")
+
+    fun linksIn(text: String): List<VerbaTextLink> =
+        textUrl.findAll(text).map { match ->
+            val url = match.value.replace(trailing, "")
+            VerbaTextLink(start = match.range.first, end = match.range.first + url.length, url = url)
+        }.filter { it.end > it.start }.toList()
 
     fun targetOf(url: String?): VerbaLinkTarget? {
         url ?: return null
+        meeting.find(url)?.let { return VerbaLinkTarget.Meeting(it.groupValues[1]) }
         summary.find(url)?.let { return VerbaLinkTarget.CallSummary(it.groupValues[1]) }
         chat.find(url)?.let { match ->
             return VerbaLinkTarget.Chat(ulid = match.groupValues[1], messageId = message.find(url)?.groupValues?.get(1)?.toLongOrNull())

@@ -45,7 +45,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -490,8 +492,18 @@ fun SlackMessageRow(
                     Text(text = VerbaTime.clockOf(message.sentAt), fontSize = 12.sp, color = colors.textTertiary)
                 }
             }
+            val web = rememberWebOpener()
+            val openLink = LocalVerbaLinkOpener.current ?: web
+            val deletedText = stringResource(R.string.verba_slack_deleted)
             Text(
-                text = if (message.isDeleted) stringResource(R.string.verba_slack_deleted) else message.text,
+                text = if (message.isDeleted) {
+                    AnnotatedString(deletedText)
+                } else {
+                    buildAnnotatedString {
+                        append(message.text)
+                        addVerbaLinks(message.text, colors.link, openLink)
+                    }
+                },
                 fontSize = 15.sp,
                 color = if (message.isDeleted) colors.textTertiary else colors.text,
                 fontStyle = if (message.isDeleted) FontStyle.Italic else FontStyle.Normal,

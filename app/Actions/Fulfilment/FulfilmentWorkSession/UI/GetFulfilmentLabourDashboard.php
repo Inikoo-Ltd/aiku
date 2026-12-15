@@ -35,14 +35,21 @@ class GetFulfilmentLabourDashboard
 
     private Carbon $today;
 
-    public function handle(Fulfilment $fulfilment, string $period): array
+    private const int LONGEST_RANGE_DAYS = 366;
+
+    /**
+     * $from and $to (Y-m-d, in the organisation's time zone) replace the period when both are given and make sense.
+     */
+    public function handle(Fulfilment $fulfilment, string $period, ?string $customFrom = null, ?string $customTo = null): array
     {
         $this->fulfilment = $fulfilment;
         $this->timezone   = $fulfilment->organisation->timezone->name ?? 'UTC';
         $now              = Carbon::now($this->timezone);
         $this->today      = $now->copy()->startOfDay();
 
-        [$from, $to]                 = GetWarehouseTeamDashboard::periodBounds($period, $this->today);
+        $customBounds                = $this->customBounds($customFrom, $customTo);
+        $period                      = $customBounds ? 'custom' : $period;
+        [$from, $to]                 = $customBounds ?? GetWarehouseTeamDashboard::periodBounds($period, $this->today);
         $days                        = (int) $from->diffInDays($to) + 1;
         [$previousFrom, $previousTo] = [$from->copy()->subDays($days), $from->copy()->subDay()];
 
@@ -70,6 +77,25 @@ class GetFulfilmentLabourDashboard
             'daily'        => $this->daily(),
             'has_sessions' => FulfilmentWorkSession::where('fulfilment_id', $fulfilment->id)->exists(),
         ];
+    }
+
+    /**
+     * @return array{0: Carbon, 1: Carbon}|null
+     */
+    private function customBounds(?string $from, ?string $to): ?array
+    {
+        if (!$from || !$to || !Carbon::canBeCreatedFromFormat($from, 'Y-m-d') || !Carbon::canBeCreatedFromFormat($to, 'Y-m-d')) {
+            return null;
+        }
+
+        $from = Carbon::createFromFormat('!Y-m-d', $from, $this->timezone);
+        $to   = Carbon::createFromFormat('!Y-m-d', $to, $this->timezone);
+
+        if ($from->greaterThan($to) || $to->greaterThan($this->today) || $from->diffInDays($to) > self::LONGEST_RANGE_DAYS) {
+            return null;
+        }
+
+        return [$from, $to];
     }
 
     private function sessions(Carbon $from, Carbon $to): Builder

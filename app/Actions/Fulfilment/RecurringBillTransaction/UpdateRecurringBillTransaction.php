@@ -15,6 +15,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Fulfilment\RecurringBillTransaction;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateRecurringBillTransaction extends OrgAction
@@ -41,6 +42,10 @@ class UpdateRecurringBillTransaction extends OrgAction
             $recurringBillTransaction = CalculateRecurringBillTransactionTemporalQuantity::make()->action($recurringBillTransaction);
             $recurringBillTransaction = CalculateRecurringBillTransactionAmounts::make()->action($recurringBillTransaction);
             $recurringBillTransaction = CalculateRecurringBillTransactionCurrencyExchangeRates::make()->action($recurringBillTransaction);
+        }
+
+        if (Arr::exists($modelData, 'quantity')) {
+            DB::table('fulfilment_work_sessions')->where('recurring_bill_transaction_id', $recurringBillTransaction->id)->update(['charged_quantity' => $recurringBillTransaction->quantity]);
         }
 
         if ($calculateParentTotals) {

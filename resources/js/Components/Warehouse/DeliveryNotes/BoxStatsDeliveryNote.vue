@@ -7,7 +7,7 @@ import { parcelPresets, findParcelPreset, applyParcelPreset } from "@/Composable
 import { Address, AddressOptions } from "@/types/PureComponent/Address"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faIdCardAlt, faEnvelope, faPhone, faGift, faBoxFull, faWeight, faCube, faBarcodeRead, faMapMarkerAlt, faTruck, faExchange, faFilePdf } from "@fal"
+import { faIdCardAlt, faEnvelope, faPhone, faGift, faBoxFull, faWeight, faCube, faBarcodeRead, faMapMarkerAlt, faTruck, faExchange, faFilePdf, faHandHoldingBox, faShippingFast } from "@fal"
 import { faCubes } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { Link, router } from "@inertiajs/vue3"
@@ -57,6 +57,12 @@ const props = withDefaults(defineProps<{
             address: Address
         }
         is_collection?: boolean
+        collection_option?: {
+            can_set: boolean
+            can_unset: boolean
+            order_keeps_amounts: boolean
+            route: routeType
+        } | null
         is_replacement?: boolean
         is_create_replacement?: boolean
         currency_code: string
@@ -401,6 +407,26 @@ const onSubmitParcels = () => {
 
 const listError = inject('listError', {})
 
+const isUnsettingCollection = ref(false)
+const unsetCollectionError = ref<string | null>(null)
+const onShipInsteadOfCollection = () => {
+    const collectionRoute = props.boxStats?.collection_option?.route
+    if (!collectionRoute?.name) {
+        return
+    }
+    unsetCollectionError.value = null
+    router.patch(
+        route(collectionRoute.name, collectionRoute.parameters),
+        { for_collection: false },
+        {
+            preserveScroll: true,
+            onStart: () => (isUnsettingCollection.value = true),
+            onError: (errors) => (unsetCollectionError.value = errors.collection ?? Object.values(errors)[0] ?? ctrans("Could not change the delivery note back to shipping")),
+            onFinish: () => (isUnsettingCollection.value = false),
+        }
+    )
+}
+
 // Section: Collection toggle feature
 const isCollection = ref<boolean>(props.boxStats?.is_collection || false)
 
@@ -654,7 +680,7 @@ function returnNoteRoute(returnDeliveryNote) {
                     <!-- Section: Picker name -->
                     <div class="flex gap-x-4 items-center">
                         <div v-if="boxStats?.picker?.contact_name">
-                            <dl class=" border-l-4 border-indigo-300 bg-indigo-100 pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
+                            <dl class=" border-l-4 border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
                                 <dt class="flex-none">
                                     {{ ctrans("Picker") }}:
                                 </dt>
@@ -686,7 +712,7 @@ function returnNoteRoute(returnDeliveryNote) {
                     <div class="flex gap-x-4 items-center">
                         <div v-if="boxStats?.packer?.contact_name">
                             <dl v-tooltip="ctrans('Packer name')"
-                                class=" border-l-4 border-indigo-300 bg-indigo-100 pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
+                                class=" border-l-4 border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
                                 <dt class="flex-none">
                                     {{ ctrans("Packer") }}:
                                 </dt>
@@ -949,10 +975,42 @@ function returnNoteRoute(returnDeliveryNote) {
                                 :customer="boxStats?.shop_type === 'dropshipping' ? boxStats.customer : undefined"
                                 :currencyCode="boxStats?.currency_code"
                                 :external_shop="boxStats?.external_shop"
+                                :collection_option="boxStats?.collection_option"
                                 :isEditable
                             />
                         </dd>
                     </dl>
+
+                    <!-- Section: For collection -->
+                    <div v-if="boxStats?.is_collection && !boxStats?.is_replacement" class="flex w-full pr-3 gap-x-1.5">
+                        <div class="flex-none mt-1">
+                            <FontAwesomeIcon v-tooltip="ctrans('For collection')" :icon="faHandHoldingBox" fixed-width aria-hidden="true" class="text-gray-500" />
+                        </div>
+                        <div class="w-full text-gray-500">
+                            <div>{{ ctrans("For collection: the customer collects this order at the warehouse.") }}</div>
+                            <div v-if="boxStats?.collection_option?.can_unset && isEditable" class="mt-1 flex items-center gap-x-2">
+                                <Button
+                                    type="tertiary"
+                                    size="xs"
+                                    data-track="action:delivery_note.collection.unset"
+                                    :label="ctrans('Ship it instead')"
+                                    :loading="isUnsettingCollection"
+                                    @click="onShipInsteadOfCollection">
+                                    <template #icon>
+                                        <FontAwesomeIcon :icon="faShippingFast" class="text-gray-500" fixed-width aria-hidden="true" />
+                                    </template>
+                                </Button>
+                                <FontAwesomeIcon
+                                    v-if="boxStats.collection_option.order_keeps_amounts"
+                                    v-tooltip="ctrans('This order is already invoiced. Shipping it instead does not change the invoice: its shipping, charges and tax stay as they are. Ask the accounting team if the invoice needs to be corrected.')"
+                                    icon="fal fa-exclamation-triangle"
+                                    class="text-amber-500 cursor-help"
+                                    fixed-width
+                                    aria-hidden="true" />
+                            </div>
+                            <p v-if="unsetCollectionError" class="mt-1 text-xs text-red-600">{{ unsetCollectionError }}</p>
+                        </div>
+                    </div>
 
                     <!-- Section: Customs items file -->
                     <div v-if="['packed', 'finalised', 'dispatched'].includes(deliveryNote?.state) && !boxStats?.is_collection && boxStats.shipments" class="pl-6 mt-1">

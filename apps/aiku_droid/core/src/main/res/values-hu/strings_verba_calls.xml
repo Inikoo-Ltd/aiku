@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Tovább</string>
     <string name="verba_call_not_now">Most nem</string>
     <string name="verba_call_open_settings">Beállítások megnyitása</string>
+    <string name="verba_call_background">Háttér</string>
+    <string name="verba_call_background_none">Nincs háttér</string>
+    <string name="verba_call_background_blur">Elmosás</string>
+    <string name="verba_call_background_studio">Stúdiószürke</string>
+    <string name="verba_call_background_ocean">Óceán</string>
+    <string name="verba_call_background_forest">Erdő</string>
+    <string name="verba_call_background_sunset">Naplemente</string>
+    <string name="verba_call_background_night">Éjszaka</string>
+    <string name="verba_call_background_picture">Saját kép</string>
+    <string name="verba_call_background_choose_picture">Kép kiválasztása</string>
+    <string name="verba_call_background_change_picture">Kép cseréje</string>
+    <string name="verba_call_background_remove_picture">Kép eltávolítása</string>
+    <string name="verba_call_background_note">A háttér és a kép ezen a telefonon marad. Mások csak az eredményt látják.</string>
+    <string name="verba_call_background_failed">A hátteret nem sikerült alkalmazni, ezért a kamera kikapcsolva marad.</string>
+    <string name="verba_call_preview_title">Ellenőrizze a kameráját</string>
+    <string name="verba_call_preview_note">Ezt csak Ön látja. A többiek akkor látják, amikor bekapcsolja a kamerát.</string>
+    <string name="verba_call_preview_starting">A kamera indul…</string>
+    <string name="verba_call_background_picture_failed">Ez a kép nem használható. Próbáljon egy másikat.</string>
+    <string name="verba_meeting">Megbeszélés</string>
+    <string name="verba_meeting_closed">Ez a megbeszélés véget ért, vagy nem csatlakozhat hozzá.</string>
+    <string name="verba_meeting_join_failed">Nem sikerült csatlakozni a megbeszéléshez. Próbálja újra.</string>
 </resources>

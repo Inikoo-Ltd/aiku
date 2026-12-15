@@ -16,6 +16,7 @@ use App\Actions\Dropshipping\Bundle\StoreBundle;
 use App\Actions\Dropshipping\CustomerClient\StoreCustomerClient;
 use App\Actions\Dropshipping\CustomerClient\UpdateCustomerClient;
 use App\Actions\Dropshipping\CustomerSalesChannel\CloseCustomerSalesChannel;
+use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
 use App\Actions\Dropshipping\CustomerSalesChannel\SyncCustomerSalesChannelPortfolios;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
@@ -481,6 +482,43 @@ test('reconnecting a shopify store reopens its closed channel with the portfolio
         ->and($channel->user?->id)->toBe($secondLogin->id)
         ->and($channel->portfolios()->count())->toBe(1)
         ->and($portfolio->fresh()->status)->toBeTrue();
+});
+
+test('reconnecting a shopify store whose closed channel has many products answers at once and switches the products back on in a queued job, MER-25', function () {
+    $customer = createCustomer($this->shop);
+
+    $firstLogin = StoreShopifyUser::make()->handle($customer, ['name' => 'mer25-reconnect-shop']);
+    $channel    = $firstLogin->customerSalesChannel;
+    $portfolio  = StorePortfolio::make()->action($channel, $this->product, []);
+
+    CloseCustomerSalesChannel::make()->handle($channel);
+    expect($portfolio->fresh()->status)->toBeFalse();
+
+    Queue::fake();
+
+    StoreShopifyUser::make()->handle($customer, ['name' => 'mer25-reconnect-shop']);
+
+    expect($channel->fresh()->status)->toBe(CustomerSalesChannelStatusEnum::OPEN)
+        ->and($portfolio->fresh()->status)->toBeFalse();
+    ReopenCustomerSalesChannelPostActions::assertPushed(fn ($job, array $arguments) => $arguments[0]->id === $channel->id);
+
+    ReopenCustomerSalesChannelPostActions::run($channel->fresh());
+
+    expect($portfolio->fresh()->status)->toBeTrue();
+});
+
+test('a channel closed again before its reopen job runs keeps its products off, MER-25', function () {
+    $customer = createCustomer($this->shop);
+
+    $login     = StoreShopifyUser::make()->handle($customer, ['name' => 'mer25-closed-again-shop']);
+    $channel   = $login->customerSalesChannel;
+    $portfolio = StorePortfolio::make()->action($channel, $this->product, []);
+
+    CloseCustomerSalesChannel::make()->handle($channel);
+
+    ReopenCustomerSalesChannelPostActions::run($channel->fresh());
+
+    expect($portfolio->fresh()->status)->toBeFalse();
 });
 
 test('repair merges a closed shopify channel into the open one that replaced it', function () {

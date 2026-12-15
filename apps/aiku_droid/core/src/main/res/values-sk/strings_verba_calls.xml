@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Pokračovať</string>
     <string name="verba_call_not_now">Teraz nie</string>
     <string name="verba_call_open_settings">Otvoriť nastavenia</string>
+    <string name="verba_call_background">Pozadie</string>
+    <string name="verba_call_background_none">Bez pozadia</string>
+    <string name="verba_call_background_blur">Rozmazanie</string>
+    <string name="verba_call_background_studio">Štúdiová sivá</string>
+    <string name="verba_call_background_ocean">Oceán</string>
+    <string name="verba_call_background_forest">Les</string>
+    <string name="verba_call_background_sunset">Západ slnka</string>
+    <string name="verba_call_background_night">Noc</string>
+    <string name="verba_call_background_picture">Váš obrázok</string>
+    <string name="verba_call_background_choose_picture">Vybrať obrázok</string>
+    <string name="verba_call_background_change_picture">Zmeniť obrázok</string>
+    <string name="verba_call_background_remove_picture">Odstrániť obrázok</string>
+    <string name="verba_call_background_note">Pozadie aj obrázok zostávajú v tomto telefóne. Ostatní vidia iba výsledok.</string>
+    <string name="verba_call_background_failed">Pozadie sa nepodarilo použiť, preto kamera zostáva vypnutá.</string>
+    <string name="verba_call_preview_title">Skontrolujte kameru</string>
+    <string name="verba_call_preview_note">Vidíte to len vy. Ostatní vás uvidia, keď kameru zapnete.</string>
+    <string name="verba_call_preview_starting">Spúšťa sa kamera…</string>
+    <string name="verba_call_background_picture_failed">Tento obrázok sa nedá použiť. Skúste iný.</string>
+    <string name="verba_meeting">Stretnutie</string>
+    <string name="verba_meeting_closed">Toto stretnutie sa skončilo alebo sa k nemu nemôžete pripojiť.</string>
+    <string name="verba_meeting_join_failed">K stretnutiu sa nepodarilo pripojiť. Skúste to znova.</string>
 </resources>

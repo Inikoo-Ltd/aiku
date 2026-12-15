@@ -54,4 +54,25 @@
     <string name="verba_call_continue">जारी राख्नुहोस्</string>
     <string name="verba_call_not_now">अहिले होइन</string>
     <string name="verba_call_open_settings">सेटिङ खोल्नुहोस्</string>
+    <string name="verba_call_background">पृष्ठभूमि</string>
+    <string name="verba_call_background_none">पृष्ठभूमि छैन</string>
+    <string name="verba_call_background_blur">धमिलो</string>
+    <string name="verba_call_background_studio">स्टुडियो खैरो</string>
+    <string name="verba_call_background_ocean">समुद्र</string>
+    <string name="verba_call_background_forest">जङ्गल</string>
+    <string name="verba_call_background_sunset">सूर्यास्त</string>
+    <string name="verba_call_background_night">रात</string>
+    <string name="verba_call_background_picture">तपाईंको तस्बिर</string>
+    <string name="verba_call_background_choose_picture">तस्बिर छान्नुहोस्</string>
+    <string name="verba_call_background_change_picture">तस्बिर बदल्नुहोस्</string>
+    <string name="verba_call_background_remove_picture">तस्बिर हटाउनुहोस्</string>
+    <string name="verba_call_background_note">तपाईंको पृष्ठभूमि र तस्बिर यही फोनमा रहन्छ। अरूले नतिजा मात्र देख्छन्।</string>
+    <string name="verba_call_background_failed">तपाईंको पृष्ठभूमि लागू गर्न सकिएन, त्यसैले क्यामेरा बन्द रहन्छ।</string>
+    <string name="verba_call_preview_title">आफ्नो क्यामेरा जाँच्नुहोस्</string>
+    <string name="verba_call_preview_note">यो तपाईं मात्र देख्नुहुन्छ। क्यामेरा खोलेपछि मात्र अरूले तपाईंलाई देख्छन्।</string>
+    <string name="verba_call_preview_starting">क्यामेरा सुरु हुँदैछ…</string>
+    <string name="verba_call_background_picture_failed">त्यो तस्बिर प्रयोग गर्न सकिएन। अर्को प्रयास गर्नुहोस्।</string>
+    <string name="verba_meeting">बैठक</string>
+    <string name="verba_meeting_closed">यो बैठक सकिएको छ, वा तपाईं यसमा सामेल हुन सक्नुहुन्न।</string>
+    <string name="verba_meeting_join_failed">बैठकमा सामेल हुन सकिएन। फेरि प्रयास गर्नुहोस्।</string>
 </resources>

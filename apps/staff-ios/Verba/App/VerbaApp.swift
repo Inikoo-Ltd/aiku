@@ -18,6 +18,7 @@ struct VerbaApp: App {
             .environment(\.apiClient, apiClient)
             .environment(session)
             .environment(authStore)
+            .verbaScenePhase()
         }
     }
 

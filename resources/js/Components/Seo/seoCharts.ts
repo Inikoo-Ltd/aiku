@@ -109,7 +109,7 @@ export const dailyChartOptions = {
         legend: { position: "bottom", align: "start", labels: { boxWidth: 12, boxHeight: 2, color: "#4b5563" } },
     },
     scales: {
-        x: { grid: { display: false }, ticks: { color: "#6b7280", maxTicksLimit: 8, maxRotation: 0 } },
+        x: { grid: { display: false }, ticks: { color: "#6b7280", maxTicksLimit: 8, maxRotation: 0, autoSkipPadding: 16 } },
         y: { beginAtZero: true, border: { display: false }, grid: { color: "#f3f4f6" }, ticks: { color: "#6b7280", precision: 0, maxTicksLimit: 5 } },
     },
 }

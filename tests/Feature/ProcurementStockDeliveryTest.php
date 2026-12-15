@@ -5511,8 +5511,6 @@ test('our procurement deletes an agent container in process with its agent invoi
         ->and(AgentPayment::onlyTrashed()->whereKey($fee->id)->exists())->toBeTrue()
         ->and($deleted->audits()->where('event', 'agent_invoice_deleted')->sole()->new_values['reason'])->toBe($reason)
         ->and($deleted->audits()->where('event', 'deleted')->get()->pluck('new_values.deletion_reason')->filter()->sole())->toBe($reason);
-
-    StockDelivery::disableAuditing();
 });
 
 test('a container line goes above its purchase order once someone confirms, once per container, that the agent loaded the units (HELP-5104)', function () {

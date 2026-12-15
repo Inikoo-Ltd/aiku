@@ -98,7 +98,7 @@ import {
     faPrint,
     faVolumeUp, faComments, faBooks, faCoins, faSignOut, faVideo, faCalendarAlt, faUser, faColumns, faBoxOpen, faStar, faSearch, faTimesCircle, faBatteryHalf, faPlug, faRoute, faPencil, faShip
 } from "@fal"
-import { faOctopusDeploy, faMeta } from "@fortawesome/free-brands-svg-icons"
+import { faOctopusDeploy, faMeta, faInstagram } from "@fortawesome/free-brands-svg-icons"
 import { faExclamationTriangle, faBrowser as faBrowserSolid } from "@fas"
 import { faBan } from "@far"
 import { faTh, faFolderTree } from "@fad"
@@ -125,6 +125,7 @@ library.add(
     faNotesMedical,
     faOctopusDeploy,
     faMeta,
+    faInstagram,
     faExclamationTriangle,
     faAtom,
     faAtomAlt,

@@ -82,6 +82,8 @@ Si el pedido sigue sin llegar, comprueba esto:
 
 **Mi pedido de prueba en Shopify no llegó.** Un pedido de prueba solo nos llega si contiene productos conectados con stock en la ubicación <b>aiku-</b>. Ten cuidado: un pedido que sí nos llega es un pedido real. Lo pagamos y lo enviamos. Si hiciste uno por error, contacta con atención al cliente cuanto antes para cancelarlo.
 
+**Hice el pedido manualmente y Shopify sigue mostrando Request fulfillment.** No pulses <b>Request fulfillment</b>: la solicitud nos llega como un pedido nuevo por cada producto conectado que tenga, y lo pagamos y enviamos un segundo paquete. Mientras no la solicites, no nos llega nada. Para cerrar tú mismo los artículos en Shopify, abre el pedido, haz clic en <b>…</b> en los artículos sin completar, elige <b>Change location</b> y escoge una de tus propias ubicaciones en lugar de <b>aiku-</b>. Después pulsa <b>Mark as fulfilled</b> y añade el número de seguimiento de tu pedido manual cuando lo hayamos enviado. La próxima vez, conecta el producto en <b>Mis productos</b> y pulsa <b>Request fulfillment</b> en lugar de hacer el pedido manualmente.
+
 **El pedido se queda en Submitted y Unpaid.** No había saldo suficiente y ninguna tarjeta funcionó. Págalo como se muestra en <b>Paga un pedido que está en espera</b>, y guarda una tarjeta para los siguientes.
 
 **El pedido dice "We cannot deliver to ...".** No enviamos a ese país desde esta web. El pedido no se paga ni se envía. Actualiza la dirección de entrega, o contacta con atención al cliente.

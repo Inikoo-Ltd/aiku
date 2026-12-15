@@ -12,6 +12,7 @@ kotlinxCoroutines = "1.11.0"
 junit = "4.13.2"
 camerax = "1.6.2"
 mlkitBarcodeScanning = "17.3.0"
+mlkitSegmentationSelfie = "16.0.0-beta6"
 zxing = "3.5.4"
 sentry = "8.64.0"
 firebaseBom = "35.2.0"
@@ -41,6 +42,7 @@ androidx-camera-lifecycle = { group = "androidx.camera", name = "camera-lifecycl
 androidx-camera-view = { group = "androidx.camera", name = "camera-view", version.ref = "camerax" }
 androidx-camera-mlkit-vision = { group = "androidx.camera", name = "camera-mlkit-vision", version.ref = "camerax" }
 mlkit-barcode-scanning = { group = "com.google.mlkit", name = "barcode-scanning", version.ref = "mlkitBarcodeScanning" }
+mlkit-segmentation-selfie = { group = "com.google.mlkit", name = "segmentation-selfie", version.ref = "mlkitSegmentationSelfie" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 sentry-android = { group = "io.sentry", name = "sentry-android", version.ref = "sentry" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }

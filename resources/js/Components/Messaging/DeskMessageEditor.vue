@@ -366,16 +366,19 @@ defineExpose({
                     :disabled-reason="voiceDisabledReason"
                     :big="isNarrow"
                     @recorded="(file, seconds) => emit('voice', file, seconds)" />
-                <button
-                    type="button"
-                    class="desk-send flex h-7 items-center justify-center rounded px-2.5 transition-colors"
-                    :class="(hasText || canSend) && !sending ? 'bg-[var(--vx-head-accent,#007a5a)] text-white hover:brightness-90' : 'text-[color:var(--vx-heat-2,#9ca3af)]'"
-                    :disabled="sending || disabled || (!hasText && !canSend)"
-                    v-tooltip="ctrans('Send now')"
-                    :aria-label="ctrans('Send now')"
-                    @click="send">
-                    <FontAwesomeIcon icon="fal fa-paper-plane" fixed-width aria-hidden="true" />
-                </button>
+                <span class="flex items-center">
+                    <button
+                        type="button"
+                        class="desk-send flex h-7 items-center justify-center px-2.5 transition-colors"
+                        :class="[(hasText || canSend) && !sending ? 'bg-[var(--vx-head-accent,#007a5a)] text-white hover:brightness-90' : 'text-[color:var(--vx-heat-2,#9ca3af)]', $slots['send-options'] ? 'rounded-l' : 'rounded']"
+                        :disabled="sending || disabled || (!hasText && !canSend)"
+                        v-tooltip="ctrans('Send now')"
+                        :aria-label="ctrans('Send now')"
+                        @click="send">
+                        <FontAwesomeIcon icon="fal fa-paper-plane" fixed-width aria-hidden="true" />
+                    </button>
+                    <slot name="send-options" />
+                </span>
             </div>
         </div>
 

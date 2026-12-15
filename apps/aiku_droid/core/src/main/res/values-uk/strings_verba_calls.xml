@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Продовжити</string>
     <string name="verba_call_not_now">Не зараз</string>
     <string name="verba_call_open_settings">Відкрити налаштування</string>
+    <string name="verba_call_background">Фон</string>
+    <string name="verba_call_background_none">Без фону</string>
+    <string name="verba_call_background_blur">Розмиття</string>
+    <string name="verba_call_background_studio">Студійний сірий</string>
+    <string name="verba_call_background_ocean">Океан</string>
+    <string name="verba_call_background_forest">Ліс</string>
+    <string name="verba_call_background_sunset">Захід сонця</string>
+    <string name="verba_call_background_night">Ніч</string>
+    <string name="verba_call_background_picture">Ваше зображення</string>
+    <string name="verba_call_background_choose_picture">Вибрати зображення</string>
+    <string name="verba_call_background_change_picture">Змінити зображення</string>
+    <string name="verba_call_background_remove_picture">Видалити зображення</string>
+    <string name="verba_call_background_note">Фон і зображення залишаються на цьому телефоні. Інші бачать лише результат.</string>
+    <string name="verba_call_background_failed">Не вдалося застосувати фон, тому камера залишається вимкненою.</string>
+    <string name="verba_call_preview_title">Перевірте камеру</string>
+    <string name="verba_call_preview_note">Це бачите лише ви. Інші побачать вас, коли ви ввімкнете камеру.</string>
+    <string name="verba_call_preview_starting">Камера вмикається…</string>
+    <string name="verba_call_background_picture_failed">Це зображення не можна використати. Спробуйте інше.</string>
+    <string name="verba_meeting">Зустріч</string>
+    <string name="verba_meeting_closed">Ця зустріч завершилася, або ви не можете до неї приєднатися.</string>
+    <string name="verba_meeting_join_failed">Не вдалося приєднатися до зустрічі. Спробуйте ще раз.</string>
 </resources>

@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Fortsätt</string>
     <string name="verba_call_not_now">Inte nu</string>
     <string name="verba_call_open_settings">Öppna inställningar</string>
+    <string name="verba_call_background">Bakgrund</string>
+    <string name="verba_call_background_none">Ingen bakgrund</string>
+    <string name="verba_call_background_blur">Oskärpa</string>
+    <string name="verba_call_background_studio">Studiogrå</string>
+    <string name="verba_call_background_ocean">Hav</string>
+    <string name="verba_call_background_forest">Skog</string>
+    <string name="verba_call_background_sunset">Solnedgång</string>
+    <string name="verba_call_background_night">Natt</string>
+    <string name="verba_call_background_picture">Din bild</string>
+    <string name="verba_call_background_choose_picture">Välj en bild</string>
+    <string name="verba_call_background_change_picture">Byt bild</string>
+    <string name="verba_call_background_remove_picture">Ta bort bild</string>
+    <string name="verba_call_background_note">Din bakgrund och bild stannar på den här telefonen. Andra ser bara resultatet.</string>
+    <string name="verba_call_background_failed">Din bakgrund kunde inte användas, så kameran förblir avstängd.</string>
+    <string name="verba_call_preview_title">Kontrollera kameran</string>
+    <string name="verba_call_preview_note">Bara du ser det här. Andra ser dig när du slår på kameran.</string>
+    <string name="verba_call_preview_starting">Kameran startar…</string>
+    <string name="verba_call_background_picture_failed">Den bilden kan inte användas. Prova en annan.</string>
+    <string name="verba_meeting">Möte</string>
+    <string name="verba_meeting_closed">Det här mötet har avslutats, eller så kan du inte gå med.</string>
+    <string name="verba_meeting_join_failed">Det gick inte att gå med i mötet. Försök igen.</string>
 </resources>

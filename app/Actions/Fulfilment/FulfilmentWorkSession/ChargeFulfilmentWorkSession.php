@@ -49,6 +49,9 @@ class ChargeFulfilmentWorkSession extends OrgAction
             if (!$session->ended_at) {
                 throw ValidationException::withMessages(['quantity' => __('Stop the job before charging it')]);
             }
+            if ($session->left_running_at) {
+                throw ValidationException::withMessages(['quantity' => __('Set when the work really ended before charging it')]);
+            }
             if (!$session->fulfilmentCustomer) {
                 throw ValidationException::withMessages(['quantity' => __('Set the customer the work was for before charging it')]);
             }

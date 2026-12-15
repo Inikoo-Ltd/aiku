@@ -8,8 +8,8 @@
 
 namespace App\Actions\Dropshipping\ShopifyUser;
 
+use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\StoreCustomerSalesChannel;
-use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Actions\RetinaAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Dropshipping\CustomerSalesChannelStateEnum;
@@ -113,9 +113,7 @@ class StoreShopifyUser extends RetinaAction
         ]);
 
         if ($wasClosed) {
-            foreach ($customerSalesChannel->portfolios()->with(['group', 'organisation', 'shop'])->get() as $portfolio) {
-                UpdatePortfolio::run($portfolio, ['status' => true]);
-            }
+            ReopenCustomerSalesChannelPostActions::dispatch($customerSalesChannel);
         }
 
         return $customerSalesChannel;

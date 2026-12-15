@@ -7,6 +7,7 @@ struct VerbaChatView: View {
     @Environment(AppRouter.self) private var router
     @Environment(ToastCenter.self) private var toasts
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(VerbaTabs.self) private var tabs
     @State private var tab: VerbaChatTab = .messages
     @State private var draft = ""
@@ -133,6 +134,13 @@ struct VerbaChatView: View {
         .refreshable {
             await store.loadMessages(chatID)
         }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task {
+                await store.refresh()
+                await store.loadMessages(chatID)
+            }
+        }
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.conversation.union(VerbaLiveEvent.desk), matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) || store.isAboutDirectSlack(chatID, $0) }) {
             await store.refresh()
             await store.loadMessages(chatID)
@@ -149,6 +157,7 @@ struct VerbaChatView: View {
             if tabs.visibleChatID == chatID {
                 tabs.visibleChatID = nil
             }
+            store.releaseKeptUnread(chatID)
         }
     }
 
@@ -516,7 +525,8 @@ struct VerbaChatView: View {
                 onEditedVersions: hasEditedVersions(message) ? { sheet = .editedVersions(message) } : nil,
                 onEdit: { sheet = .editMessage(message) },
                 onDelete: { deleteMessage(message) },
-                onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) }
+                onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) },
+                onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil
             )
         case .deskOptions:
             if let chat {
@@ -633,6 +643,19 @@ struct VerbaChatView: View {
                 let mineAfter = store.messages[chatID]?.filter { $0.id > other.id && $0.authorID == VerbaStore.meID } ?? []
                 return mineAfter.contains { !VerbaQuickReplies.isAcknowledgement($0.body) } ? nil : other
             }
+    }
+
+    private func markUnread(from message: VerbaMessage) {
+        sheet = nil
+        Task { @MainActor in
+            do {
+                try await store.markUnread(chatID, from: message.id, keepWhileOpen: true)
+            } catch where error.isCancellation {
+                return
+            } catch {
+                toasts.show(error.localizedDescription, tone: .danger)
+            }
+        }
     }
 
     private func deleteMessage(_ message: VerbaMessage) {

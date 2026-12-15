@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Continuar</string>
     <string name="verba_call_not_now">Ahora no</string>
     <string name="verba_call_open_settings">Abrir ajustes</string>
+    <string name="verba_call_background">Fondo</string>
+    <string name="verba_call_background_none">Sin fondo</string>
+    <string name="verba_call_background_blur">Desenfocar</string>
+    <string name="verba_call_background_studio">Gris estudio</string>
+    <string name="verba_call_background_ocean">Océano</string>
+    <string name="verba_call_background_forest">Bosque</string>
+    <string name="verba_call_background_sunset">Atardecer</string>
+    <string name="verba_call_background_night">Noche</string>
+    <string name="verba_call_background_picture">Tu imagen</string>
+    <string name="verba_call_background_choose_picture">Elegir una imagen</string>
+    <string name="verba_call_background_change_picture">Cambiar imagen</string>
+    <string name="verba_call_background_remove_picture">Quitar imagen</string>
+    <string name="verba_call_background_note">Tu fondo y tu imagen se quedan en este teléfono. Los demás solo ven el resultado.</string>
+    <string name="verba_call_background_failed">No se pudo aplicar tu fondo, así que tu cámara sigue apagada.</string>
+    <string name="verba_call_preview_title">Revisa tu cámara</string>
+    <string name="verba_call_preview_note">Solo tú ves esto. Los demás te verán cuando enciendas la cámara.</string>
+    <string name="verba_call_preview_starting">Iniciando la cámara…</string>
+    <string name="verba_call_background_picture_failed">No se puede usar esa imagen. Prueba con otra.</string>
+    <string name="verba_meeting">Reunión</string>
+    <string name="verba_meeting_closed">Esta reunión ha terminado o no puedes unirte.</string>
+    <string name="verba_meeting_join_failed">No se pudo unir a la reunión. Inténtalo de nuevo.</string>
 </resources>

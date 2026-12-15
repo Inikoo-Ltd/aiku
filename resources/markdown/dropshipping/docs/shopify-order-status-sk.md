@@ -82,6 +82,8 @@ Ak objednávka stále nepríde, skontrolujte tieto veci:
 
 **Moja testovacia objednávka v Shopify neprišla.** Testovacia objednávka k nám príde len vtedy, ak obsahuje pripojené produkty uskladnené v lokalite <b>aiku-</b>. Pozor: objednávka, ktorá k nám príde, je skutočná objednávka. Zaplatíme ju a odošleme. Ak ste nejakú vytvorili omylom, rýchlo nás požiadajte v chate na našom webe o jej zrušenie. Môžeme ju zrušiť len pred odoslaním.
 
+**Objednávka je už u vás zadaná ručne a Shopify stále ukazuje Request fulfillment.** Nestláčajte <b>Request fulfillment</b>: žiadosť k nám príde ako nová objednávka pre každý pripojený produkt v nej, zaplatíme ju a odošleme druhý balík. Kým o plnenie nepožiadate, nič k nám nepríde. Ak chcete položky v Shopify uzavrieť sami, otvorte objednávku, pri nesplnených položkách kliknite na <b>…</b>, zvoľte <b>Change location</b> a vyberte jednu zo svojich lokalít namiesto <b>aiku-</b>. Potom stlačte <b>Mark as fulfilled</b> a doplňte sledovacie číslo svojej ručnej objednávky, keď ju odošleme. Nabudúce produkt pripojte v <b>Moje produkty</b> a namiesto ručnej objednávky stlačte <b>Request fulfillment</b>.
+
 **Objednávka zostáva Predložené a Nezaplatené.** Nestačil zostatok a nefungovala žiadna karta. Zaplaťte ju podľa postupu v časti <b>Zaplatenie čakajúcej objednávky</b> a uložte kartu pre ďalšie.
 
 **Objednávka hlási "We cannot deliver to ...".** Z tohto webu do tejto krajiny neposielame. Objednávka nie je zaplatená a neodošle sa. Aktualizujte adresu doručenia alebo sa spýtajte v chate na našom webe.

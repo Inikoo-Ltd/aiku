@@ -49,7 +49,7 @@ Pulsa **Iniciar el reloj** o **Registrar el trabajo**.
 ## La pestaña Dashboard
 
 - **Ahora en trabajo de logística**: una tarjeta por persona con la actividad, el cliente y un reloj en marcha.
-- **Hoy**, **Ayer**, **7 días**, **30 días** cambian el periodo. Lo siguen tres cifras, cada una junto al periodo anterior: **Horas en logística**, **Personas que trabajaron en ello** y **Parte de su tiempo fichado**, que es la parte de todo lo que ficharon esas personas que fue para logística.
+- **Hoy**, **Ayer**, **7 días**, **30 días** cambian el periodo, y el cuadro de fechas de al lado admite cualquier intervalo, como una semana o un mes naturales. Lo siguen tres cifras, cada una junto al periodo anterior: **Horas en logística**, **Personas que trabajaron en ello** y **Parte de su tiempo fichado**, que es la parte de todo lo que ficharon esas personas que fue para logística.
 - **Por persona**, **Por actividad** y **Por cliente** reparten las horas. Por cliente muestra también las horas en trabajos ya cobrados.
 - **Últimos 30 días** son las horas por día.
 

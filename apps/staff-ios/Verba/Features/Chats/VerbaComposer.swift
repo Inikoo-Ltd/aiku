@@ -405,6 +405,7 @@ struct VerbaMessageActions: View {
     var onEdit: (() -> Void)?
     var onDelete: (() -> Void)?
     var onReceipts: (() -> Void)?
+    var onMarkUnread: (() -> Void)?
 
     private var isMine: Bool { message.authorID == VerbaStore.meID }
 
@@ -455,11 +456,19 @@ struct VerbaMessageActions: View {
     private var deskRows: some View {
         VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
         VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        markUnreadRow
         VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin from channel" : "Pin to channel", action: onTogglePin ?? onDismiss)
         if let onEditedVersions {
             VerbaSheetRow(systemImage: "clock.arrow.circlepath", title: "Edited versions", action: onEditedVersions)
         }
         ownRows
+    }
+
+    @ViewBuilder
+    private var markUnreadRow: some View {
+        if let onMarkUnread {
+            VerbaSheetRow(systemImage: "envelope.badge", title: "Mark as unread", action: onMarkUnread)
+        }
     }
 
     @ViewBuilder
@@ -488,6 +497,7 @@ struct VerbaMessageActions: View {
             if hasTranslation {
                 VerbaSheetRow(systemImage: "character.bubble", title: "Show translation", action: onTranslate)
             }
+            markUnreadRow
             if !message.isCallEntry {
                 VerbaSheetDivider()
                 VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)

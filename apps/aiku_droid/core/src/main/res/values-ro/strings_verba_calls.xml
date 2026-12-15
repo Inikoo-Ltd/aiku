@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Continuați</string>
     <string name="verba_call_not_now">Nu acum</string>
     <string name="verba_call_open_settings">Deschideți setările</string>
+    <string name="verba_call_background">Fundal</string>
+    <string name="verba_call_background_none">Fără fundal</string>
+    <string name="verba_call_background_blur">Estompare</string>
+    <string name="verba_call_background_studio">Gri de studio</string>
+    <string name="verba_call_background_ocean">Ocean</string>
+    <string name="verba_call_background_forest">Pădure</string>
+    <string name="verba_call_background_sunset">Apus</string>
+    <string name="verba_call_background_night">Noapte</string>
+    <string name="verba_call_background_picture">Imaginea ta</string>
+    <string name="verba_call_background_choose_picture">Alege o imagine</string>
+    <string name="verba_call_background_change_picture">Schimbă imaginea</string>
+    <string name="verba_call_background_remove_picture">Elimină imaginea</string>
+    <string name="verba_call_background_note">Fundalul și imaginea rămân pe acest telefon. Ceilalți văd doar rezultatul.</string>
+    <string name="verba_call_background_failed">Fundalul nu a putut fi aplicat, așa că camera rămâne oprită.</string>
+    <string name="verba_call_preview_title">Verificați camera</string>
+    <string name="verba_call_preview_note">Doar dumneavoastră vedeți asta. Ceilalți vă văd după ce porniți camera.</string>
+    <string name="verba_call_preview_starting">Camera pornește…</string>
+    <string name="verba_call_background_picture_failed">Imaginea nu poate fi folosită. Încearcă alta.</string>
+    <string name="verba_meeting">Întâlnire</string>
+    <string name="verba_meeting_closed">Această întâlnire s-a încheiat sau nu te poți alătura.</string>
+    <string name="verba_meeting_join_failed">Nu te-ai putut alătura întâlnirii. Încearcă din nou.</string>
 </resources>

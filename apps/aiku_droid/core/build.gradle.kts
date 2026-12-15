@@ -92,6 +92,7 @@ dependencies {
     implementation(libs.androidx.camera.view)
     implementation(libs.androidx.camera.mlkit.vision)
     implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.mlkit.segmentation.selfie)
     implementation(libs.zxing.core)
     implementation(libs.sentry.android)
     implementation(platform(libs.firebase.bom))

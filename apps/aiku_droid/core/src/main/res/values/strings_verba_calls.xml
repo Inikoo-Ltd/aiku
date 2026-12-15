@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Continue</string>
     <string name="verba_call_not_now">Not now</string>
     <string name="verba_call_open_settings">Open settings</string>
+    <string name="verba_call_background">Background</string>
+    <string name="verba_call_background_none">No background</string>
+    <string name="verba_call_background_blur">Blur</string>
+    <string name="verba_call_background_studio">Studio grey</string>
+    <string name="verba_call_background_ocean">Ocean</string>
+    <string name="verba_call_background_forest">Forest</string>
+    <string name="verba_call_background_sunset">Sunset</string>
+    <string name="verba_call_background_night">Night</string>
+    <string name="verba_call_background_picture">Your picture</string>
+    <string name="verba_call_background_choose_picture">Choose a picture</string>
+    <string name="verba_call_background_change_picture">Change picture</string>
+    <string name="verba_call_background_remove_picture">Remove picture</string>
+    <string name="verba_call_background_note">Your background and picture stay on this phone. Others only see the result.</string>
+    <string name="verba_call_background_failed">Your background could not be applied, so your camera stays off.</string>
+    <string name="verba_call_preview_title">Check your camera</string>
+    <string name="verba_call_preview_note">Only you can see this. Others see you once you turn your camera on.</string>
+    <string name="verba_call_preview_starting">Starting the camera…</string>
+    <string name="verba_call_background_picture_failed">That picture could not be used. Try another one.</string>
+    <string name="verba_meeting">Meeting</string>
+    <string name="verba_meeting_closed">This meeting has ended, or you cannot join it.</string>
+    <string name="verba_meeting_join_failed">Could not join the meeting. Try again.</string>
 </resources>

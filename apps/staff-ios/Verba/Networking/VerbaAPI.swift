@@ -622,6 +622,12 @@ struct VerbaAPISlackDirectUnreadList: Decodable, Sendable {
     var people: [String: VerbaAPISlackDirectUnread]?
 }
 
+struct VerbaAPIMarkedUnread: Decodable, Sendable {
+    var unreadCount: Int?
+    var hasMention: Bool?
+    var unreadMentions: Int?
+}
+
 struct VerbaAPIUnreadCounts: Decodable, Sendable {
     var unread: Int?
     var callSummaries: Int?
@@ -1149,8 +1155,11 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("groups/slack"), method: .post, body: json(["name": name, "user_ids": userIDs])), as: VerbaAPICreatedDesk.self)
     }
 
-    func messages(ulid: String, beforeID: Int? = nil) async throws -> [VerbaAPIMessage] {
-        let query = beforeID.map { [URLQueryItem(name: "before_id", value: String($0))] } ?? []
+    func messages(ulid: String, beforeID: Int? = nil, afterID: Int? = nil) async throws -> [VerbaAPIMessage] {
+        var query = beforeID.map { [URLQueryItem(name: "before_id", value: String($0))] } ?? []
+        if let afterID {
+            query.append(URLQueryItem(name: "after_id", value: String(afterID)))
+        }
         return try await client.send(Endpoint(path: path("conversations/\(ulid)/messages"), queryItems: query), as: VerbaAPIMessages.self).data ?? []
     }
 
@@ -1199,8 +1208,16 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/read"), method: .post))
     }
 
-    func markDelivered() async throws {
-        _ = try await client.send(Endpoint(path: path("delivered"), method: .post))
+    func markUnread(ulid: String, messageID: Int?) async throws -> VerbaAPIMarkedUnread {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/unread"), method: .post, body: json(messageID.map { ["message_id": $0] } ?? [:])), as: VerbaAPIMarkedUnread.self)
+    }
+
+    func markSlackUnread(channelID: Int, ts: String?) async throws -> VerbaAPIMarkedUnread {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/unread"), method: .post, body: json(ts.map { ["ts": $0] } ?? [:])), as: VerbaAPIMarkedUnread.self)
+    }
+
+    func markDelivered(ulids: [String]) async throws {
+        _ = try await client.send(Endpoint(path: path("delivered"), method: .post, body: json(["conversation_ulids": ulids])))
     }
 
     func openChannels() async throws -> [VerbaAPIOpenChannel] {

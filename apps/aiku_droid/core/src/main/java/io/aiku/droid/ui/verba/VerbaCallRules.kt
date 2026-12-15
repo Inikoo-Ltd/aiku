@@ -62,6 +62,8 @@ object VerbaCallRules {
         )
     }
 
+    fun frameRatio(width: Int, height: Int): Float = if (width > 0 && height > 0) width.toFloat() / height else 0f
+
     fun doubleTapped(current: VerbaZoom): VerbaZoom = if (current.isZoomed) VerbaZoom() else VerbaZoom(scale = DOUBLE_TAP_ZOOM)
 
     fun serviceTypes(isCameraOn: Boolean, hasCameraPermission: Boolean, sdk: Int = Build.VERSION.SDK_INT): Int {

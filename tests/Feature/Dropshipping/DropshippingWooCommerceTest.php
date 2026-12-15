@@ -14,6 +14,7 @@ use App\Actions\CRM\Customer\UI\GetProductsForPortfolioSelect;
 use App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote;
 use App\Actions\Dropshipping\CustomerClient\StoreCustomerClient;
 use App\Actions\Dropshipping\CustomerSalesChannel\CloseCustomerSalesChannel;
+use App\Actions\Dropshipping\CustomerSalesChannel\ReopenCustomerSalesChannelPostActions;
 use App\Actions\Dropshipping\CustomerSalesChannel\UpdateCustomerSalesChannel;
 use App\Actions\Dropshipping\CustomerSalesChannel\UI\ShowCustomerSalesChannel;
 use App\Actions\Dropshipping\Order\RetryOrderImport;
@@ -1661,6 +1662,28 @@ test('reconnecting a closed store forgets its webhook ids so the check registers
     CheckWooChannel::run($again);
 
     expect(Arr::get($again->fresh()->settings, 'webhooks'))->toBe(['order_created' => 7, 'product_deleted' => 8]);
+});
+
+test('reconnecting a closed store answers at once and switches its products back on in a queued job, MER-25', function () {
+    $customer        = wooCustomer($this->shop);
+    $wooCommerceUser = wooConnect($customer, ['name' => 'mer25-woo-store', 'store_url' => 'https://mer25-woo.example.test']);
+    $channel         = $wooCommerceUser->customerSalesChannel;
+    $portfolio       = wooPortfolio($channel, $this->product);
+
+    CloseCustomerSalesChannel::make()->handle($channel);
+    expect($portfolio->fresh()->status)->toBeFalse();
+
+    Queue::fake();
+    wooConnect($customer, ['name' => 'mer25-woo-store', 'store_url' => 'https://mer25-woo.example.test']);
+
+    expect($channel->fresh()->status)->toBe(CustomerSalesChannelStatusEnum::OPEN)
+        ->and($portfolio->fresh()->status)->toBeFalse();
+    ReopenCustomerSalesChannelPostActions::assertPushed(fn ($job, array $arguments) => $arguments[0]->id === $channel->id);
+
+    ReopenCustomerSalesChannelPostActions::run($channel->fresh());
+
+    expect($portfolio->fresh()->status)->toBeTrue()
+        ->and($channel->fresh()->number_portfolios)->toBe(1);
 });
 
 test('a parked channel whose store answers again is reported on the first run of the day but not revived', function () {

@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Dalej</string>
     <string name="verba_call_not_now">Nie teraz</string>
     <string name="verba_call_open_settings">Otwórz ustawienia</string>
+    <string name="verba_call_background">Tło</string>
+    <string name="verba_call_background_none">Bez tła</string>
+    <string name="verba_call_background_blur">Rozmycie</string>
+    <string name="verba_call_background_studio">Szarość studyjna</string>
+    <string name="verba_call_background_ocean">Ocean</string>
+    <string name="verba_call_background_forest">Las</string>
+    <string name="verba_call_background_sunset">Zachód słońca</string>
+    <string name="verba_call_background_night">Noc</string>
+    <string name="verba_call_background_picture">Twój obraz</string>
+    <string name="verba_call_background_choose_picture">Wybierz obraz</string>
+    <string name="verba_call_background_change_picture">Zmień obraz</string>
+    <string name="verba_call_background_remove_picture">Usuń obraz</string>
+    <string name="verba_call_background_note">Tło i obraz pozostają na tym telefonie. Inni widzą tylko efekt.</string>
+    <string name="verba_call_background_failed">Nie udało się zastosować tła, więc kamera pozostaje wyłączona.</string>
+    <string name="verba_call_preview_title">Sprawdź kamerę</string>
+    <string name="verba_call_preview_note">Widzisz to tylko ty. Inni zobaczą cię, gdy włączysz kamerę.</string>
+    <string name="verba_call_preview_starting">Uruchamianie kamery…</string>
+    <string name="verba_call_background_picture_failed">Nie można użyć tego obrazu. Spróbuj innego.</string>
+    <string name="verba_meeting">Spotkanie</string>
+    <string name="verba_meeting_closed">To spotkanie się zakończyło lub nie możesz do niego dołączyć.</string>
+    <string name="verba_meeting_join_failed">Nie udało się dołączyć do spotkania. Spróbuj ponownie.</string>
 </resources>

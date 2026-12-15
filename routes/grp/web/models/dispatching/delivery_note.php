@@ -36,6 +36,7 @@ use App\Actions\Dispatching\DeliveryNote\UpdateState\UndoWaitingDeliveryNote;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UnpackDeliveryNote;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\AutoFinishWaitingDeliveryNote;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStatePacked;
+use App\Actions\Dispatching\DeliveryNote\SetDeliveryNoteCollection;
 use App\Actions\Dispatching\DeliveryNote\SkipDeliveryNoteBoxPackingList;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToHandlingBlocked;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToInQueue;
@@ -76,6 +77,7 @@ Route::name('delivery_note.')->prefix('delivery-note/{deliveryNote:id}')->middle
     Route::patch('attach-trolley/{trolley:id}', AttachTrolleyToDeliveryNote::class)->name('trolleys.attach')->withoutScopedBindings();
     Route::patch('detach-trolley/{trolley:id}', DetachTrolleyFromDeliveryNote::class)->name('trolleys.detach');
     Route::patch('skip-box-packing-list', SkipDeliveryNoteBoxPackingList::class)->name('box_packing_list.skip');
+    Route::patch('collection', SetDeliveryNoteCollection::class)->name('collection.set');
 
 
     Route::name('state.')->prefix('state')->group(function () {

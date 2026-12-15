@@ -124,7 +124,7 @@ class ShowFulfilmentLabour extends OrgAction
     public function htmlResponse(Fulfilment $fulfilment, ActionRequest $request): Response
     {
         $title     = __('Fulfilment labour');
-        $dashboard = fn () => GetFulfilmentLabourDashboard::run($fulfilment, $this->period);
+        $dashboard = fn () => GetFulfilmentLabourDashboard::run($fulfilment, $this->period, $request->string('from')->value() ?: null, $request->string('to')->value() ?: null);
         $sessions  = fn () => FulfilmentWorkSessionsResource::collection(IndexFulfilmentWorkSessions::run($fulfilment, FulfilmentLabourTabsEnum::SESSIONS->value));
 
         return Inertia::render(

@@ -297,6 +297,7 @@ class ShowFulfilmentPickingSession extends OrgAction
         return $pickingSession->palletReturns()
             ->select([
                 'pallet_returns.id',
+                'pallet_returns.organisation_id',
                 'pallet_returns.slug',
                 'pallet_returns.reference',
                 'pallet_returns.type',

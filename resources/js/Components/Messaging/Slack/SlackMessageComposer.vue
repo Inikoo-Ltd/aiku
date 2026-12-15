@@ -550,6 +550,16 @@ const editLast = () => {
                         :error="error"
                         @pick="schedule($event)" />
                 </template>
+                <template v-if="!isVerbaPhone" #send-options>
+                    <SendLaterButton
+                        split
+                        ref="sendLater"
+                        :disabled="!text.trim() || attached.length > 0 || sending || isMessageTooLong"
+                        :disabled-reason="attached.length ? ctrans('Files cannot be scheduled yet, only text.') : null"
+                        :busy="scheduling"
+                        :error="error"
+                        @pick="schedule($event)" />
+                </template>
             </DeskMessageEditor>
             <input ref="fileInput" type="file" multiple class="hidden" @change="onPick">
             <ul v-if="attached.length" class="mt-1.5 space-y-1">
@@ -583,14 +593,6 @@ const editLast = () => {
                     <Checkbox v-model="alsoToChannel" binary size="small" :disabled="sending" input-id="desk-also-to-channel" />
                     {{ write.direct ? ctrans("Also send to the conversation") : channelName ? ctrans("Also send to #:channel", { channel: channelName }) : ctrans("Also send to channel") }}
                 </label>
-                <SendLaterButton
-                    v-if="!isVerbaPhone"
-                    ref="sendLater"
-                    :disabled="!text.trim() || attached.length > 0 || sending || isMessageTooLong"
-                    :disabled-reason="attached.length ? ctrans('Files cannot be scheduled yet, only text.') : null"
-                    :busy="scheduling"
-                    :error="error"
-                    @pick="schedule($event)" />
                 <button v-if="scheduledWaiting || scheduledFailed" type="button" class="whitespace-nowrap text-xs hover:underline" :class="scheduledFailed ? 'text-red-600' : 'text-gray-500'" @click="showScheduled = true">
                     {{ scheduledFailed ? ctrans(":count not sent", { count: String(scheduledFailed) }) : ctrans(":count scheduled", { count: String(scheduledWaiting) }) }}
                 </button>

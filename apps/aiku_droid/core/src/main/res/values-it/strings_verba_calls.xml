@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Continua</string>
     <string name="verba_call_not_now">Non ora</string>
     <string name="verba_call_open_settings">Apri impostazioni</string>
+    <string name="verba_call_background">Sfondo</string>
+    <string name="verba_call_background_none">Nessuno sfondo</string>
+    <string name="verba_call_background_blur">Sfocatura</string>
+    <string name="verba_call_background_studio">Grigio studio</string>
+    <string name="verba_call_background_ocean">Oceano</string>
+    <string name="verba_call_background_forest">Foresta</string>
+    <string name="verba_call_background_sunset">Tramonto</string>
+    <string name="verba_call_background_night">Notte</string>
+    <string name="verba_call_background_picture">La tua immagine</string>
+    <string name="verba_call_background_choose_picture">Scegli un\'immagine</string>
+    <string name="verba_call_background_change_picture">Cambia immagine</string>
+    <string name="verba_call_background_remove_picture">Rimuovi immagine</string>
+    <string name="verba_call_background_note">Lo sfondo e l\'immagine restano su questo telefono. Gli altri vedono solo il risultato.</string>
+    <string name="verba_call_background_failed">Non è stato possibile applicare lo sfondo, quindi la fotocamera resta spenta.</string>
+    <string name="verba_call_preview_title">Controlla la fotocamera</string>
+    <string name="verba_call_preview_note">Solo tu vedi questa immagine. Gli altri ti vedranno quando accendi la fotocamera.</string>
+    <string name="verba_call_preview_starting">Avvio della fotocamera…</string>
+    <string name="verba_call_background_picture_failed">Questa immagine non può essere usata. Provane un\'altra.</string>
+    <string name="verba_meeting">Riunione</string>
+    <string name="verba_meeting_closed">Questa riunione è terminata oppure non puoi partecipare.</string>
+    <string name="verba_meeting_join_failed">Impossibile partecipare alla riunione. Riprova.</string>
 </resources>

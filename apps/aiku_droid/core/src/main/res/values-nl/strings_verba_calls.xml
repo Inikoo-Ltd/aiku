@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Doorgaan</string>
     <string name="verba_call_not_now">Niet nu</string>
     <string name="verba_call_open_settings">Instellingen openen</string>
+    <string name="verba_call_background">Achtergrond</string>
+    <string name="verba_call_background_none">Geen achtergrond</string>
+    <string name="verba_call_background_blur">Vervagen</string>
+    <string name="verba_call_background_studio">Studiogrijs</string>
+    <string name="verba_call_background_ocean">Oceaan</string>
+    <string name="verba_call_background_forest">Bos</string>
+    <string name="verba_call_background_sunset">Zonsondergang</string>
+    <string name="verba_call_background_night">Nacht</string>
+    <string name="verba_call_background_picture">Je afbeelding</string>
+    <string name="verba_call_background_choose_picture">Afbeelding kiezen</string>
+    <string name="verba_call_background_change_picture">Afbeelding wijzigen</string>
+    <string name="verba_call_background_remove_picture">Afbeelding verwijderen</string>
+    <string name="verba_call_background_note">Je achtergrond en afbeelding blijven op deze telefoon. Anderen zien alleen het resultaat.</string>
+    <string name="verba_call_background_failed">Je achtergrond kon niet worden toegepast, dus je camera blijft uit.</string>
+    <string name="verba_call_preview_title">Controleer je camera</string>
+    <string name="verba_call_preview_note">Alleen jij ziet dit. Anderen zien je pas als je je camera aanzet.</string>
+    <string name="verba_call_preview_starting">Camera wordt gestart…</string>
+    <string name="verba_call_background_picture_failed">Die afbeelding kan niet worden gebruikt. Probeer een andere.</string>
+    <string name="verba_meeting">Vergadering</string>
+    <string name="verba_meeting_closed">Deze vergadering is afgelopen of je kunt niet deelnemen.</string>
+    <string name="verba_meeting_join_failed">Deelnemen aan de vergadering is niet gelukt. Probeer het opnieuw.</string>
 </resources>

@@ -253,8 +253,10 @@ use App\Http\Resources\Fulfilment\PalletReturnsResource;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnAttachmentScopeEnum;
 use App\Enums\Fulfilment\StoredItem\StoredItemAttachmentScopeEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnCourierEnum;
+use Inertia\Testing\AssertableInertia;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\get;
 use function Pest\Laravel\post;
 
 beforeAll(function () {
@@ -4837,6 +4839,36 @@ test('set stored item return as picked from the web updates stats and notifies',
         ->and($storedItemReturn->packer_user_id)->toBe($this->user->id)
         ->and($fulfilmentCustomer->refresh()->number_pallet_returns_state_picked)->toBe($pickedBefore + 1)
         ->and($pickingSession->refresh()->state)->toBe(PickingSessionStateEnum::PACKING_FINISHED);
+})->depends('pick pallet return item');
+
+test('fulfilment picking session page shows its pallet returns', function (PalletReturn $palletReturn) {
+    $palletStoredItem = PalletReturnItem::where('pallet_return_id', $palletReturn->id)
+        ->whereNotNull('pallet_stored_item_id')
+        ->firstOrFail()
+        ->palletStoredItem;
+
+    $storedItemReturn = StorePalletReturn::make()->actionWithStoredItems(
+        $palletReturn->fulfilmentCustomer,
+        [
+            'warehouse_id' => $this->warehouse->id,
+        ]
+    );
+    AttachStoredItemToReturn::make()->action($storedItemReturn, $palletStoredItem, ['quantity_ordered' => 1]);
+    SubmitAndConfirmPalletReturn::make()->action($storedItemReturn);
+    $pickingSession = StoreFulfilmentPickingSession::make()->handle($this->warehouse, [
+        'pallet_returns' => [$storedItemReturn->id],
+        'user_id'        => $this->user->id,
+    ]);
+
+    get(route('grp.org.warehouses.show.dispatching.picking_sessions.fulfilment.show', [
+        $this->organisation->slug,
+        $this->warehouse->slug,
+        $pickingSession->slug,
+    ]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('dispatchableReturns', 1)
+            ->where('dispatchableReturns.0.reference', $storedItemReturn->reference));
 })->depends('pick pallet return item');
 
 test('picking a stored item never takes the pallet below zero', function (PalletReturn $palletReturn) {

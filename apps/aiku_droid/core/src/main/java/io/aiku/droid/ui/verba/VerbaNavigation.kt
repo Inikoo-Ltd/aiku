@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,7 +74,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
             key = "verba-chat-${route.ulid}",
             factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, route.ulid) } },
         )
-        VerbaChatScreen(chat = chat, fallbackTitle = route.title, focusMessageId = route.messageId)
+        WithVerbaLinks { VerbaChatScreen(chat = chat, fallbackTitle = route.title, focusMessageId = route.messageId) }
     }
     composable<VerbaSlackChatRoute> { entry ->
         val route = entry.toRoute<VerbaSlackChatRoute>()
@@ -81,7 +82,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
             key = "verba-slack-${route.channelId}",
             factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, route.channelId) } },
         )
-        VerbaSlackChatScreen(chat = chat, fallbackTitle = route.title)
+        WithVerbaLinks { VerbaSlackChatScreen(chat = chat, fallbackTitle = route.title) }
     }
     composable<VerbaSlackThreadRoute> { entry ->
         val route = entry.toRoute<VerbaSlackThreadRoute>()
@@ -89,12 +90,19 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
             key = "verba-slack-thread-${route.channelId}-${route.ts}",
             factory = viewModelFactory { initializer { VerbaSlackThreadViewModel(container.verbaClient, route.channelId, route.ts) } },
         )
-        VerbaSlackThreadScreen(thread = thread, channelTitle = route.title)
+        WithVerbaLinks { VerbaSlackThreadScreen(thread = thread, channelTitle = route.title) }
     }
     composable<VerbaNewChatRoute> { VerbaNewChatScreen() }
     verbaChatExtrasDestinations(container)
     verbaHubExtrasDestinations(container)
     verbaCallDestinations(container)
+}
+
+@Composable
+private fun WithVerbaLinks(content: @Composable () -> Unit) {
+    val opener = rememberVerbaLinkOpener()
+    val openLink = remember(opener) { { url: String -> opener(url, "") } }
+    CompositionLocalProvider(LocalVerbaLinkOpener provides openLink, content = content)
 }
 
 @Composable

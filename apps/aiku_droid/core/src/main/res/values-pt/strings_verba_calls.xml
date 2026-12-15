@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Continuar</string>
     <string name="verba_call_not_now">Agora não</string>
     <string name="verba_call_open_settings">Abrir definições</string>
+    <string name="verba_call_background">Fundo</string>
+    <string name="verba_call_background_none">Sem fundo</string>
+    <string name="verba_call_background_blur">Desfocar</string>
+    <string name="verba_call_background_studio">Cinza estúdio</string>
+    <string name="verba_call_background_ocean">Oceano</string>
+    <string name="verba_call_background_forest">Floresta</string>
+    <string name="verba_call_background_sunset">Pôr do sol</string>
+    <string name="verba_call_background_night">Noite</string>
+    <string name="verba_call_background_picture">A sua imagem</string>
+    <string name="verba_call_background_choose_picture">Escolher uma imagem</string>
+    <string name="verba_call_background_change_picture">Mudar imagem</string>
+    <string name="verba_call_background_remove_picture">Remover imagem</string>
+    <string name="verba_call_background_note">O seu fundo e a sua imagem ficam neste telemóvel. Os outros só veem o resultado.</string>
+    <string name="verba_call_background_failed">Não foi possível aplicar o seu fundo, por isso a câmara fica desligada.</string>
+    <string name="verba_call_preview_title">Verifique a sua câmara</string>
+    <string name="verba_call_preview_note">Só você vê isto. Os outros veem-no quando ligar a câmara.</string>
+    <string name="verba_call_preview_starting">A iniciar a câmara…</string>
+    <string name="verba_call_background_picture_failed">Essa imagem não pode ser usada. Experimente outra.</string>
+    <string name="verba_meeting">Reunião</string>
+    <string name="verba_meeting_closed">Esta reunião terminou ou não pode participar nela.</string>
+    <string name="verba_meeting_join_failed">Não foi possível participar na reunião. Tente novamente.</string>
 </resources>

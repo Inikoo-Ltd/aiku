@@ -11,8 +11,10 @@ namespace App\Actions\Dropshipping\WooCommerce\Orders;
 
 use App\Actions\Dropshipping\CustomerClient\StoreCustomerClient;
 use App\Actions\Dropshipping\CustomerClient\UpdateCustomerClient;
+use App\Actions\Dispatching\Shipment\ApiCalls\FindPacketaPickupPoint;
 use App\Actions\Dropshipping\WithSanitizedPhone;
 use App\Actions\Ordering\Order\StoreOrder;
+use App\Actions\Ordering\Order\UpdateOrderPacketaPickupPoint;
 use App\Actions\Ordering\Order\Traits\WithPayAndSubmitOrder;
 use App\Actions\Ordering\Transaction\StoreTransaction;
 use App\Actions\OrgAction;
@@ -57,7 +59,10 @@ class StoreOrderFromWooCommerce extends OrgAction
             'platform_order_id'         => Arr::get($wooOrderData, 'order_key'),
             'delivery_address'          => $this->digestWooAddress(Arr::get($wooOrderData, 'shipping')),
             'customer_notes'            => Str::limit(trim((string) Arr::get($wooOrderData, 'customer_note')), 4000, '') ?: null,
-            'data'                      => ['woo_order' => $wooOrderData]
+            'data'                      => array_filter([
+                'woo_order'                             => $wooOrderData,
+                UpdateOrderPacketaPickupPoint::DATA_KEY => $this->digestWooPacketaPickupPoint($wooOrderData),
+            ])
         ];
 
 
@@ -149,6 +154,38 @@ class StoreOrderFromWooCommerce extends OrgAction
         return new Address($address);
     }
 
+
+    /**
+     * PRE-199. The Packeta plugin keeps the point the buyer chose in the shipping line. A point of
+     * Packeta's own network (Z-POINT, Z-BOX) is kept on the order as if chosen at our checkout,
+     * which locks Packeta and books the parcel to it. A point of another carrier (numeric
+     * carrier_id) cannot be booked automatically and is left to GetShipmentDeliveryType.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function digestWooPacketaPickupPoint(array $wooOrderData): ?array
+    {
+        foreach ((array) Arr::get($wooOrderData, 'shipping_lines', []) as $shippingLine) {
+            $pointId = trim((string) data_get($shippingLine, 'packeta.point_id'));
+            if ($pointId === '' || is_numeric(data_get($shippingLine, 'packeta.carrier_id'))) {
+                continue;
+            }
+
+            $point = FindPacketaPickupPoint::make()->getPoints()[$pointId] ?? null;
+            if ($point) {
+                return Arr::only($point, ['id', 'type', 'name', 'street', 'city', 'zip', 'country', 'max_weight']);
+            }
+
+            return [
+                'id'         => $pointId,
+                'name'       => (string) data_get($shippingLine, 'packeta.point_name'),
+                'country'    => strtolower((string) Arr::get($wooOrderData, 'shipping.country')),
+                'max_weight' => null,
+            ];
+        }
+
+        return null;
+    }
 
     /**
      * A line for a variation carries both the variation id and the parent product id. A portfolio

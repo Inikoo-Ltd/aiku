@@ -54,4 +54,25 @@
     <string name="verba_call_continue">Turpināt</string>
     <string name="verba_call_not_now">Ne tagad</string>
     <string name="verba_call_open_settings">Atvērt iestatījumus</string>
+    <string name="verba_call_background">Fons</string>
+    <string name="verba_call_background_none">Bez fona</string>
+    <string name="verba_call_background_blur">Izpludināt</string>
+    <string name="verba_call_background_studio">Studijas pelēks</string>
+    <string name="verba_call_background_ocean">Okeāns</string>
+    <string name="verba_call_background_forest">Mežs</string>
+    <string name="verba_call_background_sunset">Saulriets</string>
+    <string name="verba_call_background_night">Nakts</string>
+    <string name="verba_call_background_picture">Jūsu attēls</string>
+    <string name="verba_call_background_choose_picture">Izvēlēties attēlu</string>
+    <string name="verba_call_background_change_picture">Mainīt attēlu</string>
+    <string name="verba_call_background_remove_picture">Noņemt attēlu</string>
+    <string name="verba_call_background_note">Fons un attēls paliek šajā tālrunī. Citi redz tikai rezultātu.</string>
+    <string name="verba_call_background_failed">Fonu neizdevās lietot, tāpēc kamera paliek izslēgta.</string>
+    <string name="verba_call_preview_title">Pārbaudiet kameru</string>
+    <string name="verba_call_preview_note">To redzat tikai jūs. Citi jūs redzēs, kad ieslēgsiet kameru.</string>
+    <string name="verba_call_preview_starting">Kamera tiek ieslēgta…</string>
+    <string name="verba_call_background_picture_failed">Šo attēlu nevar izmantot. Izmēģiniet citu.</string>
+    <string name="verba_meeting">Sapulce</string>
+    <string name="verba_meeting_closed">Šī sapulce ir beigusies, vai arī jūs tai nevarat pievienoties.</string>
+    <string name="verba_meeting_join_failed">Neizdevās pievienoties sapulcei. Mēģiniet vēlreiz.</string>
 </resources>

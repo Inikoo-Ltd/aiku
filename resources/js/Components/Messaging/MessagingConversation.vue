@@ -2209,6 +2209,16 @@ const onReactionPick = (emoji: string) => {
                             :error="scheduleError"
                             @pick="scheduleCurrent" />
                     </template>
+                    <template v-if="!isVerbaPhone" #send-options>
+                        <SendLaterButton
+                            split
+                            ref="sendLater"
+                            :disabled="!newMessage.trim() || !!pendingImage || isMessageTooLong"
+                            :disabled-reason="pendingImage ? ctrans('Pictures and files cannot be scheduled yet, only text.') : null"
+                            :busy="scheduling"
+                            :error="scheduleError"
+                            @pick="scheduleCurrent" />
+                    </template>
                 </DeskMessageEditor>
                 <SlackMessageComposer
                     v-else-if="directRoute === 'slack' && slack.channel.value?.write"
@@ -2285,7 +2295,7 @@ const onReactionPick = (emoji: string) => {
                 <PolishMessageButton v-if="showsSlack && !isVerbaPhone" v-model="newMessage" channel="verba" />
                 <p v-if="isVerbaPhone && polishFeedback" class="min-w-0 truncate text-xs" :class="polishFeedback.isError ? 'text-red-600' : 'text-pink-600'" :role="polishFeedback.isError ? 'alert' : 'status'">{{ polishFeedback.text }}</p>
                 <SendLaterButton
-                    v-if="!isVerbaPhone"
+                    v-if="!isVerbaPhone && !isDesk"
                     ref="sendLater"
                     :disabled="!newMessage.trim() || !!pendingImage || isMessageTooLong"
                     :disabled-reason="pendingImage ? ctrans('Pictures and files cannot be scheduled yet, only text.') : null"

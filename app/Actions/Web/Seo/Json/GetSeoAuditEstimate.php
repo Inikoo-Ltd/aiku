@@ -100,7 +100,7 @@ class GetSeoAuditEstimate extends OrgAction
             [
                 'module'  => 'backlinks',
                 'label'   => __('Backlinks and referring domains'),
-                'domains' => $backlinksDue->count(),
+                'domains' => $backlinksDue->concat($linkListDue ? [$site->domain] : [])->unique()->count(),
                 'cost'    => $backlinksDue->sum(fn (string $domain) => self::BACKLINK_SUMMARY + self::REFERRING_DOMAINS_PAGE * $this->referringPages($domain, $domain === $site->domain && $site->ownership === SeoSiteOwnershipEnum::INTERNAL))
                     + ($linkListDue ? self::REFERRING_DOMAINS_PAGE * FetchBacklinks::LINK_LIST_REQUESTS : 0),
             ],
