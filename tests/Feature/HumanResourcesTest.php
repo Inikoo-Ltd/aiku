@@ -2057,6 +2057,123 @@ test('can delete leave concurrency rule', function () {
     expect(LeaveConcurrencyRule::find($rule->id))->toBeNull();
 });
 
+function createJobPositionLeaveConcurrencyFixture($test, string $ruleType, ?int $limit, ?string $targetRole = null): array
+{
+    $jobPosition = StoreJobPosition::make()->action($test->organisation, [
+        'code'  => 'JPLC'.rand(1000, 9999),
+        'name'  => 'Concurrency Job Position',
+        'scope' => \App\Enums\HumanResources\JobPosition\JobPositionScopeEnum::ORGANISATION,
+    ]);
+
+    $employees = collect(range(1, 3))->map(function () use ($test, $jobPosition) {
+        $employee = Employee::factory()->create([
+            'organisation_id' => $test->organisation->id,
+            'group_id'        => $test->group->id,
+        ]);
+        SyncEmployeeJobPositions::make()->handle($employee, [$jobPosition->id => []]);
+
+        return $employee;
+    });
+
+    $rule = createLeaveConcurrencyRuleFixture($test->organisation, array_filter([
+        'name'      => 'Job position rule '.rand(1000, 9999),
+        'rule_type' => $ruleType,
+        'limit'     => $limit,
+    ]));
+
+    $rule->targets()->create([
+        'target_type' => 'JobPosition',
+        'target_id'   => $jobPosition->id,
+        'role'        => $targetRole,
+    ]);
+
+    return [$rule, $employees];
+}
+
+function createLeaveForConcurrency(Employee $employee, LeaveStatusEnum $status): Leave
+{
+    return Leave::create([
+        'group_id'        => $employee->group_id,
+        'organisation_id' => $employee->organisation_id,
+        'employee_id'     => $employee->id,
+        'employee_name'   => $employee->contact_name,
+        'type'            => 'annual',
+        'start_date'      => '2099-03-10',
+        'end_date'        => '2099-03-12',
+        'duration_days'   => 3,
+        'is_half_day'     => false,
+        'session'         => 'Full',
+        'reason'          => 'Concurrency check',
+        'status'          => $status,
+    ]);
+}
+
+function leaveConcurrencyConflictsFor(LeaveConcurrencyRule $rule, Employee $employee): array
+{
+    $conflicts = (new \App\Services\HumanResources\LeaveConcurrencyService())->checkOverlap(
+        $employee,
+        'annual',
+        \Illuminate\Support\Carbon::parse('2099-03-11'),
+        \Illuminate\Support\Carbon::parse('2099-03-11')
+    );
+
+    return array_values(array_filter($conflicts, fn (array $conflict) => $conflict['rule_name'] === $rule->name));
+}
+
+test('quota leave concurrency rule targeting a job position limits its holders', function () {
+    [$rule, $employees] = createJobPositionLeaveConcurrencyFixture($this, 'quota', 1);
+
+    expect(leaveConcurrencyConflictsFor($rule, $employees[1]))->toBeEmpty();
+
+    createLeaveForConcurrency($employees[0], LeaveStatusEnum::PENDING);
+
+    $conflicts = leaveConcurrencyConflictsFor($rule, $employees[1]);
+
+    expect($conflicts)->toHaveCount(1)
+        ->and($conflicts[0]['type'])->toBe('quota_exceeded');
+
+    $outsider = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->group->id,
+    ]);
+
+    expect(leaveConcurrencyConflictsFor($rule, $outsider))->toBeEmpty();
+});
+
+test('bidirectional leave concurrency rule targeting a job position blocks during approved leave', function () {
+    [$rule, $employees] = createJobPositionLeaveConcurrencyFixture($this, 'bidirectional', null);
+
+    createLeaveForConcurrency($employees[0], LeaveStatusEnum::APPROVED);
+
+    $conflicts = leaveConcurrencyConflictsFor($rule, $employees[1]);
+
+    expect($conflicts)->toHaveCount(1)
+        ->and($conflicts[0]['type'])->toBe('bidirectional_block');
+});
+
+test('dependency leave concurrency rule with a job position subject blocks dependents', function () {
+    [$rule, $subjects] = createJobPositionLeaveConcurrencyFixture($this, 'dependency', null, 'subject');
+
+    $dependent = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->group->id,
+    ]);
+    $rule->targets()->create([
+        'target_type' => 'Employee',
+        'target_id'   => $dependent->id,
+        'role'        => 'dependent',
+    ]);
+
+    expect(leaveConcurrencyConflictsFor($rule, $dependent))->toBeEmpty();
+
+    createLeaveForConcurrency($subjects[0], LeaveStatusEnum::PENDING);
+
+    $conflicts = leaveConcurrencyConflictsFor($rule, $dependent);
+
+    expect($conflicts)->toHaveCount(1)
+        ->and($conflicts[0]['type'])->toBe('dependency_block');
+});
+
 
 // RESTRICTED PERIODS ACTIONS
 
