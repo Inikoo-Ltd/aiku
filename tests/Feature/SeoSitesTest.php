@@ -839,7 +839,12 @@ test('the AI visibility tab works for any SEO site: prompts, brand names, answer
         ->and($ours['domain'])->toBe('aw-test-ai.co.uk')
         ->and($ours['mention_rate'])->toEqual(100)
         ->and($props('overview')['workspace']['current'])->toBe('ai_visibility')
-        ->and($props('overview')['runRoute'])->toBe(['name' => 'grp.models.group.seo_site.ai_visibility_run.store', 'parameters' => [$site->id]]);
+        ->and($props('overview')['runRoute'])->toBe(['name' => 'grp.models.group.seo_site.ai_visibility_run.store', 'parameters' => [$site->id]])
+        ->and($props('overview')['overview']['prompts'])->toBe(['active' => 1, 'answered' => 1]);
+
+    $prompt->update(['is_active' => false]);
+    expect($props('overview')['overview']['prompts'])->toBe(['active' => 0, 'answered' => 0]);
+    $prompt->update(['is_active' => true]);
 
     Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))->assertSessionHasErrors('fetch');
 

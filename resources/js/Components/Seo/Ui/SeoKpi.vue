@@ -25,7 +25,7 @@ defineProps<{
 
 <template>
     <div class="min-w-0">
-        <dt class="flex items-center gap-1 truncate text-xs font-medium text-gray-500">
+        <dt class="flex items-center gap-1 text-xs font-medium text-gray-500">
             {{ label }}
             <FontAwesomeIcon v-if="hint" v-tooltip="hint" icon="fal fa-info-circle" class="shrink-0 text-gray-400" fixed-width aria-hidden="true" />
             <span v-if="hint" class="sr-only">{{ hint }}</span>
@@ -34,6 +34,6 @@ defineProps<{
             <span class="text-2xl font-semibold tabular-nums tracking-tight text-gray-900">{{ value }}</span>
             <SeoDelta :current="current" :previous="previous" :percent="percent" :better="better" />
         </dd>
-        <dd v-if="sub" class="mt-0.5 truncate text-xs text-gray-500">{{ sub }}</dd>
+        <dd v-if="sub" class="mt-0.5 text-xs text-gray-500">{{ sub }}</dd>
     </div>
 </template>

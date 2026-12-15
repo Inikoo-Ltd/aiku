@@ -254,11 +254,11 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
             <div class="flex flex-wrap items-end gap-3 text-sm">
                 <label class="flex flex-col gap-1">
                     <span class="text-xs font-medium text-gray-500">{{ ctrans("Audit") }}</span>
-                    <Select :modelValue="audit.id" :options="auditOptions" optionLabel="label" optionValue="value" class="h-10 w-56 items-center" @update:modelValue="(id: number) => pick(id)" />
+                    <Select :modelValue="audit.id" :options="auditOptions" optionLabel="label" optionValue="value" class="h-10 w-64 max-w-full items-center" @update:modelValue="(id: number) => pick(id)" />
                 </label>
                 <label v-if="audits.length > 1" class="flex flex-col gap-1">
                     <span class="text-xs font-medium text-gray-500">{{ ctrans("Compared with") }}</span>
-                    <Select :modelValue="comparison?.previous_audit_id ?? null" :options="auditOptions.filter((option) => option.value !== audit!.id)" optionLabel="label" optionValue="value" class="h-10 w-56 items-center" @update:modelValue="(id: number) => pick(audit!.id, id)" />
+                    <Select :modelValue="comparison?.previous_audit_id ?? null" :options="auditOptions.filter((option) => option.value !== audit!.id)" optionLabel="label" optionValue="value" class="h-10 w-64 max-w-full items-center" @update:modelValue="(id: number) => pick(audit!.id, id)" />
                 </label>
             </div>
             <a v-if="routes.pdf" :href="route(routes.pdf.name, routes.pdf.parameters)" target="_blank" rel="noopener" class="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-3 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">

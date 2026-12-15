@@ -43,14 +43,15 @@ class GetSeoAiVisibility
         $since       = today()->subDays(self::DAYS - 1);
         $answers     = $this->answers($site, today()->subWeeks(self::WEEKS)->startOfWeek());
         $recent      = $answers->filter(fn (SeoAiAnswer $answer) => $answer->date->gte($since));
+        $activeIds   = $site->aiPrompts()->where('is_active', true)->pluck('id');
 
         return [
             'days'    => self::DAYS,
             // Our live websites are asked every week; an external site when Fetch data is pressed (INI-713)
             'isScheduled' => $site->ownership === SeoSiteOwnershipEnum::INTERNAL,
             'prompts' => [
-                'active'   => $site->aiPrompts()->where('is_active', true)->count(),
-                'answered' => $recent->pluck('prompt_id')->unique()->count(),
+                'active'   => $activeIds->count(),
+                'answered' => $recent->pluck('prompt_id')->unique()->intersect($activeIds)->count(),
             ],
             'brands'  => [
                 $this->brandRow($recent, null, $site->domain, implode(', ', StoreSeoAiAnswer::brandNames($site))),
