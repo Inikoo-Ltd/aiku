@@ -683,6 +683,16 @@ class UpdateProduct extends OrgAction
     {
         $this->rejectNonComplianceFields($validator);
 
+        if (!$this->asAction
+            && Arr::get($validator->getData(), 'is_for_sale')
+            && !$this->product->is_main
+            && !$this->product->variant_id) {
+            $validator->errors()->add(
+                'is_for_sale',
+                __(':code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.', ['code' => $this->product->code])
+            );
+        }
+
         if ($this->strict && !$this->product->is_bundle) {
             $this->validateTradeUnitQuantities($validator, Arr::get($validator->getData(), 'trade_units') ?? []);
         }

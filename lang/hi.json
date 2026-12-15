@@ -1,4 +1,5 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code एक वेरिएंट विकल्प है लेकिन इस दुकान में इसका कोई वेरिएंट नहीं है। पहले इसे किसी वेरिएंट में जोड़ें, फिर इसे बिक्री के लिए रखा जा सकता है।",
     "Rejected leaves cannot be edited.": "अस्वीकृत छुट्टियाँ संपादित नहीं की जा सकतीं।",
     "Export failed. Please try again.": "निर्यात विफल रहा। कृपया पुनः प्रयास करें।",
     "The leave could not be deleted.": "छुट्टी हटाई नहीं जा सकी।",

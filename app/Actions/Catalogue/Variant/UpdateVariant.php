@@ -10,6 +10,7 @@
 namespace App\Actions\Catalogue\Variant;
 
 use App\Actions\Catalogue\Product\BreakProductInWebpagesCache;
+use App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateForSale;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
 use App\Actions\OrgAction;
@@ -189,6 +190,12 @@ class UpdateVariant extends OrgAction
 
         foreach (Product::whereIn('id', $detachedProductIds)->get() as $detachedProduct) {
             ProductHydrateForSale::run($detachedProduct);
+        }
+
+        if ($variant->status) {
+            foreach (Product::where('variant_id', $variant->id)->get() as $productInVariant) {
+                ProductHydrateAvailableQuantity::run($productInVariant);
+            }
         }
 
         if (Arr::has($modelData, 'data')) {
