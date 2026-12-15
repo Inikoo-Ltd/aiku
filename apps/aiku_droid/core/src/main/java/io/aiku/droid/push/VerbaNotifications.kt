@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 
 const val VERBA_CHANNEL_ID = "verba"
 const val VERBA_CALLS_CHANNEL_ID = "verba_calls"
+const val VERBA_ONGOING_CALL_CHANNEL_ID = "verba_call_ongoing"
 
 data class VerbaPushMessage(val data: Map<String, String>) {
     val type: String? get() = data[PushData.TYPE]
@@ -53,6 +54,12 @@ class VerbaNotifications(private val context: Context) {
                     AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build(),
                 )
                 .setVibrationEnabled(true)
+                .build(),
+        )
+        manager.createNotificationChannel(
+            NotificationChannelCompat.Builder(VERBA_ONGOING_CALL_CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_LOW)
+                .setName(context.getString(R.string.verba_push_channel_ongoing_call))
+                .setDescription(context.getString(R.string.verba_push_channel_ongoing_call_description))
                 .build(),
         )
     }
@@ -98,6 +105,7 @@ class VerbaNotifications(private val context: Context) {
         if (!canNotify()) {
             return
         }
+        val ring = openIntent(message, PushData.ACTION_RING)
         val answer = openIntent(message, PushData.ACTION_ANSWER)
         val decline = PendingIntent.getBroadcast(
             context,
@@ -117,8 +125,8 @@ class VerbaNotifications(private val context: Context) {
             .setOngoing(true)
             .setAutoCancel(true)
             .setTimeoutAfter(RING_MILLIS)
-            .setContentIntent(answer)
-            .setFullScreenIntent(answer, true)
+            .setContentIntent(ring)
+            .setFullScreenIntent(ring, true)
             .addAction(R.drawable.ic_verba_call_end, context.getString(R.string.verba_call_decline), decline)
             .addAction(R.drawable.ic_ui_phone, context.getString(R.string.verba_call_answer), answer)
             .build()

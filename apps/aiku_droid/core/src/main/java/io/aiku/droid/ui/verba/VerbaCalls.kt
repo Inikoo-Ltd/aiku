@@ -9,9 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
@@ -19,32 +16,39 @@ import io.aiku.droid.AppContainer
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaConversation
+import io.aiku.droid.data.live.LiveChannelNames
 import io.aiku.droid.ui.components.HeaderIconButton
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.navigation.LocalAppNavigator
+import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.ui.navigation.VerbaCallRoute
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 fun NavGraphBuilder.verbaCallDestinations(container: AppContainer) {
     composable<VerbaCallRoute> { entry ->
         val route = entry.toRoute<VerbaCallRoute>()
         val context = LocalContext.current
-        val call: VerbaCallViewModel = viewModel(
-            key = "verba-call-${route.callUlid}",
-            factory = viewModelFactory {
-                initializer {
-                    VerbaCallViewModel(
-                        client = container.verbaClient,
-                        appContext = context.applicationContext,
-                        callUlid = route.callUlid,
-                        isIncoming = route.isIncoming,
-                        isVideo = route.isVideo,
-                    )
-                }
-            },
-        )
-        VerbaCallScreen(call = call, title = route.title)
+        val myId = LocalStaff.current.userId
+        val call = remember(route.callUlid) {
+            VerbaOngoingCall.engineFor(route.callUlid) {
+                VerbaCallEngine(
+                    client = container.verbaClient,
+                    appContext = context.applicationContext,
+                    callEvents = container.liveUpdates.events(LiveChannelNames.personal(myId))
+                        .filter { it.event == LIVE_STAFF_CALL }
+                        .map { it.data },
+                    callUlid = route.callUlid,
+                    conversationUlid = route.conversationUlid,
+                    title = route.title,
+                    isIncoming = route.isIncoming,
+                    isVideo = route.isVideo,
+                )
+            }
+        }
+        VerbaCallScreen(call = call, title = route.title, isAnswering = route.isAnswering)
     }
 }
 
@@ -55,8 +59,9 @@ fun VerbaCallButtons(conversation: VerbaConversation, title: String) {
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val permissions = rememberCallPermissions()
     var isStarting by remember { mutableStateOf(false) }
-    val start = { isVideo: Boolean ->
+    val startNow = { isVideo: Boolean ->
         if (!isStarting) {
             isStarting = true
             scope.launch {
@@ -82,6 +87,7 @@ fun VerbaCallButtons(conversation: VerbaConversation, title: String) {
             }
         }
     }
-    HeaderIconButton(icon = io.aiku.droid.R.drawable.ic_ui_phone, description = stringResource(R.string.verba_call_voice), onClick = { start(false) })
-    HeaderIconButton(icon = io.aiku.droid.R.drawable.ic_verba_video, description = stringResource(R.string.verba_call_video), onClick = { start(true) })
+    val start = { isVideo: Boolean -> permissions.withMicrophone { startNow(isVideo) } }
+    HeaderIconButton(icon = R.drawable.ic_ui_phone, description = stringResource(R.string.verba_call_voice), onClick = { start(false) })
+    HeaderIconButton(icon = R.drawable.ic_verba_video, description = stringResource(R.string.verba_call_video), onClick = { start(true) })
 }
