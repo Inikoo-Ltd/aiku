@@ -3325,6 +3325,88 @@ describe('master prices tool', function () {
         $family->update(['master_product_category_id' => null]);
         $this->shop->update(['master_shop_id' => $masterShopId]);
     });
+
+    test('master collection families tool adds a family to the master and its shop collections, logs and reverts to what each had', function () {
+        [, $product] = createProduct($this->shop);
+        $family      = $product->family;
+        $family->update(['master_product_category_id' => $this->masterFamily->id]);
+        $this->user->update(['can_use_mcp_web' => true]);
+
+        $masterCollection = App\Actions\Masters\MasterCollection\StoreMasterCollection::make()->action($this->masterShop, [
+            'code' => 'MCF-'.uniqid(),
+            'name' => 'Valentines '.uniqid(),
+        ], createChildren: false);
+        $collection = App\Actions\Catalogue\Collection\StoreCollection::make()->action($this->shop, [
+            'code' => 'CF-'.uniqid(),
+            'name' => 'Valentines',
+        ]);
+        $collection->update(['master_collection_id' => $masterCollection->id]);
+
+        $tool = fn (array $arguments) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MasterCollectionFamiliesTool::class, [
+            'collection' => strtolower($masterCollection->code),
+            ...$arguments,
+        ]);
+        $hasFamily = fn () => [
+            $masterCollection->masterFamilies()->where('master_product_categories.id', $this->masterFamily->id)->exists(),
+            $collection->families()->where('product_categories.id', $family->id)->exists(),
+        ];
+
+        $tool([])->assertOk()->assertSee('"families":[]')->assertSee($this->shop->code);
+        $tool(['add' => [strtolower($this->masterFamily->code), 'NOPE-'.$product->id]])->assertOk()
+            ->assertSee('"to_add":["'.$this->masterFamily->code.'"]')->assertSee('"not_families":["NOPE-'.$product->id.'"]')
+            ->assertSee('"adds":["'.$this->masterFamily->code.'"]')->assertSee('"changed":false');
+        expect($hasFamily())->toBe([false, false]);
+
+        $tool(['add' => [$this->masterFamily->code], 'remove' => [$this->masterFamily->code], 'request_text' => 'yes'])->assertHasErrors(['both in add and remove']);
+
+        $tool(['add' => [$this->masterFamily->code], 'request_text' => 'yes, add it'])->assertOk()->assertSee('change_log_id');
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES)->latest('id')->first();
+        expect($hasFamily())->toBe([true, true])
+            ->and($change->request_text)->toBe('yes, add it')
+            ->and($change->data['after_text'])->toContain($this->masterFamily->code)
+            ->and($change->canBeRevertedBy($this->user))->toBeTrue();
+
+        $tool(['add' => [$this->masterFamily->code]])->assertOk()->assertSee('"already_in":["'.$this->masterFamily->code.'"]')->assertSee('Nothing to change');
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user);
+        expect($hasFamily())->toBe([false, false]);
+
+        // A shop collection that had the family on its own keeps it when the master change is reverted.
+        App\Actions\Catalogue\Collection\AttachModelToCollection::run($collection, $family);
+        $tool(['add' => [$this->masterFamily->code]])->assertOk()->assertSee('"already_has":["'.$this->masterFamily->code.'"]');
+        $tool(['add' => [$this->masterFamily->code], 'request_text' => 'yes'])->assertOk()->assertSee('change_log_id');
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES)->latest('id')->first();
+
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user);
+        expect($hasFamily())->toBe([false, true]);
+
+        // Found from the URL of a shop's collection page, in any case and with www.
+        $website = createWebsite($this->shop);
+        $page    = App\Actions\Web\Webpage\StoreWebpage::make()->action($website->storefront, App\Models\Web\Webpage::factory()->definition());
+        $page->update(['model_type' => 'Collection', 'model_id' => $collection->id]);
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\MasterCollectionFamiliesTool::class, [
+            'collection' => 'https://www.'.preg_replace('/^www\./', '', $website->domain).'/'.strtoupper($page->url).'/',
+        ])->assertOk()->assertSee($masterCollection->code);
+
+        // Removing takes it out of the master and the shop collections; reverting puts both back, even with a deleted family linked.
+        $deletedFamily = App\Actions\Catalogue\ProductCategory\StoreProductCategory::make()->action(
+            $family->department,
+            [...App\Models\Catalogue\ProductCategory::factory()->definition(), 'type' => App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum::FAMILY->value]
+        );
+        App\Actions\Catalogue\Collection\AttachModelToCollection::run($collection, $deletedFamily);
+        $deletedFamily->delete();
+        $tool(['add' => [$this->masterFamily->code], 'request_text' => 'add it again'])->assertOk();
+        $tool(['remove' => [$this->masterFamily->code]])->assertOk()->assertSee('"to_remove":["'.$this->masterFamily->code.'"]')->assertSee('"removes":["'.$this->masterFamily->code.'"]');
+        $tool(['remove' => [$this->masterFamily->code], 'request_text' => 'yes, take it out'])->assertOk()->assertSee('change_log_id');
+        expect($hasFamily())->toBe([false, false]);
+
+        $change = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES)->latest('id')->first();
+        App\Actions\SysAdmin\McpChange\RevertMcpChange::run($change, $this->user);
+        expect($hasFamily())->toBe([true, true])
+            ->and(DB::table('collection_has_models')->where('collection_id', $collection->id)->where('model_type', 'ProductCategory')->where('model_id', $deletedFamily->id)->count())->toBe(1);
+
+        $family->update(['master_product_category_id' => null]);
+    });
 });
 
 describe('trade unit properties tool', function () {

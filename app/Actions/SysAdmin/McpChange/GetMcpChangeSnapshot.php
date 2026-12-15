@@ -11,6 +11,7 @@ namespace App\Actions\SysAdmin\McpChange;
 use App\Mcp\Tools\MasterPreOrderTool;
 use App\Models\Catalogue\Product;
 use App\Models\Masters\MasterAsset;
+use App\Models\Masters\MasterProductCategory;
 use App\Mcp\Tools\OrgStockFlagsTool;
 use App\Actions\Chat\ChatSession\WaitForCustomerReply;
 use App\Actions\Inventory\OrgStock\DiscontinueOrgStocks;
@@ -92,6 +93,7 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::MASTER_PRE_ORDER => $this->masterPreOrder($target),
             McpChangeTypeEnum::PRODUCT_FAMILY => $this->productFamily($target),
             McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => $this->familyProductOrder($target),
+            McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES => $this->masterCollectionFamilies($target),
             McpChangeTypeEnum::SUPPLIER_COSTS => $this->supplierCosts($target),
             McpChangeTypeEnum::STARTER_PACK => $this->starterPack($target),
             McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->stockDeliveryCosts($target),
@@ -455,6 +457,12 @@ class GetMcpChangeSnapshot
             return collect($positions)->filter(fn ($position) => $position !== null)->sort()->keys()->map(fn ($id) => $codes[$id] ?? $id)->unique()->take(15)->implode(', ').' ...';
         }
 
+        if ($type === McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES) {
+            $codes = MasterProductCategory::withTrashed()->whereIn('id', $snapshot['master'])->pluck('code', 'id');
+
+            return count($snapshot['master']).' families: '.collect($snapshot['master'])->map(fn ($id) => $codes[$id] ?? $id)->sort(SORT_NATURAL | SORT_FLAG_CASE)->implode(', ');
+        }
+
         if ($type === McpChangeTypeEnum::PRODUCT_FAMILY) {
             return collect($snapshot['products'])
                 ->map(fn (array $product) => $product['shop'].' '.$product['code'].': family '.($product['family'] ?? 'none').', golden '.($product['is_golden_product'] ? 'yes' : 'no'))
@@ -735,6 +743,22 @@ class GetMcpChangeSnapshot
         return [
             'master'   => $target['master_family_id'] ? MasterAsset::where('master_family_id', $target['master_family_id'])->orderBy('id')->pluck('index_under_master_family', 'id')->all() : [],
             'products' => Product::whereIn('family_id', $target['family_ids'])->orderBy('id')->pluck('index_under_family', 'id')->all(),
+        ];
+    }
+
+    /**
+     * Only the families linked directly, sorted: the products they bring in are synced by queued jobs, which would
+     * make the snapshot differ later and block the revert.
+     */
+    private function masterCollectionFamilies(array $target): array
+    {
+        return [
+            'master'      => DB::table('master_collection_has_models')->where('master_collection_id', $target['master_collection_id'])
+                ->where('model_type', 'MasterProductCategory')->orderBy('model_id')->pluck('model_id')->all(),
+            'collections' => collect($target['collection_ids'])->sort()->mapWithKeys(fn (int $collectionId) => [
+                $collectionId => DB::table('collection_has_models')->where('collection_id', $collectionId)
+                    ->where('model_type', 'ProductCategory')->orderBy('model_id')->pluck('model_id')->all(),
+            ])->all(),
         ];
     }
 

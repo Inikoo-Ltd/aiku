@@ -47,6 +47,12 @@ use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Enums\SysAdmin\McpChange\McpChangeTypeEnum;
 use App\Actions\Web\Webpage\BreakWebpageCache;
 use App\Models\Catalogue\ProductCategory;
+use App\Models\Catalogue\Collection;
+use App\Models\Masters\MasterCollection;
+use App\Actions\Catalogue\Collection\AttachModelToCollection;
+use App\Actions\Catalogue\Collection\DetachModelFromCollection;
+use App\Actions\Masters\MasterCollection\AttachModelToMasterCollection;
+use App\Actions\Masters\MasterCollection\DetachMasterModelFromMasterCollection;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryCost;
 use App\Models\Goods\StockHasSupplierProduct;
@@ -151,6 +157,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::MASTER_PRE_ORDER => $this->revertMasterPreOrder($mcpChange->before),
                 McpChangeTypeEnum::PRODUCT_FAMILY => $this->revertProductFamily($target, $mcpChange->before),
                 McpChangeTypeEnum::FAMILY_PRODUCT_ORDER => $this->revertFamilyProductOrder($target, $mcpChange->before),
+                McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES => $this->revertMasterCollectionFamilies($target, $mcpChange->before),
                 McpChangeTypeEnum::SUPPLIER_COSTS => $this->revertSupplierCosts($mcpChange->before, $user),
                 McpChangeTypeEnum::STOCK_DELIVERY_COSTS => $this->revertStockDeliveryCosts($target, $mcpChange->before),
                 McpChangeTypeEnum::TRADE_UNIT_PROPERTIES => $this->revertTradeUnitProperties($target, $mcpChange->before, $mcpChange->after),
@@ -332,6 +339,41 @@ class RevertMcpChange
 
         foreach (ProductCategory::whereIn('id', $target['family_ids'])->with('webpage')->get() as $family) {
             BreakWebpageCache::run($family->webpage);
+        }
+    }
+
+    /**
+     * The master and each shop collection get back exactly the families they had: a shop collection that already had
+     * a family before the master got it keeps it, so the master is changed without cascading.
+     */
+    private function revertMasterCollectionFamilies(array $target, array $before): void
+    {
+        $masterCollection = MasterCollection::find($target['master_collection_id']);
+        if (!$masterCollection) {
+            throw ValidationException::withMessages(['message' => __('This master collection was deleted, so the change cannot be reverted.')]);
+        }
+        $current = DB::table('master_collection_has_models')->where('master_collection_id', $masterCollection->id)->where('model_type', 'MasterProductCategory')->pluck('model_id')->all();
+
+        foreach (MasterProductCategory::withTrashed()->whereIn('id', array_diff($before['master'], $current))->get() as $family) {
+            AttachModelToMasterCollection::make()->handle($masterCollection, $family, false);
+        }
+        foreach (MasterProductCategory::withTrashed()->whereIn('id', array_diff($current, $before['master']))->get() as $family) {
+            DetachMasterModelFromMasterCollection::make()->handle($masterCollection, $family, false);
+        }
+
+        foreach ($before['collections'] as $collectionId => $familyIds) {
+            $collection = Collection::find($collectionId);
+            if (!$collection) {
+                continue;
+            }
+            $now = DB::table('collection_has_models')->where('collection_id', $collection->id)->where('model_type', 'ProductCategory')->pluck('model_id')->all();
+
+            foreach (ProductCategory::withTrashed()->whereIn('id', array_diff($familyIds, $now))->get() as $family) {
+                AttachModelToCollection::run($collection, $family);
+            }
+            foreach (ProductCategory::withTrashed()->whereIn('id', array_diff($now, $familyIds))->get() as $family) {
+                DetachModelFromCollection::run($collection, $family);
+            }
         }
     }
 
