@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Uklonite sliku</string>
     <string name="verba_call_background_note">Pozadina i slika ostaju na ovom telefonu. Drugi vide samo rezultat.</string>
     <string name="verba_call_background_failed">Pozadinu nije bilo moguće primijeniti pa kamera ostaje isključena.</string>
+    <string name="verba_call_preview_title">Provjerite kameru</string>
+    <string name="verba_call_preview_note">Ovo vidite samo vi. Drugi će vas vidjeti kad uključite kameru.</string>
+    <string name="verba_call_preview_starting">Kamera se pokreće…</string>
     <string name="verba_call_background_picture_failed">Ta se slika ne može upotrijebiti. Pokušajte s drugom.</string>
     <string name="verba_meeting">Sastanak</string>
     <string name="verba_meeting_closed">Ovaj je sastanak završio ili mu se ne možete pridružiti.</string>

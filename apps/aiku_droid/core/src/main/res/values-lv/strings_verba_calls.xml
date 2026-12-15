@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Noņemt attēlu</string>
     <string name="verba_call_background_note">Fons un attēls paliek šajā tālrunī. Citi redz tikai rezultātu.</string>
     <string name="verba_call_background_failed">Fonu neizdevās lietot, tāpēc kamera paliek izslēgta.</string>
+    <string name="verba_call_preview_title">Pārbaudiet kameru</string>
+    <string name="verba_call_preview_note">To redzat tikai jūs. Citi jūs redzēs, kad ieslēgsiet kameru.</string>
+    <string name="verba_call_preview_starting">Kamera tiek ieslēgta…</string>
     <string name="verba_call_background_picture_failed">Šo attēlu nevar izmantot. Izmēģiniet citu.</string>
     <string name="verba_meeting">Sapulce</string>
     <string name="verba_meeting_closed">Šī sapulce ir beigusies, vai arī jūs tai nevarat pievienoties.</string>

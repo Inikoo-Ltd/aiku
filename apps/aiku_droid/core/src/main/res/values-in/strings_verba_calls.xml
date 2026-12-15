@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Hapus gambar</string>
     <string name="verba_call_background_note">Latar belakang dan gambar Anda tetap di ponsel ini. Orang lain hanya melihat hasilnya.</string>
     <string name="verba_call_background_failed">Latar belakang Anda tidak dapat diterapkan, jadi kamera Anda tetap mati.</string>
+    <string name="verba_call_preview_title">Periksa kamera Anda</string>
+    <string name="verba_call_preview_note">Hanya Anda yang melihat ini. Orang lain melihat Anda setelah kamera dinyalakan.</string>
+    <string name="verba_call_preview_starting">Menyalakan kamera…</string>
     <string name="verba_call_background_picture_failed">Gambar itu tidak dapat digunakan. Coba gambar lain.</string>
     <string name="verba_meeting">Rapat</string>
     <string name="verba_meeting_closed">Rapat ini sudah berakhir, atau Anda tidak dapat bergabung.</string>

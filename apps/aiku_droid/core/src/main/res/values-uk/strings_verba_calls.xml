@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Видалити зображення</string>
     <string name="verba_call_background_note">Фон і зображення залишаються на цьому телефоні. Інші бачать лише результат.</string>
     <string name="verba_call_background_failed">Не вдалося застосувати фон, тому камера залишається вимкненою.</string>
+    <string name="verba_call_preview_title">Перевірте камеру</string>
+    <string name="verba_call_preview_note">Це бачите лише ви. Інші побачать вас, коли ви ввімкнете камеру.</string>
+    <string name="verba_call_preview_starting">Камера вмикається…</string>
     <string name="verba_call_background_picture_failed">Це зображення не можна використати. Спробуйте інше.</string>
     <string name="verba_meeting">Зустріч</string>
     <string name="verba_meeting_closed">Ця зустріч завершилася, або ви не можете до неї приєднатися.</string>

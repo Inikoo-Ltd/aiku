@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Премахнете снимката</string>
     <string name="verba_call_background_note">Фонът и снимката остават на този телефон. Другите виждат само резултата.</string>
     <string name="verba_call_background_failed">Фонът не можа да се приложи, затова камерата остава изключена.</string>
+    <string name="verba_call_preview_title">Проверете камерата си</string>
+    <string name="verba_call_preview_note">Само вие виждате това. Другите ще ви видят, след като включите камерата.</string>
+    <string name="verba_call_preview_starting">Камерата се включва…</string>
     <string name="verba_call_background_picture_failed">Тази снимка не може да се използва. Опитайте с друга.</string>
     <string name="verba_meeting">Среща</string>
     <string name="verba_meeting_closed">Тази среща е приключила или не можете да се присъедините към нея.</string>

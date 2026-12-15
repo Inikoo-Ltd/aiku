@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">तस्बिर हटाउनुहोस्</string>
     <string name="verba_call_background_note">तपाईंको पृष्ठभूमि र तस्बिर यही फोनमा रहन्छ। अरूले नतिजा मात्र देख्छन्।</string>
     <string name="verba_call_background_failed">तपाईंको पृष्ठभूमि लागू गर्न सकिएन, त्यसैले क्यामेरा बन्द रहन्छ।</string>
+    <string name="verba_call_preview_title">आफ्नो क्यामेरा जाँच्नुहोस्</string>
+    <string name="verba_call_preview_note">यो तपाईं मात्र देख्नुहुन्छ। क्यामेरा खोलेपछि मात्र अरूले तपाईंलाई देख्छन्।</string>
+    <string name="verba_call_preview_starting">क्यामेरा सुरु हुँदैछ…</string>
     <string name="verba_call_background_picture_failed">त्यो तस्बिर प्रयोग गर्न सकिएन। अर्को प्रयास गर्नुहोस्।</string>
     <string name="verba_meeting">बैठक</string>
     <string name="verba_meeting_closed">यो बैठक सकिएको छ, वा तपाईं यसमा सामेल हुन सक्नुहुन्न।</string>

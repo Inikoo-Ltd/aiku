@@ -27,7 +27,6 @@ sealed interface VerbaCallBackground {
 data class VerbaBackgroundPreset(val id: String, @param:StringRes val label: Int, val stops: List<Long>)
 
 object VerbaCallBackgrounds {
-    const val BLUR_RADIUS = 16f
     const val PICTURE_MAX_WIDTH = 1920
     const val PICTURE_MAX_HEIGHT = 1080
     const val PRESET_WIDTH = 1280

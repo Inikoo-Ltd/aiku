@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Odstrániť obrázok</string>
     <string name="verba_call_background_note">Pozadie aj obrázok zostávajú v tomto telefóne. Ostatní vidia iba výsledok.</string>
     <string name="verba_call_background_failed">Pozadie sa nepodarilo použiť, preto kamera zostáva vypnutá.</string>
+    <string name="verba_call_preview_title">Skontrolujte kameru</string>
+    <string name="verba_call_preview_note">Vidíte to len vy. Ostatní vás uvidia, keď kameru zapnete.</string>
+    <string name="verba_call_preview_starting">Spúšťa sa kamera…</string>
     <string name="verba_call_background_picture_failed">Tento obrázok sa nedá použiť. Skúste iný.</string>
     <string name="verba_meeting">Stretnutie</string>
     <string name="verba_meeting_closed">Toto stretnutie sa skončilo alebo sa k nemu nemôžete pripojiť.</string>

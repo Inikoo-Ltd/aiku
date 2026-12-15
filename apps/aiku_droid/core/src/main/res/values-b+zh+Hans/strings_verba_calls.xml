@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">移除图片</string>
     <string name="verba_call_background_note">背景和图片只保存在这部手机上。其他人只能看到效果。</string>
     <string name="verba_call_background_failed">无法应用你的背景，因此摄像头保持关闭。</string>
+    <string name="verba_call_preview_title">检查摄像头</string>
+    <string name="verba_call_preview_note">只有你能看到这个画面。打开摄像头后，其他人才能看到你。</string>
+    <string name="verba_call_preview_starting">正在启动摄像头…</string>
     <string name="verba_call_background_picture_failed">无法使用该图片。请换一张试试。</string>
     <string name="verba_meeting">会议</string>
     <string name="verba_meeting_closed">此会议已结束，或你无法加入。</string>

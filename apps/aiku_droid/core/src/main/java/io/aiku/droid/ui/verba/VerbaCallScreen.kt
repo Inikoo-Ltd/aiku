@@ -70,6 +70,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.ui.components.AikuBottomSheet
+import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ToastKind
@@ -118,41 +120,46 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
     KeepScreenForCall()
     BackHandler(enabled = isLive) { call.hangUp() }
 
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colors.nav)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(16.dp),
-    ) {
-        Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Text(text = statusText(state), fontSize = 14.sp, color = colors.onNavSecondary, modifier = Modifier.padding(top = 4.dp))
-        if (state.phase == VerbaCallPhase.InCall && state.isVideo && state.isMetered) {
-            Text(
-                text = stringResource(R.string.verba_call_mobile_data),
-                fontSize = 12.sp,
-                color = colors.onNavSecondary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
-        Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-            CallStage(state = state, call = call, title = title)
-        }
-        if (state.phase == VerbaCallPhase.Incoming) {
-            Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
-                CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_decline), fill = colors.danger, onClick = call::decline)
-                CallButton(
-                    icon = if (state.isVideo) R.drawable.ic_verba_video else R.drawable.ic_ui_phone,
-                    label = stringResource(R.string.verba_call_answer),
-                    fill = colors.success,
-                    onClick = { permissions.withMicrophone(action = call::answer) },
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.nav)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(16.dp),
+        ) {
+            Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(text = statusText(state), fontSize = 14.sp, color = colors.onNavSecondary, modifier = Modifier.padding(top = 4.dp))
+            if (state.phase == VerbaCallPhase.InCall && state.isVideo && state.isMetered) {
+                Text(
+                    text = stringResource(R.string.verba_call_mobile_data),
+                    fontSize = 12.sp,
+                    color = colors.onNavSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
-        } else if (isLive) {
-            CallControls(state = state, call = call, permissions = permissions, onSheet = { sheet = it })
+            Box(modifier = Modifier.weight(1f).fillMaxWidth().padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
+                CallStage(state = state, call = call, title = title)
+            }
+            if (state.phase == VerbaCallPhase.Incoming) {
+                Row(horizontalArrangement = Arrangement.spacedBy(48.dp)) {
+                    CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_decline), fill = colors.danger, onClick = call::decline)
+                    CallButton(
+                        icon = if (state.isVideo) R.drawable.ic_verba_video else R.drawable.ic_ui_phone,
+                        label = stringResource(R.string.verba_call_answer),
+                        fill = colors.success,
+                        onClick = { permissions.withMicrophone(action = call::answer) },
+                    )
+                }
+            } else if (isLive) {
+                CallControls(state = state, call = call, permissions = permissions, onSheet = { sheet = it })
+            }
+        }
+        state.cameraPreview?.let { preview ->
+            CameraPreview(preview = preview, isFrontCamera = state.isFrontCamera, call = call, onBackground = { sheet = CallSheet.Background })
         }
     }
 
@@ -166,6 +173,76 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
         )
         CallSheet.Background -> BackgroundSheet(state = state, call = call, onDismiss = { sheet = null })
         null -> Unit
+    }
+}
+
+@Composable
+private fun CameraPreview(preview: VerbaCameraPreview, isFrontCamera: Boolean, call: VerbaCallEngine, onBackground: () -> Unit) {
+    val colors = LocalAikuColors.current
+    val shape = RoundedCornerShape(16.dp)
+    BackHandler(onBack = call::closePreview)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(colors.nav)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(16.dp),
+    ) {
+        Text(text = stringResource(R.string.verba_call_preview_title), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center)
+        Text(
+            text = stringResource(R.string.verba_call_preview_note),
+            fontSize = 14.sp,
+            color = colors.onNavSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(vertical = 16.dp)
+                .clip(shape)
+                .background(colors.navActive)
+                .border(1.dp, colors.navRing, shape),
+        ) {
+            val video = preview.video
+            if (video != null) {
+                VideoTile(track = video, call = call, isMirrored = isFrontCamera, isFitted = false)
+            } else {
+                Text(text = stringResource(R.string.verba_call_preview_starting), fontSize = 14.sp, color = colors.onNavSecondary)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+            CallButton(
+                icon = R.drawable.ic_verba_wallpaper,
+                label = stringResource(R.string.verba_call_background),
+                fill = colors.navActive,
+                tint = colors.onNav,
+                onClick = onBackground,
+                modifier = Modifier.weight(1f),
+            )
+            CallButton(
+                icon = R.drawable.ic_verba_switch_camera,
+                label = stringResource(R.string.verba_call_switch_camera),
+                fill = colors.navActive,
+                tint = colors.onNav,
+                onClick = call::switchCamera,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp)) {
+            AikuButton(text = stringResource(R.string.verba_cancel), onClick = call::closePreview, style = ButtonStyle.Soft, modifier = Modifier.weight(1f))
+            AikuButton(
+                text = stringResource(R.string.verba_call_camera_on),
+                onClick = call::shareCamera,
+                icon = R.drawable.ic_verba_video,
+                enabled = preview.video != null,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 

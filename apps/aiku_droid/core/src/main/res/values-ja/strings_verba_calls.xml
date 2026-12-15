@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">画像を削除</string>
     <string name="verba_call_background_note">背景と画像はこのスマートフォンにだけ保存されます。ほかの人には結果だけが見えます。</string>
     <string name="verba_call_background_failed">背景を適用できなかったため、カメラはオフのままです。</string>
+    <string name="verba_call_preview_title">カメラを確認</string>
+    <string name="verba_call_preview_note">この映像はあなただけに見えています。カメラをオンにすると、ほかの人にも表示されます。</string>
+    <string name="verba_call_preview_starting">カメラを起動しています…</string>
     <string name="verba_call_background_picture_failed">この画像は使用できません。別の画像をお試しください。</string>
     <string name="verba_meeting">ミーティング</string>
     <string name="verba_meeting_closed">このミーティングは終了したか、参加できません。</string>

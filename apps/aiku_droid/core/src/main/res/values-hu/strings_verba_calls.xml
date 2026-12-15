@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Kép eltávolítása</string>
     <string name="verba_call_background_note">A háttér és a kép ezen a telefonon marad. Mások csak az eredményt látják.</string>
     <string name="verba_call_background_failed">A hátteret nem sikerült alkalmazni, ezért a kamera kikapcsolva marad.</string>
+    <string name="verba_call_preview_title">Ellenőrizze a kameráját</string>
+    <string name="verba_call_preview_note">Ezt csak Ön látja. A többiek akkor látják, amikor bekapcsolja a kamerát.</string>
+    <string name="verba_call_preview_starting">A kamera indul…</string>
     <string name="verba_call_background_picture_failed">Ez a kép nem használható. Próbáljon egy másikat.</string>
     <string name="verba_meeting">Megbeszélés</string>
     <string name="verba_meeting_closed">Ez a megbeszélés véget ért, vagy nem csatlakozhat hozzá.</string>

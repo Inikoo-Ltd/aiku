@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">तस्वीर हटाएँ</string>
     <string name="verba_call_background_note">आपकी पृष्ठभूमि और तस्वीर इसी फ़ोन पर रहती हैं। दूसरों को सिर्फ़ नतीजा दिखता है।</string>
     <string name="verba_call_background_failed">आपकी पृष्ठभूमि लागू नहीं हो सकी, इसलिए आपका कैमरा बंद रहेगा।</string>
+    <string name="verba_call_preview_title">अपना कैमरा जाँचें</string>
+    <string name="verba_call_preview_note">इसे केवल आप देख सकते हैं। कैमरा चालू करने के बाद ही दूसरे आपको देखेंगे।</string>
+    <string name="verba_call_preview_starting">कैमरा शुरू हो रहा है…</string>
     <string name="verba_call_background_picture_failed">यह तस्वीर इस्तेमाल नहीं की जा सकती। कोई दूसरी आज़माएँ।</string>
     <string name="verba_meeting">मीटिंग</string>
     <string name="verba_meeting_closed">यह मीटिंग खत्म हो गई है, या आप इसमें शामिल नहीं हो सकते।</string>

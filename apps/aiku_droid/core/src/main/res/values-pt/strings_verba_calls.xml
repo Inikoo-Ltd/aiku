@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Remover imagem</string>
     <string name="verba_call_background_note">O seu fundo e a sua imagem ficam neste telemóvel. Os outros só veem o resultado.</string>
     <string name="verba_call_background_failed">Não foi possível aplicar o seu fundo, por isso a câmara fica desligada.</string>
+    <string name="verba_call_preview_title">Verifique a sua câmara</string>
+    <string name="verba_call_preview_note">Só você vê isto. Os outros veem-no quando ligar a câmara.</string>
+    <string name="verba_call_preview_starting">A iniciar a câmara…</string>
     <string name="verba_call_background_picture_failed">Essa imagem não pode ser usada. Experimente outra.</string>
     <string name="verba_meeting">Reunião</string>
     <string name="verba_meeting_closed">Esta reunião terminou ou não pode participar nela.</string>

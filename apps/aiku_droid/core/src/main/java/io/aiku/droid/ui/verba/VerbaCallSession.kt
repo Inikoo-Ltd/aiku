@@ -10,13 +10,7 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Bundle
-import androidx.annotation.OptIn
-import androidx.camera.camera2.interop.ExperimentalCamera2Interop
-import androidx.camera.core.ImageAnalysis
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import com.twilio.audioswitch.AudioDevice
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
@@ -36,15 +30,11 @@ import io.livekit.android.room.track.LocalVideoTrackOptions
 import io.livekit.android.room.track.RemoteTrackPublication
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.VideoTrack
-import io.livekit.android.room.participant.VideoTrackPublishDefaults
 import io.livekit.android.room.participant.VideoTrackPublishOptions
-import io.livekit.android.room.track.video.CameraCapturerUtils
-import io.livekit.android.track.processing.video.VirtualBackgroundVideoProcessor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -61,8 +51,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import livekit.org.webrtc.CameraXHelper
-import livekit.org.webrtc.CameraXProvider
 import java.util.concurrent.ConcurrentHashMap
 
 @Serializable
@@ -147,7 +135,10 @@ data class VerbaCallUiState(
     val connectedAtMillis: Long? = null,
     val background: VerbaCallBackground = VerbaCallBackground.None,
     val hasBackgroundPicture: Boolean = false,
+    val cameraPreview: VerbaCameraPreview? = null,
 )
+
+data class VerbaCameraPreview(val video: VideoTrack? = null)
 
 enum class VerbaCallNotice { BackgroundFailed, PictureFailed }
 
@@ -172,7 +163,6 @@ object VerbaOngoingCall {
     }
 }
 
-@OptIn(ExperimentalCamera2Interop::class)
 class VerbaCallEngine(
     private val client: VerbaClient,
     private val appContext: Context,
@@ -203,9 +193,8 @@ class VerbaCallEngine(
     private var audioHandler: AudioSwitchHandler? = null
     private var devices: List<AudioDevice> = emptyList()
     private var pingJob: Job? = null
-    private var backgroundProcessor: VirtualBackgroundVideoProcessor? = null
-    private var cameraProvider: CameraXProvider? = null
-    private var cameraLifecycle: CallCameraLifecycle? = null
+    private var backgroundProcessor: VerbaBackgroundProcessor? = null
+    private var previewTrack: LocalVideoTrack? = null
     private var hasLeft = false
     private var wasCameraOnBeforeBackground = false
     private var startedActivities = 0
@@ -269,16 +258,74 @@ class VerbaCallEngine(
     }
 
     fun toggleCamera() {
-        val next = !mutableState.value.isCameraOn
-        mutableState.update { it.copy(isCameraOn = next) }
+        if (mutableState.value.isCameraOn) {
+            turnCameraOff()
+        } else {
+            openPreview()
+        }
+    }
+
+    fun shareCamera() {
+        val current = room ?: return
+        val track = previewTrack ?: return
+        previewTrack = null
+        mutableState.update { it.copy(cameraPreview = null, isCameraOn = true) }
+        scope.launch {
+            if (!publishCamera(current, track)) {
+                cameraFailed(current)
+            }
+            refreshPeople()
+            VerbaCallService.refresh(appContext)
+        }
+    }
+
+    fun closePreview() {
+        stopPreview()
+        mutableState.update { it.copy(cameraPreview = null) }
+    }
+
+    private fun openPreview() {
+        if (mutableState.value.cameraPreview != null) {
+            return
+        }
+        mutableState.update { it.copy(cameraPreview = VerbaCameraPreview()) }
+        room?.let(::startPreview)
+    }
+
+    private fun startPreview(current: Room) {
+        scope.launch {
+            val track = cameraTrackFor(current)
+            if (mutableState.value.cameraPreview == null || room !== current) {
+                track?.let { runCatching { it.stop() } }
+                return@launch
+            }
+            if (track == null) {
+                mutableState.update { it.copy(cameraPreview = null) }
+                noticeChannel.trySend(VerbaCallNotice.BackgroundFailed)
+                return@launch
+            }
+            previewTrack = track
+            mutableState.update { it.copy(cameraPreview = VerbaCameraPreview(video = track)) }
+        }
+    }
+
+    private fun restartPreview(current: Room) {
+        stopPreview()
+        mutableState.update { it.copy(cameraPreview = VerbaCameraPreview()) }
+        startPreview(current)
+    }
+
+    private fun stopPreview() {
+        previewTrack?.let { runCatching { it.stop() } }
+        previewTrack = null
+    }
+
+    private fun turnCameraOff() {
+        mutableState.update { it.copy(isCameraOn = false) }
         scope.launch {
             room?.let { current ->
-                if (next) {
-                    if (!startCamera(current)) {
-                        cameraFailed(current)
-                    }
-                } else {
-                    runCatching { current.localParticipant.setCameraEnabled(false) }
+                current.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track?.let { track ->
+                    runCatching { current.localParticipant.unpublishTrack(track, true) }
                 }
             }
             refreshPeople()
@@ -294,7 +341,12 @@ class VerbaCallEngine(
             val processor = backgroundProcessor
             val isApplied = when {
                 processor != null -> applyBackground(processor, choice)
-                !mutableState.value.isCameraOn || choice == VerbaCallBackground.None -> true
+                choice == VerbaCallBackground.None -> true
+                previewTrack != null -> {
+                    restartPreview(current)
+                    true
+                }
+                !mutableState.value.isCameraOn -> true
                 else -> restartCamera(current)
             }
             if (!isApplied && mutableState.value.isCameraOn) {
@@ -326,7 +378,7 @@ class VerbaCallEngine(
     }
 
     fun switchCamera() {
-        val track = room?.localParticipant?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack ?: return
+        val track = previewTrack ?: room?.localParticipant?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack ?: return
         val toFront = !mutableState.value.isFrontCamera
         runCatching { track.switchCamera(null, if (toFront) CameraPosition.FRONT else CameraPosition.BACK) }
             .onSuccess { mutableState.update { it.copy(isFrontCamera = toFront) } }
@@ -384,6 +436,9 @@ class VerbaCallEngine(
             runCatching { created.localParticipant.setMicrophoneEnabled(mutableState.value.isMicrophoneOn) }
             if (mutableState.value.isCameraOn && !startCamera(created)) {
                 cameraFailed(created)
+            }
+            if (mutableState.value.cameraPreview != null) {
+                startPreview(created)
             }
             val hasOthers = created.remoteParticipants.isNotEmpty()
             val isUnderWay = hasOthers || !isOutgoing || isMeeting
@@ -474,26 +529,35 @@ class VerbaCallEngine(
         if (local.getTrackPublication(Track.Source.CAMERA) != null) {
             return runCatching { local.setCameraEnabled(true) }.getOrDefault(false)
         }
+        val track = cameraTrackFor(current) ?: return false
+        return publishCamera(current, track)
+    }
+
+    private suspend fun cameraTrackFor(current: Room): LocalVideoTrack? {
         val choice = mutableState.value.background
-        val processor = runCatching { processorFor(current) }.getOrNull()
-        if (processor == null) {
-            if (choice != VerbaCallBackground.None) {
-                return false
-            }
-            useCameraPreset(current)
-            return runCatching { local.setCameraEnabled(true) }.getOrDefault(false)
+        val processor = runCatching { processorFor() }.getOrNull()
+        if (processor == null && choice != VerbaCallBackground.None) {
+            return null
         }
-        if (!applyBackground(processor, choice)) {
-            return false
+        if (processor != null && !applyBackground(processor, choice)) {
+            return null
         }
         val preset = VerbaCallRules.cameraPreset(mutableState.value.isMetered)
         val position = if (mutableState.value.isFrontCamera) CameraPosition.FRONT else CameraPosition.BACK
         val track = runCatching {
-            local.createVideoTrack(name = CAMERA_TRACK_NAME, options = LocalVideoTrackOptions(position = position, captureParams = preset.capture), videoProcessor = processor)
-        }.getOrNull() ?: return false
+            current.localParticipant.createVideoTrack(name = CAMERA_TRACK_NAME, options = LocalVideoTrackOptions(position = position, captureParams = preset.capture), videoProcessor = processor)
+        }.getOrNull() ?: return null
+        if (runCatching { track.startCapture() }.isFailure) {
+            runCatching { track.stop() }
+            return null
+        }
+        return track
+    }
+
+    private suspend fun publishCamera(current: Room, track: LocalVideoTrack): Boolean {
+        val preset = VerbaCallRules.cameraPreset(mutableState.value.isMetered)
         val isPublished = runCatching {
-            track.startCapture()
-            local.publishVideoTrack(track, VideoTrackPublishOptions(source = Track.Source.CAMERA, videoEncoding = preset.encoding))
+            current.localParticipant.publishVideoTrack(track, VideoTrackPublishOptions(source = Track.Source.CAMERA, videoEncoding = preset.encoding))
         }.getOrDefault(false)
         if (!isPublished) {
             runCatching { track.stop() }
@@ -514,58 +578,25 @@ class VerbaCallEngine(
         noticeChannel.trySend(VerbaCallNotice.BackgroundFailed)
     }
 
-    private fun processorFor(current: Room): VirtualBackgroundVideoProcessor {
-        backgroundProcessor?.let { return it }
-        val lifecycle = CallCameraLifecycle()
-        val processor = VirtualBackgroundVideoProcessor(current.lkObjects.eglBase, Dispatchers.IO, VerbaCallBackgrounds.BLUR_RADIUS)
-        val analysis = ImageAnalysis.Builder()
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-            .build()
-            .apply { setAnalyzer(Dispatchers.IO.asExecutor(), processor.imageAnalyzer) }
-        val provider = CameraXHelper.createCameraProvider(lifecycle, arrayOf(analysis))
-        if (!provider.isSupported(appContext)) {
-            processor.dispose()
-            lifecycle.close()
-            error("CameraX is not supported on this phone")
-        }
-        CameraCapturerUtils.registerCameraProvider(provider)
-        cameraLifecycle = lifecycle
-        cameraProvider = provider
-        backgroundProcessor = processor
-        return processor
-    }
+    private fun processorFor(): VerbaBackgroundProcessor =
+        backgroundProcessor ?: VerbaBackgroundProcessor().also { backgroundProcessor = it }
 
-    private suspend fun applyBackground(processor: VirtualBackgroundVideoProcessor, choice: VerbaCallBackground): Boolean {
-        when (choice) {
-            VerbaCallBackground.None -> processor.enabled = false
-            VerbaCallBackground.Blur -> {
-                processor.backgroundImage = null
-                processor.updateBlurRadius(VerbaCallBackgrounds.BLUR_RADIUS)
-                processor.enabled = true
-            }
+    private suspend fun applyBackground(processor: VerbaBackgroundProcessor, choice: VerbaCallBackground): Boolean {
+        processor.look = when (choice) {
+            VerbaCallBackground.None -> VerbaBackgroundLook.None
+            VerbaCallBackground.Blur -> VerbaBackgroundLook.Blur
             is VerbaCallBackground.Preset, VerbaCallBackground.Picture -> {
                 val image = withContext(Dispatchers.IO) { runCatching { backgrounds.bitmapFor(choice) }.getOrNull() } ?: return false
-                processor.backgroundImage = image
-                processor.enabled = true
+                VerbaBackgroundLook.Image(image)
             }
         }
         return true
     }
 
     private fun releaseCamera() {
-        cameraProvider?.let { CameraCapturerUtils.unregisterCameraProvider(it) }
-        cameraProvider = null
+        stopPreview()
         backgroundProcessor?.let { runCatching { it.dispose() } }
         backgroundProcessor = null
-        cameraLifecycle?.close()
-        cameraLifecycle = null
-    }
-
-    private fun useCameraPreset(current: Room) {
-        val preset = VerbaCallRules.cameraPreset(mutableState.value.isMetered)
-        val position = if (mutableState.value.isFrontCamera) CameraPosition.FRONT else CameraPosition.BACK
-        current.videoTrackCaptureDefaults = LocalVideoTrackOptions(position = position, captureParams = preset.capture)
-        current.videoTrackPublishDefaults = VideoTrackPublishDefaults(videoEncoding = preset.encoding)
     }
 
     private fun onBackgroundChanged(isInBackground: Boolean) {
@@ -576,6 +607,7 @@ class VerbaCallEngine(
         applyRemoteVideo()
         val local = room?.localParticipant ?: return
         if (isInBackground) {
+            closePreview()
             wasCameraOnBeforeBackground = mutableState.value.isCameraOn
             if (wasCameraOnBeforeBackground) {
                 scope.launch { runCatching { local.setCameraEnabled(false) } }
@@ -616,7 +648,7 @@ class VerbaCallEngine(
     }
 
     private fun fail() {
-        mutableState.update { it.copy(phase = VerbaCallPhase.Failed) }
+        mutableState.update { it.copy(phase = VerbaCallPhase.Failed, cameraPreview = null) }
         release()
     }
 
@@ -624,7 +656,7 @@ class VerbaCallEngine(
         if (isOver) {
             return
         }
-        mutableState.update { it.copy(phase = VerbaCallPhase.Ended, wasUnanswered = wasUnanswered, people = emptyList(), sharedScreen = null) }
+        mutableState.update { it.copy(phase = VerbaCallPhase.Ended, wasUnanswered = wasUnanswered, people = emptyList(), sharedScreen = null, cameraPreview = null) }
         release()
     }
 
@@ -646,16 +678,6 @@ class VerbaCallEngine(
         scope.launch {
             delay(RELEASE_DELAY_MILLIS)
             scope.cancel()
-        }
-    }
-
-    private class CallCameraLifecycle : LifecycleOwner {
-        private val registry = LifecycleRegistry(this).apply { currentState = Lifecycle.State.RESUMED }
-
-        override val lifecycle: Lifecycle get() = registry
-
-        fun close() {
-            registry.currentState = Lifecycle.State.DESTROYED
         }
     }
 

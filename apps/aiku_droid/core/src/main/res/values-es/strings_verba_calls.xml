@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Quitar imagen</string>
     <string name="verba_call_background_note">Tu fondo y tu imagen se quedan en este teléfono. Los demás solo ven el resultado.</string>
     <string name="verba_call_background_failed">No se pudo aplicar tu fondo, así que tu cámara sigue apagada.</string>
+    <string name="verba_call_preview_title">Revisa tu cámara</string>
+    <string name="verba_call_preview_note">Solo tú ves esto. Los demás te verán cuando enciendas la cámara.</string>
+    <string name="verba_call_preview_starting">Iniciando la cámara…</string>
     <string name="verba_call_background_picture_failed">No se puede usar esa imagen. Prueba con otra.</string>
     <string name="verba_meeting">Reunión</string>
     <string name="verba_meeting_closed">Esta reunión ha terminado o no puedes unirte.</string>

@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Rimuovi immagine</string>
     <string name="verba_call_background_note">Lo sfondo e l\'immagine restano su questo telefono. Gli altri vedono solo il risultato.</string>
     <string name="verba_call_background_failed">Non è stato possibile applicare lo sfondo, quindi la fotocamera resta spenta.</string>
+    <string name="verba_call_preview_title">Controlla la fotocamera</string>
+    <string name="verba_call_preview_note">Solo tu vedi questa immagine. Gli altri ti vedranno quando accendi la fotocamera.</string>
+    <string name="verba_call_preview_starting">Avvio della fotocamera…</string>
     <string name="verba_call_background_picture_failed">Questa immagine non può essere usata. Provane un\'altra.</string>
     <string name="verba_meeting">Riunione</string>
     <string name="verba_meeting_closed">Questa riunione è terminata oppure non puoi partecipare.</string>

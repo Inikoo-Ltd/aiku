@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Bild entfernen</string>
     <string name="verba_call_background_note">Ihr Hintergrund und Ihr Bild bleiben auf diesem Telefon. Andere sehen nur das Ergebnis.</string>
     <string name="verba_call_background_failed">Ihr Hintergrund konnte nicht angewendet werden, deshalb bleibt Ihre Kamera aus.</string>
+    <string name="verba_call_preview_title">Kamera prüfen</string>
+    <string name="verba_call_preview_note">Nur du siehst das. Andere sehen dich erst, wenn du die Kamera einschaltest.</string>
+    <string name="verba_call_preview_starting">Kamera wird gestartet…</string>
     <string name="verba_call_background_picture_failed">Dieses Bild kann nicht verwendet werden. Versuchen Sie ein anderes.</string>
     <string name="verba_meeting">Besprechung</string>
     <string name="verba_meeting_closed">Diese Besprechung ist beendet, oder Sie können nicht teilnehmen.</string>

@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Ta bort bild</string>
     <string name="verba_call_background_note">Din bakgrund och bild stannar på den här telefonen. Andra ser bara resultatet.</string>
     <string name="verba_call_background_failed">Din bakgrund kunde inte användas, så kameran förblir avstängd.</string>
+    <string name="verba_call_preview_title">Kontrollera kameran</string>
+    <string name="verba_call_preview_note">Bara du ser det här. Andra ser dig när du slår på kameran.</string>
+    <string name="verba_call_preview_starting">Kameran startar…</string>
     <string name="verba_call_background_picture_failed">Den bilden kan inte användas. Prova en annan.</string>
     <string name="verba_meeting">Möte</string>
     <string name="verba_meeting_closed">Det här mötet har avslutats, eller så kan du inte gå med.</string>

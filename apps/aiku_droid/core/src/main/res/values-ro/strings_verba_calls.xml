@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Elimină imaginea</string>
     <string name="verba_call_background_note">Fundalul și imaginea rămân pe acest telefon. Ceilalți văd doar rezultatul.</string>
     <string name="verba_call_background_failed">Fundalul nu a putut fi aplicat, așa că camera rămâne oprită.</string>
+    <string name="verba_call_preview_title">Verificați camera</string>
+    <string name="verba_call_preview_note">Doar dumneavoastră vedeți asta. Ceilalți vă văd după ce porniți camera.</string>
+    <string name="verba_call_preview_starting">Camera pornește…</string>
     <string name="verba_call_background_picture_failed">Imaginea nu poate fi folosită. Încearcă alta.</string>
     <string name="verba_meeting">Întâlnire</string>
     <string name="verba_meeting_closed">Această întâlnire s-a încheiat sau nu te poți alătura.</string>

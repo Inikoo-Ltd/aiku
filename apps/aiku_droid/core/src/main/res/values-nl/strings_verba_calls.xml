@@ -68,6 +68,9 @@
     <string name="verba_call_background_remove_picture">Afbeelding verwijderen</string>
     <string name="verba_call_background_note">Je achtergrond en afbeelding blijven op deze telefoon. Anderen zien alleen het resultaat.</string>
     <string name="verba_call_background_failed">Je achtergrond kon niet worden toegepast, dus je camera blijft uit.</string>
+    <string name="verba_call_preview_title">Controleer je camera</string>
+    <string name="verba_call_preview_note">Alleen jij ziet dit. Anderen zien je pas als je je camera aanzet.</string>
+    <string name="verba_call_preview_starting">Camera wordt gestart…</string>
     <string name="verba_call_background_picture_failed">Die afbeelding kan niet worden gebruikt. Probeer een andere.</string>
     <string name="verba_meeting">Vergadering</string>
     <string name="verba_meeting_closed">Deze vergadering is afgelopen of je kunt niet deelnemen.</string>
