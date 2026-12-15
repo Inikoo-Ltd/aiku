@@ -11174,3 +11174,32 @@ test('ctt-es tracking asks about last week\'s shipments first, never asked befor
     expect(\App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipments::make()->queue()->intersect($mine)->values()->all())
         ->toBe([$newestNeverAsked->id, $recentNeverAsked->id, $recentAskedLong->id, $recentAskedNow->id, $old->id]);
 });
+
+test('a delivery note whose order number another shop of the company already used carries the shop code', function () {
+    $otherShop     = \App\Actions\Catalogue\Shop\StoreShop::run($this->organisation, \App\Models\Catalogue\Shop::factory()->definition());
+    $otherCustomer = createOwnCustomer($otherShop, 'delivery-note-reference-clash-other');
+    $otherOrder    = \App\Actions\Ordering\Order\StoreOrder::make()->action($otherCustomer, [
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'billing_address'  => new Address(Address::factory()->definition()),
+    ]);
+
+    $customer = createOwnCustomer($this->shop, 'delivery-note-reference-clash');
+    $order    = createOrder($customer, $this->product);
+    if ($order->state == OrderStateEnum::CREATING) {
+        $order = SubmitOrder::make()->action($order);
+    }
+
+    StoreDeliveryNote::make()->action($otherOrder, [
+        'reference'        => $order->reference,
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+
+    $deliveryNote = SendOrderToWarehouse::make()->action($order, ['warehouse_id' => $this->warehouse->id]);
+
+    expect($deliveryNote)->toBeInstanceOf(DeliveryNote::class)
+        ->and($deliveryNote->reference)->toBe(Str::upper($this->shop->code).'-'.$order->reference);
+});
