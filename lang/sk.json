@@ -1,4 +1,5 @@
 {
+    "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "Tu sa dá zadať už len :room, toľko sa urobilo v kroku :step pre túto objednávku. Najprv zaznamenajte :step",
     "Charge this work to the customer": "Účtovať túto prácu zákazníkovi",
     "Choose the service to charge": "Vyberte službu, ktorá sa účtuje",
     "Add to the bill": "Pridať na faktúru",
