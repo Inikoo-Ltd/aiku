@@ -187,6 +187,18 @@ struct VerbaChatListView: View {
         .accessibilityIdentifier("verba.chat.\(chat.id)")
     }
 
+    private func markUnread(_ chat: VerbaChat) {
+        Task { @MainActor in
+            do {
+                try await store.markUnread(chat.id, keepWhileOpen: false)
+            } catch where error.isCancellation {
+                return
+            } catch {
+                toasts.show(error.localizedDescription, tone: .danger)
+            }
+        }
+    }
+
     private func open(_ chat: VerbaChat) {
         store.markRead(chat.id)
         router.open(VerbaRoute.chat(id: chat.id))
@@ -257,9 +269,16 @@ struct VerbaChatListView: View {
                 actionsChat = nil
                 router.open(VerbaRoute.chat(id: chat.id))
             }
-            VerbaSheetRow(systemImage: "envelope.open", title: "Mark as read") {
-                store.markRead(chat.id)
-                actionsChat = nil
+            if chat.unread > 0 || chat.hasMention || (chat.ulid == nil && chat.slackChannelID == nil) {
+                VerbaSheetRow(systemImage: "envelope.open", title: "Mark as read") {
+                    store.markRead(chat.id)
+                    actionsChat = nil
+                }
+            } else {
+                VerbaSheetRow(systemImage: "envelope.badge", title: "Mark as unread") {
+                    actionsChat = nil
+                    markUnread(chat)
+                }
             }
             VerbaSheetRow(systemImage: chat.isStarred ? "star.slash" : "star", title: chat.isStarred ? "Remove from Starred" : "Add to Starred") {
                 store.toggleStar(chat.id)

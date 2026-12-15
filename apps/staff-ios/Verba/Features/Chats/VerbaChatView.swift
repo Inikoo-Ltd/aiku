@@ -149,6 +149,7 @@ struct VerbaChatView: View {
             if tabs.visibleChatID == chatID {
                 tabs.visibleChatID = nil
             }
+            store.releaseKeptUnread(chatID)
         }
     }
 
@@ -516,7 +517,8 @@ struct VerbaChatView: View {
                 onEditedVersions: hasEditedVersions(message) ? { sheet = .editedVersions(message) } : nil,
                 onEdit: { sheet = .editMessage(message) },
                 onDelete: { deleteMessage(message) },
-                onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) }
+                onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) },
+                onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil
             )
         case .deskOptions:
             if let chat {
@@ -633,6 +635,19 @@ struct VerbaChatView: View {
                 let mineAfter = store.messages[chatID]?.filter { $0.id > other.id && $0.authorID == VerbaStore.meID } ?? []
                 return mineAfter.contains { !VerbaQuickReplies.isAcknowledgement($0.body) } ? nil : other
             }
+    }
+
+    private func markUnread(from message: VerbaMessage) {
+        sheet = nil
+        Task { @MainActor in
+            do {
+                try await store.markUnread(chatID, from: message.id, keepWhileOpen: true)
+            } catch where error.isCancellation {
+                return
+            } catch {
+                toasts.show(error.localizedDescription, tone: .danger)
+            }
+        }
     }
 
     private func deleteMessage(_ message: VerbaMessage) {

@@ -74,6 +74,7 @@ final class VerbaStore {
     var chatProblems: [String: String] = [:]
     var deskCanWrite: [String: Bool] = [:]
     private var slackFileLimits: [String: Int] = [:]
+    private(set) var keptUnreadChatID: String?
     private(set) var identity: VerbaRemoteIdentity?
     private var participants: [String: [VerbaAPIParticipant]] = [:]
     private var starredKeys: [String] = []
@@ -245,6 +246,13 @@ final class VerbaStore {
                 if let newest = (answer.data ?? []).compactMap(\.ts).max() {
                     latestSlackTS[chatID] = newest
                 }
+            } else if let ulid = chat.ulid, keptUnreadChatID == chatID, let loaded = messages[chatID], let newestID = loaded.filter({ !$0.isSlack && $0.id > 0 }).map(\.id).max() {
+                let members = participants[ulid] ?? []
+                let known = Set(loaded.map(\.id))
+                let arrived = try await api.messages(ulid: ulid, afterID: newestID)
+                    .filter { ($0.parentId == nil || $0.replyTo != nil) && !known.contains($0.id) }
+                    .map { VerbaRemote.message($0, identity: identity, participants: members) }
+                messages[chatID] = loaded + arrived
             } else if let ulid = chat.ulid {
                 let api = api
                 async let slackAnswer = chat.directPersonID == nil ? nil : try? api.directSlackMessages(ulid: ulid)
@@ -258,7 +266,9 @@ final class VerbaStore {
                     : (verbaRows + slackRows).sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }.map(\.message)
             }
             chatProblems[chatID] = nil
-            markRead(chatID)
+            if keptUnreadChatID != chatID {
+                markRead(chatID)
+            }
             Task { await loadRecords(chatID) }
         } catch where error.isCancellation {
             return
@@ -890,6 +900,9 @@ final class VerbaStore {
 
     func markRead(_ chatID: String) {
         guard let chat = chat(chatID) else { return }
+        if keptUnreadChatID == chatID {
+            keptUnreadChatID = nil
+        }
         update(chatID) {
             $0.unread = 0
             $0.hasMention = false
@@ -902,6 +915,41 @@ final class VerbaStore {
             }
         } else if let channelID = chat.slackChannelID, let ts = latestSlackTS[chatID] {
             run { try await $0.markSlackRead(channelID: channelID, ts: ts) }
+        }
+    }
+
+    func canMarkUnread(_ message: VerbaMessage, in chatID: String) -> Bool {
+        guard message.id > 0, message.authorID != Self.meID, message.delivery != .failed, message.delivery != .sending, let chat = chat(chatID) else { return false }
+        if chat.slackChannelID != nil {
+            return slackTSByMessageID[message.id] != nil
+        }
+        return chat.ulid != nil && !message.isSlack
+    }
+
+    func markUnread(_ chatID: String, from messageID: Int? = nil, keepWhileOpen: Bool) async throws {
+        guard let chat = chat(chatID) else { return }
+        let api = api
+        let answer: VerbaAPIMarkedUnread
+        if let channelID = chat.slackChannelID {
+            let ts = messageID.flatMap { slackTSByMessageID[$0] }
+            answer = try await api.markSlackUnread(channelID: channelID, ts: ts)
+        } else if let ulid = chat.ulid {
+            answer = try await api.markUnread(ulid: ulid, messageID: messageID)
+        } else {
+            return
+        }
+        if keepWhileOpen {
+            keptUnreadChatID = chatID
+        }
+        update(chatID) {
+            $0.unread = answer.unreadCount ?? $0.unread
+            $0.hasMention = answer.hasMention ?? ((answer.unreadMentions ?? 0) > 0)
+        }
+    }
+
+    func releaseKeptUnread(_ chatID: String) {
+        if keptUnreadChatID == chatID {
+            keptUnreadChatID = nil
         }
     }
 
