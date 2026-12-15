@@ -202,6 +202,7 @@ Route::middleware(
             Route::get('/info-websites', App\Actions\Web\StaticWebsite\UI\IndexStaticWebsites::class)->name('info_websites.index');
             Route::prefix('info-websites/{staticWebsite}')->name('info_websites.')->scopeBindings()->group(function () {
                 Route::get('', App\Actions\Web\StaticWebsite\UI\ShowStaticWebsite::class)->name('show');
+                Route::get('edit', App\Actions\Web\StaticWebsite\UI\EditStaticWebsite::class)->name('edit');
                 Route::get('webpages', App\Actions\Web\StaticWebsite\UI\IndexStaticWebpages::class)->name('webpages.index');
                 Route::get('webpages/{webpage:id}', App\Actions\Web\StaticWebsite\UI\ShowStaticWebpage::class)->name('webpages.show');
                 Route::get('components/{component:code}', App\Actions\Web\StaticWebsite\UI\ShowStaticWebsiteComponent::class)->name('components.show');

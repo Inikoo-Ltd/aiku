@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\StaticWebsite;
 
+use App\Actions\Web\ModelHasWebBlocks\StoreWebBlockVideoFile;
 use App\Actions\Web\StaticWebsite\Iris\ServeStaticWebsite;
 use App\Models\Web\StaticWebsite;
 use Dom\HTMLDocument;
@@ -21,6 +22,8 @@ use Illuminate\Validation\ValidationException;
 trait WithStaticWebsiteEditing
 {
     public const array EDIT_ACTIONS = ['replace', 'insert_before', 'insert_after', 'remove'];
+
+    public const string CAROUSEL_VIDEO_DIRECTORY = 'web-videos/';
 
     public const string SHARE_IMAGE_TAG_PATTERN = '/<meta\b[^>]*\b(?:property|name)\s*=\s*["\'](?:og|twitter):image(?::[a-z_]+)?["\'][^>]*>\s*/i';
 
@@ -80,6 +83,7 @@ trait WithStaticWebsiteEditing
 
     /**
      * New HTML may not run scripts, load from the old host, or point at a frozen file that is not there.
+     * A video carousel plays only videos copied to our own bucket by info-website-video-tool.
      * The one script allowed is Elfsight's platform script: it is taken out here and served once on each
      * page that has an Elfsight widget, so only its widget container is stored.
      */
@@ -88,7 +92,7 @@ trait WithStaticWebsiteEditing
         $html = preg_replace(ServeStaticWebsite::ELFSIGHT_SCRIPT_PATTERN, '', $html) ?? $html;
 
         if (preg_match('/<script\b/i', $html)) {
-            $this->refuse("$where: scripts cannot be added to an info website. Only an Elfsight widget can be embedded: its container div, with or without the Elfsight platform script.");
+            $this->refuse("$where: scripts cannot be added to an info website. Only an Elfsight widget can be embedded: its container div, with or without the Elfsight platform script. For Instagram reels or videos, build a video carousel with info-website-video-tool instead.");
         }
         preg_match_all('/\sclass=(["\'])([^"\']*)\1/i', $html, $classAttributes);
         foreach (preg_split('/\s+/', implode(' ', $classAttributes[2])) as $class) {
@@ -104,6 +108,12 @@ trait WithStaticWebsiteEditing
                 if (!preg_match('#src="https://(www\.youtube\.com|www\.youtube-nocookie\.com|player\.vimeo\.com)/#i', $frame)) {
                     $this->refuse("$where: only YouTube and Vimeo videos can be embedded.");
                 }
+            }
+        }
+        preg_match_all('/\sdata-aiku-video\s*=\s*(["\'])(.*?)\1/i', $html, $carouselVideos);
+        foreach ($carouselVideos[2] as $carouselVideo) {
+            if (!str_starts_with($carouselVideo, StoreWebBlockVideoFile::publicUrl(self::CAROUSEL_VIDEO_DIRECTORY))) {
+                $this->refuse("$where: $carouselVideo is not a video of ours; add each video of a video carousel with info-website-video-tool and use the video_url it returns.");
             }
         }
         foreach (VerifyStaticWebsite::FORBIDDEN_HOSTS as $host) {
