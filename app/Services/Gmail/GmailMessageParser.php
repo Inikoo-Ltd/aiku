@@ -93,7 +93,11 @@ class GmailMessageParser
 
         $plain = self::findPart($payload, 'text/plain');
         if ($plain !== null) {
-            return self::trimQuotedHistory(self::decodeText($plain));
+            $text = self::trimQuotedHistory(self::decodeText($plain));
+
+            if (!self::isBlank($text)) {
+                return $text;
+            }
         }
 
         $html = self::findPart($payload, 'text/html');
@@ -102,6 +106,15 @@ class GmailMessageParser
         }
 
         return '';
+    }
+
+    /**
+     * Some clients (Libero Mail) send an empty or whitespace-only plain part beside the html
+     * one that holds what the customer wrote.
+     */
+    private static function isBlank(string $text): bool
+    {
+        return trim(str_replace("\xc2\xa0", ' ', $text)) === '';
     }
 
     /**

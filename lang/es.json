@@ -1,4 +1,17 @@
 {
+    "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "Solo se pueden anotar :room más aquí, es todo lo que :step ha hecho para este pedido. Registre primero :step",
+    "Charge this work to the customer": "Cobrar este trabajo al cliente",
+    "Choose the service to charge": "Elige el servicio que se cobra",
+    "Add to the bill": "Añadir a la factura",
+    "Take the charge off": "Quitar el cargo",
+    "Press again to take it off": "Pulsa otra vez para quitarlo",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "Esto añade una línea del servicio a la factura abierta del cliente. Tú decides cuántas unidades cobrar: no se redondea nada por ti.",
+    ":hours in jobs charged": ":hours en trabajos cobrados",
+    "nothing charged": "nada cobrado",
+    "One word of at least three letters, without spaces or numbers.": "Una sola palabra de al menos tres letras, sin espacios ni números.",
+    "Courier labels": "Etiquetas de mensajería",
+    "Name on labels": "Nombre en las etiquetas",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Una palabra que va delante de su referencia de pedido en las etiquetas de APC, p. ej. CAHM 8E9Z28766Q Zenergy. Déjelo vacío para usar la primera palabra de su nombre.",
     "Rejected leaves cannot be edited.": "Las ausencias rechazadas no se pueden editar.",
     "Export failed. Please try again.": "La exportación ha fallado. Inténtelo de nuevo.",
     "The leave could not be deleted.": "No se pudo eliminar la ausencia.",
@@ -37908,6 +37921,8 @@
     "Export proofs": "Pruebas de exportación",
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exportaciones con tipo cero que se llevó el transportista del propio cliente, y su prueba de exportación",
     "Only for these shop types": "Solo para estos tipos de tienda",
+    "Safe place": "Lugar seguro",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Permite que APC deje el paquete en un lugar seguro cuando no hay nadie, en cada etiqueta reservada.",
     ":shipper is not used for :shop_type shops.": ":shipper no se usa para las tiendas :shop_type.",
     ":organisation answered. The line is cancelled.": ":organisation respondió. La línea está cancelada.",
     "No change yet": "Aún sin cambios",
@@ -38422,5 +38437,6 @@
     "Set price": "Poner precio",
     "Priced once the design is approved": "Se pone precio cuando se aprueba el diseño",
     "Choose the packaging supplier first": "Elige primero el proveedor de embalaje",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este proveedor está dado de alta en :organisations, pero no puedes editar compras allí. Pide a un responsable de compras que te dé acceso o que haga el pedido."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este proveedor está dado de alta en :organisations, pero no puedes editar compras allí. Pide a un responsable de compras que te dé acceso o que haga el pedido.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code es una opción de variante pero no tiene variante en esta tienda. Añádalo primero a una variante y después podrá ponerse a la venta."
 }

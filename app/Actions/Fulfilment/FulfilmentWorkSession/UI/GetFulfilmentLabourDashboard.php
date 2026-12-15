@@ -139,8 +139,8 @@ class GetFulfilmentLabourDashboard
     }
 
     /**
-     * Seconds on the clock per employee for clock-ins of the period. A clock-in of an earlier day never closed counts
-     * nothing, one of today counts up to now.
+     * Seconds on the clock per employee for clock-ins of the period, by the rule the hours of a session follow:
+     * overlapping clockings count once, a clock-in never closed runs to now for 18 hours and counts nothing after.
      *
      * @param  array<int>  $employeeIds
      * @return Collection<int, int>
@@ -151,13 +151,18 @@ class GetFulfilmentLabourDashboard
             return collect();
         }
 
-        return DB::table('time_trackers')
+        $clockings = DB::table('time_trackers')
             ->where('subject_type', 'Employee')
             ->whereIn('subject_id', $employeeIds)
             ->whereNull('deleted_at')
             ->whereBetween('starts_at', [$from->copy()->startOfDay()->utc(), $to->copy()->endOfDay()->utc()])
+            ->whereRaw(FulfilmentWorkSession::CLOCKED_UNTIL_SQL.' > time_trackers.starts_at')
             ->groupBy('subject_id')
-            ->selectRaw('subject_id, COALESCE(SUM(EXTRACT(EPOCH FROM (COALESCE(ends_at, CASE WHEN starts_at >= ? THEN NOW() ELSE starts_at END) - starts_at))), 0)::int as seconds', [$this->today->copy()->utc()])
+            ->selectRaw('subject_id, UNNEST(RANGE_AGG(TSTZRANGE(time_trackers.starts_at, '.FulfilmentWorkSession::CLOCKED_UNTIL_SQL.'))) as clocked');
+
+        return DB::query()->fromSub($clockings, 'clockings')
+            ->groupBy('subject_id')
+            ->selectRaw('subject_id, SUM(EXTRACT(EPOCH FROM (UPPER(clocked) - LOWER(clocked))))::int as seconds')
             ->pluck('seconds', 'subject_id');
     }
 
@@ -199,7 +204,7 @@ class GetFulfilmentLabourDashboard
 
     public static function isClockedInSql(string $employeeIdColumn = 'employees.id'): string
     {
-        return "EXISTS (SELECT 1 FROM time_trackers WHERE time_trackers.subject_type = 'Employee' AND time_trackers.subject_id = $employeeIdColumn AND time_trackers.ends_at IS NULL AND time_trackers.deleted_at IS NULL AND time_trackers.starts_at >= NOW() - INTERVAL '18 hours')";
+        return "EXISTS (SELECT 1 FROM time_trackers WHERE time_trackers.subject_type = 'Employee' AND time_trackers.subject_id = $employeeIdColumn AND time_trackers.ends_at IS NULL AND time_trackers.deleted_at IS NULL AND time_trackers.starts_at >= ".FulfilmentWorkSession::OPEN_CLOCKING_SINCE_SQL.')';
     }
 
     private function leftRunning(): Collection

@@ -125,3 +125,27 @@ test('an address with a nul byte or in invalid utf-8 never keeps the nul or any 
     expect(stripTagsKeepingEmailAddresses("<a@b\0c> ok"))->toBe(' ok')
         ->and(stripTagsKeepingEmailAddresses("<a@b.c> \xff <img src=x onerror=alert(1)>"))->toBe("<a@b.c> \xff ");
 });
+
+test('a blank plain part beside an html part, as libero mail sends it, takes the text from the html', function (string $plain) {
+    $raw = ['payload' => [
+        'mimeType' => 'multipart/alternative',
+        'parts'    => [
+            gmailTextPart('text/plain', $plain, 'utf-8'),
+            gmailTextPart('text/html', '<div>Pacco IT16943 Quando arriva?</div>', 'utf-8'),
+        ],
+    ]];
+
+    expect(GmailMessageParser::body($raw))->toBe('Pacco IT16943 Quando arriva?');
+})->with(['empty' => '', 'whitespace' => " \r\n ", 'non breaking space' => "\xc2\xa0\n"]);
+
+test('a plain part with text is still preferred to the html part', function () {
+    $raw = ['payload' => [
+        'mimeType' => 'multipart/alternative',
+        'parts'    => [
+            gmailTextPart('text/plain', 'From the plain part', 'utf-8'),
+            gmailTextPart('text/html', '<div>From the html part</div>', 'utf-8'),
+        ],
+    ]];
+
+    expect(GmailMessageParser::body($raw))->toBe('From the plain part');
+});

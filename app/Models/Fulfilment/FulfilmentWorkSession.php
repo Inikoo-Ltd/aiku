@@ -21,7 +21,8 @@ use Illuminate\Support\Carbon;
  * means still running, and a person has one running session at most. A session says which part of the time the person
  * clocked went to fulfilment, it is never a clocking: its hours are worked out on every read as the part of it the
  * person was clocked in (SECONDS_SQL), so a lunch off the clock is not counted and a corrected clocking corrects them.
- * Somebody with no clocking at all during a session counts its whole length.
+ * Clockings that overlap each other count once. A clock-in never closed runs to now for 18 hours and is ignored after
+ * that, so a forgotten clock-out cannot add hours. Somebody with no clocking left during a session counts its whole length.
  *
  * @property int $id
  * @property int $group_id
@@ -44,14 +45,22 @@ use Illuminate\Support\Carbon;
  */
 class FulfilmentWorkSession extends Model
 {
+    public const string OPEN_CLOCKING_SINCE_SQL = "NOW() - INTERVAL '18 hours'";
+
+    public const string CLOCKED_UNTIL_SQL = 'COALESCE(time_trackers.ends_at, CASE WHEN time_trackers.starts_at >= '.self::OPEN_CLOCKING_SINCE_SQL.' THEN NOW() ELSE time_trackers.starts_at END)';
+
     public const string SECONDS_SQL = "GREATEST(0, COALESCE(
-        (SELECT SUM(EXTRACT(EPOCH FROM (LEAST(COALESCE(fulfilment_work_sessions.ended_at, NOW()), COALESCE(time_trackers.ends_at, NOW())) - GREATEST(fulfilment_work_sessions.started_at, time_trackers.starts_at))))
-            FROM time_trackers
-            WHERE time_trackers.subject_type = 'Employee'
-              AND time_trackers.subject_id = fulfilment_work_sessions.employee_id
-              AND time_trackers.deleted_at IS NULL
-              AND time_trackers.starts_at < COALESCE(fulfilment_work_sessions.ended_at, NOW())
-              AND COALESCE(time_trackers.ends_at, NOW()) > fulfilment_work_sessions.started_at),
+        (SELECT SUM(EXTRACT(EPOCH FROM (UPPER(clocked) - LOWER(clocked))))
+            FROM UNNEST((
+                SELECT RANGE_AGG(TSTZRANGE(time_trackers.starts_at, ".self::CLOCKED_UNTIL_SQL."))
+                    * TSTZMULTIRANGE(TSTZRANGE(fulfilment_work_sessions.started_at, GREATEST(fulfilment_work_sessions.started_at, COALESCE(fulfilment_work_sessions.ended_at, NOW()))))
+                FROM time_trackers
+                WHERE time_trackers.subject_type = 'Employee'
+                  AND time_trackers.subject_id = fulfilment_work_sessions.employee_id
+                  AND time_trackers.deleted_at IS NULL
+                  AND time_trackers.starts_at < COALESCE(fulfilment_work_sessions.ended_at, NOW())
+                  AND ".self::CLOCKED_UNTIL_SQL." > GREATEST(time_trackers.starts_at, fulfilment_work_sessions.started_at)
+            )) AS clocked),
         EXTRACT(EPOCH FROM (COALESCE(fulfilment_work_sessions.ended_at, NOW()) - fulfilment_work_sessions.started_at))
     ))::int";
 

@@ -1755,9 +1755,12 @@ test('a question about a product\'s SDS or CPNP gets its public documents as lin
 
     Http::fake(['*chat/completions' => Http::sequence()
         ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('product_documents', ['query' => $code])]], 'tool_calls'))
-        ->push(shoppingAssistantPresent(['reply' => 'We have the safety data sheet for '.$product->name.', linked below.', 'answer_kind' => 'products']))]);
+        ->push(shoppingAssistantPresent(['reply' => 'We have the safety data sheet for '.$product->name.', linked below.', 'answer_kind' => 'products']))
+        ->push(shoppingAssistantModelReply(['tool_calls' => [shoppingAssistantToolCall('product_documents', ['query' => $code])]], 'tool_calls'))
+        ->push(shoppingAssistantPresent(['reply' => 'I cannot tell which essential oils are in it.', 'answer_kind' => 'offer_person', 'offer_reason' => 'not_sure']))]);
 
-    $turn = AskShoppingAssistant::run($conversation, 'can I have the SDS and CPNP of '.$code.'?');
+    $turn  = AskShoppingAssistant::run($conversation, 'can I have the SDS and CPNP of '.$code.'?');
+    $oils  = AskShoppingAssistant::run($conversation, 'which essential oils are in '.$code.'?');
     $last = collect($this->actingAs($webUser, 'retina')->getJson('http://'.$website->domain.'/json/shopping-assistant/'.$conversation->ulid)->assertOk()->json('messages'))->last();
 
     expect($documents['error'])->toBeNull()
@@ -1766,8 +1769,11 @@ test('a question about a product\'s SDS or CPNP gets its public documents as lin
         ->and(json_encode($documents['content']))->not->toContain('4433221')->not->toContain('77491')
         ->and(collect($documents['documents'])->pluck('media')->all())->toBe([$sds->ulid])
         ->and($documents['fact'])->toContain('4433221')->toContain('Aqua, CI 77491')
+        ->and($documents['content']['note'])->toContain('You never see the ingredients list')
         ->and($turn['message']->flags)->toBeNull()
         ->and($turn['reply'])->toContain('We have the safety data sheet')->toContain('4433221')
+        ->and($oils['message']->refresh()->hand_over_offer->value)->toBe('not_sure')
+        ->and($oils['reply'])->toContain('Aqua, CI 77491')
         ->and(collect($last['links'])->pluck('url')->all())->toContain(route('iris.iris_attachment', ['media' => $sds->ulid]))
         ->and(collect($last['links'])->pluck('url')->implode(' '))->not->toContain($private->ulid);
 });

@@ -90,7 +90,7 @@ class McpChange extends Model
             return false;
         }
 
-        if (in_array($this->type, [McpChangeTypeEnum::MASTER_PRICES, McpChangeTypeEnum::MASTER_PRE_ORDER, McpChangeTypeEnum::STARTER_PACK])) {
+        if (in_array($this->type, [McpChangeTypeEnum::MASTER_PRICES, McpChangeTypeEnum::MASTER_PRE_ORDER, McpChangeTypeEnum::STARTER_PACK, McpChangeTypeEnum::MASTER_COLLECTION_FAMILIES])) {
             return $user->authTo('masters.edit');
         }
 

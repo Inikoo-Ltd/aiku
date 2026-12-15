@@ -93,8 +93,8 @@ use Throwable;
  *   under those words, as they say "details below". When the last answer already offered a person
  *   for the same reason, the order line already shown and the fixed sentence are not repeated: the
  *   checked words alone answer the new message, and the offer stays on it. A declared offer whose reply came back empty is still
- *   an offer. A declared offer drops the products, a forced one keeps them; follow-ups and tool facts
- *   are kept. The reason (not_sure, order_question, asked_for_person) is the declared offer_reason
+ *   an offer. A declared offer drops the products, a forced one keeps them; follow-ups are kept, and tool
+ *   facts are kept under a forced offer and, for product_documents only, under a declared one. The reason (not_sure, order_question, asked_for_person) is the declared offer_reason
  *   when valid, else not_sure, and is stored as hand_over_offer whether or not the website can
  *   offer a person: the sentence says so when it cannot, and the storefront decides about the button.
  *   A customer whose question already waits in a chat with our team is never offered again: their
@@ -457,6 +457,8 @@ class AskShoppingAssistant
             }
         } elseif ($turn['facts'] && !$turn['cleared'] && !($isFixed && $declaredKind === ShoppingAssistantAnswerKindEnum::OFFER_PERSON)) {
             $reply = trim($reply."\n\n".implode("\n", array_unique($turn['facts'])));
+        } elseif (!empty($turn['document_facts']) && !$turn['cleared']) {
+            $reply = trim($reply."\n\n".implode("\n", array_unique($turn['document_facts'])));
         }
 
         if ($answered && !$isFixed && $orderLooked && $customer && !$onWhatsapp && !$turn['cleared']
@@ -894,6 +896,9 @@ class AskShoppingAssistant
             $turn['facts'][] = $fact;
             if ($name === 'dispatch_times') {
                 $turn['new_order_facts'][] = $fact;
+            }
+            if ($name === 'product_documents') {
+                $turn['document_facts'][] = $fact;
             }
             if ($name === 'shop_promotions') {
                 $turn['promotion_fact'] = true;

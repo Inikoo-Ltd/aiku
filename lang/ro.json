@@ -1,4 +1,17 @@
 {
+    "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "Se mai pot introduce aici doar :room, atât s-a făcut la :step pentru această comandă. Înregistrați mai întâi :step",
+    "Charge this work to the customer": "Taxați clientul pentru această lucrare",
+    "Choose the service to charge": "Alegeți serviciul de taxat",
+    "Add to the bill": "Adăugați pe factură",
+    "Take the charge off": "Scoateți taxarea",
+    "Press again to take it off": "Apăsați din nou pentru a o scoate",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "Aceasta adaugă o linie a serviciului pe factura deschisă a clientului. Dumneavoastră decideți câte unități taxați: nimic nu se rotunjește automat.",
+    ":hours in jobs charged": ":hours în lucrări taxate",
+    "nothing charged": "nimic taxat",
+    "One word of at least three letters, without spaces or numbers.": "Un singur cuvânt de cel puțin trei litere, fără spații sau cifre.",
+    "Courier labels": "Etichete de curierat",
+    "Name on labels": "Nume pe etichete",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Un cuvânt pus înaintea referinței comenzii clientului pe etichetele APC, de ex. CAHM 8E9Z28766Q Zenergy. Lăsați gol pentru a folosi primul cuvânt din numele clientului.",
     "Rejected leaves cannot be edited.": "Concediile respinse nu pot fi editate.",
     "Export failed. Please try again.": "Exportul a eșuat. Vă rugăm să încercați din nou.",
     "The leave could not be deleted.": "Concediul nu a putut fi șters.",
@@ -37207,6 +37220,8 @@
     "Export proofs": "Dovezi de export",
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exporturi cu cotă zero preluate de curierul propriu al clientului și dovada lor de export",
     "Only for these shop types": "Doar pentru aceste tipuri de magazin",
+    "Safe place": "Loc sigur",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Permite APC să lase coletul într-un loc sigur când nu este nimeni acasă, pentru fiecare etichetă rezervată.",
     ":shipper is not used for :shop_type shops.": ":shipper nu este folosit pentru magazinele :shop_type.",
     ":organisation answered. The line is cancelled.": ":organisation a răspuns. Linia este anulată.",
     "No change yet": "Încă nicio modificare",
@@ -37660,5 +37675,6 @@
     "Set price": "Setați prețul",
     "Priced once the design is approved": "Prețul se setează după aprobarea designului",
     "Choose the packaging supplier first": "Alegeți mai întâi furnizorul de ambalaje",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Acest furnizor este configurat în :organisations, dar nu puteți edita achizițiile acolo. Cereți unui manager de achiziții să vă dea acces sau să plaseze comanda."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Acest furnizor este configurat în :organisations, dar nu puteți edita achizițiile acolo. Cereți unui manager de achiziții să vă dea acces sau să plaseze comanda.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code este o opțiune de variantă, dar nu are variantă în acest magazin. Adăugați-l mai întâi la o variantă, apoi poate fi pus la vânzare."
 }

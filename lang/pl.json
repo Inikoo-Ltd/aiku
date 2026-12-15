@@ -1,4 +1,17 @@
 {
+    "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "Można tu wpisać jeszcze tylko :room, tyle zrobiono w kroku :step dla tego zlecenia. Najpierw zapisz :step",
+    "Charge this work to the customer": "Obciąż klienta za tę pracę",
+    "Choose the service to charge": "Wybierz usługę do naliczenia",
+    "Add to the bill": "Dodaj do rachunku",
+    "Take the charge off": "Usuń obciążenie",
+    "Press again to take it off": "Naciśnij ponownie, aby usunąć",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "To dodaje pozycję usługi do otwartego rachunku klienta. Ty decydujesz, ile jednostek naliczyć: nic nie jest zaokrąglane za Ciebie.",
+    ":hours in jobs charged": ":hours w pracach naliczonych",
+    "nothing charged": "nic nie naliczono",
+    "One word of at least three letters, without spaces or numbers.": "Jedno słowo z co najmniej trzech liter, bez spacji i cyfr.",
+    "Courier labels": "Etykiety kurierskie",
+    "Name on labels": "Nazwa na etykietach",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Jedno słowo umieszczane przed numerem zamówienia klienta na etykietach APC, np. CAHM 8E9Z28766Q Zenergy. Zostaw puste, aby użyć pierwszego słowa nazwy klienta.",
     "Rejected leaves cannot be edited.": "Odrzuconych urlopów nie można edytować.",
     "Export failed. Please try again.": "Eksport nie powiódł się. Spróbuj ponownie.",
     "The leave could not be deleted.": "Nie udało się usunąć urlopu.",
@@ -37253,6 +37266,8 @@
     "Export proofs": "Dowody wywozu",
     "Zero-rated exports the customer's own courier took, and their proof of export": "Eksporty ze stawką zerową, które zabrał własny kurier klienta, i ich dowód wywozu",
     "Only for these shop types": "Tylko dla tych typów sklepów",
+    "Safe place": "Bezpieczne miejsce",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Pozwala APC zostawić paczkę w bezpiecznym miejscu, gdy nikogo nie ma, przy każdej zamówionej etykiecie.",
     ":shipper is not used for :shop_type shops.": ":shipper nie jest używany dla sklepów typu :shop_type.",
     ":organisation answered. The line is cancelled.": ":organisation odpowiedział(a). Pozycja została anulowana.",
     "No change yet": "Jeszcze bez zmian",
@@ -37706,5 +37721,6 @@
     "Set price": "Ustaw cenę",
     "Priced once the design is approved": "Cena ustalana po zatwierdzeniu projektu",
     "Choose the packaging supplier first": "Najpierw wybierz dostawcę opakowań",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Ten dostawca jest skonfigurowany w :organisations, ale nie możesz tam edytować zakupów. Poproś kierownika zakupów o nadanie dostępu lub o złożenie zamówienia."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Ten dostawca jest skonfigurowany w :organisations, ale nie możesz tam edytować zakupów. Poproś kierownika zakupów o nadanie dostępu lub o złożenie zamówienia.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code jest opcją wariantu, ale nie ma wariantu w tym sklepie. Najpierw dodaj go do wariantu, a potem będzie można wystawić go na sprzedaż."
 }

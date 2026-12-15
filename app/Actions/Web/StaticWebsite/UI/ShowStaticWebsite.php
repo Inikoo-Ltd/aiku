@@ -55,6 +55,13 @@ class ShowStaticWebsite extends OrgAction
                     'model'     => __('Info website'),
                     'icon'      => ['icon' => 'fal fa-globe', 'title' => __('Info website')],
                     'iconRight' => StaticWebsiteStateEnum::stateIcon()[$staticWebsite->state->value],
+                    'actions'   => $request->user()->authTo('group-webmaster.edit') ? [
+                        [
+                            'type'  => 'button',
+                            'style' => 'edit',
+                            'route' => ['name' => 'grp.marketing.info_websites.edit', 'parameters' => [$staticWebsite->slug]],
+                        ],
+                    ] : [],
                 ],
                 'preview_url' => route('grp.marketing.info_websites.preview', [$staticWebsite->slug]),
                 'live_url'    => 'https://www.'.$staticWebsite->domain,

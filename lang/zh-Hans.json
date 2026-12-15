@@ -1,4 +1,17 @@
 {
+    "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "这里最多还能录入 :room，这是 :step 为此订单完成的全部数量。请先录入 :step",
+    "Charge this work to the customer": "向客户收取这项工作的费用",
+    "Choose the service to charge": "选择要收费的服务",
+    "Add to the bill": "加到账单",
+    "Take the charge off": "取消收费",
+    "Press again to take it off": "再按一次取消",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "这会在客户未结账单上添加一行该服务。收取多少单位由您决定：系统不会替您取整。",
+    ":hours in jobs charged": "已收费工作 :hours",
+    "nothing charged": "未收费",
+    "One word of at least three letters, without spaces or numbers.": "只能是一个至少三个字母的词，不能有空格或数字。",
+    "Courier labels": "快递面单",
+    "Name on labels": "面单上的名称",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "放在 APC 面单上客户订单参考号前面的一个词，例如 CAHM 8E9Z28766Q Zenergy。留空则使用客户名称的第一个词。",
     "Rejected leaves cannot be edited.": "已拒绝的假期无法编辑。",
     "Export failed. Please try again.": "导出失败，请重试。",
     "The leave could not be deleted.": "无法删除该假期。",
@@ -38013,6 +38026,8 @@
     "Export proofs": "出口证明",
     "Zero-rated exports the customer's own courier took, and their proof of export": "由客户自己的快递带走的零税率出口及其出口证明",
     "Only for these shop types": "仅限这些店铺类型",
+    "Safe place": "安全放置点",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "无人在家时允许 APC 将包裹放在安全地点，适用于每个预订的标签。",
     ":shipper is not used for :shop_type shops.": ":shipper 不用于 :shop_type 店铺。",
     ":organisation answered. The line is cancelled.": ":organisation 已回复。该行已取消。",
     "No change yet": "尚无变化",
@@ -38466,5 +38481,6 @@
     "Set price": "设置价格",
     "Priced once the design is approved": "设计批准后定价",
     "Choose the packaging supplier first": "请先选择包装供应商",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "该供应商已在 :organisations 设置，但您无权编辑那里的采购。请联系采购经理为您开通权限或代为下单。"
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "该供应商已在 :organisations 设置，但您无权编辑那里的采购。请联系采购经理为您开通权限或代为下单。",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code 是变体选项，但在此店铺中没有变体。请先将其添加到变体中，然后才能上架销售。"
 }

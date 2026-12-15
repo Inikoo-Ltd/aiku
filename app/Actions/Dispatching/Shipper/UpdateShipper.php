@@ -38,6 +38,10 @@ class UpdateShipper extends OrgAction
             data_set($modelData, 'settings.shop_types', array_values(Arr::pull($modelData, 'shop_types') ?? []));
         }
 
+        if (Arr::exists($modelData, 'safe_place')) {
+            data_set($modelData, 'settings.safe_place', (bool) Arr::pull($modelData, 'safe_place'));
+        }
+
         return $this->update($shipper, $modelData, ['data', 'settings']);
     }
 
@@ -87,6 +91,7 @@ class UpdateShipper extends OrgAction
             'base_url'     => ['sometimes'],
             'shop_types'   => ['sometimes', 'nullable', 'array'],
             'shop_types.*' => [Rule::enum(ShopTypeEnum::class)],
+            'safe_place'   => ['sometimes', 'boolean'],
             'status'       => ['sometimes', 'required', 'boolean'],
         ];
 

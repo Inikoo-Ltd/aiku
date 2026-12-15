@@ -9802,6 +9802,8 @@
     "Ex-staff": "Volt munkatársak",
     "Last DM": "Utolsó közvetlen üzenet",
     "Only for these shop types": "Csak ezekhez a bolttípusokhoz",
+    "Safe place": "Biztonságos hely",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Lehetővé teszi, hogy az APC biztonságos helyen hagyja a csomagot, ha senki sincs otthon, minden lefoglalt címkénél.",
     ":shipper is not used for :shop_type shops.": "A(z) :shipper nem használható :shop_type boltokhoz.",
     ":count fewer units than ordered now": ":count egységgel kevesebb a most rendeltnél",
     ":count more units than ordered now": ":count egységgel több a most rendeltnél",

@@ -117,6 +117,10 @@ trait WithMcpSqlAccess
             $hints[] = 'This user is enrolled to change the order of the products on a family page: use family-product-order-tool, first without request_text to show the plan, then with it after they confirm.';
         }
 
+        if ($user?->can_use_mcp_web && Str::contains($subject, ['collection_has_models', 'master_collections'], true)) {
+            $hints[] = 'This user is enrolled to add or remove the families of a master collection: use master-collection-families-tool, first without request_text to show the plan, then with it after they confirm.';
+        }
+
         if (!$hints) {
             return null;
         }

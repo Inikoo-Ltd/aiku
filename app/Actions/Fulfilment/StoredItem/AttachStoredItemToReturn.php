@@ -12,7 +12,6 @@ namespace App\Actions\Fulfilment\StoredItem;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreRetinaFulfilmentCustomerNotification;
 use App\Actions\Fulfilment\PalletReturn\SetStoredItemReturnAutoServices;
 use App\Actions\OrgAction;
-use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\StoredItem\StoredItemStateEnum;
 use App\Models\Fulfilment\PalletReturn;
@@ -163,45 +162,14 @@ class AttachStoredItemToReturn extends OrgAction
         }
     }
 
-    public function action(PalletReturn $palletReturn, PalletStoredItem|array $palletStoredItem, array $modelData = [], int $hydratorsDelay = 0)
+    public function action(PalletReturn $palletReturn, PalletStoredItem $palletStoredItem, array $modelData = [], int $hydratorsDelay = 0)
     {
         $this->asAction       = true;
         $this->hydratorsDelay = $hydratorsDelay;
-
-        if (is_array($palletStoredItem)) {
-            $modelData = $palletStoredItem;
-            $palletStoredItem = $this->resolvePalletStoredItemFromImport($palletReturn, $modelData);
-        }
-
-        $this->palletReturn = $palletReturn;
+        $this->palletReturn     = $palletReturn;
         $this->palletStoredItem = $palletStoredItem;
         $this->initialisationFromFulfilment($palletReturn->fulfilment, $modelData);
 
         $this->handle($palletReturn, $palletStoredItem, $this->validatedData);
-    }
-
-    private function resolvePalletStoredItemFromImport(PalletReturn $palletReturn, array $modelData): PalletStoredItem
-    {
-        $reference = Arr::get($modelData, 'reference');
-
-        $palletStoredItem = PalletStoredItem::query()
-            ->whereHas('storedItem', function ($query) use ($reference, $palletReturn) {
-                $query
-                    ->where('reference', $reference)
-                    ->where('fulfilment_customer_id', $palletReturn->fulfilment_customer_id);
-            })
-            ->whereHas('pallet', function ($query) {
-                $query->where('status', PalletStatusEnum::STORING);
-            })
-            ->orderByDesc('quantity')
-            ->first();
-
-        if (!$palletStoredItem) {
-            throw ValidationException::withMessages([
-                'message' => ['reference' => 'stored item does not exist'],
-            ]);
-        }
-
-        return $palletStoredItem;
     }
 }

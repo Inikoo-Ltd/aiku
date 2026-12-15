@@ -2623,6 +2623,8 @@
     "Ex-staff": "Bijušie darbinieki",
     "Last DM": "Pēdējā tiešā ziņa",
     "Only for these shop types": "Tikai šiem veikalu veidiem",
+    "Safe place": "Droša vieta",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Ļauj APC atstāt sūtījumu drošā vietā, ja neviena nav mājās, katrai rezervētajai etiķetei.",
     ":shipper is not used for :shop_type shops.": ":shipper netiek izmantots :shop_type veikaliem.",
     ":count fewer units than ordered now": ":count vienības mazāk nekā tagad pasūtīts",
     ":count more units than ordered now": ":count vienības vairāk nekā tagad pasūtīts",

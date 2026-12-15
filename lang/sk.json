@@ -1,4 +1,17 @@
 {
+    "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "Tu sa dá zadať už len :room, toľko sa urobilo v kroku :step pre túto objednávku. Najprv zaznamenajte :step",
+    "Charge this work to the customer": "Účtovať túto prácu zákazníkovi",
+    "Choose the service to charge": "Vyberte službu, ktorá sa účtuje",
+    "Add to the bill": "Pridať na faktúru",
+    "Take the charge off": "Zrušiť účtovanie",
+    "Press again to take it off": "Stlačte znova na zrušenie",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "Týmto sa na otvorenú faktúru zákazníka pridá riadok služby. Počet účtovaných jednotiek určujete vy: nič sa za vás nezaokrúhľuje.",
+    ":hours in jobs charged": ":hours v účtovaných prácach",
+    "nothing charged": "nič neúčtované",
+    "One word of at least three letters, without spaces or numbers.": "Jedno slovo s aspoň tromi písmenami, bez medzier a číslic.",
+    "Courier labels": "Kuriérske štítky",
+    "Name on labels": "Názov na štítkoch",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Jedno slovo pred referenciou objednávky zákazníka na štítkoch APC, napr. CAHM 8E9Z28766Q Zenergy. Nechajte prázdne, ak sa má použiť prvé slovo z jeho názvu.",
     "Rejected leaves cannot be edited.": "Zamietnuté dovolenky nie je možné upravovať.",
     "Export failed. Please try again.": "Export zlyhal. Skúste to prosím znova.",
     "The leave could not be deleted.": "Dovolenku sa nepodarilo vymazať.",
@@ -37925,6 +37938,8 @@
     "Export proofs": "Doklady o vývoze",
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exporty s nulovou sadzbou, ktoré prevzal vlastný kuriér zákazníka, a ich doklad o vývoze",
     "Only for these shop types": "Len pre tieto typy obchodov",
+    "Safe place": "Bezpečné miesto",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Umožní APC nechať zásielku na bezpečnom mieste, keď nikto nie je doma, pri každom objednanom štítku.",
     ":shipper is not used for :shop_type shops.": ":shipper sa nepoužíva pre obchody typu :shop_type.",
     ":organisation answered. The line is cancelled.": ":organisation odpovedal(a). Riadok je zrušený.",
     "No change yet": "Zatiaľ bez zmeny",
@@ -38439,5 +38454,6 @@
     "Set price": "Nastaviť cenu",
     "Priced once the design is approved": "Cena sa nastaví po schválení návrhu",
     "Choose the packaging supplier first": "Najprv vyberte dodávateľa obalov",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Tento dodávateľ je nastavený v :organisations, ale tam nemôžete upravovať nákup. Požiadajte vedúceho nákupu, aby vám dal prístup alebo objednávku zadal."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Tento dodávateľ je nastavený v :organisations, ale tam nemôžete upravovať nákup. Požiadajte vedúceho nákupu, aby vám dal prístup alebo objednávku zadal.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code je možnosť variantu, ale v tomto obchode nemá variant. Najprv ho pridajte do variantu, potom ho možno dať do predaja."
 }

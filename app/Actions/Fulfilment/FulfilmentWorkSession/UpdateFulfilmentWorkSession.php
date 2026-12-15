@@ -82,7 +82,7 @@ class UpdateFulfilmentWorkSession extends OrgAction
             if ($session->isDirty(['started_at', 'ended_at'])) {
                 $overlapping = FulfilmentWorkSession::overlapping($session->employee_id, $session->started_at, $session->ended_at ?? now()->addSecond(), $session->id);
                 if ($overlapping) {
-                    throw ValidationException::withMessages(['started_at' => StoreFulfilmentWorkSessions::overlapMessage($session->employee, $overlapping)]);
+                    throw ValidationException::withMessages(['started_at' => StoreFulfilmentWorkSessions::overlapMessage($session->employee, $overlapping, Arr::get($modelData, 'started_at') ?? Arr::get($modelData, 'ended_at'))]);
                 }
             }
 

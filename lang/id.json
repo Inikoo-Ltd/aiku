@@ -1,4 +1,5 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code adalah opsi varian tetapi tidak memiliki varian di toko ini. Tambahkan ke varian terlebih dahulu, lalu dapat dijual.",
     "Rejected leaves cannot be edited.": "Cuti yang ditolak tidak dapat diubah.",
     "Export failed. Please try again.": "Ekspor gagal. Silakan coba lagi.",
     "The leave could not be deleted.": "Cuti tidak dapat dihapus.",
@@ -24195,6 +24196,8 @@
     "Ex-staff": "Mantan staf",
     "Last DM": "DM terakhir",
     "Only for these shop types": "Hanya untuk jenis toko ini",
+    "Safe place": "Tempat aman",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Mengizinkan APC meninggalkan paket di tempat aman saat tidak ada orang, pada setiap label yang dipesan.",
     ":shipper is not used for :shop_type shops.": ":shipper tidak digunakan untuk toko :shop_type.",
     ":count fewer units than ordered now": ":count unit lebih sedikit dari pesanan sekarang",
     ":count more units than ordered now": ":count unit lebih banyak dari pesanan sekarang",

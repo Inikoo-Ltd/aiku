@@ -1803,6 +1803,31 @@ test('bulk Save & Publish names the products eBay refuses and saves the others',
         ->and((float) $accepted->refresh()->customer_price)->toBe(15.0);
 });
 
+test('Save & Publish on a product not on eBay yet saves it and says Create new product lists it, Save sends nothing either', function () {
+    $ebayUser  = ebayChannel($this);
+    $portfolio = StorePortfolio::make()->action($ebayUser->customerSalesChannel, $this->product, []);
+
+    fakeEbay($this, []);
+
+    \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn(\App\Actions\Web\Website\LaunchWebsite::make()->action(createWebsite($this->shop)));
+    $this->actingAs(\App\Actions\CRM\WebUser\StoreWebUser::make()->action($portfolio->customer, ['username' => 'unlisted-'.Str::random(6), 'email' => Str::random(6).'@testmail.com', 'password' => 'test']), 'retina');
+
+    $error = $this->postJson(route('retina.models.portfolio.update_new_product.publish', ['portfolio' => $portfolio->id]), [
+        'title' => 'Published title',
+    ])->assertStatus(422)->json('errors.title.0');
+
+    expect($error)->toContain('not on eBay yet')->toContain('Create new product')
+        ->and($portfolio->refresh()->customer_product_name)->toBe('Published title');
+
+    $this->postJson(route('retina.models.portfolio.update_new_product.draft', ['portfolio' => $portfolio->id]), [
+        'title' => 'Saved title',
+    ])->assertSessionHasNoErrors();
+
+    expect($portfolio->refresh()->customer_product_name)->toBe('Saved title')
+        ->and($portfolio->platform_product_id)->toBeNull();
+    Http::assertNothingSent();
+});
+
 test('publishing a draft eBay refuses explains the seller registration problem', function () {
     $ebayUser  = ebayChannel($this);
     $portfolio = listedEbayPortfolio($this, $ebayUser);

@@ -12,6 +12,7 @@ use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
 use App\Actions\Inventory\WarehouseTeam\UI\GetWarehouseTeamDashboard;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithFulfilmentLabourAuthorisation;
+use App\Enums\Catalogue\Asset\AssetStateEnum;
 use App\Enums\Fulfilment\FulfilmentCustomer\FulfilmentCustomerStatusEnum;
 use App\Enums\Fulfilment\FulfilmentWorkSession\FulfilmentWorkSessionActivityEnum;
 use App\Enums\HumanResources\Employee\EmployeeStateEnum;
@@ -37,9 +38,15 @@ class ShowFulfilmentLabour extends OrgAction
 
     private bool $canRecord = false;
 
+    private bool $canCharge = false;
+
     public function authorize(ActionRequest $request): bool
     {
         $this->canRecord = self::canRecordFulfilmentLabour($request->user(), $this->fulfilment);
+        $this->canCharge = $request->user()->authTo([
+            "fulfilment-shop.{$this->fulfilment->id}.edit",
+            "supervisor-fulfilment-shop.{$this->fulfilment->id}",
+        ]);
 
         return self::canSeeFulfilmentLabour($request->user(), $this->fulfilment);
     }
@@ -97,6 +104,23 @@ class ShowFulfilmentLabour extends OrgAction
             ->map(fn ($customer) => ['id' => $customer->id, 'name' => $customer->name]);
     }
 
+    /**
+     * The services a job can be charged as: the ones ChargeFulfilmentWorkSession accepts.
+     *
+     * @return Collection<int, array{id: int, code: string, name: string, price: float}>
+     */
+    private function services(Fulfilment $fulfilment): Collection
+    {
+        return DB::table('assets')
+            ->where('shop_id', $fulfilment->shop_id)
+            ->where('model_type', 'Service')
+            ->where('state', AssetStateEnum::ACTIVE->value)
+            ->whereNotNull('current_historic_asset_id')
+            ->orderBy('code')
+            ->get(['id', 'code', 'name', 'price'])
+            ->map(fn ($service) => ['id' => $service->id, 'code' => $service->code, 'name' => $service->name, 'price' => (float) $service->price]);
+    }
+
     public function htmlResponse(Fulfilment $fulfilment, ActionRequest $request): Response
     {
         $title     = __('Fulfilment labour');
@@ -124,6 +148,9 @@ class ShowFulfilmentLabour extends OrgAction
                 'activities'  => collect(FulfilmentWorkSessionActivityEnum::labels())->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values(),
                 'staff'       => $this->canRecord ? fn () => $this->staff($fulfilment) : [],
                 'customers'   => $this->canRecord ? fn () => $this->customers($fulfilment) : [],
+                'can_charge'  => $this->canCharge,
+                'services'    => $this->canCharge ? fn () => $this->services($fulfilment) : [],
+                'currency'    => $fulfilment->shop->currency->code,
                 'routes'      => [
                     'store'  => [
                         'name'       => 'grp.models.fulfilment.work_sessions.store',
@@ -131,6 +158,8 @@ class ShowFulfilmentLabour extends OrgAction
                     ],
                     'update' => ['name' => 'grp.models.fulfilment_work_session.update'],
                     'delete' => ['name' => 'grp.models.fulfilment_work_session.delete'],
+                    'charge'   => ['name' => 'grp.models.fulfilment_work_session.charge'],
+                    'uncharge' => ['name' => 'grp.models.fulfilment_work_session.uncharge'],
                 ],
 
                 FulfilmentLabourTabsEnum::DASHBOARD->value => $this->tab == FulfilmentLabourTabsEnum::DASHBOARD->value ? $dashboard : Inertia::optional($dashboard),

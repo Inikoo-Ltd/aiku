@@ -1,4 +1,5 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code est une option de variante mais n'a pas de variante dans cette boutique. Ajoutez-le d'abord à une variante, puis il pourra être mis en vente.",
     "Rejected leaves cannot be edited.": "Les congés refusés ne peuvent pas être modifiés.",
     "Export failed. Please try again.": "L'export a échoué. Veuillez réessayer.",
     "The leave could not be deleted.": "Le congé n'a pas pu être supprimé.",
@@ -27699,6 +27700,8 @@
     "Ex-staff": "Anciens employés",
     "Last DM": "Dernier message direct",
     "Only for these shop types": "Uniquement pour ces types de boutique",
+    "Safe place": "Lieu sûr",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Permet à APC de déposer le colis dans un lieu sûr en cas d'absence, pour chaque étiquette réservée.",
     ":shipper is not used for :shop_type shops.": ":shipper n'est pas utilisé pour les boutiques :shop_type.",
     ":count fewer units than ordered now": ":count unités de moins que la commande actuelle",
     ":count more units than ordered now": ":count unités de plus que la commande actuelle",

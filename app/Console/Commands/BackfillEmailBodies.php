@@ -32,17 +32,23 @@ class BackfillEmailBodies extends Command
     protected $signature = 'chat:backfill-email-bodies
                            {--shop= : Only this shop id}
                            {--chunk=50 : Messages to fetch per batch}
+                           {--blank-text : Re-read mail kept with its html but a blank text, sent with an empty plain part}
                            {--dry-run : Report what would change without writing}';
 
     protected $description = 'Re-read imported email so its text is clean and its layout is kept';
 
     public function handle(HTMLSanitizer $sanitizer): int
     {
-        $dryRun = (bool) $this->option('dry-run');
-        $shopId = $this->option('shop');
+        $dryRun    = (bool) $this->option('dry-run');
+        $shopId    = $this->option('shop');
+        $blankText = (bool) $this->option('blank-text');
 
         $query = ChatMessage::whereNotNull('metadata->gmail_message_id')
-            ->whereNull('html_body')
+            ->when(
+                $blankText,
+                fn ($q) => $q->whereNotNull('html_body')->where(fn ($text) => $text->whereNull('message_text')->orWhere('message_text', '')),
+                fn ($q) => $q->whereNull('html_body')
+            )
             ->where('sender_type', '!=', ChatSenderTypeEnum::SYSTEM->value)
             ->when($shopId, fn ($q) => $q->whereHas('chatSession', fn ($s) => $s->where('shop_id', (int) $shopId)));
 
@@ -63,6 +69,7 @@ class BackfillEmailBodies extends Command
         $query->with('chatSession.shop')->chunkById((int) $this->option('chunk'), function ($messages) use (
             $sanitizer,
             $dryRun,
+            $blankText,
             $bar,
             &$clients,
             &$repaired,
@@ -102,6 +109,23 @@ class BackfillEmailBodies extends Command
 
                 if ($text === '' && $html === '') {
                     $missing++;
+
+                    continue;
+                }
+
+                if ($blankText) {
+                    if ($text === '') {
+                        $missing++;
+
+                        continue;
+                    }
+
+                    $repaired++;
+
+                    if (!$dryRun) {
+                        $cleanText = trim(stripTagsKeepingEmailAddresses($text));
+                        $message->update(['message_text' => $cleanText, 'original_text' => $cleanText]);
+                    }
 
                     continue;
                 }

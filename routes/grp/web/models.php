@@ -1642,6 +1642,7 @@ Route::prefix('rental-agreement/{rentalAgreement:id}')->group(function () {
 });
 
 Route::post('static-website-snapshot/{snapshot:id}/restore', App\Actions\Web\StaticWebsite\RestoreStaticWebsiteSnapshot::class)->name('static_website_snapshot.restore');
+Route::patch('static-website/{staticWebsite:id}', App\Actions\Web\StaticWebsite\UpdateStaticWebsite::class)->name('static_website.update')->withoutScopedBindings();
 Route::post('static-website/{staticWebsite:id}/break-cache', App\Actions\Web\StaticWebsite\BreakStaticWebsiteCache::class)->name('static_website.break_cache')->withoutScopedBindings();
 Route::post('static-webpage/{webpage:id}/break-cache', [App\Actions\Web\StaticWebsite\BreakStaticWebsiteCache::class, 'inWebpage'])->name('static_webpage.break_cache')->withoutScopedBindings();
 

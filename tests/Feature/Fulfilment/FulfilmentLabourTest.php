@@ -219,6 +219,64 @@ test('hours count only the time on the clock, and the dashboard splits them by p
         ->and(array_sum($dashboard['daily']['hours']))->toBeGreaterThanOrEqual(7.5);
 });
 
+test('a clock-in never closed and clockings that overlap do not add hours, and an overlap is told in the time zone of the form', function () {
+    $forgetful = ($this->newWorker)();
+    $doubled   = ($this->newWorker)();
+    $onSite    = ($this->newWorker)();
+    $now       = now()->startOfMinute();
+    $record    = fn (Employee $employee, Carbon $from, ?Carbon $to): FulfilmentWorkSession => StoreFulfilmentWorkSessions::make()->action($this->fulfilment, [
+        'employee_ids' => [$employee->id],
+        'activity'     => 'goods_in',
+        'started_at'   => $from->toIso8601String(),
+        'ended_at'     => $to?->toIso8601String(),
+    ])->first();
+
+    ($this->clock)($forgetful, $now->copy()->subDays(3), null);
+    ($this->clock)($forgetful, $now->copy()->subDays(2), null);
+    ($this->clock)($forgetful, $now->copy()->subHours(29), null);
+    $afterStaleClockIns  = $record($forgetful, $now->copy()->subHours(5), $now->copy()->subHours(3));
+    $aroundStaleClockIn  = $record($forgetful, $now->copy()->subHours(30), $now->copy()->subHours(28));
+
+    ($this->clock)($doubled, $now->copy()->subHours(6), $now->copy()->subHours(3));
+    ($this->clock)($doubled, $now->copy()->subHours(4), $now->copy()->subHours(2));
+    $overlapped = $record($doubled, $now->copy()->subHours(5), $now->copy()->subHour());
+
+    ($this->clock)($onSite, $now->copy()->subDays(2), null);
+    ($this->clock)($onSite, $now->copy()->subHours(2), null);
+    $running = $record($onSite, $now->copy()->subHour(), null);
+
+    $morningOnly = ($this->newWorker)();
+    ($this->clock)($morningOnly, $now->copy()->subHours(40), $now->copy()->subHours(36));
+    ($this->clock)($morningOnly, $now->copy()->subHours(35), null);
+    $forgotToClockOut = $record($morningOnly, $now->copy()->subHours(40), $now->copy()->subHours(32));
+
+    expect(($this->secondsOf)($afterStaleClockIns))->toBe(7200)
+        ->and(($this->secondsOf)($aroundStaleClockIn))->toBe(7200)
+        ->and(($this->secondsOf)($overlapped))->toBe(3 * 3600)
+        ->and(($this->secondsOf)($running))->toBeBetween(3600, 4500)
+        ->and(($this->secondsOf)($forgotToClockOut))->toBe(4 * 3600);
+
+    $people = collect(GetFulfilmentLabourDashboard::run($this->fulfilment, 'week')['people'])->keyBy('id');
+
+    expect($people[$forgetful->id]['seconds'])->toBe(14400)
+        ->and($people[$forgetful->id]['clocked_seconds'])->toBe(0)
+        ->and($people[$forgetful->id]['share'])->toBeNull()
+        ->and($people[$doubled->id]['clocked_seconds'])->toBe(4 * 3600)
+        ->and($people[$doubled->id]['share'])->toBe(75.0)
+        ->and($people[$onSite->id]['clocked_seconds'])->toBeBetween(7200, 8100);
+
+    $formZone = '+05:45';
+    $inForm   = fn (Carbon $moment): string => $moment->copy()->setTimezone($formZone)->toIso8601String();
+    $told     = $overlapped->started_at->copy()->setTimezone($formZone)->format('D j M H:i');
+
+    expect(fn () => $record($doubled, Carbon::parse($inForm($now->copy()->subHours(4))), Carbon::parse($inForm($now->copy()->subHours(2)))))
+        ->toThrow(ValidationException::class, $told)
+        ->and(fn () => UpdateFulfilmentWorkSession::make()->action($record($doubled, $now->copy()->subHours(9), $now->copy()->subHours(8)), [
+            'started_at' => $inForm($now->copy()->subHours(9)),
+            'ended_at'   => $inForm($now->copy()->subHours(4)),
+        ]))->toThrow(ValidationException::class, $told);
+});
+
 test('a job left running ends at the clock-out, or is flagged when there is no clock-out to go by', function () {
     $wentHome   = ($this->newWorker)();
     $atLunch    = ($this->newWorker)();
@@ -271,6 +329,10 @@ test('UI labour page shows the dashboard and the work recorded, and only supervi
     get($labour)->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Org/Fulfilment/Labour')
         ->where('can_record', true)
+        ->where('can_charge', true)
+        ->where('routes.charge.name', 'grp.models.fulfilment_work_session.charge')
+        ->where('routes.uncharge.name', 'grp.models.fulfilment_work_session.uncharge')
+        ->has('currency')
         ->has('activities', 5)
         ->has('staff')
         ->has('dashboard.kpis.seconds')
@@ -293,7 +355,7 @@ test('UI labour page shows the dashboard and the work recorded, and only supervi
     $viewer->givePermissionTo("fulfilment-shop.{$this->fulfilment->id}.view");
     actingAs($viewer->refresh());
 
-    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', false)->where('staff', []));
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', false)->where('staff', [])->where('can_charge', false)->where('services', []));
     post(route('grp.models.fulfilment.work_sessions.store', ['fulfilment' => $this->fulfilment->id]), ['employee_ids' => [$worker->id], 'activity' => 'other'])->assertForbidden();
     patch(route('grp.models.fulfilment_work_session.update', ['fulfilmentWorkSession' => $session->id]), ['stop' => true])->assertForbidden();
     delete(route('grp.models.fulfilment_work_session.delete', ['fulfilmentWorkSession' => $session->id]))->assertForbidden();
@@ -303,9 +365,14 @@ test('UI labour page shows the dashboard and the work recorded, and only supervi
     $warehouseSupervisor->givePermissionTo("supervisor-incoming.{$this->fulfilment->warehouses->first()->id}");
     actingAs($warehouseSupervisor->refresh());
 
-    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', true));
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', true)->where('can_charge', false)->where('services', []));
     post(route('grp.models.fulfilment.work_sessions.store', ['fulfilment' => $this->fulfilment->id]), ['employee_ids' => [$worker->id], 'activity' => 'other'])->assertSessionHasNoErrors();
     expect(FulfilmentWorkSession::where('employee_id', $worker->id)->running()->value('activity')->value)->toBe('other');
+
+    $charger = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
+    $charger->givePermissionTo("fulfilment-shop.{$this->fulfilment->id}.edit");
+    actingAs($charger->refresh());
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', false)->where('can_charge', true)->has('services'));
 
     $outsider = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
     actingAs($outsider->refresh());
@@ -357,6 +424,14 @@ test('a finished job is charged to the open bill of its customer for the quantit
 
     $chargeRoute = route('grp.models.fulfilment_work_session.charge', ['fulfilmentWorkSession' => $session->id]);
     post($chargeRoute, ['asset_id' => $service->asset_id, 'quantity' => 0])->assertSessionHasErrors('quantity');
+    $notOnSale = StoreService::make()->action($this->fulfilment->shop, [
+        'code'  => 'LAB'.Str::upper(Str::random(5)),
+        'name'  => 'Service still being set up',
+        'price' => 5,
+        'unit'  => RentalUnitEnum::DAY->value,
+        'state' => ServiceStateEnum::IN_PROCESS,
+    ]);
+    post($chargeRoute, ['asset_id' => $notOnSale->asset_id, 'quantity' => 1])->assertSessionHasErrors('asset_id');
     post($chargeRoute, $charge)->assertSessionHasNoErrors();
 
     $session->refresh();
@@ -381,6 +456,7 @@ test('a finished job is charged to the open bill of its customer for the quantit
 
     get(route('grp.org.fulfilments.show.operations.labour', [$this->organisation->slug, $this->fulfilment->slug]).'?tab=sessions&sessions_elements[activity]=loading_unloading&sessions_filter[global]='.urlencode(Str::after($worker->contact_name, 'Labour Worker ')))
         ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('services', fn ($services) => collect($services)->contains(fn ($option) => $option['id'] === $service->asset_id && $option['price'] === 13.75 && $option['name'] === 'Half hour of warehouse work'))
             ->where('sessions.data.0.charged', true)
             ->where('sessions.data.0.charged_quantity', 3)
             ->where('sessions.data.0.charged_service', 'Half hour of warehouse work'));

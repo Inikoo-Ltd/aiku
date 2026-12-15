@@ -1722,6 +1722,39 @@ test('a step of a carried job cannot go past what the step before it made there,
         ->and($jobOrder->refresh()->data['overproductions'] ?? [])->toBe([]);
 });
 
+test('HELP-5268 a combined step cannot record more than the step before it made on each order', function () {
+    $packing = stepTestManufactureTask($this->production, 'CPK', 'Packing');
+    $this->artefact->manufactureTasks()->detach();
+    $this->artefact->manufactureTasks()->sync([
+        $this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1],
+        $packing->id               => ['position' => 2, 'units_per_artefact' => 0.25],
+    ]);
+    $user = $this->guest->getUser();
+    ManufactureTaskSession::where('user_id', $user->id)->where('state', ManufactureTaskSessionStateEnum::OPEN)->delete();
+
+    $lines = collect(range(1, 2))->map(function () use ($user) {
+        $jobOrder = StoreJobOrder::make()->action($this->production, []);
+        $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 8]);
+        ConfirmJobOrder::make()->action($jobOrder);
+        [$making, $packingTask] = $item->tasks()->orderBy('position')->get()->all();
+        CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($user, $making), ['quantity_made' => 8]);
+
+        return [$making->refresh(), $packingTask->refresh()];
+    });
+    $lines[1][0]->update(['quantity_made' => 4]);
+
+    \App\Actions\Production\JobOrderItemTask\CombineJobOrderItemTasks::make()->action($this->production, $lines->map(fn ($steps) => $steps[1]->id)->all());
+    $session = StartManufactureTaskSession::make()->action($user, $lines[0][1]->refresh());
+
+    expect(fn () => CloseManufactureTaskSession::make()->action($session, ['quantity_made' => 4]))
+        ->toThrow(ValidationException::class, 'Only 3 more can be entered here, that is all '.$this->manufactureTask->name.' has made for this order. Record '.$this->manufactureTask->name.' first')
+        ->and($session->refresh()->state)->toBe(ManufactureTaskSessionStateEnum::OPEN);
+
+    CloseManufactureTaskSession::make()->action($session->refresh(), ['quantity_made' => 3]);
+    expect((float) $lines[0][1]->refresh()->quantity_made)->toBe(2.0)
+        ->and((float) $lines[1][1]->refresh()->quantity_made)->toBe(1.0);
+});
+
 test('a carried job takes the mix its order already made, and extra made on one part comes off the rest of the order', function () {
     $mixing = stepTestManufactureTask($this->production, 'MIXORD', 'Mixing for the order');
     $mixing->update(['is_recorded_in_kg' => true]);

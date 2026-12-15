@@ -126,7 +126,7 @@ class CallApiApcGbShipping extends OrgAction
             'CollectionDate'  => $pickupDate->format('d/m/Y'),
             'ReadyAt'         => $readyAt->format('H:i'),
             'ClosedAt'        => $closedAt->format('H:i'),
-            'Reference'       => Str::limit(($parent instanceof PalletReturn ? $parent->customer_reference : null) ?: $parent->reference, 30, ''),
+            'Reference'       => $this->reference($parent),
             'Delivery'        => [
                 'CompanyName'  => $companyName,
                 'AddressLine1' => Str::limit(Arr::get($parentResource, 'to_address.address_line_1'), 60),
@@ -148,6 +148,10 @@ class CallApiApcGbShipping extends OrgAction
                 'Items'          => ['Item' => $items]
             ]
         ];
+
+        if ($shipper->allowsSafePlace()) {
+            $prepareParams['Delivery']['Safeplace'] = 'Allowed';
+        }
 
         $isDangerousGoods = $parent instanceof DeliveryNote && $parent->hasDangerousGoods();
 
@@ -292,6 +296,28 @@ class CallApiApcGbShipping extends OrgAction
             'modelData' => $modelData,
             'errorData' => $errorData,
         ];
+    }
+
+    /**
+     * HELP-5270: a fulfilment return goes out as "CAHM 8E9Z28766Q Zenergy": the customer's courier label name, then their own
+     * order reference (ours when they gave none; the word is not repeated when their reference starts with it), so the parcel
+     * and the courier's invoice line say whose it is. APC takes 30 characters; the end of a long reference is cut. Delivery
+     * notes keep our reference.
+     */
+    public function reference(DeliveryNote|PalletReturn $parent): string
+    {
+        if (!$parent instanceof PalletReturn) {
+            return Str::limit($parent->reference, 30, '');
+        }
+
+        $reference = trim($parent->customer_reference ?? '') ?: $parent->reference;
+        $labelName = Str::ascii((string) $parent->fulfilmentCustomer?->courierLabelName());
+
+        if ($labelName && Str::lower(Str::before($reference, ' ')) !== Str::lower($labelName)) {
+            $reference = $labelName.' '.$reference;
+        }
+
+        return Str::limit($reference, 30, '');
     }
 
     public function isTwoToFiveDayPostcode(string $postalCode): bool

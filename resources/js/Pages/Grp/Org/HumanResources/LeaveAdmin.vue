@@ -43,7 +43,6 @@ const props = defineProps<{
 	type_options: Record<string, string | { label: string; category?: string }>
 	status_options: Record<string, string>
 	status_counts?: Record<string, number>
-	can_edit_admin: boolean
 	can_record: boolean
 	holidays: { date: string; label: string }[]
 	employee_options: Record<string, string>
@@ -233,7 +232,7 @@ const submitRecord = () => {
 	)
 }
 
-const canEditLeave = (leave: any): boolean => props.can_edit_admin && ["pending", "approved"].includes(leave.status)
+const canEditLeave = (leave: any): boolean => Boolean(leave.can_edit)
 
 onMounted(() => {
 	const query = new URLSearchParams(window.location.search)

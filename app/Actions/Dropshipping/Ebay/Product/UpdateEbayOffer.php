@@ -25,6 +25,14 @@ class UpdateEbayOffer implements ShouldBeUnique
 
     private const int INVALID_QUANTITY_ERROR_ID = 25004;
 
+    /**
+     * A live listing or an eBay draft. Anything else was never created on eBay (or no longer is): only Create new product lists it.
+     */
+    public static function isOnEbay(Portfolio $portfolio): bool
+    {
+        return filled($portfolio->platform_product_id) && ($portfolio->platform_status || Arr::get($portfolio->data, 'is_platform_draft'));
+    }
+
     public function getJobUniqueId(Portfolio $portfolio, bool $withTitle = false, bool $withPrice = false, bool $titleOnly = false): string
     {
         return $portfolio->id.($withTitle ? '-title' : '').($withPrice ? '-price' : '').($titleOnly ? '-only' : '');
@@ -41,9 +49,7 @@ class UpdateEbayOffer implements ShouldBeUnique
      */
     public function handle(Portfolio $portfolio, bool $withTitle = false, bool $withPrice = false, bool $titleOnly = false): ?string
     {
-        $isLiveOrDraft = $portfolio->platform_status || Arr::get($portfolio->data, 'is_platform_draft');
-
-        if ($portfolio->platform_product_id == null || !$portfolio->customerSalesChannel || !$isLiveOrDraft) {
+        if (!self::isOnEbay($portfolio) || !$portfolio->customerSalesChannel) {
             return null;
         }
 

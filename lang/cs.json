@@ -1,4 +1,5 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code je možnost varianty, ale v tomto obchodě nemá variantu. Nejprve jej přidejte do varianty, poté jej lze dát do prodeje.",
     "Rejected leaves cannot be edited.": "Zamítnuté dovolené nelze upravovat.",
     "Export failed. Please try again.": "Export se nezdařil. Zkuste to prosím znovu.",
     "The leave could not be deleted.": "Dovolenou se nepodařilo smazat.",
@@ -27777,6 +27778,8 @@
     "Ex-staff": "Bývalí zaměstnanci",
     "Last DM": "Poslední soukromá zpráva",
     "Only for these shop types": "Pouze pro tyto typy obchodů",
+    "Safe place": "Bezpečné místo",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Umožní APC nechat zásilku na bezpečném místě, když nikdo není doma, u každého objednaného štítku.",
     ":shipper is not used for :shop_type shops.": ":shipper se nepoužívá pro obchody typu :shop_type.",
     ":count fewer units than ordered now": ":count kusů méně, než je nyní objednáno",
     ":count more units than ordered now": ":count kusů více, než je nyní objednáno",

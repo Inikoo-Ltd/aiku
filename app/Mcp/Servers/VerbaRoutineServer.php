@@ -15,6 +15,7 @@ use App\Mcp\Tools\CustomerServiceChatWriteTool;
 use App\Mcp\Tools\CustomerServiceClaimTool;
 use App\Mcp\Tools\CustomerServiceOrderTool;
 use App\Mcp\Tools\InfoWebsiteImageTool;
+use App\Mcp\Tools\InfoWebsiteVideoTool;
 use App\Mcp\Tools\InfoWebsiteWriteTool;
 use App\Mcp\Tools\WebpageContentWriteTool;
 use App\Mcp\Tools\MailshotContentWriteTool;
@@ -47,6 +48,7 @@ class VerbaRoutineServer extends AikuServer
         WebpageContentWriteTool::class,
         MailshotContentWriteTool::class,
         InfoWebsiteImageTool::class,
+        InfoWebsiteVideoTool::class,
         AiChangesTool::class,
         CompetitorMatchReviewTool::class,
         CustomerServiceChatWriteTool::class,

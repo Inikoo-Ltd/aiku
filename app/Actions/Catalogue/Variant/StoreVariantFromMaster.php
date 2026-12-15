@@ -9,6 +9,7 @@
 
 namespace App\Actions\Catalogue\Variant;
 
+use App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
 use App\Actions\OrgAction;
 use App\Actions\Catalogue\Variant\Traits\WithVariantDataPreparation;
@@ -19,6 +20,7 @@ use App\Actions\Web\Webpage\UpdateWebpage;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
+use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use App\Models\Catalogue\Variant;
 use App\Models\Masters\MasterVariant;
@@ -127,6 +129,10 @@ class StoreVariantFromMaster extends OrgAction
 
             return $variant;
         });
+
+        foreach (Product::where('variant_id', $variant->id)->get() as $productInVariant) {
+            ProductHydrateAvailableQuantity::run($productInVariant);
+        }
 
         if ($this->parent->label) {
             TranslateVariantLabel::dispatch($variant, $this->parent->label);

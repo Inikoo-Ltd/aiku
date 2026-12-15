@@ -7379,16 +7379,27 @@ test('an approver edits or deletes an approved leave from the leave dashboard, a
         ->where('calendarData', fn ($rows) => collect($rows)->flatMap(fn ($row) => $row['leaves'])->firstWhere('id', $leave->id)['can_edit'] === $canEdit)
         ->where('monthGrid.rows', fn ($rows) => collect($rows)->flatMap(fn ($row) => $row['cells'])->pluck('leave')->filter()->firstWhere('id', $leave->id)['can_edit'] === $canEdit)
         ->etc();
+    $requestsQuery = ['status' => 'all', 'from' => '2026-07-01', 'to' => '2026-07-31'];
+    $requestIsEditable = fn (bool $canEdit) => fn (AssertableInertia $page) => $page
+        ->missing('can_edit_admin')
+        ->where('leaves.data', fn ($rows) => collect($rows)->firstWhere('id', $leave->id)['can_edit'] === $canEdit)
+        ->etc();
 
     actingAs($warehouseApprover->user);
     get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))
         ->assertOk()
         ->assertInertia($leaveIsEditable(false));
+    get(route('grp.org.hr.leaves.index', [$this->organisation->slug, ...$requestsQuery]))
+        ->assertOk()
+        ->assertInertia($requestIsEditable(false));
 
     actingAs($hrApprover->user);
     get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))
         ->assertOk()
         ->assertInertia($leaveIsEditable(true));
+    get(route('grp.org.hr.leaves.index', [$this->organisation->slug, ...$requestsQuery]))
+        ->assertOk()
+        ->assertInertia($requestIsEditable(true));
 
     $this->patch(route('grp.org.hr.leaves.admin.update', [$this->organisation->slug, $leave->id]), [
         'end_date' => '2026-07-08',

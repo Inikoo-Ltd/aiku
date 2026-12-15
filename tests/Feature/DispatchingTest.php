@@ -4553,6 +4553,45 @@ test('a shipper kept for fulfilment shops is not offered to, nor books for, othe
     expect($fulfilmentOnly->refresh()->servesShopType($deliveryNote->shop->type))->toBeTrue();
 });
 
+test('an apc-gb shipper with safe place on asks APC to leave every parcel in a safe place, HELP-5275', function () {
+    Config::set('app.sandbox.shipper_apc_token', 'test-token');
+    \Illuminate\Support\Facades\Http::fake([
+        '*' => \Illuminate\Support\Facades\Http::response([
+            'Orders' => [
+                'Messages' => ['Code' => 'SUCCESS'],
+                'Order'    => [
+                    'OrderNumber'     => 'APC123',
+                    'WayBill'         => 'WB1',
+                    'Label'           => ['Content' => base64_encode('label')],
+                    'ShipmentDetails' => ['NumberOfPieces' => 1],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    $safePlaceShipper = apiShipper($this, 'apc-gb');
+    UpdateShipper::make()->action($safePlaceShipper, ['shop_types' => ['fulfilment'], 'safe_place' => true]);
+    $plainShipper = apiShipper($this, 'apc-gb');
+
+    expect($safePlaceShipper->refresh()->settings)->toMatchArray(['shop_types' => ['fulfilment'], 'safe_place' => true])
+        ->and($plainShipper->allowsSafePlace())->toBeFalse();
+
+    $safePlaceShipper->update(['settings' => ['safe_place' => true]]);
+    StoreShipment::make()->action(deliveryNoteForShipping($this), $safePlaceShipper->refresh(), []);
+    StoreShipment::make()->action(deliveryNoteForShipping($this), $plainShipper, []);
+
+    $deliveriesSent = \Illuminate\Support\Facades\Http::recorded()
+        ->filter(fn ($pair) => $pair[0]->method() === 'POST')
+        ->map(fn ($pair) => $pair[0]->data()['Orders']['Order']['Delivery'])
+        ->values();
+
+    expect($deliveriesSent[0]['Safeplace'])->toBe('Allowed')
+        ->and($deliveriesSent[1])->not->toHaveKey('Safeplace');
+
+    UpdateShipper::make()->action($safePlaceShipper, ['safe_place' => false]);
+    expect($safePlaceShipper->refresh()->allowsSafePlace())->toBeFalse();
+});
+
 function royalMailShipperForTest($ctx): \App\Models\Dispatching\Shipper
 {
     Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');
@@ -11134,4 +11173,33 @@ test('ctt-es tracking asks about last week\'s shipments first, never asked befor
     $mine = [$old->id, $recentAskedLong->id, $recentNeverAsked->id, $recentAskedNow->id, $newestNeverAsked->id, $delivered->id];
     expect(\App\Actions\Dispatching\Shipment\ApiCalls\TrackCttEsShipments::make()->queue()->intersect($mine)->values()->all())
         ->toBe([$newestNeverAsked->id, $recentNeverAsked->id, $recentAskedLong->id, $recentAskedNow->id, $old->id]);
+});
+
+test('a delivery note whose order number another shop of the company already used carries the shop code', function () {
+    $otherShop     = \App\Actions\Catalogue\Shop\StoreShop::run($this->organisation, \App\Models\Catalogue\Shop::factory()->definition());
+    $otherCustomer = createOwnCustomer($otherShop, 'delivery-note-reference-clash-other');
+    $otherOrder    = \App\Actions\Ordering\Order\StoreOrder::make()->action($otherCustomer, [
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'billing_address'  => new Address(Address::factory()->definition()),
+    ]);
+
+    $customer = createOwnCustomer($this->shop, 'delivery-note-reference-clash');
+    $order    = createOrder($customer, $this->product);
+    if ($order->state == OrderStateEnum::CREATING) {
+        $order = SubmitOrder::make()->action($order);
+    }
+
+    StoreDeliveryNote::make()->action($otherOrder, [
+        'reference'        => $order->reference,
+        'state'            => DeliveryNoteStateEnum::UNASSIGNED,
+        'date'             => date('Y-m-d'),
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'warehouse_id'     => $this->warehouse->id,
+    ]);
+
+    $deliveryNote = SendOrderToWarehouse::make()->action($order, ['warehouse_id' => $this->warehouse->id]);
+
+    expect($deliveryNote)->toBeInstanceOf(DeliveryNote::class)
+        ->and($deliveryNote->reference)->toBe(Str::upper($this->shop->code).'-'.$order->reference);
 });

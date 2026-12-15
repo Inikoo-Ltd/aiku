@@ -207,8 +207,15 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
     {
         $this->enableSanitize();
         $this->initialisation($request);
+        $isUnlistedOnEbay = $portfolio->platform->type === PlatformTypeEnum::EBAY && !UpdateEbayOffer::isOnEbay($portfolio);
         $this->handle($portfolio, $this->validatedData);
         $this->throwIfShopifyRefusedPrice();
+
+        if ($isUnlistedOnEbay) {
+            throw ValidationException::withMessages([
+                'title' => __('Saved, but not published: this product is not on eBay yet. Press Create new product to list it.')
+            ]);
+        }
     }
 
     public function throwIfShopifyRefusedPrice(): void
