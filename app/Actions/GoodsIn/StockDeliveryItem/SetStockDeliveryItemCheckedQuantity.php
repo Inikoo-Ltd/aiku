@@ -10,6 +10,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrderTransaction\UpdatePurchaseOrderTransactionDeliveryStateFromStockDeliveryItem;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
+use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemDiscrepancyOutcomeEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Http\Resources\Procurement\StockDeliveryItemResource;
 use App\Models\GoodsIn\StockDeliveryItem;
@@ -61,9 +62,13 @@ class SetStockDeliveryItemCheckedQuantity extends OrgAction
             ]);
         }
 
+        $recountAnswered = $stockDeliveryItem->discrepancy_outcome === StockDeliveryItemDiscrepancyOutcomeEnum::RECOUNT_REQUESTED
+            && $checked === (float) $stockDeliveryItem->unit_quantity;
+
         $stockDeliveryItem = $this->update($stockDeliveryItem, [
             'unit_quantity_checked' => $checked,
             'checked_at'            => $stockDeliveryItem->checked_at ?? now(),
+            ...($recountAnswered ? ['discrepancy_outcome' => null] : []),
         ]);
         $stockDeliveryItem = CalculateStockDeliveryItemTotalPlaced::run($stockDeliveryItem);
 

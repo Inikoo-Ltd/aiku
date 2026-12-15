@@ -22,6 +22,9 @@ import Textarea from 'primevue/textarea'
 import Select from 'primevue/select'
 import DatePicker from 'primevue/datepicker'
 import FileUpload from 'primevue/fileupload'
+import ConfirmPopup from 'primevue/confirmpopup'
+import { useConfirm } from 'primevue/useconfirm'
+import axios from 'axios'
 
 library.add(faBalanceScale, faClipboardCheck, faRulerTriangle, faFileInvoiceDollar, faBoxCheck, faCheck)
 
@@ -65,6 +68,34 @@ const discrepancyClass: Record<string, string> = {
 const reloadOnly = () => router.reload({ only: [props.tab ?? 'under_over_delivered', 'box_stats', 'timelines'] })
 
 const resolvingItem = ref<any | null>(null)
+
+const confirm = useConfirm()
+const receivingId = ref<number | null>(null)
+const receivingError = ref<{ id: number, message: string } | null>(null)
+
+async function receiveAfterAll(item: any) {
+    receivingId.value = item.id
+    receivingError.value = null
+    try {
+        await axios[item.received_after_all_route.method](route(item.received_after_all_route.name, item.received_after_all_route.parameters))
+        router.visit(window.location.pathname)
+    } catch (error: any) {
+        receivingError.value = { id: item.id, message: error?.response?.data?.message || ctrans('Could not check it as received') }
+    } finally {
+        receivingId.value = null
+    }
+}
+
+function confirmReceivedAfterAll(event: MouseEvent, item: any) {
+    confirm.require({
+        group: 'stock-delivery-discrepancies',
+        target: event.currentTarget as HTMLElement,
+        message: ctrans('Check :code as received? The delivery goes back to booking in so it can be placed.', { code: item.org_stock_code }),
+        acceptProps: { label: ctrans('Received') },
+        rejectProps: { label: ctrans('Cancel') },
+        accept: () => receiveAfterAll(item),
+    })
+}
 
 const resolveForm = useForm<{
     outcome: string
@@ -275,8 +306,19 @@ function orgStockRoute(item: any) {
                         {{ item.outcome_label }}
                     </span>
                     <span v-if="item.recount_task && item.outcome === 'recount_requested'" class="text-xs text-gray-500">
-                        {{ item.recount_task.reference }} · {{ item.recount_task.is_open ? ctrans('waiting for the warehouse') : ctrans('counted, pick the outcome') }}
+                        {{ item.recount_task.reference }} · {{ item.recount_task.is_open ? ctrans('waiting for the warehouse') : (item.received_after_all_route ? ctrans('counted: if it arrived, check it as received') : ctrans('counted, pick the outcome')) }}
                     </span>
+                    <Button
+                        v-if="!data.read_only && item.received_after_all_route && !item.claim"
+                        :label="ctrans('Received after all')"
+                        icon="fal fa-check"
+                        type="tertiary"
+                        size="xs"
+                        :loading="receivingId === item.id"
+                        :disabled="receivingId === item.id"
+                        @click="confirmReceivedAfterAll($event, item)"
+                    />
+                    <span v-if="receivingError?.id === item.id" class="text-xs text-red-600">{{ receivingError.message }}</span>
                     <button v-if="item.claim" type="button" class="text-left text-xs text-gray-600 underline decoration-dotted hover:text-gray-900 disabled:no-underline disabled:hover:text-gray-600" :disabled="data.read_only" @click="openClaim(item)">
                         {{ formatQuantity(item.claim.quantity) }}u. · {{ money(item.claim, item.claim.amount) }} · {{ item.claim.state_label }}
                         <template v-if="item.claim.credit_note_reference"> · {{ item.claim.credit_note_reference }} {{ money(item.claim, item.claim.credit_note_amount) }}</template>
@@ -293,6 +335,18 @@ function orgStockRoute(item: any) {
                 </div>
             </template>
         </Table>
+
+        <ConfirmPopup group="stock-delivery-discrepancies" :style="{ width: '24rem', maxWidth: 'calc(100vw - 2rem)' }">
+            <template #container="{ message, acceptCallback, rejectCallback }">
+                <div class="p-4">
+                    <p class="text-sm text-gray-700">{{ message.message }}</p>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <Button type="tertiary" size="xs" :label="message.rejectProps?.label" @click="rejectCallback" />
+                        <Button type="tertiary" size="xs" icon="fal fa-check" :label="message.acceptProps?.label" @click="acceptCallback" />
+                    </div>
+                </div>
+            </template>
+        </ConfirmPopup>
 
         <Dialog
             :visible="!!resolvingItem"

@@ -30968,6 +30968,8 @@
     "Units claimed": "Zareklamowane jednostki",
     "Value (:currency)": "Wartość (:currency)",
     "counted, pick the outcome": "przeliczono, wybierz wynik",
+    "counted: if it arrived, check it as received": "przeliczono: jeśli dotarło, zaznacz jako przyjęte",
+    "Could not check it as received": "Nie udało się zaznaczyć jako przyjęte",
     "waiting for the warehouse": "oczekuje na magazyn",
     ":code is not packed inside another product": ":code nie jest zapakowane w innym produkcie",
     ":code is packed inside :outer": ":code jest zapakowane w :outer",
@@ -37747,5 +37749,10 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Ten link do połączenia nie jest już ważny. Wróć do swojego kanału, odśwież stronę i połącz ponownie.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "To konto eBay było już połączone z Twoim kanałem :channel, więc ponownie połączyliśmy ten kanał zamiast otwierać nowy.",
     "Your eBay account was not connected": "Twoje konto eBay nie zostało połączone",
-    "Your store was successfully authenticated": "Twój sklep został pomyślnie uwierzytelniony"
+    "Your store was successfully authenticated": "Twój sklep został pomyślnie uwierzytelniony",
+    "This packaging is out of stock.": "Tego opakowania nie ma na stanie.",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Dla każdego zamówienia w nim zapakowanego pobierana jest jedna sztuka, a klienci nie mogą go wybrać, gdy nie ma go na stanie. Pozostaw puste, aby nie liczyć stanu.",
+    ":quantity available": ":quantity dostępnych",
+    "Matched by code, saved when you save": "Dopasowano po kodzie, zapisze się przy zapisie",
+    "No SKO in this organisation has this code.": "Żadne SKO w tej organizacji nie ma tego kodu."
 }

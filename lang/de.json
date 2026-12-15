@@ -24213,6 +24213,8 @@
     "cost estimated from SES": "Die Kosten wurden anhand von SES geschätzt.",
     "could not be found": "konnte nicht gefunden werden",
     "counted, pick the outcome": "gezählt, Ergebnis auswählen",
+    "counted: if it arrived, check it as received": "gezählt: falls angekommen, als erhalten prüfen",
+    "Could not check it as received": "Konnte nicht als erhalten geprüft werden",
     "countries": "Länder",
     "country": "Land",
     "coupons redeemed": "Gutscheine eingelöst",
@@ -27980,5 +27982,10 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Dieser Verbindungslink ist nicht mehr gültig. Gehen Sie zurück zu Ihrem Kanal, laden Sie die Seite neu und verbinden Sie erneut.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Dieses eBay-Konto war bereits mit Ihrem Kanal :channel verbunden. Wir haben daher diesen Kanal erneut verbunden, statt einen neuen zu eröffnen.",
     "Your eBay account was not connected": "Ihr eBay-Konto wurde nicht verbunden",
-    "Your store was successfully authenticated": "Ihr Shop wurde erfolgreich authentifiziert"
+    "Your store was successfully authenticated": "Ihr Shop wurde erfolgreich authentifiziert",
+    "This packaging is out of stock.": "Diese Verpackung ist nicht vorrätig.",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Für jede darin verpackte Bestellung wird eine kommissioniert, und Kunden können sie nicht wählen, solange sie nicht vorrätig ist. Leer lassen, um den Bestand nicht zu zählen.",
+    ":quantity available": ":quantity verfügbar",
+    "Matched by code, saved when you save": "Per Code gefunden, wird beim Speichern übernommen",
+    "No SKO in this organisation has this code.": "Keine SKO in dieser Organisation hat diesen Code."
 }

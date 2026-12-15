@@ -44,12 +44,13 @@ class IndexStockDeliveryUnderOverDeliveredItems extends OrgAction
         $query->where('stock_delivery_items.state', '!=', StockDeliveryItemStateEnum::CANCELLED);
         $query->whereColumn('stock_delivery_items.unit_quantity_checked', '!=', 'stock_delivery_items.unit_quantity');
 
-        $query->with(['supplierProduct', 'organisation', 'claim.currency', 'customsLine']);
+        $query->with(['supplierProduct', 'organisation', 'stockDelivery', 'claim.currency', 'customsLine']);
 
         return $query
             ->defaultSort('org_stocks.code')
             ->select([
                 'stock_delivery_items.id',
+                'stock_delivery_items.stock_delivery_id',
                 'stock_delivery_items.supplier_product_id',
                 'stock_delivery_items.unit_quantity',
                 'stock_delivery_items.unit_quantity_checked',

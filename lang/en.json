@@ -25314,6 +25314,8 @@
     "cost estimated from SES": "cost estimated from SES",
     "could not be found": "could not be found",
     "counted, pick the outcome": "counted, pick the outcome",
+    "counted: if it arrived, check it as received": "counted: if it arrived, check it as received",
+    "Could not check it as received": "Could not check it as received",
     "countries": "countries",
     "country": "country",
     "coupons redeemed": "coupons redeemed",
@@ -27861,5 +27863,10 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "This connection link is no longer valid. Go back to your channel, reload the page and connect again.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.",
     "Your eBay account was not connected": "Your eBay account was not connected",
-    "Your store was successfully authenticated": "Your store was successfully authenticated"
+    "Your store was successfully authenticated": "Your store was successfully authenticated",
+    "This packaging is out of stock.": "This packaging is out of stock.",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.",
+    ":quantity available": ":quantity available",
+    "Matched by code, saved when you save": "Matched by code, saved when you save",
+    "No SKO in this organisation has this code.": "No SKO in this organisation has this code."
 }

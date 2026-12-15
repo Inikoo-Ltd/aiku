@@ -21422,6 +21422,8 @@
     "cost estimated from SES": "SES से अनुमानित लागत",
     "could not be found": "नहीं मिल सका",
     "counted, pick the outcome": "गिना गया, परिणाम चुनें",
+    "counted: if it arrived, check it as received": "गिना गया: अगर आ गया है, तो इसे प्राप्त के रूप में जाँचें",
+    "Could not check it as received": "इसे प्राप्त के रूप में जाँचा नहीं जा सका",
     "countries": "देश",
     "country": "देश",
     "coupons redeemed": "रिडीम किए गए कूपन",
@@ -23542,5 +23544,10 @@
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "यह eBay खाता पहले से आपके चैनल :channel से जुड़ा था, इसलिए हमने नया चैनल खोलने के बजाय उसी चैनल को फिर से कनेक्ट किया।",
     "Your eBay account was not connected": "आपका eBay खाता कनेक्ट नहीं हुआ",
     "Your store was successfully authenticated": "आपका स्टोर सफलतापूर्वक प्रमाणित हो गया",
-    "Go to my channels": "मेरे चैनलों पर जाएँ"
+    "Go to my channels": "मेरे चैनलों पर जाएँ",
+    "This packaging is out of stock.": "यह पैकेजिंग स्टॉक में नहीं है।",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "इसमें पैक किए गए हर ऑर्डर के लिए एक पिक किया जाता है, और स्टॉक खत्म होने पर ग्राहक इसे नहीं चुन सकते। स्टॉक न गिनने के लिए खाली छोड़ें।",
+    ":quantity available": ":quantity उपलब्ध",
+    "Matched by code, saved when you save": "कोड से मिलाया गया, सहेजने पर सहेजा जाएगा",
+    "No SKO in this organisation has this code.": "इस संगठन में किसी SKO का यह कोड नहीं है।"
 }

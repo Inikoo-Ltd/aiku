@@ -30946,6 +30946,8 @@
     "Units claimed": "Unități reclamate",
     "Value (:currency)": "Valoare (:currency)",
     "counted, pick the outcome": "numărat, alegeți rezultatul",
+    "counted: if it arrived, check it as received": "numărat: dacă a sosit, bifați-l ca recepționat",
+    "Could not check it as received": "Nu a putut fi bifat ca recepționat",
     "waiting for the warehouse": "în așteptarea depozitului",
     ":code is not packed inside another product": ":code nu este ambalat în alt produs",
     ":code is packed inside :outer": ":code este ambalat în :outer",
@@ -37701,5 +37703,10 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Acest link de conectare nu mai este valid. Reveniți la canalul dumneavoastră, reîncărcați pagina și conectați-vă din nou.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Acest cont eBay era deja conectat la canalul dumneavoastră :channel, așa că am reconectat acel canal în loc să deschidem unul nou.",
     "Your eBay account was not connected": "Contul dvs. eBay nu a fost conectat",
-    "Your store was successfully authenticated": "Magazinul dvs. a fost autentificat cu succes"
+    "Your store was successfully authenticated": "Magazinul dvs. a fost autentificat cu succes",
+    "This packaging is out of stock.": "Acest ambalaj nu este în stoc.",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Se ridică o bucată pentru fiecare comandă ambalată în el, iar clienții nu îl pot alege cât timp nu este în stoc. Lăsați gol pentru a nu număra stocul.",
+    ":quantity available": ":quantity disponibile",
+    "Matched by code, saved when you save": "Găsit după cod, se salvează când salvați",
+    "No SKO in this organisation has this code.": "Niciun SKO din această organizație nu are acest cod."
 }

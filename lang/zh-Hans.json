@@ -35460,6 +35460,8 @@
     "cost estimated from SES": "根据 SES 估算的成本",
     "could not be found": "未找到",
     "counted, pick the outcome": "已清点，请选择结果",
+    "counted: if it arrived, check it as received": "已清点：如已到货，请标记为已收到",
+    "Could not check it as received": "无法标记为已收到",
     "countries": "国家",
     "country": "国家",
     "coupons redeemed": "已兑换的优惠券",
@@ -38507,5 +38509,10 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "此连接链接已失效。请返回您的渠道，刷新页面后重新连接。",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "此 eBay 账户已连接到您的渠道 :channel，因此我们重新连接了该渠道，而不是新建一个渠道。",
     "Your eBay account was not connected": "您的 eBay 账户未连接",
-    "Your store was successfully authenticated": "您的店铺已成功认证"
+    "Your store was successfully authenticated": "您的店铺已成功认证",
+    "This packaging is out of stock.": "此包装缺货。",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "每个用它包装的订单拣选一个，缺货时客户无法选择。留空则不计算库存。",
+    ":quantity available": "可用 :quantity",
+    "Matched by code, saved when you save": "按代码匹配，保存时一并保存",
+    "No SKO in this organisation has this code.": "本组织中没有使用此代码的 SKO。"
 }

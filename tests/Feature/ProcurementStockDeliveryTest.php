@@ -100,6 +100,7 @@ use App\Enums\Analytics\AikuSection\AikuSectionEnum;
 use App\Actions\Transfers\Aurora\RepairAuroraDeletedStockDeliveries;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryCostTypeEnum;
+use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemDiscrepancyOutcomeEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderAttachmentScopeEnum;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
@@ -133,6 +134,7 @@ use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\Warehouse;
 use App\Models\GoodsIn\StockDeliveryItem;
 use App\Http\Resources\Procurement\StockDeliveryItemResource;
+use App\Http\Resources\Procurement\StockDeliveryUnderOverDeliveredItemResource;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\OrgPartner;
 use App\Models\Procurement\OrgSupplier;
@@ -3585,10 +3587,20 @@ describe('stock delivery costing checklist', function () {
             ->and($stockDelivery->is_costed)->toBeTrue()
             ->and($missing->canBeReceivedAfterAll())->toBeTrue();
 
+        $missing->update(['discrepancy_outcome' => StockDeliveryItemDiscrepancyOutcomeEnum::RECOUNT_REQUESTED]);
+
+        expect((new StockDeliveryUnderOverDeliveredItemResource($missing))->toArray(request())['received_after_all_route'])->toBe([
+            'name'       => 'grp.models.stock-delivery-item.set-all-checked',
+            'parameters' => ['stockDeliveryItem' => $missing->id],
+            'method'     => 'patch',
+        ]);
+
         $missing = SetStockDeliveryItemAsChecked::make()->action($missing);
 
         $stockDelivery->refresh();
-        expect($missing->state)->toBe(StockDeliveryItemStateEnum::CHECKED)
+        expect($missing->discrepancy_outcome)->toBeNull()
+            ->and((new StockDeliveryUnderOverDeliveredItemResource($missing))->toArray(request())['received_after_all_route'])->toBeNull()
+            ->and($missing->state)->toBe(StockDeliveryItemStateEnum::CHECKED)
             ->and((float) $missing->unit_quantity_checked)->toBe(160.0)
             ->and($stockDelivery->state)->toBe(StockDeliveryStateEnum::BOOKING_IN)
             ->and($stockDelivery->is_costed)->toBeFalse()

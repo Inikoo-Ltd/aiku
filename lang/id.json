@@ -22331,6 +22331,8 @@
     "cost estimated from SES": "biaya diperkirakan dari SES",
     "could not be found": "tidak dapat ditemukan",
     "counted, pick the outcome": "sudah dihitung, pilih hasilnya",
+    "counted: if it arrived, check it as received": "sudah dihitung: jika sudah datang, tandai sebagai diterima",
+    "Could not check it as received": "Tidak dapat ditandai sebagai diterima",
     "countries": "negara",
     "country": "negara",
     "coupons redeemed": "kupon ditukarkan",
@@ -24578,5 +24580,10 @@
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Akun eBay ini sudah terhubung ke kanal Anda :channel, jadi kami menghubungkan ulang kanal tersebut alih-alih membuka kanal baru.",
     "Your eBay account was not connected": "Akun eBay Anda tidak terhubung",
     "Your store was successfully authenticated": "Toko Anda berhasil diautentikasi",
-    "Go to my channels": "Buka kanal saya"
+    "Go to my channels": "Buka kanal saya",
+    "This packaging is out of stock.": "Kemasan ini sedang habis.",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Satu diambil untuk setiap pesanan yang dikemas di dalamnya, dan pelanggan tidak dapat memilihnya saat stok habis. Kosongkan agar stok tidak dihitung.",
+    ":quantity available": ":quantity tersedia",
+    "Matched by code, saved when you save": "Cocok berdasarkan kode, tersimpan saat Anda menyimpan",
+    "No SKO in this organisation has this code.": "Tidak ada SKO di organisasi ini dengan kode ini."
 }

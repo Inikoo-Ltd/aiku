@@ -33956,6 +33956,8 @@
     "cost estimated from SES": "náklady odhadnuté zo SES",
     "could not be found": "nepodarilo sa nájsť",
     "counted, pick the outcome": "spočítané, vyberte výsledok",
+    "counted: if it arrived, check it as received": "spočítané: ak dorazilo, označte ako prijaté",
+    "Could not check it as received": "Nepodarilo sa označiť ako prijaté",
     "countries": "krajiny",
     "country": "krajina",
     "coupons redeemed": "uplatnených kupónov",
@@ -38480,5 +38482,10 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Tento odkaz na pripojenie už nie je platný. Vráťte sa do svojho kanála, načítajte stránku znova a pripojte sa ešte raz.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Tento účet eBay už bol pripojený k vášmu kanálu :channel, preto sme znova pripojili tento kanál namiesto otvorenia nového.",
     "Your eBay account was not connected": "Váš účet eBay nebol pripojený",
-    "Your store was successfully authenticated": "Váš obchod bol úspešne overený"
+    "Your store was successfully authenticated": "Váš obchod bol úspešne overený",
+    "This packaging is out of stock.": "Tento obal nie je na sklade.",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Pre každú objednávku v ňom zabalenú sa vychystá jeden kus a zákazníci ho nemôžu zvoliť, kým nie je na sklade. Nechajte prázdne, aby sa zásoba nepočítala.",
+    ":quantity available": ":quantity k dispozícii",
+    "Matched by code, saved when you save": "Nájdené podľa kódu, uloží sa pri uložení",
+    "No SKO in this organisation has this code.": "Žiadne SKO v tejto organizácii nemá tento kód."
 }

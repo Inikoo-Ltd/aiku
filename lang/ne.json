@@ -22146,6 +22146,8 @@
     "cost estimated from SES": "SES बाट अनुमानित लागत",
     "could not be found": "भेटिएन",
     "counted, pick the outcome": "गनियो, नतिजा छान्नुहोस्",
+    "counted: if it arrived, check it as received": "गनियो: आइपुगेको भए, प्राप्त भनी जाँच गर्नुहोस्",
+    "Could not check it as received": "यसलाई प्राप्त भनी जाँच गर्न सकिएन",
     "countries": "देशहरू",
     "country": "देश",
     "coupons redeemed": "प्रयोग गरिएका कुपनहरू",
@@ -24281,5 +24283,10 @@
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "यो eBay खाता पहिले नै तपाईंको च्यानल :channel सँग जोडिएको थियो, त्यसैले हामीले नयाँ च्यानल खोल्नुको सट्टा त्यही च्यानल फेरि जडान गर्यौं।",
     "Your eBay account was not connected": "तपाईंको eBay खाता जडान भएन",
     "Your store was successfully authenticated": "तपाईंको स्टोर सफलतापूर्वक प्रमाणीकरण गरियो",
-    "Go to my channels": "मेरा च्यानलहरूमा जानुहोस्"
+    "Go to my channels": "मेरा च्यानलहरूमा जानुहोस्",
+    "This packaging is out of stock.": "यो प्याकेजिङ स्टकमा छैन।",
+    "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "यसमा प्याक गरिएको हरेक अर्डरका लागि एउटा पिक गरिन्छ, र स्टक सकिएपछि ग्राहकले यो छान्न सक्दैनन्। स्टक नगन्न खाली छोड्नुहोस्।",
+    ":quantity available": ":quantity उपलब्ध",
+    "Matched by code, saved when you save": "कोडबाट मिलाइयो, सेभ गर्दा सेभ हुन्छ",
+    "No SKO in this organisation has this code.": "यस संस्थामा कुनै पनि SKO को यो कोड छैन।"
 }

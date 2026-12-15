@@ -54,6 +54,11 @@ class StockDeliveryUnderOverDeliveredItemResource extends JsonResource
             'outcome_label'         => $item->discrepancy_outcome ? StockDeliveryItemDiscrepancyOutcomeEnum::labels()[$item->discrepancy_outcome->value] : null,
             'resolved_at'           => $item->discrepancy_resolved_at,
             'unit_corrections'      => Arr::get($item->data, 'unit_corrections', []),
+            'received_after_all_route' => $item->canBeReceivedAfterAll() ? [
+                'name'       => 'grp.models.stock-delivery-item.set-all-checked',
+                'parameters' => ['stockDeliveryItem' => $item->id],
+                'method'     => 'patch',
+            ] : null,
             'recount_task'          => $recountTask ? [
                 'reference' => $recountTask->reference,
                 'status'    => $recountTask->status->value,
