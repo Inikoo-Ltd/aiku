@@ -773,7 +773,7 @@ test('the Backlinks tab works for any SEO site: summary and referring domains on
 
     // Paid: the link list too, kept on the site without a website
     $site->update(['plan' => SeoSitePlanEnum::PAID]);
-    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks']['cost'])->toBe(0.24);
+    expect(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['backlinks'])->toMatchArray(['domains' => 1, 'cost' => 0.24]);
 
     App\Actions\Web\Seo\FetchBacklinks::run($site);
     $link = App\Models\Web\SeoBacklink::where('seo_site_id', $site->id)->sole();
