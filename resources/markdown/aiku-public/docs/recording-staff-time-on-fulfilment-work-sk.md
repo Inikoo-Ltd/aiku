@@ -49,7 +49,7 @@ Stlačte **Spustiť čas** alebo **Zaznamenať prácu**.
 ## Karta Dashboard
 
 - **Teraz na práci pre fulfillment**: karta pre každú osobu s činnosťou, zákazníkom a bežiacim časom.
-- **Dnes**, **Včera**, **7 dní**, **30 dní** prepínajú obdobie. Nasledujú ho tri údaje, každý vedľa predchádzajúceho obdobia: **Hodiny pre fulfillment**, **Ľudia, ktorí na tom pracovali** a **Podiel z ich zaznamenaného času**, čo je časť všetkého, čo títo ľudia odpracovali, ktorá išla na fulfillment.
+- **Dnes**, **Včera**, **7 dní**, **30 dní** prepínajú obdobie a pole s dátumami vedľa nich prijme ľubovoľný rozsah, napríklad kalendárny týždeň alebo mesiac. Nasledujú ho tri údaje, každý vedľa predchádzajúceho obdobia: **Hodiny pre fulfillment**, **Ľudia, ktorí na tom pracovali** a **Podiel z ich zaznamenaného času**, čo je časť všetkého, čo títo ľudia odpracovali, ktorá išla na fulfillment.
 - **Podľa osoby**, **Podľa činnosti** a **Podľa zákazníka** rozdeľujú hodiny. Podľa zákazníka ukazuje aj hodiny v už účtovaných prácach.
 - **Posledných 30 dní** sú hodiny za deň.
 

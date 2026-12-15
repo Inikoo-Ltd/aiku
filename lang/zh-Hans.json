@@ -1,4 +1,6 @@
 {
+    "Pick dates": "选择日期",
+    "vs the :n days before": "对比此前 :n 天",
     "Set when the work really ended before charging it": "收费前请先设定工作实际结束的时间",
     "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "这里最多还能录入 :room，这是 :step 为此订单完成的全部数量。请先录入 :step",
     "Charge this work to the customer": "向客户收取这项工作的费用",

@@ -219,6 +219,20 @@ test('hours count only the time on the clock, and the dashboard splits them by p
         ->and(collect($dashboard['activities'])->firstWhere('activity', 'picking_packing')['seconds'])->toBeGreaterThanOrEqual((int) (7.5 * 3600))
         ->and(collect($dashboard['customers'])->firstWhere('id', null)['seconds'])->toBeGreaterThanOrEqual((int) (7.5 * 3600))
         ->and(array_sum($dashboard['daily']['hours']))->toBeGreaterThanOrEqual(7.5);
+
+    $ranged = GetFulfilmentLabourDashboard::run($this->fulfilment, 'today', $dashboard['from'], $dashboard['to']);
+    expect($ranged['period'])->toBe('custom')
+        ->and($ranged['from'])->toBe($dashboard['from'])
+        ->and($ranged['to'])->toBe($dashboard['to'])
+        ->and($ranged['kpis']['seconds'])->toBe($dashboard['kpis']['seconds'])
+        ->and(collect($ranged['people'])->keyBy('id')[$clocking->id]['share'])->toBe(53.8)
+        ->and(GetFulfilmentLabourDashboard::run($this->fulfilment, 'week', $dashboard['to'], $dashboard['from'])['period'])->toBe('week')
+        ->and(GetFulfilmentLabourDashboard::run($this->fulfilment, 'week', 'not-a-date', $dashboard['to'])['period'])->toBe('week')
+        ->and(GetFulfilmentLabourDashboard::run($this->fulfilment, 'week', $dashboard['from'], now()->addDays(3)->toDateString())['period'])->toBe('week');
+
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    get(route('grp.org.fulfilments.show.operations.labour', [$this->organisation->slug, $this->fulfilment->slug])."?from={$dashboard['from']}&to={$dashboard['to']}")
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('dashboard.period', 'custom')->where('dashboard.from', $dashboard['from']));
 });
 
 test('a clock-in never closed and clockings that overlap do not add hours, and an overlap is told in the time zone of the form', function () {

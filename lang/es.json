@@ -1,4 +1,6 @@
 {
+    "Pick dates": "Elegir fechas",
+    "vs the :n days before": "frente a los :n días anteriores",
     "Set when the work really ended before charging it": "Indique cuándo terminó realmente el trabajo antes de cobrarlo",
     "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "Solo se pueden anotar :room más aquí, es todo lo que :step ha hecho para este pedido. Registre primero :step",
     "Charge this work to the customer": "Cobrar este trabajo al cliente",
