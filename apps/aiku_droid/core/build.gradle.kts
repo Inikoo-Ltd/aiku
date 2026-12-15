@@ -98,6 +98,8 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.livekit.android)
+    implementation(libs.livekit.android.camerax)
+    implementation(libs.livekit.android.track.processors)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)

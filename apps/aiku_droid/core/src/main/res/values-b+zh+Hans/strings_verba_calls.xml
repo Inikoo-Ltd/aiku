@@ -54,4 +54,22 @@
     <string name="verba_call_continue">继续</string>
     <string name="verba_call_not_now">以后再说</string>
     <string name="verba_call_open_settings">打开设置</string>
+    <string name="verba_call_background">背景</string>
+    <string name="verba_call_background_none">无背景</string>
+    <string name="verba_call_background_blur">模糊</string>
+    <string name="verba_call_background_studio">影棚灰</string>
+    <string name="verba_call_background_ocean">海洋</string>
+    <string name="verba_call_background_forest">森林</string>
+    <string name="verba_call_background_sunset">日落</string>
+    <string name="verba_call_background_night">夜晚</string>
+    <string name="verba_call_background_picture">你的图片</string>
+    <string name="verba_call_background_choose_picture">选择图片</string>
+    <string name="verba_call_background_change_picture">更换图片</string>
+    <string name="verba_call_background_remove_picture">移除图片</string>
+    <string name="verba_call_background_note">背景和图片只保存在这部手机上。其他人只能看到效果。</string>
+    <string name="verba_call_background_failed">无法应用你的背景，因此摄像头保持关闭。</string>
+    <string name="verba_call_background_picture_failed">无法使用该图片。请换一张试试。</string>
+    <string name="verba_meeting">会议</string>
+    <string name="verba_meeting_closed">此会议已结束，或你无法加入。</string>
+    <string name="verba_meeting_join_failed">无法加入会议。请重试。</string>
 </resources>

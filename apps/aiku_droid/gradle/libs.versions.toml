@@ -47,6 +47,8 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 livekit-android = { group = "io.livekit", name = "livekit-android", version.ref = "livekit" }
+livekit-android-camerax = { group = "io.livekit", name = "livekit-android-camerax", version.ref = "livekit" }
+livekit-android-track-processors = { group = "io.livekit", name = "livekit-android-track-processors", version.ref = "livekit" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

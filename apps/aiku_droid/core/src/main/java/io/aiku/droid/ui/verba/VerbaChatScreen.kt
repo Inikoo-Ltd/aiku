@@ -781,6 +781,9 @@ private fun MessageContent(
     val translation = message.translationFor(hub.settings?.languageId)
     val mentionHandles = message.mentions.mapNotNull { id -> participants.firstOrNull { it.id == id }?.handle }
     val shownBody = if (isTranslated && translation != null) translation else message.body
+    val web = rememberWebOpener()
+    val openLink = LocalVerbaLinkOpener.current ?: web
+    val linkColour = if (isOnColour) textColour else colors.link
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (message.isPinned) {
@@ -823,7 +826,14 @@ private fun MessageContent(
         message.voice?.let { voice -> VerbaVoiceNote(message = message, voice = voice, textColour = textColour) }
         if (!shownBody.isNullOrBlank() && message.gifUrl == null) {
             Text(
-                text = highlighted(shownBody, highlight, isCurrentMatch, mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName) + mentionHandles),
+                text = highlighted(
+                    text = shownBody,
+                    query = highlight,
+                    isCurrentMatch = isCurrentMatch,
+                    mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName) + mentionHandles,
+                    linkColour = linkColour,
+                    onLink = openLink,
+                ),
                 fontSize = 15.sp,
                 color = textColour,
             )
@@ -845,10 +855,11 @@ private fun MessageContent(
 }
 
 @Composable
-private fun highlighted(text: String, query: String?, isCurrentMatch: Boolean, mentionNames: List<String>): AnnotatedString {
+private fun highlighted(text: String, query: String?, isCurrentMatch: Boolean, mentionNames: List<String>, linkColour: Color, onLink: (String) -> Unit): AnnotatedString {
     val colors = LocalAikuColors.current
     return buildAnnotatedString {
         append(text)
+        addVerbaLinks(text, linkColour, onLink)
         mentionNames.filter { it.isNotBlank() }.forEach { name ->
             var start = text.indexOf("@${name.substringBefore(' ')}", ignoreCase = true)
             while (start >= 0) {

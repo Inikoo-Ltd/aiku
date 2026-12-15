@@ -11,8 +11,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,13 +35,24 @@ import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.launch
 
+val LocalVerbaLinkOpener = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+fun AnnotatedString.Builder.addVerbaLinks(text: String, colour: Color, onLink: (String) -> Unit) {
+    VerbaLinks.linksIn(text).forEach { link ->
+        val style = TextLinkStyles(style = SpanStyle(color = colour, textDecoration = TextDecoration.Underline))
+        addLink(LinkAnnotation.Clickable(tag = link.url, styles = style) { onLink(link.url) }, link.start, link.end)
+    }
+}
+
 @Composable
 fun rememberVerbaLinkOpener(): (url: String?, title: String) -> Unit {
     val navigator = LocalAppNavigator.current
     val web = rememberWebOpener()
-    return remember(navigator, web) {
+    val joinMeeting = rememberMeetingJoiner()
+    return remember(navigator, web, joinMeeting) {
         { url, title ->
             when (val target = VerbaLinks.targetOf(url)) {
+                is VerbaLinkTarget.Meeting -> joinMeeting(target.code)
                 is VerbaLinkTarget.Chat -> navigator.open(VerbaChatRoute(ulid = target.ulid, title = title, messageId = target.messageId))
                 is VerbaLinkTarget.Slack -> navigator.open(VerbaSlackChatRoute(channelId = target.channelId, title = title))
                 is VerbaLinkTarget.CallSummary -> navigator.open(VerbaCallSummaryUlidRoute(callUlid = target.callUlid, title = title))

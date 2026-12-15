@@ -54,4 +54,22 @@
     <string name="verba_call_continue">Pokračovat</string>
     <string name="verba_call_not_now">Teď ne</string>
     <string name="verba_call_open_settings">Otevřít nastavení</string>
+    <string name="verba_call_background">Pozadí</string>
+    <string name="verba_call_background_none">Bez pozadí</string>
+    <string name="verba_call_background_blur">Rozmazání</string>
+    <string name="verba_call_background_studio">Studiová šedá</string>
+    <string name="verba_call_background_ocean">Oceán</string>
+    <string name="verba_call_background_forest">Les</string>
+    <string name="verba_call_background_sunset">Západ slunce</string>
+    <string name="verba_call_background_night">Noc</string>
+    <string name="verba_call_background_picture">Váš obrázek</string>
+    <string name="verba_call_background_choose_picture">Vybrat obrázek</string>
+    <string name="verba_call_background_change_picture">Změnit obrázek</string>
+    <string name="verba_call_background_remove_picture">Odebrat obrázek</string>
+    <string name="verba_call_background_note">Pozadí i obrázek zůstávají v tomto telefonu. Ostatní vidí jen výsledek.</string>
+    <string name="verba_call_background_failed">Pozadí se nepodařilo použít, takže kamera zůstává vypnutá.</string>
+    <string name="verba_call_background_picture_failed">Tento obrázek nelze použít. Zkuste jiný.</string>
+    <string name="verba_meeting">Schůzka</string>
+    <string name="verba_meeting_closed">Tato schůzka skončila, nebo se k ní nemůžete připojit.</string>
+    <string name="verba_meeting_join_failed">Ke schůzce se nepodařilo připojit. Zkuste to znovu.</string>
 </resources>

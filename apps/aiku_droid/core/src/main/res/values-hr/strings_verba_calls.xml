@@ -54,4 +54,22 @@
     <string name="verba_call_continue">Nastavi</string>
     <string name="verba_call_not_now">Ne sada</string>
     <string name="verba_call_open_settings">Otvori postavke</string>
+    <string name="verba_call_background">Pozadina</string>
+    <string name="verba_call_background_none">Bez pozadine</string>
+    <string name="verba_call_background_blur">Zamućenje</string>
+    <string name="verba_call_background_studio">Studijska siva</string>
+    <string name="verba_call_background_ocean">Ocean</string>
+    <string name="verba_call_background_forest">Šuma</string>
+    <string name="verba_call_background_sunset">Zalazak sunca</string>
+    <string name="verba_call_background_night">Noć</string>
+    <string name="verba_call_background_picture">Vaša slika</string>
+    <string name="verba_call_background_choose_picture">Odaberite sliku</string>
+    <string name="verba_call_background_change_picture">Promijenite sliku</string>
+    <string name="verba_call_background_remove_picture">Uklonite sliku</string>
+    <string name="verba_call_background_note">Pozadina i slika ostaju na ovom telefonu. Drugi vide samo rezultat.</string>
+    <string name="verba_call_background_failed">Pozadinu nije bilo moguće primijeniti pa kamera ostaje isključena.</string>
+    <string name="verba_call_background_picture_failed">Ta se slika ne može upotrijebiti. Pokušajte s drugom.</string>
+    <string name="verba_meeting">Sastanak</string>
+    <string name="verba_meeting_closed">Ovaj je sastanak završio ili mu se ne možete pridružiti.</string>
+    <string name="verba_meeting_join_failed">Pridruživanje sastanku nije uspjelo. Pokušajte ponovno.</string>
 </resources>

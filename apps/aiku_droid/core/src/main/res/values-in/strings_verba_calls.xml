@@ -54,4 +54,22 @@
     <string name="verba_call_continue">Lanjutkan</string>
     <string name="verba_call_not_now">Nanti saja</string>
     <string name="verba_call_open_settings">Buka pengaturan</string>
+    <string name="verba_call_background">Latar belakang</string>
+    <string name="verba_call_background_none">Tanpa latar belakang</string>
+    <string name="verba_call_background_blur">Buramkan</string>
+    <string name="verba_call_background_studio">Abu-abu studio</string>
+    <string name="verba_call_background_ocean">Samudra</string>
+    <string name="verba_call_background_forest">Hutan</string>
+    <string name="verba_call_background_sunset">Matahari terbenam</string>
+    <string name="verba_call_background_night">Malam</string>
+    <string name="verba_call_background_picture">Gambar Anda</string>
+    <string name="verba_call_background_choose_picture">Pilih gambar</string>
+    <string name="verba_call_background_change_picture">Ganti gambar</string>
+    <string name="verba_call_background_remove_picture">Hapus gambar</string>
+    <string name="verba_call_background_note">Latar belakang dan gambar Anda tetap di ponsel ini. Orang lain hanya melihat hasilnya.</string>
+    <string name="verba_call_background_failed">Latar belakang Anda tidak dapat diterapkan, jadi kamera Anda tetap mati.</string>
+    <string name="verba_call_background_picture_failed">Gambar itu tidak dapat digunakan. Coba gambar lain.</string>
+    <string name="verba_meeting">Rapat</string>
+    <string name="verba_meeting_closed">Rapat ini sudah berakhir, atau Anda tidak dapat bergabung.</string>
+    <string name="verba_meeting_join_failed">Tidak dapat bergabung ke rapat. Coba lagi.</string>
 </resources>

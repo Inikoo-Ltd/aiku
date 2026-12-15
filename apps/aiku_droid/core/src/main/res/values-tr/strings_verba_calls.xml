@@ -54,4 +54,22 @@
     <string name="verba_call_continue">Devam</string>
     <string name="verba_call_not_now">Şimdi değil</string>
     <string name="verba_call_open_settings">Ayarları aç</string>
+    <string name="verba_call_background">Arka plan</string>
+    <string name="verba_call_background_none">Arka plan yok</string>
+    <string name="verba_call_background_blur">Bulanıklaştır</string>
+    <string name="verba_call_background_studio">Stüdyo grisi</string>
+    <string name="verba_call_background_ocean">Okyanus</string>
+    <string name="verba_call_background_forest">Orman</string>
+    <string name="verba_call_background_sunset">Gün batımı</string>
+    <string name="verba_call_background_night">Gece</string>
+    <string name="verba_call_background_picture">Resminiz</string>
+    <string name="verba_call_background_choose_picture">Resim seçin</string>
+    <string name="verba_call_background_change_picture">Resmi değiştir</string>
+    <string name="verba_call_background_remove_picture">Resmi kaldır</string>
+    <string name="verba_call_background_note">Arka planınız ve resminiz bu telefonda kalır. Diğerleri yalnızca sonucu görür.</string>
+    <string name="verba_call_background_failed">Arka planınız uygulanamadı, bu yüzden kameranız kapalı kalıyor.</string>
+    <string name="verba_call_background_picture_failed">Bu resim kullanılamıyor. Başka bir resim deneyin.</string>
+    <string name="verba_meeting">Toplantı</string>
+    <string name="verba_meeting_closed">Bu toplantı sona erdi veya katılamazsınız.</string>
+    <string name="verba_meeting_join_failed">Toplantıya katılınamadı. Tekrar deneyin.</string>
 </resources>

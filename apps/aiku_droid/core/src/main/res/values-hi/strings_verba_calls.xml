@@ -54,4 +54,22 @@
     <string name="verba_call_continue">जारी रखें</string>
     <string name="verba_call_not_now">अभी नहीं</string>
     <string name="verba_call_open_settings">सेटिंग खोलें</string>
+    <string name="verba_call_background">पृष्ठभूमि</string>
+    <string name="verba_call_background_none">कोई पृष्ठभूमि नहीं</string>
+    <string name="verba_call_background_blur">धुंधला करें</string>
+    <string name="verba_call_background_studio">स्टूडियो ग्रे</string>
+    <string name="verba_call_background_ocean">समुद्र</string>
+    <string name="verba_call_background_forest">जंगल</string>
+    <string name="verba_call_background_sunset">सूर्यास्त</string>
+    <string name="verba_call_background_night">रात</string>
+    <string name="verba_call_background_picture">आपकी तस्वीर</string>
+    <string name="verba_call_background_choose_picture">तस्वीर चुनें</string>
+    <string name="verba_call_background_change_picture">तस्वीर बदलें</string>
+    <string name="verba_call_background_remove_picture">तस्वीर हटाएँ</string>
+    <string name="verba_call_background_note">आपकी पृष्ठभूमि और तस्वीर इसी फ़ोन पर रहती हैं। दूसरों को सिर्फ़ नतीजा दिखता है।</string>
+    <string name="verba_call_background_failed">आपकी पृष्ठभूमि लागू नहीं हो सकी, इसलिए आपका कैमरा बंद रहेगा।</string>
+    <string name="verba_call_background_picture_failed">यह तस्वीर इस्तेमाल नहीं की जा सकती। कोई दूसरी आज़माएँ।</string>
+    <string name="verba_meeting">मीटिंग</string>
+    <string name="verba_meeting_closed">यह मीटिंग खत्म हो गई है, या आप इसमें शामिल नहीं हो सकते।</string>
+    <string name="verba_meeting_join_failed">मीटिंग में शामिल नहीं हो सके। फिर से कोशिश करें।</string>
 </resources>

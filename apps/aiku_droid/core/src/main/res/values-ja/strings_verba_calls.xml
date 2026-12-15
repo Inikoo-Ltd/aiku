@@ -54,4 +54,22 @@
     <string name="verba_call_continue">続ける</string>
     <string name="verba_call_not_now">後で</string>
     <string name="verba_call_open_settings">設定を開く</string>
+    <string name="verba_call_background">背景</string>
+    <string name="verba_call_background_none">背景なし</string>
+    <string name="verba_call_background_blur">ぼかし</string>
+    <string name="verba_call_background_studio">スタジオグレー</string>
+    <string name="verba_call_background_ocean">オーシャン</string>
+    <string name="verba_call_background_forest">フォレスト</string>
+    <string name="verba_call_background_sunset">サンセット</string>
+    <string name="verba_call_background_night">ナイト</string>
+    <string name="verba_call_background_picture">あなたの画像</string>
+    <string name="verba_call_background_choose_picture">画像を選ぶ</string>
+    <string name="verba_call_background_change_picture">画像を変更</string>
+    <string name="verba_call_background_remove_picture">画像を削除</string>
+    <string name="verba_call_background_note">背景と画像はこのスマートフォンにだけ保存されます。ほかの人には結果だけが見えます。</string>
+    <string name="verba_call_background_failed">背景を適用できなかったため、カメラはオフのままです。</string>
+    <string name="verba_call_background_picture_failed">この画像は使用できません。別の画像をお試しください。</string>
+    <string name="verba_meeting">ミーティング</string>
+    <string name="verba_meeting_closed">このミーティングは終了したか、参加できません。</string>
+    <string name="verba_meeting_join_failed">ミーティングに参加できませんでした。もう一度お試しください。</string>
 </resources>

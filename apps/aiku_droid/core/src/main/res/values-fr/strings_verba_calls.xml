@@ -54,4 +54,22 @@
     <string name="verba_call_continue">Continuer</string>
     <string name="verba_call_not_now">Pas maintenant</string>
     <string name="verba_call_open_settings">Ouvrir les paramètres</string>
+    <string name="verba_call_background">Arrière-plan</string>
+    <string name="verba_call_background_none">Aucun arrière-plan</string>
+    <string name="verba_call_background_blur">Flou</string>
+    <string name="verba_call_background_studio">Gris studio</string>
+    <string name="verba_call_background_ocean">Océan</string>
+    <string name="verba_call_background_forest">Forêt</string>
+    <string name="verba_call_background_sunset">Coucher de soleil</string>
+    <string name="verba_call_background_night">Nuit</string>
+    <string name="verba_call_background_picture">Votre image</string>
+    <string name="verba_call_background_choose_picture">Choisir une image</string>
+    <string name="verba_call_background_change_picture">Changer d\'image</string>
+    <string name="verba_call_background_remove_picture">Retirer l\'image</string>
+    <string name="verba_call_background_note">Votre arrière-plan et votre image restent sur ce téléphone. Les autres ne voient que le résultat.</string>
+    <string name="verba_call_background_failed">Votre arrière-plan n\'a pas pu être appliqué, votre caméra reste donc éteinte.</string>
+    <string name="verba_call_background_picture_failed">Cette image ne peut pas être utilisée. Essayez-en une autre.</string>
+    <string name="verba_meeting">Réunion</string>
+    <string name="verba_meeting_closed">Cette réunion est terminée, ou vous ne pouvez pas la rejoindre.</string>
+    <string name="verba_meeting_join_failed">Impossible de rejoindre la réunion. Réessayez.</string>
 </resources>
