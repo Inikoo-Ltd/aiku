@@ -72,6 +72,11 @@ class StoreSeoSite extends OrgAction
                 'regex:/^([a-z0-9-]+\.)+[a-z]{2,}$/',
                 Rule::unique(SeoSite::class, 'domain')->where('group_id', $this->group->id)->where('country_code', $this->get('country_code')),
                 function (string $attribute, mixed $value, Closure $fail) {
+                    if (is_string($value) && SeoSite::where('group_id', $this->group->id)->where('domain', $value)->where('ownership', SeoSiteOwnershipEnum::INTERNAL)->exists()) {
+                        $fail(__('This domain is one of our own websites, already an internal SEO site.'));
+                    }
+                },
+                function (string $attribute, mixed $value, Closure $fail) {
                     if (is_string($value) && !PublicHost::allows('https://'.$value)) {
                         $fail(__('This domain points to a private network address, not a public website.'));
                     }

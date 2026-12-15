@@ -76,6 +76,32 @@ test('group domains outside Aiku are our own, external sites are not', function 
         ->not->toContain('puckator.co.uk');
 });
 
+test('a group domain is one internal SEO site in GB, merged with an external copy that keeps its data, and cannot be added again, INI-744', function () {
+    $group = group();
+    SeoSite::where('group_id', $group->id)->where('domain', 'hatinest.co.uk')->delete();
+
+    $empty    = SeoSite::create(['group_id' => $group->id, 'domain' => 'hatinest.co.uk', 'ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'brand_terms' => ['hatinest']]);
+    $external = SeoSite::create(['group_id' => $group->id, 'domain' => 'hatinest.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'brand_terms' => ['hatinest']]);
+    $competitor = StoreSeoCompetitor::make()->handle($external, ['domain' => 'aw-test-hat-rival.co.uk']);
+
+    SyncSeoSites::run();
+
+    $sites = SeoSite::where('group_id', $group->id)->where('domain', 'hatinest.co.uk')->get();
+
+    expect($sites)->toHaveCount(1)
+        ->and($sites->first()->id)->toBe($external->id)
+        ->and($sites->first()->ownership)->toBe(SeoSiteOwnershipEnum::INTERNAL)
+        ->and($sites->first()->plan)->toBeNull()
+        ->and($sites->first()->country_code)->toBe('GB')
+        ->and($sites->first()->language_code)->toBe('en')
+        ->and(SeoSite::find($empty->id))->toBeNull()
+        ->and($competitor->refresh()->seo_site_id)->toBe($external->id)
+        ->and(SeoSite::where('domain', 'eazycolours.co.uk')->value('country_code'))->toBe('GB');
+
+    expect(fn () => StoreSeoSite::make()->action($group, ['domain' => 'hatinest.co.uk', 'country_code' => 'FR', 'language_code' => 'fr', 'status' => 'research', 'plan' => 'free']))
+        ->toThrow(Illuminate\Validation\ValidationException::class, 'This domain is one of our own websites');
+});
+
 test('brand terms are guessed from the domain name', function () {
     expect(SyncSeoSites::brandTerms('www.awgifts.sk'))->toBe(['awgifts'])
         ->and(SyncSeoSites::brandTerms('aw-dropship.eu'))->toBe(['aw-dropship', 'aw dropship']);
@@ -814,6 +840,14 @@ test('the AI visibility tab works for any SEO site: prompts, brand names, answer
     Illuminate\Support\Facades\Queue::assertNotPushed(App\Actions\Web\Seo\AskSeoAiPrompt::class, fn ($job) => $job->parameters[0]->is($prompt));
 
     expect(App\Actions\Web\Seo\AskSeoAiPrompts::run($site))->toBe(1);
+
+    $prompt->refresh()->update(['last_run_at' => today()->subDays(2), 'queued_at' => null]);
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))
+        ->assertSessionHas('notification', fn (array $notification) => $notification['title'] === 'No prompt is due' && str_contains($notification['description'], today()->addDays(5)->isoFormat('LL')));
+
+    $prompt->refresh()->update(['last_run_at' => null, 'queued_at' => null]);
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))
+        ->assertSessionHas('notification', fn (array $notification) => $notification['title'] === 'Sending 1 prompt to ChatGPT');
 
     $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
     Pest\Laravel\get(route('grp.org.shops.show.seo.ai_visibility.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'prompts']))

@@ -60,7 +60,7 @@ const fetchNow = () => {
 
     router.post(route(props.fetchRoute.name, props.fetchRoute.parameters), {}, {
         preserveScroll: true,
-        only: [currentTab.value],
+        only: [currentTab.value, "flash"],
         onStart: () => {
             isFetching.value = true
             fetchError.value = null
