@@ -10,7 +10,8 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * Whether a shipment goes to the end customer's home or to a parcel locker / pickup point
  * (HELP-4769). Platforms that say so in the order are trusted first: Allegro pickupPoint,
- * eBay PREPARE_FOR_PICKUP and the WooCommerce locker shipping methods. Otherwise the address
+ * eBay PREPARE_FOR_PICKUP, the WooCommerce locker shipping methods and the point the Packeta
+ * WooCommerce plugin keeps on the shipping line (PRE-199). Otherwise the address
  * and notes are read, the same way the Packeta booking finds Polish InPost lockers, plus a
  * few unambiguous locker words. A bare "box" or "pickup" is never enough: PO boxes and
  * courier collections would count as lockers.
@@ -63,6 +64,9 @@ class GetShipmentDeliveryType
         }
 
         foreach ((array) data_get($orderData, 'woo_order.shipping_lines', []) as $shippingLine) {
+            if ($wooPacketaPointId = data_get($shippingLine, 'packeta.point_id')) {
+                return $this->pickupPoint((string) (data_get($shippingLine, 'packeta.carrier_number') ?: $wooPacketaPointId));
+            }
             if (preg_match(self::WOO_PICKUP_METHOD_PATTERN, (string) data_get($shippingLine, 'method_id'))) {
                 return $this->pickupPoint($lockerCode);
             }
