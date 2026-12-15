@@ -37695,5 +37695,11 @@
     "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "O notă de livrare expediată sau anulată nu mai poate fi schimbată între ridicare și expediere.",
     "Orders from an external channel cannot be set for collection.": "Comenzile dintr-un canal extern nu pot fi setate pentru ridicare.",
     "This shop has no collection address. Add one in the shop settings first.": "Acest magazin nu are adresă de ridicare. Adăugați mai întâi una în setările magazinului.",
-    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Această notă de livrare are deja o expediție. Ștergeți-o înainte de a seta nota pentru ridicare."
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Această notă de livrare are deja o expediție. Ștergeți-o înainte de a seta nota pentru ridicare.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "V-ați conectat la eBay ca :authorised, dar acest canal vinde pe contul eBay :connected. Deconectați-vă de la eBay, conectați-vă ca :connected și conectați din nou canalul.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "V-ați conectat la eBay ca :authorised, dar anunțurile acestui canal sunt pe alt cont eBay. Deconectați-vă de la eBay, conectați-vă la contul pe care vinde acest canal și conectați din nou canalul.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Acest link de conectare nu mai este valid. Reveniți la canalul dumneavoastră, reîncărcați pagina și conectați-vă din nou.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Acest cont eBay era deja conectat la canalul dumneavoastră :channel, așa că am reconectat acel canal în loc să deschidem unul nou.",
+    "Your eBay account was not connected": "Contul dvs. eBay nu a fost conectat",
+    "Your store was successfully authenticated": "Magazinul dvs. a fost autentificat cu succes"
 }

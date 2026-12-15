@@ -37741,5 +37741,11 @@
     "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "Wysłanego lub anulowanego dowodu dostawy nie można już zmieniać między odbiorem a wysyłką.",
     "Orders from an external channel cannot be set for collection.": "Zamówień z kanału zewnętrznego nie można ustawić do odbioru.",
     "This shop has no collection address. Add one in the shop settings first.": "Ten sklep nie ma adresu odbioru. Najpierw dodaj go w ustawieniach sklepu.",
-    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Ten dowód dostawy ma już przesyłkę. Usuń ją przed ustawieniem do odbioru."
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Ten dowód dostawy ma już przesyłkę. Usuń ją przed ustawieniem do odbioru.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Zalogowałeś się do eBay jako :authorised, ale ten kanał sprzedaje na koncie eBay :connected. Wyloguj się z eBay, zaloguj się jako :connected i połącz ponownie.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Zalogowałeś się do eBay jako :authorised, ale oferty tego kanału są na innym koncie eBay. Wyloguj się z eBay, zaloguj się na konto, na którym sprzedaje ten kanał, i połącz ponownie.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Ten link do połączenia nie jest już ważny. Wróć do swojego kanału, odśwież stronę i połącz ponownie.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "To konto eBay było już połączone z Twoim kanałem :channel, więc ponownie połączyliśmy ten kanał zamiast otwierać nowy.",
+    "Your eBay account was not connected": "Twoje konto eBay nie zostało połączone",
+    "Your store was successfully authenticated": "Twój sklep został pomyślnie uwierzytelniony"
 }

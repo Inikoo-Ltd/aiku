@@ -63,11 +63,17 @@ class StoreEbayUser extends OrgAction
         return $ebayUser;
     }
 
+    /**
+     * A row whose channel never sold anything. A live channel falls back to the marketplace step when eBay revokes
+     * its token, and is then reconnected from its own page: a new channel must never rename it or take its row (PRE-194).
+     */
     public static function unfinishedRow(Customer $customer): ?EbayUser
     {
         return EbayUser::where('customer_id', $customer->id)
             ->whereNot('step', EbayUserStepEnum::COMPLETED)
-            ->whereHas('customerSalesChannel', fn ($query) => $query->where('status', CustomerSalesChannelStatusEnum::OPEN))
+            ->whereHas('customerSalesChannel', fn ($query) => $query->where('status', CustomerSalesChannelStatusEnum::OPEN)
+                ->whereDoesntHave('portfolios')
+                ->whereDoesntHave('orders'))
             ->orderByDesc('updated_at')
             ->first();
     }

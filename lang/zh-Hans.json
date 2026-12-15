@@ -38501,5 +38501,11 @@
     "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "已发货或已取消的发货单不能再在自提和发货之间切换。",
     "Orders from an external channel cannot be set for collection.": "来自外部渠道的订单不能设为自提。",
     "This shop has no collection address. Add one in the shop settings first.": "此店铺没有自提地址。请先在店铺设置中添加。",
-    "This delivery note already has a shipment. Delete it before setting the note for collection.": "此发货单已有货件。请先删除货件，再设为自提。"
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "此发货单已有货件。请先删除货件，再设为自提。",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "您以 :authorised 的身份登录了 eBay，但此渠道在 eBay 账户 :connected 上销售。请退出 eBay，以 :connected 的身份登录后重新连接。",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "您以 :authorised 的身份登录了 eBay，但此渠道的刊登位于另一个 eBay 账户中。请退出 eBay，登录此渠道销售所用的账户后重新连接。",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "此连接链接已失效。请返回您的渠道，刷新页面后重新连接。",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "此 eBay 账户已连接到您的渠道 :channel，因此我们重新连接了该渠道，而不是新建一个渠道。",
+    "Your eBay account was not connected": "您的 eBay 账户未连接",
+    "Your store was successfully authenticated": "您的店铺已成功认证"
 }

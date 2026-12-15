@@ -10925,5 +10925,11 @@
     ":url is not a public internet address.": ":url är inte en offentlig internetadress.",
     "Redirected to :url, which is not a public internet address.": "Omdirigerad till :url, som inte är en offentlig internetadress.",
     "Email for tracking": "E-post för spårning",
-    "Who receives the parcel, for the courier label and tracking emails": "Vem som tar emot paketet, för kurirens etikett och spårningsmejlen"
+    "Who receives the parcel, for the courier label and tracking emails": "Vem som tar emot paketet, för kurirens etikett och spårningsmejlen",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Du loggade in på eBay som :authorised, men den här kanalen säljer på eBay-kontot :connected. Logga ut från eBay, logga in som :connected och anslut igen.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Du loggade in på eBay som :authorised, men den här kanalens annonser finns på ett annat eBay-konto. Logga ut från eBay, logga in på kontot som den här kanalen säljer på och anslut igen.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Den här anslutningslänken är inte längre giltig. Gå tillbaka till din kanal, ladda om sidan och anslut igen.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Det här eBay-kontot var redan anslutet till din kanal :channel, så vi anslöt den kanalen igen i stället för att öppna en ny.",
+    "Your eBay account was not connected": "Ditt eBay-konto anslöts inte",
+    "Your store was successfully authenticated": "Din butik har autentiserats"
 }

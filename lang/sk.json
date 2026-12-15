@@ -38474,5 +38474,11 @@
     "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "Odoslaný alebo zrušený dodací list už nemožno meniť medzi vyzdvihnutím a odoslaním.",
     "Orders from an external channel cannot be set for collection.": "Objednávky z externého kanála nemožno nastaviť na vyzdvihnutie.",
     "This shop has no collection address. Add one in the shop settings first.": "Tento obchod nemá adresu na vyzdvihnutie. Najprv ju pridajte v nastaveniach obchodu.",
-    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Tento dodací list už má zásielku. Pred nastavením na vyzdvihnutie ju odstráňte."
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Tento dodací list už má zásielku. Pred nastavením na vyzdvihnutie ju odstráňte.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Prihlásili ste sa do eBay ako :authorised, ale tento kanál predáva na účte eBay :connected. Odhláste sa z eBay, prihláste sa ako :connected a pripojte sa znova.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Prihlásili ste sa do eBay ako :authorised, ale ponuky tohto kanála sú na inom účte eBay. Odhláste sa z eBay, prihláste sa do účtu, na ktorom tento kanál predáva, a pripojte sa znova.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Tento odkaz na pripojenie už nie je platný. Vráťte sa do svojho kanála, načítajte stránku znova a pripojte sa ešte raz.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Tento účet eBay už bol pripojený k vášmu kanálu :channel, preto sme znova pripojili tento kanál namiesto otvorenia nového.",
+    "Your eBay account was not connected": "Váš účet eBay nebol pripojený",
+    "Your store was successfully authenticated": "Váš obchod bol úspešne overený"
 }

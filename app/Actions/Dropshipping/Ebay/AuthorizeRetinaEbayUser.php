@@ -12,7 +12,10 @@ namespace App\Actions\Dropshipping\Ebay;
 use App\Actions\Dropshipping\Ebay\Traits\WithEbayApiRequest;
 use App\Actions\RetinaAction;
 use App\Models\CRM\Customer;
+use App\Models\Dropshipping\EbayUser;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
+use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 
 class AuthorizeRetinaEbayUser extends RetinaAction
@@ -22,11 +25,25 @@ class AuthorizeRetinaEbayUser extends RetinaAction
     public $commandSignature = 'retina:ds:authorize-ebay {customer} {name} {url}';
 
     /**
+     * The wizard names the row it is on, and the callback puts the token on that row (PRE-194).
+     *
      * @throws \Exception
      */
-    public function handle(): string
+    public function handle(?EbayUser $ebayUser = null): string
     {
-        return $this->getEbayAuthUrl();
+        return $this->getEbayAuthUrl($ebayUser ? CallbackRetinaEbayUser::make()->stateFor($ebayUser) : null);
+    }
+
+    public function rules(): array
+    {
+        return [
+            'ebay_user_id' => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('ebay_users', 'id')->where('customer_id', $this->customer->id)->whereNull('deleted_at'),
+            ],
+        ];
     }
 
     public function jsonResponse(string $url): string
@@ -41,13 +58,15 @@ class AuthorizeRetinaEbayUser extends RetinaAction
     public function asController(ActionRequest $request): string
     {
         $this->initialisation($request);
-        return $this->handle();
+
+        return $this->handle(EbayUser::find(Arr::get($this->validatedData, 'ebay_user_id')));
     }
 
     public function action(ActionRequest $request): string
     {
         $this->initialisation($request);
-        return $this->handle();
+
+        return $this->handle(EbayUser::find(Arr::get($this->validatedData, 'ebay_user_id')));
     }
 
     /**

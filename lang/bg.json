@@ -10456,5 +10456,11 @@
     ":url is not a public internet address.": ":url не е публичен интернет адрес.",
     "Redirected to :url, which is not a public internet address.": "Пренасочено към :url, което не е публичен интернет адрес.",
     "Email for tracking": "Имейл за проследяване",
-    "Who receives the parcel, for the courier label and tracking emails": "Кой получава пратката, за етикета на куриера и имейлите за проследяване"
+    "Who receives the parcel, for the courier label and tracking emails": "Кой получава пратката, за етикета на куриера и имейлите за проследяване",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Влязохте в eBay като :authorised, но този канал продава в eBay акаунта :connected. Излезте от eBay, влезте като :connected и се свържете отново.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Влязохте в eBay като :authorised, но обявите на този канал са в друг eBay акаунт. Излезте от eBay, влезте в акаунта, в който продава този канал, и се свържете отново.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Тази връзка за свързване вече не е валидна. Върнете се към канала си, презаредете страницата и се свържете отново.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Този eBay акаунт вече беше свързан с канала Ви :channel, затова свързахме отново този канал, вместо да отворим нов.",
+    "Your eBay account was not connected": "Вашият eBay акаунт не беше свързан",
+    "Your store was successfully authenticated": "Магазинът Ви беше успешно удостоверен"
 }

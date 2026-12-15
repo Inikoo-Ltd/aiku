@@ -27855,5 +27855,11 @@
     "nobody has taken it for :count day|nobody has taken it for :count days": "nobody has taken it for :count day|nobody has taken it for :count days",
     "And :count more in [your tasks](:url)": "And :count more in [your tasks](:url)",
     "Email for tracking": "Email for tracking",
-    "Who receives the parcel, for the courier label and tracking emails": "Who receives the parcel, for the courier label and tracking emails"
+    "Who receives the parcel, for the courier label and tracking emails": "Who receives the parcel, for the courier label and tracking emails",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "This connection link is no longer valid. Go back to your channel, reload the page and connect again.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.",
+    "Your eBay account was not connected": "Your eBay account was not connected",
+    "Your store was successfully authenticated": "Your store was successfully authenticated"
 }

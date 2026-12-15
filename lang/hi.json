@@ -23535,5 +23535,12 @@
     "Redirected to :url, which is not a public internet address.": ":url पर रीडायरेक्ट किया गया, जो सार्वजनिक इंटरनेट पता नहीं है।",
     "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain पर वे URL जो लोगों ने खोले लेकिन जिनका कोई पेज नहीं। अधिक हिट या बैकलिंक वाले URL को उस पेज पर रीडायरेक्ट करें जहाँ उन्हें पहुँचना था। :days दिनों से न देखे गए पथ हटा दिए जाते हैं।",
     "Email for tracking": "ट्रैकिंग के लिए ईमेल",
-    "Who receives the parcel, for the courier label and tracking emails": "पार्सल कौन प्राप्त करेगा, कूरियर लेबल और ट्रैकिंग ईमेल के लिए"
+    "Who receives the parcel, for the courier label and tracking emails": "पार्सल कौन प्राप्त करेगा, कूरियर लेबल और ट्रैकिंग ईमेल के लिए",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "आपने eBay में :authorised के रूप में साइन इन किया है, लेकिन यह चैनल eBay खाते :connected पर बेचता है। eBay से साइन आउट करें, :connected के रूप में साइन इन करें और फिर से कनेक्ट करें।",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "आपने eBay में :authorised के रूप में साइन इन किया है, लेकिन इस चैनल की लिस्टिंग किसी दूसरे eBay खाते पर हैं। eBay से साइन आउट करें, उस खाते में साइन इन करें जिस पर यह चैनल बेचता है, और फिर से कनेक्ट करें।",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "यह कनेक्शन लिंक अब मान्य नहीं है। अपने चैनल पर वापस जाएँ, पेज रीलोड करें और फिर से कनेक्ट करें।",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "यह eBay खाता पहले से आपके चैनल :channel से जुड़ा था, इसलिए हमने नया चैनल खोलने के बजाय उसी चैनल को फिर से कनेक्ट किया।",
+    "Your eBay account was not connected": "आपका eBay खाता कनेक्ट नहीं हुआ",
+    "Your store was successfully authenticated": "आपका स्टोर सफलतापूर्वक प्रमाणित हो गया",
+    "Go to my channels": "मेरे चैनलों पर जाएँ"
 }

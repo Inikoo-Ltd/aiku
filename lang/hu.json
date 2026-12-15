@@ -10180,5 +10180,11 @@
     "Redirected to :url, which is not a public internet address.": "Átirányítva ide: :url, amely nem nyilvános internetcím.",
     "Email for tracking": "E-mail a nyomon követéshez",
     "Who receives the parcel, for the courier label and tracking emails": "Ki veszi át a csomagot, a futárcímkéhez és a nyomkövetési e-mailekhez",
-    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Amennyit az Ön eBay-vásárlói rendelésenként a postaköltségért fizetnek, 0 az ingyenes szállításhoz. Ez nem az, amit mi felszámítunk Önnek: a mi szállításunkat a szokásos módon minden rendelésnél felszámítjuk Önnek."
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Amennyit az Ön eBay-vásárlói rendelésenként a postaköltségért fizetnek, 0 az ingyenes szállításhoz. Ez nem az, amit mi felszámítunk Önnek: a mi szállításunkat a szokásos módon minden rendelésnél felszámítjuk Önnek.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Ön :authorised néven jelentkezett be az eBay-re, de ez a csatorna a(z) :connected eBay-fiókon árul. Jelentkezzen ki az eBay-ről, jelentkezzen be :connected néven, és csatlakozzon újra.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Ön :authorised néven jelentkezett be az eBay-re, de ennek a csatornának a hirdetései egy másik eBay-fiókon vannak. Jelentkezzen ki az eBay-ről, jelentkezzen be abba a fiókba, amelyen ez a csatorna árul, és csatlakozzon újra.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Ez a csatlakozási hivatkozás már nem érvényes. Térjen vissza a csatornájához, töltse újra az oldalt, és csatlakozzon újra.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Ez az eBay-fiók már csatlakoztatva volt a(z) :channel csatornájához, ezért azt a csatornát csatlakoztattuk újra, ahelyett hogy újat nyitottunk volna.",
+    "Your eBay account was not connected": "Az eBay-fiókja nem lett csatlakoztatva",
+    "Your store was successfully authenticated": "Az üzlete sikeresen hitelesítve lett"
 }

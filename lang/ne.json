@@ -24274,5 +24274,12 @@
     "Redirected to :url, which is not a public internet address.": ":url मा रिडाइरेक्ट गरियो, जुन सार्वजनिक इन्टरनेट ठेगाना होइन।",
     "URLs on :domain that people opened but that have no page. Redirect the ones with many hits or backlinks to the page they were meant to reach. Paths not seen for :days days are removed.": ":domain मा मानिसहरूले खोलेका तर पृष्ठ नभएका URL हरू। धेरै हिट वा ब्याकलिङ्क भएकालाई तिनले पुग्नुपर्ने पृष्ठमा रिडाइरेक्ट गर्नुहोस्। :days दिनसम्म नदेखिएका पाथहरू हटाइन्छन्।",
     "Email for tracking": "ट्र्याकिङका लागि इमेल",
-    "Who receives the parcel, for the courier label and tracking emails": "पार्सल कसले प्राप्त गर्छ, कुरियर लेबल र ट्र्याकिङ इमेलका लागि"
+    "Who receives the parcel, for the courier label and tracking emails": "पार्सल कसले प्राप्त गर्छ, कुरियर लेबल र ट्र्याकिङ इमेलका लागि",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "तपाईंले eBay मा :authorised को रूपमा साइन इन गर्नुभयो, तर यो च्यानल eBay खाता :connected मा बिक्री गर्छ। eBay बाट साइन आउट गर्नुहोस्, :connected को रूपमा साइन इन गर्नुहोस् र फेरि जडान गर्नुहोस्।",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "तपाईंले eBay मा :authorised को रूपमा साइन इन गर्नुभयो, तर यस च्यानलका लिस्टिङहरू अर्को eBay खातामा छन्। eBay बाट साइन आउट गर्नुहोस्, यो च्यानलले बिक्री गर्ने खातामा साइन इन गर्नुहोस् र फेरि जडान गर्नुहोस्।",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "यो जडान लिङ्क अब मान्य छैन। आफ्नो च्यानलमा फर्कनुहोस्, पेज रिलोड गर्नुहोस् र फेरि जडान गर्नुहोस्।",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "यो eBay खाता पहिले नै तपाईंको च्यानल :channel सँग जोडिएको थियो, त्यसैले हामीले नयाँ च्यानल खोल्नुको सट्टा त्यही च्यानल फेरि जडान गर्यौं।",
+    "Your eBay account was not connected": "तपाईंको eBay खाता जडान भएन",
+    "Your store was successfully authenticated": "तपाईंको स्टोर सफलतापूर्वक प्रमाणीकरण गरियो",
+    "Go to my channels": "मेरा च्यानलहरूमा जानुहोस्"
 }

@@ -3004,5 +3004,12 @@
     ":url is not a public internet address.": ":url nav publiska interneta adrese.",
     "Redirected to :url, which is not a public internet address.": "Pāradresēts uz :url, kas nav publiska interneta adrese.",
     "Email for tracking": "E-pasts sūtījuma izsekošanai",
-    "Who receives the parcel, for the courier label and tracking emails": "Kas saņem paku, kurjera uzlīmei un izsekošanas e-pastiem"
+    "Who receives the parcel, for the courier label and tracking emails": "Kas saņem paku, kurjera uzlīmei un izsekošanas e-pastiem",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Jūs pierakstījāties eBay kā :authorised, bet šis kanāls pārdod eBay kontā :connected. Izrakstieties no eBay, pierakstieties kā :connected un savienojiet vēlreiz.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Jūs pierakstījāties eBay kā :authorised, bet šī kanāla sludinājumi atrodas citā eBay kontā. Izrakstieties no eBay, pierakstieties kontā, kurā pārdod šis kanāls, un savienojiet vēlreiz.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Šī savienojuma saite vairs nav derīga. Atgriezieties savā kanālā, pārlādējiet lapu un savienojiet vēlreiz.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Šis eBay konts jau bija savienots ar jūsu kanālu :channel, tāpēc mēs atkārtoti savienojām šo kanālu, nevis atvērām jaunu.",
+    "Your eBay account was not connected": "Jūsu eBay konts netika savienots",
+    "Your store was successfully authenticated": "Jūsu veikals ir veiksmīgi autentificēts",
+    "Go to my channels": "Doties uz maniem kanāliem"
 }

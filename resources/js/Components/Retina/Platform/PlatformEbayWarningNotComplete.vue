@@ -36,7 +36,8 @@ const props = defineProps<{
                     :routeTarget="{
                         name: 'retina.dropshipping.customer_sales_channels.create',
                         parameters: {
-                            continueEbayRegistration: true
+                            continueEbayRegistration: true,
+                            customerSalesChannel: customer_sales_channel.id
                         }
                     }" iconRight="fal fa-external-link"
                     :label="ctrans('Continue Registration')" zsize="xxs" type="secondary" full

@@ -38457,5 +38457,11 @@
     "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "Un albarán enviado o cancelado ya no puede cambiar entre recogida y envío.",
     "Orders from an external channel cannot be set for collection.": "Los pedidos de un canal externo no se pueden marcar para recogida.",
     "This shop has no collection address. Add one in the shop settings first.": "Esta tienda no tiene dirección de recogida. Añade una primero en los ajustes de la tienda.",
-    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Este albarán ya tiene un envío. Elimínalo antes de marcar el albarán para recogida."
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Este albarán ya tiene un envío. Elimínalo antes de marcar el albarán para recogida.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Ha iniciado sesión en eBay como :authorised, pero este canal vende en la cuenta de eBay :connected. Cierre sesión en eBay, inicie sesión como :connected y conéctese de nuevo.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Ha iniciado sesión en eBay como :authorised, pero los anuncios de este canal están en otra cuenta de eBay. Cierre sesión en eBay, inicie sesión con la cuenta en la que vende este canal y conéctese de nuevo.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Este enlace de conexión ya no es válido. Vuelva a su canal, recargue la página y conéctese de nuevo.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Esta cuenta de eBay ya estaba conectada a su canal :channel, así que hemos vuelto a conectar ese canal en lugar de abrir uno nuevo.",
+    "Your eBay account was not connected": "Su cuenta de eBay no se ha conectado",
+    "Your store was successfully authenticated": "Su tienda se ha autenticado correctamente"
 }

@@ -38317,5 +38317,11 @@
     "A dispatched or cancelled delivery note can no longer change between collection and shipping.": "Uma guia de remessa expedida ou cancelada já não pode mudar entre recolha e envio.",
     "Orders from an external channel cannot be set for collection.": "As encomendas de um canal externo não podem ser marcadas para recolha.",
     "This shop has no collection address. Add one in the shop settings first.": "Esta loja não tem morada de recolha. Adicione uma primeiro nas configurações da loja.",
-    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Esta guia de remessa já tem um envio. Elimine-o antes de marcar a guia para recolha."
+    "This delivery note already has a shipment. Delete it before setting the note for collection.": "Esta guia de remessa já tem um envio. Elimine-o antes de marcar a guia para recolha.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Iniciou sessão no eBay como :authorised, mas este canal vende na conta eBay :connected. Termine a sessão no eBay, inicie sessão como :connected e ligue novamente.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Iniciou sessão no eBay como :authorised, mas os anúncios deste canal estão noutra conta eBay. Termine a sessão no eBay, inicie sessão na conta em que este canal vende e ligue novamente.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Esta ligação já não é válida. Volte ao seu canal, recarregue a página e ligue novamente.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Esta conta eBay já estava ligada ao seu canal :channel, por isso voltámos a ligar esse canal em vez de abrir um novo.",
+    "Your eBay account was not connected": "A sua conta eBay não foi ligada",
+    "Your store was successfully authenticated": "A sua loja foi autenticada com sucesso"
 }
