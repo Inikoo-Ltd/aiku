@@ -1,4 +1,5 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code je možnost varianty, ale v tomto obchodě nemá variantu. Nejprve jej přidejte do varianty, poté jej lze dát do prodeje.",
     "Rejected leaves cannot be edited.": "Zamítnuté dovolené nelze upravovat.",
     "Export failed. Please try again.": "Export se nezdařil. Zkuste to prosím znovu.",
     "The leave could not be deleted.": "Dovolenou se nepodařilo smazat.",

@@ -12,12 +12,12 @@ namespace App\Actions\Fulfilment\StoredItem;
 use App\Actions\Fulfilment\FulfilmentCustomer\StoreRetinaFulfilmentCustomerNotification;
 use App\Actions\Fulfilment\PalletReturn\SetStoredItemReturnAutoServices;
 use App\Actions\OrgAction;
-use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Enums\Fulfilment\PalletReturn\PalletReturnStateEnum;
 use App\Enums\Fulfilment\StoredItem\StoredItemStateEnum;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\PalletReturnItem;
 use App\Models\Fulfilment\PalletStoredItem;
+use App\Models\Fulfilment\StoredItem;
 use App\Notifications\Work\WorkNotifier;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -184,17 +184,12 @@ class AttachStoredItemToReturn extends OrgAction
     {
         $reference = Arr::get($modelData, 'reference');
 
-        $palletStoredItem = PalletStoredItem::query()
-            ->whereHas('storedItem', function ($query) use ($reference, $palletReturn) {
-                $query
-                    ->where('reference', $reference)
-                    ->where('fulfilment_customer_id', $palletReturn->fulfilment_customer_id);
-            })
-            ->whereHas('pallet', function ($query) {
-                $query->where('status', PalletStatusEnum::STORING);
-            })
-            ->orderByDesc('quantity')
+        $storedItem = StoredItem::query()
+            ->where('reference', $reference)
+            ->where('fulfilment_customer_id', $palletReturn->fulfilment_customer_id)
             ->first();
+
+        $palletStoredItem = $storedItem ? AllocateStoredItemToReturn::make()->palletStoredItems($palletReturn, $storedItem)->first() : null;
 
         if (!$palletStoredItem) {
             throw ValidationException::withMessages([

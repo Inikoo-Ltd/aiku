@@ -69,7 +69,7 @@ class StoreFulfilmentWorkSessions extends OrgAction
 
                         $overlapping = FulfilmentWorkSession::overlapping($employee->id, $startedAt, $endedAt ?? now()->addSecond());
                         if ($overlapping) {
-                            throw ValidationException::withMessages(['employee_ids' => self::overlapMessage($employee, $overlapping)]);
+                            throw ValidationException::withMessages(['employee_ids' => self::overlapMessage($employee, $overlapping, $modelData['started_at'] ?? null)]);
                         }
 
                         return FulfilmentWorkSession::create([
@@ -96,9 +96,13 @@ class StoreFulfilmentWorkSessions extends OrgAction
         return Carbon::parse($moment)->setTimezone(config('app.timezone'))->startOfMinute();
     }
 
-    public static function overlapMessage(Employee $employee, FulfilmentWorkSession $overlapping): string
+    /**
+     * Times are given in the offset of the time the form sent, the one its pickers show, and in the organisation's
+     * time zone when no time was sent.
+     */
+    public static function overlapMessage(Employee $employee, FulfilmentWorkSession $overlapping, ?string $submittedMoment = null): string
     {
-        $timezone = $employee->organisation->timezone?->name ?? config('app.timezone');
+        $timezone = filled($submittedMoment) ? Carbon::parse($submittedMoment)->getTimezone() : ($employee->organisation->timezone?->name ?? config('app.timezone'));
         $local    = fn (Carbon $moment) => $moment->copy()->setTimezone($timezone)->format('D j M H:i');
 
         return __(':name already has :activity from :from to :to', [

@@ -219,6 +219,64 @@ test('hours count only the time on the clock, and the dashboard splits them by p
         ->and(array_sum($dashboard['daily']['hours']))->toBeGreaterThanOrEqual(7.5);
 });
 
+test('a clock-in never closed and clockings that overlap do not add hours, and an overlap is told in the time zone of the form', function () {
+    $forgetful = ($this->newWorker)();
+    $doubled   = ($this->newWorker)();
+    $onSite    = ($this->newWorker)();
+    $now       = now()->startOfMinute();
+    $record    = fn (Employee $employee, Carbon $from, ?Carbon $to): FulfilmentWorkSession => StoreFulfilmentWorkSessions::make()->action($this->fulfilment, [
+        'employee_ids' => [$employee->id],
+        'activity'     => 'goods_in',
+        'started_at'   => $from->toIso8601String(),
+        'ended_at'     => $to?->toIso8601String(),
+    ])->first();
+
+    ($this->clock)($forgetful, $now->copy()->subDays(3), null);
+    ($this->clock)($forgetful, $now->copy()->subDays(2), null);
+    ($this->clock)($forgetful, $now->copy()->subHours(29), null);
+    $afterStaleClockIns  = $record($forgetful, $now->copy()->subHours(5), $now->copy()->subHours(3));
+    $aroundStaleClockIn  = $record($forgetful, $now->copy()->subHours(30), $now->copy()->subHours(28));
+
+    ($this->clock)($doubled, $now->copy()->subHours(6), $now->copy()->subHours(3));
+    ($this->clock)($doubled, $now->copy()->subHours(4), $now->copy()->subHours(2));
+    $overlapped = $record($doubled, $now->copy()->subHours(5), $now->copy()->subHour());
+
+    ($this->clock)($onSite, $now->copy()->subDays(2), null);
+    ($this->clock)($onSite, $now->copy()->subHours(2), null);
+    $running = $record($onSite, $now->copy()->subHour(), null);
+
+    $morningOnly = ($this->newWorker)();
+    ($this->clock)($morningOnly, $now->copy()->subHours(40), $now->copy()->subHours(36));
+    ($this->clock)($morningOnly, $now->copy()->subHours(35), null);
+    $forgotToClockOut = $record($morningOnly, $now->copy()->subHours(40), $now->copy()->subHours(32));
+
+    expect(($this->secondsOf)($afterStaleClockIns))->toBe(7200)
+        ->and(($this->secondsOf)($aroundStaleClockIn))->toBe(7200)
+        ->and(($this->secondsOf)($overlapped))->toBe(3 * 3600)
+        ->and(($this->secondsOf)($running))->toBeBetween(3600, 4500)
+        ->and(($this->secondsOf)($forgotToClockOut))->toBe(4 * 3600);
+
+    $people = collect(GetFulfilmentLabourDashboard::run($this->fulfilment, 'week')['people'])->keyBy('id');
+
+    expect($people[$forgetful->id]['seconds'])->toBe(14400)
+        ->and($people[$forgetful->id]['clocked_seconds'])->toBe(0)
+        ->and($people[$forgetful->id]['share'])->toBeNull()
+        ->and($people[$doubled->id]['clocked_seconds'])->toBe(4 * 3600)
+        ->and($people[$doubled->id]['share'])->toBe(75.0)
+        ->and($people[$onSite->id]['clocked_seconds'])->toBeBetween(7200, 8100);
+
+    $formZone = '+05:45';
+    $inForm   = fn (Carbon $moment): string => $moment->copy()->setTimezone($formZone)->toIso8601String();
+    $told     = $overlapped->started_at->copy()->setTimezone($formZone)->format('D j M H:i');
+
+    expect(fn () => $record($doubled, Carbon::parse($inForm($now->copy()->subHours(4))), Carbon::parse($inForm($now->copy()->subHours(2)))))
+        ->toThrow(ValidationException::class, $told)
+        ->and(fn () => UpdateFulfilmentWorkSession::make()->action($record($doubled, $now->copy()->subHours(9), $now->copy()->subHours(8)), [
+            'started_at' => $inForm($now->copy()->subHours(9)),
+            'ended_at'   => $inForm($now->copy()->subHours(4)),
+        ]))->toThrow(ValidationException::class, $told);
+});
+
 test('a job left running ends at the clock-out, or is flagged when there is no clock-out to go by', function () {
     $wentHome   = ($this->newWorker)();
     $atLunch    = ($this->newWorker)();

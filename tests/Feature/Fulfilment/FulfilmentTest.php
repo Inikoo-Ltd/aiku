@@ -4379,15 +4379,15 @@ test('portal customer sets one quantity per SKO, only stored pallets are picked,
     return $palletReturn;
 })->depends('stored item reserved by an open return cannot be over-allocated to another return');
 
-test('fulfilment orders take stock from pallets in fulfilment picking locations first', function (PalletDelivery $palletDelivery) {
+test('fulfilment orders take stock from pallets in fulfilment picking locations first, then the pallet with the least stock', function (PalletDelivery $palletDelivery) {
     $fulfilmentCustomer = $palletDelivery->fulfilmentCustomer;
     $storedItem         = StoreStoredItem::make()->action($fulfilmentCustomer, ['reference' => 'pick-face-5153']);
     [$bulkLocation, $pickingLocation] = Location::where('warehouse_id', $this->warehouse->id)->orderBy('id')->limit(2)->get()->all();
 
     $bulkPallet    = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
     $pickingPallet = StorePallet::make()->action($fulfilmentCustomer, array_merge(['warehouse_id' => $this->warehouse->id], Pallet::factory()->definition()));
-    SyncStoredItemToPallet::make()->action($bulkPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 500]]]);
-    SyncStoredItemToPallet::make()->action($pickingPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 5]]]);
+    SyncStoredItemToPallet::make()->action($bulkPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 5]]]);
+    SyncStoredItemToPallet::make()->action($pickingPallet, ['stored_item_ids' => [$storedItem->id => ['quantity' => 500]]]);
     Pallet::whereKey($bulkPallet->id)->update(['state' => PalletStateEnum::STORING, 'location_id' => $bulkLocation->id]);
     Pallet::whereKey($pickingPallet->id)->update(['state' => PalletStateEnum::STORING, 'location_id' => $pickingLocation->id]);
 
@@ -4399,6 +4399,11 @@ test('fulfilment orders take stock from pallets in fulfilment picking locations 
         ->and($quantityFrom($return, $pickingPallet))->toBe(0.0);
     $return->items()->delete();
 
+    AttachStoredItemToReturn::make()->action($return, ['reference' => 'pick-face-5153', 'quantity_ordered' => 1]);
+    expect($quantityFrom($return, $bulkPallet))->toBe(1.0)
+        ->and($quantityFrom($return, $pickingPallet))->toBe(0.0);
+    $return->items()->delete();
+
     UpdateLocation::make()->action($pickingLocation, ['is_fulfilment_picking' => true]);
 
     AllocateStoredItemToReturn::run($return, $storedItem, 3);
@@ -4406,8 +4411,8 @@ test('fulfilment orders take stock from pallets in fulfilment picking locations 
         ->and($quantityFrom($return, $bulkPallet))->toBe(0.0);
     $return->items()->delete();
 
-    AllocateStoredItemToReturn::run($return, $storedItem, 8);
-    expect($quantityFrom($return, $pickingPallet))->toBe(5.0)
+    AllocateStoredItemToReturn::run($return, $storedItem, 503);
+    expect($quantityFrom($return, $pickingPallet))->toBe(500.0)
         ->and($quantityFrom($return, $bulkPallet))->toBe(3.0);
 
     $return->items()->delete();

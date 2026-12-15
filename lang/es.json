@@ -1,4 +1,9 @@
 {
+    "One word of at least three letters, without spaces or numbers.": "Una sola palabra de al menos tres letras, sin espacios ni números.",
+    "Courier labels": "Etiquetas de mensajería",
+    "Name on labels": "Nombre en las etiquetas",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Una palabra que va delante de su referencia de pedido en las etiquetas de APC, p. ej. CAHM 8E9Z28766Q Zenergy. Déjelo vacío para usar la primera palabra de su nombre.",
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code es una opción de variante pero no tiene variante en esta tienda. Añádalo primero a una variante y después podrá ponerse a la venta.",
     "Rejected leaves cannot be edited.": "Las ausencias rechazadas no se pueden editar.",
     "Export failed. Please try again.": "La exportación ha fallado. Inténtelo de nuevo.",
     "The leave could not be deleted.": "No se pudo eliminar la ausencia.",

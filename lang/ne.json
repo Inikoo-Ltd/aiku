@@ -1,4 +1,5 @@
 {
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code भेरियन्ट विकल्प हो तर यस पसलमा यसको कुनै भेरियन्ट छैन। पहिले यसलाई भेरियन्टमा थप्नुहोस्, त्यसपछि बिक्रीका लागि राख्न सकिन्छ।",
     "Rejected leaves cannot be edited.": "अस्वीकृत बिदाहरू सम्पादन गर्न सकिँदैन।",
     "Export failed. Please try again.": "निर्यात असफल भयो। कृपया फेरि प्रयास गर्नुहोस्।",
     "The leave could not be deleted.": "बिदा मेटाउन सकिएन।",
