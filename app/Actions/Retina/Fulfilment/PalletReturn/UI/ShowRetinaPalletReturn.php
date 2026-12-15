@@ -152,11 +152,16 @@ class ShowRetinaPalletReturn extends RetinaAction
 
 
                 'upload_pallet' => [
-                    'title'               => [
-                        'label'       => __('Upload storing pallet'),
-                        'information' => __('The list of column file: reference')
-                    ],
-                    'progressDescription' => __('Adding pallets to the Return'),
+                    'title'               => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM
+                        ? [
+                            'label'       => __('Upload SKOs'),
+                            'information' => __('The list of column file: reference, quantity')
+                        ]
+                        : [
+                            'label'       => __('Upload storing pallet'),
+                            'information' => __('The list of column file: reference')
+                        ],
+                    'progressDescription' => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM ? __('Adding SKOs to the Return') : __('Adding pallets to the Return'),
                     'preview_template'    => [
                         'unique_column' => [
                             'reference' => [
@@ -173,7 +178,7 @@ class ShowRetinaPalletReturn extends RetinaAction
                     'upload_spreadsheet'  => [
                         'event'           => 'action-progress',
                         'channel'         => 'retina.personal.'.$palletReturn->organisation_id,
-                        'required_fields' => ['reference'],
+                        'required_fields' => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM ? ['reference', 'quantity'] : ['reference'],
                         // 'template'        => [
                         //     'label' => 'Download template (.xlsx)',
                         // ],

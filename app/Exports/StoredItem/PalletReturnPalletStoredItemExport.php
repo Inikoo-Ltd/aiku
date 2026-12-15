@@ -9,7 +9,8 @@
 namespace App\Exports\StoredItem;
 
 use App\Models\Fulfilment\FulfilmentCustomer;
-use App\Models\Fulfilment\PalletStoredItem;
+use App\Enums\Fulfilment\StoredItem\StoredItemStateEnum;
+use App\Models\Fulfilment\StoredItem;
 use Maatwebsite\Excel\Concerns\Exportable;
 use Maatwebsite\Excel\Concerns\FromQuery;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -29,19 +30,20 @@ class PalletReturnPalletStoredItemExport implements FromQuery, WithHeadings, Sho
 
     public function query()
     {
-        return PalletStoredItem::query()
-        ->whereHas('storedItem', function ($query) {
-            $query->where('fulfilment_customer_id', $this->fulfilmentCustomer->id);
-        });
+        return StoredItem::query()
+            ->where('fulfilment_customer_id', $this->fulfilmentCustomer->id)
+            ->where('state', '!=', StoredItemStateEnum::DISCONTINUED)
+            ->where('total_quantity', '>', 0)
+            ->orderBy('reference');
     }
 
     public function map($row): array
     {
-        /** @var PalletStoredItem $row */
-        $palletStoredItem = $row;
+        /** @var StoredItem $row */
         return [
-            $palletStoredItem->storedItem->reference,
-            $palletStoredItem->quantity
+            $row->reference,
+            $row->total_quantity,
+            null,
         ];
     }
 
@@ -49,6 +51,7 @@ class PalletReturnPalletStoredItemExport implements FromQuery, WithHeadings, Sho
     {
         return [
             'Reference',
+            'Stock',
             'Quantity',
         ];
     }

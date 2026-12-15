@@ -17,7 +17,6 @@ use App\Enums\Fulfilment\StoredItem\StoredItemStateEnum;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\PalletReturnItem;
 use App\Models\Fulfilment\PalletStoredItem;
-use App\Models\Fulfilment\StoredItem;
 use App\Notifications\Work\WorkNotifier;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -163,40 +162,14 @@ class AttachStoredItemToReturn extends OrgAction
         }
     }
 
-    public function action(PalletReturn $palletReturn, PalletStoredItem|array $palletStoredItem, array $modelData = [], int $hydratorsDelay = 0)
+    public function action(PalletReturn $palletReturn, PalletStoredItem $palletStoredItem, array $modelData = [], int $hydratorsDelay = 0)
     {
         $this->asAction       = true;
         $this->hydratorsDelay = $hydratorsDelay;
-
-        if (is_array($palletStoredItem)) {
-            $modelData = $palletStoredItem;
-            $palletStoredItem = $this->resolvePalletStoredItemFromImport($palletReturn, $modelData);
-        }
-
-        $this->palletReturn = $palletReturn;
+        $this->palletReturn     = $palletReturn;
         $this->palletStoredItem = $palletStoredItem;
         $this->initialisationFromFulfilment($palletReturn->fulfilment, $modelData);
 
         $this->handle($palletReturn, $palletStoredItem, $this->validatedData);
-    }
-
-    private function resolvePalletStoredItemFromImport(PalletReturn $palletReturn, array $modelData): PalletStoredItem
-    {
-        $reference = Arr::get($modelData, 'reference');
-
-        $storedItem = StoredItem::query()
-            ->where('reference', $reference)
-            ->where('fulfilment_customer_id', $palletReturn->fulfilment_customer_id)
-            ->first();
-
-        $palletStoredItem = $storedItem ? AllocateStoredItemToReturn::make()->palletStoredItems($palletReturn, $storedItem)->first() : null;
-
-        if (!$palletStoredItem) {
-            throw ValidationException::withMessages([
-                'message' => ['reference' => 'stored item does not exist'],
-            ]);
-        }
-
-        return $palletStoredItem;
     }
 }

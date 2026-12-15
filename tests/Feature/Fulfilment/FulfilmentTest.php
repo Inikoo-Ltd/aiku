@@ -4399,10 +4399,39 @@ test('fulfilment orders take stock from pallets in fulfilment picking locations 
         ->and($quantityFrom($return, $pickingPallet))->toBe(0.0);
     $return->items()->delete();
 
-    AttachStoredItemToReturn::make()->action($return, ['reference' => 'pick-face-5153', 'quantity_ordered' => 1]);
-    expect($quantityFrom($return, $bulkPallet))->toBe(1.0)
-        ->and($quantityFrom($return, $pickingPallet))->toBe(0.0);
+    $upload = Upload::create([
+        'group_id'          => $return->group_id,
+        'organisation_id'   => $return->organisation_id,
+        'model'             => 'PalletReturnItem',
+        'parent_type'       => $return->getMorphClass(),
+        'parent_id'         => $return->id,
+        'original_filename' => 'skos.xlsx',
+        'filename'          => 'skos.xlsx',
+        'filesize'          => 0,
+        'number_rows'       => 0,
+        'number_success'    => 0,
+        'number_fails'      => 0,
+    ]);
+    $import    = new \App\Imports\Fulfilment\PalletReturnItemImport($return, $upload);
+    $importRow = function (array $values) use ($import) {
+        $row          = collect($values);
+        $uploadRecord = $import->createUploadRecord($row, 2);
+        $import->storeModel($row, $uploadRecord);
+
+        return $uploadRecord->refresh()->status;
+    };
+
+    expect($importRow(['reference' => 'pick-face-5153', 'quantity' => 1]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::COMPLETE->value)
+        ->and($quantityFrom($return, $bulkPallet))->toBe(1.0)
+        ->and($quantityFrom($return, $pickingPallet))->toBe(0.0)
+        ->and($importRow(['reference' => 'pick-face-5153', 'quantity' => 506]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
+        ->and($importRow(['reference' => 'no-such-sko-5264', 'quantity' => 1]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
+        ->and($quantityFrom($return, $bulkPallet))->toBe(1.0);
     $return->items()->delete();
+
+    $template = new \App\Exports\StoredItem\PalletReturnPalletStoredItemExport($fulfilmentCustomer);
+    expect($template->headings())->toBe(['Reference', 'Stock', 'Quantity'])
+        ->and($template->map($storedItem->refresh()))->toBe([$storedItem->reference, $storedItem->total_quantity, null]);
 
     UpdateLocation::make()->action($pickingLocation, ['is_fulfilment_picking' => true]);
 
