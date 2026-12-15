@@ -59,6 +59,34 @@ trait WithPackagingFamily
      */
     protected function representativePackaging(Collection $packagings): Packaging
     {
-        return $packagings->sortBy(fn (Packaging $packaging) => (float) $packaging->price)->first();
+        $inStock = $packagings->filter(fn (Packaging $packaging) => $packaging->isInStock());
+
+        return ($inStock->isEmpty() ? $packagings : $inStock)
+            ->sortBy(fn (Packaging $packaging) => (float) $packaging->price)
+            ->first();
+    }
+
+    /**
+     * The warehouse picks the size, so a family can be picked while any of its sizes is in stock.
+     *
+     * @param Collection<int, Packaging> $packagings
+     */
+    protected function packagingFamilyInStock(Collection $packagings): bool
+    {
+        return $packagings->contains(fn (Packaging $packaging) => $packaging->isInStock());
+    }
+
+    /**
+     * The families to offer: those in stock, and the one already chosen so it still shows as chosen.
+     *
+     * @param Collection<string, Collection<int, Packaging>> $families
+     *
+     * @return Collection<string, Collection<int, Packaging>>
+     */
+    protected function packagingFamiliesToOffer(Collection $families, ?string $chosenFamilyCode): Collection
+    {
+        return $families->filter(
+            fn (Collection $family, string $familyCode) => $familyCode === $chosenFamilyCode || $this->packagingFamilyInStock($family)
+        );
     }
 }

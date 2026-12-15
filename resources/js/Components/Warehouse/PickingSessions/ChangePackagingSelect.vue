@@ -27,6 +27,8 @@ interface PackagingOption {
     family_name?: string | null
     currency_code?: string | null
     image?: { thumbnail?: any, source?: any } | null
+    sku?: string | null
+    in_stock?: boolean
 }
 
 const props = defineProps<{
@@ -182,6 +184,7 @@ onBeforeUnmount(close)
                         <div class="min-w-0 flex-1">
                             <div class="break-words text-sm font-medium leading-snug text-gray-800">{{ option.name }}</div>
                             <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-gray-500">
+                                <span v-if="option.sku">{{ option.sku }}</span>
                                 <span v-if="option.dimensions">{{ option.dimensions }}</span>
                                 <span class="font-bold text-gray-800">
                                     {{ option.is_free
@@ -191,6 +194,9 @@ onBeforeUnmount(close)
                             </div>
                             <div v-if="option.is_fallback" class="text-xs text-gray-500">
                                 {{ ctrans("Fallback when the items do not fit") }}
+                            </div>
+                            <div v-if="option.in_stock === false" class="text-xs text-red-500">
+                                {{ ctrans("Out of stock") }}
                             </div>
                             <div v-if="option.is_downgrade" class="text-xs text-amber-600">
                                 {{ ctrans("Cheaper than the customer paid") }}

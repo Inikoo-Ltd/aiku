@@ -47,6 +47,7 @@ interface PackagingOption {
     price_min: number
     price_max: number
     image: { thumbnail?: ImageProxy, source?: ImageProxy } | null
+    in_stock: boolean
 }
 
 interface LeafletOption {
@@ -124,7 +125,7 @@ const formatPriceRange = (option: PackagingOption) => {
     return `${min} – ${locale.currencyFormat(currencyCode, option.price_max)}`
 }
 
-const selectedPackaging = ref(props.selectedFamilyCode ?? packagingOptions.value[0]?.family_code ?? null)
+const selectedPackaging = ref(props.selectedFamilyCode ?? packagingOptions.value.find(option => option.in_stock)?.family_code ?? null)
 
 const leafletOptions = computed(() => props.leafletOptions ?? [])
 
@@ -387,7 +388,8 @@ const saveSettings = () => {
                     v-for="option in packagingOptions"
                     :key="option.family_code"
                     type="button"
-                    class="relative rounded-lg border p-4 text-center transition"
+                    class="relative rounded-lg border p-4 text-center transition disabled:cursor-not-allowed disabled:opacity-50"
+                    :disabled="!option.in_stock && option.family_code !== props.selectedFamilyCode"
                     :class="selectedPackaging === option.family_code ? '' : 'border-gray-200 hover:border-gray-300'"
                     :style="selectedPackaging === option.family_code ? { borderColor: accentColor, boxShadow: `0 0 0 1px ${accentColor}` } : undefined"
                     @click="selectedPackaging = option.family_code"
@@ -419,7 +421,8 @@ const saveSettings = () => {
 
                     <div class="text-sm font-medium">{{ option.label }}</div>
                     <div class="text-xs text-gray-500">{{ option.sizes ?? ctrans("One size") }}</div>
-                    <div class="mt-1 text-sm font-semibold" :style="{ color: accentStyle.text }">{{ formatPriceRange(option) }}</div>
+                    <div v-if="!option.in_stock" class="mt-1 text-sm font-semibold text-red-500">{{ ctrans("Out of stock") }}</div>
+                    <div v-else class="mt-1 text-sm font-semibold" :style="{ color: accentStyle.text }">{{ formatPriceRange(option) }}</div>
                 </button>
             </div>
 

@@ -72,6 +72,7 @@ class EditPackaging extends OrgAction
                     'depth'       => $packaging->depth,
                     'state'       => $packaging->state->value,
                     'image'       => $packaging->image ? ImageResource::make($packaging->image)->resolve() : null,
+                    'org_stock'   => $this->orgStockData($packaging),
                 ],
                 'typeOptions'  => Options::forEnum(PackagingTypeEnum::class),
                 'stateOptions' => Options::forEnum(PackagingStateEnum::class),
@@ -109,5 +110,21 @@ class EditPackaging extends OrgAction
                 ]
             ]
         );
+    }
+
+    /** @return array{code: string, name: string, quantity_available: float, is_linked: bool}|null */
+    private function orgStockData(Packaging $packaging): ?array
+    {
+        $orgStock = $packaging->orgStock ?? $packaging->orgStockWithCode();
+        if (!$orgStock) {
+            return null;
+        }
+
+        return [
+            'code'               => $orgStock->code,
+            'name'               => $orgStock->name,
+            'quantity_available' => (float) $orgStock->quantity_available,
+            'is_linked'          => $packaging->org_stock_id === $orgStock->id,
+        ];
     }
 }

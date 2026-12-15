@@ -40,6 +40,7 @@ const props = defineProps<{
         depth: number | null
         state: string
         image: { thumbnail?: ImageProxy, source?: ImageProxy } | null
+        org_stock: { code: string, name: string, quantity_available: number, is_linked: boolean } | null
     }
     typeOptions: { label: string, value: string }[]
     stateOptions: { label: string, value: string }[]
@@ -57,6 +58,7 @@ const form = useForm<{
     height: number | null
     depth: number | null
     state: string
+    org_stock_code: string | null
     image: File | null
 }>({
     family_code: props.packaging.family_code,
@@ -68,6 +70,7 @@ const form = useForm<{
     height: props.packaging.height,
     depth: props.packaging.depth,
     state: props.packaging.state,
+    org_stock_code: props.packaging.org_stock?.code ?? null,
     image: null,
 })
 
@@ -226,6 +229,22 @@ const submit = () => {
                         </div>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <section class="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+            <h2 class="text-base font-semibold mb-4">{{ ctrans("Stock") }}</h2>
+            <div class="max-w-sm">
+                <label class="block text-sm font-medium mb-1">{{ ctrans("SKO code") }}</label>
+                <PureInput v-model="form.org_stock_code" />
+                <p class="mt-1 text-xs text-gray-500">
+                    {{ ctrans("One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.") }}
+                </p>
+                <p v-if="packaging.org_stock && form.org_stock_code === packaging.org_stock.code" class="mt-1 text-xs text-gray-700">
+                    {{ packaging.org_stock.name }} · {{ ctrans(":quantity available", { quantity: packaging.org_stock.quantity_available }) }}
+                    <span v-if="!packaging.org_stock.is_linked" class="text-amber-600">· {{ ctrans("Matched by code, saved when you save") }}</span>
+                </p>
+                <p v-if="form.errors.org_stock_code" class="mt-1 text-xs text-red-500">{{ form.errors.org_stock_code }}</p>
             </div>
         </section>
 

@@ -7,6 +7,7 @@
 
 namespace App\Actions\Ordering\Order;
 
+use App\Actions\Dispatching\DeliveryNote\SyncDeliveryNotePackagingItem;
 use App\Enums\Accounting\Invoice\InvoiceTypeEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
@@ -40,7 +41,11 @@ class AssignDefaultPackagingToOrderWithoutPackaging
                 'leaflet_ids'  => $order->insert_types ?? [],
             ]);
 
-            $this->orderDeliveryNote($order)?->update(['packaging_id' => $defaultPackaging->id]);
+            $deliveryNote = $this->orderDeliveryNote($order);
+            if ($deliveryNote) {
+                $deliveryNote->update(['packaging_id' => $defaultPackaging->id]);
+                SyncDeliveryNotePackagingItem::run($deliveryNote);
+            }
 
             CalculateOrderTotalAmounts::run($order->refresh());
 

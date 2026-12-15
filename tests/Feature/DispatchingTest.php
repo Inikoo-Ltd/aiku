@@ -11203,3 +11203,189 @@ test('a delivery note whose order number another shop of the company already use
     expect($deliveryNote)->toBeInstanceOf(DeliveryNote::class)
         ->and($deliveryNote->reference)->toBe(Str::upper($this->shop->code).'-'.$order->reference);
 });
+
+function help5278PackagingFixture(): array
+{
+    [, , $shop] = createOwnShop('help-5278-packaging');
+    $shop->update(['type' => \App\Enums\Catalogue\Shop\ShopTypeEnum::DROPSHIPPING]);
+    $suffix = strtoupper(Str::random(5));
+
+    $orgStock = function (string $code, float $available) use ($shop) {
+        $stock    = StoreStock::make()->action($shop->group, array_merge(Stock::factory()->definition(), ['code' => $code, 'state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
+        $orgStock = StoreOrgStock::make()->action($shop->organisation, $stock);
+        $orgStock->update(['quantity_available' => $available]);
+
+        return $orgStock;
+    };
+
+    $packaging = fn (string $code, string $family, float $price, ?OrgStock $orgStock) => tap(
+        \App\Actions\Billables\Packaging\StorePackaging::make()->action($shop, [
+            'code'        => $code,
+            'family_code' => $family,
+            'name'        => "$family box $code",
+            'type'        => \App\Enums\Catalogue\Packaging\PackagingTypeEnum::STANDARD->value,
+            'price'       => $price,
+            'state'       => \App\Enums\Catalogue\Packaging\PackagingStateEnum::ACTIVE->value,
+        ]),
+        fn ($packaging) => $packaging->update(['org_stock_id' => $orgStock?->id])
+    )->refresh();
+
+    $standard = $packaging("STD-$suffix", "STD-$suffix", 0, null);
+    $shop->update(['settings' => array_replace_recursive($shop->settings ?? [], [
+        'packaging_and_inserts' => ['enabled' => true, 'default_packaging_id' => $standard->id],
+    ])]);
+
+    $smallStock = $orgStock("GBS-$suffix", 10);
+    $largeStock = $orgStock("GBL-$suffix", 5);
+    $soldOut    = $orgStock("GBX-$suffix", 0);
+
+    return [
+        'shop'     => $shop->refresh(),
+        'standard' => $standard,
+        'small'    => $packaging("GBS-$suffix", "GIFT-$suffix", 4, $smallStock),
+        'large'    => $packaging("GBL-$suffix", "GIFT-$suffix", 5, $largeStock),
+        'soldOut'  => $packaging("GBX-$suffix", "SOLD-$suffix", 6, $soldOut),
+    ];
+}
+
+function help5278Order(\App\Models\Catalogue\Shop $shop, ?\App\Models\Billables\Packaging $packaging): Order
+{
+    [, $product] = createProduct($shop);
+    $customer    = createOwnCustomer($shop, 'help-5278-packaging');
+
+    $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+        'reference'        => 'O'.Str::random(8),
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $customer->id,
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'billing_address'  => new Address(Address::factory()->definition()),
+    ], strict: false);
+    StoreTransaction::make()->action($order, $product->historicAsset, Transaction::factory()->definition());
+
+    if ($packaging) {
+        \App\Actions\Ordering\Order\UpdateOrderPackaging::make()->action($order->refresh(), ['packaging_id' => $packaging->id, 'leaflet_ids' => []]);
+    }
+
+    return SubmitOrder::make()->action($order->refresh());
+}
+
+test('a packaging linked to a SKO is picked from stock, one per delivery note, and follows a swap to another size, HELP-5278', function () {
+    $fixture = help5278PackagingFixture();
+
+    $deliveryNote   = SendOrderToWarehouse::make()->action(help5278Order($fixture['shop'], $fixture['small']), ['warehouse_id' => $this->warehouse->id]);
+    $packagingItems = fn () => $deliveryNote->deliveryNoteItems()->whereNotNull('data->packaging_id')->get();
+
+    expect($packagingItems())->toHaveCount(1)
+        ->and($packagingItems()->first()->org_stock_id)->toBe($fixture['small']->org_stock_id)
+        ->and((float) $packagingItems()->first()->quantity_required)->toBe(1.0)
+        ->and($packagingItems()->first()->transaction->model_id)->toBe($fixture['small']->id);
+
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::HANDLING]);
+    \App\Actions\Dispatching\DeliveryNote\UpdateDeliveryNotePackaging::make()->action($deliveryNote->refresh(), ['packaging_id' => $fixture['large']->id]);
+
+    expect($packagingItems())->toHaveCount(1)
+        ->and($packagingItems()->first()->org_stock_id)->toBe($fixture['large']->org_stock_id)
+        ->and($packagingItems()->first()->transaction->model_id)->toBe($fixture['large']->id);
+
+    $unlinkedNote = SendOrderToWarehouse::make()->action(help5278Order($fixture['shop'], $fixture['standard']), ['warehouse_id' => $this->warehouse->id]);
+
+    expect($unlinkedNote->deliveryNoteItems()->whereNotNull('data->packaging_id')->count())->toBe(0);
+});
+
+test('a packaging family with no size in stock is not offered and cannot be chosen, HELP-5278', function () {
+    $fixture  = help5278PackagingFixture();
+    $order    = help5278Order($fixture['shop'], null);
+    $customer = $order->customer;
+
+    $options = \App\Actions\Retina\Dropshipping\Orders\GetRetinaOrderPackagingData::run($fixture['shop'], $customer, $order->refresh())['packagingOptions'];
+
+    expect(collect($options)->pluck('family_code')->all())->toContain($fixture['small']->family_code)
+        ->not->toContain($fixture['soldOut']->family_code);
+
+    $fixture['small']->orgStock->update(['quantity_available' => 0]);
+    $options = collect(\App\Actions\Retina\Dropshipping\Orders\GetRetinaOrderPackagingData::run($fixture['shop'], $customer, $order->refresh())['packagingOptions']);
+
+    expect($options->firstWhere('family_code', $fixture['small']->family_code)['value'])->toBe($fixture['large']->id);
+
+    $creatingOrder = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+        'reference'        => 'O'.Str::random(8),
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $customer->id,
+        'delivery_address' => new Address(Address::factory()->definition()),
+        'billing_address'  => new Address(Address::factory()->definition()),
+    ], strict: false);
+
+    expect(fn () => \App\Actions\Ordering\Order\UpdateOrderPackaging::make()->action($creatingOrder->refresh(), ['packaging_id' => $fixture['soldOut']->id, 'leaflet_ids' => []]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+});
+
+test('a packaging is linked to its SKO by code from the edit form, HELP-5278', function () {
+    $fixture   = help5278PackagingFixture();
+    $packaging = $fixture['standard'];
+
+    \App\Actions\Billables\Packaging\UpdatePackaging::make()->action($packaging, ['org_stock_code' => $fixture['large']->orgStock->code]);
+    expect($packaging->refresh()->org_stock_id)->toBe($fixture['large']->org_stock_id);
+
+    \App\Actions\Billables\Packaging\UpdatePackaging::make()->action($packaging, ['org_stock_code' => null]);
+    expect($packaging->refresh()->org_stock_id)->toBeNull();
+});
+
+test('a packaging box comes off the shelf when picked, goes back when swapped on a picked note, and is invoiced once, HELP-5278', function () {
+    $fixture      = help5278PackagingFixture();
+    $order        = help5278Order($fixture['shop'], $fixture['small']);
+    $deliveryNote = SendOrderToWarehouse::make()->action($order, ['warehouse_id' => $this->warehouse->id]);
+    $deliveryNote->deliveryNoteItems()->whereNull('data->packaging_id')->delete();
+
+    $shelf = fn (\App\Models\Billables\Packaging $packaging) => StoreLocationOrgStock::make()->action(
+        orgStock: $packaging->orgStock,
+        location: StoreLocation::make()->action($this->warehouse, Location::factory()->definition()),
+        modelData: ['quantity' => 10, 'type' => LocationStockTypeEnum::PICKING, 'fetched_at' => now()],
+        strict: false
+    );
+    $smallShelf = $shelf($fixture['small']);
+    $largeShelf = $shelf($fixture['large']);
+
+    $deliveryNote = UpdateDeliveryNoteStateToInQueue::make()->action($deliveryNote->refresh(), $this->user);
+    $deliveryNote = StartHandlingDeliveryNote::make()->action($deliveryNote, $this->user);
+
+    $pickBox = fn () => $deliveryNote->deliveryNoteItems()->whereNotNull('data->packaging_id')->firstOrFail();
+
+    StorePicking::make()->action($pickBox(), $this->user, [
+        'picker_user_id'        => $this->user->id,
+        'location_org_stock_id' => $smallShelf->id,
+        'quantity'              => 1,
+    ]);
+    expect((float) $smallShelf->refresh()->quantity)->toBe(9.0);
+
+    $deliveryNote = \App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToPicked::run($deliveryNote->refresh());
+    expect($deliveryNote->state)->toBe(DeliveryNoteStateEnum::PICKED);
+
+    \App\Actions\Dispatching\DeliveryNote\UpdateDeliveryNotePackaging::make()->action($deliveryNote->refresh(), ['packaging_id' => $fixture['large']->id]);
+
+    expect((float) $smallShelf->refresh()->quantity)->toBe(10.0)
+        ->and($pickBox()->org_stock_id)->toBe($fixture['large']->org_stock_id)
+        ->and($deliveryNote->refresh()->state)->toBe(DeliveryNoteStateEnum::HANDLING);
+
+    StorePicking::make()->action($pickBox(), $this->user, [
+        'picker_user_id'        => $this->user->id,
+        'location_org_stock_id' => $largeShelf->id,
+        'quantity'              => 1,
+    ]);
+    expect((float) $largeShelf->refresh()->quantity)->toBe(9.0);
+
+    $deliveryNote = \App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStateToPicked::run($deliveryNote->refresh());
+    $deliveryNote = \App\Actions\Dispatching\DeliveryNote\UpdateState\StartPackingDeliveryNote::make()->action($deliveryNote, $this->user);
+    giveParcelDimensions($deliveryNote);
+    StorePacking::make()->action($pickBox(), $this->user, []);
+    $deliveryNote = UpdateDeliveryNoteStatePacked::make()->action($deliveryNote->refresh(), $this->user);
+    $shipper      = StoreShipper::make()->action($deliveryNote->organisation, ['code' => 'SH'.Str::random(4), 'name' => 'Sh', 'trade_as' => 'sh']);
+    StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => 'TRK'.Str::random(4)]);
+    \App\Actions\Dispatching\DeliveryNote\UpdateState\FinaliseDeliveryNote::make()->action($deliveryNote->refresh());
+
+    $invoice = $order->refresh()->invoices()->firstOrFail();
+    $boxes   = $invoice->invoiceTransactions()->where('model_type', 'Packaging')->get();
+
+    expect($boxes)->toHaveCount(1)
+        ->and($boxes->first()->model_id)->toBe($fixture['large']->id)
+        ->and((float) $boxes->first()->net_amount)->toBe(5.0);
+});

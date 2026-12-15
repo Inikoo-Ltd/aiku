@@ -40,6 +40,7 @@ class GetOrderPackagingInserts
 
         $packagings = Packaging::where('shop_id', $order->shop_id)
             ->where('state', PackagingStateEnum::ACTIVE)
+            ->with('orgStock')
             ->orderBy('position')
             ->orderBy('price')
             ->get();
@@ -59,10 +60,11 @@ class GetOrderPackagingInserts
             'packaging_id'                => $order->packaging_id,
             'packaging_family_code'       => $order->packaging?->family_code,
             'packaging_label'             => $order->packaging ? $this->packagingFamilyLabel($families->get($order->packaging->family_code, collect([$order->packaging]))) : null,
-            'packaging_options'           => $families->map(fn (Collection $family) => [
+            'packaging_options'           => $this->packagingFamiliesToOffer($families, $order->packaging?->family_code)->map(fn (Collection $family) => [
                 'value'       => $this->representativePackaging($family)->id,
                 'label'       => $this->packagingFamilyLabel($family),
                 'family_code' => $family->first()->family_code,
+                'in_stock'    => $this->packagingFamilyInStock($family),
             ])->values()->all(),
             'leaflet_options'             => $leaflets->map(fn (Leaflet $leaflet) => [
                 'id'           => $leaflet->id,

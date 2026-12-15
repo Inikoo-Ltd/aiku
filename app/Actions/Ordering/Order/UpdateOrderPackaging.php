@@ -157,6 +157,11 @@ class UpdateOrderPackaging extends OrgAction
 
     public function afterValidator(Validator $validator): void
     {
+        $packagingId = $this->get('packaging_id');
+        if ($packagingId && !$this->packagingCanBeChosen((int) $packagingId)) {
+            $validator->errors()->add('packaging_id', __('This packaging is out of stock.'));
+        }
+
         foreach ((array) $this->get('insert_files', []) as $leafletId => $fileId) {
             if (!$fileId) {
                 continue;
@@ -174,6 +179,18 @@ class UpdateOrderPackaging extends OrgAction
                 $validator->errors()->add('insert_files', __('This file is not one of the customer\'s files for this insert.'));
             }
         }
+    }
+
+    private function packagingCanBeChosen(int $packagingId): bool
+    {
+        $packaging = Packaging::find($packagingId);
+        if (!$packaging
+            || $packaging->family_code === $this->order->packaging?->family_code
+            || $packaging->id === $this->order->shop->defaultPackaging()?->id) {
+            return true;
+        }
+
+        return $packaging->familyIsInStock();
     }
 
     public function action(Order $order, array $modelData): Order

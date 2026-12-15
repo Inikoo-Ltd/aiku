@@ -30,7 +30,7 @@ class GetRetinaOrderPackagingData
 
     /**
      * @return array{
-     *     packagingOptions: array<int, array{value: int, label: string, price: float, price_max: float, sizes: string|null, family_code: string|null}>,
+     *     packagingOptions: array<int, array{value: int, label: string, price: float, price_max: float, sizes: string|null, family_code: string|null, in_stock: bool}>,
      *     selectedPackaging: int|null,
      *     leafletOptions: array<int, array{id: int, label: string, type: string, price: float, family_codes: array<int, string>}>,
      *     defaultLeafletsByFamily: array<string, array<int, int>>,
@@ -57,15 +57,26 @@ class GetRetinaOrderPackagingData
 
         $packagings = Packaging::where('shop_id', $shop->id)
             ->where('state', PackagingStateEnum::ACTIVE)
+            ->with('orgStock')
             ->orderBy('position')
             ->orderBy('price')
             ->get();
 
-        // One row per family, mirroring the packaging preferences page: the customer picks the
-        // packaging they want, the warehouse picks the size of it that fits the order.
         $families = $packagings->groupBy('family_code');
 
-        $packagingOptions = $families
+        $orderPackagingId = $order->packaging_id;
+        $orderLeafletIds  = $order->insert_types ?? [];
+        $orderFamily      = $orderPackagingId ? $packagings->firstWhere('id', $orderPackagingId)?->family_code : null;
+
+        $selectedPackaging = $orderPackagingId ?: $this->getSelectedPackagingId($shop, $customer);
+        $selectedFamily    = $selectedPackaging ? $packagings->firstWhere('id', $selectedPackaging)?->family_code : null;
+
+        if (!$orderFamily && $selectedFamily && !$this->packagingFamilyInStock($families->get($selectedFamily))) {
+            $selectedPackaging = $shop->defaultPackaging()?->id;
+            $selectedFamily    = $selectedPackaging ? $packagings->firstWhere('id', $selectedPackaging)?->family_code : null;
+        }
+
+        $packagingOptions = $this->packagingFamiliesToOffer($families, $selectedFamily)
             ->map(fn (Collection $family) => [
                 'value'       => $this->representativePackaging($family)->id,
                 'label'       => $this->packagingFamilyLabel($family),
@@ -73,28 +84,17 @@ class GetRetinaOrderPackagingData
                 'price_max'   => (float) $family->max('price'),
                 'sizes'       => $this->packagingSizesLabel($family),
                 'family_code' => $family->first()->family_code,
+                'in_stock'    => $this->packagingFamilyInStock($family),
             ])
             ->sortBy('price')
             ->values()
             ->all();
 
-        // The order's own selection (override) takes precedence over the customer default.
-        $orderPackagingId = $order->packaging_id;
-        $orderLeafletIds  = $order->insert_types ?? [];
-
-        $selectedPackaging       = $orderPackagingId ?: $this->getSelectedPackagingId($shop, $customer);
         $defaultLeafletsByFamily = $this->getDefaultLeafletsByFamily($shop, $customer);
 
-        if ($orderPackagingId) {
-            $orderFamily = $packagings->firstWhere('id', $orderPackagingId)?->family_code;
-            if ($orderFamily) {
-                $defaultLeafletsByFamily[$orderFamily] = array_map('intval', $orderLeafletIds);
-            }
+        if ($orderFamily) {
+            $defaultLeafletsByFamily[$orderFamily] = array_map('intval', $orderLeafletIds);
         }
-
-        $selectedFamily = $selectedPackaging
-            ? $packagings->firstWhere('id', $selectedPackaging)?->family_code
-            : null;
 
         if ($selectedFamily && $families->has($selectedFamily)) {
             $selectedPackaging = $this->representativePackaging($families->get($selectedFamily))->id;

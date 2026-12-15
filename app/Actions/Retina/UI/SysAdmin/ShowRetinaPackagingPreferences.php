@@ -87,7 +87,7 @@ class ShowRetinaPackagingPreferences extends RetinaAction
     {
         return Packaging::where('shop_id', $this->shop->id)
             ->where('state', PackagingStateEnum::ACTIVE)
-            ->with('image')
+            ->with(['image', 'orgStock'])
             ->orderBy('position')
             ->orderBy('price')
             ->get()
@@ -103,6 +103,7 @@ class ShowRetinaPackagingPreferences extends RetinaAction
                     'price_min'   => (float) $packagings->min('price'),
                     'price_max'   => (float) $packagings->max('price'),
                     'image'       => $image ? ImageResource::make($image)->resolve() : null,
+                    'in_stock'    => $this->packagingFamilyInStock($packagings),
                 ];
             })
             ->sortBy('price_min')

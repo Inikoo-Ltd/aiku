@@ -109,7 +109,7 @@ trait WithDeliveryNotePackaging
         return $order->packaging ? round((float) $order->packaging->price, 2) : null;
     }
 
-    /** @return array<int, array{id: int, name: string, dimensions: string|null, price: float, is_free: bool, is_downgrade: bool, is_fallback: bool, family_code: string|null, image: mixed}> */
+    /** @return array<int, array{id: int, name: string, dimensions: string|null, price: float, is_free: bool, is_downgrade: bool, is_fallback: bool, family_code: string|null, image: mixed, sku: string|null, in_stock: bool}> */
     protected function getPackagingOptions(DeliveryNote $deliveryNote, ?string $familyCode): array
     {
         if (!$deliveryNote->shop?->hasPackagingAndInserts()) {
@@ -152,7 +152,7 @@ trait WithDeliveryNotePackaging
                         $query->orWhereIn('id', $pinnedIds);
                     }
                 })
-                ->with('image')
+                ->with(['image', 'orgStock'])
                 ->orderBy('position')
                 ->orderBy('price')
                 ->get()
@@ -181,6 +181,8 @@ trait WithDeliveryNotePackaging
                 'family_name'  => Arr::get($packaging->data ?? [], 'family_name') ?? Str::headline((string) $packaging->family_code),
                 'image'        => $packaging->image ? ImageResource::make($packaging->image)->resolve() : null,
                 'currency_code'   => $deliveryNote->shop->currency?->code,
+                'sku'          => $packaging->orgStock?->code,
+                'in_stock'     => $packaging->isInStock(),
             ])->all();
     }
 

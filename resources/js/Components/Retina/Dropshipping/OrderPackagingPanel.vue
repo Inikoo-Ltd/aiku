@@ -38,6 +38,7 @@ interface PackagingOption {
     price_max: number
     sizes: string | null
     family_code: string | null
+    in_stock: boolean
 }
 
 interface LeafletOption {
@@ -257,6 +258,7 @@ watch([selected, enabledInserts, message], persistSelection, { deep: true })
                     :options="packagingOptions"
                     optionLabel="label"
                     optionValue="value"
+                    :optionDisabled="(option: PackagingOption) => !option.in_stock && option.value !== selected"
                     :placeholder="ctrans('Select packaging')"
                     class="w-full"
                 >
@@ -276,7 +278,8 @@ watch([selected, enabledInserts, message], persistSelection, { deep: true })
                                 <span class="block">{{ option.label }}</span>
                                 <span v-if="option.sizes" class="block text-xs text-gray-400">{{ option.sizes }}</span>
                             </span>
-                            <span class="text-gray-500">{{ formatPackagingPrice(option) }}</span>
+                            <span v-if="!option.in_stock" class="text-xs text-red-500">{{ ctrans("Out of stock") }}</span>
+                            <span v-else class="text-gray-500">{{ formatPackagingPrice(option) }}</span>
                         </div>
                     </template>
                 </Select>

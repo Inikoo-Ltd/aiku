@@ -37,6 +37,7 @@ class UpdateDeliveryNotePackaging extends OrgAction
             $deliveryNote = $this->update($deliveryNote, $modelData);
 
             $this->repriceOrderPackaging($deliveryNote);
+            SyncDeliveryNotePackagingItem::run($deliveryNote->refresh());
 
             return $deliveryNote;
         });

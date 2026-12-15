@@ -44,6 +44,11 @@ class UpdatePackaging extends OrgAction
             }
         }
 
+        if (Arr::has($modelData, 'org_stock_code')) {
+            $orgStockCode               = Arr::pull($modelData, 'org_stock_code');
+            $modelData['org_stock_id'] = $orgStockCode ? $packaging->orgStockWithCode($orgStockCode)?->id : null;
+        }
+
         $image = Arr::pull($modelData, 'image');
 
         $packaging = $this->update($packaging, $modelData);
@@ -94,10 +99,23 @@ class UpdatePackaging extends OrgAction
                 'nullable',
                 Rule::exists('boxes', 'id')->where('group_id', $this->shop->group_id),
             ],
+            'org_stock_code' => [
+                'sometimes',
+                'nullable',
+                'string',
+                Rule::exists('org_stocks', 'code')->where('organisation_id', $this->shop->organisation_id),
+            ],
             'image'       => ['sometimes', 'nullable', 'mimes:jpg,jpeg,png,gif,webp', 'max:10240'],
             'state'       => ['sometimes', 'required', Rule::enum(PackagingStateEnum::class)],
             'position'    => ['sometimes', 'integer', 'min:0'],
             'data'        => ['sometimes', 'array'],
+        ];
+    }
+
+    public function getValidationMessages(): array
+    {
+        return [
+            'org_stock_code.exists' => __('No SKO in this organisation has this code.'),
         ];
     }
 

@@ -122,12 +122,37 @@ class UpdateRetinaPackagingPreferences extends RetinaAction
         ];
     }
 
+    private function refuseFamilyOutOfStock(Validator $validator): void
+    {
+        $familyCode = (string) $this->get('family_code');
+
+        $isCurrentFamily = CustomerHasPackaging::where('customer_id', $this->customer->id)
+            ->whereHas('packaging', fn ($query) => $query->where('shop_id', $this->shop->id)->where('family_code', $familyCode))
+            ->exists();
+
+        $packaging = Packaging::where('shop_id', $this->shop->id)
+            ->where('family_code', $familyCode)
+            ->where('state', PackagingStateEnum::ACTIVE)
+            ->first();
+
+        if ($isCurrentFamily
+            || !$packaging
+            || $this->shop->defaultPackaging()?->family_code === $familyCode
+            || $packaging->familyIsInStock()) {
+            return;
+        }
+
+        $validator->errors()->add('family_code', __('This packaging is out of stock.'));
+    }
+
     /**
      * Every ticked insert has to be printable before it can be saved, except a personalised
      * message: that one is typed into the message box, never uploaded as a file.
      */
     public function afterValidator(Validator $validator): void
     {
+        $this->refuseFamilyOutOfStock($validator);
+
         $checkedLeafletIds = Leaflet::whereIn('id', collect($this->get('leaflet_ids', []))->filter())
             ->where('type', '!=', LeafletTypeEnum::PERSONALISED_MESSAGE)
             ->pluck('id');

@@ -38,8 +38,9 @@ class ApplyDefaultOrderPackaging
 
         $preferredPackaging = CustomerHasPackaging::where('customer_id', $customer->id)
             ->whereHas('packaging', fn ($query) => $query->where('shop_id', $shop->id)->where('state', PackagingStateEnum::ACTIVE))
-            ->with('packaging')
+            ->with('packaging.orgStock')
             ->get()
+            ->filter(fn (CustomerHasPackaging $row) => $row->packaging->isInStock())
             ->sortBy(fn (CustomerHasPackaging $row) => (float) $row->packaging?->price)
             ->first()
             ?->packaging;

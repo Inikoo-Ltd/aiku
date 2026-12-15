@@ -30,7 +30,7 @@ interface PackagingInserts {
     packaging_id: number | null
     packaging_label: string | null
     packaging_family_code: string | null
-    packaging_options: { value: number, label: string, family_code: string }[]
+    packaging_options: { value: number, label: string, family_code: string, in_stock: boolean }[]
     leaflet_options: LeafletOption[]
     selected_leaflet_ids: number[]
     insert_files: Record<string, number>
@@ -218,8 +218,16 @@ const save = () => {
                     :options="data.packaging_options"
                     optionLabel="label"
                     optionValue="value"
+                    :optionDisabled="(option: { family_code: string, in_stock: boolean }) => !option.in_stock && option.family_code !== data.packaging_family_code"
                     class="w-full"
-                />
+                >
+                    <template #option="{ option }">
+                        <div class="flex w-full items-center justify-between gap-2">
+                            <span>{{ option.label }}</span>
+                            <span v-if="!option.in_stock" class="text-xs text-red-500">{{ ctrans("Out of stock") }}</span>
+                        </div>
+                    </template>
+                </Select>
                 <div v-else class="text-gray-700">
                     {{ data.packaging_label ?? ctrans("No packaging") }}
                     <div class="text-xs text-gray-400">{{ ctrans("The order is in the warehouse: the packaging is changed on the delivery note.") }}</div>

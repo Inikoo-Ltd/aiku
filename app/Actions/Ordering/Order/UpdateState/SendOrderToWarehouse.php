@@ -24,6 +24,7 @@ use App\Actions\Dispatching\CrossDispatch\ResolveCrossDispatch;
 use App\Actions\Dispatching\CrossDispatch\RouteOrderToOtherWarehouse;
 use App\Actions\Dispatching\CrossDispatch\RouteWholesaleOrderToOtherWarehouse;
 use App\Actions\Dispatching\DeliveryNote\StoreDeliveryNote;
+use App\Actions\Dispatching\DeliveryNote\SyncDeliveryNotePackagingItem;
 use App\Actions\Dispatching\FulfilmentGate\GetGateCoverage;
 use App\Actions\Dispatching\DeliveryNoteItem\StoreDeliveryNoteItem;
 use App\Actions\Ordering\Order\AssignDefaultPackagingToOrderWithoutPackaging;
@@ -668,6 +669,7 @@ class SendOrderToWarehouse extends OrgAction
                 }
             }
 
+            SyncDeliveryNotePackagingItem::run($deliveryNote);
 
             return $deliveryNote;
         });
