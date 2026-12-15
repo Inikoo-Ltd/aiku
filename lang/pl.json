@@ -1,4 +1,5 @@
 {
+    "Set when the work really ended before charging it": "Przed obciążeniem klienta ustaw, kiedy praca naprawdę się skończyła",
     "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "Można tu wpisać jeszcze tylko :room, tyle zrobiono w kroku :step dla tego zlecenia. Najpierw zapisz :step",
     "Charge this work to the customer": "Obciąż klienta za tę pracę",
     "Choose the service to charge": "Wybierz usługę do naliczenia",

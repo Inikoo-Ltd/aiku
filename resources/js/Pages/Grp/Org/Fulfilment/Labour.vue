@@ -182,7 +182,10 @@ const deleteSession = () => {
         ...visitOptions,
         onStart: () => (deleting.value = true),
         onFinish: () => (deleting.value = false),
-        onError: (errors) => (deleteError.value = Object.values(errors)[0] as string),
+        onError: (errors) => {
+            deleteError.value = Object.values(errors)[0] as string
+            confirmingDelete.value = false
+        },
     })
 }
 
@@ -203,7 +206,7 @@ const charging = ref<SessionRow | null>(null)
 const isChargeOpen = ref(false)
 const chargeForm = useForm<{ asset_id: number | null; quantity: number | null }>({ asset_id: null, quantity: null })
 const serviceOptions = computed(() => props.services.map((service) => ({ ...service, label: `${service.code} · ${service.name}` })))
-const canCharge = (row: SessionRow) => props.can_charge && !!row.ended_at && !!row.fulfilment_customer_id && !row.charged
+const canCharge = (row: SessionRow) => props.can_charge && !!row.ended_at && !row.left_running && !!row.fulfilment_customer_id && !row.charged
 
 const openCharge = (row: SessionRow) => {
     charging.value = row
@@ -308,7 +311,7 @@ const sameDay = (row: SessionRow) => !!row.ended_at && timeIn(row.started_at, pr
 
         <template #cell(actions)="{ item: row }">
             <div v-if="can_record || can_charge" class="flex flex-col items-end gap-1">
-                <div class="flex items-center gap-1">
+                <div class="flex items-center gap-1 whitespace-nowrap">
                     <Button v-if="can_record && !row.ended_at" type="tertiary" size="xs" :label="ctrans('Stop')" :loading="stoppingId === row.id" data-track="action:fulfilment-labour-stop" @click="stop(row)">
                         <template #icon><FontAwesomeIcon :icon="faStop" class="text-red-500" fixed-width aria-hidden="true" /></template>
                     </Button>
@@ -335,6 +338,7 @@ const sameDay = (row: SessionRow) => !!row.ended_at && timeIn(row.started_at, pr
                     optionLabel="name"
                     optionValue="id"
                     filter
+                    autoFilterFocus
                     display="chip"
                     :showToggleAll="false"
                     class="w-full"
@@ -357,7 +361,7 @@ const sameDay = (row: SessionRow) => !!row.ended_at && timeIn(row.started_at, pr
 
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ ctrans("Customer") }} <span class="font-normal text-gray-400">{{ ctrans("(optional)") }}</span></label>
-                <Select v-model="form.fulfilment_customer_id" :options="customers" optionLabel="name" optionValue="id" filter showClear class="w-full" :placeholder="ctrans('No customer in particular')" />
+                <Select v-model="form.fulfilment_customer_id" :options="customers" optionLabel="name" optionValue="id" filter autoFilterFocus showClear class="w-full" :placeholder="ctrans('No customer in particular')" />
                 <div v-if="form.errors.fulfilment_customer_id" class="mt-1 text-xs text-red-600">{{ form.errors.fulfilment_customer_id }}</div>
             </div>
 
@@ -410,7 +414,7 @@ const sameDay = (row: SessionRow) => !!row.ended_at && timeIn(row.started_at, pr
 
             <div>
                 <label class="mb-1 block text-sm font-medium">{{ ctrans("Service") }} <span class="text-red-500">*</span></label>
-                <Select v-model="chargeForm.asset_id" :options="serviceOptions" optionLabel="label" optionValue="id" filter class="w-full" :placeholder="ctrans('Choose the service to charge')">
+                <Select v-model="chargeForm.asset_id" :options="serviceOptions" optionLabel="label" optionValue="id" filter autoFilterFocus class="w-full" :placeholder="ctrans('Choose the service to charge')">
                     <template #option="{ option }">
                         <div class="flex w-full items-baseline justify-between gap-3">
                             <span>{{ option.label }}</span>

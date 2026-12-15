@@ -19,6 +19,8 @@ use App\Actions\Fulfilment\FulfilmentWorkSession\UnchargeFulfilmentWorkSession;
 use App\Actions\Fulfilment\FulfilmentWorkSession\UpdateFulfilmentWorkSession;
 use App\Actions\Fulfilment\RecurringBill\StoreRecurringBill;
 use App\Actions\Fulfilment\RecurringBillTransaction\DeleteRecurringBillTransaction;
+use App\Actions\Fulfilment\RecurringBillTransaction\UpdateRecurringBillTransaction;
+use App\Http\Resources\Fulfilment\RecurringBillTransactionsResource;
 use App\Actions\Fulfilment\RentalAgreement\StoreRentalAgreement;
 use App\Actions\HumanResources\Employee\StoreEmployee;
 use App\Actions\SysAdmin\Guest\StoreGuest;
@@ -478,9 +480,28 @@ test('a finished job is charged to the open bill of its customer for the quantit
     $session = ChargeFulfilmentWorkSession::make()->action($session, ['asset_id' => $service->asset_id, 'quantity' => 1.5]);
     expect((float) RecurringBillTransaction::find($session->recurring_bill_transaction_id)->net_amount)->toBe(20.63);
     DeleteRecurringBillTransaction::make()->action($session->recurringBillTransaction);
-    expect($session->refresh()->recurring_bill_transaction_id)->toBeNull();
+    expect($session->refresh()->recurring_bill_transaction_id)->toBeNull()
+        ->and($session->charged_quantity)->toBeNull()
+        ->and($session->charged_asset_id)->toBeNull()
+        ->and($session->charged_at)->toBeNull();
 
     $session = ChargeFulfilmentWorkSession::make()->action($session, $charge);
+    $line    = UpdateRecurringBillTransaction::make()->action($session->recurringBillTransaction, ['quantity' => 5]);
+    $description = RecurringBillTransactionsResource::make($line->setAttribute('asset_unit', 'service'))->toArray(request())['description'];
+    expect((float) $session->refresh()->charged_quantity)->toBe(5.0)
+        ->and($description['model'])->toBe('Labour')
+        ->and($description['title'])->toBe('Other manual work');
+
+    $leftRunning = StoreFulfilmentWorkSessions::make()->action($this->fulfilment, [
+        'employee_ids'           => [$worker->id],
+        'activity'               => 'goods_in',
+        'fulfilment_customer_id' => $customer->id,
+        'started_at'             => now()->subHours(6)->toIso8601String(),
+        'ended_at'               => now()->subHours(5)->toIso8601String(),
+    ])->first();
+    $leftRunning->update(['left_running_at' => now()]);
+    expect(fn () => ChargeFulfilmentWorkSession::make()->action($leftRunning, $charge))->toThrow(ValidationException::class, 'really ended');
+
     $recurringBill->update(['status' => RecurringBillStatusEnum::FORMER]);
     expect(fn () => UnchargeFulfilmentWorkSession::make()->action($session))->toThrow(ValidationException::class, 'already invoiced')
         ->and($session->refresh()->recurring_bill_transaction_id)->not->toBeNull();
