@@ -102,4 +102,12 @@ class VerbaCallRulesTest {
         assertFalse(VerbaCallRules.isLive(VerbaCallPhase.Ended))
         assertFalse(VerbaCallRules.isLive(VerbaCallPhase.Failed))
     }
+
+    @Test
+    fun `a shared screen keeps its own shape and a frame without a size has none yet`() {
+        assertEquals(16f / 9f, VerbaCallRules.frameRatio(1920, 1080), 0.0001f)
+        assertEquals(1440f / 900f, VerbaCallRules.frameRatio(1440, 900), 0.0001f)
+        assertEquals(0f, VerbaCallRules.frameRatio(0, 1080), 0f)
+        assertEquals(0f, VerbaCallRules.frameRatio(1920, 0), 0f)
+    }
 }

@@ -1,6 +1,8 @@
 package io.aiku.droid.ui.verba
 
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -41,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -81,6 +84,7 @@ import io.livekit.android.renderer.TextureViewRenderer
 import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.delay
 import livekit.org.webrtc.RendererCommon
+import livekit.org.webrtc.VideoSink
 
 private enum class CallSheet { Audio, More, Background }
 
@@ -554,7 +558,40 @@ private fun VideoTile(track: VideoTrack, call: VerbaCallEngine, isMirrored: Bool
             renderer.release()
         }
     }
-    AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
+    if (!isFitted) {
+        AndroidView(factory = { renderer }, update = { it.setMirror(isMirrored) }, modifier = Modifier.fillMaxSize())
+        return
+    }
+    val frameRatio = rememberFrameRatio(track)
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+        AndroidView(
+            factory = { renderer },
+            update = { it.setMirror(isMirrored) },
+            modifier = if (frameRatio > 0f) Modifier.aspectRatio(frameRatio) else Modifier.fillMaxSize(),
+        )
+    }
+}
+
+@Composable
+private fun rememberFrameRatio(track: VideoTrack): Float {
+    var frameRatio by remember(track) { mutableFloatStateOf(0f) }
+    DisposableEffect(track) {
+        val mainThread = Handler(Looper.getMainLooper())
+        var lastRatio = 0f
+        val watcher = VideoSink { frame ->
+            val ratio = VerbaCallRules.frameRatio(frame.rotatedWidth, frame.rotatedHeight)
+            if (ratio != lastRatio) {
+                lastRatio = ratio
+                mainThread.post { frameRatio = ratio }
+            }
+        }
+        track.addRenderer(watcher)
+        onDispose {
+            track.removeRenderer(watcher)
+            mainThread.removeCallbacksAndMessages(null)
+        }
+    }
+    return frameRatio
 }
 
 @Composable
