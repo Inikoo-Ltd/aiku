@@ -4,14 +4,14 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
 import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faStar, faPlus, faSpinner, faPaperPlane, faImage, faPaperclip, faXmark, faFilePdf, faFaceSmile, faBoxOpen } from "@fortawesome/free-solid-svg-icons"
+import { faStar, faPlus, faPaperPlane, faImage, faPaperclip, faXmark, faFilePdf, faFaceSmile, faBoxOpen } from "@fortawesome/free-solid-svg-icons"
 
 const EmojiPicker = defineAsyncComponent(() => import("@/Components/Messaging/EmojiPicker.vue"))
 import GuestProfileForm from "@/Components/Chat/Customer/GuestProfileForm.vue"
 import ChatClaimPanel from "@/Components/Chat/Customer/ChatClaimPanel.vue"
 import BubbleChat from "@/Components/Chat/BubbleChat.vue"
 import { useStickToBottom } from "@/Composables/useStickToBottom"
-import { notify } from "@kyvg/vue3-notification"
+import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 
 const props = defineProps({
     messages: {
@@ -116,25 +116,26 @@ interface SelectedAttachment {
 }
 
 const selectedFiles = ref<SelectedAttachment[]>([])
+const attachmentError = ref<string | null>(null)
 
 const addAttachment = (file: File, isImage: boolean) => {
     if (selectedFiles.value.length >= MAX_ATTACHMENTS) {
-        notify({ title: "Failed", text: "Maximum 10 attachments", type: "error" })
+        attachmentError.value = ctrans("Maximum 10 attachments")
         return
     }
 
     if (isImage && !IMAGE_TYPES.includes(file.type)) {
-        notify({ title: "Failed", text: "Image format not supported", type: "error" })
+        attachmentError.value = ctrans("Image format not supported")
         return
     }
 
     if (!isImage && !FILE_TYPES.includes(file.type)) {
-        notify({ title: "Failed", text: "File format not supported", type: "error" })
+        attachmentError.value = ctrans("File format not supported")
         return
     }
 
     if (file.size > MAX_SIZE) {
-        notify({ title: "Failed", text: "Maximum file size 10MB", type: "error" })
+        attachmentError.value = ctrans("Maximum file size 10MB")
         return
     }
 
@@ -146,12 +147,14 @@ const addAttachment = (file: File, isImage: boolean) => {
 }
 
 const handleImageSelect = (e: Event) => {
+    attachmentError.value = null
     const files = (e.target as HTMLInputElement)?.files
     Array.from(files ?? []).forEach((file) => addAttachment(file, true))
     if (imageInput.value) imageInput.value.value = ""
 }
 
 const handleDocSelect = (e: Event) => {
+    attachmentError.value = null
     const files = (e.target as HTMLInputElement)?.files
     Array.from(files ?? []).forEach((file) => addAttachment(file, false))
     if (fileInput.value) fileInput.value.value = ""
@@ -164,6 +167,7 @@ const removeAttachment = (index: number) => {
 }
 
 const removeFile = () => {
+    attachmentError.value = null
     selectedFiles.value.forEach((attachment) => {
         if (attachment.previewUrl) URL.revokeObjectURL(attachment.previewUrl)
     })
@@ -510,8 +514,7 @@ defineExpose({
             </template>
 
             <div v-if="loading" class="flex justify-center py-3">
-                <div class="w-5 h-5 rounded-full border-2 border-transparent animate-spin"
-                    :style="{ borderTopColor: layout.app.theme[4] }" />
+                <LoadingIcon :style="{ color: layout.app.theme[4] }" />
             </div>
         </div>
 
@@ -558,7 +561,7 @@ defineExpose({
 
                 <div v-else class="flex items-center gap-3 border rounded-lg p-3 bg-gray-50 min-w-0 max-w-[220px]">
                     <div class="text-2xl">
-                        <FontAwesomeIcon :icon="faFilePdf" fixed-width />
+                        <FontAwesomeIcon :icon="faFilePdf" class="text-red-500" fixed-width />
                     </div>
                     <div class="flex-1 min-w-0 overflow-hidden">
                         <div class="text-sm font-medium truncate">
@@ -573,6 +576,10 @@ defineExpose({
                     </button>
                 </div>
             </div>
+        </div>
+
+        <div v-if="attachmentError" class="px-3 pb-2 text-xs text-red-500" role="alert">
+            {{ attachmentError }}
         </div>
 
         <ChatClaimPanel v-if="showClaim && claimOrders.length" :orders="claimOrders" @close="showClaim = false" @made="onClaimMade" />
@@ -591,13 +598,16 @@ defineExpose({
 
                 <div class="flex items-center justify-between px-2 pb-2 pt-1">
                     <div ref="emojiPickerContainer" class="relative flex items-center gap-1">
-                        <template v-if="isLoggedIn">
-                            <button @click="imageInput?.click()"
-                                class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"
-                                v-tooltip="ctrans('Upload image')" :aria-label="ctrans('Upload image')">
-                                <FontAwesomeIcon :icon="faImage" class="text-sm" fixed-width />
-                            </button>
+                        <button type="button" @click="imageInput?.click()"
+                            class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"
+                            v-tooltip="ctrans('Upload image')" :aria-label="ctrans('Upload image')">
+                            <FontAwesomeIcon :icon="faImage" class="text-sm" fixed-width />
+                        </button>
 
+                        <input ref="imageInput" type="file" accept=".webp,.jpg,.jpeg,.png,.avif" multiple class="hidden"
+                            @change="handleImageSelect" />
+
+                        <template v-if="isLoggedIn">
                             <button @click="fileInput?.click()"
                                 class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 text-gray-500 transition-colors"
                                 v-tooltip="ctrans('Upload file')" :aria-label="ctrans('Upload file')">
@@ -610,9 +620,6 @@ defineExpose({
                                 v-tooltip="ctrans('Problem with an order')" :aria-label="ctrans('Problem with an order')">
                                 <FontAwesomeIcon :icon="faBoxOpen" class="text-sm" fixed-width />
                             </button>
-
-                            <input ref="imageInput" type="file" accept=".webp,.jpg,.jpeg,.png,.avif" multiple class="hidden"
-                                @change="handleImageSelect" />
 
                             <input ref="fileInput" type="file" accept=".pdf,.xls,.xlsx" multiple class="hidden"
                                 @change="handleDocSelect" />
@@ -630,7 +637,7 @@ defineExpose({
                         </div>
                     </div>
 
-                    <Button :icon="isSending ? faSpinner : faPaperPlane" :loading="isSending" @click="sendMessage" />
+                    <Button :icon="faPaperPlane" :loading="isSending" @click="sendMessage" />
                 </div>
             </div>
         </div>
