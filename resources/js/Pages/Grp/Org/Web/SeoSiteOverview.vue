@@ -355,7 +355,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                     </ul>
                 </SeoCard>
 
-                <SeoCard v-if="performance && (performance.mobile || performance.desktop)" :title="ctrans('Core Web Vitals')" :source="ctrans('Real users over 28 days, :date', { date: performance.mobile?.date ?? performance.desktop?.date ?? '-' })">
+                <SeoCard v-if="performance" :title="ctrans('Core Web Vitals')" :source="performance.mobile || performance.desktop ? ctrans('Real users over 28 days, :date', { date: performance.mobile?.date ?? performance.desktop?.date }) : ctrans('Chrome UX Report')">
                     <div class="grid gap-4 sm:grid-cols-2">
                         <article v-for="device in ['mobile', 'desktop']" :key="device" class="rounded-lg bg-gray-50 p-3">
                             <div class="flex flex-wrap items-center justify-between gap-2">
