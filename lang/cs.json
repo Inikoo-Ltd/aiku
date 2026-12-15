@@ -27777,6 +27777,8 @@
     "Ex-staff": "Bývalí zaměstnanci",
     "Last DM": "Poslední soukromá zpráva",
     "Only for these shop types": "Pouze pro tyto typy obchodů",
+    "Safe place": "Bezpečné místo",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Umožní APC nechat zásilku na bezpečném místě, když nikdo není doma, u každého objednaného štítku.",
     ":shipper is not used for :shop_type shops.": ":shipper se nepoužívá pro obchody typu :shop_type.",
     ":count fewer units than ordered now": ":count kusů méně, než je nyní objednáno",
     ":count more units than ordered now": ":count kusů více, než je nyní objednáno",

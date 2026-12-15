@@ -17036,6 +17036,8 @@
     "Ex-staff": "Eski çalışanlar",
     "Last DM": "Son doğrudan mesaj",
     "Only for these shop types": "Yalnızca bu mağaza türleri için",
+    "Safe place": "Güvenli yer",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Kimse yokken APC'nin paketi güvenli bir yere bırakmasına izin verir; rezerve edilen her etikette geçerlidir.",
     ":shipper is not used for :shop_type shops.": ":shipper, :shop_type mağazaları için kullanılmaz.",
     ":count fewer units than ordered now": "Şu an siparişten :count birim daha az",
     ":count more units than ordered now": "Şu an siparişten :count birim daha fazla",

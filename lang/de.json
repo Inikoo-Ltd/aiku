@@ -27567,6 +27567,8 @@
     "Ex-staff": "Ehemalige Mitarbeiter",
     "Last DM": "Letzte Direktnachricht",
     "Only for these shop types": "Nur für diese Shop-Typen",
+    "Safe place": "Sicherer Ablageort",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Erlaubt APC, das Paket an einem sicheren Ort abzulegen, wenn niemand da ist, bei jedem gebuchten Label.",
     ":shipper is not used for :shop_type shops.": ":shipper wird für :shop_type-Shops nicht verwendet.",
     ":count fewer units than ordered now": ":count Einheiten weniger als jetzt bestellt",
     ":count more units than ordered now": ":count Einheiten mehr als jetzt bestellt",

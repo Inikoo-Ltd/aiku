@@ -38013,6 +38013,8 @@
     "Export proofs": "出口证明",
     "Zero-rated exports the customer's own courier took, and their proof of export": "由客户自己的快递带走的零税率出口及其出口证明",
     "Only for these shop types": "仅限这些店铺类型",
+    "Safe place": "安全放置点",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "无人在家时允许 APC 将包裹放在安全地点，适用于每个预订的标签。",
     ":shipper is not used for :shop_type shops.": ":shipper 不用于 :shop_type 店铺。",
     ":organisation answered. The line is cancelled.": ":organisation 已回复。该行已取消。",
     "No change yet": "尚无变化",

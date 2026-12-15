@@ -4553,6 +4553,45 @@ test('a shipper kept for fulfilment shops is not offered to, nor books for, othe
     expect($fulfilmentOnly->refresh()->servesShopType($deliveryNote->shop->type))->toBeTrue();
 });
 
+test('an apc-gb shipper with safe place on asks APC to leave every parcel in a safe place, HELP-5275', function () {
+    Config::set('app.sandbox.shipper_apc_token', 'test-token');
+    \Illuminate\Support\Facades\Http::fake([
+        '*' => \Illuminate\Support\Facades\Http::response([
+            'Orders' => [
+                'Messages' => ['Code' => 'SUCCESS'],
+                'Order'    => [
+                    'OrderNumber'     => 'APC123',
+                    'WayBill'         => 'WB1',
+                    'Label'           => ['Content' => base64_encode('label')],
+                    'ShipmentDetails' => ['NumberOfPieces' => 1],
+                ],
+            ],
+        ], 200),
+    ]);
+
+    $safePlaceShipper = apiShipper($this, 'apc-gb');
+    UpdateShipper::make()->action($safePlaceShipper, ['shop_types' => ['fulfilment'], 'safe_place' => true]);
+    $plainShipper = apiShipper($this, 'apc-gb');
+
+    expect($safePlaceShipper->refresh()->settings)->toMatchArray(['shop_types' => ['fulfilment'], 'safe_place' => true])
+        ->and($plainShipper->allowsSafePlace())->toBeFalse();
+
+    $safePlaceShipper->update(['settings' => ['safe_place' => true]]);
+    StoreShipment::make()->action(deliveryNoteForShipping($this), $safePlaceShipper->refresh(), []);
+    StoreShipment::make()->action(deliveryNoteForShipping($this), $plainShipper, []);
+
+    $deliveriesSent = \Illuminate\Support\Facades\Http::recorded()
+        ->filter(fn ($pair) => $pair[0]->method() === 'POST')
+        ->map(fn ($pair) => $pair[0]->data()['Orders']['Order']['Delivery'])
+        ->values();
+
+    expect($deliveriesSent[0]['Safeplace'])->toBe('Allowed')
+        ->and($deliveriesSent[1])->not->toHaveKey('Safeplace');
+
+    UpdateShipper::make()->action($safePlaceShipper, ['safe_place' => false]);
+    expect($safePlaceShipper->refresh()->allowsSafePlace())->toBeFalse();
+});
+
 function royalMailShipperForTest($ctx): \App\Models\Dispatching\Shipper
 {
     Config::set('app.sandbox.shipper_royal_mail_token', 'test-token');

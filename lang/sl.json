@@ -437,6 +437,8 @@
     "Ex-staff": "Nekdanji zaposleni",
     "Last DM": "Zadnje neposredno sporočilo",
     "Only for these shop types": "Samo za te vrste trgovin",
+    "Safe place": "Varno mesto",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Omogoča APC, da paket pusti na varnem mestu, ko ni nikogar doma, pri vsaki rezervirani nalepki.",
     ":shipper is not used for :shop_type shops.": ":shipper se ne uporablja za trgovine vrste :shop_type.",
     ":count fewer units than ordered now": ":count enot manj, kot je zdaj naročeno",
     ":count more units than ordered now": ":count enot več, kot je zdaj naročeno",

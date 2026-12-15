@@ -23165,6 +23165,8 @@
     "Ex-staff": "पूर्व कर्मचारी",
     "Last DM": "अंतिम सीधा संदेश",
     "Only for these shop types": "केवल इन दुकान प्रकारों के लिए",
+    "Safe place": "सुरक्षित स्थान",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "कोई न होने पर APC को पार्सल सुरक्षित स्थान पर छोड़ने देता है, हर बुक किए गए लेबल पर।",
     ":shipper is not used for :shop_type shops.": ":shipper का उपयोग :shop_type दुकानों के लिए नहीं किया जाता है।",
     ":count fewer units than ordered now": "अभी ऑर्डर की गई मात्रा से :count यूनिट कम",
     ":count more units than ordered now": "अभी ऑर्डर की गई मात्रा से :count यूनिट अधिक",

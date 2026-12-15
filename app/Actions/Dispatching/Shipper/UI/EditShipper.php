@@ -80,6 +80,14 @@ class EditShipper extends OrgAction
                                     'valueProp'   => 'value',
                                     'value'       => (array) data_get($shipper->settings, 'shop_types', []),
                                 ],
+                                ...($shipper->api_shipper === 'apc-gb' ? [
+                                    'safe_place' => [
+                                        'type'        => 'toggle',
+                                        'label'       => __('Safe place'),
+                                        'information' => __('Lets APC leave the parcel in a safe place when nobody is in, on every label booked.'),
+                                        'value'       => $shipper->allowsSafePlace(),
+                                    ],
+                                ] : []),
                             ]
                         ]
                     ],

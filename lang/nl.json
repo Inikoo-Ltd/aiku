@@ -10534,6 +10534,8 @@
     "Ex-staff": "Oud-medewerkers",
     "Last DM": "Laatste direct bericht",
     "Only for these shop types": "Alleen voor deze winkeltypes",
+    "Safe place": "Veilige plek",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Laat APC het pakket op een veilige plek achterlaten als er niemand thuis is, bij elk geboekt label.",
     ":shipper is not used for :shop_type shops.": ":shipper wordt niet gebruikt voor :shop_type-winkels.",
     ":count fewer units than ordered now": ":count eenheden minder dan nu besteld",
     ":count more units than ordered now": ":count eenheden meer dan nu besteld",
