@@ -122,6 +122,7 @@ class IndexFulfilmentWorkSessions
                 ->column(key: 'started_at', label: __('From'), canBeHidden: false, sortable: true)
                 ->column(key: 'ended_at', label: __('To'), canBeHidden: false)
                 ->column(key: 'seconds', label: __('Hours'), canBeHidden: false, sortable: true)
+                ->column(key: 'charged', label: __('Charged'), canBeHidden: false)
                 ->column(key: 'note', label: __('Note'))
                 ->column(key: 'recorded_by', label: __('Recorded by'))
                 ->column(key: 'actions', label: '', canBeHidden: false)

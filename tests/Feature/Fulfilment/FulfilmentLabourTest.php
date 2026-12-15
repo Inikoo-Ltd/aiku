@@ -329,6 +329,10 @@ test('UI labour page shows the dashboard and the work recorded, and only supervi
     get($labour)->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Org/Fulfilment/Labour')
         ->where('can_record', true)
+        ->where('can_charge', true)
+        ->where('routes.charge.name', 'grp.models.fulfilment_work_session.charge')
+        ->where('routes.uncharge.name', 'grp.models.fulfilment_work_session.uncharge')
+        ->has('currency')
         ->has('activities', 5)
         ->has('staff')
         ->has('dashboard.kpis.seconds')
@@ -351,7 +355,7 @@ test('UI labour page shows the dashboard and the work recorded, and only supervi
     $viewer->givePermissionTo("fulfilment-shop.{$this->fulfilment->id}.view");
     actingAs($viewer->refresh());
 
-    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', false)->where('staff', []));
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', false)->where('staff', [])->where('can_charge', false)->where('services', []));
     post(route('grp.models.fulfilment.work_sessions.store', ['fulfilment' => $this->fulfilment->id]), ['employee_ids' => [$worker->id], 'activity' => 'other'])->assertForbidden();
     patch(route('grp.models.fulfilment_work_session.update', ['fulfilmentWorkSession' => $session->id]), ['stop' => true])->assertForbidden();
     delete(route('grp.models.fulfilment_work_session.delete', ['fulfilmentWorkSession' => $session->id]))->assertForbidden();
@@ -361,9 +365,14 @@ test('UI labour page shows the dashboard and the work recorded, and only supervi
     $warehouseSupervisor->givePermissionTo("supervisor-incoming.{$this->fulfilment->warehouses->first()->id}");
     actingAs($warehouseSupervisor->refresh());
 
-    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', true));
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', true)->where('can_charge', false)->where('services', []));
     post(route('grp.models.fulfilment.work_sessions.store', ['fulfilment' => $this->fulfilment->id]), ['employee_ids' => [$worker->id], 'activity' => 'other'])->assertSessionHasNoErrors();
     expect(FulfilmentWorkSession::where('employee_id', $worker->id)->running()->value('activity')->value)->toBe('other');
+
+    $charger = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
+    $charger->givePermissionTo("fulfilment-shop.{$this->fulfilment->id}.edit");
+    actingAs($charger->refresh());
+    get($labour)->assertInertia(fn (AssertableInertia $page) => $page->where('can_record', false)->where('can_charge', true)->has('services'));
 
     $outsider = StoreGuest::make()->action($this->organisation->group, [...Guest::factory()->definition(), 'positions' => []])->getUser();
     actingAs($outsider->refresh());
@@ -415,6 +424,14 @@ test('a finished job is charged to the open bill of its customer for the quantit
 
     $chargeRoute = route('grp.models.fulfilment_work_session.charge', ['fulfilmentWorkSession' => $session->id]);
     post($chargeRoute, ['asset_id' => $service->asset_id, 'quantity' => 0])->assertSessionHasErrors('quantity');
+    $notOnSale = StoreService::make()->action($this->fulfilment->shop, [
+        'code'  => 'LAB'.Str::upper(Str::random(5)),
+        'name'  => 'Service still being set up',
+        'price' => 5,
+        'unit'  => RentalUnitEnum::DAY->value,
+        'state' => ServiceStateEnum::IN_PROCESS,
+    ]);
+    post($chargeRoute, ['asset_id' => $notOnSale->asset_id, 'quantity' => 1])->assertSessionHasErrors('asset_id');
     post($chargeRoute, $charge)->assertSessionHasNoErrors();
 
     $session->refresh();
@@ -439,6 +456,7 @@ test('a finished job is charged to the open bill of its customer for the quantit
 
     get(route('grp.org.fulfilments.show.operations.labour', [$this->organisation->slug, $this->fulfilment->slug]).'?tab=sessions&sessions_elements[activity]=loading_unloading&sessions_filter[global]='.urlencode(Str::after($worker->contact_name, 'Labour Worker ')))
         ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('services', fn ($services) => collect($services)->contains(fn ($option) => $option['id'] === $service->asset_id && $option['price'] === 13.75 && $option['name'] === 'Half hour of warehouse work'))
             ->where('sessions.data.0.charged', true)
             ->where('sessions.data.0.charged_quantity', 3)
             ->where('sessions.data.0.charged_service', 'Half hour of warehouse work'));

@@ -54,7 +54,7 @@ export interface LabourDashboardData {
     kpis: Record<"seconds" | "people" | "share", Kpi>
     people: { id: number; name: string; seconds: number; clocked_seconds: number; share: number | null; sessions: number }[]
     activities: { activity: string; label: string; seconds: number; people: number }[]
-    customers: { id: number | null; name: string | null; slug: string | null; seconds: number; people: number }[]
+    customers: { id: number | null; name: string | null; slug: string | null; seconds: number; charged_seconds: number; people: number }[]
     daily: { days: string[]; hours: number[]; people: number[] }
     has_sessions: boolean
 }
@@ -330,7 +330,10 @@ const trendOptions = computed(() => ({
                         <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
                             <div class="h-full rounded-full" :class="customer.id ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: barWidth(customer.seconds, maxOf(data.customers)) }" />
                         </div>
-                        <div class="mt-0.5 text-xs text-gray-500">{{ customer.people === 1 ? ctrans("1 person") : ctrans(":n people", { n: customer.people }) }}</div>
+                        <div class="mt-0.5 text-xs text-gray-500">
+                            {{ customer.people === 1 ? ctrans("1 person") : ctrans(":n people", { n: customer.people }) }}
+                            <template v-if="customer.id"> · {{ customer.charged_seconds ? ctrans(":hours in jobs charged", { hours: hoursLabel(customer.charged_seconds, "0m") }) : ctrans("nothing charged") }}</template>
+                        </div>
                     </li>
                 </ul>
             </div>

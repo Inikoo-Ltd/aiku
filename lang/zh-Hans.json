@@ -1,4 +1,12 @@
 {
+    "Charge this work to the customer": "向客户收取这项工作的费用",
+    "Choose the service to charge": "选择要收费的服务",
+    "Add to the bill": "加到账单",
+    "Take the charge off": "取消收费",
+    "Press again to take it off": "再按一次取消",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "这会在客户未结账单上添加一行该服务。收取多少单位由您决定：系统不会替您取整。",
+    ":hours in jobs charged": "已收费工作 :hours",
+    "nothing charged": "未收费",
     "One word of at least three letters, without spaces or numbers.": "只能是一个至少三个字母的词，不能有空格或数字。",
     "Courier labels": "快递面单",
     "Name on labels": "面单上的名称",

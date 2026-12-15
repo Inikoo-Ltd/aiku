@@ -30,6 +30,7 @@ trait WithFulfilmentLabourAuthorisation
     {
         return $user->authTo([
             "fulfilment-shop.$fulfilment->id.view",
+            "fulfilment-shop.$fulfilment->id.edit",
             "accounting.$fulfilment->organisation_id.view",
         ]) || self::canRecordFulfilmentLabour($user, $fulfilment);
     }

@@ -1,4 +1,12 @@
 {
+    "Charge this work to the customer": "Taxați clientul pentru această lucrare",
+    "Choose the service to charge": "Alegeți serviciul de taxat",
+    "Add to the bill": "Adăugați pe factură",
+    "Take the charge off": "Scoateți taxarea",
+    "Press again to take it off": "Apăsați din nou pentru a o scoate",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "Aceasta adaugă o linie a serviciului pe factura deschisă a clientului. Dumneavoastră decideți câte unități taxați: nimic nu se rotunjește automat.",
+    ":hours in jobs charged": ":hours în lucrări taxate",
+    "nothing charged": "nimic taxat",
     "One word of at least three letters, without spaces or numbers.": "Un singur cuvânt de cel puțin trei litere, fără spații sau cifre.",
     "Courier labels": "Etichete de curierat",
     "Name on labels": "Nume pe etichete",

@@ -1,4 +1,12 @@
 {
+    "Charge this work to the customer": "Obciąż klienta za tę pracę",
+    "Choose the service to charge": "Wybierz usługę do naliczenia",
+    "Add to the bill": "Dodaj do rachunku",
+    "Take the charge off": "Usuń obciążenie",
+    "Press again to take it off": "Naciśnij ponownie, aby usunąć",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "To dodaje pozycję usługi do otwartego rachunku klienta. Ty decydujesz, ile jednostek naliczyć: nic nie jest zaokrąglane za Ciebie.",
+    ":hours in jobs charged": ":hours w pracach naliczonych",
+    "nothing charged": "nic nie naliczono",
     "One word of at least three letters, without spaces or numbers.": "Jedno słowo z co najmniej trzech liter, bez spacji i cyfr.",
     "Courier labels": "Etykiety kurierskie",
     "Name on labels": "Nazwa na etykietach",

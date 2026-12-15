@@ -1,4 +1,12 @@
 {
+    "Charge this work to the customer": "Účtovať túto prácu zákazníkovi",
+    "Choose the service to charge": "Vyberte službu, ktorá sa účtuje",
+    "Add to the bill": "Pridať na faktúru",
+    "Take the charge off": "Zrušiť účtovanie",
+    "Press again to take it off": "Stlačte znova na zrušenie",
+    "This adds a line of the service to the customer's open bill. You decide how many units to charge: nothing is rounded for you.": "Týmto sa na otvorenú faktúru zákazníka pridá riadok služby. Počet účtovaných jednotiek určujete vy: nič sa za vás nezaokrúhľuje.",
+    ":hours in jobs charged": ":hours v účtovaných prácach",
+    "nothing charged": "nič neúčtované",
     "One word of at least three letters, without spaces or numbers.": "Jedno slovo s aspoň tromi písmenami, bez medzier a číslic.",
     "Courier labels": "Kuriérske štítky",
     "Name on labels": "Názov na štítkoch",

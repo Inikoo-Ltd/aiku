@@ -11,6 +11,7 @@ namespace App\Actions\Fulfilment\FulfilmentWorkSession;
 use App\Actions\Fulfilment\RecurringBillTransaction\StoreRecurringBillTransaction;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithFulfilmentShopEditAuthorisation;
+use App\Enums\Catalogue\Asset\AssetStateEnum;
 use App\Enums\Fulfilment\RecurringBill\RecurringBillStatusEnum;
 use App\Models\Catalogue\Asset;
 use App\Models\Catalogue\HistoricAsset;
@@ -81,7 +82,7 @@ class ChargeFulfilmentWorkSession extends OrgAction
     public function rules(): array
     {
         return [
-            'asset_id' => ['required', 'integer', Rule::exists('assets', 'id')->where('shop_id', $this->fulfilment->shop_id)->where('model_type', 'Service')->whereNotNull('current_historic_asset_id')],
+            'asset_id' => ['required', 'integer', Rule::exists('assets', 'id')->where('shop_id', $this->fulfilment->shop_id)->where('model_type', 'Service')->where('state', AssetStateEnum::ACTIVE->value)->whereNotNull('current_historic_asset_id')],
             'quantity' => ['required', 'numeric', 'gt:0', 'max:9999'],
         ];
     }
