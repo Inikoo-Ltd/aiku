@@ -1,4 +1,8 @@
 {
+    "One word of at least three letters, without spaces or numbers.": "只能是一个至少三个字母的词，不能有空格或数字。",
+    "Courier labels": "快递面单",
+    "Name on labels": "面单上的名称",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "放在 APC 面单上客户订单参考号前面的一个词，例如 CAHM 8E9Z28766Q Zenergy。留空则使用客户名称的第一个词。",
     ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code 是变体选项，但在此店铺中没有变体。请先将其添加到变体中，然后才能上架销售。",
     "Rejected leaves cannot be edited.": "已拒绝的假期无法编辑。",
     "Export failed. Please try again.": "导出失败，请重试。",

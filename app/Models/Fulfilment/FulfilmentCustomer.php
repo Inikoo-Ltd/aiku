@@ -8,6 +8,7 @@
 
 namespace App\Models\Fulfilment;
 
+use App\Actions\Fulfilment\CourierInvoice\MatchCourierInvoiceLine;
 use App\Enums\Fulfilment\FulfilmentCustomer\FulfilmentCustomerStatusEnum;
 use App\Models\CRM\Customer;
 use App\Models\Helpers\SerialReference;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Str;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\Sluggable\HasSlug;
 use Spatie\Sluggable\SlugOptions;
@@ -209,6 +211,29 @@ class FulfilmentCustomer extends Model implements HasMedia
             'service_code'          => $serviceCode,
             'shipping_account_name' => Arr::get($this->data, 'click_and_drop.shipping_account_name'),
         ];
+    }
+
+    /**
+     * HELP-5270: the word put before the order reference on courier labels ("CAHM 8E9Z28766Q Zenergy"). Staff set it on the
+     * customer's edit page; otherwise it is the first word of their name that is not The, Ltd, UK…, the word the courier
+     * invoice is matched by.
+     */
+    public function courierLabelName(): ?string
+    {
+        $labelName = trim((string) Arr::get($this->data, 'courier_label_name'));
+        if ($labelName !== '') {
+            return $labelName;
+        }
+
+        $name = $this->customer?->company_name ?: $this->customer?->name;
+        foreach (preg_split('/[^\pL\pN]+/u', (string) $name, -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $letters = preg_replace('/[^A-Z]/', '', Str::upper(Str::ascii($word)));
+            if (strlen($letters) >= 3 && !in_array($letters, MatchCourierInvoiceLine::NAME_STOPWORDS, true)) {
+                return $word;
+            }
+        }
+
+        return null;
     }
 
     /** @noinspection PhpPossiblePolymorphicInvocationInspection */
