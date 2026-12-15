@@ -28171,5 +28171,6 @@
     "Set price": "Nastavit cenu",
     "Priced once the design is approved": "Cena se nastaví po schválení návrhu",
     "Choose the packaging supplier first": "Nejprve vyberte dodavatele obalů",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Tento dodavatel je nastaven v :organisations, ale tam nemůžete upravovat nákup. Požádejte vedoucího nákupu, aby vám dal přístup nebo objednávku zadal."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Tento dodavatel je nastaven v :organisations, ale tam nemůžete upravovat nákup. Požádejte vedoucího nákupu, aby vám dal přístup nebo objednávku zadal.",
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Kolik vaši kupující na eBay platí za poštovné u každé objednávky, 0 pro poštovné zdarma. Není to částka, kterou účtujeme vám: naši dopravu vám účtujeme u každé objednávky jako obvykle."
 }

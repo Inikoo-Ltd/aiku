@@ -38483,5 +38483,6 @@
     "Priced once the design is approved": "设计批准后定价",
     "Choose the packaging supplier first": "请先选择包装供应商",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "该供应商已在 :organisations 设置，但您无权编辑那里的采购。请联系采购经理为您开通权限或代为下单。",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code 是变体选项，但在此店铺中没有变体。请先将其添加到变体中，然后才能上架销售。"
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code 是变体选项，但在此店铺中没有变体。请先将其添加到变体中，然后才能上架销售。",
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "您的 eBay 买家每笔订单支付的运费，0 表示免运费。这不是我们向您收取的费用：我们的运费仍会照常在每笔订单中向您收取。"
 }

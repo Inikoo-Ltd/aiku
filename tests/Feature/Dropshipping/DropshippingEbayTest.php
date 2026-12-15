@@ -3407,6 +3407,26 @@ test('a new postage policy takes the shop handling days', function () {
     expect(json_decode(sentEbayRequest('POST', '/sell/account/v1/fulfillment_policy')->body(), true)['handlingTime']['value'])->toBe(4);
 });
 
+test('a new postage policy with no price from the channel is free postage, never a made-up £1 customers read as our shipping', function () {
+    $ebayUser = ebayChannel($this);
+    fakeEbay($this, [
+        '/sell/account/v1/fulfillment_policy' => ['fulfillmentPolicyId' => 'fp-new'],
+        '/metadata'                           => [],
+    ]);
+
+    $ebayUser->refresh()->createFulfilmentPolicy([]);
+
+    $shippingService = sentEbayRequest('POST', '/sell/account/v1/fulfillment_policy')->data()['shippingOptions'][0]['shippingServices'][0];
+    expect($shippingService['shippingCost']['value'])->toBe('0')
+        ->and($shippingService['freeShipping'])->toBe('true');
+});
+
+test('the Shipping price explanation reaches eBay customers in their own language', function (string $locale) {
+    $explanation = 'What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.';
+
+    expect(__($explanation, [], $locale))->not->toBe($explanation)->not->toBeEmpty();
+})->with(['es', 'de', 'fr', 'it', 'sk', 'pl', 'cs', 'nl', 'hu', 'pt', 'ro', 'zh-Hans']);
+
 test('our postage policy named after an earlier channel of the same eBay account is ours too', function () {
     $earlier  = ebayChannel($this);
     $ebayUser = ebayChannel($this);

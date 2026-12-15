@@ -38456,5 +38456,6 @@
     "Priced once the design is approved": "Cena sa nastaví po schválení návrhu",
     "Choose the packaging supplier first": "Najprv vyberte dodávateľa obalov",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Tento dodávateľ je nastavený v :organisations, ale tam nemôžete upravovať nákup. Požiadajte vedúceho nákupu, aby vám dal prístup alebo objednávku zadal.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code je možnosť variantu, ale v tomto obchode nemá variant. Najprv ho pridajte do variantu, potom ho možno dať do predaja."
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code je možnosť variantu, ale v tomto obchode nemá variant. Najprv ho pridajte do variantu, potom ho možno dať do predaja.",
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Koľko platia vaši kupujúci na eBay za poštovné pri každej objednávke, 0 pre poštovné zadarmo. Nie je to suma, ktorú účtujeme vám: našu dopravu vám účtujeme pri každej objednávke ako zvyčajne."
 }

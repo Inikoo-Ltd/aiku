@@ -158,6 +158,7 @@ trait WithCustomerSalesChannelSettingsBlueprint
                         'shipping_price' => [
                             'type' => 'input',
                             'label' => __('Shipping price'),
+                            'information' => __('What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.'),
                             'value' => Arr::get($customerSalesChannel->settings, 'shipping.price')
                         ],
                         'shipping_max_dispatch_time' => [
