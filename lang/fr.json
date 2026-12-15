@@ -27699,6 +27699,8 @@
     "Ex-staff": "Anciens employés",
     "Last DM": "Dernier message direct",
     "Only for these shop types": "Uniquement pour ces types de boutique",
+    "Safe place": "Lieu sûr",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Permet à APC de déposer le colis dans un lieu sûr en cas d'absence, pour chaque étiquette réservée.",
     ":shipper is not used for :shop_type shops.": ":shipper n'est pas utilisé pour les boutiques :shop_type.",
     ":count fewer units than ordered now": ":count unités de moins que la commande actuelle",
     ":count more units than ordered now": ":count unités de plus que la commande actuelle",

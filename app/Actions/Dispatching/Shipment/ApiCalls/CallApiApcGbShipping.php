@@ -149,6 +149,10 @@ class CallApiApcGbShipping extends OrgAction
             ]
         ];
 
+        if ($shipper->allowsSafePlace()) {
+            $prepareParams['Delivery']['Safeplace'] = 'Allowed';
+        }
+
         $isDangerousGoods = $parent instanceof DeliveryNote && $parent->hasDangerousGoods();
 
         if ($isDangerousGoods) {

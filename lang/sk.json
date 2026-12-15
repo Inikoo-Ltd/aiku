@@ -37925,6 +37925,8 @@
     "Export proofs": "Doklady o vývoze",
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exporty s nulovou sadzbou, ktoré prevzal vlastný kuriér zákazníka, a ich doklad o vývoze",
     "Only for these shop types": "Len pre tieto typy obchodov",
+    "Safe place": "Bezpečné miesto",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Umožní APC nechať zásielku na bezpečnom mieste, keď nikto nie je doma, pri každom objednanom štítku.",
     ":shipper is not used for :shop_type shops.": ":shipper sa nepoužíva pre obchody typu :shop_type.",
     ":organisation answered. The line is cancelled.": ":organisation odpovedal(a). Riadok je zrušený.",
     "No change yet": "Zatiaľ bez zmeny",

@@ -2089,6 +2089,8 @@
     "Ex-staff": "元スタッフ",
     "Last DM": "最後のDM",
     "Only for these shop types": "これらのショップタイプのみ",
+    "Safe place": "置き配",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "不在時にAPCが荷物を安全な場所に置けるようにします（予約するすべてのラベルに適用）。",
     ":shipper is not used for :shop_type shops.": ":shipper は :shop_type ショップでは使用されません。",
     ":count fewer units than ordered now": "現在の注文より :count 個少ない",
     ":count more units than ordered now": "現在の注文より :count 個多い",

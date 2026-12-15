@@ -10079,6 +10079,8 @@
     "Ex-staff": "Бивши служители",
     "Last DM": "Последно лично съобщение",
     "Only for these shop types": "Само за тези видове магазини",
+    "Safe place": "Безопасно място",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Позволява на APC да остави пратката на безопасно място, когато няма никой, за всеки резервиран етикет.",
     ":shipper is not used for :shop_type shops.": ":shipper не се използва за магазини от тип :shop_type.",
     ":count fewer units than ordered now": ":count бройки по-малко от поръчаните сега",
     ":count more units than ordered now": ":count бройки повече от поръчаните сега",

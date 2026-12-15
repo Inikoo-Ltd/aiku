@@ -10548,6 +10548,8 @@
     "Ex-staff": "Tidigare anställda",
     "Last DM": "Senaste direktmeddelande",
     "Only for these shop types": "Endast för dessa butikstyper",
+    "Safe place": "Säker plats",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Låter APC lämna paketet på en säker plats när ingen är hemma, på varje bokad etikett.",
     ":shipper is not used for :shop_type shops.": ":shipper används inte för :shop_type-butiker.",
     ":count fewer units than ordered now": ":count enheter färre än beställt nu",
     ":count more units than ordered now": ":count enheter fler än beställt nu",

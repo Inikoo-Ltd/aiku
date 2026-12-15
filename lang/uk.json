@@ -7747,6 +7747,8 @@
     "Ex-staff": "Колишні працівники",
     "Last DM": "Останнє особисте повідомлення",
     "Only for these shop types": "Лише для цих типів магазинів",
+    "Safe place": "Безпечне місце",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Дозволяє APC залишити посилку в безпечному місці, коли нікого немає вдома, для кожної заброньованої етикетки.",
     ":shipper is not used for :shop_type shops.": ":shipper не використовується для магазинів типу :shop_type.",
     ":count fewer units than ordered now": ":count од. менше, ніж замовлено зараз",
     ":count more units than ordered now": ":count од. більше, ніж замовлено зараз",

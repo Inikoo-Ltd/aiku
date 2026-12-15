@@ -24195,6 +24195,8 @@
     "Ex-staff": "Mantan staf",
     "Last DM": "DM terakhir",
     "Only for these shop types": "Hanya untuk jenis toko ini",
+    "Safe place": "Tempat aman",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Mengizinkan APC meninggalkan paket di tempat aman saat tidak ada orang, pada setiap label yang dipesan.",
     ":shipper is not used for :shop_type shops.": ":shipper tidak digunakan untuk toko :shop_type.",
     ":count fewer units than ordered now": ":count unit lebih sedikit dari pesanan sekarang",
     ":count more units than ordered now": ":count unit lebih banyak dari pesanan sekarang",

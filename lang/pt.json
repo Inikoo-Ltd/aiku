@@ -37829,6 +37829,8 @@
     "Export proofs": "Provas de exportação",
     "Zero-rated exports the customer's own courier took, and their proof of export": "Exportações com taxa zero levadas pela estafeta do próprio cliente, e a sua prova de exportação",
     "Only for these shop types": "Apenas para estes tipos de loja",
+    "Safe place": "Local seguro",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Permite que a APC deixe a encomenda num local seguro quando não está ninguém, em cada etiqueta reservada.",
     ":shipper is not used for :shop_type shops.": ":shipper não é usado para lojas :shop_type.",
     ":organisation answered. The line is cancelled.": ":organisation respondeu. A linha foi cancelada.",
     "No change yet": "Ainda sem alterações",

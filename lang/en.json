@@ -27513,6 +27513,8 @@
     "Ex-staff": "Ex-staff",
     "Last DM": "Last DM",
     "Only for these shop types": "Only for these shop types",
+    "Safe place": "Safe place",
+    "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.": "Lets APC leave the parcel in a safe place when nobody is in, on every label booked.",
     ":shipper is not used for :shop_type shops.": ":shipper is not used for :shop_type shops.",
     ":count fewer units than ordered now": ":count fewer units than ordered now",
     ":count more units than ordered now": ":count more units than ordered now",
