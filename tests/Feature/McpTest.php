@@ -6282,6 +6282,7 @@ describe('changing info websites through the assistant', function () {
         config(['filesystems.disks.catalogue-iris-r2.url' => 'storage.aiku.test']);
         Illuminate\Support\Facades\Storage::fake('catalogue-iris-r2');
         Pest\Laravel\actingAs($this->user);
+        Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
 
         Pest\Laravel\get(route('grp.marketing.info_websites.show', [$this->staticWebsite->slug]))->assertOk()
             ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->where('pageHead.actions.0.route.name', 'grp.marketing.info_websites.edit'));
@@ -6291,8 +6292,8 @@ describe('changing info websites through the assistant', function () {
 
         $update = fn (array $data) => Pest\Laravel\patch(route('grp.models.static_website.update', [$this->staticWebsite->id]), $data);
         $update(['instagram_account_id' => 'not-digits'])->assertSessionHasErrors('instagram_account_id');
-        $update(['instagram_account_id' => '17840000000000077'])->assertRedirect();
-        $update(['instagram_access_token' => 'site-token'])->assertRedirect();
+        $update(['instagram_account_id' => '17840000000000077'])->assertOk();
+        $update(['instagram_access_token' => 'site-token'])->assertOk();
 
         $this->staticWebsite->refresh();
         expect(data_get($this->staticWebsite->settings, 'instagram.access_token'))->not->toBe('site-token')
@@ -6319,7 +6320,7 @@ describe('changing info websites through the assistant', function () {
         expect($graphCalls->first()[0]->url())->toContain('/17840000000000077/media')
             ->and($graphCalls->first()[0]->header('Authorization')[0])->toBe('Bearer site-token');
 
-        $update(['instagram_account_id' => ''])->assertRedirect();
+        $update(['instagram_account_id' => ''])->assertOk();
         expect($this->staticWebsite->refresh()->instagramAccount())->toBeNull()
             ->and($this->staticWebsite->settings)->not->toHaveKey('instagram');
     });

@@ -7,7 +7,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from "vue"
 import { router } from "@inertiajs/vue3"
+import { differenceInCalendarDays, format } from "date-fns"
 import { formatInTimeZone } from "date-fns-tz"
+import DatePicker from "primevue/datepicker"
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip } from "chart.js"
 import { Line } from "vue-chartjs"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
@@ -90,9 +92,19 @@ const period = ref(props.data?.period ?? "today")
 watch(() => props.data?.period, (value) => { if (value) period.value = value })
 watch(period, (value) => {
     if (value !== props.data?.period) {
-        router.reload({ data: { period: value }, only: ["dashboard"] })
+        range.value = null
+        router.reload({ data: { period: value, from: null, to: null }, only: ["dashboard"] })
     }
 })
+
+const localDay = (day: string) => new Date(`${day}T00:00:00`)
+const range = ref<(Date | null)[] | null>(props.data?.period === "custom" ? [localDay(props.data.from), localDay(props.data.to)] : null)
+watch(range, (value) => {
+    if (value?.[0] && value?.[1]) {
+        router.reload({ data: { from: format(value[0], "yyyy-MM-dd"), to: format(value[1], "yyyy-MM-dd") }, only: ["dashboard"] })
+    }
+})
+const rangePickerPt = { pcInputText: { root: { class: "!w-52 !py-1 !text-xs" } } }
 
 const tz = computed(() => props.data?.timezone ?? "UTC")
 const periodLabel = computed(() => {
@@ -106,6 +118,10 @@ const previousLabel = computed(() => {
         case "today": return ctrans("vs yesterday")
         case "yesterday": return ctrans("vs day before")
         case "week": return ctrans("vs prev. 7 days")
+        case "custom": {
+            const days = differenceInCalendarDays(localDay(props.data.to), localDay(props.data.from)) + 1
+            return days === 1 ? ctrans("vs day before") : ctrans("vs the :n days before", { n: days })
+        }
         default: return ctrans("vs prev. 30 days")
     }
 })
@@ -253,7 +269,23 @@ const trendOptions = computed(() => ({
         <section>
             <div class="mb-2 flex flex-wrap items-center justify-between gap-3">
                 <h2 class="font-semibold">{{ ctrans("What fulfilment took") }} <span class="ml-1 text-sm font-normal text-gray-500">{{ periodLabel }}</span></h2>
-                <SegmentedToggle v-model="period" :options="periodOptions" :ariaLabel="ctrans('Period')" />
+                <div class="flex flex-wrap items-center gap-2">
+                    <SegmentedToggle v-model="period" :options="periodOptions" :ariaLabel="ctrans('Period')" />
+                    <DatePicker
+                        v-model="range"
+                        selectionMode="range"
+                        :maxDate="new Date()"
+                        :manualInput="false"
+                        hideOnRangeSelection
+                        showIcon
+                        iconDisplay="input"
+                        dateFormat="d M yy"
+                        class="[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
+                        :pt="rangePickerPt"
+                        :placeholder="ctrans('Pick dates')"
+                        :aria-label="ctrans('Pick dates')"
+                    />
+                </div>
             </div>
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div v-for="tile in kpiTiles" :key="tile.key" class="rounded-lg border border-gray-200 bg-white px-4 py-3">

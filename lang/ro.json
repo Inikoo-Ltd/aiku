@@ -1,4 +1,7 @@
 {
+    "Pick dates": "Alegeți datele",
+    "vs the :n days before": "față de cele :n zile dinainte",
+    "Set when the work really ended before charging it": "Setați când s-a terminat de fapt lucrarea înainte de a o factura",
     "Only :room more can be entered here, that is all :step has made for this order. Record :step first": "Se mai pot introduce aici doar :room, atât s-a făcut la :step pentru această comandă. Înregistrați mai întâi :step",
     "Charge this work to the customer": "Taxați clientul pentru această lucrare",
     "Choose the service to charge": "Alegeți serviciul de taxat",

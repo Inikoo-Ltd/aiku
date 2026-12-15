@@ -38,6 +38,13 @@ class DeleteRecurringBillTransaction extends OrgAction
 
         DB::transaction(function () use ($recurringBillTransaction) {
             DB::table('invoice_transactions')->where('recurring_bill_transaction_id', $recurringBillTransaction->id)->update(['recurring_bill_transaction_id' => null]);
+            DB::table('fulfilment_work_sessions')->where('recurring_bill_transaction_id', $recurringBillTransaction->id)->update([
+                'recurring_bill_transaction_id' => null,
+                'charged_asset_id'              => null,
+                'charged_quantity'              => null,
+                'charged_at'                    => null,
+                'charged_by_user_id'            => null,
+            ]);
             $recurringBillTransaction->forceDelete();
 
         });

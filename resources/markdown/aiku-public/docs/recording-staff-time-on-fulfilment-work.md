@@ -49,7 +49,7 @@ Press **Start the clock** or **Record the work**.
 ## The Dashboard tab
 
 - **On fulfilment work now**: a card per person with the activity, the customer and a running clock.
-- **Today**, **Yesterday**, **7 days**, **30 days** switch the period. Three figures follow it, each beside the period before: **Hours on fulfilment**, **People who worked on it** and **Share of their clocked time**, which is the part of everything those people clocked that went to fulfilment.
+- **Today**, **Yesterday**, **7 days**, **30 days** switch the period, and the date box beside them takes any range, such as a calendar week or month. Three figures follow it, each beside the period before: **Hours on fulfilment**, **People who worked on it** and **Share of their clocked time**, which is the part of everything those people clocked that went to fulfilment.
 - **By person**, **By activity** and **By customer** split the hours. By customer also shows the hours in jobs already charged.
 - **Last 30 days** is the hours per day.
 
