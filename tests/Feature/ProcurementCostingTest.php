@@ -173,6 +173,7 @@ beforeAll(function () {
 
 
 beforeEach(function () {
+    StockDelivery::enableAuditing();
     $this->organisation      = createOrganisation();
     $this->otherOrganisation = createOrganisation();
     $this->group             = group();

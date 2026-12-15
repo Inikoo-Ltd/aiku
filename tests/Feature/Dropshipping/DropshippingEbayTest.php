@@ -1814,6 +1814,7 @@ test('Save & Publish on a product not on eBay yet saves it and says Create new p
 
     $error = $this->postJson(route('retina.models.portfolio.update_new_product.publish', ['portfolio' => $portfolio->id]), [
         'title' => 'Published title',
+        'description' => 'Published description',
     ])->assertStatus(422)->json('errors.title.0');
 
     expect($error)->toContain('not on eBay yet')->toContain('Create new product')
@@ -1821,6 +1822,7 @@ test('Save & Publish on a product not on eBay yet saves it and says Create new p
 
     $this->postJson(route('retina.models.portfolio.update_new_product.draft', ['portfolio' => $portfolio->id]), [
         'title' => 'Saved title',
+        'description' => 'Saved description',
     ])->assertSessionHasNoErrors();
 
     expect($portfolio->refresh()->customer_product_name)->toBe('Saved title')
