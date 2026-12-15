@@ -14091,5 +14091,6 @@
     ":url is not a public internet address.": ":url non è un indirizzo internet pubblico.",
     "Redirected to :url, which is not a public internet address.": "Reindirizzato a :url, che non è un indirizzo internet pubblico.",
     "Email for tracking": "Email per il tracciamento",
-    "Who receives the parcel, for the courier label and tracking emails": "Chi riceve il pacco, per l'etichetta del corriere e le email di tracciamento"
+    "Who receives the parcel, for the courier label and tracking emails": "Chi riceve il pacco, per l'etichetta del corriere e le email di tracciamento",
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Quanto pagano i suoi acquirenti eBay per la spedizione di ogni ordine, 0 per la spedizione gratuita. Non è quanto le addebitiamo noi: la nostra spedizione le viene addebitata su ogni ordine come di consueto."
 }

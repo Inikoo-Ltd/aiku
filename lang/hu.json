@@ -10179,5 +10179,6 @@
     ":url is not a public internet address.": "A(z) :url nem nyilvános internetcím.",
     "Redirected to :url, which is not a public internet address.": "Átirányítva ide: :url, amely nem nyilvános internetcím.",
     "Email for tracking": "E-mail a nyomon követéshez",
-    "Who receives the parcel, for the courier label and tracking emails": "Ki veszi át a csomagot, a futárcímkéhez és a nyomkövetési e-mailekhez"
+    "Who receives the parcel, for the courier label and tracking emails": "Ki veszi át a csomagot, a futárcímkéhez és a nyomkövetési e-mailekhez",
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Amennyit az Ön eBay-vásárlói rendelésenként a postaköltségért fizetnek, 0 az ingyenes szállításhoz. Ez nem az, amit mi felszámítunk Önnek: a mi szállításunkat a szokásos módon minden rendelésnél felszámítjuk Önnek."
 }

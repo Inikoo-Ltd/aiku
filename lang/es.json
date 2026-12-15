@@ -38438,5 +38438,6 @@
     "Priced once the design is approved": "Se pone precio cuando se aprueba el diseño",
     "Choose the packaging supplier first": "Elige primero el proveedor de embalaje",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este proveedor está dado de alta en :organisations, pero no puedes editar compras allí. Pide a un responsable de compras que te dé acceso o que haga el pedido.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code es una opción de variante pero no tiene variante en esta tienda. Añádalo primero a una variante y después podrá ponerse a la venta."
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code es una opción de variante pero no tiene variante en esta tienda. Añádalo primero a una variante y después podrá ponerse a la venta.",
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Lo que pagan sus compradores de eBay por el envío de cada pedido; 0 para envío gratis. No es lo que le cobramos nosotros: nuestro envío se le cobra en cada pedido como siempre."
 }

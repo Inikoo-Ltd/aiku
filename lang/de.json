@@ -27973,5 +27973,6 @@
     "Set price": "Preis festlegen",
     "Priced once the design is approved": "Bepreist, sobald das Design freigegeben ist",
     "Choose the packaging supplier first": "Wählen Sie zuerst den Verpackungslieferanten",
-    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Dieser Lieferant ist in :organisations eingerichtet, aber Sie können dort den Einkauf nicht bearbeiten. Bitten Sie einen Einkaufsleiter, Ihnen Zugriff zu geben oder die Bestellung aufzugeben."
+    "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Dieser Lieferant ist in :organisations eingerichtet, aber Sie können dort den Einkauf nicht bearbeiten. Bitten Sie einen Einkaufsleiter, Ihnen Zugriff zu geben oder die Bestellung aufzugeben.",
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Was Ihre eBay-Käufer pro Bestellung für den Versand zahlen, 0 für kostenlosen Versand. Das ist nicht, was wir Ihnen berechnen: Unseren Versand berechnen wir Ihnen wie gewohnt bei jeder Bestellung."
 }

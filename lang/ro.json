@@ -37676,5 +37676,6 @@
     "Priced once the design is approved": "Prețul se setează după aprobarea designului",
     "Choose the packaging supplier first": "Alegeți mai întâi furnizorul de ambalaje",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Acest furnizor este configurat în :organisations, dar nu puteți edita achizițiile acolo. Cereți unui manager de achiziții să vă dea acces sau să plaseze comanda.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code este o opțiune de variantă, dar nu are variantă în acest magazin. Adăugați-l mai întâi la o variantă, apoi poate fi pus la vânzare."
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code este o opțiune de variantă, dar nu are variantă în acest magazin. Adăugați-l mai întâi la o variantă, apoi poate fi pus la vânzare.",
+    "What your eBay buyers pay for postage on each order, 0 for free postage. It is not what we charge you: our shipping is charged to you on each order as usual.": "Ce plătesc cumpărătorii dvs. de pe eBay pentru expediere la fiecare comandă, 0 pentru expediere gratuită. Nu este suma pe care v-o percepem noi: expedierea noastră vă este facturată la fiecare comandă, ca de obicei."
 }
