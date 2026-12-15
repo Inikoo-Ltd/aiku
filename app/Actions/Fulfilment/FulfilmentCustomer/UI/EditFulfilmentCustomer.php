@@ -167,6 +167,20 @@ class EditFulfilmentCustomer extends OrgAction
                             ]
                         ],
                         [
+                            'title'  => __('Courier labels'),
+                            'label'  => __('Courier labels'),
+                            'fields' => [
+                                'courier_label_name' => [
+                                    'type'        => 'input',
+                                    'label'       => __('Name on labels'),
+                                    'information' => __('One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.'),
+                                    'value'       => Arr::get($fulfilmentCustomer->data, 'courier_label_name'),
+                                    'placeholder' => $fulfilmentCustomer->courierLabelName(),
+                                    'required'    => false,
+                                ],
+                            ]
+                        ],
+                        [
                             'title'  => __('Royal Mail account'),
                             'label'  => __('Royal Mail'),
                             'fields' => [

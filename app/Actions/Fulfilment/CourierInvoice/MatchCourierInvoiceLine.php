@@ -39,7 +39,7 @@ class MatchCourierInvoiceLine
     /** Extras that are part of an ordinary delivery: HD is the home delivery surcharge. */
     public const array ORDINARY_EXTRAS = ['HD'];
 
-    private const array NAME_STOPWORDS = ['THE', 'LTD', 'LIMITED', 'UK', 'CO', 'AND', 'PLC', 'GROUP'];
+    public const array NAME_STOPWORDS = ['THE', 'LTD', 'LIMITED', 'UK', 'CO', 'AND', 'PLC', 'GROUP'];
 
     public function handle(CourierInvoiceLine $line): CourierInvoiceLine
     {
@@ -204,7 +204,10 @@ class MatchCourierInvoiceLine
             ->with('customer:id,name,company_name')
             ->get()
             ->filter(function (FulfilmentCustomer $customer) use ($first, $two) {
-                $aliases = array_map(fn ($alias) => preg_replace('/[^A-Z]/', '', Str::upper((string) $alias)), (array) $customer->courier_references);
+                $aliases = array_map(
+                    fn ($alias) => preg_replace('/[^A-Z]/', '', Str::upper(Str::ascii((string) $alias))),
+                    array_filter([...(array) $customer->courier_references, $customer->courierLabelName()])
+                );
                 if (in_array($first, $aliases, true) || in_array($two, $aliases, true)) {
                     return true;
                 }

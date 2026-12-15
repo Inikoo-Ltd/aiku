@@ -1,4 +1,8 @@
 {
+    "One word of at least three letters, without spaces or numbers.": "Un singur cuvânt de cel puțin trei litere, fără spații sau cifre.",
+    "Courier labels": "Etichete de curierat",
+    "Name on labels": "Nume pe etichete",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Un cuvânt pus înaintea referinței comenzii clientului pe etichetele APC, de ex. CAHM 8E9Z28766Q Zenergy. Lăsați gol pentru a folosi primul cuvânt din numele clientului.",
     "Rejected leaves cannot be edited.": "Concediile respinse nu pot fi editate.",
     "Export failed. Please try again.": "Exportul a eșuat. Vă rugăm să încercați din nou.",
     "The leave could not be deleted.": "Concediul nu a putut fi șters.",

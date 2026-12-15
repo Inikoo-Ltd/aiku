@@ -1,4 +1,8 @@
 {
+    "One word of at least three letters, without spaces or numbers.": "Jedno slovo s aspoň tromi písmenami, bez medzier a číslic.",
+    "Courier labels": "Kuriérske štítky",
+    "Name on labels": "Názov na štítkoch",
+    "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Jedno slovo pred referenciou objednávky zákazníka na štítkoch APC, napr. CAHM 8E9Z28766Q Zenergy. Nechajte prázdne, ak sa má použiť prvé slovo z jeho názvu.",
     "Rejected leaves cannot be edited.": "Zamietnuté dovolenky nie je možné upravovať.",
     "Export failed. Please try again.": "Export zlyhal. Skúste to prosím znova.",
     "The leave could not be deleted.": "Dovolenku sa nepodarilo vymazať.",
