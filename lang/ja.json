@@ -2471,5 +2471,12 @@
     ":url is not a public internet address.": ":url は公開インターネットアドレスではありません。",
     "Redirected to :url, which is not a public internet address.": ":url にリダイレクトされましたが、公開インターネットアドレスではありません。",
     "Email for tracking": "追跡用メールアドレス",
-    "Who receives the parcel, for the courier label and tracking emails": "荷物の受取人（配送ラベルと追跡メール用）"
+    "Who receives the parcel, for the courier label and tracking emails": "荷物の受取人（配送ラベルと追跡メール用）",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": ":authorised として eBay にサインインしましたが、このチャネルは eBay アカウント :connected で販売しています。eBay からサインアウトし、:connected としてサインインしてから、もう一度接続してください。",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": ":authorised として eBay にサインインしましたが、このチャネルの出品は別の eBay アカウントにあります。eBay からサインアウトし、このチャネルが販売しているアカウントにサインインしてから、もう一度接続してください。",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "この接続リンクは無効になりました。チャネルに戻り、ページを再読み込みしてから、もう一度接続してください。",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "この eBay アカウントはすでにチャネル :channel に接続されていたため、新しいチャネルを作成せずに、そのチャネルを再接続しました。",
+    "Your eBay account was not connected": "eBay アカウントは接続されませんでした",
+    "Your store was successfully authenticated": "ストアの認証が完了しました",
+    "Go to my channels": "マイチャネルへ移動"
 }

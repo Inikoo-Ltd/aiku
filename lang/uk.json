@@ -8124,5 +8124,11 @@
     ":url is not a public internet address.": ":url не є публічною інтернет-адресою.",
     "Redirected to :url, which is not a public internet address.": "Перенаправлено на :url, що не є публічною інтернет-адресою.",
     "Email for tracking": "Email для відстеження",
-    "Who receives the parcel, for the courier label and tracking emails": "Хто отримує посилку, для етикетки кур'єра та листів відстеження"
+    "Who receives the parcel, for the courier label and tracking emails": "Хто отримує посилку, для етикетки кур'єра та листів відстеження",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Ви увійшли в eBay як :authorised, але цей канал продає в акаунті eBay :connected. Вийдіть з eBay, увійдіть як :connected і підключіться знову.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Ви увійшли в eBay як :authorised, але оголошення цього каналу розміщені в іншому акаунті eBay. Вийдіть з eBay, увійдіть в акаунт, у якому продає цей канал, і підключіться знову.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Це посилання для підключення більше не дійсне. Поверніться до свого каналу, перезавантажте сторінку та підключіться знову.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Цей акаунт eBay уже був підключений до Вашого каналу :channel, тому ми знову підключили цей канал замість того, щоб відкрити новий.",
+    "Your eBay account was not connected": "Ваш акаунт eBay не підключено",
+    "Your store was successfully authenticated": "Ваш магазин успішно автентифіковано"
 }

@@ -38298,5 +38298,11 @@
     "Priced once the design is approved": "Preço definido quando o design for aprovado",
     "Choose the packaging supplier first": "Escolha primeiro o fornecedor de embalagem",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Este fornecedor está configurado em :organisations, mas não pode editar compras aí. Peça a um responsável de compras que lhe dê acesso ou que faça a encomenda.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code é uma opção de variante mas não tem variante nesta loja. Adicione-o primeiro a uma variante e depois poderá ser colocado à venda."
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code é uma opção de variante mas não tem variante nesta loja. Adicione-o primeiro a uma variante e depois poderá ser colocado à venda.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Iniciou sessão no eBay como :authorised, mas este canal vende na conta eBay :connected. Termine a sessão no eBay, inicie sessão como :connected e ligue novamente.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Iniciou sessão no eBay como :authorised, mas os anúncios deste canal estão noutra conta eBay. Termine a sessão no eBay, inicie sessão na conta em que este canal vende e ligue novamente.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Esta ligação já não é válida. Volte ao seu canal, recarregue a página e ligue novamente.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Esta conta eBay já estava ligada ao seu canal :channel, por isso voltámos a ligar esse canal em vez de abrir um novo.",
+    "Your eBay account was not connected": "A sua conta eBay não foi ligada",
+    "Your store was successfully authenticated": "A sua loja foi autenticada com sucesso"
 }

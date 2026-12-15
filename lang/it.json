@@ -14091,5 +14091,11 @@
     ":url is not a public internet address.": ":url non è un indirizzo internet pubblico.",
     "Redirected to :url, which is not a public internet address.": "Reindirizzato a :url, che non è un indirizzo internet pubblico.",
     "Email for tracking": "Email per il tracciamento",
-    "Who receives the parcel, for the courier label and tracking emails": "Chi riceve il pacco, per l'etichetta del corriere e le email di tracciamento"
+    "Who receives the parcel, for the courier label and tracking emails": "Chi riceve il pacco, per l'etichetta del corriere e le email di tracciamento",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Ha effettuato l'accesso a eBay come :authorised, ma questo canale vende sull'account eBay :connected. Esca da eBay, acceda come :connected e si colleghi di nuovo.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Ha effettuato l'accesso a eBay come :authorised, ma le inserzioni di questo canale si trovano su un altro account eBay. Esca da eBay, acceda all'account su cui vende questo canale e si colleghi di nuovo.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Questo link di collegamento non è più valido. Torni al suo canale, ricarichi la pagina e si colleghi di nuovo.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Questo account eBay era già collegato al suo canale :channel, quindi abbiamo ricollegato quel canale invece di aprirne uno nuovo.",
+    "Your eBay account was not connected": "Il suo account eBay non è stato collegato",
+    "Your store was successfully authenticated": "Il suo negozio è stato autenticato correttamente"
 }

@@ -37676,5 +37676,11 @@
     "Priced once the design is approved": "Prețul se setează după aprobarea designului",
     "Choose the packaging supplier first": "Alegeți mai întâi furnizorul de ambalaje",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Acest furnizor este configurat în :organisations, dar nu puteți edita achizițiile acolo. Cereți unui manager de achiziții să vă dea acces sau să plaseze comanda.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code este o opțiune de variantă, dar nu are variantă în acest magazin. Adăugați-l mai întâi la o variantă, apoi poate fi pus la vânzare."
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code este o opțiune de variantă, dar nu are variantă în acest magazin. Adăugați-l mai întâi la o variantă, apoi poate fi pus la vânzare.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "V-ați conectat la eBay ca :authorised, dar acest canal vinde pe contul eBay :connected. Deconectați-vă de la eBay, conectați-vă ca :connected și conectați din nou canalul.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "V-ați conectat la eBay ca :authorised, dar anunțurile acestui canal sunt pe alt cont eBay. Deconectați-vă de la eBay, conectați-vă la contul pe care vinde acest canal și conectați din nou canalul.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Acest link de conectare nu mai este valid. Reveniți la canalul dumneavoastră, reîncărcați pagina și conectați-vă din nou.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Acest cont eBay era deja conectat la canalul dumneavoastră :channel, așa că am reconectat acel canal în loc să deschidem unul nou.",
+    "Your eBay account was not connected": "Contul dvs. eBay nu a fost conectat",
+    "Your store was successfully authenticated": "Magazinul dvs. a fost autentificat cu succes"
 }

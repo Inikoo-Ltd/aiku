@@ -38455,5 +38455,11 @@
     "Priced once the design is approved": "Cena sa nastaví po schválení návrhu",
     "Choose the packaging supplier first": "Najprv vyberte dodávateľa obalov",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "Tento dodávateľ je nastavený v :organisations, ale tam nemôžete upravovať nákup. Požiadajte vedúceho nákupu, aby vám dal prístup alebo objednávku zadal.",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code je možnosť variantu, ale v tomto obchode nemá variant. Najprv ho pridajte do variantu, potom ho možno dať do predaja."
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code je možnosť variantu, ale v tomto obchode nemá variant. Najprv ho pridajte do variantu, potom ho možno dať do predaja.",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Prihlásili ste sa do eBay ako :authorised, ale tento kanál predáva na účte eBay :connected. Odhláste sa z eBay, prihláste sa ako :connected a pripojte sa znova.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Prihlásili ste sa do eBay ako :authorised, ale ponuky tohto kanála sú na inom účte eBay. Odhláste sa z eBay, prihláste sa do účtu, na ktorom tento kanál predáva, a pripojte sa znova.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Tento odkaz na pripojenie už nie je platný. Vráťte sa do svojho kanála, načítajte stránku znova a pripojte sa ešte raz.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Tento účet eBay už bol pripojený k vášmu kanálu :channel, preto sme znova pripojili tento kanál namiesto otvorenia nového.",
+    "Your eBay account was not connected": "Váš účet eBay nebol pripojený",
+    "Your store was successfully authenticated": "Váš obchod bol úspešne overený"
 }

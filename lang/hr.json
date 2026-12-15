@@ -10062,5 +10062,11 @@
     ":url is not a public internet address.": ":url nije javna internetska adresa.",
     "Redirected to :url, which is not a public internet address.": "Preusmjereno na :url, što nije javna internetska adresa.",
     "Email for tracking": "E-pošta za praćenje",
-    "Who receives the parcel, for the courier label and tracking emails": "Tko prima paket, za naljepnicu kurira i e-poruke za praćenje"
+    "Who receives the parcel, for the courier label and tracking emails": "Tko prima paket, za naljepnicu kurira i e-poruke za praćenje",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Prijavili ste se na eBay kao :authorised, ali ovaj kanal prodaje na eBay računu :connected. Odjavite se s eBaya, prijavite se kao :connected i ponovno se povežite.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Prijavili ste se na eBay kao :authorised, ali oglasi ovog kanala nalaze se na drugom eBay računu. Odjavite se s eBaya, prijavite se na račun na kojem ovaj kanal prodaje i ponovno se povežite.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Ova poveznica za povezivanje više nije važeća. Vratite se na svoj kanal, ponovno učitajte stranicu i ponovno se povežite.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Ovaj eBay račun već je bio povezan s vašim kanalom :channel, pa smo ponovno povezali taj kanal umjesto da otvorimo novi.",
+    "Your eBay account was not connected": "Vaš eBay račun nije povezan",
+    "Your store was successfully authenticated": "Vaša je trgovina uspješno autentificirana"
 }

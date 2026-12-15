@@ -24571,5 +24571,12 @@
     "nobody has taken it for :count day|nobody has taken it for :count days": "belum diambil siapa pun selama :count hari|belum diambil siapa pun selama :count hari",
     "And :count more in [your tasks](:url)": "Dan :count lagi di [tugas Anda](:url)",
     "Email for tracking": "Email untuk pelacakan",
-    "Who receives the parcel, for the courier label and tracking emails": "Siapa yang menerima paket, untuk label kurir dan email pelacakan"
+    "Who receives the parcel, for the courier label and tracking emails": "Siapa yang menerima paket, untuk label kurir dan email pelacakan",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "Anda masuk ke eBay sebagai :authorised, tetapi kanal ini berjualan di akun eBay :connected. Keluar dari eBay, masuk sebagai :connected, lalu hubungkan lagi.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "Anda masuk ke eBay sebagai :authorised, tetapi listing kanal ini ada di akun eBay lain. Keluar dari eBay, masuk ke akun tempat kanal ini berjualan, lalu hubungkan lagi.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Tautan koneksi ini sudah tidak berlaku. Kembali ke kanal Anda, muat ulang halaman, lalu hubungkan lagi.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Akun eBay ini sudah terhubung ke kanal Anda :channel, jadi kami menghubungkan ulang kanal tersebut alih-alih membuka kanal baru.",
+    "Your eBay account was not connected": "Akun eBay Anda tidak terhubung",
+    "Your store was successfully authenticated": "Toko Anda berhasil diautentikasi",
+    "Go to my channels": "Buka kanal saya"
 }

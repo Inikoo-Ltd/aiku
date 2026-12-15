@@ -17407,5 +17407,12 @@
     ":url is not a public internet address.": ":url herkese açık bir internet adresi değil.",
     "Redirected to :url, which is not a public internet address.": ":url adresine yönlendirildi; bu herkese açık bir internet adresi değil.",
     "Email for tracking": "Takip için e-posta",
-    "Who receives the parcel, for the courier label and tracking emails": "Paketi kim teslim alacak, kurye etiketi ve takip e-postaları için"
+    "Who receives the parcel, for the courier label and tracking emails": "Paketi kim teslim alacak, kurye etiketi ve takip e-postaları için",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "eBay'e :authorised olarak giriş yaptınız, ancak bu kanal :connected eBay hesabında satış yapıyor. eBay'den çıkış yapın, :connected olarak giriş yapın ve yeniden bağlanın.",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "eBay'e :authorised olarak giriş yaptınız, ancak bu kanalın ilanları başka bir eBay hesabında. eBay'den çıkış yapın, bu kanalın satış yaptığı hesaba giriş yapın ve yeniden bağlanın.",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Bu bağlantı linki artık geçerli değil. Kanalınıza geri dönün, sayfayı yeniden yükleyin ve tekrar bağlanın.",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Bu eBay hesabı zaten :channel kanalınıza bağlıydı, bu yüzden yeni bir kanal açmak yerine o kanalı yeniden bağladık.",
+    "Your eBay account was not connected": "eBay hesabınız bağlanmadı",
+    "Your store was successfully authenticated": "Mağazanızın kimliği başarıyla doğrulandı",
+    "Go to my channels": "Kanallarıma git"
 }

@@ -38482,5 +38482,11 @@
     "Priced once the design is approved": "设计批准后定价",
     "Choose the packaging supplier first": "请先选择包装供应商",
     "This supplier is set up in :organisations, but you cannot edit purchasing there. Ask a purchasing manager to give you access or to order it.": "该供应商已在 :organisations 设置，但您无权编辑那里的采购。请联系采购经理为您开通权限或代为下单。",
-    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code 是变体选项，但在此店铺中没有变体。请先将其添加到变体中，然后才能上架销售。"
+    ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code 是变体选项，但在此店铺中没有变体。请先将其添加到变体中，然后才能上架销售。",
+    "You signed in to eBay as :authorised, but this channel sells on the eBay account :connected. Sign out of eBay, sign in as :connected and connect again.": "您以 :authorised 的身份登录了 eBay，但此渠道在 eBay 账户 :connected 上销售。请退出 eBay，以 :connected 的身份登录后重新连接。",
+    "You signed in to eBay as :authorised, but the listings of this channel are on another eBay account. Sign out of eBay, sign in to the account this channel sells on and connect again.": "您以 :authorised 的身份登录了 eBay，但此渠道的刊登位于另一个 eBay 账户中。请退出 eBay，登录此渠道销售所用的账户后重新连接。",
+    "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "此连接链接已失效。请返回您的渠道，刷新页面后重新连接。",
+    "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "此 eBay 账户已连接到您的渠道 :channel，因此我们重新连接了该渠道，而不是新建一个渠道。",
+    "Your eBay account was not connected": "您的 eBay 账户未连接",
+    "Your store was successfully authenticated": "您的店铺已成功认证"
 }
