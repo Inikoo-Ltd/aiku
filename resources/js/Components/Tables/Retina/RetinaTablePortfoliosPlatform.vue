@@ -447,6 +447,9 @@ const editProductComputedPrice = computed(() =>
 		selectedEditProduct.value?.pricing_type || "percent"
 	)
 )
+const isEditProductOnEbay = computed(() =>
+	!!selectedEditProduct.value?.platform_product_id &&
+	(!!selectedEditProduct.value?.platform_status || !!selectedEditProduct.value?.is_platform_draft))
 const editsDraftOwnPrice = computed(() =>
 	!!selectedEditProduct.value?.is_platform_draft &&
 	(!!props.customerSalesChannel?.do_not_update_prices || selectedEditProduct.value?.pricing_type === "not_follow"))
@@ -506,7 +509,9 @@ const submitUpdateAndUploadProduct = (sel, state: "draft" | "publish") => {
 			onSuccess: () => {
 				notify({
 					title: ctrans("Success"),
-					text: ctrans("Successfully submit the data"),
+					text: isEditProductOnEbay.value
+						? ctrans("Successfully submit the data")
+						: ctrans("Saved. This product is not on eBay yet: press Create new product to list it."),
 					type: "success",
 				})
 				isOpenModalEditProduct.value = false
@@ -1573,7 +1578,7 @@ const compTableFilterForSale = computed(() => {
 				<label for="edit-product-description" class="block text-sm font-semibold">{{
 					ctrans("Description")
 				}}</label>
-				<div v-if="selectedEditProduct.platform_product_id && (selectedEditProduct.platform_status || selectedEditProduct.is_platform_draft)" class="mb-1 text-sm text-gray-500">
+				<div v-if="isEditProductOnEbay" class="mb-1 text-sm text-gray-500">
 					{{ ctrans("Used only when the product is created on eBay. We never change the description of a product already on eBay: once it is published, edit it on eBay.") }}
 				</div>
 				<Editor2
@@ -1615,18 +1620,30 @@ const compTableFilterForSale = computed(() => {
 				</Editor2>
 			</div>
 			</div>
+			<div v-if="!isEditProductOnEbay" class="mt-3 text-sm text-gray-500 flex-shrink-0">
+				{{ ctrans("This product is not on eBay yet. Save keeps your changes in My Products; press Create new product to list it on eBay.") }}
+			</div>
 			<div class="mt-3 pt-3 border-t border-gray-200 flex gap-2 flex-shrink-0">
+				<template v-if="isEditProductOnEbay">
+					<Button
+						type="tertiary"
+						:style="'white-w-outline'"
+						@click="() => submitUpdateAndUploadProduct(selectedEditProduct, 'draft')"
+						:label="ctrans('Save as Draft')"
+						full
+						:disabled="isEditProductPriceInvalid"
+						:loading="isLoadingSubmitErrorTitle" />
+					<Button
+						@click="() => submitUpdateAndUploadProduct(selectedEditProduct, 'publish')"
+						:label="ctrans('Save & Publish')"
+						full
+						:disabled="isEditProductPriceInvalid"
+						:loading="isLoadingSubmitErrorTitle" />
+				</template>
 				<Button
-					type="tertiary"
-					:style="'white-w-outline'"
+					v-else
 					@click="() => submitUpdateAndUploadProduct(selectedEditProduct, 'draft')"
-					:label="ctrans('Save as Draft')"
-					full
-					:disabled="isEditProductPriceInvalid"
-					:loading="isLoadingSubmitErrorTitle" />
-				<Button
-					@click="() => submitUpdateAndUploadProduct(selectedEditProduct, 'publish')"
-					:label="ctrans('Save & Publish')"
+					:label="ctrans('Save')"
 					full
 					:disabled="isEditProductPriceInvalid"
 					:loading="isLoadingSubmitErrorTitle" />
