@@ -693,7 +693,7 @@ test('the workspace of an SEO site shows every tab of our own sites, and never t
 
     $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($internal, App\Enums\UI\Web\SeoSiteTabsEnum::SEARCH_CONSOLE);
 
-    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console', 'page_speed', 'missing_pages', 'content'])
+    expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'traffic', 'search_console', 'page_speed', 'missing_pages', 'content'])
         ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
         ->and($tabs($groupDomain))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
         ->and($workspace['current'])->toBe('search_console')
@@ -987,6 +987,31 @@ test('SEO > Site crawler lists the audit crawls of every SEO site, external ones
     expect(App\Actions\Web\Crawl\UI\IndexCrawls::make()->handle($this->website)->getCollection()->pluck('id')->all())->toContain($cacheWarming->id)->not->toContain($internalAudit->id);
 
     App\Models\Web\Crawl::whereKey([$externalAudit->id, $internalAudit->id, $cacheWarming->id])->delete();
+});
+
+test('our SEO site with a website has a Traffic tab showing its Website analytics traffic, INI-752', function () {
+    Pest\Laravel\actingAs($this->user);
+
+    $site        = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $groupDomain = SyncSeoSites::make()->syncGroupDomain(group(), 'aw-test-traffic-domain.co.uk');
+
+    Pest\Laravel\get(route('grp.seo.sites.traffic', [$site->id]))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->component('Org/Web/WebsiteTraffic', false)
+            ->where('workspace.current', 'traffic')
+            ->where('site.id', $site->id)
+            ->where('pageTabs.current', 'overview')
+            ->where('website.domain', $this->website->domain)
+            ->has('performance'));
+
+    Pest\Laravel\get(route('grp.seo.sites.traffic', [$site->id, 'tab' => 'visitors']))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->where('pageTabs.current', 'visitors')
+            ->has('visitors.table'));
+
+    Pest\Laravel\get(route('grp.seo.sites.traffic', [$groupDomain->id]))->assertNotFound();
 });
 
 test('traffic opens from Website analytics, and the old shop SEO dashboard addresses land on Traffic or on the SEO site, INI-717', function () {

@@ -122,7 +122,7 @@ class ShowWebsiteTraffic extends OrgAction
         $inertiaResponse = Inertia::render(
             'Org/Web/WebsiteTraffic',
             [
-                'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
+                'breadcrumbs' => fn () => $this->getBreadcrumbs($request->route()->originalParameters()),
                 'title'       => $title,
                 'pageHead'    => [
                     'icon'          => [

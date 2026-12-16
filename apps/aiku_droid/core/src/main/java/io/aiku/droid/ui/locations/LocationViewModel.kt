@@ -260,10 +260,10 @@ class LocationViewModel(
         is LocationWrite.Audit -> listOf(
             StockOfflinePayloads.auditLocation(locationId, write.counts, (base ?: shown).versions(), write.clientRequestId ?: queue.newClientRequestId()),
         )
-        is LocationWrite.MoveAll -> shown.orgStocks.filter { it.stock > 0.0 }.mapIndexed { index, sko ->
+        is LocationWrite.MoveAll -> if (write.removeAfterMove) emptyList() else shown.orgStocks.filter { it.stock > 0.0 }.mapIndexed { index, sko ->
             StockOfflinePayloads.moveToLocation(sko.locationOrgStockId, write.targetLocationId, sko.stock, write.requestIdFor(index))
         }
-        is LocationWrite.MoveSome -> write.items.filter { it.quantity > 0.0 }.mapNotNull { item ->
+        is LocationWrite.MoveSome -> if (write.items.any { it.removeAfterMove }) emptyList() else write.items.filter { it.quantity > 0.0 }.mapNotNull { item ->
             shown.orgStocks.firstOrNull { it.id == item.orgStockId }?.let { sko -> sko.locationOrgStockId to item.quantity }
         }.mapIndexed { index, (linkId, quantity) ->
             StockOfflinePayloads.moveToLocation(linkId, write.targetLocationId, quantity, write.requestIdFor(index))

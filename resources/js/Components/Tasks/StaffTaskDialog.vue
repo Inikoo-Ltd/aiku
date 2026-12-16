@@ -15,14 +15,15 @@ import DatePicker from "primevue/datepicker"
 import Button from "primevue/button"
 import { ctrans } from "@/Composables/useTrans"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
+import AikuButton from "@/Components/Elements/Buttons/Button.vue"
 import TicketComposer from "@/Components/Tickets/TicketComposer.vue"
 import StaffTaskPeoplePicker from "@/Components/Tasks/StaffTaskPeoplePicker.vue"
 import VerticalScrollFade from "@/Components/Utils/VerticalScrollFade.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPlus, faTimes } from "@fal"
+import { faPlus, faTimes, faUndo } from "@fal"
 import type { StaffCoworker } from "@/Stores/staff-messaging"
-library.add(faPlus, faTimes)
+library.add(faPlus, faTimes, faUndo)
 
 type Person = Pick<StaffCoworker, "id" | "name" | "avatar">
 
@@ -53,6 +54,7 @@ const departments = ref<{ value: string; label: string }[]>([])
 const priorities = ref<{ value: string; label: string }[]>([])
 const people = ref<Person[]>([])
 const isLoadingPeople = ref(false)
+const hasPeopleLoadFailed = ref(false)
 
 const emptyForm = () => ({
     subject: props.subject ?? "",
@@ -86,10 +88,13 @@ const loadOptions = async () => {
 
 const loadPeople = async () => {
     isLoadingPeople.value = true
+    hasPeopleLoadFailed.value = false
     try {
         const params = props.modelType && props.modelId ? { model_type: props.modelType, model_id: props.modelId } : {}
         const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params })
         people.value = props.assignee && !data.data.some((person: Person) => person.id === props.assignee?.id) ? [props.assignee, ...data.data] : data.data
+    } catch {
+        hasPeopleLoadFailed.value = true
     } finally {
         isLoadingPeople.value = false
     }
@@ -272,8 +277,8 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
                                     :invalid="!!(errors.assignee_id || errors.department)"
                                     :placeholder="ctrans('Search colleague…')"
                                     :filterPlaceholder="ctrans('Search colleague…')"
-                                    :emptyMessage="ctrans('No colleague can see this')"
-                                    :emptyFilterMessage="ctrans('No colleague found')">
+                                    :emptyMessage="hasPeopleLoadFailed ? ctrans('Could not load the options. Please try again.') : ctrans('No colleague can see this')"
+                                    :emptyFilterMessage="hasPeopleLoadFailed ? ctrans('Could not load the options. Please try again.') : ctrans('No colleague found')">
                                     <template #option="{ option }">
                                         <div class="flex min-w-0 items-center gap-x-2">
                                             <TicketUserAvatar :name="option.name" :avatar="option.avatar" size="sm" />
@@ -295,6 +300,10 @@ const labelClass = "block text-sm font-semibold text-gray-700 mb-1"
                                     :invalid="!!(errors.assignee_id || errors.department)"
                                     placeholder="—" />
                             </div>
+                        </div>
+                        <div v-if="hasPeopleLoadFailed" class="mt-1 flex items-start gap-2">
+                            <small class="min-w-0 flex-1 text-red-600">{{ ctrans('Could not load the options. Please try again.') }}</small>
+                            <AikuButton type="tertiary" size="xs" icon="fal fa-undo" :label="ctrans('Try again')" :loading="isLoadingPeople" class="shrink-0 whitespace-nowrap" @click="loadPeople" />
                         </div>
                         <small v-if="errors.assignee_id || errors.department" class="mt-1 block text-red-600">{{ ctrans('Pick a person, a department, or both') }}</small>
                         <small v-else-if="form.assignee_id && form.department" class="mt-1 block text-gray-500">{{ ctrans('It is on their list and in the department agenda. Only the department can take itself off, with a reason.') }}</small>

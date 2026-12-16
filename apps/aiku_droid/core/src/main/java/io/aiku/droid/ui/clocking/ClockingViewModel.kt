@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 
 class ClockingViewModel(
     private val clockingApi: ClockingApi,
@@ -85,24 +86,42 @@ class ClockingViewModel(
     }
 
     override fun loadWeek(from: LocalDate?, isPull: Boolean) {
+        loadPeriod(from = from, to = from?.plusDays(DAYS_AFTER_MONDAY), month = null, isPull = isPull)
+    }
+
+    override fun loadMonth(month: YearMonth, isPull: Boolean) {
+        loadPeriod(from = month.atDay(1), to = month.atEndOfMonth(), month = month, isPull = isPull)
+    }
+
+    private fun loadPeriod(from: LocalDate?, to: LocalDate?, month: YearMonth?, isPull: Boolean) {
         val token = currentToken() ?: return
         weekJob?.cancel()
         mutableState.update { current ->
-            val kept = current.week.takeIf { it.requestedFrom == from && it.period != null }
-            current.copy(week = TimesheetWeekState(requestedFrom = from, period = kept?.period, isLoading = true, isRefreshing = isPull, cachedAt = kept?.cachedAt, fetchedAt = kept?.fetchedAt))
+            val kept = current.week.takeIf { it.requestedFrom == from && it.requestedMonth == month && it.period != null }
+            current.copy(
+                week = TimesheetWeekState(
+                    requestedFrom = from,
+                    requestedMonth = month,
+                    period = kept?.period,
+                    isLoading = true,
+                    isRefreshing = isPull,
+                    cachedAt = kept?.cachedAt,
+                    fetchedAt = kept?.fetchedAt,
+                ),
+            )
         }
 
         weekJob = viewModelScope.launch {
-            when (val result = clockingApi.timesheets(token, from = from, to = from?.plusDays(DAYS_AFTER_MONDAY))) {
+            when (val result = clockingApi.timesheets(token, from = from, to = to)) {
                 is ClockingResult.Loaded -> mutableState.update { current ->
                     current.copy(
                         week = current.week.copy(period = result.value, isLoading = false, isRefreshing = false, problem = null, cachedAt = null, fetchedAt = now()),
-                        thisWeek = if (from == null) result.value else current.thisWeek,
+                        thisWeek = if (from == null && month == null) result.value else current.thisWeek,
                     )
                 }
                 ClockingResult.SessionExpired -> expireSession()
                 else -> {
-                    val cached = if (from == null) cache.read(CachedScreens.USER_SCOPED, CachedScreens.clockingThisWeek) else null
+                    val cached = if (from == null && month == null) cache.read(CachedScreens.USER_SCOPED, CachedScreens.clockingThisWeek) else null
                     mutableState.update { current ->
                         val shownFromCache = cached?.takeIf { current.week.period == null }
                         current.copy(

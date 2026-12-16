@@ -134,7 +134,7 @@ struct VerbaThreadView: View {
             message: shown,
             author: store.person(message.authorID),
             startsRun: startsRun,
-            showsOriginal: showsOriginal.contains(message.id),
+            showsOriginal: showsOriginal.contains(message.id) == VerbaSettings.shared.translatesMessages,
             onToggleOriginal: { toggleOriginal(message.id) },
             onReact: { emoji in react(emoji, on: message) },
             onApprove: { approve in store.decideApproval(of: message.id, in: chatID, approve: approve) },

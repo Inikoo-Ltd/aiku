@@ -680,6 +680,7 @@ val DeliveryNoteWrite.clientRequestId: String?
         is DeliveryNoteWrite.NotPicked -> clientRequestId
         is DeliveryNoteWrite.Waiting -> clientRequestId
         is DeliveryNoteWrite.Pack -> clientRequestId
+        is DeliveryNoteWrite.AddShipment -> clientRequestId
         else -> null
     }
 
@@ -689,7 +690,13 @@ fun DeliveryNoteWrite.withClientRequestId(id: String): DeliveryNoteWrite = when 
     is DeliveryNoteWrite.NotPicked -> copy(clientRequestId = id)
     is DeliveryNoteWrite.Waiting -> copy(clientRequestId = id)
     is DeliveryNoteWrite.Pack -> copy(clientRequestId = id)
+    is DeliveryNoteWrite.AddShipment -> copy(clientRequestId = id)
     else -> this
+}
+
+suspend fun <T> retryOnceIfUnreachable(call: suspend () -> GoodsOutResult<T>): GoodsOutResult<T> {
+    val first = call()
+    return if (first == GoodsOutResult.Unreachable) call() else first
 }
 
 sealed interface DeliveryNoteWrite {
@@ -719,7 +726,7 @@ sealed interface DeliveryNoteWrite {
     data object FinaliseAndDispatch : DeliveryNoteWrite
     data object Finalise : DeliveryNoteWrite
     data object Dispatch : DeliveryNoteWrite
-    data class AddShipment(val shipperId: Long, val tracking: String?, val overrideLock: Boolean = false) : DeliveryNoteWrite
+    data class AddShipment(val shipperId: Long, val tracking: String?, val overrideLock: Boolean = false, val clientRequestId: String? = null) : DeliveryNoteWrite
     data class RetryShipmentWithAddress(val shipperId: Long, val address: DeliveryAddressFields, val overrideLock: Boolean = false) : DeliveryNoteWrite
     data object GetExternalShipment : DeliveryNoteWrite
     data class DeleteShipment(val shipmentId: Long) : DeliveryNoteWrite
@@ -744,6 +751,7 @@ data class ScanPickRequest(
     val quantity: Double?,
     val deliveryNoteItemId: Long? = null,
     val locationOrgStockId: Long? = null,
+    val clientRequestId: String? = null,
 )
 
 @Serializable
@@ -769,7 +777,7 @@ object ScanPackStatus {
     const val WRONG_STATE = "wrong_state"
 }
 
-data class ScanPackRequest(val barcode: String, val quantity: Double?, val deliveryNoteItemId: Long? = null)
+data class ScanPackRequest(val barcode: String, val quantity: Double?, val deliveryNoteItemId: Long? = null, val clientRequestId: String? = null)
 
 @Serializable
 data class ScanPackItem(

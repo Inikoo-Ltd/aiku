@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Baixa médica</string>
     <string name="clocking_leave_morning">Manhã</string>
     <string name="clocking_leave_no_types">Não há tipos de licença configurados para a sua organização.</string>
-    <string name="clocking_leave_reason">Motivo</string>
+    <string name="clocking_leave_reason">Motivo (opcional)</string>
     <string name="clocking_leave_request">Pedir licença</string>
     <string name="clocking_leave_requested">Licença pedida</string>
     <string name="clocking_leave_start">Data de início</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Registo de ponto</string>
     <string name="menu_dashboard_subtitle">Pendentes, expedido hoje, alertas de stock</string>
     <string name="menu_fulfilment_tag">Logística</string>
-    <string name="menu_kicker">Tudo o que pode abrir no Aiku</string>
+    <string name="menu_kicker">Tudo o que pode abrir</string>
     <string name="menu_log_out">Sair</string>
     <string name="menu_search_label">Procurar SKOs, localizações ou guias de remessa</string>
     <string name="menu_search_placeholder">Procurar SKO, localização, guia de remessa</string>
@@ -2689,4 +2689,20 @@
     <string name="filter_no_match">Nenhum resultado</string>
     <string name="goodsout_extra_crm_sent">Enviado ao apoio ao cliente. As respostas chegam ao Verba.</string>
     <string name="goodsout_extra_open_in_verba">Abrir no Verba</string>
+    <string name="locations_empty_links_title">Localizações vazias</string>
+    <string name="locations_empty_links_to_remove">A remover</string>
+    <string name="locations_empty_links_removed">Removidos</string>
+    <string name="locations_empty_links_search">SKO ou localização (começa por)</string>
+    <string name="locations_empty_links_none_to_remove">Não há localizações vazias a remover.</string>
+    <string name="locations_empty_links_none_removed">Ainda nenhum SKO foi removido de uma localização vazia.</string>
+    <string name="locations_empty_links_failed">Não foi possível carregar as localizações vazias</string>
+    <string name="locations_empty_links_more_failed">Não foi possível carregar mais localizações vazias</string>
+    <string name="locations_empty_links_removed_on">Removido a %1$s</string>
+    <string name="locations_empty_links_footnote">SKO cuja localização ficou sem stock. Com a remoção automática ativa, perdem essa localização na próxima execução horária.</string>
+    <string name="clocking_timesheets_week">Semana</string>
+    <string name="clocking_timesheets_month">Mês</string>
+    <string name="clocking_timesheets_this_month">Este mês</string>
+    <string name="clocking_timesheets_last_month">Mês passado</string>
+    <string name="clocking_timesheets_previous_month">Mês anterior</string>
+    <string name="clocking_timesheets_next_month">Mês seguinte</string>
 </resources>

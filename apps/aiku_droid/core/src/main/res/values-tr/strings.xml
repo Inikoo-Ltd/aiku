@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Hastalık izni</string>
     <string name="clocking_leave_morning">Sabah</string>
     <string name="clocking_leave_no_types">Organizasyonunuz için tanımlı izin türü yok.</string>
-    <string name="clocking_leave_reason">Neden</string>
+    <string name="clocking_leave_reason">Neden (isteğe bağlı)</string>
     <string name="clocking_leave_request">İzin talep et</string>
     <string name="clocking_leave_requested">İzin talep edildi</string>
     <string name="clocking_leave_start">Başlangıç tarihi</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Puantaj</string>
     <string name="menu_dashboard_subtitle">Bekleyen işler, bugün sevk edilenler, stok uyarıları</string>
     <string name="menu_fulfilment_tag">Fulfillment</string>
-    <string name="menu_kicker">Aiku\'da açabileceğiniz her şey</string>
+    <string name="menu_kicker">Açabileceğiniz her şey</string>
     <string name="menu_log_out">Oturumu kapat</string>
     <string name="menu_search_label">SKO, lokasyon veya irsaliye ara</string>
     <string name="menu_search_placeholder">SKO, lokasyon, irsaliye ara</string>
@@ -2574,4 +2574,20 @@
     <string name="filter_no_match">Eşleşen yok</string>
     <string name="goodsout_extra_crm_sent">Müşteri hizmetlerine gönderildi. Yanıtlar Verba’ya gelir.</string>
     <string name="goodsout_extra_open_in_verba">Verba’da aç</string>
+    <string name="locations_empty_links_title">Boş lokasyonlar</string>
+    <string name="locations_empty_links_to_remove">Kaldırılacak</string>
+    <string name="locations_empty_links_removed">Kaldırılanlar</string>
+    <string name="locations_empty_links_search">SKO veya lokasyon (ile başlar)</string>
+    <string name="locations_empty_links_none_to_remove">Kaldırılacak boş lokasyon yok.</string>
+    <string name="locations_empty_links_none_removed">Henüz boş bir lokasyondan hiçbir SKO kaldırılmadı.</string>
+    <string name="locations_empty_links_failed">Boş lokasyonlar yüklenemedi</string>
+    <string name="locations_empty_links_more_failed">Daha fazla boş lokasyon yüklenemedi</string>
+    <string name="locations_empty_links_removed_on">%1$s tarihinde kaldırıldı</string>
+    <string name="locations_empty_links_footnote">Lokasyonunda stok kalmayan SKO’lar. Otomatik kaldırma açıkken bir sonraki saatlik çalışmada bu lokasyonu kaybederler.</string>
+    <string name="clocking_timesheets_week">Hafta</string>
+    <string name="clocking_timesheets_month">Ay</string>
+    <string name="clocking_timesheets_this_month">Bu ay</string>
+    <string name="clocking_timesheets_last_month">Geçen ay</string>
+    <string name="clocking_timesheets_previous_month">Önceki ay</string>
+    <string name="clocking_timesheets_next_month">Sonraki ay</string>
 </resources>

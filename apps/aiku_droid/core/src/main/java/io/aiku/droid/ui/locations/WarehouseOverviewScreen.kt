@@ -12,6 +12,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
+import io.aiku.droid.data.api.EmptyLocationList
 import io.aiku.droid.data.api.Ability
 import io.aiku.droid.data.api.LocationTab
 import io.aiku.droid.data.api.LocationsOverview
@@ -33,6 +34,7 @@ import io.aiku.droid.ui.inventory.moneyText
 import io.aiku.droid.ui.inventory.percentOf
 import io.aiku.droid.ui.inventory.refusalText
 import io.aiku.droid.ui.navigation.AreasRoute
+import io.aiku.droid.ui.navigation.EmptyLocationLinksRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.LocalWarehouse
 import io.aiku.droid.ui.navigation.LocationsRoute
@@ -155,11 +157,13 @@ private fun OverviewBlocks(overview: LocationsOverview, onToggle: (Boolean) -> U
                 value = countText(removal.toRemove),
                 label = stringResource(R.string.locations_to_remove_now),
                 modifier = Modifier.weight(1f),
+                onClick = { navigator.open(EmptyLocationLinksRoute(list = EmptyLocationList.ToRemove.key)) },
             )
             LocationsStatTile(
                 value = countText(removal.removedLastSevenDays),
                 label = stringResource(R.string.locations_removed_last_week),
                 modifier = Modifier.weight(1f),
+                onClick = { navigator.open(EmptyLocationLinksRoute(list = EmptyLocationList.Removed.key)) },
             )
         }
     }

@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Лікарняний</string>
     <string name="clocking_leave_morning">Ранок</string>
     <string name="clocking_leave_no_types">Для вашої організації не налаштовано жодного типу відпустки.</string>
-    <string name="clocking_leave_reason">Причина</string>
+    <string name="clocking_leave_reason">Причина (необов’язково)</string>
     <string name="clocking_leave_request">Запросити відпустку</string>
     <string name="clocking_leave_requested">Відпустку запрошено</string>
     <string name="clocking_leave_start">Дата початку</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Облік часу</string>
     <string name="menu_dashboard_subtitle">Черги, відправлено сьогодні, сповіщення про запаси</string>
     <string name="menu_fulfilment_tag">Фулфілмент</string>
-    <string name="menu_kicker">Усе, що ви можете відкрити в Aiku</string>
+    <string name="menu_kicker">Усе, що ви можете відкрити</string>
     <string name="menu_log_out">Вийти</string>
     <string name="menu_search_label">Пошук SKO, комірок або накладних на доставку</string>
     <string name="menu_search_placeholder">Пошук SKO, комірки, накладної</string>
@@ -2804,4 +2804,20 @@
     <string name="filter_no_match">Нічого не знайдено</string>
     <string name="goodsout_extra_crm_sent">Надіслано до служби підтримки клієнтів. Відповіді надходять у Verba.</string>
     <string name="goodsout_extra_open_in_verba">Відкрити у Verba</string>
+    <string name="locations_empty_links_title">Порожні комірки</string>
+    <string name="locations_empty_links_to_remove">До видалення</string>
+    <string name="locations_empty_links_removed">Видалені</string>
+    <string name="locations_empty_links_search">SKO або комірка (починається з)</string>
+    <string name="locations_empty_links_none_to_remove">Немає порожніх комірок для видалення.</string>
+    <string name="locations_empty_links_none_removed">Ще жодного SKO не видалено з порожньої комірки.</string>
+    <string name="locations_empty_links_failed">Не вдалося завантажити порожні комірки</string>
+    <string name="locations_empty_links_more_failed">Не вдалося завантажити більше порожніх комірок</string>
+    <string name="locations_empty_links_removed_on">Видалено %1$s</string>
+    <string name="locations_empty_links_footnote">SKO, у комірці яких закінчився запас. Якщо автоматичне видалення ввімкнене, вони втрачають цю комірку під час наступного щогодинного запуску.</string>
+    <string name="clocking_timesheets_week">Тиждень</string>
+    <string name="clocking_timesheets_month">Місяць</string>
+    <string name="clocking_timesheets_this_month">Цей місяць</string>
+    <string name="clocking_timesheets_last_month">Минулий місяць</string>
+    <string name="clocking_timesheets_previous_month">Попередній місяць</string>
+    <string name="clocking_timesheets_next_month">Наступний місяць</string>
 </resources>

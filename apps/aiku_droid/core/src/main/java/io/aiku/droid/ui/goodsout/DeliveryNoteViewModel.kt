@@ -28,6 +28,7 @@ import io.aiku.droid.data.api.WriteErrorKey
 import io.aiku.droid.data.api.clientRequestId
 import io.aiku.droid.data.api.isOfflineLineWork
 import io.aiku.droid.data.api.waitsForPlatform
+import io.aiku.droid.data.api.retryOnceIfUnreachable
 import io.aiku.droid.data.api.withClientRequestId
 import io.aiku.droid.data.offline.NoOfflineWork
 import io.aiku.droid.data.offline.OfflineOperation
@@ -281,14 +282,20 @@ class DeliveryNoteViewModel(
             mutableState.update { it.copy(event = DeliveryNoteEvent.NeedsConnection(before.reference)) }
             return
         }
+        val sent = write.withClientRequestId(write.clientRequestId ?: offline.newClientRequestId())
         loadJob?.cancel()
-        mutableState.update { it.copy(working = write, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap()) }
+        mutableState.update { it.copy(working = sent, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap()) }
 
         viewModelScope.launch {
-            if (write.changesStatus && !flushQueuedWork()) {
+            if (sent.changesStatus && !flushQueuedWork()) {
                 return@launch
             }
-            handleWrite(before, write, api.write(token, deliveryNoteId, write))
+            val result = if (sent.clientRequestId != null) {
+                retryOnceIfUnreachable { api.write(token, deliveryNoteId, sent) }
+            } else {
+                api.write(token, deliveryNoteId, sent)
+            }
+            handleWrite(before, sent, result)
         }
     }
 
@@ -634,7 +641,13 @@ class DeliveryNoteViewModel(
     }
 
     private fun enqueueScan(request: QueuedScan) {
-        pendingScans.addLast(request)
+        val id = offline.newClientRequestId()
+        pendingScans.addLast(
+            when (request) {
+                is QueuedScan.Pick -> QueuedScan.Pick(request.request.copy(clientRequestId = id))
+                is QueuedScan.Pack -> QueuedScan.Pack(request.request.copy(clientRequestId = id))
+            },
+        )
         if (scanJob?.isActive == true) {
             mutableState.update { it.copy(queuedScans = pendingScans.size + 1) }
             return
@@ -653,14 +666,14 @@ class DeliveryNoteViewModel(
             val token = sessions.session.value?.token ?: return
             val before = mutableState.value.note
             val failure = when (queued) {
-                is QueuedScan.Pick -> when (val result = api.scanPick(token, deliveryNoteId, queued.request)) {
+                is QueuedScan.Pick -> when (val result = retryOnceIfUnreachable { api.scanPick(token, deliveryNoteId, queued.request) }) {
                     is GoodsOutResult.Loaded -> {
                         onScanPicked(queued.request, before, result.value.note, result.value.status, result.value.message, result.value.item)
                         null
                     }
                     else -> result
                 }
-                is QueuedScan.Pack -> when (val result = api.scanPack(token, deliveryNoteId, queued.request)) {
+                is QueuedScan.Pack -> when (val result = retryOnceIfUnreachable { api.scanPack(token, deliveryNoteId, queued.request) }) {
                     is GoodsOutResult.Loaded -> {
                         onScanPacked(queued.request, before, result.value.note, result.value.status, result.value.message, result.value.item)
                         null

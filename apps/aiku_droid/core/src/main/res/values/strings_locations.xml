@@ -193,4 +193,14 @@
     <string name="locations_sko_move">Move</string>
     <string name="locations_sko_save">Save</string>
     <string name="locations_sko_saved">Settings saved</string>
+    <string name="locations_empty_links_title">Empty locations</string>
+    <string name="locations_empty_links_to_remove">To remove</string>
+    <string name="locations_empty_links_removed">Removed</string>
+    <string name="locations_empty_links_search">SKO or location (starts with)</string>
+    <string name="locations_empty_links_none_to_remove">No empty locations to remove.</string>
+    <string name="locations_empty_links_none_removed">No SKO has been removed from an empty location yet.</string>
+    <string name="locations_empty_links_failed">Couldn’t load the empty locations</string>
+    <string name="locations_empty_links_more_failed">Couldn’t load more empty locations</string>
+    <string name="locations_empty_links_removed_on">Removed %1$s</string>
+    <string name="locations_empty_links_footnote">SKOs whose location has run out of stock. With automatic removal on, they lose that location in the next hourly run.</string>
 </resources>

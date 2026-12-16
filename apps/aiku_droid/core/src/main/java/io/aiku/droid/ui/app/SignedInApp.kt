@@ -182,6 +182,8 @@ import io.aiku.droid.ui.live.LIVE_PERMISSION_EVENTS
 import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.live.LocalLiveChannels
 import io.aiku.droid.ui.locations.AreaScreen
+import io.aiku.droid.ui.locations.EmptyLocationLinksScreen
+import io.aiku.droid.ui.locations.EmptyLocationLinksViewModel
 import io.aiku.droid.ui.locations.AreasScreen
 import io.aiku.droid.ui.locations.AreasViewModel
 import io.aiku.droid.ui.locations.LocationScreen
@@ -300,6 +302,8 @@ import io.aiku.droid.ui.navigation.TimesheetsRoute
 import io.aiku.droid.ui.navigation.TrolleysRoute
 import io.aiku.droid.ui.navigation.WarehouseDashboardRoute
 import io.aiku.droid.ui.navigation.WarehouseOverviewRoute
+import io.aiku.droid.ui.navigation.EmptyLocationLinksRoute
+import io.aiku.droid.data.api.EmptyLocationList
 import io.aiku.droid.ui.profile.AppearanceScreen
 import io.aiku.droid.ui.profile.ChangePasswordScreen
 import io.aiku.droid.ui.profile.ChangePasswordViewModel
@@ -825,6 +829,16 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
                     factory = viewModelFactory { initializer { WarehouseOverviewViewModel(container.inventoryApi, container.sessions, currentWarehouseId) } },
                 )
                 WarehouseOverviewScreen(overview = overview)
+            }
+            composable<EmptyLocationLinksRoute> { entry ->
+                val route = entry.toRoute<EmptyLocationLinksRoute>()
+                val links: EmptyLocationLinksViewModel = viewModel(
+                    key = "empty-location-links-$currentWarehouseId",
+                    factory = viewModelFactory {
+                        initializer { EmptyLocationLinksViewModel(container.inventoryApi, container.sessions, currentWarehouseId, EmptyLocationList.fromKey(route.list)) }
+                    },
+                )
+                EmptyLocationLinksScreen(links = links)
             }
             composable<AreasRoute> { AreasScreen(areas = rememberAreas(container, currentWarehouseId)) }
             composable<AreaRoute> { entry ->

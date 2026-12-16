@@ -36,12 +36,23 @@ class PackMobileDeliveryNoteItemByScan
         abort_if($this->isDropshipping($deliveryNote), 403, __('Dropshipping delivery notes are not packed by scanning.'));
         $this->ensureCanHandle($deliveryNote);
 
-        Validator::make($request->all(), [
+        $data = Validator::make($request->all(), [
             'barcode'               => ['required', 'string', 'max:255'],
             'quantity'              => ['sometimes', 'nullable', 'numeric', 'gt:0'],
             'delivery_note_item_id' => ['sometimes', 'nullable', 'integer'],
+            'client_request_id'     => ['sometimes', 'nullable', 'uuid'],
         ])->validate();
 
+        return MobileClientRequest::once(
+            $user,
+            $data['client_request_id'] ?? null,
+            fn () => $this->packByScan($deliveryNote, $user, $request),
+            fn () => $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.'), ['item' => null])
+        );
+    }
+
+    private function packByScan(DeliveryNote $deliveryNote, User $user, ActionRequest $request): JsonResponse
+    {
         $packedBefore = $deliveryNote->deliveryNoteItems()->get()->mapWithKeys(fn (DeliveryNoteItem $deliveryNoteItem) => [$deliveryNoteItem->id => $this->packedQuantity($deliveryNoteItem)]);
 
         $outcome = PackDeliveryNoteItemByScan::make()->asController($deliveryNote, $request);

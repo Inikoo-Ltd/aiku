@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Concediu medical</string>
     <string name="clocking_leave_morning">Dimineața</string>
     <string name="clocking_leave_no_types">Nu sunt configurate tipuri de concediu pentru organizația dvs.</string>
-    <string name="clocking_leave_reason">Motiv</string>
+    <string name="clocking_leave_reason">Motiv (opțional)</string>
     <string name="clocking_leave_request">Solicitați concediu</string>
     <string name="clocking_leave_requested">Concediu solicitat</string>
     <string name="clocking_leave_start">Data de începere</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Pontaj</string>
     <string name="menu_dashboard_subtitle">Liste de făcut, expediate astăzi, alerte de stoc</string>
     <string name="menu_fulfilment_tag">Fulfilment</string>
-    <string name="menu_kicker">Tot ce puteți deschide în Aiku</string>
+    <string name="menu_kicker">Tot ce puteți deschide</string>
     <string name="menu_log_out">Deconectare</string>
     <string name="menu_search_label">Căutați SKO-uri, locații sau note de livrare</string>
     <string name="menu_search_placeholder">Căutați SKO, locație, notă de livrare</string>
@@ -2689,4 +2689,20 @@
     <string name="filter_no_match">Nicio potrivire</string>
     <string name="goodsout_extra_crm_sent">Trimis către serviciul clienți. Răspunsurile vin în Verba.</string>
     <string name="goodsout_extra_open_in_verba">Deschide în Verba</string>
+    <string name="locations_empty_links_title">Locații goale</string>
+    <string name="locations_empty_links_to_remove">De eliminat</string>
+    <string name="locations_empty_links_removed">Eliminate</string>
+    <string name="locations_empty_links_search">SKO sau locație (începe cu)</string>
+    <string name="locations_empty_links_none_to_remove">Nu există locații goale de eliminat.</string>
+    <string name="locations_empty_links_none_removed">Încă nu a fost eliminat niciun SKO dintr-o locație goală.</string>
+    <string name="locations_empty_links_failed">Nu s-au putut încărca locațiile goale</string>
+    <string name="locations_empty_links_more_failed">Nu s-au putut încărca mai multe locații goale</string>
+    <string name="locations_empty_links_removed_on">Eliminat pe %1$s</string>
+    <string name="locations_empty_links_footnote">SKO-uri a căror locație a rămas fără stoc. Cu eliminarea automată activată, pierd acea locație la următoarea rulare orară.</string>
+    <string name="clocking_timesheets_week">Săptămână</string>
+    <string name="clocking_timesheets_month">Lună</string>
+    <string name="clocking_timesheets_this_month">Luna aceasta</string>
+    <string name="clocking_timesheets_last_month">Luna trecută</string>
+    <string name="clocking_timesheets_previous_month">Luna precedentă</string>
+    <string name="clocking_timesheets_next_month">Luna următoare</string>
 </resources>

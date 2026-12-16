@@ -191,6 +191,7 @@ object GoodsOutResponses {
             put("cost", null as Number?)
             put("sender_name", null as String?)
             put("override_lock", write.overrideLock)
+            putClientRequestId(write.clientRequestId)
         }
         is DeliveryNoteWrite.RetryShipmentWithAddress -> post("shipments/retry-with-address") {
             put("shipper_id", write.shipperId)
@@ -244,6 +245,7 @@ object GoodsOutResponses {
         put("barcode", request.barcode)
         put("quantity", request.quantity?.let(::quantityValue))
         put("delivery_note_item_id", request.deliveryNoteItemId)
+        putClientRequestId(request.clientRequestId)
     }
 
     fun insertPdfPath(leafletId: Long): String = "inserts/$leafletId/pdf"
@@ -271,6 +273,7 @@ object GoodsOutResponses {
         put("quantity", request.quantity?.let(::quantityValue))
         put("delivery_note_item_id", request.deliveryNoteItemId)
         put("location_org_stock_id", request.locationOrgStockId)
+        putClientRequestId(request.clientRequestId)
     }
 
     fun parseWrite(statusCode: Int, body: String): GoodsOutResult<NoteActionOutcome> = when (statusCode) {

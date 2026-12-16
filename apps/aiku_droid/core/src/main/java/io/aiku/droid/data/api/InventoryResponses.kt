@@ -83,6 +83,9 @@ private data class LocationListResponse(val data: List<LocationSummary> = emptyL
 private data class MovementListResponse(val data: List<StockMovement> = emptyList(), val meta: ListMeta = ListMeta())
 
 @Serializable
+private data class EmptyLocationLinkListResponse(val data: List<EmptyLocationLink> = emptyList(), val meta: ListMeta = ListMeta())
+
+@Serializable
 private data class OrgStockListResponse(
     val data: List<OrgStockRow> = emptyList(),
     val meta: ListMeta = ListMeta(),
@@ -125,6 +128,16 @@ object InventoryResponses {
     }
 
     fun pageParameters(page: Int, perPage: Int): List<Pair<String, String>> = listOf("page" to page.toString(), "per_page" to perPage.toString())
+
+    fun emptyLocationLinkParameters(search: String, page: Int, perPage: Int): List<Pair<String, String>> =
+        listOfNotNull(search.takeIf { it.isNotBlank() }?.let { "q" to it }) + pageParameters(page, perPage)
+
+    fun parseEmptyLocationLinks(statusCode: Int, body: String): GoodsOutResult<EmptyLocationLinkPage> = when (statusCode) {
+        HTTP_OK -> decode<EmptyLocationLinkListResponse>(body)
+            ?.let { GoodsOutResult.Loaded(EmptyLocationLinkPage(rows = it.data, meta = it.meta)) }
+            ?: GoodsOutResult.ServerError(statusCode)
+        else -> GoodsOutResponses.failure(statusCode, body)
+    }
 
     fun movementParameters(flow: MovementFlow?, page: Int, perPage: Int): List<Pair<String, String>> =
         listOfNotNull(flow?.let { "flow" to it.key }) + pageParameters(page, perPage)

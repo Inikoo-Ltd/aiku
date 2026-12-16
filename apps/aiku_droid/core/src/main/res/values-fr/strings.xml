@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Congé maladie</string>
     <string name="clocking_leave_morning">Matin</string>
     <string name="clocking_leave_no_types">Aucun type de congé n\'est configuré pour votre organisation.</string>
-    <string name="clocking_leave_reason">Raison</string>
+    <string name="clocking_leave_reason">Raison (facultatif)</string>
     <string name="clocking_leave_request">Demander un congé</string>
     <string name="clocking_leave_requested">Congé demandé</string>
     <string name="clocking_leave_start">Date de début</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Pointage</string>
     <string name="menu_dashboard_subtitle">À traiter, expédié aujourd\'hui, alertes de stock</string>
     <string name="menu_fulfilment_tag">Logistique</string>
-    <string name="menu_kicker">Tout ce que vous pouvez ouvrir dans Aiku</string>
+    <string name="menu_kicker">Tout ce que vous pouvez ouvrir</string>
     <string name="menu_log_out">Se déconnecter</string>
     <string name="menu_search_label">Rechercher des SKO, emplacements ou bons de livraison</string>
     <string name="menu_search_placeholder">Rechercher SKO, emplacement, bon de livraison</string>
@@ -2689,4 +2689,20 @@
     <string name="filter_no_match">Aucun résultat</string>
     <string name="goodsout_extra_crm_sent">Envoyé au service client. Les réponses arrivent dans Verba.</string>
     <string name="goodsout_extra_open_in_verba">Ouvrir dans Verba</string>
+    <string name="locations_empty_links_title">Emplacements vides</string>
+    <string name="locations_empty_links_to_remove">À retirer</string>
+    <string name="locations_empty_links_removed">Retirés</string>
+    <string name="locations_empty_links_search">SKO ou emplacement (commence par)</string>
+    <string name="locations_empty_links_none_to_remove">Aucun emplacement vide à retirer.</string>
+    <string name="locations_empty_links_none_removed">Aucun SKO n’a encore été retiré d’un emplacement vide.</string>
+    <string name="locations_empty_links_failed">Impossible de charger les emplacements vides</string>
+    <string name="locations_empty_links_more_failed">Impossible de charger plus d’emplacements vides</string>
+    <string name="locations_empty_links_removed_on">Retiré le %1$s</string>
+    <string name="locations_empty_links_footnote">SKO dont l’emplacement n’a plus de stock. Avec le retrait automatique activé, ils perdent cet emplacement lors du prochain passage horaire.</string>
+    <string name="clocking_timesheets_week">Semaine</string>
+    <string name="clocking_timesheets_month">Mois</string>
+    <string name="clocking_timesheets_this_month">Ce mois-ci</string>
+    <string name="clocking_timesheets_last_month">Le mois dernier</string>
+    <string name="clocking_timesheets_previous_month">Mois précédent</string>
+    <string name="clocking_timesheets_next_month">Mois suivant</string>
 </resources>

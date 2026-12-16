@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.TemporalAdjusters
 
@@ -45,6 +46,7 @@ sealed interface ShiftsState {
 
 data class TimesheetWeekState(
     val requestedFrom: LocalDate? = null,
+    val requestedMonth: YearMonth? = null,
     val period: TimesheetPeriod? = null,
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
@@ -101,6 +103,8 @@ interface ClockingController {
 
     fun loadWeek(from: LocalDate?, isPull: Boolean = false)
 
+    fun loadMonth(month: YearMonth, isPull: Boolean = false)
+
     fun loadDay(date: LocalDate, isPull: Boolean = false)
 
     fun loadShifts()
@@ -118,6 +122,7 @@ private object NoClocking : ClockingController {
     override val state: StateFlow<ClockingUiState> = MutableStateFlow(ClockingUiState()).asStateFlow()
     override fun refresh(isPull: Boolean) = Unit
     override fun loadWeek(from: LocalDate?, isPull: Boolean) = Unit
+    override fun loadMonth(month: YearMonth, isPull: Boolean) = Unit
     override fun loadDay(date: LocalDate, isPull: Boolean) = Unit
     override fun loadShifts() = Unit
     override fun prepareScan(setup: ClockingScanSetup) = Unit

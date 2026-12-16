@@ -6,6 +6,7 @@ struct VerbaComposer: View {
     @Binding var replyingTo: VerbaQuote?
     var onPolish: (() -> Void)?
     var isPolishing = false
+    var polishTitle = VerbaComposerMode.polishAndSend.title
     var isFocused: FocusState<Bool>.Binding
     var onSendLater: (() -> Void)?
     var onAttach: (() -> Void)?
@@ -314,7 +315,7 @@ struct VerbaComposer: View {
                         .controlSize(.small)
                         .frame(width: 32)
                 } else if showsLabel {
-                    Text("Polish & send")
+                    Text(L10n.text(polishTitle))
                         .font(.system(size: 12, weight: .semibold))
                         .lineLimit(1)
                         .fixedSize()
@@ -331,7 +332,7 @@ struct VerbaComposer: View {
         }
         .buttonStyle(.plain)
         .disabled(isPolishing || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-        .accessibilityLabel("Polish & send")
+        .accessibilityLabel(L10n.text(polishTitle))
     }
 
     private var recordingBar: some View {

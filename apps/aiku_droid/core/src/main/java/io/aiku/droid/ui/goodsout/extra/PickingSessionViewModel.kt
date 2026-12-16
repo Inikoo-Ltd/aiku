@@ -17,6 +17,7 @@ import io.aiku.droid.data.api.ScanPickStatus
 import io.aiku.droid.data.api.SessionScanPackOutcome
 import io.aiku.droid.data.api.SessionScanPickOutcome
 import io.aiku.droid.data.api.Trolley
+import io.aiku.droid.data.api.retryOnceIfUnreachable
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.ui.goodsout.Choices
 import io.aiku.droid.ui.goodsout.GoodsOutProblem
@@ -30,6 +31,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.util.UUID
 
 data class SessionScanTarget(
     val lineId: Long,
@@ -255,7 +257,13 @@ class PickingSessionViewModel(
     }
 
     private fun enqueue(scan: QueuedSessionScan) {
-        pendingScans.addLast(scan)
+        val id = UUID.randomUUID().toString()
+        pendingScans.addLast(
+            when (scan) {
+                is QueuedSessionScan.Pick -> QueuedSessionScan.Pick(scan.request.copy(clientRequestId = id))
+                is QueuedSessionScan.Pack -> QueuedSessionScan.Pack(scan.request.copy(clientRequestId = id))
+            },
+        )
         if (scanJob?.isActive == true) {
             mutableState.update { it.copy(queuedScans = pendingScans.size + 1) }
             return
@@ -273,11 +281,11 @@ class PickingSessionViewModel(
             mutableState.update { it.copy(queuedScans = pendingScans.size + 1) }
             val token = sessions.session.value?.token ?: return
             val failure = when (queued) {
-                is QueuedSessionScan.Pick -> when (val result = api.sessionScanPick(token, sessionId, queued.request)) {
+                is QueuedSessionScan.Pick -> when (val result = retryOnceIfUnreachable { api.sessionScanPick(token, sessionId, queued.request) }) {
                     is GoodsOutResult.Loaded -> null.also { onPicked(queued.request, result.value) }
                     else -> result
                 }
-                is QueuedSessionScan.Pack -> when (val result = api.sessionScanPack(token, sessionId, queued.request)) {
+                is QueuedSessionScan.Pack -> when (val result = retryOnceIfUnreachable { api.sessionScanPack(token, sessionId, queued.request) }) {
                     is GoodsOutResult.Loaded -> null.also { onPacked(queued.request, result.value) }
                     else -> result
                 }

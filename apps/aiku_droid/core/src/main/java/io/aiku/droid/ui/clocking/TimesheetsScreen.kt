@@ -55,6 +55,7 @@ import io.aiku.droid.ui.components.LastUpdatedNote
 import io.aiku.droid.ui.components.ListGroup
 import io.aiku.droid.ui.components.PullRefresh
 import io.aiku.droid.ui.components.RowDivider
+import io.aiku.droid.ui.components.SegmentedControl
 import io.aiku.droid.ui.components.SkeletonListCard
 import io.aiku.droid.ui.components.SkeletonStatCard
 import io.aiku.droid.ui.components.StatusBadge
@@ -67,6 +68,7 @@ import io.aiku.droid.ui.theme.LocalAikuColors
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
@@ -79,6 +81,7 @@ private const val STATISTICS_PER_ROW = 3
 private const val DAY_OF_MONTH_PATTERN = "dd"
 private const val DAY_AND_MONTH_PATTERN = "dd MMM"
 private const val FULL_DATE_PATTERN = "dd MMM yyyy"
+private const val MONTH_AND_YEAR_PATTERN = "LLLL yyyy"
 private val WeekSwitcherShape = RoundedCornerShape(10.dp)
 private val ChartBarShape = RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
 private val ChartBarMaxHeight = 52.dp
@@ -90,15 +93,21 @@ fun TimesheetsScreen() {
     val clocking = LocalClocking.current
     val state by clocking.state.collectAsStateWithLifecycle()
     var requestedWeek by rememberSaveable { mutableStateOf<String?>(null) }
+    var isMonthly by rememberSaveable { mutableStateOf(false) }
+    var requestedMonthKey by rememberSaveable { mutableStateOf<String?>(null) }
     val requestedFrom = parseClockingDate(requestedWeek)
     val now = rememberClockingNow()
     val thisMonday = state.thisMonday
-    val week = state.week.takeIf { it.requestedFrom == requestedFrom }
+    val thisMonth = YearMonth.from(state.today)
+    val month = requestedMonthKey?.let { runCatching { YearMonth.parse(it) }.getOrNull() } ?: thisMonth
+    val shownMonth = month.takeIf { isMonthly }
+    val week = state.week.takeIf { if (isMonthly) it.requestedMonth == month else it.requestedFrom == requestedFrom && it.requestedMonth == null }
     val period = week?.period
-    val weekStart = requestedFrom ?: parseClockingDate(period?.from) ?: thisMonday
-    val canGoNext = weekStart.isBefore(thisMonday)
+    val weekStart = requestedFrom ?: parseClockingDate(period?.from)?.takeIf { !isMonthly } ?: thisMonday
+    val canGoNext = if (isMonthly) month.isBefore(thisMonth) else weekStart.isBefore(thisMonday)
+    val load: (Boolean) -> Unit = { isPull -> if (shownMonth != null) clocking.loadMonth(shownMonth, isPull) else clocking.loadWeek(requestedFrom, isPull) }
 
-    LaunchedEffect(requestedFrom) { clocking.loadWeek(requestedFrom) }
+    LaunchedEffect(requestedFrom, shownMonth) { load(false) }
 
     AppScreen(
         header = {
@@ -110,23 +119,42 @@ fun TimesheetsScreen() {
         },
         activeTab = MainTab.Clocking,
         showBar = true,
-        refresh = PullRefresh(isRefreshing = week?.isRefreshing == true, onRefresh = { clocking.loadWeek(requestedFrom, isPull = true) }),
+        refresh = PullRefresh(isRefreshing = week?.isRefreshing == true, onRefresh = { load(true) }),
     ) {
-        TimesheetWeekSwitcher(
-            label = timesheetWeekLabel(weekStart = weekStart, thisMonday = thisMonday),
-            range = timesheetWeekRange(weekStart = weekStart),
-            canGoNext = canGoNext,
-            onPrevious = { requestedWeek = weekStart.minusWeeks(1).toString() },
-            onNext = {
-                val next = weekStart.plusWeeks(1)
-                requestedWeek = next.takeIf { it.isBefore(thisMonday) }?.toString()
-            },
+        SegmentedControl(
+            options = listOf(stringResource(R.string.clocking_timesheets_week), stringResource(R.string.clocking_timesheets_month)),
+            selectedIndex = if (isMonthly) 1 else 0,
+            onSelect = { index -> isMonthly = index == 1 },
         )
-        week?.problem?.let { problem -> ClockingLoadProblem(problem = problem, onRetry = { clocking.loadWeek(requestedFrom) }, title = stringResource(R.string.clocking_load_failed_timesheets)) }
+        if (shownMonth != null) {
+            TimesheetWeekSwitcher(
+                label = timesheetMonthLabel(month = shownMonth, thisMonth = thisMonth),
+                range = timesheetRange(start = shownMonth.atDay(1), end = shownMonth.atEndOfMonth()),
+                canGoNext = canGoNext,
+                previousDescription = stringResource(R.string.clocking_timesheets_previous_month),
+                nextDescription = stringResource(R.string.clocking_timesheets_next_month),
+                onPrevious = { requestedMonthKey = shownMonth.minusMonths(1).toString() },
+                onNext = { requestedMonthKey = shownMonth.plusMonths(1).takeIf { !it.isAfter(thisMonth) }?.toString() },
+            )
+        } else {
+            TimesheetWeekSwitcher(
+                label = timesheetWeekLabel(weekStart = weekStart, thisMonday = thisMonday),
+                range = timesheetRange(start = weekStart, end = weekStart.plusDays(DAYS_AFTER_MONDAY)),
+                canGoNext = canGoNext,
+                previousDescription = stringResource(R.string.clocking_timesheets_previous_week),
+                nextDescription = stringResource(R.string.clocking_timesheets_next_week),
+                onPrevious = { requestedWeek = weekStart.minusWeeks(1).toString() },
+                onNext = {
+                    val next = weekStart.plusWeeks(1)
+                    requestedWeek = next.takeIf { it.isBefore(thisMonday) }?.toString()
+                },
+            )
+        }
+        week?.problem?.let { problem -> ClockingLoadProblem(problem = problem, onRetry = { load(false) }, title = stringResource(R.string.clocking_load_failed_timesheets)) }
         week?.lastUpdated?.let { updatedAt -> LastUpdatedNote(updatedAt = updatedAt) }
         when {
             period != null -> {
-                TimesheetWeekSummary(period = period, weekStart = weekStart, status = state.status, today = state.today, now = now)
+                TimesheetWeekSummary(period = period, weekStart = weekStart.takeIf { shownMonth == null }, status = state.status, today = state.today, now = now)
                 period.statistics?.let { TimesheetStatisticsGrid(statistics = it) }
                 if (period.timesheets.isEmpty()) {
                     EmptyState(
@@ -178,23 +206,40 @@ private fun timesheetWeekLabel(weekStart: LocalDate, thisMonday: LocalDate): Str
 }
 
 @Composable
-private fun timesheetWeekRange(weekStart: LocalDate): String {
+private fun timesheetMonthLabel(month: YearMonth, thisMonth: YearMonth): String {
     val locale = LocalConfiguration.current.locales[0]
-    val weekEnd = weekStart.plusDays(DAYS_AFTER_MONDAY)
+    return when (month) {
+        thisMonth -> stringResource(R.string.clocking_timesheets_this_month)
+        thisMonth.minusMonths(1) -> stringResource(R.string.clocking_timesheets_last_month)
+        else -> month.format(DateTimeFormatter.ofPattern(MONTH_AND_YEAR_PATTERN, locale))
+    }
+}
+
+@Composable
+private fun timesheetRange(start: LocalDate, end: LocalDate): String {
+    val locale = LocalConfiguration.current.locales[0]
     val startPattern = when {
-        weekStart.year != weekEnd.year -> FULL_DATE_PATTERN
-        weekStart.month != weekEnd.month -> DAY_AND_MONTH_PATTERN
+        start.year != end.year -> FULL_DATE_PATTERN
+        start.month != end.month -> DAY_AND_MONTH_PATTERN
         else -> DAY_OF_MONTH_PATTERN
     }
     return stringResource(
         R.string.clocking_range,
-        weekStart.format(DateTimeFormatter.ofPattern(startPattern, locale)),
-        weekEnd.format(DateTimeFormatter.ofPattern(FULL_DATE_PATTERN, locale)),
+        start.format(DateTimeFormatter.ofPattern(startPattern, locale)),
+        end.format(DateTimeFormatter.ofPattern(FULL_DATE_PATTERN, locale)),
     )
 }
 
 @Composable
-private fun TimesheetWeekSwitcher(label: String, range: String, canGoNext: Boolean, onPrevious: () -> Unit, onNext: () -> Unit) {
+private fun TimesheetWeekSwitcher(
+    label: String,
+    range: String,
+    canGoNext: Boolean,
+    previousDescription: String,
+    nextDescription: String,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
     val colors = LocalAikuColors.current
 
     Row(
@@ -209,7 +254,7 @@ private fun TimesheetWeekSwitcher(label: String, range: String, canGoNext: Boole
     ) {
         TimesheetWeekArrow(
             icon = R.drawable.ic_ui_back,
-            description = stringResource(R.string.clocking_timesheets_previous_week),
+            description = previousDescription,
             tint = colors.textSecondary,
             enabled = true,
             onClick = onPrevious,
@@ -220,7 +265,7 @@ private fun TimesheetWeekSwitcher(label: String, range: String, canGoNext: Boole
         }
         TimesheetWeekArrow(
             icon = R.drawable.ic_ui_next,
-            description = stringResource(R.string.clocking_timesheets_next_week),
+            description = nextDescription,
             tint = if (canGoNext) colors.textSecondary else colors.faint,
             enabled = canGoNext,
             onClick = onNext,
@@ -243,7 +288,7 @@ private fun TimesheetWeekArrow(@DrawableRes icon: Int, description: String, tint
 }
 
 @Composable
-private fun TimesheetWeekSummary(period: TimesheetPeriod, weekStart: LocalDate, status: ClockingStatus?, today: LocalDate, now: Instant) {
+private fun TimesheetWeekSummary(period: TimesheetPeriod, weekStart: LocalDate?, status: ClockingStatus?, today: LocalDate, now: Instant) {
     val colors = LocalAikuColors.current
 
     AikuCard(padding = 16.dp, spacing = 12.dp) {
@@ -254,7 +299,7 @@ private fun TimesheetWeekSummary(period: TimesheetPeriod, weekStart: LocalDate, 
             }
         }
         Text(text = durationText(weekWorkingSeconds(period, status, now)), fontSize = 30.sp, fontWeight = FontWeight.Bold, color = colors.text)
-        TimesheetWeekChart(timesheets = period.timesheets, weekStart = weekStart, status = status, today = today, now = now)
+        weekStart?.let { TimesheetWeekChart(timesheets = period.timesheets, weekStart = it, status = status, today = today, now = now) }
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             TimesheetWeekFigure(label = stringResource(R.string.clocking_breaks), value = durationText(period.timesheets.sumOf { it.breaksSeconds }))
             TimesheetWeekFigure(label = stringResource(R.string.clocking_timesheets_days), value = period.timesheets.size.toString())

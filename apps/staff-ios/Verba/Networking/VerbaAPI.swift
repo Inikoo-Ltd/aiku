@@ -224,7 +224,13 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var alert: VerbaAPIAlert?
     var question: VerbaAPIQuestion?
     var assistant: VerbaAPIAssistant?
+    var translations: VerbaJSON?
     var createdAt: String?
+
+    func translation(into languageID: Int?) -> String? {
+        guard let languageID, case .object(let byLanguage) = translations, let text = byLanguage[String(languageID)]?.string else { return nil }
+        return text.isEmpty || text == body ? nil : text
+    }
 }
 
 struct VerbaAPIQuestion: Decodable, Hashable, Sendable {
@@ -316,6 +322,9 @@ struct VerbaAPIMessageEnvelope: Decodable, Sendable {
 }
 
 struct VerbaAPIWallpaperStored: Decodable, Hashable, Sendable {
+    var pattern: String?
+    var colour: String?
+    var bubbleColour: String?
     var style: String?
     var ownSide: String?
 }
@@ -333,6 +342,11 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var callsEnabled: Bool?
     var wallpaper: VerbaAPIWallpaperCatalogue?
     var nicknames: [String: String]?
+    var languageId: Int?
+    var chatTheme: String?
+    var chatPush: [String: Bool]?
+    var polishButton: String?
+    var verbaSendOnDrop: Bool?
 }
 
 struct VerbaAPINicknames: Decodable, Sendable {
@@ -709,6 +723,7 @@ struct VerbaAPISlackThread: Decodable, Sendable {
 struct VerbaAPISlackMessages: Decodable, Sendable {
     var channel: VerbaAPISlackChannelHeader?
     var data: [VerbaAPISlackMessage]?
+    var nextCursor: String?
 }
 
 struct VerbaAPIActivityItem: Decodable, Hashable, Sendable {
@@ -823,8 +838,13 @@ struct VerbaAPISlackVersions: Decodable, Sendable {
     var versions: [Version]?
 }
 
+struct VerbaAPIPageMeta: Decodable, Sendable {
+    var lastPage: Int?
+}
+
 struct VerbaAPICallPage: Decodable, Sendable {
     var data: [VerbaAPICallRow]?
+    var meta: VerbaAPIPageMeta?
 }
 
 struct VerbaAPICallGuest: Decodable, Hashable, Sendable {
@@ -981,8 +1001,9 @@ struct VerbaAPI: Sendable {
         return Endpoint(path: "\(base)/\(parts.first ?? "")", queryItems: query, timeout: 60)
     }
 
-    func activity(kind: String = "all") async throws -> VerbaAPIActivityPage {
-        try await client.send(Endpoint(path: path("activity/items"), queryItems: [URLQueryItem(name: "kind", value: kind)]), as: VerbaAPIActivityPage.self)
+    func activity(kind: String = "all", before: String? = nil) async throws -> VerbaAPIActivityPage {
+        let query = [URLQueryItem(name: "kind", value: kind)] + (before.map { [URLQueryItem(name: "before", value: $0)] } ?? [])
+        return try await client.send(Endpoint(path: path("activity/items"), queryItems: query), as: VerbaAPIActivityPage.self)
     }
 
     func markActivityRead(key: String) async throws {
@@ -1004,12 +1025,8 @@ struct VerbaAPI: Sendable {
         return []
     }
 
-    func calls(missedOnly: Bool = false) async throws -> [VerbaAPICallRow] {
-        var query = [URLQueryItem(name: "page", value: "1")]
-        if missedOnly {
-            query.append(URLQueryItem(name: "filter[missed]", value: "1"))
-        }
-        return try await client.send(Endpoint(path: path("calls/items"), queryItems: query), as: VerbaAPICallPage.self).data ?? []
+    func calls(page: Int = 1) async throws -> VerbaAPICallPage {
+        try await client.send(Endpoint(path: path("calls/items"), queryItems: [URLQueryItem(name: "callsPage", value: String(page))]), as: VerbaAPICallPage.self)
     }
 
     func liveCalls() async throws -> VerbaAPILiveCalls {
@@ -1066,6 +1083,10 @@ struct VerbaAPI: Sendable {
 
     func settings() async throws -> VerbaAPISettings {
         try await client.send(Endpoint(path: path("settings")), as: VerbaAPISettingsEnvelope.self).data
+    }
+
+    func updateSettings(_ change: VerbaAccountChange) async throws -> VerbaAPISettings {
+        try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(change.fields)), as: VerbaAPISettingsEnvelope.self).data
     }
 
     func updateStarred(_ keys: [String]) async throws {
@@ -1417,8 +1438,8 @@ struct VerbaAPI: Sendable {
         return try JSONDecoder().decode(VerbaJSON.self, from: data)
     }
 
-    func slackMessages(channelID: Int) async throws -> VerbaAPISlackMessages {
-        try await client.send(Endpoint(path: path("slack/\(channelID)/messages")), as: VerbaAPISlackMessages.self)
+    func slackMessages(channelID: Int, cursor: String? = nil) async throws -> VerbaAPISlackMessages {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), queryItems: cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? []), as: VerbaAPISlackMessages.self)
     }
 
     func slackMembers(channelID: Int) async throws -> [VerbaAPISlackMember] {
@@ -1521,8 +1542,8 @@ struct VerbaAPI: Sendable {
         return Dictionary(uniqueKeysWithValues: people.compactMap { key, value in Int(key).map { ($0, value) } })
     }
 
-    func directSlackMessages(ulid: String) async throws -> VerbaAPIDirectSlackPage {
-        try await client.send(Endpoint(path: path("conversations/\(ulid)/slack-messages")), as: VerbaAPIDirectSlackPage.self)
+    func directSlackMessages(ulid: String, beforeTS: String? = nil) async throws -> VerbaAPIDirectSlackPage {
+        try await client.send(Endpoint(path: path("conversations/\(ulid)/slack-messages"), queryItems: beforeTS.map { [URLQueryItem(name: "before_ts", value: $0)] } ?? []), as: VerbaAPIDirectSlackPage.self)
     }
 
     func openSlackDirect(ulid: String) async throws -> VerbaAPIDirectSlackPage {

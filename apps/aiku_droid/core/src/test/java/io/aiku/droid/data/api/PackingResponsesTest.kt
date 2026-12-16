@@ -230,6 +230,10 @@ class PackingResponsesTest {
             """{"barcode":"AWO-12","quantity":null,"delivery_note_item_id":41001}""",
             GoodsOutResponses.scanPackBody(ScanPackRequest(barcode = "AWO-12", quantity = null, deliveryNoteItemId = 41001)).toString(),
         )
+        assertEquals(
+            """{"barcode":"AWO-12","quantity":1,"delivery_note_item_id":null,"client_request_id":"req-9"}""",
+            GoodsOutResponses.scanPackBody(ScanPackRequest(barcode = "AWO-12", quantity = 1.0, clientRequestId = "req-9")).toString(),
+        )
 
         val body = """
             {"data":$noteJson,"result":{"status":"packed","message":"Packed 1 x AWO-12",

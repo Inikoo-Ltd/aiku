@@ -9,11 +9,12 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import axios from "axios"
 import { addDays, format, parseISO } from "date-fns"
-import { Popover, Listbox, DatePicker, Dialog, Textarea, Button } from "primevue"
+import { Popover, Listbox, DatePicker, Dialog, Textarea, Button, InputText } from "primevue"
 import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Icon from "@/Components/Icon.vue"
+import AikuButton from "@/Components/Elements/Buttons/Button.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import StaffTaskPeoplePicker from "@/Components/Tasks/StaffTaskPeoplePicker.vue"
 import StaffTaskEtaDialog from "@/Components/Tasks/StaffTaskEtaDialog.vue"
@@ -221,11 +222,22 @@ const patchProject = (field: "ticket_project_id" | "ticket_project_milestone_id"
 const canManagePeople = computed(() => props.canEdit || props.canRemoveCollaborators)
 
 const coworkers = ref<Person[]>([])
+const isLoadingCoworkers = ref(false)
+const hasCoworkersLoadFailed = ref(false)
 
 const loadCoworkers = async () => {
-    const params = props.task.model_type && props.task.model_id ? { model_type: props.task.model_type, model_id: props.task.model_id } : {}
-    const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params })
-    coworkers.value = data.data
+    if (isLoadingCoworkers.value) return
+    isLoadingCoworkers.value = true
+    hasCoworkersLoadFailed.value = false
+    try {
+        const params = props.task.model_type && props.task.model_id ? { model_type: props.task.model_type, model_id: props.task.model_id } : {}
+        const { data } = await axios.get(route("grp.chat.staff.coworkers.index"), { params })
+        coworkers.value = data.data
+    } catch {
+        hasCoworkersLoadFailed.value = true
+    } finally {
+        isLoadingCoworkers.value = false
+    }
 }
 
 const collaboratorPeople = computed<Person[]>(() => {
@@ -366,12 +378,12 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
             </component>
             <Popover v-if="canReassign" ref="assigneePopover" @show="isAssigneePickerOpen = true" @hide="onAssigneePickerHide">
                 <div class="w-64 space-y-2 text-sm">
-                    <input v-model="assigneeQuery" type="text" class="w-full rounded border-gray-300 text-sm" :placeholder="ctrans('Search colleague…')" />
+                    <InputText v-model="assigneeQuery" size="small" fluid :placeholder="ctrans('Search colleague…')" />
                     <div class="flex max-h-72 flex-col overflow-y-auto">
                         <button
                             v-if="me && task.assignee?.id !== me.id && !assigneeQuery.trim()"
                             type="button"
-                            class="mb-1 flex items-center gap-2 rounded border-b border-gray-100 p-2 text-left font-medium text-[--app-accent-strong] transition duration-200 hover:bg-gray-100 active:!bg-gray-200"
+                            class="mb-1 flex items-center gap-2 rounded border-b border-gray-100 p-2 text-left font-medium text-[var(--app-accent-strong)] transition duration-200 hover:bg-gray-100 active:!bg-gray-200"
                             @click="reassignTo(me.id)">
                             <TicketUserAvatar :name="me.name" :avatar="me.avatar" size="sm" />
                             <span class="truncate">{{ ctrans("Assign to me") }}</span>
@@ -385,7 +397,14 @@ const editableChipClass = "cursor-pointer hover:bg-gray-200 active:!bg-gray-300"
                             <TicketUserAvatar :name="person.name" :avatar="person.avatar" size="sm" />
                             <span class="truncate">{{ person.name }}</span>
                         </button>
-                        <p v-if="!assigneeCandidates.length" class="p-2 text-gray-400">{{ ctrans("No colleague found") }}</p>
+                        <div v-if="isLoadingCoworkers" class="space-y-1 p-1">
+                            <div v-for="row in 3" :key="row" class="skeleton h-8 rounded" />
+                        </div>
+                        <div v-else-if="hasCoworkersLoadFailed" class="space-y-2 p-2">
+                            <p class="text-xs text-red-600">{{ ctrans("Could not load the options. Please try again.") }}</p>
+                            <AikuButton type="tertiary" size="xs" icon="fal fa-undo" :label="ctrans('Try again')" class="whitespace-nowrap" @click="loadCoworkers" />
+                        </div>
+                        <p v-else-if="!assigneeCandidates.length" class="p-2 text-gray-400">{{ ctrans("No colleague found") }}</p>
                     </div>
                 </div>
             </Popover>

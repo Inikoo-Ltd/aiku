@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Medisch verlof</string>
     <string name="clocking_leave_morning">Ochtend</string>
     <string name="clocking_leave_no_types">Er zijn geen verlofsoorten ingesteld voor je organisatie.</string>
-    <string name="clocking_leave_reason">Reden</string>
+    <string name="clocking_leave_reason">Reden (optioneel)</string>
     <string name="clocking_leave_request">Verlof aanvragen</string>
     <string name="clocking_leave_requested">Verlof aangevraagd</string>
     <string name="clocking_leave_start">Startdatum</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Tijdregistratie</string>
     <string name="menu_dashboard_subtitle">Achterstanden, vandaag verzonden, voorraadwaarschuwingen</string>
     <string name="menu_fulfilment_tag">Fulfilment</string>
-    <string name="menu_kicker">Alles wat je in Aiku kunt openen</string>
+    <string name="menu_kicker">Alles wat je kunt openen</string>
     <string name="menu_log_out">Uitloggen</string>
     <string name="menu_search_label">Zoek SKO\'s, locaties of leveringsbonnen</string>
     <string name="menu_search_placeholder">Zoek SKO, locatie, leveringsbon</string>
@@ -2574,4 +2574,20 @@
     <string name="filter_no_match">Niets gevonden</string>
     <string name="goodsout_extra_crm_sent">Verstuurd naar de klantenservice. Antwoorden komen binnen in Verba.</string>
     <string name="goodsout_extra_open_in_verba">Openen in Verba</string>
+    <string name="locations_empty_links_title">Lege locaties</string>
+    <string name="locations_empty_links_to_remove">Te verwijderen</string>
+    <string name="locations_empty_links_removed">Verwijderd</string>
+    <string name="locations_empty_links_search">SKO of locatie (begint met)</string>
+    <string name="locations_empty_links_none_to_remove">Geen lege locaties om te verwijderen.</string>
+    <string name="locations_empty_links_none_removed">Er is nog geen SKO van een lege locatie verwijderd.</string>
+    <string name="locations_empty_links_failed">Lege locaties laden is mislukt</string>
+    <string name="locations_empty_links_more_failed">Meer lege locaties laden is mislukt</string>
+    <string name="locations_empty_links_removed_on">Verwijderd op %1$s</string>
+    <string name="locations_empty_links_footnote">SKO’s waarvan de locatie geen voorraad meer heeft. Met automatisch verwijderen aan verliezen ze die locatie bij de volgende run van het uur.</string>
+    <string name="clocking_timesheets_week">Week</string>
+    <string name="clocking_timesheets_month">Maand</string>
+    <string name="clocking_timesheets_this_month">Deze maand</string>
+    <string name="clocking_timesheets_last_month">Vorige maand</string>
+    <string name="clocking_timesheets_previous_month">Vorige maand</string>
+    <string name="clocking_timesheets_next_month">Volgende maand</string>
 </resources>

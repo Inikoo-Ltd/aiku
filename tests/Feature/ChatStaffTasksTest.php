@@ -775,7 +775,7 @@ test('people offered for a task on a record are the colleagues who can open it',
     $outsider = $newColleague();
 
     $permissions = \App\Models\Tasks\StaffTask::viewPermissionsOf('Customer', $this->customer->id, $this->user->group_id);
-    \Illuminate\Support\Facades\Cache::forget('staff-coworkers:'.$this->user->group_id);
+    \Illuminate\Support\Facades\Cache::forget('staff-coworkers:v2:'.$this->user->group_id);
     \Illuminate\Support\Facades\Cache::forget('staff-coworkers-able:'.$this->user->group_id.':'.implode('|', $permissions));
 
     actingAs($this->user);
@@ -791,6 +791,18 @@ test('people offered for a task on a record are the colleagues who can open it',
     expect($onStock)->toContain($crmColleague->id)->toContain($outsider->id);
 
     getJson(route('grp.chat.staff.coworkers.index', ['model_type' => 'Invoice', 'model_id' => 1]))->assertUnprocessable();
+
+    $claim = \App\Models\CRM\CustomerClaim\CustomerClaim::create([
+        'ulid' => (string) \Illuminate\Support\Str::ulid(), 'group_id' => $shop->group_id, 'organisation_id' => $shop->organisation_id, 'shop_id' => $shop->id,
+        'customer_id' => $this->customer->id, 'reference' => 'TASK-PEOPLE-'.$this->customer->id, 'source' => 'staff', 'state' => 'in_review', 'resolution' => 'next_order',
+    ]);
+    $ordersColleague = $newColleague();
+    $ordersColleague->givePermissionTo("orders.$shop->id.view");
+    \Illuminate\Support\Facades\Cache::forget('staff-coworkers:v2:'.$this->user->group_id);
+
+    $onClaim = collect(getJson(route('grp.chat.staff.coworkers.index', ['model_type' => 'CustomerClaim', 'model_id' => $claim->id]))->assertOk()->json('data'))->pluck('id');
+    expect($onClaim)->toContain($crmColleague->id)->toContain($ordersColleague->id)
+        ->and($onClaim)->not->toContain($outsider->id);
 });
 
 test('the morning task nudge sends each person one quiet Verba message with their three most pressing tasks, once a working day', function () {

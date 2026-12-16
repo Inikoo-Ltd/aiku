@@ -14,21 +14,28 @@ class PushRoutingTest {
     @Test
     fun verbaPushesShowInVerbaAlone() {
         listOf(verbaMessage, verbaCall).forEach { data ->
-            assertTrue(PushRouting.shows(AikuApp.Verba, data) { true })
-            assertFalse(PushRouting.shows(AikuApp.Pika, data) { true })
-            assertFalse(PushRouting.shows(AikuApp.Hiru, data) { true })
+            assertTrue(PushRouting.shows(AikuApp.Verba, data, isSignedIn = true) { true })
+            assertFalse(PushRouting.shows(AikuApp.Pika, data, isSignedIn = true) { true })
+            assertFalse(PushRouting.shows(AikuApp.Hiru, data, isSignedIn = true) { true })
         }
     }
 
     @Test
     fun workNotificationsShowInPika() {
-        assertTrue(PushRouting.shows(AikuApp.Pika, workNotification) { true })
-        assertFalse(PushRouting.shows(AikuApp.Verba, workNotification) { true })
+        assertTrue(PushRouting.shows(AikuApp.Pika, workNotification, isSignedIn = true) { true })
+        assertFalse(PushRouting.shows(AikuApp.Verba, workNotification, isSignedIn = true) { true })
     }
 
     @Test
     fun hiruShowsWorkNotificationsOnlyWithoutPika() {
-        assertFalse(PushRouting.shows(AikuApp.Hiru, workNotification) { it == AikuApp.Pika })
-        assertTrue(PushRouting.shows(AikuApp.Hiru, workNotification) { false })
+        assertFalse(PushRouting.shows(AikuApp.Hiru, workNotification, isSignedIn = true) { it == AikuApp.Pika })
+        assertTrue(PushRouting.shows(AikuApp.Hiru, workNotification, isSignedIn = true) { false })
+    }
+
+    @Test
+    fun nothingShowsWithNobodySignedIn() {
+        listOf(verbaMessage, verbaCall, workNotification).forEach { data ->
+            AikuApp.entries.forEach { app -> assertFalse(PushRouting.shows(app, data, isSignedIn = false) { false }) }
+        }
     }
 }

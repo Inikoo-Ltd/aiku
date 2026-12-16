@@ -56,6 +56,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
@@ -153,6 +154,7 @@ class PickingSessionViewModelTest {
 
         val state = viewModel.state.value
         assertEquals(listOf(ScanPickRequest(barcode = "501", quantity = 1.0)), api.scans)
+        assertNotNull(api.scanRequestIds.single())
         assertEquals(KEY_B, state.currentPickKey)
         assertEquals(SessionEvent.LocationDone(location = "A-01-03"), state.event)
         assertNull(state.scanTarget)
@@ -267,6 +269,7 @@ class PickingSessionViewModelTest {
         var scanResult: GoodsOutResult<SessionScanPickOutcome> = GoodsOutResult.Unreachable
         val writes = mutableListOf<PickingSessionWrite>()
         val scans = mutableListOf<ScanPickRequest>()
+        val scanRequestIds = mutableListOf<String?>()
         var writeGate: CompletableDeferred<Unit>? = null
 
         override suspend fun pickingSessions(token: String, warehouseId: Long, query: PickingSessionQuery): GoodsOutResult<PickingSessionPage> =
@@ -285,7 +288,8 @@ class PickingSessionViewModelTest {
         }
 
         override suspend fun sessionScanPick(token: String, sessionId: Long, request: ScanPickRequest): GoodsOutResult<SessionScanPickOutcome> {
-            scans += request
+            scans += request.copy(clientRequestId = null)
+            scanRequestIds += request.clientRequestId
             return scanResult
         }
 

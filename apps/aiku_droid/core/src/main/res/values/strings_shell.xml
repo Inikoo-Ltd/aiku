@@ -25,7 +25,7 @@
     <string name="inbox_earlier">Earlier</string>
     <string name="inbox_unread_dot">Unread</string>
 
-    <string name="menu_kicker">Everything you can open in Aiku</string>
+    <string name="menu_kicker">Everything you can open</string>
     <string name="menu_search_label">Search SKOs, locations or delivery notes</string>
     <string name="menu_search_placeholder">Search SKO, location, delivery note</string>
     <string name="menu_change">Change</string>

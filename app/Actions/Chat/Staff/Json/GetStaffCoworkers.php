@@ -27,7 +27,7 @@ class GetStaffCoworkers
     {
         return [
             'q'          => ['sometimes', 'nullable', 'string', 'max:64'],
-            'model_type' => ['sometimes', 'nullable', Rule::in(StaffTask::LINKABLE_MODELS)],
+            'model_type' => ['sometimes', 'nullable', Rule::in(array_unique([...StaffTask::LINKABLE_MODELS, ...StaffTask::PEOPLE_SCOPED_MODELS]))],
             'model_id'   => ['required_with:model_type', 'nullable', 'integer'],
             'presence'   => ['sometimes', 'boolean'],
             'people'     => ['sometimes', 'boolean'],

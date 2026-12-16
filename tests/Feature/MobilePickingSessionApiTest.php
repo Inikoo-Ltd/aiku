@@ -229,13 +229,19 @@ test('mobile scan-picks into the notes of a started picking session and refuses 
     $scan(['barcode' => $shelf->orgStock->barcode])->assertUnprocessable()->assertJsonValidationErrors(['state']);
     postGoodsOut('grp.api.mobile.picking_sessions.start_picking', $sessionId)->assertOk();
 
-    $scan(['barcode' => $shelf->orgStock->barcode, 'quantity' => 1])->assertOk()
+    $requestId = (string) Str::uuid();
+    $scan(['barcode' => $shelf->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()
         ->assertJsonPath('result.status', 'picked')
         ->assertJsonPath('result.message', "Picked 1 x $code from {$shelf->location->code} for $first->reference, 1 still to pick")
         ->assertJsonPath('result.delivery_note', ['id' => $first->id, 'reference' => $first->reference, 'state' => 'handling'])
         ->assertJsonPath('result.item.id', $first->deliveryNoteItems()->first()->id)
         ->assertJsonPath('data.pick_list.0.quantity_picked', 1)
         ->assertJsonPath('data.pick_list.0.quantity_to_pick', 2);
+    $scan(['barcode' => $shelf->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('result.item', null)
+        ->assertJsonPath('result.delivery_note', null)
+        ->assertJsonPath('data.pick_list.0.quantity_picked', 1);
 
     $scan(['barcode' => 'NOTHERE'.Str::random(6)])->assertOk()
         ->assertJsonPath('result.status', 'not_found')
@@ -265,11 +271,14 @@ test('mobile scan-packs a picking session once its picking is finished', functio
         ->assertJsonPath('data.pick_list', [])
         ->assertJsonPath('data.available_actions', [['key' => 'scan_pack', 'label' => 'Scan to pack']]);
 
-    $pack(['barcode' => $shelf->orgStock->barcode, 'quantity' => 1])->assertOk()
+    $requestId = (string) Str::uuid();
+    $pack(['barcode' => $shelf->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()
         ->assertJsonPath('result.status', 'packed')
         ->assertJsonPath('result.message', "Packed 1 x {$shelf->orgStock->code} for $deliveryNote->reference, 1 still to pack")
         ->assertJsonPath('result.item.id', $line->id)
         ->assertJsonPath('result.delivery_note.id', $deliveryNote->id);
+    $pack(['barcode' => $shelf->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed');
     expect((float) $line->refresh()->packings()->sum('quantity'))->toBe(1.0);
 
     setGoodsOutPickingSettings($this->organisation, ['allow_scan_to_pack' => false]);

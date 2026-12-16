@@ -25,6 +25,7 @@ use App\Actions\Web\Seo\UI\ShowSeoSiteContent;
 use App\Actions\Web\Seo\UI\ShowSeoSiteMissingPages;
 use App\Actions\Web\Seo\UI\ShowSeoSitePageSpeed;
 use App\Actions\Web\Seo\UI\ShowSeoSiteSearchConsole;
+use App\Actions\Web\Seo\UI\ShowSeoSiteTraffic;
 use App\Actions\Web\Seo\UI\ShowSeoSiteBacklinks;
 use App\Actions\Web\Seo\UI\ShowSeoSiteCompetitors;
 use App\Actions\Web\Seo\UI\ShowSeoSiteKeywords;
@@ -41,6 +42,7 @@ Route::get('sites/{seoSite:id}/site-audit', ShowSiteAudit::class)->name('sites.s
 Route::get('sites/{seoSite:id}/site-audit/issues/{issueType}', IndexSiteAuditIssuePages::class)->name('sites.site_audit.issue');
 Route::get('sites/{seoSite:id}/site-audit/pages', IndexSiteAuditPages::class)->name('sites.site_audit.pages');
 Route::get('sites/{seoSite:id}/site-audit/export', ExportSiteAudit::class)->name('sites.site_audit.export');
+Route::get('sites/{seoSite:id}/traffic', ShowSeoSiteTraffic::class)->name('sites.traffic');
 Route::get('sites/{seoSite:id}/search-console', ShowSeoSiteSearchConsole::class)->name('sites.search_console');
 Route::get('sites/{seoSite:id}/page-speed', ShowSeoSitePageSpeed::class)->name('sites.page_speed');
 Route::get('sites/{seoSite:id}/missing-pages', ShowSeoSiteMissingPages::class)->name('sites.missing_pages');

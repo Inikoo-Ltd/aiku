@@ -6,7 +6,6 @@ import io.aiku.droid.data.session.SessionRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -14,6 +13,8 @@ interface PushTokenSource {
     val isAvailable: Boolean
 
     suspend fun currentToken(): String?
+
+    suspend fun forget()
 }
 
 fun interface ShownNotifications {
@@ -39,11 +40,23 @@ class PushRegistration(
             return
         }
         scope.launch {
+            var wasSignedIn = false
             sessions.session
                 .map { it?.token }
                 .distinctUntilChanged()
-                .filterNotNull()
-                .collectLatest { sessionToken -> register(sessionToken) }
+                .collectLatest { sessionToken ->
+                    when {
+                        sessionToken != null -> {
+                            wasSignedIn = true
+                            register(sessionToken)
+                        }
+                        wasSignedIn -> {
+                            wasSignedIn = false
+                            shown.clear()
+                            tokens.forget()
+                        }
+                    }
+                }
         }
     }
 

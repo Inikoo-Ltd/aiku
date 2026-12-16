@@ -4,6 +4,8 @@ import io.aiku.droid.data.api.EmptyLocationsRemoval
 import io.aiku.droid.data.api.FamilyPage
 import io.aiku.droid.data.api.FamilyQuery
 import io.aiku.droid.data.api.FamilySkoPage
+import io.aiku.droid.data.api.EmptyLocationLinkPage
+import io.aiku.droid.data.api.EmptyLocationList
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.InventoryApi
 import io.aiku.droid.data.api.InventoryDashboard
@@ -49,6 +51,8 @@ class FakeSessions(session: StaffSession? = StaffSession(token = "7|abc", userId
 
 data class MovementRequest(val orgStockId: Long?, val locationId: Long?, val flow: MovementFlow?, val page: Int)
 
+data class EmptyLocationLinkRequest(val list: EmptyLocationList, val search: String, val page: Int)
+
 class FakeInventoryApi : InventoryApi {
     var overview: GoodsOutResult<LocationsOverview> = GoodsOutResult.Unreachable
     var overviewRequests = 0
@@ -73,6 +77,8 @@ class FakeInventoryApi : InventoryApi {
     var orgStock: GoodsOutResult<OrgStockDetail> = GoodsOutResult.Unreachable
     val orgStockRequests = mutableListOf<Long>()
     val movementRequests = mutableListOf<MovementRequest>()
+    val emptyLocationLinkRequests = mutableListOf<EmptyLocationLinkRequest>()
+    var emptyLocationLinkPages: (EmptyLocationList, Int) -> GoodsOutResult<EmptyLocationLinkPage> = { _, _ -> GoodsOutResult.Loaded(EmptyLocationLinkPage(emptyList(), ListMeta())) }
     var movementPages: (Int) -> GoodsOutResult<MovementPage> = { GoodsOutResult.Loaded(MovementPage(emptyList(), ListMeta())) }
     val orgStockWrites = mutableListOf<OrgStockWrite>()
     var orgStockWriteResult: GoodsOutResult<OrgStockWriteOutcome> = GoodsOutResult.Unreachable
@@ -102,6 +108,18 @@ class FakeInventoryApi : InventoryApi {
     }
 
     override suspend fun location(token: String, locationId: Long): GoodsOutResult<LocationDetail> = location
+
+    override suspend fun emptyLocationLinks(
+        token: String,
+        warehouseId: Long,
+        list: EmptyLocationList,
+        search: String,
+        page: Int,
+        perPage: Int,
+    ): GoodsOutResult<EmptyLocationLinkPage> {
+        emptyLocationLinkRequests += EmptyLocationLinkRequest(list = list, search = search, page = page)
+        return emptyLocationLinkPages(list, page)
+    }
 
     override suspend fun locationMovements(token: String, locationId: Long, page: Int, perPage: Int): GoodsOutResult<MovementPage> {
         movementRequests += MovementRequest(orgStockId = null, locationId = locationId, flow = null, page = page)

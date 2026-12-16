@@ -70,10 +70,10 @@ struct VerbaBubbleStyle: ViewModifier {
             .environment(\.colorScheme, isDarkBubble ? .dark : colorScheme)
     }
 
-    private var isDarkBubble: Bool { isMine && settings.bubbleHex == 0x334155 }
+    private var isDarkBubble: Bool { isMine && settings.bubbleHex.map(VerbaSettings.isDark) == true }
 
     private var fill: Color {
-        if isMine, let hex = settings.bubbleHex, colorScheme == .light || hex == 0x334155 {
+        if isMine, let hex = settings.bubbleHex, colorScheme == .light || VerbaSettings.isDark(hex) {
             return Color(hex: hex)
         }
         return isMine ? VerbaColor.accentSoft : VerbaColor.surfaceSoft

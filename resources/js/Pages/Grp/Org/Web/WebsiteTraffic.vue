@@ -22,6 +22,9 @@ import SeoDashboardPageViews from "@/Components/Seo/SeoDashboardPageViews.vue"
 import SeoDashboardVisitors from "@/Components/Seo/SeoDashboardVisitors.vue"
 import { accentColor, comparedDataset, comparedSeries, comparedWithText, dailyChartOptions, fillCalendar, formatDay } from "@/Components/Seo/seoCharts"
 import Tabs from "@/Components/Navigation/Tabs.vue"
+import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
+import { viewOptions } from "@/Components/Seo/Ui/seoUi"
 import { capitalize } from "@/Composables/capitalize"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
@@ -99,6 +102,8 @@ type ShareSegment = {
 const props = defineProps<{
     title: string
     pageHead: PageHeadingTypes
+    site?: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
+    workspace?: { current: string, navigation: Navigation, routes: Record<string, routeType> }
     intervals: Intervals
     settings: Settings
     compare: CompareProp
@@ -442,7 +447,13 @@ const dailyChartSummary = computed(() => ctrans("Visitors and page views per day
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead" />
-    <Tabs :current="currentPageTab" :navigation="pageTabs.navigation" @update:tab="handlePageTabUpdate" />
+    <template v-if="workspace && site">
+        <SeoSiteWorkspace :site="site" :tabs="workspace" />
+        <div class="px-4 pt-4">
+            <SegmentedToggle :modelValue="currentPageTab" :options="viewOptions(pageTabs.navigation)" :aria-label="ctrans('View')" @update:modelValue="(view) => handlePageTabUpdate(view as string)" />
+        </div>
+    </template>
+    <Tabs v-else :current="currentPageTab" :navigation="pageTabs.navigation" @update:tab="handlePageTabUpdate" />
 
     <component
         :is="pageTabComponent"

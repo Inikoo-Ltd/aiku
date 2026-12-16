@@ -41,8 +41,19 @@ class PickMobilePickingSessionItemByScan
             'quantity'              => ['sometimes', 'nullable', 'numeric', 'gt:0'],
             'delivery_note_item_id' => ['sometimes', 'nullable', 'integer'],
             'location_org_stock_id' => ['sometimes', 'nullable', 'integer'],
+            'client_request_id'     => ['sometimes', 'nullable', 'uuid'],
         ])->validate();
 
+        return MobileClientRequest::once(
+            $user,
+            $data['client_request_id'] ?? null,
+            fn () => $this->pickByScan($pickingSession, $user, $data),
+            fn () => $this->respondWithPickingSession($pickingSession, $user, 'nothing_changed', __('Already done.'), ['item' => null, 'delivery_note' => null])
+        );
+    }
+
+    private function pickByScan(PickingSession $pickingSession, User $user, array $data): JsonResponse
+    {
         $pickedBefore = $pickingSession->deliveryNotesItems()->pluck('quantity_picked', 'id');
 
         $outcome = PickPickingSessionItemByScan::make()->handle(
