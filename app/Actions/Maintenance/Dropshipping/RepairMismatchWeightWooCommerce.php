@@ -8,6 +8,7 @@
 
 namespace App\Actions\Maintenance\Dropshipping;
 
+use App\Actions\Dropshipping\WooCommerce\CheckWooChannel;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\Portfolio;
@@ -76,6 +77,7 @@ class RepairMismatchWeightWooCommerce
 
         if (!blank($customerSalesChannelSlug)) {
             $customerSalesChannel = CustomerSalesChannel::where('slug', $customerSalesChannelSlug)->first();
+            CheckWooChannel::make()->refreshWeightUnit($customerSalesChannel->user);
             if ($portfolioSlug = $command->argument('portfolio')) {
                 $portfolioChunk = Portfolio::where('item_code', $portfolioSlug)
                     ->where('customer_sales_channel_id', $customerSalesChannel->id)
@@ -94,6 +96,7 @@ class RepairMismatchWeightWooCommerce
             }
         } else {
             foreach (WooCommerceUser::all() as $wooUser) {
+                CheckWooChannel::make()->refreshWeightUnit($wooUser);
                 $portfolios = $wooUser->customerSalesChannel->portfolios;
 
                 $this->handle($wooUser, $portfolios);

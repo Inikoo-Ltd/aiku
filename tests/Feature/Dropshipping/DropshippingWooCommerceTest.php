@@ -310,6 +310,41 @@ test('checking a channel keeps the name the customer gave it', function () {
     expect(CheckWooChannel::run($wooCommerceUser->refresh())->name)->toBe('Renamed by customer');
 });
 
+test('checking a channel follows the weight unit the store uses now, and keeps the stored one when the store does not say', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $wooCommerceUser->update(['settings' => ['webhooks' => ['order_created' => 1, 'product_deleted' => 2], 'weight_option' => 'lbs']]);
+
+    wooFake(['GET settings/products/woocommerce_weight_unit' => Http::response(['value' => 'kg'])]);
+    CheckWooChannel::run($wooCommerceUser->refresh());
+
+    expect(Arr::get($wooCommerceUser->refresh()->settings, 'weight_option'))->toBe('kg')
+        ->and(Arr::get($wooCommerceUser->settings, 'webhooks'))->toBe(['order_created' => 1, 'product_deleted' => 2]);
+
+    wooFake(['GET settings/products/woocommerce_weight_unit' => wooError('woocommerce_rest_cannot_view', 'Sorry, you cannot list resources.', 403)]);
+    CheckWooChannel::run($wooCommerceUser->refresh());
+
+    expect(Arr::get($wooCommerceUser->refresh()->settings, 'weight_option'))->toBe('kg');
+});
+
+test('repairing the weights of a channel reads the store unit first and resends the weights in it', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $wooCommerceUser->update(['settings' => ['weight_option' => 'lbs']]);
+    $channel = $wooCommerceUser->customerSalesChannel;
+
+    $this->product->update(['gross_weight' => 380]);
+    wooPortfolio($channel, $this->product, '795', 'aw-weight-1');
+
+    wooFake([
+        'GET products/795'  => Http::response(wooProduct(795, ['sku' => 'aw-weight-1', 'weight' => '0.84'])),
+        'POST products/batch' => Http::response(['update' => [['id' => 795]]]),
+    ]);
+
+    $this->artisan('repair:woo_miss_weight', ['customerSalesChannel' => $channel->slug])->assertSuccessful();
+
+    expect(Arr::get($wooCommerceUser->refresh()->settings, 'weight_option'))->toBe('kg')
+        ->and(wooSent('POST', 'products/batch')->first()->data())->toBe(['update' => [['weight' => 0.38, 'id' => '795']]]);
+});
+
 test('checking a channel records why its store cannot be reached and only counts a refusal or a firewall as blocked', function ($reply, WooCommerceConnectionFailureEnum $failure, bool $isBlocked) {
     $wooCommerceUser = wooConnect(wooCustomer($this->shop));
 

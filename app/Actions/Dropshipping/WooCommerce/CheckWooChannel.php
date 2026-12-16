@@ -47,16 +47,7 @@ class CheckWooChannel
                 ]);
             }
 
-            $weightOption = Arr::get($wooCommerceUser->settings, 'weight_option');
-            if (blank($weightOption)) {
-                $weightOption = $wooCommerceUser->getProductWeightSettings();
-
-                $this->update($wooCommerceUser, [
-                    'settings' => array_merge($wooCommerceUser->settings, [
-                        'weight_option' => $weightOption
-                    ])
-                ]);
-            }
+            $this->refreshWeightUnit($wooCommerceUser);
 
             if (blank(Arr::get($wooCommerceUser->settings, 'currency')) && $currency = $wooCommerceUser->getStoreCurrencySetting()) {
                 $this->update($wooCommerceUser, [
@@ -100,6 +91,23 @@ class CheckWooChannel
         }
 
         return $customerSalesChannel;
+    }
+
+    /**
+     * Read again on every check, so a store that changes its unit, or was read wrongly once, gets its
+     * next weights in the right unit. A failed read keeps the unit already stored.
+     */
+    public function refreshWeightUnit(WooCommerceUser $wooCommerceUser): void
+    {
+        $weightUnit = $wooCommerceUser->getProductWeightSettings();
+
+        if ($weightUnit && $weightUnit !== Arr::get($wooCommerceUser->settings, 'weight_option')) {
+            $this->update($wooCommerceUser, [
+                'settings' => array_merge($wooCommerceUser->settings ?? [], [
+                    'weight_option' => $weightUnit
+                ])
+            ]);
+        }
     }
 
     /**

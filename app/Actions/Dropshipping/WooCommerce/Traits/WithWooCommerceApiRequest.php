@@ -640,11 +640,11 @@ trait WithWooCommerceApiRequest
         return $this->makeWooCommerceRequest('GET', 'settings/products');
     }
 
-    public function getProductWeightSettings(): string
+    public function getProductWeightSettings(): ?string
     {
-        $response = $this->makeWooCommerceRequest('GET', 'settings/products/woocommerce_weight_unit');
+        $unit = Arr::get($this->makeWooCommerceRequest('GET', 'settings/products/woocommerce_weight_unit') ?? [], 'value');
 
-        return Arr::get($response, 'value', 'kg');
+        return in_array($unit, ['kg', 'g', 'lbs', 'oz'], true) ? $unit : null;
     }
 
     /**
