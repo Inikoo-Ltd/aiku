@@ -1521,7 +1521,8 @@ test('a late payment that overpaid an invoiced order is refunded by API from the
 
             return 'act_test_paid_late';
         });
-    $refundPayment = $refundByApi::make()->handle($latePayment, ['amount' => 10.84, 'order_id' => $order->id]);
+    $this->post(route('grp.models.payment.refund_api', $latePayment->id), ['amount' => 10.84, 'order_id' => $order->id])->assertSessionHasNoErrors();
+    $refundPayment = Payment::where('original_payment_id', $latePayment->id)->firstOrFail();
 
     expect($refundPayment->reference)->toBe('act_test_paid_late')
         ->and((float) $refundPayment->amount)->toBe(-10.84)
@@ -2095,5 +2096,6 @@ test('a second card payment captured on an order already paid in full alerts sta
 
     expect($paidTwiceAlerts())->toHaveCount(1)
         ->and($paidTwiceAlerts()->first()->getParameters()[1])->toContain($order->reference, 'pay_test_paid_twice')
+        ->and($paidTwiceAlerts()->first()->getParameters()[1])->toContain(route('grp.org.accounting.payments.show', [$order->organisation->slug, Payment::where('reference', 'pay_test_paid_twice')->value('id')]))
         ->and($order->payments()->count())->toBe(2);
 });
