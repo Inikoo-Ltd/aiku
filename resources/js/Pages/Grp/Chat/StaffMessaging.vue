@@ -60,11 +60,13 @@ import ChatCategoryHeading from "@/Components/Messaging/ChatCategoryHeading.vue"
 import NewChatCategoryDialog from "@/Components/Messaging/NewChatCategoryDialog.vue"
 import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory, isChatStarred, moveChatCategory, moveChatToCategory, myChatCategories, renameChatCategory, startChatLists, toggleChatStar, type ChatCategory, type ChatCategorySection } from "@/Composables/useChatCategories"
 import { faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar } from "@fal"
+import type { Image as ImageProxy } from "@/types/Image"
 
 library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar)
 
 interface SlackChannelListItem {
     other_user_id?: number | null
+    avatar?: ImageProxy | null
     id: number
     slack_id: string
     name: string | null
@@ -827,7 +829,7 @@ const directChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id),
     canStar: false,
     nav: null,
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, avatar: channel.avatar ?? avatarOfUser(channel.other_user_id), icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
     select: () => openDirect(channel),
 })
 const conversationRow = (conversation: StaffConversation): CategoryRow => ({
@@ -1321,6 +1323,7 @@ onUnmounted(() => {
                             :visit="slackVisitFor(channel.id)"
                             @select="openDirect(channel)"
                             :user-id="channel.other_user_id"
+                            :avatar="channel.avatar ?? avatarOfUser(channel.other_user_id)"
                             icon="fab fa-slack"
                             :unread="directChannelUnread(channel)"
                             :mentions="mentionsOf(channel.id)"
@@ -1567,7 +1570,7 @@ onUnmounted(() => {
                         :visit="slackVisitFor(channel.id)"
                         @select="openDirect(channel)"
                         :user-id="channel.other_user_id"
-                        :avatar="avatarOfUser(channel.other_user_id)"
+                        :avatar="channel.avatar ?? avatarOfUser(channel.other_user_id)"
                         icon="fab fa-slack"
                         :unread="directChannelUnread(channel)"
                         :last-at="channel.last_message_at"

@@ -177,6 +177,44 @@ class ShowStaffSlackChannels extends OrgAction
     }
 
     /**
+     * The photo of the other person in each one-to-one DM, from the aiku user their Slack account is linked to. Every DM
+     * gets one, also a second DM with the same person in another workspace, which other_user_id leaves out.
+     *
+     * @param int[] $channelIds
+     *
+     * @return array<int, array<string, string>> channel id => avatar
+     */
+    public static function directAvatars(array $channelIds, User $viewer): array
+    {
+        if ($channelIds === []) {
+            return [];
+        }
+
+        $userIdByChannel = SlackChannelMember::query()
+            ->join('slack_channels', 'slack_channels.id', '=', 'slack_channel_members.slack_channel_id')
+            ->join('slack_users', 'slack_users.slack_id', '=', 'slack_channel_members.slack_user_id')
+            ->whereIn('slack_channel_members.slack_channel_id', $channelIds)
+            ->where('slack_channels.direct_type', 'im')
+            ->whereNotIn('slack_channel_members.slack_user_id', SlackChannel::linkedSlackIds($viewer))
+            ->whereNotNull('slack_users.user_id')
+            ->where('slack_users.user_id', '!=', $viewer->id)
+            ->pluck('slack_users.user_id', 'slack_channel_members.slack_channel_id')
+            ->all();
+        if ($userIdByChannel === []) {
+            return [];
+        }
+
+        $avatarByUser = User::whereKey(array_unique($userIdByChannel))
+            ->whereNotNull('image_id')
+            ->get()
+            ->mapWithKeys(fn (User $person) => [$person->id => User::chatAvatarOf($person->imageSources(0, 48))])
+            ->filter()
+            ->all();
+
+        return array_filter(array_map(fn (int $userId) => $avatarByUser[$userId] ?? null, $userIdByChannel));
+    }
+
+    /**
      * The person's own notes in Slack: a one-to-one DM whose only members are their own Slack accounts.
      *
      * @param int[] $channelIds
@@ -233,6 +271,7 @@ class ShowStaffSlackChannels extends OrgAction
 
         $otherUserIds = $direct ? array_flip(StaffConversationResource::slackDirectMap($user)) : [];
         $directNames  = $direct ? self::directNames($channels->modelKeys(), $user) : [];
+        $avatars      = $direct ? self::directAvatars($channels->modelKeys(), $user) : [];
         $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
         $closedIds    = $direct ? array_flip(self::closedDirectIds($channels->modelKeys())) : [];
 
@@ -246,6 +285,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'is_archived'     => $channel->is_archived,
                 'workspace'       => $channel->slack_team_id ? SlackWorkspace::forTeam($channel->slack_team_id)?->name : null,
                 'other_user_id'   => $otherUserIds[$channel->id] ?? null,
+                'avatar'          => $avatars[$channel->id] ?? null,
                 'is_notes'        => isset($notesIds[$channel->id]),
                 'is_closed'       => $direct && ($channel->is_archived || isset($closedIds[$channel->id])),
                 'in_list'         => !$public || (bool) $channel->in_list,

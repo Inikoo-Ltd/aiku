@@ -153,7 +153,7 @@ const onClick = (event: MouseEvent) => {
             @mouseleave="stopPrefetch">
             <StaffTeamCrest v-if="team" :name="label" :crest="team.crest" :logo="team.logo" :size="20" />
             <span v-else-if="groupSize" class="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-[var(--desk-chip-strong)] text-[11px] font-bold text-[var(--desk-strong)]">{{ groupSize }}</span>
-            <span v-else-if="icon === undefined" class="relative h-5 w-5 shrink-0">
+            <span v-else-if="icon === undefined || avatar" class="relative h-5 w-5 shrink-0">
                 <span class="block h-full w-full overflow-hidden rounded bg-[var(--desk-chip-strong)]">
                     <Image v-if="avatar" :src="avatar" :alt="label" image-cover />
                     <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-xs" fixed-width aria-hidden="true" />
