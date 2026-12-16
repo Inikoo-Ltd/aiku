@@ -19,6 +19,15 @@ const sameAsHref = (text: string, href: string) => text === href || bare(text) =
 
 const SEPARATOR = "\uE000"
 
+const WEB_ADDRESS = /^https?:\/\/[^\s<>"]+$/
+const LABELLED_LINK = /\[([^[\]\n]+)\]\((https?:\/\/[^\s()<>"]+)\)/g
+
+const labelledLink = (text: string, href: string): string | null => {
+    const address = href.replace(/\(/g, "%28").replace(/\)/g, "%29").replace(/^https?:/i, (scheme) => scheme.toLowerCase())
+    const [, lead, core, trail] = text.replace(/[[\]]+/g, "").match(/^(\s*)([\s\S]*?)(\s*)$/) ?? ["", "", "", ""]
+    return core && WEB_ADDRESS.test(address) ? `${lead}[${core}](${address})${trail}` : null
+}
+
 const mention = (node: DeskNode, tokens: boolean): string => {
     const char = node.attrs?.mentionSuggestionChar === "#" ? "#" : "@"
     const id = String(node.attrs?.id ?? "")
@@ -28,14 +37,14 @@ const mention = (node: DeskNode, tokens: boolean): string => {
 
 const clean = (text: string, tokens: boolean): string => (tokens ? text.replaceAll(SEPARATOR, "") : text)
 
-const inline = (nodes: DeskNode[] = [], tokens = false): string =>
+const inline = (nodes: DeskNode[] = [], tokens = false, labelled = false): string =>
     nodes
         .map((node) => {
             if (node.type === "hardBreak") return "\n"
             if (node.type === "mention") return mention(node, tokens)
             const text = clean(node.text ?? "", tokens)
             const href = node.marks?.find((mark) => mark.type === "link")?.attrs?.href as string | undefined
-            const shown = href && !sameAsHref(text.trim(), href) ? `${text} (${href})` : text
+            const shown = href && !sameAsHref(text.trim(), href) ? ((labelled ? labelledLink(text, href) : null) ?? `${text} (${href})`) : text
             const names = (node.marks ?? []).map((mark) => mark.type)
             const markers = MARKERS.filter(([name]) => names.includes(name)).map(([, marker]) => marker)
             if (!markers.length) return shown
@@ -45,23 +54,23 @@ const inline = (nodes: DeskNode[] = [], tokens = false): string =>
         })
         .join("")
 
-const list = (node: DeskNode, tokens: boolean, depth = 0): string[] =>
+const list = (node: DeskNode, tokens: boolean, labelled: boolean, depth = 0): string[] =>
     (node.content ?? []).flatMap((item, position) => {
         const prefix = "    ".repeat(depth) + (node.type === "bulletList" ? "• " : `${(node.attrs?.start ?? 1) + position}. `)
         return (item.content ?? []).flatMap((child, index) => {
-            if (child.type === "bulletList" || child.type === "orderedList") return list(child, tokens, depth + 1)
-            return [(index === 0 ? prefix : "    ".repeat(depth + 1)) + inline(child.content, tokens)]
+            if (child.type === "bulletList" || child.type === "orderedList") return list(child, tokens, labelled, depth + 1)
+            return [(index === 0 ? prefix : "    ".repeat(depth + 1)) + inline(child.content, tokens, labelled)]
         })
     })
 
-const block = (node: DeskNode, tokens: boolean): string[] => {
-    if (node.type === "bulletList" || node.type === "orderedList") return list(node, tokens)
+const block = (node: DeskNode, tokens: boolean, labelled: boolean): string[] => {
+    if (node.type === "bulletList" || node.type === "orderedList") return list(node, tokens, labelled)
     if (node.type === "codeBlock") return ["```\n" + (node.content ?? []).map((child) => clean(child.text ?? "", tokens)).join("") + "\n```"]
-    if (node.type === "blockquote") return (node.content ?? []).flatMap((child) => block(child, tokens)).flatMap((line) => line.split("\n")).map((line) => `> ${line}`)
-    return [inline(node.content, tokens)]
+    if (node.type === "blockquote") return (node.content ?? []).flatMap((child) => block(child, tokens, labelled)).flatMap((line) => line.split("\n")).map((line) => `> ${line}`)
+    return [inline(node.content, tokens, labelled)]
 }
 
-export const deskDocToSlackText = (doc: DeskNode, tokens = false): string => (doc.content ?? []).flatMap((node) => block(node, tokens)).join("\n").replace(/\s+$/, "")
+export const deskDocToSlackText = (doc: DeskNode, tokens = false, labelled = false): string => (doc.content ?? []).flatMap((node) => block(node, tokens, labelled)).join("\n").replace(/\s+$/, "")
 
 export const mentionsEveryone = (text: string): boolean => text.includes(`${SEPARATOR}!here${SEPARATOR}`) || text.includes(`${SEPARATOR}!channel${SEPARATOR}`)
 
@@ -101,10 +110,19 @@ const styledText = (text: string, marks: { type: string }[] = []): DeskNode[] =>
     return nodes
 }
 
-export const boxTextToDoc = (text: string, people: { id: string; label: string }[] = [], channels: { id: string; label: string }[] = [], styled = false) => {
+export const boxTextToDoc = (text: string, people: { id: string; label: string }[] = [], channels: { id: string; label: string }[] = [], styled = false, labelled = false) => {
     const labels: DeskLabels = {}
     people.forEach((person) => (labels[person.id.startsWith("!") ? person.id : `@${person.id}`] = person.label))
     channels.forEach((channel) => (labels[`#${channel.id}`] = channel.label))
+
+    const plain = (part: string): DeskNode[] => (styled ? styledText(part) : [{ type: "text", text: part }])
+    const written = (part: string): DeskNode[] =>
+        labelled
+            ? part.split(LABELLED_LINK).flatMap((piece, index, pieces) => {
+                if (index % 3 === 1) return [{ type: "text", text: piece, marks: [{ type: "link", attrs: { href: pieces[index + 1] } }] }]
+                return index % 3 === 0 && piece ? plain(piece) : []
+            })
+            : plain(part)
 
     const paragraph = (line: string): DeskNode => ({
         type: "paragraph",
@@ -112,7 +130,7 @@ export const boxTextToDoc = (text: string, people: { id: string; label: string }
             .split(new RegExp(`${SEPARATOR}([^${SEPARATOR}]*)${SEPARATOR}`))
             .flatMap((part, index) => {
                 if (!part) return []
-                if (index % 2 === 0 || !MENTION_TOKEN.test(part)) return styled ? styledText(part) : [{ type: "text", text: part }]
+                if (index % 2 === 0 || !MENTION_TOKEN.test(part)) return written(part)
                 const id = part.startsWith("!") ? part : part.slice(1)
                 return [{ type: "mention", attrs: { id, label: labels[part] ?? id, mentionSuggestionChar: part[0] === "#" ? "#" : "@" } }]
             }),

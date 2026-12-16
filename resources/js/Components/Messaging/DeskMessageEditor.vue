@@ -46,6 +46,7 @@ const props = withDefaults(defineProps<{
     channels?: DeskPerson[]
     mentionTokens?: boolean
     styledContent?: boolean
+    labelledLinks?: boolean
     canSend?: boolean
     canEditLast?: boolean
     attachLabel?: string
@@ -170,7 +171,7 @@ let lastEmitted = props.modelValue
 
 const editor = useEditor({
     editable: !props.disabled,
-    content: props.modelValue ? { type: "doc", content: boxTextToDoc(props.modelValue, props.people, props.channels, props.styledContent) } : undefined,
+    content: props.modelValue ? { type: "doc", content: boxTextToDoc(props.modelValue, props.people, props.channels, props.styledContent, props.labelledLinks) } : undefined,
     extensions: [
         StarterKit.configure({ heading: false, horizontalRule: false, link: false, underline: false, trailingNode: false }),
         Link.configure({ autolink: true, openOnClick: false, HTMLAttributes: { class: "text-[#1264a3] underline", target: null, rel: null } }),
@@ -228,7 +229,7 @@ const editor = useEditor({
         },
     },
     onUpdate: ({ editor: current }) => {
-        lastEmitted = deskDocToSlackText(current.getJSON() as any, props.mentionTokens)
+        lastEmitted = deskDocToSlackText(current.getJSON() as any, props.mentionTokens, props.labelledLinks)
         emit("update:modelValue", lastEmitted)
     },
 })
@@ -236,7 +237,7 @@ const editor = useEditor({
 watch(() => props.modelValue, (value) => {
     if (!editor.value || value === lastEmitted) return
     lastEmitted = value
-    editor.value.commands.setContent(value ? boxTextToDoc(value, props.people, props.channels, props.styledContent) : "", { emitUpdate: false })
+    editor.value.commands.setContent(value ? boxTextToDoc(value, props.people, props.channels, props.styledContent, props.labelledLinks) : "", { emitUpdate: false })
 })
 
 watch(() => props.disabled, (disabled) => editor.value?.setEditable(!disabled))

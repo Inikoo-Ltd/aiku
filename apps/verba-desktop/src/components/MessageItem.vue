@@ -971,6 +971,11 @@ function onBodyClick(event: MouseEvent) {
     color: var(--link);
 }
 
+.message.bubbles.mine .text :deep(a) {
+    color: inherit;
+    text-decoration: underline;
+}
+
 .text :deep(.md-heading) {
     display: inline-block;
     margin: 2px 0;

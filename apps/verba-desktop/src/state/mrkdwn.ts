@@ -39,7 +39,7 @@ function formatInline(escaped: string, options: RenderOptions = {}): string {
     const keep = (html: string) => `\u0000${kept.push(html) - 1}\u0000`
     const shielded = escaped
         .replace(/`([^`\n]+)`/g, (_match, code: string) => keep(`<code>${code}</code>`))
-        .replace(markdownLinkPattern, (_match, label: string, url: string) => keep(`<a href="${url}" data-external="1">${label}</a>`))
+        .replace(markdownLinkPattern, (_match, label: string, url: string) => keep(`<a href="${url}" title="${url}" data-external="1">${label}</a>`))
         .replace(urlPattern, (url) => keep(`<a href="${url}" data-external="1">${url}</a>`))
     const formatted = emphasisRules.reduce((result, [pattern, tag]) => result.replace(pattern, `$1<${tag}>$2</${tag}>`), shielded)
     const withMentions = options.plainMentions
