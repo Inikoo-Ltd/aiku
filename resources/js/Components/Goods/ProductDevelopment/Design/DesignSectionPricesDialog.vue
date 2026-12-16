@@ -36,7 +36,7 @@ const priceable = computed(() => (props.section?.rows ?? []).filter((row) => row
 const currency = computed(() => priceable.value.find((row) => row.artwork?.price)?.artwork?.price?.currency ?? props.section?.purchasing.currency ?? null)
 const orgSuppliers = computed(() => props.section?.purchasing.org_suppliers ?? [])
 const needsQuantity = computed(() => !!props.section?.purchasing.needs_quantity
-    && priceable.value.some((row) => form.value.artwork_ids.includes(row.artwork!.id) && row.artwork!.set_price!.needs_trade_unit))
+    && priceable.value.some((row) => form.value.artwork_ids.includes(row.artwork!.id) && row.artwork!.set_price!.needs_quantity))
 const allChosen = computed(() => priceable.value.length > 0 && form.value.artwork_ids.length === priceable.value.length)
 
 watch(() => props.section, (section) => {

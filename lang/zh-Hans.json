@@ -38514,5 +38514,8 @@
     "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "每个用它包装的订单拣选一个，缺货时客户无法选择。留空则不计算库存。",
     ":quantity available": "可用 :quantity",
     "Matched by code, saved when you save": "按代码匹配，保存时一并保存",
-    "No SKO in this organisation has this code.": "本组织中没有使用此代码的 SKO。"
+    "No SKO in this organisation has this code.": "本组织中没有使用此代码的 SKO。",
+    "Linked the existing trade unit :code to :artwork": "已将现有贸易单位 :code 关联到 :artwork",
+    "Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.": "此印刷件的贸易单位 :code 已存在，将沿用其库存、供应商产品和订单。",
+    "Use trade unit :code": "使用贸易单位 :code"
 }

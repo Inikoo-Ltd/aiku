@@ -19,7 +19,6 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\OrgSupplierProducts\StoreOrgSupplierProduct;
 use App\Actions\SupplyChain\SupplierProduct\UpdateSupplierProduct;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
-use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
 use App\Enums\Goods\Stock\StockStateEnum;
 use App\Models\Goods\ProductDevelopmentArtwork;
 use App\Models\Goods\Stock;
@@ -43,6 +42,7 @@ use Lorisleiva\Actions\ActionRequest;
  * Design tab instead of being set up again under the supplier (HELP-5246). Whatever is missing on the way is made:
  * the printed item's trade unit, its stock and its SKO in each organisation chosen, and the supplier product
  * linked to those SKOs. Setting the price again updates the cost and links the SKOs of any new organisation.
+ * A trade unit made by hand with the suggested code is taken over with its stock and supplier product (HELP-5284).
  */
 class SetProductDevelopmentArtworkPrice extends OrgAction
 {
@@ -139,8 +139,8 @@ class SetProductDevelopmentArtworkPrice extends OrgAction
 
     public function rules(): array
     {
-        $productDevelopment = $this->artwork->productDevelopment;
-        $needsTradeUnit     = !$this->artwork->trade_unit_id;
+        $existingTradeUnit = CreateProductDevelopmentArtworkTradeUnit::existingTradeUnit($this->artwork);
+        $needsTradeUnit    = !$this->artwork->trade_unit_id && !$existingTradeUnit;
 
         return [
             'cost'               => ['required', 'numeric', 'min:0'],
@@ -149,7 +149,7 @@ class SetProductDevelopmentArtworkPrice extends OrgAction
             'org_supplier_ids.*' => ['integer', 'distinct', Rule::in(ProductDevelopmentPackagingPurchases::orgSuppliers($this->artwork->section, $this->user)->pluck('id')->all())],
             'code'               => [$needsTradeUnit ? 'required' : 'nullable', 'string', 'max:64'],
             'name'               => [$needsTradeUnit ? 'required' : 'nullable', 'string', 'max:255'],
-            'quantity'           => [$needsTradeUnit && $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE ? 'required' : 'nullable', 'numeric', 'gt:0', 'max:9999999'],
+            'quantity'           => [CreateProductDevelopmentArtworkTradeUnit::needsQuantity($this->artwork, $existingTradeUnit) ? 'required' : 'nullable', 'numeric', 'gt:0', 'max:9999999'],
         ];
     }
 

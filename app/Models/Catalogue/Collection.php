@@ -227,7 +227,7 @@ class Collection extends Model implements Auditable, HasMedia
     public function families(): MorphToMany
     {
         return $this->morphedByMany(ProductCategory::class, 'model', 'collection_has_models')
-            ->withTimestamps();
+            ->withTimestamps()->withPivot('position');
     }
 
     public function collections(): MorphToMany
@@ -258,7 +258,7 @@ class Collection extends Model implements Auditable, HasMedia
         return $this->master_collection_id && !$this->not_follow_master_items;
     }
 
-    public function followsMasterProductOrder(): bool
+    public function followsMasterWebsiteOrder(): bool
     {
         return $this->master_collection_id && data_get($this->shop->settings, 'catalog.collection_product_order_follow_master', true);
     }

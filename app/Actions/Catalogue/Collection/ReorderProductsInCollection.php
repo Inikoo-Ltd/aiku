@@ -32,7 +32,7 @@ class ReorderProductsInCollection extends OrgAction
      */
     public function handle(Collection $collection, array $modelData): Collection
     {
-        if ($collection->followsMasterProductOrder()) {
+        if ($collection->followsMasterWebsiteOrder()) {
             abort(403, 'This collection follows the master collection product order, turn that off in the shop settings first');
         }
 

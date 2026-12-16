@@ -83,11 +83,12 @@ function save() {
                     <span class="text-xs font-medium text-gray-700">{{ ctrans("Name") }} <span class="text-red-500">*</span></span>
                     <InputText v-model="form.name" class="w-full" maxlength="255" :invalid="!!errors.name" />
                 </label>
-                <label v-if="setPrice.needs_quantity" class="block space-y-1">
-                    <span class="text-xs font-medium text-gray-700">{{ ctrans("Needed to start production") }} <span class="text-red-500">*</span></span>
-                    <InputNumber v-model="form.quantity" :min="0" :maxFractionDigits="3" class="w-full" inputClass="w-full" :invalid="!!errors.quantity" @input="(event: InputNumberInputEvent) => form.quantity = typed(event)" />
-                </label>
             </template>
+            <p v-else-if="setPrice.existing_code" class="rounded-md bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600">{{ ctrans("Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.", { code: setPrice.existing_code }) }}</p>
+            <label v-if="setPrice.needs_quantity" class="block space-y-1">
+                <span class="text-xs font-medium text-gray-700">{{ ctrans("Needed to start production") }} <span class="text-red-500">*</span></span>
+                <InputNumber v-model="form.quantity" :min="0" :maxFractionDigits="3" class="w-full" inputClass="w-full" :invalid="!!errors.quantity" @input="(event: InputNumberInputEvent) => form.quantity = typed(event)" />
+            </label>
 
             <div class="grid grid-cols-2 gap-3">
                 <label class="block space-y-1">

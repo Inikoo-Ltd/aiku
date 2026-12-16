@@ -42,6 +42,7 @@ type LeaveItem = {
 	reason: string
 	status: string
 	can_edit: boolean
+	can_delete?: boolean
 }
 
 type EmployeeCalendarRow = {
@@ -1177,7 +1178,7 @@ const submitExport = () => {
 
 		<div class="mt-6 flex flex-wrap justify-end gap-2">
 			<Button
-				v-if="selectedLeave && can_delete"
+				v-if="selectedLeave && (selectedLeave.can_delete ?? can_delete)"
 				type="tertiary"
 				:label="ctrans('Delete')"
 				:loading="deletingLeaveId === selectedLeave.id"

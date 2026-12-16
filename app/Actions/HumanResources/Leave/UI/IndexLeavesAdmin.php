@@ -212,6 +212,7 @@ class IndexLeavesAdmin extends OrgAction
                     ...LeaveResource::make($leave)->resolve($request),
                     ...($this->canViewHumanResources ? [] : ['employee_slug' => null]),
                     'can_edit' => $this->canEditLeave($leave, $approverDepartments),
+                    'can_delete' => $canEditLeaves || $this->canEditLeave($leave, $approverDepartments),
                 ]),
                 'filters' => [
                     'search' => (string) $request->input('filter.global', ''),

@@ -8,7 +8,7 @@
 
 namespace App\Actions\Catalogue\Shop;
 
-use App\Actions\Catalogue\Collection\SyncCollectionProductsPositionFromMaster;
+use App\Actions\Catalogue\Collection\SyncCollectionWebsiteOrderFromMaster;
 use App\Models\Catalogue\Collection;
 use App\Actions\Ordering\Order\CheckClaimCompensation;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateProductsInOtherShops;
@@ -958,7 +958,7 @@ class UpdateShop extends OrgAction
 
         if ($collectionProductOrderSwitchedToMaster) {
             Collection::where('shop_id', $shop->id)->whereNotNull('master_collection_id')->get()
-                ->each(fn (Collection $collection) => SyncCollectionProductsPositionFromMaster::dispatch($collection));
+                ->each(fn (Collection $collection) => SyncCollectionWebsiteOrderFromMaster::dispatch($collection));
         }
 
         if (!is_null($appointmentWidgetEnabled)) {

@@ -723,7 +723,7 @@ const confirmDeleteLeave = (leave: any) => {
 						</template>
 					</Button>
 					<Button
-						v-if="can_delete !== false"
+						v-if="leave.can_delete ?? can_delete !== false"
 						type="tertiary"
 						size="xs"
 						:tooltip="ctrans('Delete')"

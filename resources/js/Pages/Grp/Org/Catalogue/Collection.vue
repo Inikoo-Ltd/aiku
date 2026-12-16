@@ -30,6 +30,7 @@ import TableCollections from '@/Components/Tables/Grp/Org/Catalogue/TableCollect
 import TableHistories from '@/Components/Tables/Grp/Helpers/TableHistories.vue'
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue"
 import CollectionProductsOrder from "@/Components/Catalogue/CollectionProductsOrder.vue"
+import CollectionFamiliesOrder from "@/Components/Catalogue/CollectionFamiliesOrder.vue"
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 library.add(faPlus, faSortAmountDown)
 
@@ -41,6 +42,7 @@ const props = defineProps<{
     families?: {}
     products?: {}
     products_order?: object
+    families_order?: object
     product_sales?: {}
     collections?: {}
     history?: {};
@@ -80,6 +82,7 @@ const component = computed(() => {
         families: TableFamilies,
         products: TableProducts,
         products_order: CollectionProductsOrder,
+        families_order: CollectionFamiliesOrder,
         product_sales: TableProducts,
         collections: TableCollections,
         history: TableHistories,

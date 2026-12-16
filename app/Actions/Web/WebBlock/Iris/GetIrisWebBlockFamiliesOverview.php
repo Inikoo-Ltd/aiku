@@ -79,6 +79,7 @@ class GetIrisWebBlockFamiliesOverview
                 ->where('show_in_website', true)
                 ->whereNull('product_categories.deleted_at')
                 ->whereNull('webpages.deleted_at')
+                ->orderByRaw('collection_has_models.position ASC NULLS LAST')
                 ->orderByRaw('product_categories.website_position ASC NULLS LAST')
                 ->orderByRaw('product_categories.created_at DESC')
                 ->get();

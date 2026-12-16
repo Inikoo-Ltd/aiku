@@ -178,7 +178,7 @@ class MasterCollection extends Model implements Auditable, HasMedia
     public function masterFamilies(): MorphToMany
     {
         return $this->morphedByMany(MasterProductCategory::class, 'model', 'master_collection_has_models')
-            ->withTimestamps();
+            ->withTimestamps()->withPivot('position');
     }
 
     public function masterCollections(): MorphToMany

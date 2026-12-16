@@ -3187,6 +3187,7 @@ test('several SKUs of a design section get the same price at once, and an error 
         'code' => \App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artworks[1]->fresh()),
         'name' => 'Already used',
     ]);
+    $artworks[2]->update(['trade_unit_id' => $taken->id]);
     patch($pricesRoute, [...$prices, 'artwork_ids' => [$artworks[0]->id, $artworks[1]->id]])
         ->assertSessionHasErrors(['artwork_ids' => $items[1]->tradeUnit->code.': '.__('A trade unit with this code already exists')]);
     expect($artworks[0]->fresh()->supplier_product_id)->toBeNull();
@@ -3206,6 +3207,82 @@ test('several SKUs of a design section get the same price at once, and an error 
     patch($pricesRoute, [...$prices, 'cost' => 0.25, 'artwork_ids' => [$artworks[0]->id, $artworks[1]->id]])->assertSessionHasNoErrors();
     expect($artworks->take(2)->map(fn ($artwork) => (float) $artwork->fresh()->supplierProduct->cost)->all())->toBe([0.25, 0.25])
         ->and($artworks->take(2)->map(fn ($artwork) => $artwork->fresh()->supplier_product_id)->all())->toBe($priced->pluck('id')->all());
+});
+
+test('a label made and ordered by hand before the Design tab priced it is taken over with its stock, supplier product and orders, HELP-5284', function () {
+    [$productDevelopment] = inHouseDevelopment($this, 2);
+    [$first, $second]     = $productDevelopment->items()->orderBy('id')->get()->all();
+    $box                  = $productDevelopment->designSections()->where('name', 'Box')->firstOrFail();
+    $approver             = newGuestUser($this);
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => [
+        ['user_id' => $this->user->id, 'role' => ProductDevelopmentMemberRoleEnum::BUYER->value],
+        ['user_id' => $approver->id, 'role' => ProductDevelopmentMemberRoleEnum::APPROVER->value],
+    ]]);
+    $artworks = collect([$first, $second])->map(function ($item) use ($box, $approver) {
+        $artwork = \App\Actions\Goods\ProductDevelopment\Design\UploadProductDevelopmentArtwork::make()->action($box, $this->user, [
+            'product_development_item_id' => $item->id,
+            'file'                        => UploadedFile::fake()->createWithContent('box-'.Str::random(6).'.pdf', "%PDF-1.4\n%".Str::random(32)."\n%%EOF"),
+        ]);
+        $artwork->update(['compliance_ok_at' => now()]);
+
+        \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make()->action($artwork->fresh(), $approver, ['operation' => 'approve']);
+
+        return $artwork->fresh();
+    });
+
+    $agent        = \App\Actions\SupplyChain\Agent\StoreAgent::make()->action($this->group, \App\Models\SupplyChain\Agent::factory()->definition());
+    $printer      = \App\Actions\SupplyChain\Supplier\StoreSupplier::make()->action($agent, \App\Models\SupplyChain\Supplier::factory()->definition());
+    $organisation = createOrganisation();
+    $orgSupplier  = \App\Models\Procurement\OrgSupplier::where('organisation_id', $organisation->id)->where('supplier_id', $printer->id)->first()
+        ?? \App\Actions\Procurement\OrgSupplier\StoreOrgSupplier::make()->action($organisation, $printer);
+    \App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionSupplier::make()->action($box, ['packaging_supplier_id' => $printer->id]);
+
+    $byHand = $artworks->map(function ($artwork) use ($organisation, $orgSupplier) {
+        $code      = Str::lower(\App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artwork->fresh()));
+        $tradeUnit = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => $code, 'name' => 'Made by hand']);
+        $stock     = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, ['code' => $code, 'name' => 'Made by hand'], strict: false);
+        \App\Actions\Goods\Stock\SyncStockTradeUnits::run($stock, [$tradeUnit->id => ['quantity' => 1]]);
+        $orgStock  = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($organisation, $stock);
+        $product   = \App\Actions\Inventory\OrgStockHasOrgSupplierProduct\StoreSupplierProductForOrgStock::make()->action($orgStock, [
+            'org_supplier_id'  => $orgSupplier->id,
+            'code'             => $code,
+            'name'             => 'Made by hand',
+            'cost'             => 0.75,
+            'units_per_pack'   => 1,
+            'units_per_carton' => 100,
+        ])->supplierProduct;
+
+        return ['trade_unit' => $tradeUnit, 'supplier_product' => $product];
+    });
+    $component = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($first, ['trade_unit_id' => $byHand[0]['trade_unit']->id, 'quantity' => 1]);
+    \App\Actions\Goods\ProductDevelopment\Recipe\ApproveProductDevelopmentComponent::make()->action($component, $this->user, ['approved' => true]);
+
+    $rows = collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $this->user)['sections'])->firstWhere('name', 'Box')['rows'];
+    expect($rows[0]['artwork']['set_price']['needs_trade_unit'])->toBeFalse()
+        ->and($rows[0]['artwork']['set_price']['existing_code'])->toBe($byHand[0]['trade_unit']->code)
+        ->and($rows[0]['artwork']['set_price']['needs_quantity'])->toBeFalse()
+        ->and($rows[0]['artwork']['create_trade_unit']['existing_code'])->toBe($byHand[0]['trade_unit']->code)
+        ->and($rows[1]['artwork']['set_price']['needs_quantity'])->toBeTrue();
+
+    $price = ['cost' => 0.8, 'units_per_carton' => 100, 'org_supplier_ids' => [$orgSupplier->id]];
+    patch(route('grp.models.product_development.artwork.price', ['productDevelopmentArtwork' => $artworks[0]->id]), $price)->assertSessionHasNoErrors()->assertRedirect();
+
+    $priced = $artworks[0]->fresh();
+    expect($priced->trade_unit_id)->toBe($byHand[0]['trade_unit']->id)
+        ->and($priced->supplier_product_id)->toBe($byHand[0]['supplier_product']->id)
+        ->and((float) $byHand[0]['supplier_product']->fresh()->cost)->toBe(0.8)
+        ->and(\App\Models\Goods\TradeUnit::whereRaw('lower(code) = ?', [$byHand[0]['trade_unit']->code])->count())->toBe(1)
+        ->and($first->components()->where('trade_unit_id', $byHand[0]['trade_unit']->id)->count())->toBe(1);
+
+    $secondRoute = route('grp.models.product_development.artwork.price', ['productDevelopmentArtwork' => $artworks[1]->id]);
+    patch($secondRoute, $price)->assertSessionHasErrors('quantity');
+    patch($secondRoute, [...$price, 'quantity' => 2])->assertSessionHasNoErrors();
+
+    $component = $second->components()->where('trade_unit_id', $byHand[1]['trade_unit']->id)->first();
+    expect($artworks[1]->fresh()->supplier_product_id)->toBe($byHand[1]['supplier_product']->id)
+        ->and((float) $component->quantity)->toBe(2.0)
+        ->and($component->status->value)->toBe('approved')
+        ->and(collect(GetProductDevelopmentActivity::make()->handle($productDevelopment->fresh()))->pluck('sentence')->implode(' '))->toContain('Linked the existing trade unit '.$byHand[0]['trade_unit']->code);
 });
 
 test('a design round inside a sentence keeps the capital a language gives its nouns', function () {

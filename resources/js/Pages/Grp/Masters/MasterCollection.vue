@@ -33,6 +33,7 @@ import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategory
 import TableMasterFamilies from '@/Components/Tables/Grp/Goods/TableMasterFamilies.vue'
 import TableMasterProducts from '@/Components/Tables/Grp/Goods/TableMasterProducts.vue'
 import CollectionProductsOrder from '@/Components/Catalogue/CollectionProductsOrder.vue'
+import CollectionFamiliesOrder from '@/Components/Catalogue/CollectionFamiliesOrder.vue'
 library.add(faPlus, faSortAmountDown)
 
 const props = defineProps<{
@@ -47,6 +48,7 @@ const props = defineProps<{
     history?: {};
     images?:{};
     products_order?: object
+    families_order?: object
     salesData?: object
     sales?: object
     routes: {
@@ -84,6 +86,7 @@ const component = computed(() => {
         images: ImagesManagement,
         sales: ProductCategoryTimeSeriesTable,
         products_order: CollectionProductsOrder,
+        families_order: CollectionFamiliesOrder,
     }
     return components[currentTab.value]
 })

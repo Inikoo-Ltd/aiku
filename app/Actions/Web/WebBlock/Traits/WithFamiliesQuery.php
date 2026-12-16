@@ -105,6 +105,10 @@ trait WithFamiliesQuery
                         $webpage->model instanceof ProductCategory && $webpage->sub_type == WebpageSubTypeEnum::DEPARTMENT,
                         fn ($query) => $query->orderByRaw('CASE WHEN product_categories.department_id = ? THEN 0 ELSE 1 END', [$webpage->model_id])
                     )
+                        ->when(
+                            $webpage->model instanceof Collection,
+                            fn ($query) => $query->orderByRaw('collection_has_models.position ASC NULLS LAST')
+                        )
                         ->orderByRaw('product_categories.website_position ASC NULLS LAST')
                         ->orderByRaw('product_categories.created_at DESC');
                 },

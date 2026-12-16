@@ -86,7 +86,9 @@ class SetProductDevelopmentDesignSectionPrices extends OrgAction
     public function rules(): array
     {
         $needsQuantity = $this->section->productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE
-            && $this->priceableArtworks()->whereIn('id', (array) $this->get('artwork_ids', []))->contains(fn (ProductDevelopmentArtwork $artwork) => !$artwork->trade_unit_id);
+            && $this->priceableArtworks()->whereIn('id', (array) $this->get('artwork_ids', []))->contains(
+                fn (ProductDevelopmentArtwork $artwork) => CreateProductDevelopmentArtworkTradeUnit::needsQuantity($artwork, CreateProductDevelopmentArtworkTradeUnit::existingTradeUnit($artwork))
+            );
 
         return [
             'artwork_ids'        => ['required', 'array', 'min:1'],
