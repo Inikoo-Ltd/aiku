@@ -21,6 +21,7 @@ use App\Models\GoodsIn\StockDeliveryItem;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,20 @@ class IndexStockDeliveryItems extends OrgAction
             StockDeliveryItemStateEnum::PLACED,
             StockDeliveryItemStateEnum::CANCELLED,
         ]);
+    }
+
+    /**
+     * A line placed short of what was delivered stays pending until the rest is checked, so it shows in both tabs.
+     */
+    public static function wherePending(Builder|HasMany|QueryBuilder $query): void
+    {
+        $query->where(function ($query) {
+            $query->whereIn('stock_delivery_items.state', self::pendingItemStates())
+                ->orWhere(function ($query) {
+                    $query->where('stock_delivery_items.state', StockDeliveryItemStateEnum::PLACED->value)
+                        ->whereColumn('stock_delivery_items.unit_quantity_checked', '<', 'stock_delivery_items.unit_quantity');
+                });
+        });
     }
 
     protected function getElementGroups(StockDelivery $stockDelivery, bool $byProduct = false): array
@@ -80,8 +95,10 @@ class IndexStockDeliveryItems extends OrgAction
             'not_checked' => 'stock_delivery_items.checked_at is null',
         ];
 
-        $counts = $stockDelivery->items()
-            ->whereIn('stock_delivery_items.state', self::pendingItemStates())
+        $pendingItems = $stockDelivery->items();
+        self::wherePending($pendingItems);
+
+        $counts = $pendingItems
             ->selectRaw(collect($conditions)->map(fn (string $condition, string $key) => "count(*) filter (where $condition) as $key")->implode(', '))
             ->first();
 
@@ -122,7 +139,7 @@ class IndexStockDeliveryItems extends OrgAction
      * With $groupByProduct each row is a product: a product shipped from two purchase orders sits on two lines of the
      * delivery, and the page lists, sorts and pages it once, with its lines loaded as productLines.
      */
-    public function handle(StockDelivery $parent, ?string $prefix = null, array|StockDeliveryItemStateEnum|null $stateFilter = null, ?int $numberOfRecords = null, bool $groupByProduct = false): LengthAwarePaginator
+    public function handle(StockDelivery $parent, ?string $prefix = null, array|StockDeliveryItemStateEnum|null $stateFilter = null, ?int $numberOfRecords = null, bool $groupByProduct = false, bool $pendingOnly = false): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(function ($query) use ($value) {
@@ -137,6 +154,10 @@ class IndexStockDeliveryItems extends OrgAction
 
         $query = $this->joinItemDetails(QueryBuilder::for(StockDeliveryItem::class));
         $query->where('stock_delivery_items.stock_delivery_id', $parent->id);
+
+        if ($pendingOnly) {
+            self::wherePending($query);
+        }
 
         if ($stateFilter) {
             if (is_array($stateFilter)) {
