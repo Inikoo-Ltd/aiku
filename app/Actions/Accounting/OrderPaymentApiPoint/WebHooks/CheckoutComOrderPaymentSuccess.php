@@ -192,11 +192,11 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
      */
     private function alertOrderPaidTwice(Order $order, array $paymentData, ?int $paymentId): void
     {
-        try {
-            $message = 'Order '.$order->reference.' ('.$order->id.') was already paid in full and another card payment of '
-                .$paymentData['amount'].' '.$order->currency->code.' ('.$paymentData['reference'].') was captured: refund it to the customer'
-                .($paymentId ? ' from the payment page, Refund by Checkout.com, taking the money from the order: '.route('grp.org.accounting.payments.show', [$order->organisation->slug, $paymentId]) : '.');
+        $message = 'Order '.$order->reference.' ('.$order->id.') was already paid in full and another card payment of '
+            .$paymentData['amount'].' '.$order->currency->code.' ('.$paymentData['reference'].') was captured: refund it to the customer'
+            .rescue(fn () => $paymentId ? ' with Refund by Checkout.com on its payment page: '.route('grp.org.accounting.payments.show', [$order->organisation->slug, $paymentId]) : '.', '.', false);
 
+        try {
             Sentry::captureMessage($message);
             SendDeveloperAlert::dispatch('💸 **Order paid twice by card** 💸', $message)->afterCommit();
         } catch (\Throwable $e) {
