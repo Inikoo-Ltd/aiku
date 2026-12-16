@@ -1,5 +1,23 @@
 [
     {
+        "version": "0.2.24",
+        "date": "2026-12-16",
+        "title": "Translations only in your own language",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Translations in your language only.",
+                        "text": "A colleague's message shows a translation only when there is one in your own language. Before, it could show the translation made for someone else, in a language you do not read."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.23",
         "date": "2026-12-16",
         "title": "Headings, lists and links in messages",
