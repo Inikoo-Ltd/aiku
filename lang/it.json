@@ -14098,5 +14098,7 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Questo link di collegamento non è più valido. Torni al suo canale, ricarichi la pagina e si colleghi di nuovo.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Questo account eBay era già collegato al suo canale :channel, quindi abbiamo ricollegato quel canale invece di aprirne uno nuovo.",
     "Your eBay account was not connected": "Il suo account eBay non è stato collegato",
-    "Your store was successfully authenticated": "Il suo negozio è stato autenticato correttamente"
+    "Your store was successfully authenticated": "Il suo negozio è stato autenticato correttamente",
+    ":name removed :person, who no longer works here": ":name ha rimosso :person, che non lavora più qui",
+    "Removed, no longer works here": "Rimosso, non lavora più qui"
 }

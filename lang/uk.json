@@ -8130,5 +8130,7 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Це посилання для підключення більше не дійсне. Поверніться до свого каналу, перезавантажте сторінку та підключіться знову.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Цей акаунт eBay уже був підключений до Вашого каналу :channel, тому ми знову підключили цей канал замість того, щоб відкрити новий.",
     "Your eBay account was not connected": "Ваш акаунт eBay не підключено",
-    "Your store was successfully authenticated": "Ваш магазин успішно автентифіковано"
+    "Your store was successfully authenticated": "Ваш магазин успішно автентифіковано",
+    ":name removed :person, who no longer works here": ":name вилучив(-ла) :person, який(-а) більше тут не працює",
+    "Removed, no longer works here": "Вилучено, більше тут не працює"
 }

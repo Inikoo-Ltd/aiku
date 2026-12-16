@@ -10186,5 +10186,7 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Ez a csatlakozási hivatkozás már nem érvényes. Térjen vissza a csatornájához, töltse újra az oldalt, és csatlakozzon újra.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Ez az eBay-fiók már csatlakoztatva volt a(z) :channel csatornájához, ezért azt a csatornát csatlakoztattuk újra, ahelyett hogy újat nyitottunk volna.",
     "Your eBay account was not connected": "Az eBay-fiókja nem lett csatlakoztatva",
-    "Your store was successfully authenticated": "Az üzlete sikeresen hitelesítve lett"
+    "Your store was successfully authenticated": "Az üzlete sikeresen hitelesítve lett",
+    ":name removed :person, who no longer works here": ":name eltávolította :person felhasználót, aki már nem dolgozik itt",
+    "Removed, no longer works here": "Eltávolítva, már nem dolgozik itt"
 }

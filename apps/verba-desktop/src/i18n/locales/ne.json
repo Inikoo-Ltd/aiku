@@ -1198,5 +1198,22 @@
         "other": "यसका :count च्याटहरू आफ्नो सामान्य ठाउँमा फर्किन्छन्। कुनै च्याट वा सन्देश मेटिँदैन।"
     },
     ":name in": ":name यसमा",
-    "No categories yet": "अहिलेसम्म कुनै श्रेणी छैन"
+    "No categories yet": "अहिलेसम्म कुनै श्रेणी छैन",
+    ":count direct chats": {
+        "one": "१ प्रत्यक्ष च्याट",
+        "other": ":count प्रत्यक्ष च्याट"
+    },
+    ":count group chats or V·Desks": {
+        "one": "१ समूह च्याट वा V·Desk",
+        "other": ":count समूह च्याट वा V·Desk"
+    },
+    "Archive chats": "च्याटहरू संग्रह गर्नुहोस्",
+    "Archive the chats of :name?": ":name का च्याटहरू संग्रह गर्ने?",
+    "Archiving…": "संग्रह गर्दै…",
+    "Chats of people who left": "छोडेर गएका मानिसहरूका च्याट",
+    "Nobody who left still has chats.": "छोडेर गएका कसैको पनि अब च्याट छैन।",
+    "People who left": "छोडेर गएका मानिसहरू",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "aiku खाता बन्द भएका तर अझै च्याट भएका मानिसहरू। संग्रह गर्दा उनीहरूका प्रत्यक्ष च्याट त्यसमा भएका सबैबाट लुकाइन्छ र उनीहरूलाई समूह च्याट र V·Desk बाट हटाइन्छ। कुनै पनि सन्देश मेटिँदैन।",
+    "The chats of :name are archived.": ":name का च्याटहरू संग्रह गरिए।",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "उनीहरूका प्रत्यक्ष च्याट सबैको सूचीबाट हट्छन्, र उनीहरू अझै रहेका हरेक समूह च्याट र V·Desk बाट निस्किन्छन्। प्रत्यक्ष च्याटमा नयाँ सन्देश आएमा त्यो फर्किन्छ।"
 }

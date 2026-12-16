@@ -72,7 +72,7 @@ export interface StaffMessage {
 export interface StaffMemberEvent {
     user_id: number | null
     name: string | null
-    kind: "created" | "invited" | "joined" | "left" | "opened" | "made_private"
+    kind: "created" | "invited" | "joined" | "left" | "removed" | "opened" | "made_private"
     at: string
     subject_id?: number | null
     subject_name?: string | null
@@ -85,6 +85,7 @@ export const memberEventText = (event: StaffMemberEvent, nameOf: (userId: number
         case "invited": return ctrans(":name invited :person", { name, person: nameOf(event.subject_id ?? null, event.subject_name ?? null) })
         case "joined": return ctrans(":name joined", { name })
         case "left": return ctrans(":name left", { name })
+        case "removed": return ctrans(":name removed :person, who no longer works here", { name, person: nameOf(event.subject_id ?? null, event.subject_name ?? null) })
         case "opened": return ctrans(":name made this V·Desk open: anyone in aiku can join", { name })
         case "made_private": return ctrans(":name made this V·Desk private", { name })
     }

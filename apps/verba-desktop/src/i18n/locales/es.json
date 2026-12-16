@@ -1217,5 +1217,24 @@
         "other": "Sus :count chats vuelven a su lugar de siempre. No se elimina ningún chat ni mensaje."
     },
     ":name in": ":name en",
-    "No categories yet": "Aún no hay categorías"
+    "No categories yet": "Aún no hay categorías",
+    ":count direct chats": {
+        "one": "1 chat directo",
+        "many": ":count chats directos",
+        "other": ":count chats directos"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 chat de grupo o V·Desk",
+        "many": ":count chats de grupo o V·Desks",
+        "other": ":count chats de grupo o V·Desks"
+    },
+    "Archive chats": "Archivar chats",
+    "Archive the chats of :name?": "¿Archivar los chats de :name?",
+    "Archiving…": "Archivando…",
+    "Chats of people who left": "Chats de personas que se fueron",
+    "Nobody who left still has chats.": "Nadie que se fue tiene chats todavía.",
+    "People who left": "Personas que se fueron",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Personas cuya cuenta de aiku está desactivada pero que aún tienen chats. Archivar oculta sus chats directos para todos los que están en ellos y las saca de los chats de grupo y los V·Desks. No se borra ningún mensaje.",
+    "The chats of :name are archived.": "Los chats de :name están archivados.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Sus chats directos salen de la lista de todos, y salen de cada chat de grupo y V·Desk en el que aún estén. Un mensaje nuevo en un chat directo lo trae de vuelta."
 }

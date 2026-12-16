@@ -1236,5 +1236,26 @@
         "other": "Njenih :count pogovorov se vrne na običajno mesto. Noben pogovor ali sporočilo se ne izbriše."
     },
     ":name in": ":name v",
-    "No categories yet": "Še ni kategorij"
+    "No categories yet": "Še ni kategorij",
+    ":count direct chats": {
+        "one": ":count neposredni klepet",
+        "two": ":count neposredna klepeta",
+        "few": ":count neposredni klepeti",
+        "other": ":count neposrednih klepetov"
+    },
+    ":count group chats or V·Desks": {
+        "one": ":count skupinski klepet ali V·Desk",
+        "two": ":count skupinska klepeta ali V·Deska",
+        "few": ":count skupinski klepeti ali V·Deski",
+        "other": ":count skupinskih klepetov ali V·Deskov"
+    },
+    "Archive chats": "Arhiviraj klepete",
+    "Archive the chats of :name?": "Arhiviram klepete uporabnika :name?",
+    "Archiving…": "Arhiviranje…",
+    "Chats of people who left": "Klepeti ljudi, ki so odšli",
+    "Nobody who left still has chats.": "Nihče od tistih, ki so odšli, nima več klepetov.",
+    "People who left": "Ljudje, ki so odšli",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Ljudje, katerih račun aiku je izklopljen, a še imajo klepete. Arhiviranje skrije njihove neposredne klepete vsem v njih in jih odstrani iz skupinskih klepetov in V·Deskov. Nobeno sporočilo se ne izbriše.",
+    "The chats of :name are archived.": "Klepeti uporabnika :name so arhivirani.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Njihovi neposredni klepeti izginejo s seznama vseh, oni pa zapustijo vsak skupinski klepet in V·Desk, v katerem so še. Novo sporočilo v neposrednem klepetu ga vrne nazaj."
 }

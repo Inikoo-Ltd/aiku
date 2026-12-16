@@ -23549,5 +23549,7 @@
     "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "इसमें पैक किए गए हर ऑर्डर के लिए एक पिक किया जाता है, और स्टॉक खत्म होने पर ग्राहक इसे नहीं चुन सकते। स्टॉक न गिनने के लिए खाली छोड़ें।",
     ":quantity available": ":quantity उपलब्ध",
     "Matched by code, saved when you save": "कोड से मिलाया गया, सहेजने पर सहेजा जाएगा",
-    "No SKO in this organisation has this code.": "इस संगठन में किसी SKO का यह कोड नहीं है।"
+    "No SKO in this organisation has this code.": "इस संगठन में किसी SKO का यह कोड नहीं है।",
+    ":name removed :person, who no longer works here": ":name ने :person को हटाया, जो अब यहाँ काम नहीं करते",
+    "Removed, no longer works here": "हटाया गया, अब यहाँ काम नहीं करते"
 }

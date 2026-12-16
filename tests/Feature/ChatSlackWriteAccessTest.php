@@ -1473,3 +1473,38 @@ test('INI-724 a Verba admin makes an agent-only person a full member of Verba, a
         ->and($openDesk->isActiveParticipant($person))->toBeFalse()
         ->and($invitedDesk->isActiveParticipant($person))->toBeTrue();
 });
+
+test('INI-753 a Verba admin archives the chats of someone who left, for everyone, and takes them off group chats', function () {
+    Event::fake([App\Events\StaffConversationArchived::class, App\Events\StaffConversationMembersChanged::class, App\Events\StaffMessageSent::class]);
+    $s         = Str::upper(Str::random(6));
+    $leaver    = ($this->makeUser)(null, false);
+    $colleague = ($this->makeUser)(null, false);
+    $clerk     = ($this->makeUser)(null, false);
+    $direct    = App\Actions\Chat\Staff\StoreStaffConversation::run($colleague, ['user_ids' => [$leaver->id]]);
+    $desk      = App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "leaver-{$s}"]);
+    $desk->addParticipants([$leaver->id, $colleague->id]);
+    $team = App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "team-{$s}", 'team_job_position_codes' => ['gp-hd']]);
+    $team->addParticipants([$leaver->id, $colleague->id]);
+    $archive = fn (User $as, User $who) => actingAs($as)->postJson(route('grp.chat.staff.leavers.archive', $who->id));
+    $listed  = fn () => collect(actingAs($this->user)->getJson(route('grp.chat.staff.leavers.index'))->assertOk()->json('data'))->firstWhere('id', $leaver->id);
+
+    $archive($this->user, $leaver)->assertForbidden();
+    expect($listed())->toBeNull();
+
+    $leaver->update(['status' => false]);
+    $archive($clerk, $leaver)->assertForbidden();
+    actingAs($clerk)->getJson(route('grp.chat.staff.leavers.index'))->assertForbidden();
+    expect($listed())->toMatchArray(['direct_chats' => 1, 'group_chats' => 1]);
+
+    $archive($this->user, $leaver)->assertOk()->assertExactJson(['direct_chats' => 1, 'group_chats' => 1]);
+
+    expect(DB::table('staff_conversation_participants')->where('staff_conversation_id', $direct->id)->whereNull('archived_at')->count())->toBe(0)
+        ->and(App\Models\Chat\StaffConversation::where('id', $direct->id)->exists())->toBeTrue()
+        ->and($desk->isActiveParticipant($leaver))->toBeFalse()
+        ->and($desk->isActiveParticipant($colleague))->toBeTrue()
+        ->and($team->isActiveParticipant($leaver))->toBeTrue()
+        ->and($desk->events()->where('kind', 'removed')->where('actor_user_id', $this->user->id)->where('subject_user_id', $leaver->id)->exists())->toBeTrue()
+        ->and($listed())->toBeNull();
+    Event::assertDispatched(App\Events\StaffConversationArchived::class, fn ($event) => $event->conversation->is($direct) && $event->user->is($colleague));
+    Event::assertDispatched(App\Events\StaffConversationMembersChanged::class, fn ($event) => $event->conversation->is($desk));
+});

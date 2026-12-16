@@ -10931,5 +10931,7 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Den här anslutningslänken är inte längre giltig. Gå tillbaka till din kanal, ladda om sidan och anslut igen.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Det här eBay-kontot var redan anslutet till din kanal :channel, så vi anslöt den kanalen igen i stället för att öppna en ny.",
     "Your eBay account was not connected": "Ditt eBay-konto anslöts inte",
-    "Your store was successfully authenticated": "Din butik har autentiserats"
+    "Your store was successfully authenticated": "Din butik har autentiserats",
+    ":name removed :person, who no longer works here": ":name tog bort :person, som inte längre arbetar här",
+    "Removed, no longer works here": "Borttagen, arbetar inte längre här"
 }
