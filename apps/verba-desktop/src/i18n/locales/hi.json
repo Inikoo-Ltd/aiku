@@ -1221,5 +1221,6 @@
     "Enter a web address, such as https://www.example.com": "वेब पता लिखें, जैसे https://www.example.com",
     "Link (Ctrl+K)": "लिंक (Ctrl+K)",
     "Text to show": "दिखाया जाने वाला टेक्स्ट",
-    "Web address": "वेब पता"
+    "Web address": "वेब पता",
+    "Custom": "कस्टम"
 }

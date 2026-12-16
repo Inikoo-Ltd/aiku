@@ -1242,5 +1242,6 @@
     "Enter a web address, such as https://www.example.com": "Ievadiet tīmekļa adresi, piemēram, https://www.example.com",
     "Link (Ctrl+K)": "Saite (Ctrl+K)",
     "Text to show": "Rādāmais teksts",
-    "Web address": "Tīmekļa adrese"
+    "Web address": "Tīmekļa adrese",
+    "Custom": "Pielāgotie"
 }

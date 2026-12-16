@@ -2,6 +2,8 @@
 import { personName } from "../state/verba"
 import { t } from "../i18n"
 import { channelLabelOf } from "../state/slackChannelNames"
+import { pictureOf } from "../state/customEmoji"
+import EmojiGlyph from "./EmojiGlyph.vue"
 
 export type SlackNode = { type: string, [key: string]: any }
 
@@ -53,6 +55,7 @@ const isWebLink = (url: unknown) => typeof url === "string" && /^https?:\/\//i.t
         <span v-else-if="node.type === 'broadcast'" class="slack-tag broadcast">@{{ node.range }}</span>
         <template v-else-if="node.type === 'emoji'">
             <span v-if="node.unicode" :title="`:${node.name}:`">{{ node.unicode }}</span>
+            <EmojiGlyph v-else-if="pictureOf(`:${node.name}:`)" :emoji="`:${node.name}:`" />
             <img v-else-if="isWebLink(node.url)" :src="node.url" :alt="`:${node.name}:`" :title="`:${node.name}:`" class="slack-emoji" loading="lazy">
             <template v-else>:{{ node.name }}:</template>
         </template>

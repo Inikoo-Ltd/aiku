@@ -1242,5 +1242,6 @@
     "Enter a web address, such as https://www.example.com": "Introdu o adresă web, de exemplu https://www.example.com",
     "Link (Ctrl+K)": "Link (Ctrl+K)",
     "Text to show": "Text afișat",
-    "Web address": "Adresă web"
+    "Web address": "Adresă web",
+    "Custom": "Personalizate"
 }

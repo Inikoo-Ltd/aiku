@@ -3,6 +3,7 @@ import { MENTION_MARK, markEveryoneMentions, notifiesEveryone } from "../state/s
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
 import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
+import { customEntries } from "../state/customEmoji"
 import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
 import { replaceText } from "../state/textField"
@@ -14,6 +15,7 @@ import { quickRepliesFor } from "../state/quickReplies"
 import { activeConversation, announceTyping, avatarUrlOf, sendToActiveChat, verba, personName } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faLink, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
+import EmojiGlyph from "./EmojiGlyph.vue"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -118,7 +120,7 @@ const mentionQuery = ref<string | null>(null)
 const emojiQuery = ref<string | null>(null)
 const emojiIndex = ref(0)
 const emojiEntries = shallowRef<EmojiEntry[]>([])
-const emojiChoices = computed(() => (emojiQuery.value ? findEmoji(emojiEntries.value, emojiQuery.value) : []))
+const emojiChoices = computed(() => (emojiQuery.value ? findEmoji([...customEntries, ...emojiEntries.value], emojiQuery.value) : []))
 const EMOJI_QUERY = /(?:^|\s):([a-z0-9_+-]{2,30})$/i
 const EMOJI_COMPLETE = /(?:^|\s):([a-z0-9_+-]{2,30}):$/i
 
@@ -740,7 +742,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                 />
                 <div v-if="emojiChoices.length" class="menu mentions emoji-choices" role="listbox">
                     <button v-for="(entry, index) in emojiChoices" :key="entry.emoji" type="button" role="option" class="emoji-choice" :class="{ active: index === emojiIndex }" :aria-selected="index === emojiIndex" @mousedown.prevent="chooseEmoji(entry)" @mouseenter="emojiIndex = index">
-                        <span class="emoji-glyph">{{ withTone(entry, emojiPreferences.tone) }}</span>
+                        <span class="emoji-glyph"><EmojiGlyph :emoji="withTone(entry, emojiPreferences.tone)" /></span>
                         <span class="emoji-code">:{{ entry.codes[0] ?? entry.name.replaceAll(" ", "_") }}:</span>
                     </button>
                 </div>
@@ -776,7 +778,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
             </template>
         </div>
         <FloatingLayer v-if="openPanel" :anchor="panelAnchor" @close="openPanel = null">
-            <EmojiPicker v-if="openPanel === 'emoji'" @pick="(emoji) => { insertAtCaret(emoji); openPanel = null }" @close="openPanel = null" />
+            <EmojiPicker v-if="openPanel === 'emoji'" custom @pick="(emoji) => { insertAtCaret(emoji); openPanel = null }" @close="openPanel = null" />
             <GifPicker v-else-if="openPanel === 'gif'" @pick="sendGif" @close="openPanel = null" />
             <div v-else-if="openPanel === 'later'" class="menu">
                 <button type="button" :disabled="!draft.trim() || !!files.length" @click="sendLater(inAnHour())"><Icon :icon="faClock" /> {{ t("In an hour (:time)", { time: describeHour(inAnHour()) }) }}</button>

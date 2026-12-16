@@ -1221,5 +1221,6 @@
     "Enter a web address, such as https://www.example.com": "Ange en webbadress, till exempel https://www.example.com",
     "Link (Ctrl+K)": "Länk (Ctrl+K)",
     "Text to show": "Text som visas",
-    "Web address": "Webbadress"
+    "Web address": "Webbadress",
+    "Custom": "Anpassade"
 }

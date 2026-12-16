@@ -1242,5 +1242,6 @@
     "Enter a web address, such as https://www.example.com": "Saisissez une adresse web, par exemple https://www.example.com",
     "Link (Ctrl+K)": "Lien (Ctrl+K)",
     "Text to show": "Texte à afficher",
-    "Web address": "Adresse web"
+    "Web address": "Adresse web",
+    "Custom": "Personnalisés"
 }

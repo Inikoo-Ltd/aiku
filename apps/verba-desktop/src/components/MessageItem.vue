@@ -7,9 +7,11 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf, translationInto } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
+import { withCustomEmoji } from "../state/customEmoji"
 import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, markConversationUnreadFrom, nicknameOf, react, retryLocalMessage, verba, personName } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faEnvelope, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
+import EmojiGlyph from "./EmojiGlyph.vue"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -105,7 +107,7 @@ const mentionable = computed(() => {
 })
 const html = computed(() => (props.message.gif_url && shownText.value === props.message.gif_url
     ? ""
-    : renderMrkdwn(shownText.value, { mentions: mentionable.value, myId: verba.myId, linkedOnly: isOneToOne.value })))
+    : withCustomEmoji(renderMrkdwn(shownText.value, { mentions: mentionable.value, myId: verba.myId, linkedOnly: isOneToOne.value }))))
 
 const reactions = computed(() => {
     const value = props.message.reactions
@@ -232,6 +234,7 @@ const receiptTime = (iso: string | null | undefined) => (iso ? `${dayOf(iso)} ${
 
 async function reactWith(emoji: string) {
     isPickerOpen.value = false
+    hint.value = null
     problem.value = null
     try {
         await react(props.message, emoji)
@@ -454,7 +457,7 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" @click="discardLocalMessage(message)">{{ t("Delete") }}</button>
             </p>
             <div v-if="reactions.length || showsFooterTick" class="footer">
-                <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.emoji))" @mouseleave="hint = null">{{ reaction.emoji }} {{ reaction.count }}</button>
+                <button v-for="reaction in reactions" :key="reaction.emoji" type="button" class="reaction" :class="{ mine: reaction.isMine }" @click="reactWith(reaction.emoji)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.emoji))" @mouseleave="hint = null"><EmojiGlyph :emoji="reaction.emoji" /> {{ reaction.count }}</button>
                 <button v-if="tick && showsFooterTick" ref="footerTickButton" type="button" class="tick" :class="{ read: tick.isRead }" :title="tick.label" :aria-label="tick.label" @click.stop="isReceiptsOpen = !isReceiptsOpen"><Icon :icon="tick.isDouble ? faCheckDouble : faCheck" /></button>
             </div>
             <p v-if="problem" class="problem">{{ problem }}</p>
@@ -467,7 +470,7 @@ function onBodyClick(event: MouseEvent) {
             <button ref="menuButton" type="button" class="tool" :aria-label="t('More actions')" :title="t('More actions')" @click="openMenu(null)"><Icon :icon="faEllipsisV" /></button>
         </div>
         <FloatingLayer v-if="isPickerOpen" :anchor="pickerButton" :point="pickerPoint" @close="isPickerOpen = false">
-            <EmojiPicker @pick="reactWith" @close="isPickerOpen = false" />
+            <EmojiPicker custom @pick="reactWith" @close="isPickerOpen = false" />
         </FloatingLayer>
         <FloatingLayer v-if="isReceiptsOpen" :anchor="footerTickButton ?? tickButton" @close="isReceiptsOpen = false">
             <div class="menu receipts" role="dialog" :aria-label="t('Who has read this')">
