@@ -532,6 +532,30 @@ function onBodyClick(event: MouseEvent) {
     color: var(--link);
 }
 
+.text :deep(.md-heading) {
+    display: inline-block;
+    margin: 2px 0;
+    font-weight: 700;
+}
+
+.text :deep(.md-h1) {
+    font-size: 1.3em;
+}
+
+.text :deep(.md-h2) {
+    font-size: 1.15em;
+}
+
+.text :deep(.md-bullet) {
+    color: var(--chat-muted);
+}
+
+.text :deep(.md-rule) {
+    margin: 6px 0;
+    border: 0;
+    border-top: 1px solid var(--chat-line-strong);
+}
+
 .footer {
     display: flex;
     flex-wrap: wrap;
