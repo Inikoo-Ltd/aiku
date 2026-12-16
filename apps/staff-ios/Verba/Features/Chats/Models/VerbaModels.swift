@@ -44,10 +44,25 @@ enum VerbaChatKind: Hashable, Sendable {
     case slackDirect
 }
 
-enum VerbaListGroup: String, Hashable, Sendable {
+struct VerbaChatCategory: Codable, Hashable, Identifiable, Sendable {
+    static let nameLength = 40
+    static let perSection = 30
+
+    let id: String
+    var section: String
+    var name: String
+    var items: [String]
+
+    var fields: [String: Any] {
+        ["id": id, "section": section, "name": name, "items": items]
+    }
+}
+
+enum VerbaListGroup: Hashable, Sendable {
     case alerts
     case teams
     case starred
+    case category(VerbaChatCategory)
     case work
     case verbs
     case groups

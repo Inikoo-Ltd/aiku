@@ -339,6 +339,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     let userId: Int
     var chatName: String?
     var starred: [String]?
+    var categories: [VerbaChatCategory]?
     var callsEnabled: Bool?
     var wallpaper: VerbaAPIWallpaperCatalogue?
     var nicknames: [String: String]?
@@ -1089,6 +1090,10 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(change.fields)), as: VerbaAPISettingsEnvelope.self).data
     }
 
+    func updateCategories(_ categories: [VerbaChatCategory]) async throws -> VerbaAPISettings {
+        try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(["chat_categories": categories.map(\.fields)])), as: VerbaAPISettingsEnvelope.self).data
+    }
+
     func updateStarred(_ keys: [String]) async throws {
         _ = try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(["desk_starred": keys])))
     }
@@ -1309,8 +1314,8 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("messages/\(messageID)/pin"), method: .post, body: json(["pinned": pinned])), as: VerbaAPIPinAnswer.self).pinnedCount
     }
 
-    func startDirect(userID: Int) async throws -> VerbaAPIConversation {
-        try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
+    func startConversation(userIDs: [Int]) async throws -> VerbaAPIConversation {
+        try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": userIDs])), as: VerbaAPIConversationEnvelope.self).data
     }
 
     func messageDraft(source: String, messageID: Int) async throws -> VerbaAPIMessageDraft {

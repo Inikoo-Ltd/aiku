@@ -263,4 +263,8 @@
 
     <string name="verba_coming_title">このアプリに近日対応</string>
     <string name="verba_coming_body">今のところ、この操作はWeb版のVerbaをご利用ください。</string>
+    <string name="verba_settings_translate">メッセージを自分の言語に翻訳する</string>
+    <string name="verba_settings_translate_body">他の人のメッセージがあなたの言語で表示されます。元の文を読むには、メッセージの下の「原文を表示」をタップしてください。</string>
+    <string name="verba_action_show_original">原文を表示</string>
+    <string name="verba_personal_notes">個人メモ</string>
 </resources>

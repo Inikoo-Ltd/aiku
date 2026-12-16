@@ -265,4 +265,8 @@
 
     <string name="verba_coming_title">Coming in this app soon</string>
     <string name="verba_coming_body">Use Verba on the web for this for now.</string>
+    <string name="verba_settings_translate">Translate messages into my language</string>
+    <string name="verba_settings_translate_body">Messages from others show in your language. Tap Show original under one to read what was written.</string>
+    <string name="verba_action_show_original">Show original</string>
+    <string name="verba_personal_notes">Personal notes</string>
 </resources>

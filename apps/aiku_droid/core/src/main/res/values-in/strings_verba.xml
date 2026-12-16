@@ -263,4 +263,8 @@
 
     <string name="verba_coming_title">Segera hadir di aplikasi ini</string>
     <string name="verba_coming_body">Untuk sementara, gunakan Verba di web untuk ini.</string>
+    <string name="verba_settings_translate">Terjemahkan pesan ke bahasa saya</string>
+    <string name="verba_settings_translate_body">Pesan dari orang lain tampil dalam bahasa Anda. Ketuk Tampilkan asli di bawah pesan untuk membaca apa yang ditulis.</string>
+    <string name="verba_action_show_original">Tampilkan asli</string>
+    <string name="verba_personal_notes">Catatan pribadi</string>
 </resources>

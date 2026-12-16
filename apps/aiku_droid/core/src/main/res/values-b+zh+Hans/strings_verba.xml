@@ -263,4 +263,8 @@
 
     <string name="verba_coming_title">即将在此应用中推出</string>
     <string name="verba_coming_body">目前请在网页版 Verba 中进行此操作。</string>
+    <string name="verba_settings_translate">将消息翻译成我的语言</string>
+    <string name="verba_settings_translate_body">他人的消息会以您的语言显示。点按消息下方的“显示原文”即可阅读原文。</string>
+    <string name="verba_action_show_original">显示原文</string>
+    <string name="verba_personal_notes">个人笔记</string>
 </resources>

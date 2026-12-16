@@ -9,6 +9,8 @@ struct VerbaChatListView: View {
     @State private var collapsed: Set<VerbaListGroup> = []
     @State private var actionsChat: VerbaChat?
     @State private var wallpaperChat: VerbaChat?
+    @State private var categoryChat: VerbaChat?
+    @State private var managedCategory: VerbaChatCategory?
     @State private var showsNewChat = false
     @State private var showsBrowseDesks = false
     private let store = VerbaStore.shared
@@ -55,6 +57,13 @@ struct VerbaChatListView: View {
                             ForEach(entry.chats) { chat in
                                 row(chat)
                             }
+                            if entry.chats.isEmpty {
+                                Text("Move a chat here from its menu.")
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(VerbaColor.sidebarFaint)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 4)
+                            }
                         }
                     }
                     loadState
@@ -72,6 +81,17 @@ struct VerbaChatListView: View {
         }
         .verbaSheet(item: $wallpaperChat) { chat in
             VerbaChatWallpaperSheet(chatID: chat.id) { wallpaperChat = nil }
+        }
+        .verbaSheet(item: $categoryChat) { chat in
+            VerbaMoveToCategorySheet(chatID: chat.id, section: section) { categoryChat = nil }
+        }
+        .verbaSheet(item: $managedCategory) { category in
+            VerbaManageCategorySheet(categoryID: category.id) { managedCategory = nil }
+        }
+        .onChange(of: store.categoriesProblem) { _, problem in
+            if let problem {
+                toasts.show(problem.text, tone: .danger)
+            }
         }
         .verbaSheet(isPresented: $showsBrowseDesks) {
             VerbaBrowseDesksSheet { chatID in
@@ -125,6 +145,7 @@ struct VerbaChatListView: View {
                 .font(.system(size: 14))
                 .foregroundStyle(VerbaColor.sidebarStrong)
                 .tint(VerbaColor.sidebarStrong)
+                .autocorrectionDisabled()
         }
         .padding(.horizontal, 10)
         .frame(height: 36)
@@ -132,26 +153,48 @@ struct VerbaChatListView: View {
     }
 
     private func groupHeader(_ group: VerbaListGroup) -> some View {
-        Button {
-            if collapsed.contains(group) {
-                collapsed.remove(group)
-            } else {
-                collapsed.insert(group)
+        HStack(spacing: 0) {
+            Button {
+                if collapsed.contains(group) {
+                    collapsed.remove(group)
+                } else {
+                    collapsed.insert(group)
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: collapsed.contains(group) ? "chevron.right" : "chevron.down")
+                        .font(.system(size: 9, weight: .bold))
+                    if case .category(let category) = group {
+                        Text(verbatim: category.name)
+                            .font(.system(size: 13, weight: .semibold))
+                            .lineLimit(1)
+                    } else {
+                        Text(L10n.text(group.title))
+                            .font(.system(size: 13, weight: .semibold))
+                    }
+                    Spacer()
+                }
+                .foregroundStyle(VerbaColor.sidebarText)
+                .padding(.horizontal, 6)
+                .frame(minHeight: 34)
+                .contentShape(Rectangle())
             }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: collapsed.contains(group) ? "chevron.right" : "chevron.down")
-                    .font(.system(size: 9, weight: .bold))
-                Text(L10n.text(group.title))
-                    .font(.system(size: 13, weight: .semibold))
-                Spacer()
+            .buttonStyle(.plain)
+            if case .category(let category) = group {
+                Button {
+                    managedCategory = category
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(VerbaColor.sidebarText)
+                        .frame(width: 44, height: 34)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(L10n.format("Category %@", category.name)))
+                .accessibilityIdentifier("verba.category.\(category.id)")
             }
-            .foregroundStyle(VerbaColor.sidebarText)
-            .padding(.horizontal, 6)
-            .frame(minHeight: 34)
-            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
         .padding(.top, 6)
     }
 
@@ -284,6 +327,15 @@ struct VerbaChatListView: View {
                 store.toggleStar(chat.id)
                 actionsChat = nil
             }
+            if store.categoryKey(of: chat) != nil {
+                VerbaSheetRow(systemImage: "folder", title: "Move to category") {
+                    actionsChat = nil
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(400))
+                        categoryChat = chat
+                    }
+                }
+            }
             VerbaSheetRow(systemImage: chat.isMuted ? "bell" : "bell.slash", title: chat.isMuted ? "Unmute" : "Mute") {
                 store.toggleMute(chat.id)
                 actionsChat = nil
@@ -324,6 +376,7 @@ extension VerbaListGroup {
         case .alerts: "Alerts"
         case .teams: "V-Teams"
         case .starred: "Starred"
+        case .category(let category): category.name
         case .work: "Chats about work"
         case .verbs: "Verbs"
         case .groups: "Group chats"

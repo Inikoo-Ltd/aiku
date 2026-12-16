@@ -337,7 +337,7 @@ fun VerbaTag(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun VerbaChannelBadge(isPrivate: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+fun VerbaChannelBadge(isPrivate: Boolean, modifier: Modifier = Modifier, size: Dp = 40.dp, isNotes: Boolean = false) {
     val colors = LocalAikuColors.current
     Box(
         contentAlignment = Alignment.Center,
@@ -346,7 +346,12 @@ fun VerbaChannelBadge(isPrivate: Boolean, modifier: Modifier = Modifier, size: D
             .clip(RoundedCornerShape(10.dp))
             .background(colors.surfaceMuted),
     ) {
-        Icon(painter = painterResource(if (isPrivate) R.drawable.ic_ui_lock else R.drawable.ic_verba_hashtag), contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(size * 0.5f))
+        val icon = when {
+            isNotes -> R.drawable.ic_verba_notes
+            isPrivate -> R.drawable.ic_ui_lock
+            else -> R.drawable.ic_verba_hashtag
+        }
+        Icon(painter = painterResource(icon), contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(size * 0.5f))
     }
 }
 
@@ -373,6 +378,9 @@ fun VerbaContextBadge(contextType: String?, modifier: Modifier = Modifier, size:
 }
 
 fun VerbaSlackChannel.displayName(): String = name?.let { if (isPrivate) it else "#$it" }.orEmpty()
+
+@Composable
+fun VerbaSlackChannel.listTitle(): String = if (isNotes) stringResource(R.string.verba_personal_notes) else displayName()
 
 fun Modifier.verbaDescription(description: String): Modifier = semantics { contentDescription = description }
 

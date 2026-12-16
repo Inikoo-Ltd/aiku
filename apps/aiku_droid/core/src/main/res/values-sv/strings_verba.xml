@@ -265,4 +265,8 @@
 
     <string name="verba_coming_title">Kommer snart i appen</string>
     <string name="verba_coming_body">Använd Verba på webben för det här så länge.</string>
+    <string name="verba_settings_translate">Översätt meddelanden till mitt språk</string>
+    <string name="verba_settings_translate_body">Andras meddelanden visas på ditt språk. Tryck på Visa original under ett meddelande för att läsa vad som skrevs.</string>
+    <string name="verba_action_show_original">Visa original</string>
+    <string name="verba_personal_notes">Personliga anteckningar</string>
 </resources>

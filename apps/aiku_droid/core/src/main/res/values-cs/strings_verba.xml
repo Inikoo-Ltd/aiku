@@ -269,4 +269,8 @@
 
     <string name="verba_coming_title">Brzy v této aplikaci</string>
     <string name="verba_coming_body">Zatím na to použijte Verba na webu.</string>
+    <string name="verba_settings_translate">Překládat zprávy do mého jazyka</string>
+    <string name="verba_settings_translate_body">Zprávy ostatních se zobrazují ve vašem jazyce. Klepnutím na Zobrazit originál pod zprávou si přečtete, co bylo napsáno.</string>
+    <string name="verba_action_show_original">Zobrazit originál</string>
+    <string name="verba_personal_notes">Osobní poznámky</string>
 </resources>

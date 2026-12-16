@@ -269,4 +269,8 @@
 
     <string name="verba_coming_title">Незабаром у цьому застосунку</string>
     <string name="verba_coming_body">Поки що використовуйте для цього Verba у вебверсії.</string>
+    <string name="verba_settings_translate">Перекладати повідомлення моєю мовою</string>
+    <string name="verba_settings_translate_body">Повідомлення інших показуються вашою мовою. Торкніться Показати оригінал під повідомленням, щоб прочитати, що було написано.</string>
+    <string name="verba_action_show_original">Показати оригінал</string>
+    <string name="verba_personal_notes">Особисті нотатки</string>
 </resources>

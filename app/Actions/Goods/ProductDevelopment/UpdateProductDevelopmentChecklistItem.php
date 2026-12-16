@@ -89,8 +89,22 @@ class UpdateProductDevelopmentChecklistItem extends OrgAction
                 return;
             }
 
+            $value = Arr::get($modelData, 'value');
+
+            if ($this->clearsNetWeightOfLiquid($checklistItem, $value)) {
+                UpdateTradeUnit::make()->action($checklistItem->item->tradeUnit, ['net_weight' => null]);
+                $checklistItem->update([
+                    'state'           => ProductDevelopmentChecklistItemStateEnum::NOT_APPLICABLE,
+                    'value'           => null,
+                    'na_reason'       => __('Sold by volume'),
+                    'completed_by_id' => $user->id,
+                    'completed_at'    => now(),
+                ]);
+
+                return;
+            }
+
             $targetField = ProductDevelopmentTargetFieldEnum::tryFrom((string) $checklistItem->target_field);
-            $value       = Arr::get($modelData, 'value');
 
             if ($targetField) {
                 $this->writeTargetField($checklistItem, $targetField, $value);
@@ -113,6 +127,16 @@ class UpdateProductDevelopmentChecklistItem extends OrgAction
         CreateProductDevelopmentTask::make()->syncProgress($checklistItem->productDevelopment, $user);
 
         return $checklistItem->refresh();
+    }
+
+    /**
+     * HELP-5291: a liquid is declared by its net volume, so its net weight can be emptied.
+     */
+    private function clearsNetWeightOfLiquid(ProductDevelopmentChecklistItem $checklistItem, mixed $value): bool
+    {
+        return $checklistItem->target_field === ProductDevelopmentTargetFieldEnum::TRADE_UNIT_NET_WEIGHT->value
+            && ($value === null || (is_string($value) && trim($value) === ''))
+            && (int) $checklistItem->item?->tradeUnit?->net_volume > 0;
     }
 
     /**
@@ -238,9 +262,14 @@ class UpdateProductDevelopmentChecklistItem extends OrgAction
 
         if ($operation === self::SAVE) {
             $value = $this->get('value');
+            if ($this->clearsNetWeightOfLiquid($this->target(), $value)) {
+                return;
+            }
             $empty = $value === null || (is_string($value) && trim($value) === '') || (is_array($value) && collect($value)->only(['h', 'l', 'w'])->filter(fn ($measure) => (float) $measure > 0)->isEmpty() && array_key_exists('h', $value));
             if ($empty) {
-                $validator->errors()->add('value', __('Enter a value, or mark it as not applicable'));
+                $validator->errors()->add('value', $this->target()->target_field === ProductDevelopmentTargetFieldEnum::TRADE_UNIT_NET_WEIGHT->value
+                    ? __('Enter the net weight, or fill in the net volume first for a liquid')
+                    : __('Enter a value, or mark it as not applicable'));
             }
         }
     }

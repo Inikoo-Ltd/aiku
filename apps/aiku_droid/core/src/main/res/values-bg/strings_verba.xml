@@ -265,4 +265,8 @@
 
     <string name="verba_coming_title">Скоро в това приложение</string>
     <string name="verba_coming_body">Засега използвайте Verba в уеб за това.</string>
+    <string name="verba_settings_translate">Превеждай съобщенията на моя език</string>
+    <string name="verba_settings_translate_body">Съобщенията на другите се показват на вашия език. Докоснете Покажи оригинала под съобщение, за да прочетете какво е написано.</string>
+    <string name="verba_action_show_original">Покажи оригинала</string>
+    <string name="verba_personal_notes">Лични бележки</string>
 </resources>

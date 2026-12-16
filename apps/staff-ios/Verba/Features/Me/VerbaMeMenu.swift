@@ -206,13 +206,15 @@ struct VerbaNewChatSheet: View {
     let onOpen: (String) -> Void
     @State private var query = ""
     @State private var picked: Set<Int> = []
-    @State private var groupName = ""
+    @State private var isStarting = false
+    @State private var problem: String?
     private let store = VerbaStore.shared
 
     var body: some View {
         VerbaSheet(title: "Start a chat") {
             TextField(L10n.text("Find people"), text: $query)
                 .font(.system(size: 15))
+                .autocorrectionDisabled()
                 .padding(.horizontal, 12)
                 .frame(height: 42)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
@@ -248,27 +250,36 @@ struct VerbaNewChatSheet: View {
             .padding(.horizontal, 10)
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
             .padding(.vertical, 8)
-            if picked.count > 1 {
-                Text("Group name (optional)").font(.system(size: 13, weight: .bold))
-                TextField(L10n.text("e.g. Returns team"), text: $groupName)
-                    .font(.system(size: 15))
-                    .padding(.horizontal, 12)
-                    .frame(height: 42)
-                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
             }
-            HStack {
+            HStack(spacing: 10) {
                 Spacer()
-                VerbaPrimaryButton(title: picked.count > 1 ? "Start group chat" : "Start chat", isCompact: true) {
-                    if picked.count == 1, let personID = picked.first, let chat = store.chats.first(where: { $0.directPersonID == personID }) {
-                        onOpen(chat.id)
-                    } else if picked.count > 1 {
-                        onOpen("group-smr")
-                    }
+                if isStarting {
+                    ProgressView().controlSize(.small)
                 }
-                .disabled(picked.isEmpty)
-                .opacity(picked.isEmpty ? 0.5 : 1)
+                VerbaPrimaryButton(title: picked.count > 1 ? "Start group chat" : "Start chat", isCompact: true, action: start)
+                    .disabled(picked.isEmpty || isStarting)
+                    .opacity(picked.isEmpty || isStarting ? 0.5 : 1)
+                    .accessibilityIdentifier("verba.newchat.start")
             }
             .padding(.top, 10)
+        }
+    }
+
+    private func start() {
+        isStarting = true
+        problem = nil
+        Task {
+            let answer = await store.startChat(with: picked)
+            isStarting = false
+            if let chatID = answer.chatID {
+                onOpen(chatID)
+            } else {
+                problem = answer.problem ?? L10n.text("The chat could not be started. Try again.")
+            }
         }
     }
 }

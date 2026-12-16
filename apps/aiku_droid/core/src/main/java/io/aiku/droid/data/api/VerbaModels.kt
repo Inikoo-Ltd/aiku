@@ -252,6 +252,7 @@ data class VerbaSlackChannel(
     @SerialName("last_message_at") val lastMessageAt: String? = null,
     @SerialName("last_message") val lastMessage: String? = null,
     @SerialName("direct_type") val directType: String? = null,
+    @SerialName("is_notes") val isNotes: Boolean = false,
 ) {
     val starKey: String get() = "slack-$id"
 }
@@ -269,6 +270,10 @@ data class VerbaSlackDesks(
     val everyChannel: List<VerbaSlackChannel> get() = (channels + privateChannels.map { it.copy(isPrivate = true) }).distinctBy { it.id }
 
     val directs: List<VerbaSlackChannel> get() = directChannels.map { it.copy(isPrivate = true, directType = it.directType ?: "mpim") }
+
+    val personalNotes: VerbaSlackChannel? get() = directs.firstOrNull { it.isNotes }
+
+    val directsWithoutNotes: List<VerbaSlackChannel> get() = directs.filterNot { it.isNotes }
 }
 
 @Serializable

@@ -58,12 +58,14 @@ data class VerbaChatUiState(
     val tooBig: VerbaUpload? = null,
     val typists: List<VerbaTypist> = emptyList(),
     val isSessionExpired: Boolean = false,
-    val translatedIds: Set<Long> = emptySet(),
+    val flippedTranslationIds: Set<Long> = emptySet(),
     val earlierVersions: Map<Long, List<String>> = emptyMap(),
     val isPolishing: Boolean = false,
     val pinned: List<VerbaMessage>? = null,
     val hasPinnedProblem: Boolean = false,
 ) {
+    fun isShowingTranslation(messageId: Long, isAutoTranslate: Boolean): Boolean = (messageId in flippedTranslationIds) != isAutoTranslate
+
     fun absorbing(incoming: List<VerbaMessage>): VerbaChatUiState =
         copy(messages = VerbaChatViewModel.merge(messages, incoming), earlierVersions = VerbaEditedVersions.track(messages, incoming, earlierVersions))
 
@@ -168,7 +170,9 @@ class VerbaChatViewModel(
     }
 
     fun toggleTranslation(messageId: Long) {
-        mutableState.update { it.copy(translatedIds = if (messageId in it.translatedIds) it.translatedIds - messageId else it.translatedIds + messageId) }
+        mutableState.update {
+            it.copy(flippedTranslationIds = if (messageId in it.flippedTranslationIds) it.flippedTranslationIds - messageId else it.flippedTranslationIds + messageId)
+        }
     }
 
     fun send(text: String? = null) {

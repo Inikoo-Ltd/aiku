@@ -269,4 +269,8 @@
 
     <string name="verba_coming_title">Wkrótce w tej aplikacji</string>
     <string name="verba_coming_body">Na razie użyj do tego Verba w przeglądarce.</string>
+    <string name="verba_settings_translate">Tłumacz wiadomości na mój język</string>
+    <string name="verba_settings_translate_body">Wiadomości innych są wyświetlane w Twoim języku. Stuknij Pokaż oryginał pod wiadomością, aby przeczytać, co napisano.</string>
+    <string name="verba_action_show_original">Pokaż oryginał</string>
+    <string name="verba_personal_notes">Notatki osobiste</string>
 </resources>

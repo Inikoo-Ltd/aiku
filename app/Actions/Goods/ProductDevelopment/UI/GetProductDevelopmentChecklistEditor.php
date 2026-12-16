@@ -262,6 +262,7 @@ class GetProductDevelopmentChecklistEditor
             'currency'     => $targetField?->isCost() ? ($item?->supplierProduct?->currency?->code ?? $this->supplierCurrency) : null,
             'writes_to'    => $targetField?->writesTo(),
             'needs_supplier_product' => $targetField?->isOnSupplierProduct() && !$item?->supplierProduct,
+            'can_clear'    => $targetField === ProductDevelopmentTargetFieldEnum::TRADE_UNIT_NET_WEIGHT,
             'value'        => $targetField ? self::liveValue($targetField, $item) : ($row->key === UploadProductDevelopmentFactoryPhoto::KEY ? $this->factoryPhotos($row) : ($row->value['text'] ?? null)),
             'na_reason'    => $row->na_reason,
             'saved_by'     => $row->completedBy?->contact_name ?: $row->completedBy?->username,

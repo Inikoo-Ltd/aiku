@@ -265,4 +265,8 @@
 
     <string name="verba_coming_title">Yakında bu uygulamada</string>
     <string name="verba_coming_body">Şimdilik bunun için Verba\'yı web\'de kullanın.</string>
+    <string name="verba_settings_translate">Mesajları dilime çevir</string>
+    <string name="verba_settings_translate_body">Başkalarının mesajları sizin dilinizde görünür. Ne yazıldığını okumak için bir mesajın altındaki Orijinali göster seçeneğine dokunun.</string>
+    <string name="verba_action_show_original">Orijinali göster</string>
+    <string name="verba_personal_notes">Kişisel notlar</string>
 </resources>

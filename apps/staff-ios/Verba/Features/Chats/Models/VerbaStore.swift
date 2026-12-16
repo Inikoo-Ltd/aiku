@@ -76,6 +76,11 @@ final class VerbaStore {
     var deskCanWrite: [String: Bool] = [:]
     private var slackFileLimits: [String: Int] = [:]
     private(set) var settingsProblem: VerbaWriteProblem?
+    private(set) var chatCategories: [VerbaChatCategory] = []
+    private(set) var categoriesProblem: VerbaWriteProblem?
+    private var confirmedCategories: [VerbaChatCategory] = []
+    private var categoriesTask: Task<Void, Never>?
+    private var waitingCategorySaves = 0
     private var accountSettings: VerbaAPISettings?
     private var settingsTask: Task<Void, Never>?
     private var settingsChanges = 0
@@ -189,6 +194,10 @@ final class VerbaStore {
         let identity = VerbaRemoteIdentity(myUserID: settings.userId, languageID: settings.languageId)
         self.identity = identity
         starredKeys = settings.starred ?? []
+        confirmedCategories = settings.categories ?? confirmedCategories
+        if waitingCategorySaves == 0 {
+            chatCategories = confirmedCategories
+        }
         canCreateDesks = desks?.isVerbaAdmin ?? false
         listedDesks = desks?.slackListedChannels ?? listedDesks
         if !coworkers.isEmpty {
@@ -811,18 +820,36 @@ final class VerbaStore {
         if let existing = chats.first(where: { $0.directPersonID == personID }) {
             return existing.id
         }
-        guard let identity else { return nil }
-        do {
-            let conversation = try await api.startDirect(userID: identity.remote(personID))
-            participants[conversation.ulid] = conversation.participants ?? []
-            guard let chat = VerbaRemote.chat(conversation, identity: identity, starred: Set(starredKeys)) else { return nil }
-            if self.chat(chat.id) == nil {
-                chats.insert(chat, at: 0)
+        return try? await startConversation(with: [personID])
+    }
+
+    func startChat(with personIDs: Set<Int>) async -> (chatID: String?, problem: String?) {
+        let members = personIDs.union([Self.meID])
+        let existing = chats.first { chat in
+            if personIDs.count == 1 {
+                return chat.directPersonID == personIDs.first
             }
-            return chat.id
-        } catch {
-            return nil
+            return chat.kind == .group && chat.title.isEmpty && Set(chat.memberIDs) == members
         }
+        if let existing {
+            return (existing.id, nil)
+        }
+        do {
+            return (try await startConversation(with: personIDs.sorted()), nil)
+        } catch {
+            return (nil, error.localizedDescription)
+        }
+    }
+
+    private func startConversation(with personIDs: [Int]) async throws -> String? {
+        guard let identity else { return nil }
+        let conversation = try await api.startConversation(userIDs: personIDs.map(identity.remote))
+        participants[conversation.ulid] = conversation.participants ?? []
+        guard let chat = VerbaRemote.chat(conversation, identity: identity, starred: Set(starredKeys)) else { return nil }
+        if self.chat(chat.id) == nil {
+            chats.insert(chat, at: 0)
+        }
+        return chat.id
     }
 
     private func runDesk(_ work: @escaping @Sendable (VerbaAPI) async throws -> Void, revert: @escaping @MainActor () -> Void) {
@@ -976,30 +1003,144 @@ final class VerbaStore {
     func groups(in section: VerbaSection, filter: String) -> [(group: VerbaListGroup, chats: [VerbaChat])] {
         let query = filter.trimmingCharacters(in: .whitespaces)
         let shown = chats(in: section).filter { query.isEmpty || title(of: $0).localizedCaseInsensitiveContains(query) }
-        let starred = shown.filter(\.isStarred)
-        let rest = shown.filter { !$0.isStarred }
+        let sectionCategories = categories(in: section)
+        let categoryByKey = Dictionary(sectionCategories.flatMap { category in category.items.map { ($0, category.id) } }, uniquingKeysWith: { first, _ in first })
+        let categoryID: (VerbaChat) -> String? = { chat in
+            guard section == .ops || !chat.isStarred, let key = self.categoryKey(of: chat) else { return nil }
+            return categoryByKey[key]
+        }
+        let starred = shown.filter { $0.isStarred && categoryID($0) == nil }
+        let rest = shown.filter { !$0.isStarred && categoryID($0) == nil }
+        let categorised: [(VerbaListGroup, [VerbaChat])] = sectionCategories.map { category in
+            (.category(category), shown.filter { categoryID($0) == category.id })
+        }
         var result: [(VerbaListGroup, [VerbaChat])] = []
         switch section {
         case .ops:
-            result = [(.starred, starred), (.work, rest)]
+            result = [(.starred, starred)] + categorised + [(.work, rest)]
         case .verbs:
             result = [
                 (.alerts, rest.filter { $0.kind == .alerts }),
                 (.teams, rest.filter { $0.kind == .team }),
                 (.starred, starred),
+            ] + categorised + [
                 (.verbs, rest.filter { $0.directPersonID != nil || $0.kind == .slackDirect }),
                 (.groups, rest.filter { $0.kind == .group }),
             ]
         case .desks:
-            result = [
-                (.starred, starred),
+            result = [(.starred, starred)] + categorised + [
                 (.general, rest.filter { $0.isDesk && !$0.isPrivateDesk }),
                 (.privateDesks, rest.filter(\.isPrivateDesk)),
             ]
         default:
             break
         }
-        return result.filter { !$0.1.isEmpty }.map { (group: $0.0, chats: $0.1) }
+        return result.filter { entry in
+            if case .category = entry.0 {
+                return query.isEmpty || !entry.1.isEmpty
+            }
+            return !entry.1.isEmpty
+        }.map { (group: $0.0, chats: $0.1) }
+    }
+
+    func categoryKey(of chat: VerbaChat) -> String? {
+        guard chat.kind != .alerts, chat.kind != .team else { return nil }
+        return chat.slackChannelID.map { "slack-\($0)" } ?? chat.ulid.map(VerbaRemote.starKey(ulid:))
+    }
+
+    func categories(in section: VerbaSection) -> [VerbaChatCategory] {
+        chatCategories.filter { $0.section == section.rawValue }
+    }
+
+    func category(of chat: VerbaChat, in section: VerbaSection) -> VerbaChatCategory? {
+        guard let key = categoryKey(of: chat) else { return nil }
+        return categories(in: section).first { $0.items.contains(key) }
+    }
+
+    func canAddCategory(in section: VerbaSection) -> Bool {
+        categories(in: section).count < VerbaChatCategory.perSection
+    }
+
+    @discardableResult
+    func createCategory(in section: VerbaSection, name: String, chatID: String? = nil) -> Bool {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(VerbaChatCategory.nameLength))
+        guard !trimmed.isEmpty, canAddCategory(in: section) else { return false }
+        let key = chatID.flatMap { chat($0) }.flatMap(categoryKey(of:))
+        let identifier = String(("c" + String(Int(Date().timeIntervalSince1970 * 1000), radix: 36) + String(Int.random(in: 0..<1_679_616), radix: 36)).prefix(24))
+        saveCategories(categories(without: key) + [VerbaChatCategory(id: identifier, section: section.rawValue, name: trimmed, items: key.map { [$0] } ?? [])])
+        return true
+    }
+
+    func renameCategory(_ id: String, to name: String) {
+        let trimmed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(VerbaChatCategory.nameLength))
+        guard !trimmed.isEmpty, let index = chatCategories.firstIndex(where: { $0.id == id }), chatCategories[index].name != trimmed else { return }
+        var next = chatCategories
+        next[index].name = trimmed
+        saveCategories(next)
+    }
+
+    func canMoveCategory(_ id: String, by step: Int) -> Bool {
+        categoryNeighbour(of: id, by: step) != nil
+    }
+
+    func moveCategory(_ id: String, by step: Int) {
+        guard let index = chatCategories.firstIndex(where: { $0.id == id }), let neighbour = categoryNeighbour(of: id, by: step) else { return }
+        var next = chatCategories
+        next.swapAt(index, neighbour)
+        saveCategories(next)
+    }
+
+    func deleteCategory(_ id: String) {
+        guard chatCategories.contains(where: { $0.id == id }) else { return }
+        saveCategories(chatCategories.filter { $0.id != id })
+    }
+
+    func moveChat(_ chatID: String, toCategory id: String?) {
+        guard let key = chat(chatID).flatMap(categoryKey(of:)) else { return }
+        let current = chatCategories.first { $0.items.contains(key) }?.id
+        guard current != id else { return }
+        var next = categories(without: key)
+        if let id {
+            guard let index = next.firstIndex(where: { $0.id == id }) else { return }
+            next[index].items.append(key)
+        }
+        saveCategories(next)
+    }
+
+    private func categoryNeighbour(of id: String, by step: Int) -> Int? {
+        guard let index = chatCategories.firstIndex(where: { $0.id == id }) else { return nil }
+        var neighbour = index + step
+        while chatCategories.indices.contains(neighbour), chatCategories[neighbour].section != chatCategories[index].section {
+            neighbour += step
+        }
+        return chatCategories.indices.contains(neighbour) ? neighbour : nil
+    }
+
+    private func categories(without key: String?) -> [VerbaChatCategory] {
+        guard let key else { return chatCategories }
+        return chatCategories.map { category in
+            var kept = category
+            kept.items.removeAll { $0 == key }
+            return kept
+        }
+    }
+
+    private func saveCategories(_ next: [VerbaChatCategory]) {
+        chatCategories = next
+        waitingCategorySaves += 1
+        let previous = categoriesTask
+        categoriesTask = Task {
+            await previous?.value
+            do {
+                confirmedCategories = try await api.updateCategories(next).categories ?? next
+            } catch {
+                categoriesProblem = VerbaWriteProblem(text: error.localizedDescription)
+            }
+            waitingCategorySaves -= 1
+            if waitingCategorySaves == 0 {
+                chatCategories = confirmedCategories
+            }
+        }
     }
 
     func unreadCount(in section: VerbaSection) -> Int {
@@ -1020,6 +1161,9 @@ final class VerbaStore {
     func title(of chat: VerbaChat) -> String {
         if let personID = chat.directPersonID, let person = person(personID) {
             return person.name
+        }
+        if chat.kind == .group, chat.title.isEmpty {
+            return chat.memberIDs.filter { $0 != Self.meID }.compactMap { person($0)?.name }.joined(separator: ", ")
         }
         return chat.title
     }

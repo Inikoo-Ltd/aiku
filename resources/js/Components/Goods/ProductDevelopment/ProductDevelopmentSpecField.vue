@@ -142,6 +142,11 @@ function commit(fromBlur = false) {
         if (fromBlur) {
             return
         }
+        if (props.row.can_clear && props.row.value !== null && props.row.value !== "") {
+            error.value = null
+            send({ operation: "save", value: null } as RequestPayload, () => editing.value = false)
+            return
+        }
         error.value = props.row.input_type === "dimensions" ? ctrans("Fill in width, length and height first") : props.row.input_type === "materials" ? ctrans("Add at least one material") : ctrans("Fill this in first")
         return
     }
@@ -220,7 +225,7 @@ const missingClass = computed(() => isMissing.value && editable.value && props.r
                 <button
                     v-if="editable"
                     type="button"
-                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[--app-accent] transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]"
+                    class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]"
                     :aria-label="ctrans('Edit :field', { field: row.label })"
                     @click="startEditing"
                 >
@@ -243,7 +248,7 @@ const missingClass = computed(() => isMissing.value && editable.value && props.r
             <button
                 v-if="editable"
                 type="button"
-                class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[--app-accent] transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]"
+                class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)]"
                 :aria-label="ctrans('Edit :field', { field: row.label })"
                 @click="startEditing"
             >
@@ -262,7 +267,7 @@ const missingClass = computed(() => isMissing.value && editable.value && props.r
                                 <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
                             </button>
                         </div>
-                        <button v-if="editable" type="button" class="flex items-center gap-1 text-xs text-[--app-accent] hover:underline" @click="materials.push({ material: '', percentage: null })">
+                        <button v-if="editable" type="button" class="flex items-center gap-1 text-xs text-[var(--app-accent)] hover:underline" @click="materials.push({ material: '', percentage: null })">
                             <FontAwesomeIcon icon="fal fa-plus" fixed-width aria-hidden="true" />
                             {{ ctrans("Add material") }}
                         </button>
@@ -309,13 +314,13 @@ const missingClass = computed(() => isMissing.value && editable.value && props.r
             <span v-if="error" class="text-red-600">{{ error }}</span>
             <template v-else-if="isNotApplicable">
                 <span class="text-gray-500">{{ ctrans("N/A") }}: {{ row.na_reason }}</span>
-                <button v-if="row.can_edit" type="button" class="text-[--app-accent] hover:text-[--app-accent-strong]" @click="reopen">{{ ctrans("Undo") }}</button>
+                <button v-if="row.can_edit" type="button" class="text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]" @click="reopen">{{ ctrans("Undo") }}</button>
             </template>
             <span v-else-if="row.needs_supplier_product" class="text-amber-700">{{ ctrans("Link a supplier product first") }}</span>
             <span v-else-if="isMissing && !row.required" class="text-gray-500">{{ ctrans("Optional") }}<template v-if="destination"> · {{ destination }}</template></span>
             <span v-else-if="isMissing" class="text-orange-700">{{ ctrans("Missing") }}<template v-if="destination"> · {{ destination }}</template></span>
             <span v-else class="text-gray-500">{{ savedLine }}</span>
-            <button v-if="isMissing && row.can_edit" type="button" class="ml-auto text-gray-500 hover:text-[--app-accent]" @click="(event) => naPopover?.toggle(event)">{{ ctrans("Not applicable?") }}</button>
+            <button v-if="isMissing && row.can_edit" type="button" class="ml-auto text-gray-500 hover:text-[var(--app-accent)]" @click="(event) => naPopover?.toggle(event)">{{ ctrans("Not applicable?") }}</button>
         </div>
 
         <Popover ref="naPopover">
