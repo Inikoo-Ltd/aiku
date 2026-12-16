@@ -89,6 +89,18 @@ trait WithShopPpcPermissions
         return $this->isGroupAdmin($user) || $user->authTo('group-webmaster.view');
     }
 
+    /**
+     * The group's hosted videos in WebOps (HELP-5302): group admins and group webmasters.
+     */
+    public function canViewHostedVideos(User $user): bool
+    {
+        return $this->isGroupAdmin($user) || $user->authTo([
+            'group-webmaster.view',
+            'group-webmaster.edit',
+            'group-webmaster.media-edit',
+        ]);
+    }
+
     public function canViewGroupSeo(User $user): bool
     {
         if ($this->isGroupAdmin($user)) {

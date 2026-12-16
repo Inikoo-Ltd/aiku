@@ -6,6 +6,7 @@
  * Copyright (c) 2024, Raul A Perusquia Flores
  */
 
+use App\Actions\Helpers\Video\UI\IndexHostedVideos;
 use App\Actions\UI\Websites\WebsitesDashboard;
 use App\Actions\Web\GoogleTagManager\ConnectGoogleTagManager;
 use App\Actions\Web\GoogleTagManager\UI\ShowGoogleTagManager;
@@ -27,6 +28,7 @@ Route::permanentRedirect('crawler/{crawl}', '/seo/crawler/{crawl}');
 Route::permanentRedirect('crawler/{crawl}/{page}', '/seo/crawler/{crawl}/{page}')->whereIn('page', ['export', 'report', 'compare', 'structure']);
 Route::permanentRedirect('ai-assistant', '/ai/shopping-assistant');
 Route::permanentRedirect('ai-assistant/conversations/{conversation}', '/ai/shopping-assistant/conversations/{conversation}');
+Route::get('videos', IndexHostedVideos::class)->name('videos.index');
 Route::get('google-tag-manager', ShowGoogleTagManager::class)->name('google_tag_manager.index');
 Route::get('google-tag-manager/connect', ConnectGoogleTagManager::class)->name('google_tag_manager.connect');
 Route::get('{website}/webpages/{webpage}/workshop/preview', [ShowWebpageWorkshopPreview::class, 'inWebsite'])->name('webpage.preview');

@@ -3995,7 +3995,7 @@ test('copying the whole vimeo account follows every page, saves the video detail
     \App\Models\Helpers\HostedVideo::where('key', 'v/done.mp4')->delete();
 });
 
-test('videos already on the bucket are recorded once and listed in the overview videos gallery', function () {
+test('videos already on the bucket are recorded once and listed in the WebOps videos gallery', function () {
     config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
     $disk = \Illuminate\Support\Facades\Storage::fake('video-r2');
     \Illuminate\Support\Facades\Storage::fake('local')->put(\App\Actions\Helpers\Video\CopyVimeoVideos::MAP_FILE, json_encode(['777' => 'https://v.video-test.test/v/aaa.mp4']));
@@ -4009,10 +4009,10 @@ test('videos already on the bucket are recorded once and listed in the overview 
         ->size->toBe(11)
         ->vimeo_id->toBe('777');
 
-    $this->get(route('grp.overview.web.videos.index', ['filter' => ['global' => '777']]))
+    $this->get(route('grp.websites.videos.index', ['filter' => ['global' => '777']]))
         ->assertOk()
         ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
-            ->component('Overview/HostedVideos')
+            ->component('Org/Web/HostedVideos')
             ->where('data.data.0.url', 'https://v.video-test.test/v/aaa.mp4')
             ->where('data.data.0.poster', 'https://v.video-test.test/v/aaa.jpg')
             ->where('data.data.0.vimeo_id', '777'));

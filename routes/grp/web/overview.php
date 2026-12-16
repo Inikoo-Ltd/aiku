@@ -7,7 +7,6 @@
  */
 
 use App\Actions\Accounting\Invoice\UI\IndexDeletedInvoices;
-use App\Actions\Helpers\Video\UI\IndexHostedVideos;
 use App\Actions\Accounting\Invoice\UI\IndexInvoicesInGroup;
 use App\Actions\Accounting\Invoice\UI\IndexRefundsInGroup;
 use App\Actions\Accounting\InvoiceTransaction\UI\IndexInvoiceTransactionsInGroup;
@@ -108,7 +107,8 @@ Route::name('web.')->prefix('web')->group(function () {
     Route::get('/websites', [IndexWebsites::class, 'inGroup'])->name('websites.index');
     Route::get('/webpages', [IndexWebpages::class, 'inGroup'])->name('webpages.index');
     Route::get('/banners', [IndexBanners::class, 'inGroup'])->name('banners.index');
-    Route::get('/videos', IndexHostedVideos::class)->name('videos.index');
+    // Videos moved to WebOps (HELP-5302)
+    Route::permanentRedirect('/videos', '/websites/videos');
     Route::get('/web-users', IndexWebUsersInGroup::class)->name('web_users.index');
     Route::get('/web-user-requests', IndexWebUserRequestsInGroup::class)->name('web_user_requests.index');
 });
