@@ -4204,6 +4204,13 @@ test('checkout daily financial actions are kept one row per action, with what ch
     }
     $ledger(['filter' => ['global' => substr($paymentReference, 4, 12)]])->assertInertia(fn (AssertableInertia $page) => $page
         ->where('data.data', fn ($rows) => count($rows) === 1 && $rows[0]['payment_reference'] === $paymentReference));
+    $linkedOrder = bankMatchingOrder(createCustomer($this->shop), 100);
+    $linkedOrder->payments()->attach($cardPayment->id);
+    $ledger(['filter' => ['global' => $linkedOrder->reference]])->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('data.data', fn ($rows) => count($rows) === 1 && $rows[0]['payment_reference'] === $paymentReference && $rows[0]['order_reference'] === $linkedOrder->reference));
+    get(route('grp.org.accounting.payouts.checkout', [$this->organisation->slug, 'from' => '2026-01-01', 'to' => '2026-01-05']))->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('totals', [])
+        ->where('data.data', []));
 
     expect(fn () => $sync->parse(["Action Type,Payment ID\nCapture,pay_x"]))->toThrow(RuntimeException::class, 'Not a financial actions report');
 });
