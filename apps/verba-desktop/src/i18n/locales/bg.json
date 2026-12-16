@@ -1221,5 +1221,6 @@
     "Enter a web address, such as https://www.example.com": "Въведете уеб адрес, например https://www.example.com",
     "Link (Ctrl+K)": "Връзка (Ctrl+K)",
     "Text to show": "Текст за показване",
-    "Web address": "Уеб адрес"
+    "Web address": "Уеб адрес",
+    "Custom": "Персонализирани"
 }

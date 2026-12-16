@@ -1221,5 +1221,6 @@
     "Enter a web address, such as https://www.example.com": "Bir web adresi girin, örneğin https://www.example.com",
     "Link (Ctrl+K)": "Bağlantı (Ctrl+K)",
     "Text to show": "Gösterilecek metin",
-    "Web address": "Web adresi"
+    "Web address": "Web adresi",
+    "Custom": "Özel"
 }

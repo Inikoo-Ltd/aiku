@@ -1200,5 +1200,6 @@
     "Enter a web address, such as https://www.example.com": "ウェブアドレスを入力してください(例: https://www.example.com)",
     "Link (Ctrl+K)": "リンク(Ctrl+K)",
     "Text to show": "表示するテキスト",
-    "Web address": "ウェブアドレス"
+    "Web address": "ウェブアドレス",
+    "Custom": "カスタム"
 }

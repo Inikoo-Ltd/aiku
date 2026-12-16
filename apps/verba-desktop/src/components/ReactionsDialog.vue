@@ -2,6 +2,7 @@
 import { computed, ref } from "vue"
 import { t, tp } from "../i18n"
 import type { ReactionGroup } from "../state/reactionPeople"
+import EmojiGlyph from "./EmojiGlyph.vue"
 
 const props = defineProps<{ groups: ReactionGroup[] }>()
 const emit = defineEmits<{ close: [] }>()
@@ -17,7 +18,7 @@ const unnamed = computed(() => (chosen.value ? Math.max(0, chosen.value.count - 
             <h2>{{ t("Reactions") }}</h2>
             <div class="tabs" role="tablist">
                 <button v-for="group in groups" :key="group.key" type="button" role="tab" class="tab" :class="{ chosen: group.key === chosen?.key }" :aria-selected="group.key === chosen?.key" @click="chosenKey = group.key">
-                    <span class="emoji">{{ group.emoji }}</span> {{ group.count }}
+                    <span class="emoji"><EmojiGlyph :emoji="group.emoji" /></span> {{ group.count }}
                 </button>
             </div>
             <ul v-if="chosen" class="people">

@@ -1221,5 +1221,6 @@
     "Enter a web address, such as https://www.example.com": "Adjon meg egy webcímet, például https://www.example.com",
     "Link (Ctrl+K)": "Hivatkozás (Ctrl+K)",
     "Text to show": "Megjelenő szöveg",
-    "Web address": "Webcím"
+    "Web address": "Webcím",
+    "Custom": "Egyéni"
 }

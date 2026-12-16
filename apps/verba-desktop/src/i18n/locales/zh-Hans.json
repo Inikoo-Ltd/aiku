@@ -1200,5 +1200,6 @@
     "Enter a web address, such as https://www.example.com": "请输入网址,例如 https://www.example.com",
     "Link (Ctrl+K)": "链接(Ctrl+K)",
     "Text to show": "显示的文字",
-    "Web address": "网址"
+    "Web address": "网址",
+    "Custom": "自定义"
 }

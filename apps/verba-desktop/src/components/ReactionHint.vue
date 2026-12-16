@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { hintOf, type ReactionGroup } from "../state/reactionPeople"
+import EmojiGlyph from "./EmojiGlyph.vue"
 
 const props = defineProps<{ anchor: HTMLElement, group: ReactionGroup }>()
 
@@ -13,7 +14,7 @@ const place = computed(() => {
 <template>
     <Teleport to="body">
         <div class="reaction-hint" role="tooltip" :style="place">
-            <span class="emoji">{{ group.emoji }}</span>
+            <span class="emoji"><EmojiGlyph :emoji="group.emoji" /></span>
             <span class="text">{{ hintOf(group) }}</span>
         </div>
     </Teleport>
