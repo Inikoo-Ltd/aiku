@@ -47,6 +47,7 @@ class RefundPaymentManual extends OrgAction
 
         return DB::transaction(function () use ($refundAmount, $reference, $payment, $invoice) {
             $payment = RefundPaymentToBalance::lockForRefund($payment, $invoice, $refundAmount);
+            $order   = $invoice ? null : RefundPaymentToBalance::lockOrderToRefundWithoutInvoice($payment, $refundAmount);
 
             $refundPayment = StorePayment::make()->action($payment->customer, $payment->paymentAccount, [
                 'amount'              => $refundAmount,
@@ -68,6 +69,8 @@ class RefundPaymentManual extends OrgAction
                 if ($invoice->order) {
                     AttachPaymentToOrder::make()->action($invoice->order, $refundPayment, []);
                 }
+            } elseif ($order) {
+                AttachPaymentToOrder::make()->action($order, $refundPayment, []);
             }
 
             return $refundPayment;

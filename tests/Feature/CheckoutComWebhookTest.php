@@ -1512,7 +1512,12 @@ test('a late payment that overpaid an invoiced order is refunded by API from the
         ->and($options['order_excess'])->toBe([['id' => $order->id, 'reference' => $order->reference, 'excess' => 10.84, 'max' => 10.84]])
         ->and($refundByApi::refundOptions($firstPayment)['order_excess'] ?? [])->toBe([])
         ->and(fn () => $refundByApi::make()->handle($latePayment, ['amount' => 10.85, 'order_id' => $order->id]))->toThrow(Illuminate\Validation\ValidationException::class)
-        ->and(fn () => $refundByApi::make()->handle($firstPayment, ['amount' => 1, 'order_id' => $order->id]))->toThrow(Illuminate\Validation\ValidationException::class, 'outside an invoice');
+        ->and(fn () => $refundByApi::make()->handle($firstPayment, ['amount' => 1, 'order_id' => $order->id]))->toThrow(Illuminate\Validation\ValidationException::class, 'outside an invoice')
+        ->and(fn () => \App\Actions\Accounting\Payment\RefundPaymentToBalance::make()->handle($firstPayment, ['amount' => 20]))->toThrow(Illuminate\Validation\ValidationException::class, 'paid 10.84 over its total');
+
+    \App\Actions\Accounting\Payment\RefundPaymentToBalance::make()->handle($latePayment, ['amount' => 1]);
+    expect(round((float) $order->refresh()->payment_amount - (float) $order->total_amount, 2))->toBe(9.84)
+        ->and($refundByApi::refundOptions($latePayment->refresh())['order_excess'][0]['max'])->toBe(9.84);
 
     $sentReference = null;
     $refundByApi::partialMock()->shouldReceive('refundAtCheckout')->once()
@@ -1521,11 +1526,10 @@ test('a late payment that overpaid an invoiced order is refunded by API from the
 
             return 'act_test_paid_late';
         });
-    $this->post(route('grp.models.payment.refund_api', $latePayment->id), ['amount' => 10.84, 'order_id' => $order->id])->assertSessionHasNoErrors();
-    $refundPayment = Payment::where('original_payment_id', $latePayment->id)->firstOrFail();
+    $this->post(route('grp.models.payment.refund_api', $latePayment->id), ['amount' => 9.84, 'order_id' => $order->id])->assertSessionHasNoErrors();
+    $refundPayment = Payment::where('original_payment_id', $latePayment->id)->where('reference', 'act_test_paid_late')->firstOrFail();
 
-    expect($refundPayment->reference)->toBe('act_test_paid_late')
-        ->and((float) $refundPayment->amount)->toBe(-10.84)
+    expect((float) $refundPayment->amount)->toBe(-9.84)
         ->and($sentReference)->toBe($order->reference)
         ->and($order->refresh()->payments()->where('payments.id', $refundPayment->id)->exists())->toBeTrue()
         ->and(round((float) $order->payment_amount, 2))->toBe(round((float) $order->total_amount, 2))

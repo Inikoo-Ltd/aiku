@@ -193,7 +193,7 @@ class RefundPaymentByApi extends OrgAction
         });
     }
 
-    private static function orderExcess(Order $order): float
+    public static function orderExcess(Order $order): float
     {
         if ($order->state === OrderStateEnum::CANCELLED) {
             return 0;

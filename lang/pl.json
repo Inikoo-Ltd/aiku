@@ -1,4 +1,5 @@
 {
+    "This payment pays order :reference, paid :excess over its total: refund more against a refund invoice, or cancel the order": "Ta płatność opłaca zamówienie :reference, opłacone :excess ponad sumę: zwróć więcej na podstawie faktury korygującej albo anuluj zamówienie",
     "Order :reference, paid :excess over its total": "Zamówienie :reference, zapłacono :excess ponad sumę",
     "Order :reference is then paid :after over its total": "Zamówienie :reference będzie wtedy opłacone :after ponad sumę",
     "This payment did not pay this order outside an invoice": "Ta płatność nie opłaciła tego zamówienia poza fakturą",

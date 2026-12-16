@@ -1,4 +1,5 @@
 {
+    "This payment pays order :reference, paid :excess over its total: refund more against a refund invoice, or cancel the order": "Táto platba uhrádza objednávku :reference, zaplatenú o :excess viac, než je jej suma: väčšiu sumu vráťte cez dobropis alebo objednávku zrušte",
     "Order :reference, paid :excess over its total": "Objednávka :reference, zaplatená o :excess viac, než je jej suma",
     "Order :reference is then paid :after over its total": "Objednávka :reference potom zostane zaplatená o :after viac",
     "This payment did not pay this order outside an invoice": "Táto platba neuhradila túto objednávku mimo faktúry",

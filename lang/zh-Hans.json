@@ -1,4 +1,5 @@
 {
+    "This payment pays order :reference, paid :excess over its total: refund more against a refund invoice, or cancel the order": "此付款支付订单 :reference，多付了 :excess：更多金额请通过退款发票退款，或取消订单",
     "Order :reference, paid :excess over its total": "订单 :reference，多付了 :excess",
     "Order :reference is then paid :after over its total": "订单 :reference 之后多付 :after",
     "This payment did not pay this order outside an invoice": "此付款未在发票之外支付此订单",

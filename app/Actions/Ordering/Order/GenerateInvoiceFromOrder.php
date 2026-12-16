@@ -95,6 +95,8 @@ class GenerateInvoiceFromOrder extends OrgAction
         }
 
         return DB::transaction(function () use ($order) {
+            Order::lockForUpdate()->whereKey($order->id)->first();
+            $order->refresh();
             $billingAddress = $order->billingAddress;
             $updatedData    = [];
 

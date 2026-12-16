@@ -19,6 +19,7 @@ use App\Enums\Accounting\Payment\PaymentStateEnum;
 use App\Enums\Accounting\Payment\PaymentStatusEnum;
 use App\Enums\Accounting\Payment\PaymentTypeEnum;
 use App\Enums\Accounting\PaymentAccount\PaymentAccountTypeEnum;
+use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Models\Accounting\CreditTransaction;
 use App\Models\Accounting\Invoice;
 use App\Models\Accounting\Payment;
@@ -60,6 +61,7 @@ class RefundPaymentToBalance extends OrgAction
             if (!$invoice && RefundPaymentByApi::creditRefundableLeft($payment) > 0) {
                 throw ValidationException::withMessages(['amount' => __('The money of this payment is already in the customer credit')]);
             }
+            $order = $invoice ? null : self::lockOrderToRefundWithoutInvoice($payment, $refundAmount);
 
             $refundPayment = StorePayment::make()->action($payment->customer, $paymentAccountShop->paymentAccount, [
                 'amount'              => $refundAmount,
@@ -89,10 +91,41 @@ class RefundPaymentToBalance extends OrgAction
                 if ($invoice->order) {
                     AttachPaymentToOrder::make()->action($invoice->order, $refundPayment, []);
                 }
+            } elseif ($order) {
+                AttachPaymentToOrder::make()->action($order, $refundPayment, []);
             }
 
             return $refundPayment;
         });
+    }
+
+    /**
+     * A refund with no refund invoice of a payment that pays live orders can only take what an order was paid over
+     * its total, and it lowers that order, so the same money is not left on the order to be refunded again.
+     *
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    public static function lockOrderToRefundWithoutInvoice(Payment $payment, float $amount): ?Order
+    {
+        $amount = round(abs($amount), 2);
+        $orders = Order::whereIn('id', $payment->orders()->select('orders.id'))
+            ->where('state', '!=', OrderStateEnum::CANCELLED)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+        if ($orders->isEmpty()) {
+            return null;
+        }
+
+        $order = $orders->first(fn (Order $order) => RefundPaymentByApi::orderExcess($order) >= $amount);
+        if (!$order) {
+            throw ValidationException::withMessages(['amount' => __('This payment pays order :reference, paid :excess over its total: refund more against a refund invoice, or cancel the order', [
+                'reference' => $orders->first()->reference,
+                'excess'    => number_format(RefundPaymentByApi::orderExcess($orders->first()), 2),
+            ])]);
+        }
+
+        return $order;
     }
 
     /**
