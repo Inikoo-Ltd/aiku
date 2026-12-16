@@ -7855,6 +7855,30 @@ test('a return that needs no action can be finished without a refund or a replac
         ->and($finished->replacement_id)->toBeNull();
 });
 
+test('the returned returns list filters by date (AIKU-1AAC)', function () {
+    [$deliveryNote, $deliveryNoteItem] = handlingDeliveryNoteWithPicking($this);
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED]);
+    $deliveryNoteItem->update(['quantity_dispatched' => 2]);
+    $deliveryNote->shop->update(['is_aiku' => true]);
+
+    $returnDeliveryNote = \App\Actions\GoodsIn\ReturnDeliveryNote\ProcessReturnDeliveryNote::make()->handle($deliveryNote, []);
+    $returnDeliveryNote->update(['state' => \App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::RETURNED]);
+
+    $listedFor = function (string $between) use ($returnDeliveryNote) {
+        $response = get(route('grp.org.warehouses.show.incoming.return_delivery_notes.state.returned', [
+            $returnDeliveryNote->organisation->slug,
+            $returnDeliveryNote->warehouse->slug,
+        ]).'?between[date]='.$between);
+        $response->assertOk();
+
+        return collect($response->viewData('page')['props']['data']['data'])->pluck('reference')->contains($returnDeliveryNote->reference);
+    };
+
+    $today = now()->format('Ymd');
+    expect($listedFor($today.'-'.$today))->toBeTrue()
+        ->and($listedFor('20200101-20200102'))->toBeFalse();
+});
+
 test('finishing a return with a replacement needs a reason per replaced item and gives it to the replacement (HELP-4079)', function () {
     [$deliveryNote, $deliveryNoteItem] = handlingDeliveryNoteWithPicking($this);
     $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED]);

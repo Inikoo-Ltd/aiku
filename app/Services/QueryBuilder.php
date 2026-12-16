@@ -191,8 +191,8 @@ class QueryBuilder extends \Spatie\QueryBuilder\QueryBuilder
         $filters  = request()->input($argumentName, []);
         $timezone = resolveTimezoneHeader();
 
-        foreach ($allowedColumns as $column) {
-            $filterKey = Str::afterLast($column, '.');
+        foreach ($allowedColumns as $alias => $column) {
+            $filterKey = is_string($alias) ? $alias : Str::afterLast($column, '.');
 
             if (array_key_exists($filterKey, $filters)) {
                 $range = $filters[$filterKey];

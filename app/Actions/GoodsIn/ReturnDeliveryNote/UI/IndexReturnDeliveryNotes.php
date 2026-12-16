@@ -139,7 +139,7 @@ class IndexReturnDeliveryNotes extends OrgAction
         return $query
             ->select($selectColumns)
             ->allowedFilters($allowedFilters)
-            ->withBetweenDates(['date'])
+            ->withBetweenDates(['date' => 'return_delivery_notes.created_at'])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
     }

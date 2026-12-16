@@ -808,6 +808,7 @@ function insertTable(table: DataTable) {
 
 
 onBeforeUnmount(() => {
+    clearTimeout(initialContentTimer)
     editorInstance.value?.destroy()
 })
 
@@ -1044,11 +1045,15 @@ watch(editorInstance, (editor) => {
 })
 
 
+let initialContentTimer: ReturnType<typeof setTimeout> | undefined
+
 onMounted(async () => {
   await nextTick()
 
-  setTimeout(() => {
-    contentResult.value = editorInstance.value?.getHTML()
+  initialContentTimer = setTimeout(() => {
+    if (editorInstance.value && !editorInstance.value.isDestroyed) {
+      contentResult.value = editorInstance.value.getHTML()
+    }
   }, 250)
 })
 

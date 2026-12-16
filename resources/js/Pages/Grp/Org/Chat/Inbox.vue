@@ -2282,7 +2282,8 @@ const openPendingSession = async () => {
     isResolvingPendingSession.value = true
 
     try {
-        const url = (pendingSessionChannel.value ?? selectedChannel.value) === "whatsapp"
+        const lookupChannel = (pendingSessionChannel.value ?? selectedChannel.value) === "whatsapp" ? "whatsapp" : "website"
+        const url = lookupChannel === "whatsapp"
             ? `${baseUrl}/app/api/chats/meta/sessions`
             : `${baseUrl}/app/api/chats/sessions`
 
@@ -2307,7 +2308,7 @@ const openPendingSession = async () => {
             return
         }
 
-        const mapped = mapSession(found)
+        const mapped = mapSession({ channel: lookupChannel, ...found })
 
         // Cleared before the reload below, because that reload calls back into here.
         pendingSessionUlid.value = null
