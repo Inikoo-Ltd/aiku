@@ -373,6 +373,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var chatTheme: String?
     var chatPush: [String: Bool]?
     var polishButton: String?
+    var chatAutoTranslate: Bool?
     var verbaSendOnDrop: Bool?
 }
 
