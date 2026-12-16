@@ -9,6 +9,7 @@
 namespace App\Actions\GoodsIn\StockDelivery\Hydrators;
 
 use App\Actions\GoodsIn\StockDelivery\UpdatePurchaseOrdersCostedFromStockDelivery;
+use App\Actions\SupplyChain\StockDeliveryInvoice\EstimateStockDeliveryInvoice;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Models\GoodsIn\StockDelivery;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -45,5 +46,6 @@ class StockDeliveriesHydrateCosts implements ShouldBeUnique
         ]);
 
         UpdatePurchaseOrdersCostedFromStockDelivery::run($stockDelivery);
+        EstimateStockDeliveryInvoice::followLineCosts($stockDelivery);
     }
 }
