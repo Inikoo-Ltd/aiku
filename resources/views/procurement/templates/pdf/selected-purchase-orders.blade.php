@@ -21,13 +21,25 @@
         h1 { font-size: 15pt; margin: 0; }
         .reference { font-size: 13pt; font-weight: bold; }
         .address-box { border: 0.5px solid #999; padding: 6px 12px 8px 12px; font-size: 10pt; }
-        table.lines { margin-top: 18px; border: 0.5px solid #555; }
-        table.lines th { font-weight: normal; text-align: left; padding: 5px 8px; border: 0.5px solid #555; }
+        table.lines { margin-top: 20px; border-collapse: collapse; }
+        table.lines th { background: #2f3b4c; color: #ffffff; font-size: 7.5pt; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; text-align: left; padding: 8px 10px; }
         table.lines th.right { text-align: right; }
-        table.lines td { padding: 5px 8px; border-left: 0.5px solid #555; border-right: 0.5px solid #555; border-top: 0.5px solid #ccc; }
-        table.lines tr.supplier td { font-weight: bold; border-top: 0.5px solid #555; border-bottom: 0.5px solid #555; page-break-after: avoid; }
-        table.lines tr.total td { border-top: 0.5px solid #555; font-weight: bold; }
-        .packing { font-size: 7.5pt; font-style: italic; }
+        table.lines td { padding: 7px 10px; font-size: 8.5pt; line-height: 1.35; border-bottom: 0.5px solid #e3e6ea; }
+        table.lines tr.supplier td { background: #e8edf3; color: #1f2937; font-size: 9pt; font-weight: bold; padding: 7px 10px; border-top: 0.5px solid #c5cdd8; border-bottom: 0.5px solid #c5cdd8; page-break-after: avoid; }
+        table.lines tr.supplier td.supplier-name { border-left: 3px solid #2f3b4c; }
+        table.lines tr.supplier .po-reference { color: #2f3b4c; font-size: 8pt; font-weight: bold; }
+        table.lines tr.gap td { padding: 0; height: 8px; border: none; background: #ffffff; }
+        table.totals { margin-top: 10px; border-collapse: collapse; page-break-inside: avoid; }
+        table.totals td.label, table.totals td.value { background: #2f3b4c; color: #ffffff; font-size: 9.5pt; font-weight: bold; white-space: nowrap; padding: 9px 10px; }
+        table.totals td.label { width: 16%; }
+        table.totals td.value { width: 24%; }
+        .code { color: #111827; white-space: nowrap; }
+        .packing { font-size: 7.5pt; font-style: italic; color: #6b7280; }
+        .units { color: #111827; }
+        .split { color: #9ca3af; }
+        .pack-units { color: #4b5563; }
+        .amount { color: #111827; white-space: nowrap; }
+        .legend { font-size: 6.5pt; color: #6b7280; vertical-align: middle; }
     </style>
 </head>
 <body>
@@ -126,45 +138,51 @@
         <tr>
             <th style="width: 12%">{{ __('Reference') }}</th>
             <th>{{ __('Unit description') }}</th>
-            <th class="right" style="width: 18%">{{ __('Quantity ordered') }}</th>
-            <th class="right" style="width: 12%">{{ __('Unit cost') }}</th>
+            <th class="right" style="width: 20%; white-space: nowrap">{{ __('Quantity ordered') }}</th>
+            <th class="right" style="width: 12%; white-space: nowrap">{{ __('Unit cost') }}</th>
             <th class="right" style="width: 18%">{{ __('Amount') }}</th>
         </tr>
         </thead>
         <tbody>
         @foreach($document['sections'] as $section)
+            @if(!$loop->first)
+                <tr class="gap"><td colspan="5"></td></tr>
+            @endif
             <tr class="supplier">
-                <td colspan="3" style="border-right: none">
+                <td colspan="3" class="supplier-name">
                     {{ $section['supplierName'] }}
-                    @if($section['supplierPhone'])<span style="font-weight: normal; padding-left: 12px">&#9743;{{ $section['supplierPhone'] }}</span>@endif
+                    @if($section['supplierPhone'])<span style="font-weight: normal; color: #5b6573; font-size: 8pt">&nbsp;&nbsp;&#9743;&nbsp;{{ $section['supplierPhone'] }}</span>@endif
                 </td>
-                <td colspan="2" class="right" style="border-left: none; font-weight: normal">{{ $section['references'] }}</td>
+                <td colspan="2" class="right"><span class="po-reference">{{ $section['references'] }}</span></td>
             </tr>
             @foreach($section['lines'] as $line)
                 <tr>
-                    <td style="white-space: nowrap">{{ $line['code'] }}</td>
+                    <td class="code">{{ $line['code'] }}</td>
                     <td>
                         {{ $line['name'] }}
-                        @if($line['isReplacement'])<strong> · {{ __('Replacement') }}</strong>@endif
+                        @if($line['isReplacement']) · {{ __('Replacement') }}@endif
                         @if($line['packing'])<br><span class="packing">{{ $line['packing'] }}</span>@endif
                     </td>
                     <td class="right" style="white-space: nowrap">
-                        {{ $quantity($line['units']) }}u.@if($line['packs'] !== null) | {{ $quantity($line['packs']) }}pks.@endif @if($line['cartons'] !== null)| {{ $quantity($line['cartons']) }}C.@endif
+                        @php($quantityParts = array_filter(['<span class="units">'.e($quantity($line['units'])).'u.</span>', $line['packs'] !== null ? '<span class="pack-units">'.e($quantity($line['packs'])).'pks.</span>' : null, $line['cartons'] !== null ? '<span class="pack-units">'.e($quantity($line['cartons'])).'C.</span>' : null]))
+                        {!! implode('<span class="split">&nbsp;|&nbsp;</span>', $quantityParts) !!}
                     </td>
                     <td class="right" style="white-space: nowrap">{{ $money($line['currency'], $line['unitCost']) }}</td>
-                    <td class="right" style="white-space: nowrap">{{ $money($line['currency'], $line['amount']) }}</td>
+                    <td class="right amount">{{ $money($line['currency'], $line['amount']) }}</td>
                 </tr>
             @endforeach
         @endforeach
-        @foreach($document['totals'] as $currencyCode => $total)
-            <tr class="total">
-                <td colspan="4" class="right">{{ __('Total items') }}</td>
-                <td class="right" style="white-space: nowrap">{{ $money($currencyCode, $total) }}</td>
-            </tr>
-        @endforeach
         </tbody>
     </table>
-    <div class="tiny" style="margin-top: 2px">{{ __('u. = Units; pks. = Packs; C. = Cartons;') }}</div>
+    <table class="totals">
+        @foreach($document['totals'] as $currencyCode => $total)
+            <tr>
+                <td class="legend">@if($loop->first){{ __('u. = Units; pks. = Packs; C. = Cartons;') }}@endif</td>
+                <td class="label right">{{ __('Total items') }}</td>
+                <td class="value right">{{ $money($currencyCode, $total) }}</td>
+            </tr>
+        @endforeach
+    </table>
 @endforeach
 </body>
 </html>
