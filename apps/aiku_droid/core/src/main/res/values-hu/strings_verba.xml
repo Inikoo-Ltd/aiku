@@ -265,4 +265,8 @@
 
     <string name="verba_coming_title">Hamarosan ebben az alkalmazásban</string>
     <string name="verba_coming_body">Ehhez egyelőre használja a Verbát a weben.</string>
+    <string name="verba_settings_translate">Üzenetek fordítása a nyelvemre</string>
+    <string name="verba_settings_translate_body">Mások üzenetei az Ön nyelvén jelennek meg. Koppintson alatta az Eredeti megjelenítése elemre, hogy elolvassa, mit írtak.</string>
+    <string name="verba_action_show_original">Eredeti megjelenítése</string>
+    <string name="verba_personal_notes">Személyes jegyzetek</string>
 </resources>

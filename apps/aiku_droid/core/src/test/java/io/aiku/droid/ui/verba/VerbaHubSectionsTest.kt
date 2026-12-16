@@ -3,6 +3,7 @@ package io.aiku.droid.ui.verba
 import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaLookStored
 import io.aiku.droid.data.api.VerbaSettings
+import io.aiku.droid.data.api.VerbaSlackDesks
 import io.aiku.droid.data.api.VerbaWallpaperCatalogue
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -116,10 +117,40 @@ class VerbaHubSectionsTest {
     }
 
     @Test
+    fun translationsShowByDefaultWhenAutoTranslateIsOnAndEachMessageCanFlipBack() {
+        val flipped = VerbaChatUiState(flippedTranslationIds = setOf(7L))
+
+        assertTrue(flipped.isShowingTranslation(messageId = 8, isAutoTranslate = true))
+        assertFalse(flipped.isShowingTranslation(messageId = 7, isAutoTranslate = true))
+        assertFalse(flipped.isShowingTranslation(messageId = 8, isAutoTranslate = false))
+        assertTrue(flipped.isShowingTranslation(messageId = 7, isAutoTranslate = false))
+        assertTrue(VerbaJson.json.decodeFromString<VerbaSettings>("""{"chat_auto_translate":true,"wallpaper":{"stored":{}}}""").isAutoTranslate)
+        assertFalse(VerbaJson.json.decodeFromString<VerbaSettings>("""{"chat_auto_translate":false,"wallpaper":{"stored":{}}}""").isAutoTranslate)
+    }
+
+    @Test
+    fun thePersonalNotesDeskIsKeptApartFromTheOtherDirectDesks() {
+        val desks = VerbaJson.json.decodeFromString<VerbaSlackDesks>(
+            """
+            {"slack_direct_channels":[
+              {"id":31,"name":"Ana","direct_type":"im","other_user_id":42,"is_notes":true},
+              {"id":32,"name":"Priya","direct_type":"im","other_user_id":43,"is_notes":false},
+              {"id":33,"name":"Ana, Priya","direct_type":"mpim"}
+            ]}
+            """.trimIndent(),
+        )
+
+        assertEquals(31L, desks.personalNotes?.id)
+        assertEquals(listOf(32L, 33L), desks.directsWithoutNotes.map { it.id })
+        assertNull(VerbaSlackDesks().personalNotes)
+    }
+
+    @Test
     fun settingsChangesUseTheKeysTheServerAccepts() {
         assertEquals("bubbles", VerbaSettingsChanges.look("style", "bubbles")["chat_wallpaper"]!!.jsonObject["style"]!!.jsonPrimitive.content)
         assertEquals("false", VerbaSettingsChanges.push("group", false)["chat_push"]!!.jsonObject["group"]!!.jsonPrimitive.content)
         assertEquals("polish", VerbaSettingsChanges.polish("polish")["verba_polish_button"]!!.jsonPrimitive.content)
+        assertEquals("false", VerbaSettingsChanges.autoTranslate(false)["chat_auto_translate"]!!.jsonPrimitive.content)
         assertEquals("#dcfce7", VerbaSettingsChanges.normalisedHex(" DCFCE7 "))
         assertEquals("#334155", VerbaSettingsChanges.normalisedHex("#334155"))
         assertNull(VerbaSettingsChanges.normalisedHex("#33415"))

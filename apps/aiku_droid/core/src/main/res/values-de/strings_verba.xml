@@ -265,4 +265,8 @@
 
     <string name="verba_coming_title">Bald in dieser App</string>
     <string name="verba_coming_body">Nutzen Sie dafür vorerst Verba im Web.</string>
+    <string name="verba_settings_translate">Nachrichten in meine Sprache übersetzen</string>
+    <string name="verba_settings_translate_body">Nachrichten anderer erscheinen in Ihrer Sprache. Tippen Sie darunter auf Original anzeigen, um zu lesen, was geschrieben wurde.</string>
+    <string name="verba_action_show_original">Original anzeigen</string>
+    <string name="verba_personal_notes">Persönliche Notizen</string>
 </resources>

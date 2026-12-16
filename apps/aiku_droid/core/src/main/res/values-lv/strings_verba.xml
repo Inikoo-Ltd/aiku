@@ -267,4 +267,8 @@
 
     <string name="verba_coming_title">Drīzumā šajā lietotnē</string>
     <string name="verba_coming_body">Pagaidām izmantojiet Verba tīmeklī.</string>
+    <string name="verba_settings_translate">Tulkot ziņas manā valodā</string>
+    <string name="verba_settings_translate_body">Citu ziņas tiek rādītas jūsu valodā. Pieskarieties Rādīt oriģinālu zem ziņas, lai izlasītu, kas tika uzrakstīts.</string>
+    <string name="verba_action_show_original">Rādīt oriģinālu</string>
+    <string name="verba_personal_notes">Personīgās piezīmes</string>
 </resources>

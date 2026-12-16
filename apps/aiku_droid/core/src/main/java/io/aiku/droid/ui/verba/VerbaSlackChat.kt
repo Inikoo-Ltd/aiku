@@ -251,7 +251,9 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String) {
     val live = LocalLiveChannels.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val channel = state.channel
-    val title = channel?.name?.let { if (channel.isPrivate || channel.isDirect) it else "#$it" } ?: fallbackTitle
+    val isPersonalNotes = hub.desks.personalNotes?.id == chat.channelId
+    val notesTitle = stringResource(R.string.verba_personal_notes)
+    val title = if (isPersonalNotes) notesTitle else channel?.name?.let { if (channel.isPrivate || channel.isDirect) it else "#$it" } ?: fallbackTitle
     val listState = rememberLazyListState()
     var isMenuOpen by remember { mutableStateOf(false) }
     val sheets = remember { VerbaSlackSheets() }

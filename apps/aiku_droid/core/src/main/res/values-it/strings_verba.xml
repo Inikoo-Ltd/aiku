@@ -267,4 +267,8 @@
 
     <string name="verba_coming_title">Presto in questa app</string>
     <string name="verba_coming_body">Per ora usi Verba dal web per questo.</string>
+    <string name="verba_settings_translate">Traduci i messaggi nella mia lingua</string>
+    <string name="verba_settings_translate_body">I messaggi degli altri appaiono nella sua lingua. Tocchi Mostra originale sotto un messaggio per leggere cosa è stato scritto.</string>
+    <string name="verba_action_show_original">Mostra originale</string>
+    <string name="verba_personal_notes">Note personali</string>
 </resources>

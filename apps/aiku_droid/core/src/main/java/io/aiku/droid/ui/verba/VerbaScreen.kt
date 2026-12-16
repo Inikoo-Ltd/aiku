@@ -225,7 +225,9 @@ private fun VerbsSection(hub: VerbaHubState) {
     val online = hub.coworkers.filter { it.isOnline(now) }
     val teams = hub.verbConversations.filter { it.team != null }.filterByQuery(query, hub)
     val directs = hub.verbConversations.filter { it.team == null }.filterByQuery(query, hub)
-    val directSlack = hub.desks.directs.filter { query.isBlank() || it.displayName().contains(query, ignoreCase = true) }
+    val directSlack = hub.desks.directsWithoutNotes.filter { query.isBlank() || it.displayName().contains(query, ignoreCase = true) }
+    val notesTitle = stringResource(R.string.verba_personal_notes)
+    val personalNotes = hub.desks.personalNotes?.takeIf { query.isBlank() || notesTitle.contains(query, ignoreCase = true) }
 
     SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_find_coworker), modifier = Modifier.padding(horizontal = 16.dp))
     if (query.isNotBlank()) {
@@ -237,6 +239,9 @@ private fun VerbsSection(hub: VerbaHubState) {
     if (online.isNotEmpty() && query.isBlank()) {
         GroupLabel(text = stringResource(R.string.verba_online_now, online.size), modifier = Modifier.padding(horizontal = 16.dp))
         PeopleRow(people = online.take(MAX_ONLINE_SHOWN), hub = hub, now = now)
+    }
+    personalNotes?.let { notes ->
+        SlackChannelList(channels = listOf(notes), hub = hub)
     }
     if (teams.isNotEmpty()) {
         GroupLabel(text = stringResource(R.string.verba_teams), modifier = Modifier.padding(horizontal = 16.dp))
@@ -386,7 +391,7 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
             if (index > 0) {
                 RowDivider()
             }
-            val title = channel.displayName()
+            val title = channel.listTitle()
             VerbaChatRow(
                 title = title,
                 preview = channel.lastMessage.orEmpty(),
@@ -394,10 +399,14 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
                 unread = channel.mentions,
                 isStarred = channel.starKey in hub.starred,
                 hasMention = channel.mentions > 0,
-                tag = if (channel.isPrivate && channel.directType == null) privateTag else slackTag,
+                tag = when {
+                    channel.isNotes -> null
+                    channel.isPrivate && channel.directType == null -> privateTag
+                    else -> slackTag
+                },
                 onClick = { navigator.open(VerbaSlackChatRoute(channelId = channel.id, title = title)) },
                 onToggleStar = if (channel.directType == null) ({ starToggle(channel.starKey) }) else null,
-                leading = { VerbaChannelBadge(isPrivate = channel.isPrivate) },
+                leading = { VerbaChannelBadge(isPrivate = channel.isPrivate, isNotes = channel.isNotes) },
             )
         }
     }

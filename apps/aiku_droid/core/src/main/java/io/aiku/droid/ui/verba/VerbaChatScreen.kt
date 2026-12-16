@@ -284,7 +284,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                                 hub = hub,
                                 conversation = conversation,
                                 isRunStart = isRunStart,
-                                isTranslated = message.id in state.translatedIds,
+                                isTranslated = state.isShowingTranslation(message.id, hub.settings?.isAutoTranslate ?: true),
                                 highlight = searchQuery?.trim()?.takeIf { it.length >= 2 },
                                 isCurrentMatch = matches.getOrNull(currentMatch) == index,
                                 onReply = { chat.startReply(message) },
@@ -357,6 +357,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             message = message,
             myId = myId,
             myLanguageId = hub.settings?.languageId,
+            isShowingTranslation = state.isShowingTranslation(message.id, hub.settings?.isAutoTranslate ?: true),
             onReact = { emoji -> chat.react(message, emoji, myId) },
             onReply = { chat.startReply(message) },
             onForward = { forwardFor = message },
@@ -1222,6 +1223,7 @@ fun VerbaMessageActionsSheet(
     message: VerbaMessage,
     myId: Long,
     myLanguageId: Long?,
+    isShowingTranslation: Boolean,
     onReact: (String) -> Unit,
     onReply: () -> Unit,
     onForward: () -> Unit,
@@ -1271,7 +1273,11 @@ fun VerbaMessageActionsSheet(
         VerbaSheetAction(icon = R.drawable.ic_verba_reply, label = stringResource(R.string.verba_action_reply), onClick = close(onReply))
         VerbaSheetAction(icon = R.drawable.ic_verba_forward, label = stringResource(R.string.verba_action_forward), onClick = close(onForward))
         if (message.translationFor(myLanguageId) != null && message.userId != myId) {
-            VerbaSheetAction(icon = R.drawable.ic_verba_translate, label = stringResource(R.string.verba_action_translate), onClick = close(onToggleTranslation))
+            VerbaSheetAction(
+                icon = R.drawable.ic_verba_translate,
+                label = stringResource(if (isShowingTranslation) R.string.verba_action_show_original else R.string.verba_action_translate),
+                onClick = close(onToggleTranslation),
+            )
         }
         onTogglePin?.let { toggle ->
             VerbaSheetAction(icon = R.drawable.ic_verba_pin, label = stringResource(if (message.isPinned) R.string.verba_action_unpin else R.string.verba_action_pin), onClick = close(toggle))

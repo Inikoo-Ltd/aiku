@@ -267,4 +267,8 @@
 
     <string name="verba_coming_title">Uskoro u ovoj aplikaciji</string>
     <string name="verba_coming_body">Za sada za to koristite Verbu na webu.</string>
+    <string name="verba_settings_translate">Prevodi poruke na moj jezik</string>
+    <string name="verba_settings_translate_body">Poruke drugih prikazuju se na vašem jeziku. Dodirnite Prikaži izvornik ispod poruke da biste pročitali što je napisano.</string>
+    <string name="verba_action_show_original">Prikaži izvornik</string>
+    <string name="verba_personal_notes">Osobne bilješke</string>
 </resources>

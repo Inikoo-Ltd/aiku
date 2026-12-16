@@ -265,4 +265,8 @@
 
     <string name="verba_coming_title">Binnenkort in deze app</string>
     <string name="verba_coming_body">Gebruik hiervoor voorlopig Verba op het web.</string>
+    <string name="verba_settings_translate">Berichten vertalen naar mijn taal</string>
+    <string name="verba_settings_translate_body">Berichten van anderen verschijnen in jouw taal. Tik eronder op Origineel tonen om te lezen wat er geschreven is.</string>
+    <string name="verba_action_show_original">Origineel tonen</string>
+    <string name="verba_personal_notes">Persoonlijke notities</string>
 </resources>

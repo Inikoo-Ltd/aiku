@@ -267,4 +267,8 @@
 
     <string name="verba_coming_title">În curând în această aplicație</string>
     <string name="verba_coming_body">Deocamdată folosiți Verba pe web pentru asta.</string>
+    <string name="verba_settings_translate">Tradu mesajele în limba mea</string>
+    <string name="verba_settings_translate_body">Mesajele celorlalți apar în limba dvs. Atingeți Arată originalul sub un mesaj pentru a citi ce s-a scris.</string>
+    <string name="verba_action_show_original">Arată originalul</string>
+    <string name="verba_personal_notes">Note personale</string>
 </resources>

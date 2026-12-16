@@ -265,4 +265,8 @@
 
     <string name="verba_coming_title">चाँडै यो एपमा</string>
     <string name="verba_coming_body">अहिलेलाई यसका लागि वेबमा Verba प्रयोग गर्नुहोस्।</string>
+    <string name="verba_settings_translate">सन्देशहरू मेरो भाषामा अनुवाद गर्नुहोस्</string>
+    <string name="verba_settings_translate_body">अरूका सन्देशहरू तपाईंको भाषामा देखिन्छन्। के लेखिएको थियो पढ्न सन्देशमुनि मूल देखाउनुहोस् मा ट्याप गर्नुहोस्।</string>
+    <string name="verba_action_show_original">मूल देखाउनुहोस्</string>
+    <string name="verba_personal_notes">व्यक्तिगत नोटहरू</string>
 </resources>
