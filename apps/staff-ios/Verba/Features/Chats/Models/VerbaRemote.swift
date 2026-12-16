@@ -254,6 +254,7 @@ enum VerbaRemote {
         }
         return VerbaActivityItem(
             id: index,
+            key: item.key,
             personID: item.userId.map(identity.local) ?? VerbaStore.unknownID,
             kind: kind,
             place: item.where,

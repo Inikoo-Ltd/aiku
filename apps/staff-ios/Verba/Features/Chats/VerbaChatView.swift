@@ -10,6 +10,9 @@ struct VerbaChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(VerbaTabs.self) private var tabs
     @State private var tab: VerbaChatTab = .messages
+    @State private var hasOpened = false
+    @State private var olderPageAnchor: Int?
+    @State private var isNearNewest = true
     @State private var draft = ""
     @State private var pendingFiles: [VerbaPendingFile] = []
     @State private var replyingTo: VerbaQuote?
@@ -126,6 +129,10 @@ struct VerbaChatView: View {
             tabs.visibleChatID = chatID
         }
         .task(id: chatID) {
+            if !hasOpened {
+                hasOpened = true
+                store.startFromNewestPage(chatID)
+            }
             if store.chat(chatID) == nil {
                 await store.refresh()
             }
@@ -406,6 +413,9 @@ struct VerbaChatView: View {
                             .frame(maxWidth: .infinity)
                             .padding(.top, 60)
                     }
+                    if let history = store.histories[chatID], history.canLoadOlder {
+                        olderMessagesRow(history, first: list.first?.id)
+                    }
                     ForEach(Array(list.enumerated()), id: \.element.id) { index, message in
                         let previous = index > 0 ? list[index - 1] : nil
                         if previous?.day != message.day {
@@ -437,18 +447,48 @@ struct VerbaChatView: View {
                         )
                         .id(message.id)
                     }
+                    Color.clear
+                        .frame(height: 1)
+                        .onAppear { isNearNewest = true }
+                        .onDisappear { isNearNewest = false }
                 }
                 .padding(.bottom, 8)
             }
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
             .background(VerbaWallpaper(pattern: chat?.wallpaper?.pattern ?? settings.wallpaperPattern, colourHex: chat?.wallpaper?.colourHex ?? settings.wallpaperHex))
+            .onChange(of: list.first?.id) { previousFirstID, _ in
+                guard let anchor = olderPageAnchor, anchor == previousFirstID, list.contains(where: { $0.id == anchor }) else { return }
+                olderPageAnchor = nil
+                Task { @MainActor in
+                    proxy.scrollTo(anchor, anchor: UnitPoint(x: 0.5, y: 0.15))
+                }
+            }
             .onChange(of: list.last?.id) { _, lastID in
-                guard let lastID else { return }
+                guard let lastID, isNearNewest || list.last?.authorID == VerbaStore.meID else { return }
                 Task { @MainActor in
                     withAnimation { proxy.scrollTo(lastID, anchor: .bottom) }
                 }
             }
+        }
+    }
+
+    private func olderMessagesRow(_ history: VerbaHistory, first: Int?) -> some View {
+        let hasProblem = store.olderProblemChatIDs.contains(chatID)
+        return VerbaLoadMoreRow(title: "Show older messages", isLoading: !hasProblem) {
+            loadOlder(keeping: first)
+        }
+        .task(id: VerbaOlderPage(oldestID: history.oldestID, cursor: history.cursor, slackTS: history.slackOldestTS)) {
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled, !hasProblem else { return }
+            loadOlder(keeping: first)
+        }
+    }
+
+    private func loadOlder(keeping first: Int?) {
+        olderPageAnchor = first
+        Task {
+            await store.loadOlderMessages(chatID)
         }
     }
 
@@ -951,6 +991,12 @@ struct VerbaPreviewStart: Identifiable {
     let index: Int
 
     var id: Int { files[index].id }
+}
+
+private struct VerbaOlderPage: Hashable {
+    let oldestID: Int?
+    let cursor: String?
+    let slackTS: String?
 }
 
 private struct VerbaTypingKey: Equatable {

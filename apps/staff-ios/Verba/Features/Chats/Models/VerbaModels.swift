@@ -310,7 +310,8 @@ enum VerbaActivityKind: Hashable, Sendable {
 }
 
 struct VerbaActivityItem: Identifiable, Hashable, Sendable {
-    let id: Int
+    var id: Int
+    let key: String
     let personID: Int
     let kind: VerbaActivityKind
     let place: String?
@@ -330,7 +331,7 @@ enum VerbaCallOutcome: Hashable, Sendable {
 }
 
 struct VerbaCallEntry: Identifiable, Hashable, Sendable {
-    let id: Int
+    var id: Int
     let title: String
     let initials: String
     let colourSeed: Int

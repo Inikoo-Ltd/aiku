@@ -40,7 +40,7 @@ struct VerbaCallsView: View {
             }
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    let shown = store.calls.filter { !showsMissedOnly || $0.outcome == .missed || $0.outcome == .noAnswer }
+                    let shown = store.calls.filter (includes)
                     if !store.callsEnabled {
                         VStack(spacing: 6) {
                             Text("Calls are turned off").font(.system(size: 16, weight: .bold))
@@ -69,6 +69,11 @@ struct VerbaCallsView: View {
                         row(call)
                         Rectangle().fill(VerbaColor.line).frame(height: 1)
                     }
+                    if store.callsEnabled, store.nextCallsPage != nil {
+                        VerbaLoadMoreRow(isLoading: store.isLoadingMoreCalls, problem: store.loadMoreProblem) {
+                            Task { await store.loadMoreCalls(matching: includes) }
+                        }
+                    }
                 }
             }
         }
@@ -92,6 +97,10 @@ struct VerbaCallsView: View {
         .verbaSheet(isPresented: $showsJoinMeeting) {
             VerbaJoinMeetingSheet { showsJoinMeeting = false }
         }
+    }
+
+    private func includes(_ call: VerbaCallEntry) -> Bool {
+        !showsMissedOnly || call.outcome == .missed || call.outcome == .noAnswer
     }
 
     private func filterTab(_ title: String, isSelected: Bool, action: @escaping () -> Void) -> some View {

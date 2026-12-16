@@ -76,6 +76,15 @@ final class VerbaStore {
     var deskCanWrite: [String: Bool] = [:]
     private var slackFileLimits: [String: Int] = [:]
     private(set) var keptUnreadChatID: String?
+    private var keptUnreadMessageID: Int?
+    private(set) var histories: [String: VerbaHistory] = [:]
+    private(set) var loadingOlderChatIDs: Set<String> = []
+    private(set) var olderProblemChatIDs: Set<String> = []
+    private(set) var nextActivityBefore: String?
+    private(set) var nextCallsPage: Int?
+    private(set) var isLoadingMoreActivity = false
+    private(set) var isLoadingMoreCalls = false
+    private(set) var loadMoreProblem: String?
     private(set) var identity: VerbaRemoteIdentity?
     private var participants: [String: [VerbaAPIParticipant]] = [:]
     private var starredKeys: [String] = []
@@ -231,13 +240,13 @@ final class VerbaStore {
             if let channelID = chat.slackChannelID {
                 let answer = try await api.slackMessages(channelID: channelID)
                 var guests: [Int: VerbaPerson] = [:]
-                let list = (answer.data ?? [])
-                    .sorted { ($0.ts ?? "", $0.id) < ($1.ts ?? "", $1.id) }
-                    .compactMap { VerbaRemote.slackMessage($0, identity: identity, people: &guests) }
+                let list = deskRows(answer.data ?? [], identity: identity, guests: &guests)
                 for guest in guests.values where person(guest.id) == nil {
                     people.append(guest)
                 }
-                messages[chatID] = list
+                var history = VerbaHistory(cursor: answer.nextCursor, hasOlder: answer.nextCursor != nil, isSlackChat: true)
+                history.oldestDate = (answer.data ?? []).compactMap { VerbaHistory.slackDate($0.ts) }.min()
+                show(list, history: history, in: chatID)
                 deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
                 slackFileLimits[chatID] = answer.channel?.write?.maxFileBytes
                 deskListed[chatID] = answer.channel?.isListed
@@ -250,11 +259,6 @@ final class VerbaStore {
                         $0.wallpaper = VerbaChatWallpaper(channel.wallpaper, isSet: channel.wallpaperIsSet)
                     }
                 }
-                for row in answer.data ?? [] {
-                    if let ts = row.ts {
-                        slackTSByMessageID[row.id] = ts
-                    }
-                }
                 if let newest = (answer.data ?? []).compactMap(\.ts).max() {
                     latestSlackTS[chatID] = newest
                 }
@@ -263,19 +267,20 @@ final class VerbaStore {
                 let known = Set(loaded.map(\.id))
                 let arrived = try await api.messages(ulid: ulid, afterID: newestID)
                     .filter { ($0.parentId == nil || $0.replyTo != nil) && !known.contains($0.id) }
-                    .map { VerbaRemote.message($0, identity: identity, participants: members) }
-                messages[chatID] = loaded + arrived
+                    .map { VerbaDatedMessage(date: VerbaRemote.date($0.createdAt), message: VerbaRemote.message($0, identity: identity, participants: members)) }
+                histories[chatID]?.remember(arrived)
+                messages[chatID] = loaded + arrived.map(\.message)
             } else if let ulid = chat.ulid {
                 let api = api
                 async let slackAnswer = chat.directPersonID == nil ? nil : try? api.directSlackMessages(ulid: ulid)
                 let answer = try await api.messages(ulid: ulid)
                 let members = participants[ulid] ?? []
-                let verbaRows = answer.filter { $0.parentId == nil || $0.replyTo != nil }
-                    .map { (date: VerbaRemote.date($0.createdAt), message: VerbaRemote.message($0, identity: identity, participants: members)) }
-                let slackRows = directSlackRows(await slackAnswer, in: chatID, identity: identity)
-                messages[chatID] = slackRows.isEmpty
-                    ? verbaRows.map(\.message)
-                    : (verbaRows + slackRows).sorted { ($0.date ?? .distantPast) < ($1.date ?? .distantPast) }.map(\.message)
+                let slackPage = await slackAnswer
+                let slackRows = directSlackRows(slackPage, in: chatID, identity: identity)
+                var history = VerbaHistory(oldestID: answer.map(\.id).min(), hasOlder: answer.count >= VerbaHistory.pageSize)
+                history.oldestDate = answer.compactMap { VerbaRemote.date($0.createdAt) }.min()
+                history.recordSlack(slackPage)
+                show(verbaRows(answer, identity: identity, participants: members) + slackRows, history: history, in: chatID)
             }
             chatProblems[chatID] = nil
             if keptUnreadChatID != chatID {
@@ -289,7 +294,96 @@ final class VerbaStore {
         }
     }
 
-    private func directSlackRows(_ page: VerbaAPIDirectSlackPage?, in chatID: String, identity: VerbaRemoteIdentity) -> [(date: Date?, message: VerbaMessage)] {
+    private func show(_ page: [VerbaDatedMessage], history fresh: VerbaHistory, in chatID: String) {
+        var history = fresh
+        history.remember(page)
+        var shown = page.map(\.message)
+        if let earlier = histories[chatID], earlier.isExtended, let kept = earlier.olderThanPage(fresh, pageIDs: Set(shown.map(\.id)), in: messages[chatID] ?? []) {
+            history = earlier
+            history.remember(page)
+            shown = kept + shown
+        }
+        histories[chatID] = history
+        messages[chatID] = history.ordered(shown)
+    }
+
+    private func verbaRows(_ answer: [VerbaAPIMessage], identity: VerbaRemoteIdentity, participants: [VerbaAPIParticipant]) -> [VerbaDatedMessage] {
+        answer.filter { $0.parentId == nil || $0.replyTo != nil }
+            .map { VerbaDatedMessage(date: VerbaRemote.date($0.createdAt), message: VerbaRemote.message($0, identity: identity, participants: participants)) }
+    }
+
+    private func deskRows(_ rows: [VerbaAPISlackMessage], identity: VerbaRemoteIdentity, guests: inout [Int: VerbaPerson]) -> [VerbaDatedMessage] {
+        for row in rows {
+            if let ts = row.ts {
+                slackTSByMessageID[row.id] = ts
+            }
+        }
+        var mapped: [VerbaDatedMessage] = []
+        for row in rows.sorted(by: { ($0.ts ?? "", $0.id) < ($1.ts ?? "", $1.id) }) {
+            if let message = VerbaRemote.slackMessage(row, identity: identity, people: &guests) {
+                mapped.append(VerbaDatedMessage(date: VerbaHistory.slackDate(row.ts), message: message))
+            }
+        }
+        return mapped
+    }
+
+    func startFromNewestPage(_ chatID: String) {
+        histories[chatID]?.isExtended = false
+    }
+
+    func loadOlderMessages(_ chatID: String) async {
+        guard let chat = chat(chatID), let identity, !loadingOlderChatIDs.contains(chatID) else { return }
+        loadingOlderChatIDs.insert(chatID)
+        olderProblemChatIDs.remove(chatID)
+        defer { loadingOlderChatIDs.remove(chatID) }
+        while loadingChatIDs.contains(chatID) {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        guard let start = histories[chatID], start.canLoadOlder else { return }
+        do {
+            var next = start
+            var rows: [VerbaDatedMessage] = []
+            var guests: [Int: VerbaPerson] = [:]
+            if let channelID = chat.slackChannelID {
+                let answer = try await api.slackMessages(channelID: channelID, cursor: start.cursor)
+                rows = deskRows(answer.data ?? [], identity: identity, guests: &guests)
+                next.cursor = answer.nextCursor
+                next.hasOlder = answer.nextCursor != nil
+            } else if let ulid = chat.ulid, start.loadsSlackNext {
+                let page = try await api.directSlackMessages(ulid: ulid, beforeTS: start.slackOldestTS)
+                rows = directSlackMessages(page.messages ?? [], identity: identity, guests: &guests)
+                next.recordSlack(page)
+            } else if let ulid = chat.ulid {
+                let answer = try await api.messages(ulid: ulid, beforeID: start.oldestID)
+                rows = verbaRows(answer, identity: identity, participants: participants[ulid] ?? [])
+                next.oldestID = answer.map(\.id).min() ?? start.oldestID
+                next.oldestDate = answer.compactMap { VerbaRemote.date($0.createdAt) }.min() ?? start.oldestDate
+                next.hasOlder = answer.count >= VerbaHistory.pageSize
+                if keptUnreadChatID == chatID {
+                    _ = try? await api.markUnread(ulid: ulid, messageID: keptUnreadMessageID)
+                }
+            }
+            guard let current = histories[chatID], start.startsWhere(current) else { return }
+            for guest in guests.values where person(guest.id) == nil {
+                people.append(guest)
+            }
+            next.dates = current.dates
+            next.remember(rows)
+            next.isExtended = true
+            let loaded = messages[chatID] ?? []
+            let known = Set(loaded.map(\.id))
+            let older = rows.map(\.message).filter { !known.contains($0.id) }
+            histories[chatID] = next
+            messages[chatID] = next.ordered(older + loaded)
+            Task { await loadRecords(chatID, only: older) }
+        } catch {
+            if !error.isCancellation {
+                olderProblemChatIDs.insert(chatID)
+            }
+        }
+    }
+
+    private func directSlackRows(_ page: VerbaAPIDirectSlackPage?, in chatID: String, identity: VerbaRemoteIdentity) -> [VerbaDatedMessage] {
         guard let page else { return [] }
         let rows = page.messages ?? []
         slackFileLimits[chatID] = page.channel?.write?.maxFileBytes
@@ -302,8 +396,17 @@ final class VerbaStore {
             newestTS: rows.compactMap(\.ts).max()
         )
         var guests: [Int: VerbaPerson] = [:]
-        let mapped: [(date: Date?, message: VerbaMessage)] = rows.compactMap { row in
-            guard var message = VerbaRemote.slackMessage(row, identity: identity, people: &guests) else { return nil }
+        let mapped = directSlackMessages(rows, identity: identity, guests: &guests)
+        for guest in guests.values where person(guest.id) == nil {
+            people.append(guest)
+        }
+        return mapped
+    }
+
+    private func directSlackMessages(_ rows: [VerbaAPISlackMessage], identity: VerbaRemoteIdentity, guests: inout [Int: VerbaPerson]) -> [VerbaDatedMessage] {
+        var mapped: [VerbaDatedMessage] = []
+        for row in rows {
+            guard var message = VerbaRemote.slackMessage(row, identity: identity, people: &guests) else { continue }
             message = VerbaMessage(
                 id: VerbaDirectSlack.messageID(row.id),
                 authorID: message.authorID,
@@ -320,10 +423,7 @@ final class VerbaStore {
                 voiceURL: message.voiceURL,
                 isSlack: true
             )
-            return (VerbaRemote.date(row.sentAt), message)
-        }
-        for guest in guests.values where person(guest.id) == nil {
-            people.append(guest)
+            mapped.append(VerbaDatedMessage(date: VerbaRemote.date(row.sentAt), message: message))
         }
         return mapped
     }
@@ -426,7 +526,14 @@ final class VerbaStore {
         do {
             let page = try await api.activity()
             let map = ulidToChatID
-            activity = (page.items ?? []).enumerated().map { VerbaRemote.activity($1, index: $0, identity: identity, ulidToChatID: map) }
+            let fresh = (page.items ?? []).enumerated().map { VerbaRemote.activity($1, index: $0, identity: identity, ulidToChatID: map) }
+            let older = Self.rowsAfter(fresh.last?.key, in: activity, key: \.key)
+            if page.nextBefore == nil || older.isEmpty {
+                nextActivityBefore = page.nextBefore
+                activity = fresh
+            } else {
+                activity = Self.renumbered(fresh + older, key: \.key, id: \.id)
+            }
             activityProblem = nil
             hasLoadedActivity = true
             activityUnread = 0
@@ -436,6 +543,70 @@ final class VerbaStore {
         } catch {
             activityProblem = error.localizedDescription
         }
+    }
+
+    func loadMoreActivity(matching includes: (VerbaActivityItem) -> Bool) async {
+        guard let identity, !isLoadingMoreActivity else { return }
+        isLoadingMoreActivity = true
+        loadMoreProblem = nil
+        defer { isLoadingMoreActivity = false }
+        let map = ulidToChatID
+        var foundAny = false
+        while !foundAny, let before = nextActivityBefore {
+            do {
+                let page = try await api.activity(before: before)
+                guard nextActivityBefore == before else { return }
+                let rows = (page.items ?? []).map { VerbaRemote.activity($0, index: 0, identity: identity, ulidToChatID: map) }
+                foundAny = rows.contains(where: includes)
+                activity = Self.renumbered(activity + rows, key: \.key, id: \.id)
+                nextActivityBefore = page.nextBefore
+            } catch {
+                reportLoadMore(error)
+                return
+            }
+        }
+    }
+
+    func loadMoreCalls(matching includes: (VerbaCallEntry) -> Bool) async {
+        guard let identity, !isLoadingMoreCalls else { return }
+        isLoadingMoreCalls = true
+        loadMoreProblem = nil
+        defer { isLoadingMoreCalls = false }
+        var foundAny = false
+        while !foundAny, let number = nextCallsPage {
+            do {
+                let page = try await api.calls(page: number)
+                guard nextCallsPage == number else { return }
+                let rows = (page.data ?? []).map { VerbaRemote.call($0, index: 0, identity: identity) }
+                foundAny = rows.contains(where: includes)
+                calls = Self.renumbered(calls + rows, key: \.callUlid, id: \.id)
+                nextCallsPage = number < (page.meta?.lastPage ?? number) ? number + 1 : nil
+            } catch {
+                reportLoadMore(error)
+                return
+            }
+        }
+    }
+
+    private func reportLoadMore(_ error: Error) {
+        loadMoreProblem = error.isCancellation ? nil : error.localizedDescription
+    }
+
+    private static func rowsAfter<Row>(_ lastKey: String?, in rows: [Row], key: (Row) -> String?) -> [Row] {
+        guard let lastKey, let index = rows.firstIndex(where: { key($0) == lastKey }) else { return [] }
+        return Array(rows[(index + 1)...])
+    }
+
+    private static func renumbered<Row>(_ rows: [Row], key: (Row) -> String?, id: WritableKeyPath<Row, Int>) -> [Row] {
+        var seen = Set<String>()
+        return rows
+            .filter { row in key(row).map { seen.insert($0).inserted } ?? true }
+            .enumerated()
+            .map { index, row in
+                var numbered = row
+                numbered[keyPath: id] = index
+                return numbered
+            }
     }
 
     func loadCounts() async {
@@ -468,8 +639,16 @@ final class VerbaStore {
             return
         }
         do {
-            let rows = try await api.calls()
-            calls = rows.enumerated().map { VerbaRemote.call($1, index: $0, identity: identity) }
+            let page = try await api.calls()
+            let fresh = (page.data ?? []).enumerated().map { VerbaRemote.call($1, index: $0, identity: identity) }
+            let older = Self.rowsAfter(fresh.last?.callUlid, in: calls, key: \.callUlid)
+            let hasMore = (page.meta?.lastPage ?? 1) > 1
+            if !hasMore || older.isEmpty {
+                nextCallsPage = hasMore ? 2 : nil
+                calls = fresh
+            } else {
+                calls = Self.renumbered(fresh + older, key: \.callUlid, id: \.id)
+            }
             callsProblem = nil
             hasLoadedCalls = true
             guard markingSeen else { return }
@@ -952,6 +1131,7 @@ final class VerbaStore {
         }
         if keepWhileOpen {
             keptUnreadChatID = chatID
+            keptUnreadMessageID = messageID
         }
         update(chatID) {
             $0.unread = answer.unreadCount ?? $0.unread
@@ -1061,6 +1241,7 @@ final class VerbaStore {
             try await api.leaveConversation(ulid: ulid)
             chats.removeAll { $0.id == chatID }
             messages[chatID] = nil
+            histories[chatID] = nil
             return nil
         } catch {
             return error.localizedDescription

@@ -94,6 +94,7 @@ final class APIClient: Sendable {
         )!
         if !endpoint.queryItems.isEmpty {
             components.queryItems = endpoint.queryItems
+            components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         }
 
         var request = URLRequest(url: components.url!)

@@ -76,6 +76,11 @@ struct VerbaActivityView: View {
                         row(item)
                         Rectangle().fill(VerbaColor.line).frame(height: 1)
                     }
+                    if store.nextActivityBefore != nil {
+                        VerbaLoadMoreRow(isLoading: store.isLoadingMoreActivity, problem: store.loadMoreProblem) {
+                            Task { await store.loadMoreActivity(matching: includes) }
+                        }
+                    }
                 }
             }
             .refreshable { await store.loadActivity() }
