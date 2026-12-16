@@ -185,7 +185,7 @@ class GetGroupNavigation
         }
 
         if ($user->hasGroupAccess()) {
-            $groupNavigation['website'] = $this->getWebsiteNavs($this->canViewGroupSeo($user));
+            $groupNavigation['website'] = $this->getWebsiteNavs($this->canViewGroupSeo($user), $this->canViewHostedVideos($user));
         }
 
         if ($this->canViewGroupSeo($user)) {
@@ -862,7 +862,7 @@ class GetGroupNavigation
         ];
     }
 
-    private function getWebsiteNavs(bool $canViewGroupSeo): array
+    private function getWebsiteNavs(bool $canViewGroupSeo, bool $canViewHostedVideos): array
     {
         return [
             'label'   => __('WebOps'),
@@ -883,6 +883,18 @@ class GetGroupNavigation
                             'parameters' => []
                         ]
                     ],
+                    ...(!$canViewHostedVideos ? [] : [
+                    [
+                        'label'   => __('Videos'),
+                        'tooltip' => __('Videos of the websites, with the pages that show them'),
+                        'icon'    => ['fal', 'fa-video'],
+                        'root'    => 'grp.websites.videos',
+                        'route'   => [
+                            'name'       => 'grp.websites.videos.index',
+                            'parameters' => []
+                        ]
+                    ],
+                    ]),
                     ...(!$canViewGroupSeo ? [] : [
                     [
                         'label'   => __('Google Tag Manager'),

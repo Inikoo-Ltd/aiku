@@ -8,7 +8,6 @@
 
 namespace App\Actions\Overview;
 
-use App\Models\Helpers\HostedVideo;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Actions\Traits\WithActionUpdate;
@@ -251,12 +250,6 @@ class GetGroupOverview extends OrgAction
                 'icon'  => 'fal fa-sign',
                 'route' => route('grp.overview.web.banners.index'),
                 'count' => $group->webStats->number_banners ?? 0
-            ],
-            [
-                'name'  => __('Videos'),
-                'icon'  => 'fal fa-video',
-                'route' => route('grp.overview.web.videos.index'),
-                'count' => HostedVideo::count()
             ],
             [
                 'name'  => __('Web Users'),

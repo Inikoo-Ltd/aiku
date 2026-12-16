@@ -9,8 +9,8 @@
 namespace App\Actions\Helpers\Video\UI;
 
 use App\Actions\OrgAction;
-use App\Actions\Overview\ShowGroupOverviewHub;
-use App\Actions\Traits\Authorisations\Inventory\WithGroupOverviewAuthorisation;
+use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
+use App\Actions\UI\Websites\WebsitesDashboard;
 use App\Http\Resources\Helpers\HostedVideosResource;
 use App\InertiaTable\InertiaTable;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -27,7 +27,16 @@ use Spatie\QueryBuilder\AllowedFilter;
 
 class IndexHostedVideos extends OrgAction
 {
-    use WithGroupOverviewAuthorisation;
+    use WithShopPpcPermissions;
+
+    /**
+     * Videos live in WebOps (HELP-5302), not in the Overview, so webmasters get them without
+     * seeing the Overview's sales and stock figures.
+     */
+    public function authorize(ActionRequest $request): bool
+    {
+        return $this->canViewHostedVideos($request->user());
+    }
 
     public function handle(): LengthAwarePaginator
     {
@@ -74,7 +83,7 @@ class IndexHostedVideos extends OrgAction
     public function htmlResponse(LengthAwarePaginator $videos, ActionRequest $request): Response
     {
         return Inertia::render(
-            'Overview/HostedVideos',
+            'Org/Web/HostedVideos',
             [
                 'breadcrumbs' => $this->getBreadcrumbs(),
                 'title'       => __('Videos'),
@@ -111,12 +120,12 @@ class IndexHostedVideos extends OrgAction
     public function getBreadcrumbs(): array
     {
         return array_merge(
-            ShowGroupOverviewHub::make()->getBreadcrumbs(),
+            WebsitesDashboard::make()->getBreadcrumbs(),
             [
                 [
                     'type'   => 'simple',
                     'simple' => [
-                        'route' => ['name' => 'grp.overview.web.videos.index'],
+                        'route' => ['name' => 'grp.websites.videos.index'],
                         'label' => __('Videos'),
                         'icon'  => 'fal fa-video'
                     ],
