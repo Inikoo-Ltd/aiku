@@ -37,7 +37,8 @@ import {
 	faPencilAlt,
 	faTag,
 	faLanguage,
-	faExclamationTriangle
+	faExclamationTriangle,
+	faSave
 } from "@fal"
 import { faCheck } from "@fas"
 import axios from "axios"
@@ -496,6 +497,7 @@ const selectedEditProduct = ref([])
 const openBulkEditModal = () => {
 	bulkEditPriceErrors.value = []
 	bulkEditPricePartlySaved.value = false
+	bulkEditPriceQueued.value = 0
 	modalBulkEditPrice.value = true
 }
 
@@ -940,6 +942,7 @@ const switchBulkPricingMode = (mode) => {
 
 const bulkEditPriceErrors = ref<string[]>([])
 const bulkEditPricePartlySaved = ref(false)
+const bulkEditPriceQueued = ref(0)
 
 const submitBulkEditPrice = async (type) => {
 	loadingAction.value.push("bulk-edit")
@@ -947,7 +950,7 @@ const submitBulkEditPrice = async (type) => {
 	bulkEditPricePartlySaved.value = false
 
 	try {
-		await axios.post(route(`retina.models.portfolios.update_new_product_price.${type}`), {
+		const response = await axios.post(route(`retina.models.portfolios.update_new_product_price.${type}`), {
 			items: selectedProducts.value,
 			...bulkUpdatePriceData.value,
 		})
@@ -955,6 +958,12 @@ const submitBulkEditPrice = async (type) => {
 		debReloadPage()
 		onSuccessEditCheckmark()
 		bulkUpdatePriceData.value = { pricing_type: "percent", pricing_value: 0 }
+
+		if (response.data?.queued > 0) {
+			bulkEditPriceQueued.value = response.data.queued
+			return
+		}
+
 		modalBulkEditPrice.value = false
 	} catch (error: any) {
 		const errors = error?.response?.data?.errors
@@ -1206,7 +1215,7 @@ const layout = inject("layout", layoutStructure)
 							}}</span>
 							<button
 								@click="toggleSelectAll"
-								class="text-xs text-blue-600 hover:underline font-medium">
+								class="text-xs text-[var(--app-accent)] hover:underline font-medium">
 								{{ allSelected ? ctrans("Deselect All") : ctrans("Select All") }}
 							</button>
 						</div>
@@ -1221,7 +1230,7 @@ const layout = inject("layout", layoutStructure)
 									<input
 										type="checkbox"
 										v-model="includeBundles"
-										class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+										class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
 									<span>{{ ctrans("Include bundles") }}</span>
 								</label>
 								<div class="mt-1 pl-1 text-xs text-gray-500">
@@ -1242,7 +1251,7 @@ const layout = inject("layout", layoutStructure)
 											type="checkbox"
 											:value="col.key"
 											v-model="selectedExtendedColumns"
-											class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+											class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
 										<span
 											:class="{
 												'opacity-60': !selectedExtendedColumns.includes(
@@ -1268,7 +1277,7 @@ const layout = inject("layout", layoutStructure)
 											type="checkbox"
 											:value="state.key"
 											v-model="selectedProductStates"
-											class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+											class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
 										<span>{{ ctrans(state.label) }}</span>
 									</label>
 								</div>
@@ -1287,7 +1296,7 @@ const layout = inject("layout", layoutStructure)
 											type="checkbox"
 											:value="availibility.key"
 											v-model="selectedProductAvailibility"
-											class="rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+											class="rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
 										<span>{{ ctrans(availibility.label) }}</span>
 									</label>
 								</div>
@@ -2189,7 +2198,7 @@ const layout = inject("layout", layoutStructure)
 				</div>
 			</div>
 			<div v-else class="mt-3 min-h-[44px] flex items-center text-sm text-gray-500">
-				{{ ctrans("The selected products keep their eBay price as it is. We will not update them, even when the RRP changes.") }}
+				{{ ctrans("The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.", { platform: props.platform_data?.name }) }}
 			</div>
 		</div>
 
@@ -2202,18 +2211,43 @@ const layout = inject("layout", layoutStructure)
 			</ul>
 		</div>
 
-		<div class="mt-3 flex gap-2">
+		<div v-if="bulkEditPriceQueued > 0" role="status" class="mt-3 text-sm text-green-700">
+			{{ ctrans(":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.", { count: bulkEditPriceQueued }) }}
+		</div>
+
+		<div v-if="bulkEditPriceQueued > 0" class="mt-3 flex w-full gap-2">
 			<Button
+				type="primary"
+				full
+				:label="ctrans('Close')"
+				@click="modalBulkEditPrice = false">
+				<template #icon>
+					<FontAwesomeIcon :icon="faCheck" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
+		</div>
+		<div v-else class="mt-3 flex w-full gap-2">
+			<Button
+				v-if="props.platform_data?.type === 'ebay'"
 				type="tertiary"
 				@click="() => submitBulkEditPrice('draft')"
 				:label="ctrans('Save as Draft')"
 				full
-				:loading="loadingAction.includes('bulk-edit')" />
+				:loading="loadingAction.includes('bulk-edit')">
+				<template #icon>
+					<FontAwesomeIcon :icon="faSave" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
 			<Button
+				type="primary"
 				@click="() => submitBulkEditPrice('publish')"
 				:label="ctrans('Save & Publish')"
 				full
-				:loading="loadingAction.includes('bulk-edit')" />
+				:loading="loadingAction.includes('bulk-edit')">
+				<template #icon>
+					<FontAwesomeIcon :icon="faUpload" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
 		</div>
 	</Modal>
 

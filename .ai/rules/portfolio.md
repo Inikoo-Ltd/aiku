@@ -1,6 +1,7 @@
 ---
 paths:
   - app/Actions/Retina/Dropshipping/Portfolio/ZentradaWebApi.php
+  - 'app/Actions/Retina/Dropshipping/Portfolio/**'
 ---
 
 # Portfolio
@@ -10,3 +11,6 @@ HELP-4960 (30 Nov 2026), reverses the per-piece pricing of HELP-4923. Zentrada p
 
 ## Zentrada GPSRIsRequired is always 1 or 2, never empty or 0
 HELP-4960 (27 Nov 2026). Zentrada rejects the whole row when GPSRIsRequired is not 0, 1 or 2 (errorlog_437077: 100 products not uploaded because we sent it empty). Per csv_shop_vorlage: 1 = subject to GPSR (we have gpsr_warnings or gpsr_manual), 2 = no special instructions needed (still needs producer address + EU email, which we always send). Never send 0: it deletes every GPSR field Zentrada stores, including the producer and contact.
+
+## Bulk Edit Price queues above SYNC_LIMIT; Save as Draft is eBay only
+MER-27 (16 Dec 2026). UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel prices and pushes each product inside the request (~1 s per Shopify call), so a 2,700-product selection outlived Octane's 45 s kill with no NightOwl/Sentry trace. Above SYNC_LIMIT (20) it dispatches UpdateAndUploadRetinaPortfolioPriceInBackground per portfolio (shopify-bulk / ebay / woo / ds queue, 1 try) and returns {updated, queued}; a refusal in the job is stored in errors_response, never thrown. Draft saves only in Aiku except on eBay drafts and nothing pushes it later (no RRP/channel-rule sync to Shopify), so the bulk dialog in Retina/Dropshipping/Portfolios.vue shows Save as Draft only on eBay channels. Never move this loop back into the request.
