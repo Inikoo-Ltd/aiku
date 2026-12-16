@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">病気休暇</string>
     <string name="clocking_leave_morning">午前</string>
     <string name="clocking_leave_no_types">組織に休暇の種類が設定されていません。</string>
-    <string name="clocking_leave_reason">理由</string>
+    <string name="clocking_leave_reason">理由（任意）</string>
     <string name="clocking_leave_request">休暇を申請</string>
     <string name="clocking_leave_requested">休暇を申請しました</string>
     <string name="clocking_leave_start">開始日</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">打刻</string>
     <string name="menu_dashboard_subtitle">未処理件数、本日の出荷、在庫アラート</string>
     <string name="menu_fulfilment_tag">フルフィルメント</string>
-    <string name="menu_kicker">Aikuで開けるすべて</string>
+    <string name="menu_kicker">開けるすべての項目</string>
     <string name="menu_log_out">ログアウト</string>
     <string name="menu_search_label">SKO、ロケーション、出荷伝票を検索</string>
     <string name="menu_search_placeholder">SKO、ロケーション、出荷伝票を検索</string>
@@ -2459,4 +2459,20 @@
     <string name="filter_no_match">一致するものがありません</string>
     <string name="goodsout_extra_crm_sent">カスタマーサービスに送信しました。返信は Verba に届きます。</string>
     <string name="goodsout_extra_open_in_verba">Verba で開く</string>
+    <string name="locations_empty_links_title">空のロケーション</string>
+    <string name="locations_empty_links_to_remove">削除対象</string>
+    <string name="locations_empty_links_removed">削除済み</string>
+    <string name="locations_empty_links_search">SKOまたはロケーション（前方一致）</string>
+    <string name="locations_empty_links_none_to_remove">削除対象の空のロケーションはありません。</string>
+    <string name="locations_empty_links_none_removed">空のロケーションから削除されたSKOはまだありません。</string>
+    <string name="locations_empty_links_failed">空のロケーションを読み込めませんでした</string>
+    <string name="locations_empty_links_more_failed">さらに空のロケーションを読み込めませんでした</string>
+    <string name="locations_empty_links_removed_on">%1$sに削除</string>
+    <string name="locations_empty_links_footnote">在庫がなくなったロケーションのSKOです。自動削除がオンの場合、次の毎時実行でそのロケーションから外されます。</string>
+    <string name="clocking_timesheets_week">週</string>
+    <string name="clocking_timesheets_month">月</string>
+    <string name="clocking_timesheets_this_month">今月</string>
+    <string name="clocking_timesheets_last_month">先月</string>
+    <string name="clocking_timesheets_previous_month">前の月</string>
+    <string name="clocking_timesheets_next_month">次の月</string>
 </resources>

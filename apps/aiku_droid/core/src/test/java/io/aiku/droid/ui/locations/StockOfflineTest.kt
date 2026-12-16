@@ -114,12 +114,33 @@ class StockOfflineTest {
         val viewModel = openLocation()
         offline.online.value = false
 
-        viewModel.write(LocationWrite.MoveSome(targetLocationId = 300, items = listOf(MoveSomeItem(orgStockId = 78, quantity = 3.0, removeAfterMove = true))))
+        viewModel.write(LocationWrite.MoveSome(targetLocationId = 300, items = listOf(MoveSomeItem(orgStockId = 78, quantity = 3.0, removeAfterMove = false))))
 
         val move = offline.queued.single()
         assertEquals(JsonPrimitive(5502), move.payload["location_org_stock_id"])
         assertEquals(JsonPrimitive(3), move.payload["quantity"])
         assertEquals(1.0, viewModel.state.value.location?.orgStock(5502)?.stock ?: 0.0, 0.0)
+    }
+
+    @Test
+    fun `a move that removes the SKO from this location afterwards is online only and never queued without it`() {
+        val viewModel = openLocation()
+        offline.online.value = false
+
+        viewModel.write(LocationWrite.MoveSome(targetLocationId = 300, items = listOf(MoveSomeItem(orgStockId = 78, quantity = 3.0, removeAfterMove = true))))
+        assertEquals(QueueEvent.OnlineOnly, viewModel.state.value.queueEvent)
+        viewModel.queueEventHandled()
+        viewModel.write(LocationWrite.MoveAll(targetLocationId = 300, removeAfterMove = true))
+        assertEquals(QueueEvent.OnlineOnly, viewModel.state.value.queueEvent)
+        assertTrue(offline.queued.isEmpty() && api.locationWrites.isEmpty())
+
+        offline.online.value = true
+        api.locationWriteResult = GoodsOutResult.Unreachable
+        viewModel.write(LocationWrite.MoveAll(targetLocationId = 300, removeAfterMove = true))
+
+        assertEquals(true, (api.locationWrites.single().second as LocationWrite.MoveAll).removeAfterMove)
+        assertTrue(offline.queued.isEmpty())
+        assertTrue(viewModel.state.value.event is StockEvent.Refused)
     }
 
     @Test

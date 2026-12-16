@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Sjukledighet</string>
     <string name="clocking_leave_morning">Förmiddag</string>
     <string name="clocking_leave_no_types">Inga ledighetstyper är konfigurerade för din organisation.</string>
-    <string name="clocking_leave_reason">Orsak</string>
+    <string name="clocking_leave_reason">Orsak (valfritt)</string>
     <string name="clocking_leave_request">Ansök om ledighet</string>
     <string name="clocking_leave_requested">Ledighet begärd</string>
     <string name="clocking_leave_start">Startdatum</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Stämpling</string>
     <string name="menu_dashboard_subtitle">Orderstock, skickat i dag, lagervarningar</string>
     <string name="menu_fulfilment_tag">Fulfilment</string>
-    <string name="menu_kicker">Allt du kan öppna i Aiku</string>
+    <string name="menu_kicker">Allt du kan öppna</string>
     <string name="menu_log_out">Logga ut</string>
     <string name="menu_search_label">Sök SKO:er, lagerplatser eller följesedlar</string>
     <string name="menu_search_placeholder">Sök SKO, lagerplats, följesedel</string>
@@ -2574,4 +2574,20 @@
     <string name="filter_no_match">Inget matchar</string>
     <string name="goodsout_extra_crm_sent">Skickat till kundtjänst. Svaren kommer i Verba.</string>
     <string name="goodsout_extra_open_in_verba">Öppna i Verba</string>
+    <string name="locations_empty_links_title">Tomma lagerplatser</string>
+    <string name="locations_empty_links_to_remove">Att ta bort</string>
+    <string name="locations_empty_links_removed">Borttagna</string>
+    <string name="locations_empty_links_search">SKO eller lagerplats (börjar med)</string>
+    <string name="locations_empty_links_none_to_remove">Inga tomma lagerplatser att ta bort.</string>
+    <string name="locations_empty_links_none_removed">Ingen SKO har tagits bort från en tom lagerplats ännu.</string>
+    <string name="locations_empty_links_failed">Det gick inte att läsa in de tomma lagerplatserna</string>
+    <string name="locations_empty_links_more_failed">Det gick inte att läsa in fler tomma lagerplatser</string>
+    <string name="locations_empty_links_removed_on">Borttagen %1$s</string>
+    <string name="locations_empty_links_footnote">SKO:er vars lagerplats har tagit slut i lager. Med automatisk borttagning på förlorar de lagerplatsen vid nästa timkörning.</string>
+    <string name="clocking_timesheets_week">Vecka</string>
+    <string name="clocking_timesheets_month">Månad</string>
+    <string name="clocking_timesheets_this_month">Denna månad</string>
+    <string name="clocking_timesheets_last_month">Förra månaden</string>
+    <string name="clocking_timesheets_previous_month">Föregående månad</string>
+    <string name="clocking_timesheets_next_month">Nästa månad</string>
 </resources>

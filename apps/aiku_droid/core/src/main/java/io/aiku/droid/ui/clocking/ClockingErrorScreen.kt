@@ -40,7 +40,6 @@ import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.ListGroup
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.Tone
-import io.aiku.droid.ui.components.fakeData
 import io.aiku.droid.ui.navigation.ClockScanQrRoute
 import io.aiku.droid.ui.navigation.ClockingRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
@@ -137,20 +136,12 @@ internal fun ClockingErrorScreen(error: ClockingErrorKind, message: String?, sca
                 modifier = Modifier.widthIn(max = 320.dp),
             )
             ErrorHelp(code = error.errorCode, centered = true)
-            if (error == ClockingErrorKind.QrInvalid) {
-                if (message == null) {
-                    ListGroup(modifier = Modifier.fakeData()) {
-                        ClockingErrorDetailRow(label = stringResource(R.string.clocking_error_message), value = CLOCKING_ERROR_MESSAGE_SAMPLE)
+            if (error == ClockingErrorKind.QrInvalid && message != null) {
+                ListGroup {
+                    ClockingErrorDetailRow(label = stringResource(R.string.clocking_error_message), value = message)
+                    if (scanned != null) {
                         RowDivider()
-                        ClockingErrorDetailRow(label = stringResource(R.string.clocking_error_scanned), value = CLOCKING_ERROR_SCANNED_SAMPLE)
-                    }
-                } else {
-                    ListGroup {
-                        ClockingErrorDetailRow(label = stringResource(R.string.clocking_error_message), value = message)
-                        if (scanned != null) {
-                            RowDivider()
-                            ClockingErrorDetailRow(label = stringResource(R.string.clocking_error_scanned), value = scanned)
-                        }
+                        ClockingErrorDetailRow(label = stringResource(R.string.clocking_error_scanned), value = scanned)
                     }
                 }
             }

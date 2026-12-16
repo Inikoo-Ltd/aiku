@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Zdravotné voľno</string>
     <string name="clocking_leave_morning">Dopoludnie</string>
     <string name="clocking_leave_no_types">Pre vašu organizáciu nie sú nastavené žiadne typy dovolenky.</string>
-    <string name="clocking_leave_reason">Dôvod</string>
+    <string name="clocking_leave_reason">Dôvod (nepovinné)</string>
     <string name="clocking_leave_request">Požiadať o dovolenku</string>
     <string name="clocking_leave_requested">Žiadosť o dovolenku odoslaná</string>
     <string name="clocking_leave_start">Dátum začiatku</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Dochádzka</string>
     <string name="menu_dashboard_subtitle">Nevybavené, dnes odoslané, upozornenia na zásoby</string>
     <string name="menu_fulfilment_tag">Fulfillment</string>
-    <string name="menu_kicker">Všetko, čo môžete v Aiku otvoriť</string>
+    <string name="menu_kicker">Všetko, čo môžete otvoriť</string>
     <string name="menu_log_out">Odhlásiť sa</string>
     <string name="menu_search_label">Hľadať SKO, lokácie alebo dodacie listy</string>
     <string name="menu_search_placeholder">Hľadať SKO, lokáciu, dodací list</string>
@@ -2804,4 +2804,20 @@
     <string name="filter_no_match">Nič nezodpovedá</string>
     <string name="goodsout_extra_crm_sent">Odoslané zákazníckemu servisu. Odpovede prídu vo Verbe.</string>
     <string name="goodsout_extra_open_in_verba">Otvoriť vo Verbe</string>
+    <string name="locations_empty_links_title">Prázdne lokácie</string>
+    <string name="locations_empty_links_to_remove">Na odstránenie</string>
+    <string name="locations_empty_links_removed">Odstránené</string>
+    <string name="locations_empty_links_search">SKO alebo lokácia (začína na)</string>
+    <string name="locations_empty_links_none_to_remove">Žiadne prázdne lokácie na odstránenie.</string>
+    <string name="locations_empty_links_none_removed">Z prázdnej lokácie zatiaľ nebolo odstránené žiadne SKO.</string>
+    <string name="locations_empty_links_failed">Prázdne lokácie sa nepodarilo načítať</string>
+    <string name="locations_empty_links_more_failed">Ďalšie prázdne lokácie sa nepodarilo načítať</string>
+    <string name="locations_empty_links_removed_on">Odstránené %1$s</string>
+    <string name="locations_empty_links_footnote">SKO, ktorých lokácia už nemá zásoby. So zapnutým automatickým odstraňovaním o túto lokáciu prídu pri ďalšom hodinovom behu.</string>
+    <string name="clocking_timesheets_week">Týždeň</string>
+    <string name="clocking_timesheets_month">Mesiac</string>
+    <string name="clocking_timesheets_this_month">Tento mesiac</string>
+    <string name="clocking_timesheets_last_month">Minulý mesiac</string>
+    <string name="clocking_timesheets_previous_month">Predchádzajúci mesiac</string>
+    <string name="clocking_timesheets_next_month">Ďalší mesiac</string>
 </resources>

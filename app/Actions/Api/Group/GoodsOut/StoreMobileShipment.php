@@ -11,6 +11,7 @@ namespace App\Actions\Api\Group\GoodsOut;
 
 use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Models\Dispatching\DeliveryNote;
+use App\Models\Dispatching\Shipper;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Arr;
@@ -39,10 +40,26 @@ class StoreMobileShipment
             'tracking'      => ['sometimes', 'nullable', 'string', 'max:1000'],
             'cost'          => ['sometimes', 'nullable', 'numeric'],
             'sender_name'   => ['sometimes', 'nullable', 'string', 'max:255'],
-            'override_lock' => ['sometimes', 'nullable', 'boolean'],
+            'override_lock'     => ['sometimes', 'nullable', 'boolean'],
+            'client_request_id' => ['sometimes', 'nullable', 'uuid'],
         ])->validate();
 
-        $shipper     = $this->storableShipper($deliveryNote, (int) $data['shipper_id'], (bool) ($data['override_lock'] ?? false));
+        $shipper = $this->storableShipper($deliveryNote, (int) $data['shipper_id'], (bool) ($data['override_lock'] ?? false));
+
+        return $this->underShippingLock($deliveryNote, fn () => MobileClientRequest::once(
+            $user,
+            $data['client_request_id'] ?? null,
+            fn () => $this->storeShipment($deliveryNote, $user, $shipper, $data),
+            fn () => $this->respondWith($deliveryNote, $user, 'nothing_changed', __('Already done.'))
+        ));
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function storeShipment(DeliveryNote $deliveryNote, User $user, Shipper $shipper, array $data): JsonResponse
+    {
         $stateBefore = $deliveryNote->state;
 
         $this->passingShipmentRefusals(fn () => StoreShipment::run($deliveryNote, $shipper, Arr::only($data, ['shipper_id', 'tracking', 'cost', 'sender_name'])));

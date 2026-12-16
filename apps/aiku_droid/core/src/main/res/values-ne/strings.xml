@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">बिरामी बिदा</string>
     <string name="clocking_leave_morning">बिहान</string>
     <string name="clocking_leave_no_types">तपाईंको संस्थाका लागि कुनै बिदा प्रकार सेट गरिएको छैन।</string>
-    <string name="clocking_leave_reason">कारण</string>
+    <string name="clocking_leave_reason">कारण (ऐच्छिक)</string>
     <string name="clocking_leave_request">बिदा अनुरोध गर्नुहोस्</string>
     <string name="clocking_leave_requested">बिदा अनुरोध गरियो</string>
     <string name="clocking_leave_start">सुरु मिति</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">क्लकिङ</string>
     <string name="menu_dashboard_subtitle">ब्याकलग, आज पठाइएका, स्टक सतर्कता</string>
     <string name="menu_fulfilment_tag">फुलफिलमेन्ट</string>
-    <string name="menu_kicker">Aiku मा तपाईंले खोल्न सक्ने सबै कुरा</string>
+    <string name="menu_kicker">तपाईंले खोल्न सक्ने सबै कुरा</string>
     <string name="menu_log_out">लग आउट गर्नुहोस्</string>
     <string name="menu_search_label">SKO, लोकेसन वा डेलिभरी नोटहरू खोज्नुहोस्</string>
     <string name="menu_search_placeholder">SKO, लोकेसन, डेलिभरी नोट खोज्नुहोस्</string>
@@ -2574,4 +2574,20 @@
     <string name="filter_no_match">केही मिलेन</string>
     <string name="goodsout_extra_crm_sent">ग्राहक सेवालाई पठाइयो। जवाफहरू Verba मा आउँछन्।</string>
     <string name="goodsout_extra_open_in_verba">Verba मा खोल्नुहोस्</string>
+    <string name="locations_empty_links_title">खाली लोकेसनहरू</string>
+    <string name="locations_empty_links_to_remove">हटाउनुपर्ने</string>
+    <string name="locations_empty_links_removed">हटाइएका</string>
+    <string name="locations_empty_links_search">SKO वा लोकेसन (बाट सुरु)</string>
+    <string name="locations_empty_links_none_to_remove">हटाउनुपर्ने कुनै खाली लोकेसन छैन।</string>
+    <string name="locations_empty_links_none_removed">अहिलेसम्म कुनै खाली लोकेसनबाट कुनै SKO हटाइएको छैन।</string>
+    <string name="locations_empty_links_failed">खाली लोकेसनहरू लोड गर्न सकिएन</string>
+    <string name="locations_empty_links_more_failed">थप खाली लोकेसनहरू लोड गर्न सकिएन</string>
+    <string name="locations_empty_links_removed_on">%1$s मा हटाइयो</string>
+    <string name="locations_empty_links_footnote">लोकेसनमा स्टक सकिएका SKO हरू। स्वचालित हटाउने खुला हुँदा, अर्को प्रति घण्टा चलाइमा तिनले त्यो लोकेसन गुमाउँछन्।</string>
+    <string name="clocking_timesheets_week">हप्ता</string>
+    <string name="clocking_timesheets_month">महिना</string>
+    <string name="clocking_timesheets_this_month">यो महिना</string>
+    <string name="clocking_timesheets_last_month">गत महिना</string>
+    <string name="clocking_timesheets_previous_month">अघिल्लो महिना</string>
+    <string name="clocking_timesheets_next_month">अर्को महिना</string>
 </resources>

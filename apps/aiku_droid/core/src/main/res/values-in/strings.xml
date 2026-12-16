@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Cuti Sakit</string>
     <string name="clocking_leave_morning">Pagi</string>
     <string name="clocking_leave_no_types">Belum ada jenis cuti yang disiapkan untuk organisasi Anda.</string>
-    <string name="clocking_leave_reason">Alasan</string>
+    <string name="clocking_leave_reason">Alasan (opsional)</string>
     <string name="clocking_leave_request">Ajukan cuti</string>
     <string name="clocking_leave_requested">Cuti diajukan</string>
     <string name="clocking_leave_start">Tanggal mulai</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Absensi</string>
     <string name="menu_dashboard_subtitle">Antrean, terkirim hari ini, peringatan stok</string>
     <string name="menu_fulfilment_tag">Fulfillment</string>
-    <string name="menu_kicker">Semua yang dapat Anda buka di Aiku</string>
+    <string name="menu_kicker">Semua yang dapat Anda buka</string>
     <string name="menu_log_out">Keluar</string>
     <string name="menu_search_label">Cari SKO, lokasi, atau surat jalan</string>
     <string name="menu_search_placeholder">Cari SKO, lokasi, surat jalan</string>
@@ -2459,4 +2459,20 @@
     <string name="filter_no_match">Tidak ada yang cocok</string>
     <string name="goodsout_extra_crm_sent">Terkirim ke layanan pelanggan. Balasan mereka masuk di Verba.</string>
     <string name="goodsout_extra_open_in_verba">Buka di Verba</string>
+    <string name="locations_empty_links_title">Lokasi kosong</string>
+    <string name="locations_empty_links_to_remove">Akan dihapus</string>
+    <string name="locations_empty_links_removed">Dihapus</string>
+    <string name="locations_empty_links_search">SKO atau lokasi (diawali)</string>
+    <string name="locations_empty_links_none_to_remove">Tidak ada lokasi kosong yang akan dihapus.</string>
+    <string name="locations_empty_links_none_removed">Belum ada SKO yang dihapus dari lokasi kosong.</string>
+    <string name="locations_empty_links_failed">Tidak dapat memuat lokasi kosong</string>
+    <string name="locations_empty_links_more_failed">Tidak dapat memuat lokasi kosong lainnya</string>
+    <string name="locations_empty_links_removed_on">Dihapus %1$s</string>
+    <string name="locations_empty_links_footnote">SKO yang lokasinya sudah kehabisan stok. Dengan penghapusan otomatis aktif, SKO kehilangan lokasi itu pada proses per jam berikutnya.</string>
+    <string name="clocking_timesheets_week">Minggu</string>
+    <string name="clocking_timesheets_month">Bulan</string>
+    <string name="clocking_timesheets_this_month">Bulan ini</string>
+    <string name="clocking_timesheets_last_month">Bulan lalu</string>
+    <string name="clocking_timesheets_previous_month">Bulan sebelumnya</string>
+    <string name="clocking_timesheets_next_month">Bulan berikutnya</string>
 </resources>

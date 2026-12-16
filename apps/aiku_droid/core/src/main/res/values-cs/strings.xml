@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Zdravotní volno</string>
     <string name="clocking_leave_morning">Dopoledne</string>
     <string name="clocking_leave_no_types">Pro vaši organizaci nejsou nastaveny žádné typy dovolené.</string>
-    <string name="clocking_leave_reason">Důvod</string>
+    <string name="clocking_leave_reason">Důvod (nepovinné)</string>
     <string name="clocking_leave_request">Požádat o dovolenou</string>
     <string name="clocking_leave_requested">Žádost o dovolenou odeslána</string>
     <string name="clocking_leave_start">Datum zahájení</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Docházka</string>
     <string name="menu_dashboard_subtitle">Nevyřízené, dnes odesláno, upozornění na zásoby</string>
     <string name="menu_fulfilment_tag">Fulfilment</string>
-    <string name="menu_kicker">Vše, co můžete v Aiku otevřít</string>
+    <string name="menu_kicker">Vše, co můžete otevřít</string>
     <string name="menu_log_out">Odhlásit se</string>
     <string name="menu_search_label">Hledat SKO, lokace nebo dodací listy</string>
     <string name="menu_search_placeholder">Hledat SKO, lokaci, dodací list</string>
@@ -2804,4 +2804,20 @@
     <string name="filter_no_match">Nic neodpovídá</string>
     <string name="goodsout_extra_crm_sent">Odesláno zákaznickému servisu. Odpovědi přijdou ve Verbě.</string>
     <string name="goodsout_extra_open_in_verba">Otevřít ve Verbě</string>
+    <string name="locations_empty_links_title">Prázdné lokace</string>
+    <string name="locations_empty_links_to_remove">K odebrání</string>
+    <string name="locations_empty_links_removed">Odebrané</string>
+    <string name="locations_empty_links_search">SKO nebo lokace (začíná na)</string>
+    <string name="locations_empty_links_none_to_remove">Žádné prázdné lokace k odebrání.</string>
+    <string name="locations_empty_links_none_removed">Z prázdné lokace zatím nebylo odebráno žádné SKO.</string>
+    <string name="locations_empty_links_failed">Prázdné lokace se nepodařilo načíst</string>
+    <string name="locations_empty_links_more_failed">Další prázdné lokace se nepodařilo načíst</string>
+    <string name="locations_empty_links_removed_on">Odebráno %1$s</string>
+    <string name="locations_empty_links_footnote">SKO, jejichž lokace už nemá zásoby. Se zapnutým automatickým odebíráním o tuto lokaci přijdou při příštím hodinovém běhu.</string>
+    <string name="clocking_timesheets_week">Týden</string>
+    <string name="clocking_timesheets_month">Měsíc</string>
+    <string name="clocking_timesheets_this_month">Tento měsíc</string>
+    <string name="clocking_timesheets_last_month">Minulý měsíc</string>
+    <string name="clocking_timesheets_previous_month">Předchozí měsíc</string>
+    <string name="clocking_timesheets_next_month">Další měsíc</string>
 </resources>

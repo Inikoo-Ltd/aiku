@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Krankheitsurlaub</string>
     <string name="clocking_leave_morning">Vormittag</string>
     <string name="clocking_leave_no_types">Für Ihre Organisation sind keine Urlaubsarten eingerichtet.</string>
-    <string name="clocking_leave_reason">Grund</string>
+    <string name="clocking_leave_reason">Grund (optional)</string>
     <string name="clocking_leave_request">Urlaub beantragen</string>
     <string name="clocking_leave_requested">Urlaub beantragt</string>
     <string name="clocking_leave_start">Startdatum</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Zeiterfassung</string>
     <string name="menu_dashboard_subtitle">Rückstände, heute versendet, Bestandswarnungen</string>
     <string name="menu_fulfilment_tag">Fulfillment</string>
-    <string name="menu_kicker">Alles, was Sie in Aiku öffnen können</string>
+    <string name="menu_kicker">Alles, was Sie öffnen können</string>
     <string name="menu_log_out">Abmelden</string>
     <string name="menu_search_label">SKOs, Lagerplätze oder Lieferscheine suchen</string>
     <string name="menu_search_placeholder">SKO, Lagerplatz, Lieferschein suchen</string>
@@ -2574,4 +2574,20 @@
     <string name="filter_no_match">Keine Treffer</string>
     <string name="goodsout_extra_crm_sent">An den Kundenservice gesendet. Antworten kommen in Verba.</string>
     <string name="goodsout_extra_open_in_verba">In Verba öffnen</string>
+    <string name="locations_empty_links_title">Leere Lagerplätze</string>
+    <string name="locations_empty_links_to_remove">Zu entfernen</string>
+    <string name="locations_empty_links_removed">Entfernt</string>
+    <string name="locations_empty_links_search">SKO oder Lagerplatz (beginnt mit)</string>
+    <string name="locations_empty_links_none_to_remove">Keine leeren Lagerplätze zu entfernen.</string>
+    <string name="locations_empty_links_none_removed">Bisher wurde keine SKO von einem leeren Lagerplatz entfernt.</string>
+    <string name="locations_empty_links_failed">Die leeren Lagerplätze konnten nicht geladen werden</string>
+    <string name="locations_empty_links_more_failed">Weitere leere Lagerplätze konnten nicht geladen werden</string>
+    <string name="locations_empty_links_removed_on">Entfernt am %1$s</string>
+    <string name="locations_empty_links_footnote">SKOs, deren Lagerplatz keinen Bestand mehr hat. Mit aktivierter automatischer Entfernung verlieren sie diesen Lagerplatz beim nächsten stündlichen Lauf.</string>
+    <string name="clocking_timesheets_week">Woche</string>
+    <string name="clocking_timesheets_month">Monat</string>
+    <string name="clocking_timesheets_this_month">Dieser Monat</string>
+    <string name="clocking_timesheets_last_month">Letzter Monat</string>
+    <string name="clocking_timesheets_previous_month">Vorheriger Monat</string>
+    <string name="clocking_timesheets_next_month">Nächster Monat</string>
 </resources>

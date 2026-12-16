@@ -27,6 +27,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class SkuRoute(val id: Long, val code: String)
 @Serializable data class StockHistoryRoute(val code: String, val orgStockId: Long? = null, val locationId: Long? = null)
 @Serializable data object WarehouseOverviewRoute
+@Serializable data class EmptyLocationLinksRoute(val list: String)
 @Serializable data object AreasRoute
 @Serializable data class AreaRoute(val id: Long, val code: String)
 @Serializable data class LocationsRoute(val tab: String? = null)

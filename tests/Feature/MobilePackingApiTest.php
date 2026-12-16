@@ -276,11 +276,16 @@ test('mobile scan to pack packs through the web scan and is behind its setting',
     [$deliveryNote, [$line]] = mobilePackingNote($this, $clerk, [2, 1]);
     $scan = fn (array $body) => postGoodsOut('grp.api.mobile.delivery_notes.scan_pack', $deliveryNote->id, $body);
 
-    $packed = $scan(['barcode' => $line->orgStock->barcode, 'quantity' => 1])->assertOk()
+    $requestId = (string) Str::uuid();
+    $packed    = $scan(['barcode' => $line->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()
         ->assertJsonPath('result.status', 'packed')
         ->assertJsonPath('result.message', "Packed 1 x {$line->orgStock->code}, 1 still to pack")
         ->assertJsonPath('result.item.id', $line->id);
     expect(collect($packed->json('data.lines'))->firstWhere('id', $line->id)['quantity_packed'])->toEqual(1);
+    $repeated = $scan(['barcode' => $line->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('result.item', null);
+    expect(collect($repeated->json('data.lines'))->firstWhere('id', $line->id)['quantity_packed'])->toEqual(1);
     $scan(['barcode' => 'NOTHERE'.Str::random(6)])->assertOk()
         ->assertJsonPath('result.status', 'not_found')
         ->assertJsonPath('result.item', null);
@@ -457,7 +462,8 @@ test('mobile adds a manual shipment, asks eBay orders for the tracking, and dele
     postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => 999999999])->assertUnprocessable()->assertJsonValidationErrors(['shipper_id']);
     postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => $backup->id, 'tracking' => 'BK1'])->assertUnprocessable()->assertJsonValidationErrors(['shipper']);
 
-    $response = postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => $manual->id, 'tracking' => 'TRK123'])->assertOk()
+    $requestId = (string) Str::uuid();
+    $response  = postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => $manual->id, 'tracking' => 'TRK123', 'client_request_id' => $requestId])->assertOk()
         ->assertJsonPath('result', ['status' => 'done', 'message' => 'Shipment added.'])
         ->assertJsonPath('data.shipments.0.shipper', $manual->name)
         ->assertJsonPath('data.shipments.0.shipper_code', $manual->code)
@@ -467,6 +473,11 @@ test('mobile adds a manual shipment, asks eBay orders for the tracking, and dele
         ->assertJsonPath('data.shipments.0.can_delete', true)
         ->assertJsonPath('data.parcels_editable', false);
     $shipmentId = $response->json('data.shipments.0.id');
+
+    postGoodsOut('grp.api.mobile.delivery_notes.shipments.store', $packed->id, ['shipper_id' => $manual->id, 'tracking' => 'TRK123', 'client_request_id' => $requestId])->assertOk()
+        ->assertJsonPath('result', ['status' => 'nothing_changed', 'message' => 'Already done.'])
+        ->assertJsonCount(1, 'data.shipments');
+    expect($packed->shipments()->count())->toBe(1);
 
     getGoodsOut('grp.api.mobile.delivery_notes.shipments.label', [$packed->id, $shipmentId])->assertNotFound();
 

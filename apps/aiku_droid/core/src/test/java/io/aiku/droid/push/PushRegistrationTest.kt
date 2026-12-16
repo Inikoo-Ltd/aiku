@@ -34,7 +34,13 @@ class FakePushTokenApi : PushTokenApi {
 }
 
 class FakePushTokenSource(override var isAvailable: Boolean = true, var token: String? = "fcm-1") : PushTokenSource {
+    var forgotten = 0
+
     override suspend fun currentToken(): String? = token
+
+    override suspend fun forget() {
+        forgotten++
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -73,6 +79,24 @@ class PushRegistrationTest {
         sessions.start(StaffSession(token = "9|next", userId = 44, username = "packer", displayName = "Cy"), rememberOnDevice = false)
 
         assertEquals(listOf("8|new", "9|next"), api.registrations.map { it.first })
+    }
+
+    @Test
+    fun `ending the session clears this device's notifications and forgets its push token, until the next sign in`() {
+        val sessions = FakeSessions(session = null)
+        registration(sessions).start()
+        assertEquals(0, tokens.forgotten)
+
+        sessions.start(StaffSession(token = "8|new", userId = 43, username = "picker", displayName = "Bo"), rememberOnDevice = false)
+        assertEquals(0, tokens.forgotten)
+        sessions.end()
+
+        assertEquals(1, tokens.forgotten)
+        assertEquals(1, clearedNotifications)
+
+        sessions.start(StaffSession(token = "9|next", userId = 44, username = "packer", displayName = "Cy"), rememberOnDevice = false)
+        assertEquals(listOf("8|new", "9|next"), api.registrations.map { it.first })
+        assertEquals(1, tokens.forgotten)
     }
 
     @Test

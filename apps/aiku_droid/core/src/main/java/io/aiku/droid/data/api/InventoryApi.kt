@@ -298,6 +298,27 @@ data class StockMovement(
 data class MovementPage(val movements: List<StockMovement>, val meta: ListMeta)
 
 @Serializable
+data class EmptyLocationLink(
+    val id: Long,
+    val date: String? = null,
+    val code: String = "",
+    val name: String = "",
+    @SerialName("location_code") val locationCode: String = "",
+)
+
+data class EmptyLocationLinkPage(val rows: List<EmptyLocationLink>, val meta: ListMeta)
+
+enum class EmptyLocationList(val key: String, val path: String) {
+    ToRemove("to_remove", "empty-location-org-stocks"),
+    Removed("removed", "removed-empty-location-org-stocks"),
+    ;
+
+    companion object {
+        fun fromKey(key: String?): EmptyLocationList = entries.firstOrNull { it.key == key } ?: ToRemove
+    }
+}
+
+@Serializable
 data class InventoryDashboard(
     @SerialName("currency_code") val currencyCode: String? = null,
     @Serializable(with = LenientDouble::class) @SerialName("stock_value") val stockValue: Double = 0.0,
@@ -602,6 +623,8 @@ interface InventoryApi {
     suspend fun orgStock(token: String, warehouseId: Long, orgStockId: Long): GoodsOutResult<OrgStockDetail>
 
     suspend fun orgStockMovements(token: String, warehouseId: Long, orgStockId: Long, flow: MovementFlow?, page: Int, perPage: Int): GoodsOutResult<MovementPage>
+
+    suspend fun emptyLocationLinks(token: String, warehouseId: Long, list: EmptyLocationList, search: String, page: Int, perPage: Int): GoodsOutResult<EmptyLocationLinkPage>
 
     suspend fun writeOrgStock(token: String, warehouseId: Long, orgStockId: Long, write: OrgStockWrite): GoodsOutResult<OrgStockWriteOutcome>
 

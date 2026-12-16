@@ -61,6 +61,8 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -533,9 +535,50 @@ class DeliveryNoteViewModelTest {
         api.writeResult = GoodsOutResult.Loaded(NoteActionOutcome(note = note(state = "packed"), status = "done", message = "Shipment added."))
         viewModel.confirmOverrideLock()
 
-        assertEquals(DeliveryNoteWrite.AddShipment(shipperId = 9, tracking = "TRK-1", overrideLock = true), api.writes.last())
+        assertEquals(DeliveryNoteWrite.AddShipment(shipperId = 9, tracking = "TRK-1", overrideLock = true), (api.writes.last() as DeliveryNoteWrite.AddShipment).copy(clientRequestId = null))
         assertNull(viewModel.state.value.shipmentFollowUp)
         assertEquals(DeliveryNoteEvent.Acted(message = "Shipment added.", isNothingChanged = false, route = null), viewModel.state.value.event)
+    }
+
+    @Test
+    fun `adding a shipment sends a request id and repeats it once with the same id when aiku cannot be reached`() {
+        api.note = note(state = "packed")
+        api.writeResult = GoodsOutResult.Unreachable
+        val viewModel = loadedViewModel()
+
+        viewModel.act(DeliveryNoteWrite.AddShipment(shipperId = 9, tracking = "TRK-1"))
+
+        val sent = api.writes.filterIsInstance<DeliveryNoteWrite.AddShipment>()
+        assertEquals(2, sent.size)
+        assertNotNull(sent.first().clientRequestId)
+        assertEquals(sent.first().clientRequestId, sent.last().clientRequestId)
+
+        api.writeResult = GoodsOutResult.Loaded(NoteActionOutcome(note = note(state = "packed"), status = "done", message = "Shipment added."))
+        viewModel.act(DeliveryNoteWrite.AddShipment(shipperId = 9, tracking = "TRK-2"))
+
+        val next = api.writes.last() as DeliveryNoteWrite.AddShipment
+        assertEquals(3, api.writes.filterIsInstance<DeliveryNoteWrite.AddShipment>().size)
+        assertNotEquals(sent.first().clientRequestId, next.clientRequestId)
+    }
+
+    @Test
+    fun `each scan carries its own request id, repeated once with the same id when aiku cannot be reached`() {
+        api.note = note(state = "handling", line = line(picked = 1.0, toPick = 5.0))
+        api.scanResult = GoodsOutResult.Unreachable
+        val viewModel = loadedViewModel()
+
+        viewModel.scanToPick("AWO-12")
+
+        assertEquals(2, api.scans.size)
+        assertNotNull(api.scanRequestIds.first())
+        assertEquals(api.scanRequestIds[0], api.scanRequestIds[1])
+        assertEquals(ScanLogStatus.FAILED, viewModel.state.value.scanLog.first().status)
+
+        api.scanResult = scanOutcome(status = ScanPickStatus.PICKED, line = line(picked = 2.0, toPick = 4.0), message = null)
+        viewModel.scanToPick("AWO-12")
+
+        assertEquals(3, api.scans.size)
+        assertNotEquals(api.scanRequestIds[0], api.scanRequestIds[2])
     }
 
     @Test
@@ -766,6 +809,7 @@ class DeliveryNoteViewModelTest {
         val writes = mutableListOf<DeliveryNoteWrite>()
         val scans = mutableListOf<ScanPickRequest>()
         val packScans = mutableListOf<ScanPackRequest>()
+        val scanRequestIds = mutableListOf<String?>()
         val downloads = mutableListOf<String>()
         val trolleyRequests = mutableListOf<Pair<Long, Boolean>>()
         var noteLoads = 0
@@ -791,7 +835,8 @@ class DeliveryNoteViewModelTest {
         }
 
         override suspend fun scanPick(token: String, deliveryNoteId: Long, request: ScanPickRequest): GoodsOutResult<ScanPickOutcome> {
-            scans += request
+            scans += request.copy(clientRequestId = null)
+            scanRequestIds += request.clientRequestId
             return scanResult
         }
 
@@ -805,7 +850,8 @@ class DeliveryNoteViewModelTest {
         override suspend fun pickers(token: String, warehouseId: Long): GoodsOutResult<List<Picker>> = GoodsOutResult.Loaded(emptyList())
 
         override suspend fun scanPack(token: String, deliveryNoteId: Long, request: ScanPackRequest): GoodsOutResult<ScanPackOutcome> {
-            packScans += request
+            packScans += request.copy(clientRequestId = null)
+            scanRequestIds += request.clientRequestId
             return scanPackResult
         }
 

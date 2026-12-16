@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">病假</string>
     <string name="clocking_leave_morning">上午</string>
     <string name="clocking_leave_no_types">您的组织尚未设置任何请假类型。</string>
-    <string name="clocking_leave_reason">原因</string>
+    <string name="clocking_leave_reason">原因（可选）</string>
     <string name="clocking_leave_request">申请请假</string>
     <string name="clocking_leave_requested">已提交请假申请</string>
     <string name="clocking_leave_start">开始日期</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">考勤打卡</string>
     <string name="menu_dashboard_subtitle">待处理、今日发货、库存提醒</string>
     <string name="menu_fulfilment_tag">仓储履约</string>
-    <string name="menu_kicker">您在 Aiku 中可打开的全部内容</string>
+    <string name="menu_kicker">您可打开的全部内容</string>
     <string name="menu_log_out">退出登录</string>
     <string name="menu_search_label">搜索 SKO、库位或发货单</string>
     <string name="menu_search_placeholder">搜索 SKO、库位、发货单</string>
@@ -2459,4 +2459,20 @@
     <string name="filter_no_match">没有匹配项</string>
     <string name="goodsout_extra_crm_sent">已发送给客服。回复会在 Verba 中显示。</string>
     <string name="goodsout_extra_open_in_verba">在 Verba 中打开</string>
+    <string name="locations_empty_links_title">空库位</string>
+    <string name="locations_empty_links_to_remove">待移除</string>
+    <string name="locations_empty_links_removed">已移除</string>
+    <string name="locations_empty_links_search">SKO 或库位（开头为）</string>
+    <string name="locations_empty_links_none_to_remove">没有待移除的空库位。</string>
+    <string name="locations_empty_links_none_removed">还没有 SKO 从空库位移除。</string>
+    <string name="locations_empty_links_failed">无法加载空库位</string>
+    <string name="locations_empty_links_more_failed">无法加载更多空库位</string>
+    <string name="locations_empty_links_removed_on">移除于 %1$s</string>
+    <string name="locations_empty_links_footnote">所在库位已无库存的 SKO。开启自动移除后，它们会在下一次每小时运行时失去该库位。</string>
+    <string name="clocking_timesheets_week">周</string>
+    <string name="clocking_timesheets_month">月</string>
+    <string name="clocking_timesheets_this_month">本月</string>
+    <string name="clocking_timesheets_last_month">上月</string>
+    <string name="clocking_timesheets_previous_month">上一月</string>
+    <string name="clocking_timesheets_next_month">下一月</string>
 </resources>

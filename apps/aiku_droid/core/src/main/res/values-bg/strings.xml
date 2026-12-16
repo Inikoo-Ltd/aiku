@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Отпуск по болест</string>
     <string name="clocking_leave_morning">Сутрин</string>
     <string name="clocking_leave_no_types">За вашата организация не са настроени видове отпуск.</string>
-    <string name="clocking_leave_reason">Причина</string>
+    <string name="clocking_leave_reason">Причина (по избор)</string>
     <string name="clocking_leave_request">Заяви отпуск</string>
     <string name="clocking_leave_requested">Отпускът е заявен</string>
     <string name="clocking_leave_start">Начална дата</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Отчитане на работно време</string>
     <string name="menu_dashboard_subtitle">Чакащи, изпратени днес, сигнали за наличности</string>
     <string name="menu_fulfilment_tag">Фулфилмънт</string>
-    <string name="menu_kicker">Всичко, което можете да отворите в Aiku</string>
+    <string name="menu_kicker">Всичко, което можете да отворите</string>
     <string name="menu_log_out">Изход</string>
     <string name="menu_search_label">Търсене на SKO, локации или стокови разписки</string>
     <string name="menu_search_placeholder">Търсене на SKO, локация, стокова разписка</string>
@@ -2574,4 +2574,20 @@
     <string name="filter_no_match">Няма съвпадения</string>
     <string name="goodsout_extra_crm_sent">Изпратено до обслужване на клиенти. Отговорите им идват във Verba.</string>
     <string name="goodsout_extra_open_in_verba">Отвори във Verba</string>
+    <string name="locations_empty_links_title">Празни локации</string>
+    <string name="locations_empty_links_to_remove">За премахване</string>
+    <string name="locations_empty_links_removed">Премахнати</string>
+    <string name="locations_empty_links_search">SKO или локация (започва с)</string>
+    <string name="locations_empty_links_none_to_remove">Няма празни локации за премахване.</string>
+    <string name="locations_empty_links_none_removed">Все още няма SKO, премахнат от празна локация.</string>
+    <string name="locations_empty_links_failed">Празните локации не можаха да се заредят</string>
+    <string name="locations_empty_links_more_failed">Не можаха да се заредят още празни локации</string>
+    <string name="locations_empty_links_removed_on">Премахнат на %1$s</string>
+    <string name="locations_empty_links_footnote">SKO, чиято локация е останала без наличност. При включено автоматично премахване те губят тази локация при следващото ежечасно изпълнение.</string>
+    <string name="clocking_timesheets_week">Седмица</string>
+    <string name="clocking_timesheets_month">Месец</string>
+    <string name="clocking_timesheets_this_month">Този месец</string>
+    <string name="clocking_timesheets_last_month">Миналия месец</string>
+    <string name="clocking_timesheets_previous_month">Предишен месец</string>
+    <string name="clocking_timesheets_next_month">Следващ месец</string>
 </resources>

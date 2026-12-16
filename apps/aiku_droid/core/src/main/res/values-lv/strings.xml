@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Slimības lapa</string>
     <string name="clocking_leave_morning">Rīts</string>
     <string name="clocking_leave_no_types">Jūsu organizācijai nav iestatīts neviens atvaļinājuma veids.</string>
-    <string name="clocking_leave_reason">Iemesls</string>
+    <string name="clocking_leave_reason">Iemesls (nav obligāts)</string>
     <string name="clocking_leave_request">Pieprasīt atvaļinājumu</string>
     <string name="clocking_leave_requested">Atvaļinājums pieprasīts</string>
     <string name="clocking_leave_start">Sākuma datums</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Pieraksts</string>
     <string name="menu_dashboard_subtitle">Neapstrādātie darbi, šodien nosūtītais, krājumu brīdinājumi</string>
     <string name="menu_fulfilment_tag">Fulfilment</string>
-    <string name="menu_kicker">Viss, ko varat atvērt sistēmā Aiku</string>
+    <string name="menu_kicker">Viss, ko varat atvērt</string>
     <string name="menu_log_out">Izrakstīties</string>
     <string name="menu_search_label">Meklēt SKO, vietas vai piegādes pavadzīmes</string>
     <string name="menu_search_placeholder">Meklēt SKO, vietu, piegādes pavadzīmi</string>
@@ -2689,4 +2689,20 @@
     <string name="filter_no_match">Nekas neatbilst</string>
     <string name="goodsout_extra_crm_sent">Nosūtīts klientu apkalpošanai. Atbildes pienāks Verbā.</string>
     <string name="goodsout_extra_open_in_verba">Atvērt Verbā</string>
+    <string name="locations_empty_links_title">Tukšas noliktavas vietas</string>
+    <string name="locations_empty_links_to_remove">Jānoņem</string>
+    <string name="locations_empty_links_removed">Noņemtās</string>
+    <string name="locations_empty_links_search">SKO vai noliktavas vieta (sākas ar)</string>
+    <string name="locations_empty_links_none_to_remove">Nav tukšu noliktavas vietu, ko noņemt.</string>
+    <string name="locations_empty_links_none_removed">Neviena SKO vēl nav noņemta no tukšas noliktavas vietas.</string>
+    <string name="locations_empty_links_failed">Neizdevās ielādēt tukšās noliktavas vietas</string>
+    <string name="locations_empty_links_more_failed">Neizdevās ielādēt vairāk tukšu noliktavas vietu</string>
+    <string name="locations_empty_links_removed_on">Noņemta %1$s</string>
+    <string name="locations_empty_links_footnote">SKO, kuru noliktavas vietā ir beigušies krājumi. Ja automātiskā noņemšana ir ieslēgta, nākamajā ikstundas palaišanā tās zaudē šo vietu.</string>
+    <string name="clocking_timesheets_week">Nedēļa</string>
+    <string name="clocking_timesheets_month">Mēnesis</string>
+    <string name="clocking_timesheets_this_month">Šis mēnesis</string>
+    <string name="clocking_timesheets_last_month">Pagājušais mēnesis</string>
+    <string name="clocking_timesheets_previous_month">Iepriekšējais mēnesis</string>
+    <string name="clocking_timesheets_next_month">Nākamais mēnesis</string>
 </resources>

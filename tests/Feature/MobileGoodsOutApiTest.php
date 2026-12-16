@@ -854,11 +854,18 @@ test('mobile scan to pick picks through the web scan and reports what the line r
     $location = goodsOutLineLocation($line)->location;
     $scan     = fn (array $body, ?DeliveryNote $note = null) => postGoodsOut('grp.api.mobile.delivery_notes.scan_pick', ($note ?? $deliveryNote)->id, $body);
 
-    $scan(['barcode' => $line->orgStock->barcode, 'quantity' => 1])->assertOk()
+    $requestId = (string) Str::uuid();
+    $scan(['barcode' => $line->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()
         ->assertJsonPath('result.status', 'picked')
         ->assertJsonPath('result.message', "Picked 1 x {$line->orgStock->code} from $location->code, 1 still to pick")
         ->assertJsonPath('result.item.id', $line->id)
         ->assertJsonPath('data.lines.0.quantity_picked', 1);
+    $scan(['barcode' => $line->orgStock->barcode, 'quantity' => 1, 'client_request_id' => $requestId])->assertOk()
+        ->assertJsonPath('result.status', 'nothing_changed')
+        ->assertJsonPath('result.message', 'Already done.')
+        ->assertJsonPath('result.item', null)
+        ->assertJsonPath('data.lines.0.quantity_picked', 1);
+    $scan(['barcode' => $line->orgStock->barcode, 'client_request_id' => 'not-a-uuid'])->assertUnprocessable()->assertJsonValidationErrors(['client_request_id']);
     $scan(['barcode' => $line->orgStock->barcode, 'quantity' => 1])->assertOk()
         ->assertJsonPath('result.status', 'picked')
         ->assertJsonPath('result.message', "Picked 1 x {$line->orgStock->code} from $location->code")

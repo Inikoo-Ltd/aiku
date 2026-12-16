@@ -386,6 +386,18 @@ class OkHttpMobileApi(
             ?.let { (statusCode, responseBody) -> InventoryResponses.parseLocation(statusCode, responseBody) }
             ?: GoodsOutResult.Unreachable
 
+    override suspend fun emptyLocationLinks(
+        token: String,
+        warehouseId: Long,
+        list: EmptyLocationList,
+        search: String,
+        page: Int,
+        perPage: Int,
+    ): GoodsOutResult<EmptyLocationLinkPage> =
+        execute(get(urlWith("$mobileApiUrl/warehouses/$warehouseId/${list.path}", InventoryResponses.emptyLocationLinkParameters(search, page, perPage)), token))
+            ?.let { (statusCode, responseBody) -> InventoryResponses.parseEmptyLocationLinks(statusCode, responseBody) }
+            ?: GoodsOutResult.Unreachable
+
     override suspend fun locationMovements(token: String, locationId: Long, page: Int, perPage: Int): GoodsOutResult<MovementPage> =
         execute(get(urlWith("$mobileApiUrl/locations/$locationId/stock-movements", InventoryResponses.pageParameters(page, perPage)), token))
             ?.let { (statusCode, responseBody) -> InventoryResponses.parseMovements(statusCode, responseBody) }

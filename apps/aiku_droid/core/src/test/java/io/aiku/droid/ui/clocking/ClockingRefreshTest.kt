@@ -35,6 +35,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -155,6 +156,23 @@ class ClockingRefreshTest {
         assertEquals(timesheetsBefore + 3, clockingApi.timesheetRequests.size)
     }
 
+    @Test
+    fun `a month of timesheets asks for its first to its last day and is kept apart from the weeks`() {
+        val clocking = ClockingViewModel(clockingApi, FakeSessions(), testScreenCache())
+        val february = YearMonth.of(2026, 2)
+
+        clocking.loadMonth(february)
+
+        assertEquals(LocalDate.of(2026, 2, 1) to LocalDate.of(2026, 2, 28), clockingApi.timesheetRanges.last())
+        assertEquals(february, clocking.state.value.week.requestedMonth)
+        assertEquals(LocalDate.of(2026, 2, 1), clocking.state.value.week.requestedFrom)
+
+        clocking.loadWeek(LocalDate.of(2026, 2, 2))
+
+        assertEquals(LocalDate.of(2026, 2, 2) to LocalDate.of(2026, 2, 8), clockingApi.timesheetRanges.last())
+        assertNull(clocking.state.value.week.requestedMonth)
+    }
+
     private class FakeHrApi : HrApi {
         var leaves = listOf(Leave(id = 1))
         val leavePages = mutableListOf<Int>()
@@ -209,6 +227,7 @@ class ClockingRefreshTest {
         var statusRequests = 0
         var statusGate: CompletableDeferred<Unit>? = null
         val timesheetRequests = mutableListOf<LocalDate?>()
+        val timesheetRanges = mutableListOf<Pair<LocalDate?, LocalDate?>>()
 
         override suspend fun clocking(token: String): ClockingResult<ClockingStatus> {
             statusRequests++
@@ -218,6 +237,7 @@ class ClockingRefreshTest {
 
         override suspend fun timesheets(token: String, from: LocalDate?, to: LocalDate?): ClockingResult<TimesheetPeriod> {
             timesheetRequests += from
+            timesheetRanges += from to to
             return ClockingResult.Loaded(TimesheetPeriod(timesheets = from?.let { listOf(Timesheet(date = it.toString())) }.orEmpty()))
         }
 

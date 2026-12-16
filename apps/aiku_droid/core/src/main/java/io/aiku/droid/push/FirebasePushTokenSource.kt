@@ -34,6 +34,27 @@ class FirebasePushTokenSource(private val context: Context) : PushTokenSource {
         }
     }
 
+    override suspend fun forget() {
+        if (!isAvailable) {
+            return
+        }
+        suspendCancellableCoroutine { continuation ->
+            runCatching { FirebaseMessaging.getInstance().deleteToken() }
+                .onFailure { exception ->
+                    Log.w(LOG_TAG, "Push token not deleted", exception)
+                    continuation.resume(Unit)
+                }
+                .onSuccess { task ->
+                    task.addOnCompleteListener { completed ->
+                        if (!completed.isSuccessful) {
+                            Log.w(LOG_TAG, "Push token not deleted", completed.exception)
+                        }
+                        continuation.resume(Unit)
+                    }
+                }
+        }
+    }
+
     private companion object {
         const val LOG_TAG = "AikuPush"
     }

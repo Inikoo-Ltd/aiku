@@ -243,7 +243,7 @@
     <string name="clocking_leave_end">End date</string>
     <string name="clocking_leave_date">Date</string>
     <string name="clocking_leave_holidays_hint">Past days and public holidays can’t be chosen.</string>
-    <string name="clocking_leave_reason">Reason</string>
+    <string name="clocking_leave_reason">Reason (optional)</string>
     <string name="clocking_leave_certificate">Medical certificate</string>
     <string name="clocking_leave_upload_certificate">Upload medical certificate</string>
     <string name="clocking_leave_certificate_title">Replace medical certificate</string>
@@ -304,4 +304,10 @@
     <string name="clocking_error_camera_title">Camera access is off</string>
     <string name="clocking_error_camera_body">Aiku needs the camera to scan the clocking machine’s QR code. Turn it on in your phone settings.</string>
     <string name="clocking_error_open_settings">Open settings</string>
+    <string name="clocking_timesheets_week">Week</string>
+    <string name="clocking_timesheets_month">Month</string>
+    <string name="clocking_timesheets_this_month">This month</string>
+    <string name="clocking_timesheets_last_month">Last month</string>
+    <string name="clocking_timesheets_previous_month">Previous month</string>
+    <string name="clocking_timesheets_next_month">Next month</string>
 </resources>

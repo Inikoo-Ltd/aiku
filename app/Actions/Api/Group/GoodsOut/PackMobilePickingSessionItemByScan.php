@@ -47,8 +47,19 @@ class PackMobilePickingSessionItemByScan
             'barcode'               => ['required', 'string', 'max:255'],
             'quantity'              => ['sometimes', 'nullable', 'numeric', 'gt:0'],
             'delivery_note_item_id' => ['sometimes', 'nullable', 'integer'],
+            'client_request_id'     => ['sometimes', 'nullable', 'uuid'],
         ])->validate();
 
+        return MobileClientRequest::once(
+            $user,
+            $data['client_request_id'] ?? null,
+            fn () => $this->packByScan($pickingSession, $user, $data),
+            fn () => $this->respondWithPickingSession($pickingSession, $user, 'nothing_changed', __('Already done.'), ['item' => null, 'delivery_note' => null])
+        );
+    }
+
+    private function packByScan(PickingSession $pickingSession, User $user, array $data): JsonResponse
+    {
         $packedBefore = $pickingSession->deliveryNotesItems()->get()
             ->mapWithKeys(fn (DeliveryNoteItem $deliveryNoteItem) => [$deliveryNoteItem->id => $this->packedQuantity($deliveryNoteItem)]);
 

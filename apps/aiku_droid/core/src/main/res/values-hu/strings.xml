@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Betegszabadság</string>
     <string name="clocking_leave_morning">Délelőtt</string>
     <string name="clocking_leave_no_types">A szervezetében nincsenek szabadságtípusok beállítva.</string>
-    <string name="clocking_leave_reason">Indok</string>
+    <string name="clocking_leave_reason">Indok (nem kötelező)</string>
     <string name="clocking_leave_request">Szabadság kérése</string>
     <string name="clocking_leave_requested">Szabadság kérve</string>
     <string name="clocking_leave_start">Kezdő dátum</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Munkaidő-rögzítés</string>
     <string name="menu_dashboard_subtitle">Hátralékok, ma feladott, készletriasztások</string>
     <string name="menu_fulfilment_tag">Fulfilment</string>
-    <string name="menu_kicker">Minden, amit megnyithat az Aikuban</string>
+    <string name="menu_kicker">Minden, amit megnyithat</string>
     <string name="menu_log_out">Kijelentkezés</string>
     <string name="menu_search_label">SKO-k, raktárhelyek vagy szállítólevelek keresése</string>
     <string name="menu_search_placeholder">SKO, raktárhely, szállítólevél keresése</string>
@@ -2574,4 +2574,20 @@
     <string name="filter_no_match">Nincs találat</string>
     <string name="goodsout_extra_crm_sent">Elküldve az ügyfélszolgálatnak. A válaszok a Verbában érkeznek.</string>
     <string name="goodsout_extra_open_in_verba">Megnyitás a Verbában</string>
+    <string name="locations_empty_links_title">Üres raktárhelyek</string>
+    <string name="locations_empty_links_to_remove">Eltávolítandó</string>
+    <string name="locations_empty_links_removed">Eltávolítva</string>
+    <string name="locations_empty_links_search">SKO vagy raktárhely (ezzel kezdődik)</string>
+    <string name="locations_empty_links_none_to_remove">Nincs eltávolítandó üres raktárhely.</string>
+    <string name="locations_empty_links_none_removed">Még egy SKO-t sem távolítottak el üres raktárhelyről.</string>
+    <string name="locations_empty_links_failed">Nem sikerült betölteni az üres raktárhelyeket</string>
+    <string name="locations_empty_links_more_failed">Nem sikerült további üres raktárhelyeket betölteni</string>
+    <string name="locations_empty_links_removed_on">Eltávolítva: %1$s</string>
+    <string name="locations_empty_links_footnote">Azok az SKO-k, amelyek raktárhelyén elfogyott a készlet. Bekapcsolt automatikus eltávolítással a következő óránkénti futáskor elveszítik ezt a raktárhelyet.</string>
+    <string name="clocking_timesheets_week">Hét</string>
+    <string name="clocking_timesheets_month">Hónap</string>
+    <string name="clocking_timesheets_this_month">Ez a hónap</string>
+    <string name="clocking_timesheets_last_month">Múlt hónap</string>
+    <string name="clocking_timesheets_previous_month">Előző hónap</string>
+    <string name="clocking_timesheets_next_month">Következő hónap</string>
 </resources>

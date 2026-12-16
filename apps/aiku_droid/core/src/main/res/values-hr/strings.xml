@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Bolovanje</string>
     <string name="clocking_leave_morning">Jutro</string>
     <string name="clocking_leave_no_types">Za vašu organizaciju nisu postavljene vrste dopusta.</string>
-    <string name="clocking_leave_reason">Razlog</string>
+    <string name="clocking_leave_reason">Razlog (neobavezno)</string>
     <string name="clocking_leave_request">Zatraži dopust</string>
     <string name="clocking_leave_requested">Dopust zatražen</string>
     <string name="clocking_leave_start">Datum početka</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Evidencija radnog vremena</string>
     <string name="menu_dashboard_subtitle">Zaostaci, poslano danas, upozorenja o zalihama</string>
     <string name="menu_fulfilment_tag">Fulfilment</string>
-    <string name="menu_kicker">Sve što možete otvoriti u Aikuu</string>
+    <string name="menu_kicker">Sve što možete otvoriti</string>
     <string name="menu_log_out">Odjava</string>
     <string name="menu_search_label">Pretraži SKO-ove, lokacije ili otpremnice</string>
     <string name="menu_search_placeholder">Traži SKO, lokaciju, otpremnicu</string>
@@ -2689,4 +2689,20 @@
     <string name="filter_no_match">Nema podudaranja</string>
     <string name="goodsout_extra_crm_sent">Poslano službi za korisnike. Odgovori stižu u Verbu.</string>
     <string name="goodsout_extra_open_in_verba">Otvori u Verbi</string>
+    <string name="locations_empty_links_title">Prazne lokacije</string>
+    <string name="locations_empty_links_to_remove">Za uklanjanje</string>
+    <string name="locations_empty_links_removed">Uklonjeno</string>
+    <string name="locations_empty_links_search">SKO ili lokacija (počinje s)</string>
+    <string name="locations_empty_links_none_to_remove">Nema praznih lokacija za uklanjanje.</string>
+    <string name="locations_empty_links_none_removed">Nijedan SKO još nije uklonjen s prazne lokacije.</string>
+    <string name="locations_empty_links_failed">Učitavanje praznih lokacija nije uspjelo</string>
+    <string name="locations_empty_links_more_failed">Učitavanje više praznih lokacija nije uspjelo</string>
+    <string name="locations_empty_links_removed_on">Uklonjeno %1$s</string>
+    <string name="locations_empty_links_footnote">SKO-ovi čija je lokacija ostala bez zaliha. Uz uključeno automatsko uklanjanje gube tu lokaciju pri sljedećem pokretanju svaki sat.</string>
+    <string name="clocking_timesheets_week">Tjedan</string>
+    <string name="clocking_timesheets_month">Mjesec</string>
+    <string name="clocking_timesheets_this_month">Ovaj mjesec</string>
+    <string name="clocking_timesheets_last_month">Prošli mjesec</string>
+    <string name="clocking_timesheets_previous_month">Prethodni mjesec</string>
+    <string name="clocking_timesheets_next_month">Sljedeći mjesec</string>
 </resources>

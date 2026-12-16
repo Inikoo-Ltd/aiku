@@ -146,6 +146,10 @@ class PickingResponsesTest {
             """{"barcode":"AWO-12","quantity":null,"delivery_note_item_id":41001,"location_org_stock_id":5501}""",
             GoodsOutResponses.scanPickBody(ScanPickRequest(barcode = "AWO-12", quantity = null, deliveryNoteItemId = 41001, locationOrgStockId = 5501)).toString(),
         )
+        assertEquals(
+            """{"barcode":"AWO-12","quantity":1,"delivery_note_item_id":null,"location_org_stock_id":null,"client_request_id":"req-9"}""",
+            GoodsOutResponses.scanPickBody(ScanPickRequest(barcode = "AWO-12", quantity = 1.0, clientRequestId = "req-9")).toString(),
+        )
 
         val body = """
             {"data":$noteJson,"result":{"status":"picked","message":"Picked 1 x AWO-12 from A-01-03",

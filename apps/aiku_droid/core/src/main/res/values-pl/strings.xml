@@ -174,7 +174,7 @@
     <string name="clocking_leave_medical">Zwolnienie lekarskie</string>
     <string name="clocking_leave_morning">Rano</string>
     <string name="clocking_leave_no_types">W Twojej organizacji nie skonfigurowano rodzajów urlopu.</string>
-    <string name="clocking_leave_reason">Powód</string>
+    <string name="clocking_leave_reason">Powód (opcjonalnie)</string>
     <string name="clocking_leave_request">Złóż wniosek o urlop</string>
     <string name="clocking_leave_requested">Wysłano wniosek o urlop</string>
     <string name="clocking_leave_start">Data rozpoczęcia</string>
@@ -1699,7 +1699,7 @@
     <string name="menu_clocking">Rejestracja czasu pracy</string>
     <string name="menu_dashboard_subtitle">Do realizacji, wysłane dzisiaj, alerty zapasów</string>
     <string name="menu_fulfilment_tag">Fulfilment</string>
-    <string name="menu_kicker">Wszystko, co możesz otworzyć w Aiku</string>
+    <string name="menu_kicker">Wszystko, co możesz otworzyć</string>
     <string name="menu_log_out">Wyloguj się</string>
     <string name="menu_search_label">Szukaj SKO, lokalizacji lub dowodów dostawy</string>
     <string name="menu_search_placeholder">Szukaj SKO, lokalizacji, dowodu dostawy</string>
@@ -2804,4 +2804,20 @@
     <string name="filter_no_match">Brak wyników</string>
     <string name="goodsout_extra_crm_sent">Wysłano do obsługi klienta. Odpowiedzi przyjdą w Verbie.</string>
     <string name="goodsout_extra_open_in_verba">Otwórz w Verbie</string>
+    <string name="locations_empty_links_title">Puste lokalizacje</string>
+    <string name="locations_empty_links_to_remove">Do usunięcia</string>
+    <string name="locations_empty_links_removed">Usunięte</string>
+    <string name="locations_empty_links_search">SKO lub lokalizacja (zaczyna się od)</string>
+    <string name="locations_empty_links_none_to_remove">Brak pustych lokalizacji do usunięcia.</string>
+    <string name="locations_empty_links_none_removed">Żadne SKO nie zostało jeszcze usunięte z pustej lokalizacji.</string>
+    <string name="locations_empty_links_failed">Nie udało się wczytać pustych lokalizacji</string>
+    <string name="locations_empty_links_more_failed">Nie udało się wczytać więcej pustych lokalizacji</string>
+    <string name="locations_empty_links_removed_on">Usunięto %1$s</string>
+    <string name="locations_empty_links_footnote">SKO, których lokalizacja nie ma już zapasu. Przy włączonym automatycznym usuwaniu tracą tę lokalizację przy następnym cogodzinnym przebiegu.</string>
+    <string name="clocking_timesheets_week">Tydzień</string>
+    <string name="clocking_timesheets_month">Miesiąc</string>
+    <string name="clocking_timesheets_this_month">Ten miesiąc</string>
+    <string name="clocking_timesheets_last_month">Ostatni miesiąc</string>
+    <string name="clocking_timesheets_previous_month">Poprzedni miesiąc</string>
+    <string name="clocking_timesheets_next_month">Następny miesiąc</string>
 </resources>
