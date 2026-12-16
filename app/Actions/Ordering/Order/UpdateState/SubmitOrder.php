@@ -210,7 +210,7 @@ class SubmitOrder extends OrgAction
                 $order = UpdateOrderPaymentsStatus::run($order);
                 SubmitOrder::run($splitPreOrder->order->refresh());
 
-                /** Dropshipping pays pre-orders in full upfront, second delivery and pallet estimate included (HELP-3432) */
+                /** Dropshipping pays pre-orders in full upfront, pallet estimate included (HELP-3432) */
                 if (!$splitPreOrder->is_trade) {
                     PayOrderWithCustomerBalance::make()->handle($splitPreOrder->order->refresh());
                 }

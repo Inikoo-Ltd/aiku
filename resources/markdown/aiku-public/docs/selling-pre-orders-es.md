@@ -77,7 +77,7 @@ Las mismas condiciones se repiten en el correo de confirmación del pedido y en 
 
 ## Cuando una cesta mezcla stock y pedidos anticipados
 
-Cuando se realiza el pedido, los artículos en stock y los artículos de pedido anticipado se convierten en **dos pedidos**. El pedido en stock va al almacén ahora mismo, con su entrega normal. Los artículos de pedido anticipado forman un pedido propio, con sus propios gastos de envío, que espera hasta que llega la mercancía. Cada pedido muestra una nota que remite al otro.
+Cuando se realiza el pedido, los artículos en stock y los artículos de pedido anticipado se convierten en **dos pedidos**. El pedido en stock va al almacén ahora mismo, con el envío y los cargos que el cliente pagó al finalizar la compra. Los artículos de pedido anticipado forman un pedido propio, que espera hasta que llega la mercancía y se entrega sin coste adicional (la entrega en palé mantiene su propio cargo, ver más abajo). Nada de lo que el cliente pagó se vuelve a calcular: una cesta que alcanzó el envío gratuito lo mantiene en los dos pedidos. Cada pedido muestra una nota que remite al otro.
 
 Al pagar, una cesta mixta dice "We'll send your in-stock items now and your pre-order items as soon as they arrive." El cliente puede en su lugar marcar **Hold my order and send everything together** (retener mi pedido y enviarlo todo junto): entonces no se divide nada y todo el pedido espera a la mercancía del pedido anticipado. Una cesta solo con artículos de pedido anticipado dice "We'll dispatch your order as soon as the goods arrive."
 

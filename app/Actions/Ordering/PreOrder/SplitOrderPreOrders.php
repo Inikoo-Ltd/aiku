@@ -13,6 +13,7 @@ use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Order\UpdateOrderDeliveryAddress;
 use App\Actions\Ordering\Order\UpdateOrderShippingEngineAsManual;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Ordering\Order\OrderChargesEngineEnum;
 use App\Enums\Ordering\PreOrder\PreOrderStateEnum;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\PreOrder;
@@ -24,11 +25,12 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * At submit, the pre-order part of a basket becomes an order of its own, held until its goods
  * arrive (HELP-3432). In-stock items go now at normal shipping; the pre-order items are sent
- * separately when they arrive and pay their own delivery. A customer who asked to hold
- * everything, or whose basket is all pre-order, keeps one order and all of it waits.
+ * separately when they arrive. A customer who asked to hold everything, or whose basket is all
+ * pre-order, keeps one order and all of it waits.
  *
- * Lines move with the price they were sold at: discounts are not recalculated, shipping and
- * charges are, because each order is now its own delivery.
+ * The checkout was paid for the basket as priced, so nothing is repriced (HELP-5321): lines move
+ * with the price they were sold at, the in-stock order keeps the basket's shipping and charges,
+ * and the pre-order's own delivery is free, except a pallet delivery, which was estimated at checkout.
  */
 class SplitOrderPreOrders
 {
@@ -61,6 +63,7 @@ class SplitOrderPreOrders
             }
 
             $preOrderOrder = $this->storeSiblingOrder($order);
+            $this->keepBasketShippingAndCharges($order, $preOrderOrder);
 
             foreach ($basketPreOrders['lines'] as $line) {
                 $this->moveLine(Transaction::find($line['transaction_id']), $preOrderOrder, $line);
@@ -71,6 +74,20 @@ class SplitOrderPreOrders
 
             return $this->storePreOrder($preOrderOrder, $order, $basketPreOrders);
         });
+    }
+
+    /**
+     * Each half on its own may fall under a free-shipping step or a small-order charge the basket was above.
+     */
+    private function keepBasketShippingAndCharges(Order $order, Order $preOrderOrder): void
+    {
+        $preOrderOrder->update(['charges_engine' => OrderChargesEngineEnum::MANUAL]);
+        UpdateOrderShippingEngineAsManual::run($preOrderOrder, ['shipping_amount' => 0]);
+
+        $order->update(['charges_engine' => OrderChargesEngineEnum::MANUAL]);
+        if (!$order->is_shipping_tbc) {
+            UpdateOrderShippingEngineAsManual::run($order, ['shipping_amount' => (float) $order->shipping_amount]);
+        }
     }
 
     /**

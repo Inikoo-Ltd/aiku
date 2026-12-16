@@ -76,7 +76,7 @@ The same terms are repeated in the order confirmation email and on the invoice.
 
 ## When a basket mixes stock and pre-orders
 
-When the order is placed, the in-stock items and the pre-order items become **two orders**. The in-stock order goes to the warehouse now, with its normal delivery. The pre-order items form an order of their own, with their own delivery charge, which waits until the goods arrive. Each order shows a note pointing to the other.
+When the order is placed, the in-stock items and the pre-order items become **two orders**. The in-stock order goes to the warehouse now, with the delivery and charges the customer paid at checkout. The pre-order items form an order of their own, which waits until the goods arrive and is delivered at no extra charge (a pallet delivery keeps its own charge, see below). Nothing the customer paid for is priced again: a basket that reached free delivery keeps it on both orders. Each order shows a note pointing to the other.
 
 At checkout a mixed basket says "We'll send your in-stock items now and your pre-order items as soon as they arrive." The customer can instead tick **Hold my order and send everything together**: then nothing is split and the whole order waits for the pre-order goods. A basket with only pre-order items says "We'll dispatch your order as soon as the goods arrive."
 

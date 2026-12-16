@@ -7422,6 +7422,47 @@ describe('pre-orders (HELP-3432)', function () {
             ->and($preOrder->order->deliveryNotes()->count())->toBe(1);
     });
 
+    test('HELP-5321 a basket that reached free shipping keeps it on both orders of the split, so both stay paid in full', function () {
+        $customer = ($this->fundedCustomer)(10000);
+
+        $schemaBefore = $this->shop->shipping_zone_schema_id;
+        $this->beforeApplicationDestroyed(fn () => DB::table('shops')->where('id', $this->shop->id)->update(['shipping_zone_schema_id' => $schemaBefore]));
+        $schema = StoreShippingZoneSchema::make()->action($this->shop, ['name' => 'HELP-5321 free above 150']);
+        StoreShippingZone::make()->action($schema, [
+            'code'        => 'ZONE-5321',
+            'name'        => 'Free above 150',
+            'status'      => true,
+            'price'       => ['type' => 'Step Order Items Net Amount', 'steps' => [['from' => 0, 'to' => 149.99, 'price' => 10], ['from' => 149.99, 'to' => 'INF', 'price' => 0]]],
+            'territories' => [['country_code' => $customer->deliveryAddress->country_code]],
+            'position'    => 1,
+            'is_failover' => false,
+        ]);
+        $this->shop->update(['shipping_zone_schema_id' => $schema->id]);
+
+        $inStock = ($this->preOrderProduct)([]);
+        DB::table('products')->where('id', $inStock->id)->update(['status' => ProductStatusEnum::FOR_SALE->value, 'available_quantity' => 100]);
+        $inStock->orgStocks()->update(['quantity_available' => 100]);
+        $backOrder = ($this->preOrderProduct)(['is_back_order' => true]);
+
+        $basket = StoreOrder::make()->action($customer, Order::factory()->definition());
+        StoreTransaction::make()->action($basket, $inStock->fresh()->currentHistoricProduct, array_merge(Transaction::factory()->definition(), ['quantity_ordered' => 1]));
+        StoreTransaction::make()->action($basket, $backOrder->currentHistoricProduct, array_merge(Transaction::factory()->definition(), ['quantity_ordered' => 1]));
+        $basket->refresh();
+        expect((float) $basket->shipping_amount)->toBe(0.0);
+
+        \App\Actions\Ordering\PreOrder\AcceptBasketPreOrderTerms::run($basket, false);
+        expect(PayRetinaOrderWithBalance::make()->handle($basket->fresh())['success'])->toBeTrue();
+
+        $parent = $basket->fresh();
+        $child  = $parent->splitPreOrder->order;
+
+        expect((float) $parent->shipping_amount)->toBe(0.0)
+            ->and((float) $child->shipping_amount)->toBe(0.0)
+            ->and((float) $parent->total_amount + (float) $child->total_amount)->toBe((float) $basket->total_amount)
+            ->and((float) $parent->payment_amount)->toBe((float) $parent->total_amount)
+            ->and((float) $child->payment_amount)->toBe((float) $child->total_amount);
+    });
+
     test('a balance not paid in time keeps at most the made-to-order deposit, and nothing for dropshipping', function () {
         $madeToOrder = ($this->preOrderProduct)(['is_made_to_order' => true]);
         $customer    = ($this->fundedCustomer)(10000);

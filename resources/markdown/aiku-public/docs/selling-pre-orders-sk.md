@@ -77,7 +77,7 @@ Tie isté podmienky sa zopakujú v e-maile s potvrdením objednávky a na faktú
 
 ## Keď sa v košíku miešajú skladové položky a predobjednávky
 
-Keď je objednávka zadaná, skladové položky a položky na predobjednávku sa stanú **dvoma objednávkami**. Skladová objednávka ide do skladu hneď, s bežným doručením. Položky na predobjednávku tvoria vlastnú objednávku, s vlastným poplatkom za doručenie, ktorá čaká, kým tovar nedorazí. Na oboch objednávkach je poznámka odkazujúca na tú druhú.
+Keď je objednávka zadaná, skladové položky a položky na predobjednávku sa stanú **dvoma objednávkami**. Skladová objednávka ide do skladu hneď, s doručením a poplatkami, ktoré zákazník zaplatil pri pokladni. Položky na predobjednávku tvoria vlastnú objednávku, ktorá čaká, kým tovar nedorazí, a doručí sa bez ďalšieho poplatku (doprava na palete má vlastný poplatok, pozri nižšie). Nič, čo zákazník zaplatil, sa znova neoceňuje: košík, ktorý dosiahol dopravu zadarmo, ju má na oboch objednávkach. Na oboch objednávkach je poznámka odkazujúca na tú druhú.
 
 Pri pokladni zmiešaný košík uvádza „We'll send your in-stock items now and your pre-order items as soon as they arrive.“ Zákazník môže namiesto toho zaškrtnúť **Hold my order and send everything together**: vtedy sa nič nerozdelí a celá objednávka čaká na tovar z predobjednávky. Košík len s predobjednanými položkami uvádza „We'll dispatch your order as soon as the goods arrive.“
 
