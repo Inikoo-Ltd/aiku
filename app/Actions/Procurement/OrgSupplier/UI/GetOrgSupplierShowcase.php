@@ -26,6 +26,8 @@ class GetOrgSupplierShowcase
     {
         $showcase = GetSupplierShowcase::run($orgSupplier->supplier, $editRoute);
 
+        $showcase['terms']['preferred_port_of_import'] = filled($orgSupplier->preferred_port_of_import) ? $this->withOrganisationLabel($orgSupplier->preferred_port_of_import) : null;
+
         $showcase['contactCard']['supplierInfo'] = [
             ...$showcase['contactCard']['supplierInfo'],
             'next_purchase_order_reference' => $this->withOrganisationLabel($this->nextPurchaseOrderReference($orgSupplier)),

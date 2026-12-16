@@ -11,6 +11,7 @@ namespace App\Actions\SupplyChain\Supplier;
 
 use App\Actions\Procurement\PurchaseOrder\SyncPurchaseOrderDepositPaid;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
+use App\Models\Procurement\OrgSupplier;
 use App\Models\SupplyChain\Supplier;
 use App\Models\SupplyChain\SupplierAgreementAcceptance;
 use Illuminate\Support\Arr;
@@ -20,6 +21,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * HELP-5237: what is agreed with a supplier in one place, as the supplier showcase, the supplier portal and the
  * purchase order PDF show it. Every value lives on the supplier (suppliers.data and suppliers.settings), so changing
  * it here changes it everywhere; the agreed terms per organisation (SupplierAgreedTerm) are a separate record.
+ * HELP-5312: only the preferred port of import differs per buying organisation, each keeping its own on its org supplier.
  * A purchase order names the Supplier Agreement acceptance it was confirmed under; otherwise the latest one counts.
  */
 class GetSupplierTerms
@@ -32,7 +34,7 @@ class GetSupplierTerms
      *     shipping_by: string|null,
      *     shipping_by_icon: string|null,
      *     incoterm: string|null,
-     *     port_of_import: string|null,
+     *     preferred_port_of_import: string|null,
      *     production_time_days: int|null,
      *     deposit: string,
      *     deposit_is_default: bool,
@@ -53,7 +55,7 @@ class GetSupplierTerms
             'shipping_by'          => $deliveryType ? StockDeliveryTypeEnum::labelFor($deliveryType->value) : null,
             'shipping_by_icon'     => $deliveryType?->icon(),
             'incoterm'             => $this->incoterm($supplier),
-            'port_of_import'       => $this->filled(Arr::get($supplier->data, 'port_of_import')),
+            'preferred_port_of_import' => $this->preferredPortsOfImport($supplier),
             'production_time_days' => $productionTime === null || $productionTime === '' ? null : (int) $productionTime,
             'deposit'              => $this->depositLabel($depositIsDefault ? (float) SyncPurchaseOrderDepositPaid::DEFAULT_DEPOSIT_PERCENTAGE : (float) $depositPercentage),
             'deposit_is_default'   => $depositIsDefault,
@@ -74,6 +76,17 @@ class GetSupplierTerms
         }
 
         return trim($incoterm.' '.Arr::get($supplier->data, 'port_of_export', ''));
+    }
+
+    /**
+     * One line per buying organisation that named its port: "AW: Felixstowe".
+     */
+    private function preferredPortsOfImport(Supplier $supplier): ?string
+    {
+        return UpdateSupplier::buyingOrgSuppliers($supplier)
+            ->filter(fn (OrgSupplier $orgSupplier) => filled($orgSupplier->preferred_port_of_import))
+            ->map(fn (OrgSupplier $orgSupplier) => $orgSupplier->organisation->code.': '.$orgSupplier->preferred_port_of_import)
+            ->implode("\n") ?: null;
     }
 
     private function depositLabel(float $percentage): string

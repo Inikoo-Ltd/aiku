@@ -1317,7 +1317,7 @@ test('HELP-5237 buyers keep the terms with a supplier in one place, shipping by 
         'delivery_type'              => 'sea',
         'incoterm'                   => 'FOB',
         'port_of_export'             => 'Mumbai',
-        'port_of_import'             => 'Felixstowe',
+        \App\Actions\SupplyChain\Supplier\UpdateSupplier::PREFERRED_PORT_OF_IMPORT_FIELD.$this->organisation->id => 'Felixstowe',
         'production_waiting_time'    => 120,
         'default_deposit_percentage' => 0,
         'payment_terms'              => 'Balance before shipping',
@@ -1328,7 +1328,7 @@ test('HELP-5237 buyers keep the terms with a supplier in one place, shipping by 
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('showcase.terms.shipping_by', 'Sea freight')
             ->where('showcase.terms.incoterm', 'FOB Mumbai')
-            ->where('showcase.terms.port_of_import', 'Felixstowe')
+            ->where('showcase.terms.preferred_port_of_import', $this->organisation->code.': Felixstowe')
             ->where('showcase.terms.production_time_days', 120)
             ->where('showcase.terms.deposit', 'No deposit')
             ->where('showcase.terms.deposit_is_default', false)
@@ -1348,12 +1348,13 @@ test('HELP-5237 buyers keep the terms with a supplier in one place, shipping by 
     $terms = \App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh());
     expect($terms['shipping_by'])->toBe('Delivery to agent')
         ->and($terms['incoterm'])->toBe('FOB')
-        ->and($terms['port_of_import'])->toBeNull()
+        ->and($terms['preferred_port_of_import'])->toBeNull()
         ->and($terms['deposit'])->toBe('40%')
         ->and($terms['supplier_agreement'])->toBeNull();
 
     $blueprint = collect($this->get(route('grp.supply-chain.suppliers.edit', $supplier->slug))->viewData('page')['props']['formData']['blueprint'])->keyBy('key');
-    expect(array_keys($blueprint['terms']['fields']))->toBe(['currency_id', 'delivery_type', 'incoterm', 'port_of_export', 'port_of_import', 'payment_terms', 'default_deposit_percentage', 'terms_note'])
+    $portFields = \App\Actions\SupplyChain\Supplier\UpdateSupplier::buyingOrgSuppliers($supplier)->map(fn ($orgSupplier) => \App\Actions\SupplyChain\Supplier\UpdateSupplier::PREFERRED_PORT_OF_IMPORT_FIELD.$orgSupplier->organisation_id)->all();
+    expect(array_keys($blueprint['terms']['fields']))->toBe(['currency_id', 'delivery_type', 'incoterm', 'port_of_export', ...$portFields, 'payment_terms', 'default_deposit_percentage', 'terms_note'])
         ->and(collect($blueprint['terms']['fields']['delivery_type']['options'])->pluck('value')->all())->toBe(['container', 'lcl', 'air', 'parcel', 'sea', 'to_agent'])
         ->and($blueprint['terms']['fields']['incoterm'])->not->toHaveKey('showIf')
         ->and($blueprint['terms']['fields']['port_of_export']['showIf']['values'])->toBe(['container', 'lcl', 'sea'])
@@ -1460,4 +1461,54 @@ test('HELP-5237 a term emptied on the edit page is cleared, an emptied deposit g
     expect($agent->fresh()->settings['payment_terms'])->toBe('30 days');
     $this->patch(route('grp.models.agent.update', $agent->id), ['payment_terms' => ''])->assertSessionHasNoErrors();
     expect(\Illuminate\Support\Arr::get($agent->fresh()->settings, 'payment_terms'))->toBeNull();
+});
+
+test('HELP-5312 each buying organisation keeps its own preferred port of import for a supplier, changed only by who edits its procurement', function () {
+    [$supplier]        = portalSupplier($this);
+    $otherOrganisation = \App\Models\SysAdmin\Organisation::where('code', 'prc2')->first()
+        ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, array_merge(\App\Models\SysAdmin\Organisation::factory()->definition(), ['code' => 'prc2', 'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP]));
+    $orgSupplier       = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->first();
+    $otherOrgSupplier  = $supplier->orgSuppliers()->where('organisation_id', $otherOrganisation->id)->first()
+        ?? \App\Actions\Procurement\OrgSupplier\StoreOrgSupplier::make()->action($otherOrganisation, $supplier);
+    $field             = \App\Actions\SupplyChain\Supplier\UpdateSupplier::PREFERRED_PORT_OF_IMPORT_FIELD.$this->organisation->id;
+    $otherField        = \App\Actions\SupplyChain\Supplier\UpdateSupplier::PREFERRED_PORT_OF_IMPORT_FIELD.$otherOrganisation->id;
+    $admin             = $this->adminGuest->getUser();
+
+    actingAs($admin);
+    $this->patch(route('grp.models.supplier.update', $supplier->id), ['delivery_type' => 'sea', $field => 'Felixstowe', $otherField => 'Valencia'])->assertSessionHasNoErrors();
+
+    expect($orgSupplier->fresh()->preferred_port_of_import)->toBe('Felixstowe')
+        ->and($otherOrgSupplier->fresh()->preferred_port_of_import)->toBe('Valencia')
+        ->and(\Illuminate\Support\Arr::get($supplier->fresh()->data, 'port_of_import'))->toBeNull();
+
+    $this->get(route('grp.supply-chain.suppliers.show', $supplier->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('showcase.terms.preferred_port_of_import', $this->organisation->code.": Felixstowe\n".$otherOrganisation->code.': Valencia')
+            ->etc());
+    $this->get(route('grp.org.procurement.org_suppliers.show', [$this->organisation->slug, $orgSupplier->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('showcase.terms.preferred_port_of_import', 'Felixstowe')->etc());
+    expect(GetSupplierPortalDetails::run($supplier->fresh())['supplier_terms']['preferred_port_of_import'])->toContain($otherOrganisation->code.': Valencia');
+
+    $fields = collect($this->get(route('grp.supply-chain.suppliers.edit', $supplier->slug))->viewData('page')['props']['formData']['blueprint'])->keyBy('key')['terms']['fields'];
+    expect($fields)->not->toHaveKey('port_of_import')
+        ->and($fields[$field]['label'])->toBe('Preferred port of import ('.$this->organisation->code.')')
+        ->and($fields[$field]['value'])->toBe('Felixstowe')
+        ->and($fields[$field]['readonly'])->toBeFalse()
+        ->and($fields[$otherField]['value'])->toBe('Valencia');
+
+    $buyer = userWithOnlyPermissions($this->organisation, ["procurement.{$this->organisation->id}.edit"]);
+    expect(\App\Actions\SupplyChain\Supplier\UpdateSupplier::canEditPreferredPortOfImport($orgSupplier, $buyer))->toBeTrue()
+        ->and(\App\Actions\SupplyChain\Supplier\UpdateSupplier::canEditPreferredPortOfImport($otherOrgSupplier, $buyer))->toBeFalse();
+    $this->patch(route('grp.models.supplier.update', $supplier->id), [$field => 'Southampton', $otherField => 'Algeciras'])->assertSessionHasNoErrors();
+    expect($orgSupplier->fresh()->preferred_port_of_import)->toBe('Southampton')
+        ->and($otherOrgSupplier->fresh()->preferred_port_of_import)->toBe('Valencia');
+
+    actingAs($admin);
+    $this->patch(route('grp.models.supplier.update', $supplier->id), [$field => ''])->assertSessionHasNoErrors();
+    expect($orgSupplier->fresh()->preferred_port_of_import)->toBeNull()
+        ->and(\App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh())['preferred_port_of_import'])->toBe($otherOrganisation->code.': Valencia');
+
+    $this->patch(route('grp.models.supplier.update', $supplier->id), ['delivery_type' => 'parcel'])->assertSessionHasNoErrors();
+    expect($otherOrgSupplier->fresh()->preferred_port_of_import)->toBeNull()
+        ->and(\App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh())['preferred_port_of_import'])->toBeNull();
 });

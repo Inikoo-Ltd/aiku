@@ -105,7 +105,7 @@ type SupplierTerms = {
     shipping_by: string | null
     shipping_by_icon: string | null
     incoterm: string | null
-    port_of_import: string | null
+    preferred_port_of_import: string | null
     production_time_days: number | null
     deposit: string
     deposit_is_default: boolean
@@ -437,7 +437,14 @@ const termRows = computed(() => {
         return []
     }
 
-    const incoterm = value.incoterm && value.port_of_import ? `${value.incoterm} → ${value.port_of_import}` : value.incoterm
+    const preferredPortOfImport = value.preferred_port_of_import ? [{
+        key: 'preferred_port_of_import',
+        label: ctrans('Preferred port of import'),
+        icon: 'fal fa-ship',
+        value: value.preferred_port_of_import,
+        muted: false,
+        editRoute: value.edit_routes?.terms
+    }] : []
 
     return [
         {
@@ -460,10 +467,11 @@ const termRows = computed(() => {
             key: 'incoterm',
             label: ctrans('Incoterm'),
             icon: 'fal fa-file-invoice-dollar',
-            value: incoterm,
+            value: value.incoterm,
             muted: false,
             editRoute: value.edit_routes?.terms
         },
+        ...preferredPortOfImport,
         {
             key: 'production_time',
             label: ctrans('Production time'),
@@ -723,7 +731,7 @@ const formatHoliday = (holiday: FactoryHoliday) => {
                                 <FontAwesomeIcon :icon="row.icon" class="text-gray-400" fixed-width aria-hidden="true" />
                                 {{ row.label }}
                             </dt>
-                            <dd class="text-right text-sm" :class="row.value ? (row.muted ? 'text-gray-500' : 'font-medium text-gray-900') : 'italic text-gray-400'">
+                            <dd class="whitespace-pre-line text-right text-sm" :class="row.value ? (row.muted ? 'text-gray-500' : 'font-medium text-gray-900') : 'italic text-gray-400'">
                                 {{ row.value ?? ctrans('Not set') }}
                             </dd>
                             <Link

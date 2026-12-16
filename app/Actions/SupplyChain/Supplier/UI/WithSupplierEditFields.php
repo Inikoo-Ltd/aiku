@@ -9,10 +9,12 @@ use App\Actions\Helpers\Currency\UI\GetCurrenciesOptions;
 use App\Http\Resources\Helpers\AddressResource;
 use App\Actions\SupplyChain\AgentInvoice\SyncAgentInvoiceChargesFromLedger;
 use App\Actions\SupplyChain\Supplier\SetSuppliersRelationshipContact;
+use App\Actions\SupplyChain\Supplier\UpdateSupplier;
 use App\Actions\SupplyChain\Supplier\UpdateSupplierPaymentRoute;
 use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryTypeEnum;
 use App\Models\Procurement\OrgAgent;
+use App\Models\Procurement\OrgSupplier;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\Supplier;
 use Illuminate\Support\Arr;
@@ -20,6 +22,25 @@ use Illuminate\Support\Arr;
 trait WithSupplierEditFields
 {
     use WithSupplierPacking;
+
+    /**
+     * HELP-5312: one port per buying organisation, saved by UpdateSupplier on the organisation's org supplier and
+     * changed only by who edits that organisation's procurement or the supply chain.
+     *
+     * @return array<string, array<string, mixed>>
+     */
+    private function preferredPortOfImportFields(Supplier $supplier): array
+    {
+        return UpdateSupplier::buyingOrgSuppliers($supplier)->mapWithKeys(fn (OrgSupplier $orgSupplier) => [
+            UpdateSupplier::PREFERRED_PORT_OF_IMPORT_FIELD.$orgSupplier->organisation_id => [
+                'type'     => 'input',
+                'label'    => __('Preferred port of import').' ('.$orgSupplier->organisation->code.')',
+                'value'    => $orgSupplier->preferred_port_of_import,
+                'readonly' => !UpdateSupplier::canEditPreferredPortOfImport($orgSupplier, request()->user()),
+                'showIf'   => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
+            ],
+        ])->all();
+    }
 
     /**
      * @return array<int, array<string, mixed>>
@@ -150,12 +171,7 @@ trait WithSupplierEditFields
                         'value'       => Arr::get($supplier->data, 'port_of_export'),
                         'showIf'      => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
                     ],
-                    'port_of_import' => [
-                        'type'        => 'input',
-                        'label'       => __('Port of import'),
-                        'value'       => Arr::get($supplier->data, 'port_of_import'),
-                        'showIf'      => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
-                    ],
+                    ...$this->preferredPortOfImportFields($supplier),
                     'payment_terms' => [
                         'type'  => 'input',
                         'label' => __('Payment terms'),

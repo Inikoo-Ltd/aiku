@@ -44,6 +44,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property string|null $source_id
  * @property int|null $buyer_user_id
  * @property list<int> $purchasing_contact_user_ids
+ * @property string|null $preferred_port_of_import
  * @property-read User|null $buyer
  * @property-read SupplierPlanReview|null $planReview
  * @property-read Group|null $group

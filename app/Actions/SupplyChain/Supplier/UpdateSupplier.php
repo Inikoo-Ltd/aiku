@@ -18,6 +18,7 @@ use App\Actions\Helpers\Address\UpdateAddress;
 use App\Actions\Helpers\Media\SaveModelImage;
 use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Actions\Traits\WithActionUpdate;
+use App\Models\Procurement\OrgSupplier;
 use App\Http\Resources\SupplyChain\SupplierResource;
 use App\Models\Helpers\Currency;
 use App\Models\Inventory\OrgStock;
@@ -29,7 +30,9 @@ use App\Rules\Phone;
 use App\Rules\ValidAddress;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 use Illuminate\Validation\ValidationException;
@@ -42,6 +45,7 @@ class UpdateSupplier extends OrgAction
     use WithSupplierJsonColumns;
     use WithSupplierPacking;
 
+    public const string PREFERRED_PORT_OF_IMPORT_FIELD = 'preferred_port_of_import_';
 
     private Supplier $supplier;
     private bool $action = false;
@@ -74,12 +78,31 @@ class UpdateSupplier extends OrgAction
         return $user->authTo('supply-chain.edit');
     }
 
+    /**
+     * HELP-5312: the port of import is kept per buying organisation, on its org supplier. The supplier's form sends
+     * one field per organisation, named with this prefix and the organisation id.
+     *
+     * @return Collection<int, OrgSupplier>
+     */
+    public static function buyingOrgSuppliers(Supplier $supplier): Collection
+    {
+        return $supplier->orgSuppliers()->where('status', true)->with('organisation:id,code')->orderBy('organisation_id')->get();
+    }
+
+    public static function canEditPreferredPortOfImport(OrgSupplier $orgSupplier, User $user): bool
+    {
+        return $user->authTo("procurement.$orgSupplier->organisation_id.edit") || $user->authTo('supply-chain.edit');
+    }
+
     public function handle(Supplier $supplier, array $modelData): Supplier
     {
         $leavingBillOfLading = $this->isLeavingBillOfLadingDelivery($modelData);
+        $preferredPorts      = Arr::where($modelData, fn (mixed $port, int|string $field) => str_starts_with((string) $field, self::PREFERRED_PORT_OF_IMPORT_FIELD));
+        Arr::forget($modelData, array_keys($preferredPorts));
 
         if ($leavingBillOfLading) {
             Arr::forget($modelData, self::BILL_OF_LADING_FIELDS);
+            $preferredPorts = [];
         }
 
         if (Arr::has($modelData, 'agent_id')) {
@@ -139,6 +162,14 @@ class UpdateSupplier extends OrgAction
 
         if ($leavingBillOfLading) {
             $supplier->update(['data' => Arr::except($supplier->data, self::BILL_OF_LADING_FIELDS)]);
+            $supplier->orgSuppliers()->whereNotNull('preferred_port_of_import')->get()->each->update(['preferred_port_of_import' => null]);
+        }
+
+        foreach ($preferredPorts as $field => $port) {
+            $supplier->orgSuppliers()
+                ->where('organisation_id', (int) Str::after($field, self::PREFERRED_PORT_OF_IMPORT_FIELD))
+                ->first()
+                ?->update(['preferred_port_of_import' => filled($port) ? trim($port) : null]);
         }
 
         return $supplier;
@@ -262,6 +293,12 @@ class UpdateSupplier extends OrgAction
 
         $rules = array_merge($rules, $this->supplierJsonFieldRules(), $this->packingRules($this->supplier));
         $rules['extra_emails.*'][] = SyncSupplierPortalContact::notUsedByAnotherSupplierRule($this->supplier);
+
+        foreach (self::buyingOrgSuppliers($this->supplier) as $orgSupplier) {
+            if ($this->asAction || (request()->user() && self::canEditPreferredPortOfImport($orgSupplier, request()->user()))) {
+                $rules[self::PREFERRED_PORT_OF_IMPORT_FIELD.$orgSupplier->organisation_id] = ['sometimes', 'nullable', 'string', 'max:255'];
+            }
+        }
 
         if (!$this->strict) {
             $rules['phone']       = ['sometimes', 'nullable', 'max:255'];

@@ -230,12 +230,6 @@ class CreateSupplier extends OrgAction
                         'value'  => '',
                         'showIf' => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
                     ],
-                    'port_of_import' => [
-                        'type'   => 'input',
-                        'label'  => __('Port of Import'),
-                        'value'  => '',
-                        'showIf' => ['field' => 'delivery_type', 'values' => StockDeliveryTypeEnum::valuesSailingWithBillOfLading()],
-                    ],
                 ],
             ],
             [

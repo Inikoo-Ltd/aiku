@@ -31,7 +31,7 @@ interface SupplierTerms {
 	currency: { code: string; name: string } | null
 	shipping_by: string | null
 	incoterm: string | null
-	port_of_import: string | null
+	preferred_port_of_import: string | null
 	production_time_days: number | null
 	deposit: string
 	payment_terms: string | null
@@ -106,7 +106,8 @@ const termRows = computed(() => {
 	return [
 		{ key: "currency", label: ctrans("Currency"), value: terms.currency ? `${terms.currency.name} (${terms.currency.code})` : null },
 		{ key: "shipping_by", label: ctrans("Shipping by"), value: terms.shipping_by },
-		{ key: "incoterm", label: ctrans("Incoterm"), value: terms.incoterm && terms.port_of_import ? `${terms.incoterm} → ${terms.port_of_import}` : terms.incoterm },
+		{ key: "incoterm", label: ctrans("Incoterm"), value: terms.incoterm },
+		...(terms.preferred_port_of_import ? [{ key: "preferred_port_of_import", label: ctrans("Preferred port of import"), value: terms.preferred_port_of_import }] : []),
 		{ key: "production_time", label: ctrans("Production time"), value: terms.production_time_days !== null ? ctrans(":days days", { days: terms.production_time_days }) : null },
 		{ key: "deposit", label: ctrans("Deposit"), value: terms.deposit },
 		{ key: "payment_terms", label: ctrans("Payment terms"), value: terms.payment_terms },
