@@ -100,6 +100,7 @@ beforeEach(function () {
             'created_at' => $createdAt,
         ]);
         $family->refresh();
+        DB::table('master_product_categories')->where('id', $masterFamily->id)->update(['status' => true]);
 
         AttachModelToCollection::make()->action($this->collection, $family);
 

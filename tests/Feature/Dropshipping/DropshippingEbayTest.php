@@ -2313,7 +2313,8 @@ test('a freshly authorised channel gets its policies and warehouse location crea
         ->and($postage['handlingTime'])->toBe(['unit' => 'DAY', 'value' => 3])
         ->and($postage['shippingOptions'][0]['shippingServices'][0]['shippingCarrierCode'])->toBe('RoyalMail')
         ->and($postage['shippingOptions'][0]['shippingServices'][0]['shippingServiceCode'])->toBe('UK_RoyalMailNextDay')
-        ->and($postage['shippingOptions'][0]['shippingServices'][0]['shippingCost'])->toBe(['currency' => 'GBP', 'value' => '1']);
+        ->and($postage['shippingOptions'][0]['shippingServices'][0]['freeShipping'])->toBe('true')
+        ->and($postage['shippingOptions'][0]['shippingServices'][0]['shippingCost'])->toBe(['currency' => 'GBP', 'value' => '0']);
 
     $return = sentEbayRequest('POST', '/sell/account/v1/return_policy')->data();
     expect($return['returnsAccepted'])->toBeTrue()

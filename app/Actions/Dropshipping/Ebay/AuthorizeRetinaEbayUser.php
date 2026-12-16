@@ -62,9 +62,15 @@ class AuthorizeRetinaEbayUser extends RetinaAction
         return $this->handle(EbayUser::find(Arr::get($this->validatedData, 'ebay_user_id')));
     }
 
-    public function action(ActionRequest $request): string
+    /**
+     * @param array{ebay_user_id?: int|null} $modelData
+     *
+     * @throws \Exception
+     */
+    public function action(Customer $customer, array $modelData): string
     {
-        $this->initialisation($request);
+        $this->asAction = true;
+        $this->initialisationActions($customer, $modelData);
 
         return $this->handle(EbayUser::find(Arr::get($this->validatedData, 'ebay_user_id')));
     }

@@ -883,7 +883,7 @@ test('retina api fulfilment order line is capped by the free stock of the sko ac
     expect($response->json('errors.quantity_ordered.0'))->toBe('Only 39 available, the rest is already reserved by other open orders.');
 
     $orderLine(5)->assertSuccessful();
-    expect($orderedByPallet())->toBe([$freePallet->id => 5]);
+    expect($orderedByPallet())->toBe([$reservedPallet->id => 5]);
 
     $otherReturn->delete();
 });

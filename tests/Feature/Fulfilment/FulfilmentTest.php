@@ -4879,6 +4879,8 @@ test('fulfilment picking session page shows its pallet returns', function (Palle
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('dispatchableReturns', 1)
             ->where('dispatchableReturns.0.reference', $storedItemReturn->reference));
+
+    CancelPalletReturn::make()->action($storedItemReturn->fulfilmentCustomer, $storedItemReturn->refresh());
 })->depends('pick pallet return item');
 
 test('picking a stored item never takes the pallet below zero', function (PalletReturn $palletReturn) {

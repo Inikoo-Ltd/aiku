@@ -114,7 +114,7 @@ function ebayConnectNewProduct($ctx): Product
 
 function ebayConnectStateFromAuthoriseUrl(Customer $customer, EbayUser $ebayUser): string
 {
-    $url = AuthorizeRetinaEbayUser::make()->initialisationActions($customer, ['ebay_user_id' => $ebayUser->id])->handle($ebayUser);
+    $url = AuthorizeRetinaEbayUser::make()->action($customer, ['ebay_user_id' => $ebayUser->id]);
     parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
 
     return $query['state'];
@@ -228,7 +228,7 @@ test('authorising eBay only names a row of the customer itself', function () {
     $customer = ebayConnectCustomer($this->shop);
     $other    = StoreEbayUser::make()->handle(ebayConnectCustomer($this->shop), ['name' => 'not-yours']);
 
-    expect(fn () => AuthorizeRetinaEbayUser::make()->initialisationActions($customer, ['ebay_user_id' => $other->id]))->toThrow(ValidationException::class);
+    expect(fn () => AuthorizeRetinaEbayUser::make()->action($customer, ['ebay_user_id' => $other->id]))->toThrow(ValidationException::class);
 });
 
 test('Continue Registration resumes the channel it was pressed on, and Add eBay never resumes or renames a channel that sells', function () {

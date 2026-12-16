@@ -6,14 +6,17 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\Dropshipping\Allegro\Order\ValidateIncomingAllegroOrder;
 use App\Actions\Dropshipping\Allegro\User\StoreAllegroUser;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Models\Catalogue\Product;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
 use App\Models\Dropshipping\AllegroUser;
@@ -41,8 +44,14 @@ beforeEach(function () {
 
     $this->customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
 
-    list(, $this->product)      = createProduct($this->shop);
-    list(, $this->otherProduct) = createProduct($this->shop);
+    list(, $this->product) = createProduct($this->shop);
+    $this->otherProduct    = StoreProduct::make()->action(
+        $this->shop->productCategories()->where('type', ProductCategoryTypeEnum::FAMILY)->first(),
+        array_merge(Product::factory()->definition(), [
+            'trade_units' => [['id' => $this->product->tradeUnits->first()->id, 'quantity' => 1]],
+            'price'       => 50,
+        ])
+    );
 
     Http::fake();
 });
