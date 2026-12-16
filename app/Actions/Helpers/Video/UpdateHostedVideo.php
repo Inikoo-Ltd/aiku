@@ -14,11 +14,14 @@ use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Models\Helpers\HostedVideo;
 use App\Models\Web\Webpage;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
  * HELP-5255: the title and the text shown under a video. The blog pages that show the video are rewritten with
  * them, so a website never keeps an old description.
+ * HELP-5315: one save is one language (English when none is given), and only the live pages of websites in that
+ * language are rewritten, so a Slovak edit leaves the German pages as they are.
  */
 class UpdateHostedVideo extends OrgAction
 {
@@ -26,13 +29,31 @@ class UpdateHostedVideo extends OrgAction
 
     public function handle(HostedVideo $hostedVideo, array $modelData): HostedVideo
     {
-        $hostedVideo = $this->update($hostedVideo, $modelData);
+        $languageCode = Arr::pull($modelData, 'language') ?? HostedVideo::SOURCE_LANGUAGE;
+        $textBefore   = $hostedVideo->textIn($languageCode);
 
-        if ($hostedVideo->wasChanged(['title', 'description'])) {
+        if ($languageCode === HostedVideo::SOURCE_LANGUAGE) {
+            $hostedVideo = $this->update($hostedVideo, $modelData);
+        } else {
+            foreach (['title' => 'title_i8n', 'description' => 'description_i8n'] as $field => $column) {
+                if (!array_key_exists($field, $modelData)) {
+                    continue;
+                }
+                if (blank($modelData[$field])) {
+                    $hostedVideo->forgetTranslation($column, $languageCode);
+                } else {
+                    $hostedVideo->setTranslation($column, $languageCode, trim($modelData[$field]));
+                }
+            }
+            $hostedVideo->save();
+        }
+
+        if ($hostedVideo->textIn($languageCode) !== $textBefore) {
             $hostedVideo->webpages()
                 ->where('state', WebpageStateEnum::LIVE)
-                ->with('website')
+                ->with('website.shop.language')
                 ->get()
+                ->filter(fn (Webpage $webpage) => PublishHostedVideoOnWebsite::languageCode($webpage->website) === $languageCode)
                 ->each(fn (Webpage $webpage) => PublishHostedVideoOnWebsite::make()->action($hostedVideo, $webpage->website));
         }
 
@@ -51,6 +72,7 @@ class UpdateHostedVideo extends OrgAction
     public function rules(): array
     {
         return [
+            'language'    => ['sometimes', 'string', 'exists:languages,code'],
             'title'       => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['sometimes', 'nullable', 'string', 'max:5000'],
         ];

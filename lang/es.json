@@ -1,5 +1,11 @@
 {
     "This payment pays order :reference, paid :excess over its total: refund more against a refund invoice, or cancel the order": "Este pago paga el pedido :reference, pagado :excess de más: reembolse más contra una factura de reembolso, o cancele el pedido",
+    "Translate with AI": "Traducir con IA",
+    "AI translation: check it, then save.": "Traducción de IA: revísala y luego guarda.",
+    "Add :language text": "Añadir texto en :language",
+    "This video has no :language title yet.": "Este vídeo aún no tiene título en :language.",
+    "This video has no :language title yet. Add it in Edit, then publish.": "Este vídeo aún no tiene título en :language. Añádelo en Editar y luego publica.",
+    "The translation did not work, try again or write it yourself.": "La traducción no ha funcionado, inténtalo de nuevo o escríbela tú.",
     "Order :reference, paid :excess over its total": "Pedido :reference, pagado :excess de más",
     "Order :reference is then paid :after over its total": "El pedido :reference queda pagado :after de más",
     "This payment did not pay this order outside an invoice": "Este pago no pagó este pedido fuera de una factura",

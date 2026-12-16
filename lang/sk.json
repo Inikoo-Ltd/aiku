@@ -1,5 +1,11 @@
 {
     "This payment pays order :reference, paid :excess over its total: refund more against a refund invoice, or cancel the order": "Táto platba uhrádza objednávku :reference, zaplatenú o :excess viac, než je jej suma: väčšiu sumu vráťte cez dobropis alebo objednávku zrušte",
+    "Translate with AI": "Preložiť pomocou AI",
+    "AI translation: check it, then save.": "Preklad AI: skontrolujte ho a potom uložte.",
+    "Add :language text": "Pridať text v jazyku :language",
+    "This video has no :language title yet.": "Toto video zatiaľ nemá názov v jazyku :language.",
+    "This video has no :language title yet. Add it in Edit, then publish.": "Toto video zatiaľ nemá názov v jazyku :language. Pridajte ho v Upraviť a potom publikujte.",
+    "The translation did not work, try again or write it yourself.": "Preklad sa nepodaril, skúste to znova alebo ho napíšte sami.",
     "Order :reference, paid :excess over its total": "Objednávka :reference, zaplatená o :excess viac, než je jej suma",
     "Order :reference is then paid :after over its total": "Objednávka :reference potom zostane zaplatená o :after viac",
     "This payment did not pay this order outside an invoice": "Táto platba neuhradila túto objednávku mimo faktúry",

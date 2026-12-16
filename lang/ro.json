@@ -1,5 +1,11 @@
 {
     "This payment pays order :reference, paid :excess over its total: refund more against a refund invoice, or cancel the order": "Această plată achită comanda :reference, plătită cu :excess peste total: rambursați mai mult pe baza unei facturi de rambursare sau anulați comanda",
+    "Translate with AI": "Traduce cu AI",
+    "AI translation: check it, then save.": "Traducere AI: verifică-o, apoi salvează.",
+    "Add :language text": "Adaugă text în :language",
+    "This video has no :language title yet.": "Acest videoclip nu are încă titlu în :language.",
+    "This video has no :language title yet. Add it in Edit, then publish.": "Acest videoclip nu are încă titlu în :language. Adaugă-l în Editare, apoi publică.",
+    "The translation did not work, try again or write it yourself.": "Traducerea nu a reușit, încearcă din nou sau scrie-o tu.",
     "Order :reference, paid :excess over its total": "Comanda :reference, plătită cu :excess peste total",
     "Order :reference is then paid :after over its total": "Comanda :reference rămâne plătită cu :after peste total",
     "This payment did not pay this order outside an invoice": "Această plată nu a achitat această comandă în afara unei facturi",

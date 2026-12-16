@@ -1,5 +1,11 @@
 {
     "This payment pays order :reference, paid :excess over its total: refund more against a refund invoice, or cancel the order": "此付款支付订单 :reference，多付了 :excess：更多金额请通过退款发票退款，或取消订单",
+    "Translate with AI": "用 AI 翻译",
+    "AI translation: check it, then save.": "AI 翻译：请检查后再保存。",
+    "Add :language text": "添加:language文本",
+    "This video has no :language title yet.": "此视频还没有:language标题。",
+    "This video has no :language title yet. Add it in Edit, then publish.": "此视频还没有:language标题。请在编辑中添加，然后发布。",
+    "The translation did not work, try again or write it yourself.": "翻译失败，请重试或自行填写。",
     "Order :reference, paid :excess over its total": "订单 :reference，多付了 :excess",
     "Order :reference is then paid :after over its total": "订单 :reference 之后多付 :after",
     "This payment did not pay this order outside an invoice": "此付款未在发票之外支付此订单",

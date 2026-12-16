@@ -1,4 +1,10 @@
 {
+    "Translate with AI": "Перекласти за допомогою AI",
+    "AI translation: check it, then save.": "Переклад AI: перевірте його, потім збережіть.",
+    "Add :language text": "Додати текст мовою :language",
+    "This video has no :language title yet.": "Це відео ще не має назви мовою :language.",
+    "This video has no :language title yet. Add it in Edit, then publish.": "Це відео ще не має назви мовою :language. Додайте її в Редагувати, потім опублікуйте.",
+    "The translation did not work, try again or write it yourself.": "Переклад не вдався, спробуйте ще раз або напишіть його самі.",
     "Your PayPal payment for this order is still waiting for PayPal to confirm it, which can take up to a week. If you pay again now, you will pay twice and we will refund one of the payments.": "Ваш платіж PayPal за це замовлення ще очікує підтвердження від PayPal, що може тривати до тижня. Якщо ви зараз оплатите ще раз, ви заплатите двічі, і ми повернемо один із платежів.",
     "Rejected leaves cannot be edited.": "Відхилені відпустки не можна редагувати.",
     "Export failed. Please try again.": "Не вдалося експортувати. Спробуйте ще раз.",

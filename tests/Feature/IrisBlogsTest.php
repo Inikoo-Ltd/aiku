@@ -34,6 +34,7 @@ beforeEach(function () {
     $this->organisation = createOrganisation();
     [, $this->user, $this->shop] = createShop();
     $this->website      = createWebsite($this->shop);
+    $this->shopLanguageId = $this->shop->language_id;
 });
 
 function createBlogWebpage(Website $website, string $title, array $attributes): Webpage
@@ -474,9 +475,19 @@ test('the blog workshop previews one product carousel with the storefront cards 
         ->assertUnprocessable();
 });
 
-function hostedVideoForBlog(string $key, array $attributes = []): \App\Models\Helpers\HostedVideo
+afterEach(function () {
+    $this->shop->updateQuietly(['language_id' => $this->shopLanguageId]);
+});
+
+/**
+ * Video pages take the text in their website's language (HELP-5315), so the shop gets a real one for the test and
+ * afterEach puts the fixture's back.
+ */
+function hostedVideoForBlog(string $key, array $attributes = [], string $shopLanguage = 'en'): \App\Models\Helpers\HostedVideo
 {
     config(['filesystems.disks.video-r2.url' => 'https://v.video-test.test']);
+    test()->shop->updateQuietly(['language_id' => \App\Models\Helpers\Language::where('code', $shopLanguage)->value('id')]);
+    test()->website->refresh();
 
     return \App\Models\Helpers\HostedVideo::updateOrCreate(['key' => $key], array_merge(['title' => 'Incense cones in use', 'size' => 10], $attributes));
 }
@@ -552,4 +563,59 @@ test('staff edit a video text and its live blog pages follow; the embed code lin
         ->and($embedCode)->toContain('<video src="https://v.video-test.test/v/blog-video-3.mp4"')
         ->and($embedCode)->toContain('<a href="'.$page->canonical_url.'">New title</a>')
         ->and($embedCode)->not->toContain('<iframe');
+});
+
+test('a video page on a website in another language takes the text in that language, never the English one', function () {
+    Queue::fake();
+    Http::fake();
+    $video   = hostedVideoForBlog('v/blog-video-4.mp4', ['title' => 'Incense cones', 'description' => 'English words'], 'sk');
+    $website = $this->website;
+
+    actingAs($this->user)
+        ->post(route('grp.models.hosted_video.website.publish', ['hostedVideo' => $video->id, 'website' => $website->id]))
+        ->assertSessionHasErrors('language');
+    expect($video->webpages()->count())->toBe(0);
+
+    actingAs($this->user)
+        ->patch(route('grp.models.hosted_video.update', ['hostedVideo' => $video->id]), ['language' => 'sk', 'title' => 'Vonné kužele', 'description' => 'Slovenské slová'])
+        ->assertSessionHasNoErrors();
+
+    $page = \App\Actions\Helpers\Video\PublishHostedVideoOnWebsite::make()->action($video->refresh(), $website);
+
+    actingAs($this->user)
+        ->patch(route('grp.models.hosted_video.update', ['hostedVideo' => $video->id]), ['title' => 'New English title', 'description' => 'New English words'])
+        ->assertSessionHasNoErrors();
+
+    $page       = $page->refresh();
+    $fieldValue = (array) data_get($page->modelHasWebBlocks()->first()->webBlock->layout, 'data.fieldValue');
+    $resource   = \App\Http\Resources\Helpers\HostedVideosResource::make($video->refresh()->load('webpages.website.shop.language'))->resolve();
+
+    expect($video->title)->toBe('New English title')
+        ->and($page->title)->toBe('Vonné kužele')
+        ->and($page->description)->toBe('Slovenské slová')
+        ->and($page->seo_data['structured_data'])->toMatchArray(['name' => 'Vonné kužele', 'description' => 'Slovenské slová'])
+        ->and($fieldValue['title'])->toBe('Vonné kužele')
+        ->and($fieldValue['content'])->toContain('<p>Slovenské slová</p>')
+        ->and($fieldValue['content'])->not->toContain('English')
+        ->and($resource['translations']['sk'])->toBe(['title' => 'Vonné kužele', 'description' => 'Slovenské slová'])
+        ->and($resource['pages'][0]['language'])->toBe('sk')
+        ->and($resource['pages'][0]['embed_code'])->toContain('>Vonné kužele</a>');
+
+    actingAs($this->user)
+        ->patch(route('grp.models.hosted_video.update', ['hostedVideo' => $video->id]), ['language' => 'sk', 'title' => 'Vonné tyčinky'])
+        ->assertSessionHasNoErrors();
+
+    expect($page->refresh()->title)->toBe('Vonné tyčinky');
+});
+
+test('staff get an AI translation of a video text to check before saving it', function () {
+    $video = hostedVideoForBlog('v/blog-video-5.mp4', ['title' => 'Incense cones', 'description' => 'How to light them']);
+    \App\Actions\Helpers\Translations\Translate::shouldRun()->andReturnUsing(fn (string $text) => 'SK '.$text);
+
+    actingAs($this->user)
+        ->getJson(route('grp.json.hosted_video.translate', ['hostedVideo' => $video->id, 'language' => 'sk']))
+        ->assertOk()
+        ->assertExactJson(['title' => 'SK Incense cones', 'description' => 'SK How to light them']);
+
+    expect($video->refresh()->textIn('sk'))->toBeNull();
 });

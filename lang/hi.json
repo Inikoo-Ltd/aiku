@@ -1,4 +1,10 @@
 {
+    "Translate with AI": "AI से अनुवाद करें",
+    "AI translation: check it, then save.": "AI अनुवाद: इसे जाँचें, फिर सहेजें।",
+    "Add :language text": ":language टेक्स्ट जोड़ें",
+    "This video has no :language title yet.": "इस वीडियो का अभी :language में कोई शीर्षक नहीं है।",
+    "This video has no :language title yet. Add it in Edit, then publish.": "इस वीडियो का अभी :language में कोई शीर्षक नहीं है। इसे संपादित करें में जोड़ें, फिर प्रकाशित करें।",
+    "The translation did not work, try again or write it yourself.": "अनुवाद नहीं हो पाया, फिर से कोशिश करें या खुद लिखें।",
     "Your PayPal payment for this order is still waiting for PayPal to confirm it, which can take up to a week. If you pay again now, you will pay twice and we will refund one of the payments.": "इस ऑर्डर के लिए आपका PayPal भुगतान अभी भी PayPal की पुष्टि की प्रतीक्षा कर रहा है, जिसमें एक सप्ताह तक लग सकता है। यदि आप अभी फिर से भुगतान करते हैं, तो आप दो बार भुगतान करेंगे और हम एक भुगतान वापस कर देंगे।",
     ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code एक वेरिएंट विकल्प है लेकिन इस दुकान में इसका कोई वेरिएंट नहीं है। पहले इसे किसी वेरिएंट में जोड़ें, फिर इसे बिक्री के लिए रखा जा सकता है।",
     "Rejected leaves cannot be edited.": "अस्वीकृत छुट्टियाँ संपादित नहीं की जा सकतीं।",

@@ -8,6 +8,7 @@
 
 namespace App\Http\Resources\Helpers;
 
+use App\Actions\Helpers\Video\PublishHostedVideoOnWebsite;
 use App\Actions\Helpers\Video\StoreHostedVideo;
 use App\Models\Helpers\HostedVideo;
 use App\Models\Web\Webpage;
@@ -29,6 +30,9 @@ class HostedVideosResource extends JsonResource
             'poster'      => $poster,
             'title'       => $this->resource->title,
             'description' => $this->resource->description,
+            'translations' => collect($this->resource->getTranslations('title_i8n'))
+                ->map(fn ($title, string $code) => $this->resource->textIn($code))
+                ->filter(),
             'vimeo_id'    => $this->resource->vimeo_id,
             'size'        => $this->resource->size,
             'created_at'  => $this->resource->created_at,
@@ -37,6 +41,8 @@ class HostedVideosResource extends JsonResource
                 ->map(fn (Webpage $webpage) => [
                     'website_id'   => $webpage->website_id,
                     'website_name' => $webpage->website->name,
+                    'language'      => PublishHostedVideoOnWebsite::languageCode($webpage->website),
+                    'language_name' => $webpage->website->shop->language?->name ?? 'English',
                     'state'        => $webpage->state->value,
                     'url'          => $webpage->getCanonicalUrl(),
                     'manage_url'   => route('grp.org.shops.show.web.blogs.show', [
@@ -45,7 +51,7 @@ class HostedVideosResource extends JsonResource
                         'website'      => $webpage->website->slug,
                         'webpage'      => $webpage->slug,
                     ]),
-                    'embed_code'   => self::embedCode($url, $poster, (string) ($this->resource->title ?: $webpage->title), $webpage->canonical_url),
+                    'embed_code'   => self::embedCode($url, $poster, (string) $webpage->title, $webpage->canonical_url),
                 ])
                 ->values(),
         ];

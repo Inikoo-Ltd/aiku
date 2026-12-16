@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\Video\UI;
 
+use App\Actions\Helpers\Video\PublishHostedVideoOnWebsite;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\UI\Websites\WebsitesDashboard;
@@ -48,7 +49,7 @@ class IndexHostedVideos extends OrgAction
         });
 
         return QueryBuilder::for(HostedVideo::class)
-            ->with(['webpages.website', 'webpages.shop', 'webpages.organisation'])
+            ->with(['webpages.website.shop.language', 'webpages.shop', 'webpages.organisation'])
             ->defaultSort('-created_at')
             ->allowedSorts(['title', 'vimeo_id', 'size', 'created_at'])
             ->allowedFilters([$globalSearch])
@@ -102,18 +103,25 @@ class IndexHostedVideos extends OrgAction
     }
 
     /**
-     * Websites a video can get a blog page on: the live websites of shops that sell.
+     * Websites a video can get a blog page on: the live websites of shops that sell, with the language their
+     * pages are written in (HELP-5315).
      *
-     * @return list<array{id: int, name: string}>
+     * @return list<array{id: int, name: string, language: string, language_name: string}>
      */
     private function websites(): array
     {
         return Website::query()
             ->where('state', WebsiteStateEnum::LIVE)
             ->whereHas('shop', fn ($query) => $query->whereIn('type', [ShopTypeEnum::B2B, ShopTypeEnum::B2C, ShopTypeEnum::DROPSHIPPING]))
+            ->with('shop.language')
             ->orderBy('name')
-            ->get(['id', 'name', 'domain'])
-            ->map(fn (Website $website) => ['id' => $website->id, 'name' => $website->name.' · '.$website->domain])
+            ->get(['id', 'shop_id', 'name', 'domain'])
+            ->map(fn (Website $website) => [
+                'id'            => $website->id,
+                'name'          => $website->name.' · '.$website->domain,
+                'language'      => PublishHostedVideoOnWebsite::languageCode($website),
+                'language_name' => $website->shop->language?->name ?? 'English',
+            ])
             ->all();
     }
 

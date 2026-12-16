@@ -15,6 +15,7 @@ use App\Actions\Procurement\PartnerShoppingListItem\UI\IndexRecentPartnerShoppin
 use App\Actions\Helpers\Gallery\Json\IndexShopGalleryImages;
 use App\Actions\Helpers\Video\GetVideoUploadStatus;
 use App\Actions\Helpers\Video\GetHostedVideosForPicker;
+use App\Actions\Helpers\Video\TranslateHostedVideoText;
 use App\Actions\Helpers\Ticket\Json\GetRecentlyUpdatedTickets;
 use App\Actions\UI\Grp\Json\GetLayoutBadges;
 use App\Actions\UI\Grp\Json\GetLayoutOrganisationNavigation;
@@ -218,6 +219,7 @@ use App\Actions\Goods\ProductDevelopment\UI\GetTrialRunBrief;
 
 Route::get('web-block-types', GetWebBlockTypes::class)->name('web-block-types.index');
 Route::get('hosted-videos', GetHostedVideosForPicker::class)->name('hosted_videos.index');
+Route::get('hosted-video/{hostedVideo:id}/translate', TranslateHostedVideoText::class)->name('hosted_video.translate');
 Route::get('video-upload-status', GetVideoUploadStatus::class)->name('video_upload_status');
 Route::get('seo-tracked-keyword/{seoTrackedKeyword:id}/history', GetSeoKeywordHistory::class)->name('seo_tracked_keyword.history');
 Route::get('seo-content-brief/{seoContentBrief:id}', GetSeoContentBrief::class)->name('seo_content_brief.show');
