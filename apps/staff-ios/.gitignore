@@ -19,5 +19,6 @@ Pika/Resources/Info.plist
 Hiru/Resources/Info.plist
 Verba/Resources/Info.plist
 */Resources/*.entitlements
+*/Resources/GoogleService-Info*.plist
 .DS_Store
 docs/

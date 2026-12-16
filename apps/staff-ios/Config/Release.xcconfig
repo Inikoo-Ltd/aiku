@@ -1,4 +1,5 @@
 #include "Shared.xcconfig"
 
 BUNDLE_ID_SUFFIX =
+APS_ENVIRONMENT = production
 API_BASE_URL = https:/$()/aiku.io/app/api

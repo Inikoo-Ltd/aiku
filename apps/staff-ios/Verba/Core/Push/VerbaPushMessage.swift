@@ -1,0 +1,36 @@
+import Foundation
+
+struct VerbaPushMessage: Equatable, Sendable {
+    static let verbaType = "verba"
+    static let callType = "verba_call"
+
+    let type: String?
+    let kind: String?
+    let conversationULID: String?
+    let messageID: Int?
+    let callULID: String?
+
+    init(userInfo: [AnyHashable: Any]) {
+        type = Self.text(userInfo["type"])
+        kind = Self.text(userInfo["kind"])
+        conversationULID = Self.text(userInfo["conversation"])
+        messageID = Self.text(userInfo["message_id"]).flatMap { Int($0) }
+        callULID = Self.text(userInfo["call"])
+    }
+
+    var isVerba: Bool {
+        type == Self.verbaType || type == Self.callType
+    }
+
+    var isCall: Bool {
+        type == Self.callType
+    }
+
+    private static func text(_ value: Any?) -> String? {
+        switch value {
+        case let text as String: text.isEmpty ? nil : text
+        case let number as NSNumber: number.stringValue
+        default: nil
+        }
+    }
+}

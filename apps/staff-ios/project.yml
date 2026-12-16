@@ -13,6 +13,9 @@ packages:
   Sentry:
     url: https://github.com/getsentry/sentry-cocoa
     from: 9.35.0
+  Firebase:
+    url: https://github.com/firebase/firebase-ios-sdk
+    from: 13.3.0
   LiveKit:
     url: https://github.com/livekit/client-sdk-swift
     from: 2.21.0
@@ -90,12 +93,22 @@ targets:
     templates: [StaffApp]
     dependencies:
       - package: LiveKit
+      - package: Firebase
+        product: FirebaseMessaging
     info:
       path: Verba/Resources/Info.plist
       properties:
         NSMicrophoneUsageDescription: Verba uses the microphone for calls and voice notes.
         NSCameraUsageDescription: Verba uses the camera for video calls.
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, remote-notification]
+        FirebaseAppDelegateProxyEnabled: false
+    entitlements:
+      path: Verba/Resources/Verba.entitlements
+      properties:
+        keychain-access-groups:
+          - $(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)
+          - $(AppIdentifierPrefix)io.aiku.staff.shared
+        aps-environment: $(APS_ENVIRONMENT)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.aiku.verba$(BUNDLE_ID_SUFFIX)

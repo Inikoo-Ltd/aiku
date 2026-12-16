@@ -988,6 +988,10 @@ final class VerbaStore {
         chats.first { $0.id == id }
     }
 
+    func chatID(forULID ulid: String) -> String? {
+        chats.first { $0.ulid == ulid }?.id
+    }
+
     func chats(in section: VerbaSection) -> [VerbaChat] {
         chats.filter { chat in
             guard chat.isMember, !chat.isArchived else { return false }

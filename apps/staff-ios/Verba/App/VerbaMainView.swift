@@ -10,6 +10,7 @@ struct VerbaMainView: View {
     @Environment(AuthStore.self) private var authStore
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
+    private let push = VerbaPush.shared
 
     var body: some View {
         @Bindable var tabs = tabs
@@ -79,6 +80,17 @@ struct VerbaMainView: View {
         }
         .onChange(of: authStore.isSignedIn, initial: true) { _, isSignedIn in
             LiveUpdates.shared.setSignedIn(isSignedIn)
+            push.setSignedIn(isSignedIn)
+        }
+        .task(id: push.opened) {
+            guard let ulid = push.opened?.conversationULID else { return }
+            if store.chatID(forULID: ulid) == nil {
+                await store.refresh()
+            }
+            if let chatID = store.chatID(forULID: ulid) {
+                router.open(VerbaRoute.chat(id: chatID))
+            }
+            push.opened = nil
         }
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list) {
             await store.refresh()

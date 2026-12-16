@@ -1,6 +1,7 @@
 #include "Shared.xcconfig"
 
 BUNDLE_ID_SUFFIX = .dev
+APS_ENVIRONMENT = development
 API_BASE_URL = http:/$()/aiku.test/app/api
 
 #include? "Local.xcconfig"

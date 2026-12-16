@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct VerbaApp: App {
+    @UIApplicationDelegateAdaptor(VerbaAppDelegate.self) private var appDelegate
     private let apiClient = APIClient.shared
     @State private var session = Session()
     @State private var authStore = VerbaApp.makeAuthStore()

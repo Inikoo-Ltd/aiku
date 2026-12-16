@@ -1116,6 +1116,10 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(change.fields)), as: VerbaAPISettingsEnvelope.self).data
     }
 
+    func registerPushToken(_ token: String, appVersion: String) async throws {
+        _ = try await client.send(Endpoint(path: "mobile/push-token", method: .put, body: json(["token": token, "platform": "ios", "app_version": appVersion])))
+    }
+
     func attachSlack(ulid: String, name: String) async throws {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/slack-channel"), method: .post, body: json(["name": name])))
     }
