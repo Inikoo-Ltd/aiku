@@ -11399,3 +11399,43 @@ test('a packaging box comes off the shelf when picked, goes back when swapped on
         ->and($boxes->first()->model_id)->toBe($fixture['large']->id)
         ->and((float) $boxes->first()->net_amount)->toBe(5.0);
 });
+
+test('customer services change the box of an order already in the warehouse, to an exact size or back to the standard packaging, until it is being packed, HELP-5278', function () {
+    $fixture      = help5278PackagingFixture();
+    $order        = help5278Order($fixture['shop'], $fixture['small']);
+    $deliveryNote = SendOrderToWarehouse::make()->action($order, ['warehouse_id' => $this->warehouse->id]);
+    $boxLines     = fn () => $deliveryNote->deliveryNoteItems()->whereNotNull('data->packaging_id')->pluck('org_stock_id')->all();
+    $inserts      = fn () => \App\Actions\Ordering\Order\UI\GetOrderPackagingInserts::run($order->refresh(), true);
+    $change       = fn (\App\Models\Billables\Packaging $packaging) => \App\Actions\Ordering\Order\UpdateOrderInserts::make()->action($order->refresh(), ['packaging_id' => $packaging->id, 'leaflet_ids' => []]);
+
+    expect($inserts()['can_change_packaging'])->toBeTrue()
+        ->and($inserts()['packaging_label'])->toBe($fixture['small']->name)
+        ->and(collect($inserts()['packaging_options'])->flatMap(fn (array $family) => $family['items'])->pluck('value')->all())
+        ->toContain($fixture['small']->id, $fixture['large']->id, $fixture['standard']->id)
+        ->not->toContain($fixture['soldOut']->id);
+
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::HANDLING]);
+    \App\Actions\Dispatching\DeliveryNote\UpdateDeliveryNotePackaging::make()->action($deliveryNote->refresh(), ['packaging_id' => $fixture['large']->id]);
+    expect($order->refresh()->data['ordered_packaging_id'])->toBe($fixture['small']->id);
+
+    $change($fixture['standard']);
+    expect($boxLines())->toBe([])
+        ->and($deliveryNote->refresh()->packaging_id)->toBe($fixture['standard']->id)
+        ->and($order->refresh()->packaging_id)->toBe($fixture['standard']->id)
+        ->and($order->data)->not->toHaveKey('ordered_packaging_id')
+        ->and($order->transactions()->where('model_type', 'Packaging')->pluck('model_id')->all())->toBe([$fixture['standard']->id]);
+
+    $fixture['large']->orgStock->update(['quantity_available' => 5]);
+    $change($fixture['large']);
+    expect($boxLines())->toBe([$fixture['large']->org_stock_id])
+        ->and($deliveryNote->refresh()->packaging_id)->toBe($fixture['large']->id);
+
+    $fixture['small']->orgStock->update(['quantity_available' => 0]);
+    expect(fn () => $change($fixture['small']))->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::PACKING]);
+    $change($fixture['standard']);
+    expect($inserts()['can_change_packaging'])->toBeFalse()
+        ->and($order->refresh()->packaging_id)->toBe($fixture['large']->id)
+        ->and($boxLines())->toBe([$fixture['large']->org_stock_id]);
+});

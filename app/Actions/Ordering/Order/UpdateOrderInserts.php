@@ -8,11 +8,17 @@
 
 namespace App\Actions\Ordering\Order;
 
+use App\Actions\Dispatching\DeliveryNote\SyncDeliveryNotePackagingItem;
 use App\Actions\Dispatching\DeliveryNoteLeaflet\SyncDeliveryNoteLeafletsFromOrder;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderingEditAuthorisation;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
+use App\Enums\Dispatching\DeliveryNote\DeliveryNoteTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
+use App\Models\Billables\Packaging;
+use App\Models\Dispatching\DeliveryNote;
 use App\Models\Ordering\Order;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -37,9 +43,9 @@ class UpdateOrderInserts extends OrgAction
 
     /**
      * Customer services set the inserts of an order for customers who send their flyer late or
-     * never do it themselves. Once the order is in the warehouse the packaging is the
-     * warehouse's call (on the delivery note); the inserts and their files can still change
-     * until they are printed.
+     * never do it themselves, and the box the customer asks for. Both can change until the
+     * order is being packed; a box changed while the order is in the warehouse is swapped on
+     * its delivery note, where the warehouse can still swap it again.
      */
     public function handle(Order $order, array $modelData): Order
     {
@@ -48,9 +54,15 @@ class UpdateOrderInserts extends OrgAction
                 $modelData['packaging_id'] = $order->packaging_id;
             }
 
+            $packagingChanged = (int) $modelData['packaging_id'] !== (int) $order->packaging_id;
+
             UpdateOrderPackaging::make()->action($order, $modelData);
 
             $order->refresh();
+
+            if ($packagingChanged) {
+                $this->swapPackagingInWarehouse($order);
+            }
 
             SyncDeliveryNoteLeafletsFromOrder::run($order);
             CalculateOrderTotalAmounts::run($order);
@@ -59,10 +71,31 @@ class UpdateOrderInserts extends OrgAction
         });
     }
 
+    private function swapPackagingInWarehouse(Order $order): void
+    {
+        if (Arr::has($order->data ?? [], 'ordered_packaging_id')) {
+            $order->update(['data' => Arr::except($order->data, 'ordered_packaging_id')]);
+        }
+
+        foreach (self::openDeliveryNotes($order) as $deliveryNote) {
+            $deliveryNote->update(['packaging_id' => $order->packaging_id]);
+            SyncDeliveryNotePackagingItem::run($deliveryNote);
+        }
+    }
+
+    /** @return Collection<int, DeliveryNote> */
+    private static function openDeliveryNotes(Order $order): Collection
+    {
+        return $order->deliveryNotes()
+            ->where('delivery_notes.type', DeliveryNoteTypeEnum::ORDER)
+            ->where('delivery_notes.state', '!=', DeliveryNoteStateEnum::CANCELLED)
+            ->get();
+    }
+
     public static function canChangePackaging(Order $order): bool
     {
-        return in_array($order->state, [OrderStateEnum::CREATING, OrderStateEnum::SUBMITTED], true)
-            && !$order->deliveryNotes()->exists();
+        return $order->state->acceptsPackagingFallback()
+            && self::openDeliveryNotes($order)->every(fn (DeliveryNote $deliveryNote) => $deliveryNote->state->acceptsPackagingFallback());
     }
 
     public static function canEditInserts(Order $order): bool
@@ -88,7 +121,21 @@ class UpdateOrderInserts extends OrgAction
             $validator->errors()->add('leaflet_ids', __('Packaging & inserts is not enabled for this shop.'));
         } elseif (!self::canEditInserts($this->order)) {
             $validator->errors()->add('leaflet_ids', __('The inserts can no longer be changed: the order is already packed.'));
+        } elseif ($this->choosesBoxOutOfStock()) {
+            $validator->errors()->add('packaging_id', __('This packaging is out of stock.'));
         }
+    }
+
+    private function choosesBoxOutOfStock(): bool
+    {
+        $packagingId = (int) $this->get('packaging_id');
+        if (!$packagingId
+            || $packagingId === (int) $this->order->packaging_id
+            || $packagingId === $this->order->shop->defaultPackaging()?->id) {
+            return false;
+        }
+
+        return Packaging::find($packagingId)?->isInStock() === false;
     }
 
     public function action(Order $order, array $modelData): Order

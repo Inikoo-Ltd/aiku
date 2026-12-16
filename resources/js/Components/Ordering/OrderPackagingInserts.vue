@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, inject, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Dialog from "primevue/dialog"
 import Select from "primevue/select"
@@ -15,6 +15,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faBoxOpen, faCheck, faTimes, faUpload, faExclamationCircle } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
+import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import type { InsertLeaflet } from "@/types/insert-files"
 
 interface LeafletOption {
@@ -24,13 +25,24 @@ interface LeafletOption {
     is_message: boolean
 }
 
+interface PackagingOption {
+    value: number
+    label: string
+    family_code: string
+    sku: string | null
+    price: number
+    in_stock: boolean
+}
+
 interface PackagingInserts {
     can_edit: boolean
     can_change_packaging: boolean
     packaging_id: number | null
     packaging_label: string | null
+    packaging_sku: string | null
     packaging_family_code: string | null
-    packaging_options: { value: number, label: string, family_code: string, in_stock: boolean }[]
+    currency_code: string | null
+    packaging_options: { label: string, items: PackagingOption[] }[]
     leaflet_options: LeafletOption[]
     selected_leaflet_ids: number[]
     insert_files: Record<string, number>
@@ -46,6 +58,8 @@ interface PackagingInserts {
 const props = defineProps<{
     data: PackagingInserts
 }>()
+
+const locale = inject("locale", aikuLocaleStructure)
 
 const isOpen = ref(false)
 const isSaving = ref(false)
@@ -80,7 +94,7 @@ const summary = computed(() =>
 )
 
 const selectedFamily = computed(() =>
-    props.data.packaging_options.find(option => option.value === packagingId.value)?.family_code
+    props.data.packaging_options.flatMap(family => family.items).find(option => option.value === packagingId.value)?.family_code
     ?? null
 )
 
@@ -109,8 +123,7 @@ const selectedFileOption = (leafletId: number) =>
         : 0
 
 const open = () => {
-    const currentFamily = props.data.packaging_options.find(option => option.family_code === props.data.packaging_family_code)
-    packagingId.value = currentFamily?.value ?? props.data.packaging_id
+    packagingId.value = props.data.packaging_id
     leafletIds.value = [...props.data.selected_leaflet_ids]
     chosenFiles.value = Object.fromEntries(
         Object.entries(props.data.insert_files).map(([leafletId, fileId]) => [Number(leafletId), fileId])
@@ -162,7 +175,7 @@ const save = () => {
     router.patch(
         route(props.data.update_route.name, props.data.update_route.parameters),
         {
-            packaging_id: selectedFamily.value === props.data.packaging_family_code ? props.data.packaging_id : packagingId.value,
+            packaging_id: packagingId.value,
             leaflet_ids: ticked,
             insert_files: Object.fromEntries(
                 ticked.filter(leafletId => !isMessage(leafletId)).map(leafletId => [leafletId, selectedFileOption(leafletId) || null])
@@ -187,6 +200,7 @@ const save = () => {
         <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2">
                 <span class="font-medium text-gray-700">{{ data.packaging_label ?? ctrans("No packaging") }}</span>
+                <span v-if="data.packaging_sku" class="whitespace-nowrap text-gray-400">{{ data.packaging_sku }}</span>
                 <span
                     v-if="data.can_edit"
                     class="cursor-pointer select-none text-gray-500 underline hover:text-gray-700"
@@ -218,19 +232,29 @@ const save = () => {
                     :options="data.packaging_options"
                     optionLabel="label"
                     optionValue="value"
-                    :optionDisabled="(option: { family_code: string, in_stock: boolean }) => !option.in_stock && option.family_code !== data.packaging_family_code"
+                    optionGroupLabel="label"
+                    optionGroupChildren="items"
+                    :optionDisabled="(option: PackagingOption) => !option.in_stock && option.value !== data.packaging_id"
+                    filter
+                    :filterFields="['label', 'sku']"
                     class="w-full"
                 >
                     <template #option="{ option }">
-                        <div class="flex w-full items-center justify-between gap-2">
-                            <span>{{ option.label }}</span>
-                            <span v-if="!option.in_stock" class="text-xs text-red-500">{{ ctrans("Out of stock") }}</span>
+                        <div class="flex w-full items-center justify-between gap-3">
+                            <div class="min-w-0">
+                                <div>{{ option.label }}</div>
+                                <div v-if="option.sku" class="whitespace-nowrap text-xs text-gray-400">{{ option.sku }}</div>
+                            </div>
+                            <span v-if="!option.in_stock" class="shrink-0 text-xs text-red-500">{{ ctrans("Out of stock") }}</span>
+                            <span v-else class="shrink-0 text-xs text-gray-500">
+                                {{ option.price ? locale.currencyFormat(data.currency_code ?? "", option.price) : ctrans("No extra charge") }}
+                            </span>
                         </div>
                     </template>
                 </Select>
                 <div v-else class="text-gray-700">
                     {{ data.packaging_label ?? ctrans("No packaging") }}
-                    <div class="text-xs text-gray-400">{{ ctrans("The order is in the warehouse: the packaging is changed on the delivery note.") }}</div>
+                    <div class="text-xs text-gray-400">{{ ctrans("The order is being packed: the packaging can no longer be changed.") }}</div>
                 </div>
             </div>
 
