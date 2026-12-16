@@ -48,13 +48,27 @@ class DownloadAttachment
 {
     use AsAction;
 
+    public const array INLINE_MIME_TYPES = [
+        'application/pdf',
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'image/webp',
+        'image/avif',
+        'video/mp4',
+        'video/webm',
+        'video/quicktime',
+    ];
+
     public function handle(Media $media, bool $inline = false): BinaryFileResponse
     {
         $filename = $media->media_scope == 'labeling_guide' ? $media->name : $media->file_name;
 
-        if ($inline) {
-            return response()->file($media->getPath())
-                ->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, $filename);
+        if ($inline && in_array($media->mime_type, self::INLINE_MIME_TYPES, true)) {
+            return response()->file($media->getPath(), [
+                'Content-Type'           => $media->mime_type,
+                'X-Content-Type-Options' => 'nosniff',
+            ])->setContentDisposition(ResponseHeaderBag::DISPOSITION_INLINE, $filename);
         }
 
         return response()->download($media->getPath(), $filename);

@@ -13,13 +13,14 @@ import { routeType } from "@/types/route"
 import { ctrans } from "@/Composables/useTrans"
 import ConfirmPopup from "primevue/confirmpopup"
 import { useConfirm } from "primevue/useconfirm"
-import { faTrashAlt, faPencil, faCheck, faTimes } from "@fal"
+import { faTrashAlt, faPencil, faCheck, faTimes, faEye } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
+import TicketAttachmentPreview, { type TicketAttachment } from "@/Components/Tickets/TicketAttachmentPreview.vue"
 
-library.add(faTrashAlt, faPencil, faCheck, faTimes)
+library.add(faTrashAlt, faPencil, faCheck, faTimes, faEye)
 
 const confirm = useConfirm()
 const props = defineProps<{
@@ -56,6 +57,36 @@ function mediaRoute(attachment: { media_ulid: string }) {
 
 }
 
+
+const INLINE_PREVIEW_EXTENSIONS = ["pdf", "jpg", "jpeg", "png", "gif", "webp", "avif", "mp4", "webm", "mov"]
+const FETCHED_PREVIEW_EXTENSIONS = ["docx", "xls", "xlsx", "csv"]
+
+type PreviewableAttachment = { media_ulid: string, caption: string | null, file_type: string | null }
+
+const isRetina = () => !!route().current()?.includes("retina")
+
+const canPreview = (attachment: PreviewableAttachment) => {
+    const extension = attachment.file_type ?? ""
+
+    return FETCHED_PREVIEW_EXTENSIONS.includes(extension) || (!isRetina() && INLINE_PREVIEW_EXTENSIONS.includes(extension))
+}
+
+const previewFile = ref<TicketAttachment | null>(null)
+const previewIndex = ref<number | null>(null)
+
+const openPreview = (attachment: PreviewableAttachment) => {
+    const extension = attachment.file_type ?? ""
+    const url = INLINE_PREVIEW_EXTENSIONS.includes(extension)
+        ? route("grp.media.download", { media: attachment.media_ulid, inline: 1 })
+        : mediaRoute(attachment)
+    const caption = attachment.caption?.trim() || ctrans("Attachment")
+
+    previewFile.value = {
+        name: caption.toLowerCase().endsWith(`.${extension}`) ? caption : `${caption}.${extension}`,
+        url
+    }
+    previewIndex.value = 0
+}
 
 const formatFileSize = (bytes?: number | null): string => {
     if (bytes === null || bytes === undefined) {
@@ -228,125 +259,137 @@ const confirmDelete = (event, attachment: { id: number, media_id: number, captio
 </script>
 
 <template>
-    <Table :resource="data" :name="tab" class="mt-5">
-        <template #cell(scope)="{ item: attachment }">
-            <Select
-                v-if="canUpdate() && scopeOptions?.length"
-                :key="`${attachment.id}-${scopeSelectKey}`"
-                :modelValue="attachment.scope"
-                :options="scopeOptionsFor(attachment.scope)"
-                optionLabel="name"
-                optionValue="code"
-                size="small"
-                :filter="scopeOptions.length > 5"
-                filterMatchMode="contains"
-                autoFilterFocus
-                resetFilterOnHide
-                :filterPlaceholder="ctrans('Search type')"
-                :emptyFilterMessage="ctrans('No type found')"
-                :loading="savingScopeId === attachment.id"
-                :disabled="savingScopeId === attachment.id"
-                class="w-full min-w-40 max-w-56"
-                @update:modelValue="(scope: string) => saveScope(attachment, scope)"
-            />
-            <span v-else>{{ attachment["scope"] }}</span>
-            <p v-if="saveError?.id === attachment.id" class="mt-1 max-w-56 text-xs text-red-600" role="alert">{{ saveError.message }}</p>
-        </template>
-        <template #cell(file_type)="{ item: attachment }">
-            <span v-if="attachment.file_type" class="rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-xs uppercase text-gray-600">
-                .{{ attachment.file_type }}
-            </span>
-            <span v-else class="text-gray-400">-</span>
-        </template>
-        <template #cell(size)="{ item: attachment }">
-            <span class="tabular-nums whitespace-nowrap">{{ formatFileSize(attachment.size) }}</span>
-        </template>
-        <template #cell(caption)="{ item: attachment }">
-            <div v-if="editingCaptionId === attachment.id" class="flex items-center gap-x-2">
-                <InputText
-                    v-model="captionDraft"
+    <div>
+        <Table :resource="data" :name="tab" class="mt-5">
+            <template #cell(scope)="{ item: attachment }">
+                <Select
+                    v-if="canUpdate() && scopeOptions?.length"
+                    :key="`${attachment.id}-${scopeSelectKey}`"
+                    :modelValue="attachment.scope"
+                    :options="scopeOptionsFor(attachment.scope)"
+                    optionLabel="name"
+                    optionValue="code"
                     size="small"
-                    maxlength="255"
-                    autofocus
-                    class="w-full max-w-sm"
-                    :invalid="!captionDraft.trim()"
-                    @keydown.enter.prevent="saveCaption(attachment)"
-                    @keydown.esc.prevent="cancelEditCaption"
+                    :filter="scopeOptions.length > 5"
+                    filterMatchMode="contains"
+                    autoFilterFocus
+                    resetFilterOnHide
+                    :filterPlaceholder="ctrans('Search type')"
+                    :emptyFilterMessage="ctrans('No type found')"
+                    :loading="savingScopeId === attachment.id"
+                    :disabled="savingScopeId === attachment.id"
+                    class="w-full min-w-40 max-w-56"
+                    @update:modelValue="(scope: string) => saveScope(attachment, scope)"
                 />
-                <Button
-                    type="tertiary"
-                    size="xs"
-                    :loading="savingCaptionId === attachment.id"
-                    :disabled="!captionDraft.trim()"
-                    v-tooltip="ctrans('Save label')"
-                    @click="saveCaption(attachment)"
-                >
-                    <template #icon>
-                        <FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" />
-                    </template>
-                </Button>
-                <Button
-                    type="tertiary"
-                    size="xs"
-                    v-tooltip="ctrans('Cancel')"
-                    @click="cancelEditCaption"
-                >
-                    <template #icon>
-                        <FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" />
-                    </template>
-                </Button>
-            </div>
-            <div v-else class="group flex items-center gap-x-2">
-                <span>{{ attachment["caption"] }}</span>
-                <button
-                    v-if="canUpdate()"
-                    type="button"
-                    class="text-gray-400 hover:text-[var(--app-accent)]"
-                    v-tooltip="ctrans('Change label')"
-                    @click="startEditCaption(attachment)"
-                >
-                    <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
-                </button>
-            </div>
-        </template>
-        <template #cell(action)="{ item: attachment }">
-            <div class="flex gap-x-2">
-                <a target="_blank" :href="mediaRoute(attachment) || '#'">
+                <span v-else>{{ attachment["scope"] }}</span>
+                <p v-if="saveError?.id === attachment.id" class="mt-1 max-w-56 text-xs text-red-600" role="alert">{{ saveError.message }}</p>
+            </template>
+            <template #cell(file_type)="{ item: attachment }">
+                <span v-if="attachment.file_type" class="rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 font-mono text-xs uppercase text-gray-600">
+                    .{{ attachment.file_type }}
+                </span>
+                <span v-else class="text-gray-400">-</span>
+            </template>
+            <template #cell(size)="{ item: attachment }">
+                <span class="tabular-nums whitespace-nowrap">{{ formatFileSize(attachment.size) }}</span>
+            </template>
+            <template #cell(caption)="{ item: attachment }">
+                <div v-if="editingCaptionId === attachment.id" class="flex items-center gap-x-2">
+                    <InputText
+                        v-model="captionDraft"
+                        size="small"
+                        maxlength="255"
+                        autofocus
+                        class="w-full max-w-sm"
+                        :invalid="!captionDraft.trim()"
+                        @keydown.enter.prevent="saveCaption(attachment)"
+                        @keydown.esc.prevent="cancelEditCaption"
+                    />
                     <Button
                         type="tertiary"
-                        icon="fal fa-download"
-                        v-tooltip="ctrans('Download attachment')"
+                        size="xs"
+                        :loading="savingCaptionId === attachment.id"
+                        :disabled="!captionDraft.trim()"
+                        v-tooltip="ctrans('Save label')"
+                        @click="saveCaption(attachment)"
+                    >
+                        <template #icon>
+                            <FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
+                    <Button
+                        type="tertiary"
+                        size="xs"
+                        v-tooltip="ctrans('Cancel')"
+                        @click="cancelEditCaption"
+                    >
+                        <template #icon>
+                            <FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
+                </div>
+                <div v-else class="group flex items-center gap-x-2">
+                    <span>{{ attachment["caption"] }}</span>
+                    <button
+                        v-if="canUpdate()"
+                        type="button"
+                        class="text-gray-400 hover:text-[var(--app-accent)]"
+                        v-tooltip="ctrans('Change label')"
+                        @click="startEditCaption(attachment)"
+                    >
+                        <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
+                    </button>
+                </div>
+            </template>
+            <template #cell(action)="{ item: attachment }">
+                <div class="flex gap-x-2">
+                    <Button
+                        v-if="canPreview(attachment)"
+                        type="tertiary"
+                        icon="fal fa-eye"
+                        v-tooltip="ctrans('Preview attachment')"
+                        data-track="action:attachment-preview"
+                        @click="openPreview(attachment)"
                     />
-                </a>
+
+                    <a target="_blank" :href="mediaRoute(attachment) || '#'">
+                        <Button
+                            type="tertiary"
+                            icon="fal fa-download"
+                            v-tooltip="ctrans('Download attachment')"
+                        />
+                    </a>
 
 
-                <!-- Button: Delete -->
-                <Button
-                    v-if="!readonly && attachment.is_can_deleted && (!removableIds || removableIds.includes(attachment.media_id))"
-                    @click="(e) => confirmDelete(e, attachment)"
-                    type="negative"
-                    icon="fal fa-trash-alt"
-                    :loading="isLoading.includes(attachment.id)"
-                    v-tooltip="ctrans('Delete attachment')"
-                />
+                    <!-- Button: Delete -->
+                    <Button
+                        v-if="!readonly && attachment.is_can_deleted && (!removableIds || removableIds.includes(attachment.media_id))"
+                        @click="(e) => confirmDelete(e, attachment)"
+                        type="negative"
+                        icon="fal fa-trash-alt"
+                        :loading="isLoading.includes(attachment.id)"
+                        v-tooltip="ctrans('Delete attachment')"
+                    />
 
-                <ConfirmPopup group="headless">
-                    <template #container="{ message, acceptCallback, rejectCallback }">
-                        <div class="rounded p-4">
-                            <span>{{ message.message }}</span>
-                            <div class="flex items-center gap-2 mt-4">
-                                <Button label="Cancel" :style="'tertiary'" full @click="rejectCallback" />
-                                <Button label="Delete" :style="'red'" @click="acceptCallback" />
+                    <ConfirmPopup group="headless">
+                        <template #container="{ message, acceptCallback, rejectCallback }">
+                            <div class="rounded p-4">
+                                <span>{{ message.message }}</span>
+                                <div class="flex items-center gap-2 mt-4">
+                                    <Button label="Cancel" :style="'tertiary'" full @click="rejectCallback" />
+                                    <Button label="Delete" :style="'red'" @click="acceptCallback" />
+                                </div>
                             </div>
-                        </div>
-                    </template>
-                </ConfirmPopup>
-            </div>
-        </template>
+                        </template>
+                    </ConfirmPopup>
+                </div>
+            </template>
 
-        <template #button-empty-state="{ action }">
-            <slot name="button-empty-state-attachments" :action="action">
-            </slot>
-        </template>
-    </Table>
+            <template #button-empty-state="{ action }">
+                <slot name="button-empty-state-attachments" :action="action">
+                </slot>
+            </template>
+        </Table>
+        <TicketAttachmentPreview v-model:index="previewIndex" :files="previewFile ? [previewFile] : []" />
+    </div>
 </template>
