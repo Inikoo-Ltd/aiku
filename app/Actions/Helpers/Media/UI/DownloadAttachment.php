@@ -127,6 +127,7 @@ class DownloadAttachment
                 "accounting.$owner->organisation_id.view",
                 'supply-chain.view',
                 ...$this->goodsInPermissions($owner->organisation_id),
+                ...$this->agentOrganisationPermissions($owner->agent_id ?? Supplier::where('id', $owner->supplier_id)->value('agent_id')),
             ]),
             $owner instanceof StockDeliveryServiceInvoice => $user->authTo([
                 "procurement.$owner->organisation_id.view",
@@ -136,6 +137,7 @@ class DownloadAttachment
                 "procurement.$owner->organisation_id.view",
                 "accounting.$owner->organisation_id.view",
                 'supply-chain.view',
+                ...$this->agentOrganisationPermissions($owner->agent_id),
             ]),
             $owner instanceof AgentGoodsReceipt => $user->authTo(["procurement.{$owner->agent->organisation_id}.view"]),
             $owner instanceof Supplier => $user->authTo(['supply-chain.view']),
@@ -166,6 +168,16 @@ class DownloadAttachment
             ->pluck('id')
             ->flatMap(fn (int $warehouseId) => ["incoming.$warehouseId.view", "supervisor-incoming.$warehouseId"])
             ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function agentOrganisationPermissions(?int $agentId): array
+    {
+        $agentOrganisationId = $agentId ? Agent::where('id', $agentId)->value('organisation_id') : null;
+
+        return $agentOrganisationId ? ["procurement.$agentOrganisationId.view"] : [];
     }
 
     private function isOwnEmployee(User $user, int $employeeId): bool
