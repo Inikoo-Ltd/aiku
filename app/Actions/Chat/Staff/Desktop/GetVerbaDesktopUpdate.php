@@ -13,6 +13,8 @@ use App\Actions\DevOps\StaffApps\RecordStaffAppDevice;
 use App\Models\SysAdmin\Group;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsController;
@@ -26,6 +28,8 @@ use Lorisleiva\Actions\Concerns\AsController;
 class GetVerbaDesktopUpdate
 {
     use AsController;
+
+    public const string UPDATE_PROBLEM_HEADER = 'X-Verba-Update-Problem';
 
     public function rules(): array
     {
@@ -67,8 +71,29 @@ class GetVerbaDesktopUpdate
             platform: ['windows' => 'windows', 'darwin' => 'macos', 'linux' => 'linux'][$request->validated('target')] ?? null,
             isThrottled: false
         );
+        $this->recordUpdateProblem($request);
         $update = $this->handle($request->validated('target'), $request->validated('arch'), $request->validated('current'), $request->user()?->group);
 
         return $update ? response()->json($update) : response()->noContent();
+    }
+
+    /**
+     * When installing an update failed, the app sends the updater's own error, the bundle's location and the version
+     * it tried on its next check, since the window never shows it. It is logged so a failing machine can be found.
+     */
+    private function recordUpdateProblem(ActionRequest $request): void
+    {
+        $problem = trim((string) $request->header(self::UPDATE_PROBLEM_HEADER));
+        if ($problem === '') {
+            return;
+        }
+
+        Log::warning('Verba Desktop update could not be installed', [
+            'user_id' => $request->user()?->id,
+            'target'  => $request->validated('target'),
+            'arch'    => $request->validated('arch'),
+            'current' => $request->validated('current'),
+            'problem' => Str::limit($problem, 500, ''),
+        ]);
     }
 }

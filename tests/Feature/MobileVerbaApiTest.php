@@ -582,6 +582,26 @@ test('Verba Desktop asks for an update, gets a short link and signature for a ne
     $this->get(route('grp.api.mobile.verba.staff.desktop.download', ['platform' => 'darwin-aarch64']), $this->headers)->assertNotFound();
 });
 
+test('Verba Desktop sends the error of a failed update install with its next check, and aiku logs it', function () {
+    Sanctum::actingAs($this->me, ['mobile']);
+    \Illuminate\Support\Facades\Storage::fake(\App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    \App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    $check = ['target' => 'darwin', 'arch' => 'aarch64', 'current' => '0.2.22'];
+
+    \Illuminate\Support\Facades\Log::spy();
+    getJson(route('grp.api.mobile.verba.staff.desktop.update', $check), $this->headers)->assertNoContent();
+    \Illuminate\Support\Facades\Log::shouldNotHaveReceived('warning');
+
+    $problem = '0.2.24 installer /Volumes/Verba/Verba.app: Read-only file system (os error 30)';
+    getJson(route('grp.api.mobile.verba.staff.desktop.update', $check), [...$this->headers, \App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::UPDATE_PROBLEM_HEADER => $problem])->assertNoContent();
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $message === 'Verba Desktop update could not be installed'
+        && $context['user_id'] === $this->me->id
+        && $context['target'] === 'darwin'
+        && $context['arch'] === 'aarch64'
+        && $context['current'] === '0.2.22'
+        && $context['problem'] === $problem);
+});
+
 test('messages of Slack people who are not aiku users read everywhere with their Slack name, count as unread and stay apart, INI-479', function () {
     $s = Str::upper(Str::random(6));
     \App\Models\Chat\SlackUser::create(['slack_id' => "UANN{$s}", 'real_name' => 'Ann Slack', 'avatar_url' => 'https://avatars.slack-edge.com/ann.png']);

@@ -1,4 +1,6 @@
 import { t } from "../i18n"
+import { invoke } from "@tauri-apps/api/core"
+import { resourceDir } from "@tauri-apps/api/path"
 import { relaunch } from "@tauri-apps/plugin-process"
 import { check, type Update } from "@tauri-apps/plugin-updater"
 import { reactive } from "vue"
@@ -10,6 +12,8 @@ const CHECK_ON_FOCUS_AFTER_MS = 10 * 60 * 1000
 export const SHOW_AFTER_UPDATE_KEY = "verba.show-after-update"
 const FIRST_CHECK_AFTER_MS = 20 * 1000
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000
+const UPDATE_PROBLEM_KEY = "verba.update-problem"
+const UPDATE_PROBLEM_HEADER = "X-Verba-Update-Problem"
 
 export const updates = reactive({
     available: null as null | { version: string, notes: string },
@@ -41,7 +45,15 @@ async function checkForUpdate(): Promise<UpdateCheck> {
     }
     lastCheckStartedAt = Date.now()
     try {
-        const update = await check({ headers: { "X-Aiku-App-Key": appKey, "Authorization": `Bearer ${token}`, "Accept": "application/json" }, timeout: 30_000 })
+        const lastProblem = localStorage.getItem(UPDATE_PROBLEM_KEY)
+        const headers: Record<string, string> = { "X-Aiku-App-Key": appKey, "Authorization": `Bearer ${token}`, "Accept": "application/json" }
+        if (lastProblem) {
+            headers[UPDATE_PROBLEM_HEADER] = lastProblem
+        }
+        const update = await check({ headers, timeout: 30_000 })
+        if (lastProblem) {
+            localStorage.removeItem(UPDATE_PROBLEM_KEY)
+        }
         updates.lastCheckedAt = new Date()
         if (!update) {
             return "current"
@@ -104,9 +116,37 @@ export async function installUpdate() {
             }
         }, { timeout: DOWNLOAD_TIMEOUT_MS })
         await relaunch()
-    } catch {
+    } catch (error) {
         localStorage.removeItem(SHOW_AFTER_UPDATE_KEY)
-        updates.problem = t("The update could not be installed. Try again later.")
+        const location = await appLocation()
+        rememberUpdateProblem(error, location)
+        updates.problem = location.kind === "installer" || location.kind === "translocated"
+            ? t("Verba is open from its download. Drag Verba into Applications, open it from there and update again.")
+            : t("The update could not be installed. Try again later.")
         updates.isInstalling = false
     }
+}
+
+type AppLocation = { kind: "installer" | "translocated" | "installed" | "unknown", path: string }
+
+async function appLocation(): Promise<AppLocation> {
+    try {
+        const path = (await resourceDir()).replace(/\/Contents\/Resources\/?$/, "")
+        if (path.includes("/AppTranslocation/")) {
+            return { kind: "translocated", path }
+        }
+        if (path.startsWith("/Volumes/")) {
+            return { kind: "installer", path }
+        }
+        return { kind: "installed", path }
+    } catch {
+        return { kind: "unknown", path: "" }
+    }
+}
+
+function rememberUpdateProblem(error: unknown, location: AppLocation) {
+    const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
+    const report = `${updates.available?.version ?? "?"} ${location.kind} ${location.path}: ${detail}`
+    void invoke("report_problem", { message: `[update] ${report}`.slice(0, 2000) }).catch(() => undefined)
+    localStorage.setItem(UPDATE_PROBLEM_KEY, report.replace(/[^\x20-\x7E]+/g, " ").slice(0, 500))
 }
