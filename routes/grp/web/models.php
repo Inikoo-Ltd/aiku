@@ -831,6 +831,7 @@ use App\Actions\SupplyChain\SupplierShareLink\RevokeSupplierShareLink;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
 use App\Actions\SupplyChain\SupplierProduct\ImportSupplierProducts;
 use App\Actions\SupplyChain\SupplierProduct\CopySupplierProductsToSupplier;
+use App\Actions\SupplyChain\SupplierProduct\BulkUpdateSupplierProductsMinimumCartonOrder;
 use App\Actions\SupplyChain\SupplierProduct\BulkUpdateSupplierProductsState;
 use App\Actions\SupplyChain\SupplierProduct\RepairSupplierProductsSupplier;
 use App\Actions\SupplyChain\SupplierProduct\MoveSupplierProductsToSupplier;
@@ -1992,6 +1993,7 @@ Route::post('/supplier-mailshots/{mailshot:id}/send', SendSupplierMailshot::clas
 Route::post('/supplier/{supplier:id}/change-request', StoreSupplierChangeRequest::class)->name('supplier.change_request.store');
 Route::patch('/supplier-change-request/{supplierChangeRequest:id}/decide', DecideSupplierChangeRequest::class)->name('supplier_change_request.decide');
 Route::patch('/supplier-products/state', BulkUpdateSupplierProductsState::class)->name('supplier-products.state.update');
+Route::patch('/supplier-products/minimum-carton-order', BulkUpdateSupplierProductsMinimumCartonOrder::class)->name('supplier-products.minimum_carton_order.update');
 Route::patch('/suppliers/relationship-contact', SetSuppliersRelationshipContact::class)->name('suppliers.relationship_contact.update');
 Route::patch('/supplier-product/{supplierProduct:id}', UpdateSupplierProduct::class)->name('supplier-product.update');
 Route::patch('/org-supplier-product/{orgSupplierProduct:id}', UpdateOrgSupplierProduct::class)->name('org_supplier_product.update');

@@ -19,6 +19,7 @@ import SupplierProductLabelsDialog from "@/Components/SupplyChain/SupplierProduc
 import SupplierProductsCopyActions from "@/Components/Procurement/SupplierProductsCopyActions.vue"
 import SupplierProductStateSelect from "@/Components/SupplyChain/SupplierProductStateSelect.vue"
 import SupplierProductsBulkStateButton from "@/Components/SupplyChain/SupplierProductsBulkStateButton.vue"
+import SupplierProductsBulkMinimumCartonOrderButton from "@/Components/SupplyChain/SupplierProductsBulkMinimumCartonOrderButton.vue"
 import SupplierProductsMoveDialog from "@/Components/SupplyChain/SupplierProductsMoveDialog.vue"
 import SupplierProductSetPreferredButton from "@/Components/SupplyChain/SupplierProductSetPreferredButton.vue"
 import { CopyProducts, CopyTarget } from "@/types/supplier-products-copy"
@@ -38,6 +39,7 @@ type SupplierProductRow = Omit<SupplierProduct, "state"> & {
     preferred_in?: string[]
     prefer_others_in?: { id: number, code: string, supplier_code: string | null, supplier_slug?: string | null, keeps_own?: boolean }[]
     can_be_preferred?: boolean
+    minimum_carton_order?: number | null
 }
 
 const goodsStateLabels: Record<string, string> = {
@@ -69,6 +71,7 @@ const props = defineProps<{
     copyTargets?: CopyTarget[]
     moveProducts?: { targets_route: routeType } | null
     canSetPreferred?: boolean
+    canSetMinimumCartonOrder?: boolean
 }>()
 
 const _table = ref<InstanceType<typeof Table> | null>(null)
@@ -134,48 +137,65 @@ function supplierProductRoute(supplierProduct: SupplierProduct) {
 
 <template>
     <div>
-        <Table ref="_table" :resource="data" :name="tab" class="mt-5" :isCheckBox="Boolean(labelsPrint || copyProducts || moveProducts)" @onSelectRow="(rows) => selectedRows = { ...rows }">
-            <template v-if="labelsPrint || copyProducts || moveProducts" #add-on-button>
-                <SupplierProductsCopyActions
-                    v-if="copyProducts"
-                    :copyProducts="copyProducts"
-                    :copyTargets="copyTargets"
-                    :selectedIds="selectedSupplierProductIds"
-                    idsParameter="supplier_products"
-                    @copied="_table?.clearSelection()"
-                />
-                <Button
-                    v-if="moveProducts"
-                    type="tertiary"
-                    :label="ctrans('Move to another supplier (:count)', { count: selectedSupplierProducts.length })"
-                    :disabled="!selectedSupplierProducts.length"
-                    :tooltip="selectedSupplierProducts.length ? undefined : ctrans('Tick the products to move')"
-                    @click="isMoveDialogOpen = true"
-                >
-                    <template #icon>
-                        <FontAwesomeIcon icon="fal fa-exchange" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
-                    </template>
-                </Button>
-                <Button
-                    v-if="labelsPrint"
-                    type="tertiary"
-                    :label="ctrans('Print barcodes (:count)', { count: selectedSupplierProductIds.length })"
-                    :disabled="!selectedSupplierProductIds.length"
-                    :tooltip="selectedSupplierProductIds.length ? undefined : ctrans('Tick the products to print their barcodes')"
-                    @click="isLabelsDialogOpen = true"
-                >
-                    <template #icon>
-                        <FontAwesomeIcon icon="fal fa-barcode-read" class="text-green-600" fixed-width aria-hidden="true" />
-                    </template>
-                </Button>
-                <SupplierProductsBulkStateButton
-                    v-if="stateOptions?.length"
-                    :selectedIds="selectedSupplierProductIds"
-                    idsParameter="supplier_products"
-                    :rows="data?.data ?? []"
-                    :stateOptions="stateOptions"
-                    @saved="reloadData"
-                />
+        <Table ref="_table" :resource="data" :name="tab" class="mt-5" :isCheckBox="Boolean(labelsPrint || copyProducts || moveProducts || canSetMinimumCartonOrder)" @onSelectRow="(rows) => selectedRows = { ...rows }">
+            <template v-if="labelsPrint || copyProducts || moveProducts || canSetMinimumCartonOrder" #add-on-button>
+                <div class="flex flex-wrap items-center justify-end gap-1">
+                    <SupplierProductsCopyActions
+                        v-if="copyProducts"
+                        :copyProducts="copyProducts"
+                        :copyTargets="copyTargets"
+                        :selectedIds="selectedSupplierProductIds"
+                        idsParameter="supplier_products"
+                        size="xs"
+                        @copied="_table?.clearSelection()"
+                    />
+                    <Button
+                        v-if="moveProducts"
+                        type="tertiary"
+                        size="xs"
+                        :label="ctrans('Move to another supplier (:count)', { count: selectedSupplierProducts.length })"
+                        :disabled="!selectedSupplierProducts.length"
+                        :tooltip="selectedSupplierProducts.length ? undefined : ctrans('Tick the products to move')"
+                        @click="isMoveDialogOpen = true"
+                    >
+                        <template #icon>
+                            <FontAwesomeIcon icon="fal fa-exchange" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
+                    <Button
+                        v-if="labelsPrint"
+                        type="tertiary"
+                        size="xs"
+                        :label="ctrans('Print barcodes (:count)', { count: selectedSupplierProductIds.length })"
+                        :disabled="!selectedSupplierProductIds.length"
+                        :tooltip="selectedSupplierProductIds.length ? undefined : ctrans('Tick the products to print their barcodes')"
+                        @click="isLabelsDialogOpen = true"
+                    >
+                        <template #icon>
+                            <FontAwesomeIcon icon="fal fa-barcode-read" class="text-green-600" fixed-width aria-hidden="true" />
+                        </template>
+                    </Button>
+                    <SupplierProductsBulkStateButton
+                        v-if="stateOptions?.length"
+                        :selectedIds="selectedSupplierProductIds"
+                        idsParameter="supplier_products"
+                        :rows="data?.data ?? []"
+                        :stateOptions="stateOptions"
+                        size="xs"
+                        @saved="reloadData"
+                    />
+                    <SupplierProductsBulkMinimumCartonOrderButton
+                        v-if="canSetMinimumCartonOrder"
+                        :selectedIds="selectedSupplierProductIds"
+                        :rows="data?.data ?? []"
+                        size="xs"
+                        @saved="reloadData"
+                    />
+                </div>
+            </template>
+            <template #cell(minimum_carton_order)="{ item: supplier_product }">
+                <span v-if="supplier_product.minimum_carton_order" class="tabular-nums">{{ supplier_product.minimum_carton_order }}</span>
+                <span v-else class="text-gray-400">-</span>
             </template>
             <template #cell(code)="{ item: supplier_product }">
                 <Link

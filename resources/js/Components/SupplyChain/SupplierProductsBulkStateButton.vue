@@ -26,6 +26,7 @@ const props = defineProps<{
     idsParameter: "supplier_products" | "org_supplier_products"
     rows: SupplierProductStateRow[]
     stateOptions: SupplierProductStateOption[]
+    size?: string
 }>()
 
 const emits = defineEmits<{
@@ -104,6 +105,7 @@ async function save() {
     <div class="flex items-center gap-1.5 whitespace-nowrap">
         <Button
             type="tertiary"
+            :size="size"
             :label="ctrans('Set state (:count)', { count: selectedIds.length })"
             :disabled="!selectedIds.length"
             :tooltip="selectedIds.length ? undefined : ctrans('Tick the products to change their state')"

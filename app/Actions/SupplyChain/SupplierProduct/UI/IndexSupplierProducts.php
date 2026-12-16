@@ -119,6 +119,7 @@ class IndexSupplierProducts extends OrgAction
                 'supplier_products.state',
                 'supplier_products.cost',
                 'supplier_products.units_per_carton',
+                'supplier_products.minimum_carton_order',
                 'supplier_products.is_available',
                 'suppliers.status as supplier_status',
                 'currencies.code as currency_code',
@@ -142,7 +143,7 @@ class IndexSupplierProducts extends OrgAction
                     }
                 }
             })
-            ->allowedSorts(['code', 'name', 'state', 'cost', 'supplier_name'])
+            ->allowedSorts(['code', 'name', 'state', 'cost', 'minimum_carton_order', 'supplier_name'])
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
@@ -326,6 +327,7 @@ class IndexSupplierProducts extends OrgAction
             $table
                 ->column(key: 'state', label: __('State'), sortable: true)
                 ->column(key: 'cost', label: __('Cost'), canBeHidden: false, sortable: true, type: 'currency')
+                ->column(key: 'minimum_carton_order', label: __('MOQ (cartons)'), sortable: true, type: 'number')
                 ->defaultSort('code');
         };
     }
@@ -505,6 +507,7 @@ class IndexSupplierProducts extends OrgAction
                 'upload_spreadsheet' => $spreadsheetRoutes ?? null,
                 'move_products'      => $this->getMoveProductsProps($request),
                 'can_set_preferred'  => $request->user()->authTo('goods.edit'),
+                'can_set_minimum_carton_order' => $this->canEdit,
                 'labels_print'       => [
                     'plan_route' => ['name' => 'grp.supply-chain.supplier_products.labels.plan'],
                     'pdf_route'  => ['name' => 'grp.supply-chain.supplier_products.labels'],

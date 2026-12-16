@@ -25,6 +25,7 @@ const props = defineProps<{
 	copyTargets?: CopyTarget[]
 	selectedIds: number[]
 	idsParameter: "org_supplier_products" | "supplier_products"
+	size?: string
 }>()
 
 const emit = defineEmits<{
@@ -80,13 +81,13 @@ function createNewSupplier() {
 
 <template>
 	<div class="contents">
-		<Button type="tertiary" :label="ctrans('Add products from another supplier')" @click="openAddFromSupplierDialog">
+		<Button type="tertiary" :size="size" :label="ctrans('Add products from another supplier')" @click="openAddFromSupplierDialog">
 			<template #icon>
 				<FontAwesomeIcon icon="fal fa-file-import" class="text-green-600" fixed-width aria-hidden="true" />
 			</template>
 		</Button>
 		<div class="relative">
-			<Button type="tertiary" :label="ctrans('Add to another supplier')" :disabled="!selectedIds.length" @click="openCopyDialog">
+			<Button type="tertiary" :size="size" :label="ctrans('Add to another supplier')" :disabled="!selectedIds.length" @click="openCopyDialog">
 				<template #icon>
 					<FontAwesomeIcon icon="fal fa-copy" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
 				</template>
@@ -96,7 +97,7 @@ function createNewSupplier() {
 			</div>
 		</div>
 		<div class="relative">
-			<Button type="tertiary" :label="ctrans('New supplier with these products')" :disabled="!selectedIds.length" @click="createNewSupplier">
+			<Button type="tertiary" :size="size" :label="ctrans('New supplier with these products')" :disabled="!selectedIds.length" @click="createNewSupplier">
 				<template #icon>
 					<FontAwesomeIcon icon="fal fa-plus" class="text-green-600" fixed-width aria-hidden="true" />
 				</template>

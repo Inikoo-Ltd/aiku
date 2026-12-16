@@ -23,6 +23,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property array<int, array{stock_code: string, state: string}>|null $goods_states
  * @property string $description
  * @property mixed $cost
+ * @property int|null $minimum_carton_order
  * @property string $currency_code
  * @property string $created_at
  * @property string $updated_at
@@ -56,6 +57,7 @@ class SupplierProductsResource extends JsonResource
             'cost'          => $this->cost,
             'currency_code' => $this->currency_code,
             'units_per_carton' => $this->whenHas('units_per_carton'),
+            'minimum_carton_order' => $this->whenHas('minimum_carton_order'),
             'created_at'    => $this->created_at,
             'updated_at'    => $this->updated_at,
         ];
