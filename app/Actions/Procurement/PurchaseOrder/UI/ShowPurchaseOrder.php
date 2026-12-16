@@ -231,6 +231,7 @@ class ShowPurchaseOrder extends OrgAction
                 ],
                 'pageHead'    => [
                     'title' => $purchaseOrder->reference,
+                    'model' => __('Purchase Order'),
                     'icon'  => [
                         'icon'  => ['fal', 'clipboard-list'],
                         'title' => __('Purchase Order'),
