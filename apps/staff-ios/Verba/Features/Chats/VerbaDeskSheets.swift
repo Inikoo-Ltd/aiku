@@ -78,7 +78,7 @@ struct VerbaBrowseDesksSheet: View {
                     }
                     Spacer(minLength: 6)
                     if desk.isMember {
-                        VerbaSecondaryButton(title: "Open") { onOpen(desk.chatID) }
+                        VerbaSecondaryButton(title: "Open (action)") { onOpen(desk.chatID) }
                     } else {
                         VerbaPrimaryButton(title: "Join", isCompact: true) { join(desk) }
                             .disabled(isWorking)
@@ -359,7 +359,7 @@ struct VerbaDeskOptionsSheet: View {
             }
             VerbaSheetDivider()
             if chat.isMember {
-                VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Leave", action: onLeave)
+                VerbaSheetRow(systemImage: "rectangle.portrait.and.arrow.right", title: "Leave (chat)", action: onLeave)
             }
             VerbaSheetRow(systemImage: "archivebox", title: "Archive", tint: Color(hex: 0xB4233F), action: onArchive)
         }
