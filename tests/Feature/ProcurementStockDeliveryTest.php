@@ -47,6 +47,7 @@ use App\Actions\GoodsIn\StockDelivery\GetStockDeliveriesCostingReminder;
 use App\Actions\GoodsIn\StockDelivery\UI\ShowStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrderItemsToStockDelivery;
 use App\Actions\GoodsIn\StockDeliveryItem\ChangeStockDeliveryItemQuantity;
+use App\Actions\Procurement\PurchaseOrderTransaction\AskPurchaseOrderTransactionQuantityChange;
 use App\Actions\GoodsIn\StockDelivery\PdfStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryFromPurchaseOrder;
 use App\Actions\GoodsIn\StockDelivery\UpdatePurchaseOrdersDeliveryStateFromStockDelivery;
@@ -5711,4 +5712,27 @@ test('an order whose supplier is paid direct or via the shipping company is left
 
     $agent->update(['supplier_payment_route' => AgentSupplierPaymentRouteEnum::VIA_AGENT]);
     expect($line()['advance_due'])->toBeGreaterThan(0);
+});
+
+test('a shipped purchase order line can be lowered to the units in containers, never raised (HELP-5318)', function () {
+    [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this);
+    $order = createConfirmedAgentOrder($this, $orgSupplier, $orgSupplierProduct, 0, 100);
+    $line  = $order->purchaseOrderTransactions()->firstOrFail();
+
+    $container = StoreStockDeliveryFromPurchaseOrder::make()->action($order->refresh(), [
+        'purchase_order_transaction_ids' => [$line->id],
+        'unit_quantities'                => [$line->id => 100],
+    ]);
+    ChangeStockDeliveryItemQuantity::make()->action($container->items()->firstOrFail(), 70);
+    $container->updateQuietly(['state' => StockDeliveryStateEnum::DISPATCHED]);
+    $buyer = $this->adminGuest->getUser();
+
+    expect(AskPurchaseOrderTransactionQuantityChange::isQuantityChangeable($line->refresh()))->toBeTrue()
+        ->and(fn () => AskPurchaseOrderTransactionQuantityChange::make()->action($line, ['quantity_ordered' => 120], $buyer))->toThrow(ValidationException::class)
+        ->and(fn () => AskPurchaseOrderTransactionQuantityChange::make()->action($line->refresh(), ['quantity_ordered' => 60], $buyer))->toThrow(ValidationException::class);
+
+    AskPurchaseOrderTransactionQuantityChange::make()->action($line->refresh(), ['quantity_ordered' => 70], $buyer);
+
+    expect((float) $line->refresh()->quantity_ordered)->toBe(70.0)
+        ->and(AskPurchaseOrderTransactionQuantityChange::isQuantityChangeable($line))->toBeFalse();
 });

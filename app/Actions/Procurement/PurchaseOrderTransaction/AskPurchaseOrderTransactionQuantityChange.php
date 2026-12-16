@@ -10,6 +10,7 @@ namespace App\Actions\Procurement\PurchaseOrderTransaction;
 
 use App\Actions\GoodsIn\StockDelivery\StoreStockDeliveryFromPurchaseOrder;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrder\Hydrators\PurchaseOrderHydrateDeliveryState;
 use App\Actions\Procurement\PurchaseOrder\NotifyBuyerOfAgentStageChange;
 use App\Actions\Procurement\PurchaseOrder\UI\GetPurchaseOrderStages;
 use App\Actions\Traits\WithActionUpdate;
@@ -30,7 +31,8 @@ use Lorisleiva\Actions\ActionRequest;
 
 /**
  * The agent asks the buying organisation to change the quantity ordered on a line, before or after confirming the
- * order, as long as none of the line is shipped yet. On an order straight to a supplier there is no agent: the buyer
+ * order, as long as none of the line is shipped yet; once shipped it can still be lowered to the units in containers,
+ * when the supplier ships less than ordered (HELP-5318). On an order straight to a supplier there is no agent: the buyer
  * changes the quantity to what the supplier confirmed and it applies at once, keeping the old quantity on the line.
  * It applies at once too for someone who also edits the buying organisation's procurement: they would only answer
  * their own request.
@@ -60,7 +62,8 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
     {
         return in_array($purchaseOrderTransaction->purchaseOrder->state, PurchaseOrderStateEnum::open())
             && in_array($purchaseOrderTransaction->state, [PurchaseOrderTransactionStateEnum::SUBMITTED, PurchaseOrderTransactionStateEnum::CONFIRMED])
-            && !self::isShipped($purchaseOrderTransaction);
+            && (!self::isShipped($purchaseOrderTransaction)
+                || (float) $purchaseOrderTransaction->quantity_ordered - self::unitsInContainers($purchaseOrderTransaction) > StoreStockDeliveryFromPurchaseOrder::QUANTITY_TOLERANCE);
     }
 
     /**
@@ -101,6 +104,12 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
     {
         if (!self::isQuantityChangeable($purchaseOrderTransaction)) {
             $validator->errors()->add($key, __('The quantity can only be changed until the line is shipped'));
+
+            return;
+        }
+
+        if ($quantity > (float) $purchaseOrderTransaction->quantity_ordered && self::isShipped($purchaseOrderTransaction)) {
+            $validator->errors()->add($key, __('The line is shipped, its quantity can only be lowered'));
 
             return;
         }
@@ -173,6 +182,7 @@ class AskPurchaseOrderTransactionQuantityChange extends OrgAction
 
             $previousQuantity         = $purchaseOrderTransaction->quantity_ordered;
             $purchaseOrderTransaction = self::applyQuantity($purchaseOrderTransaction, $quantity, $modelData['note'] ?? null);
+            PurchaseOrderHydrateDeliveryState::run($purchaseOrderTransaction->purchaseOrder);
             $changedAt                = now();
 
             return $this->update($purchaseOrderTransaction, [
