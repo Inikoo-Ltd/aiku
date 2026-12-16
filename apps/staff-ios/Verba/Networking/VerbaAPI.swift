@@ -339,6 +339,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     let userId: Int
     var chatName: String?
     var starred: [String]?
+    var categories: [VerbaChatCategory]?
     var callsEnabled: Bool?
     var wallpaper: VerbaAPIWallpaperCatalogue?
     var nicknames: [String: String]?
@@ -1087,6 +1088,10 @@ struct VerbaAPI: Sendable {
 
     func updateSettings(_ change: VerbaAccountChange) async throws -> VerbaAPISettings {
         try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(change.fields)), as: VerbaAPISettingsEnvelope.self).data
+    }
+
+    func updateCategories(_ categories: [VerbaChatCategory]) async throws -> VerbaAPISettings {
+        try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(["chat_categories": categories.map(\.fields)])), as: VerbaAPISettingsEnvelope.self).data
     }
 
     func updateStarred(_ keys: [String]) async throws {
