@@ -1071,6 +1071,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 
 		<template #button-receive-stock-delivery="{ action }">
 			<Button
+				:key="action.style"
 				:style="action.style"
 				:label="action.label"
 				:icon="action.icon"

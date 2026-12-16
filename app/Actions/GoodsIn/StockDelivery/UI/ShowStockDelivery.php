@@ -868,13 +868,15 @@ class ShowStockDelivery extends OrgAction
         $actions   = collect($actions)->filter()->values();
         $isOfKey   = fn (string ...$keys) => fn (array $action) => in_array(Arr::get($action, 'key'), $keys, true);
         $documents = $actions->filter($isOfKey('csv', 'action'))->values()->all();
+        $isLast    = fn (array $action) => $isOfKey('dispatch_stock_delivery')($action)
+            || ($isOfKey('receive_stock_delivery')($action) && Arr::get($action, 'style') === 'save');
 
         return [
             ...$actions->filter($isOfKey('delete_stock_delivery'))->all(),
             ...$actions->filter($isOfKey('settings'))->all(),
-            ...$actions->reject($isOfKey('delete_stock_delivery', 'settings', 'csv', 'action', 'dispatch_stock_delivery'))->all(),
+            ...$actions->reject(fn (array $action) => $isOfKey('delete_stock_delivery', 'settings', 'csv', 'action')($action) || $isLast($action))->all(),
             ...($documents ? [['type' => 'buttonGroup', 'key' => 'documents', 'button' => $documents]] : []),
-            ...$actions->filter($isOfKey('dispatch_stock_delivery'))->all(),
+            ...$actions->filter($isLast)->all(),
         ];
     }
 
