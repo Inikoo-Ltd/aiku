@@ -5,6 +5,7 @@ namespace App\Actions\Procurement\PurchaseOrder\UI;
 use App\Enums\SupplyChain\Agent\AgentSupplierPaymentRouteEnum;
 use App\Actions\Procurement\PurchaseOrder\ResolvePurchaseOrderDeliveryAddress;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
+use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Models\Procurement\PurchaseOrder;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -30,6 +31,9 @@ class GetPurchaseOrderData
             default                                             => null,
         };
 
+        $takesShippingOnOrder = $purchaseOrder->buyerBooksShipping()
+            && !$purchaseOrder->stockDeliveries()->where('stock_deliveries.state', '!=', StockDeliveryStateEnum::CANCELLED)->exists();
+
         $blueprint = [
             [
                 'title'  => __('Purchase order'),
@@ -51,6 +55,20 @@ class GetPurchaseOrderData
                         'information' => __('The courier\'s tracking number for the parcel. Copied to the stock delivery when it is made.'),
                         'value'       => Arr::get($data, 'parcel_reference'),
                         'hidden'      => !$isParcel,
+                    ],
+                    'shipping_agent'   => [
+                        'type'        => 'input',
+                        'label'       => __('Shipping company'),
+                        'information' => __('Copied to the stock delivery when it is made.'),
+                        'value'       => Arr::get($data, 'shipping_agent'),
+                        'hidden'      => !$takesShippingOnOrder,
+                    ],
+                    'shipping_note'    => [
+                        'type'        => 'textarea',
+                        'label'       => __('Shipping note'),
+                        'information' => __('Copied to the stock delivery when it is made.'),
+                        'value'       => Arr::get($data, 'shipping_note'),
+                        'hidden'      => !$takesShippingOnOrder,
                     ],
                     'reference'     => [
                         'type'  => 'readonly',

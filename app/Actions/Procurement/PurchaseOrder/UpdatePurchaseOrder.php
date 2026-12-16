@@ -77,6 +77,8 @@ class UpdatePurchaseOrder extends OrgAction
     private const DATA_FIELDS = [
         'delivery_type',
         'parcel_reference',
+        'shipping_agent',
+        'shipping_note',
         'incoterm',
         'port_of_export',
         'port_of_import',
@@ -215,6 +217,8 @@ class UpdatePurchaseOrder extends OrgAction
             'supplier_notes'       => ['sometimes', 'nullable', 'string', 'max:5000'],
             'delivery_type'        => ['sometimes', 'nullable', 'string', 'in:parcel,container'],
             'parcel_reference'     => ['sometimes', 'nullable', 'string', 'max:255'],
+            'shipping_agent'       => ['sometimes', 'nullable', 'string', 'max:255'],
+            'shipping_note'        => ['sometimes', 'nullable', 'string', 'max:2000'],
             'incoterm'             => ['sometimes', 'nullable', 'string'],
             'port_of_export'       => ['sometimes', 'nullable', 'string'],
             'port_of_import'       => ['sometimes', 'nullable', 'string'],

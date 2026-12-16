@@ -1,4 +1,13 @@
 {
+    "Shipping company": "Companie de transport",
+    "Edit shipping": "Editează transportul",
+    "Add shipping": "Adaugă transportul",
+    "Tracking number or link": "Număr sau link de urmărire",
+    "Upload the quote document from the Clean Hand Over stage.": "Încarcă documentul ofertei din etapa Clean Hand Over.",
+    "Shipping quote (:currency)": "Ofertă de transport (:currency)",
+    "Shipping note": "Notă de transport",
+    "Copied to the stock delivery when it is made.": "Se copiază pe livrarea de stoc când este creată.",
+    "Copied to the stock delivery when it is made, where the quote amount is entered. Upload the quote document from the Clean Hand Over stage.": "Se copiază pe livrarea de stoc când este creată, unde se introduce suma ofertei. Încarcă documentul ofertei din etapa Clean Hand Over.",
     "Every payment Checkout.com captured in this period is in Aiku": "Toate plățile încasate de Checkout.com în această perioadă sunt în Aiku",
     "No attempt that only cost a fee in this period": "Nicio încercare care să fi costat doar un comision în această perioadă",
     "No Checkout.com payment read for this period": "Nicio plată Checkout.com citită pentru această perioadă",

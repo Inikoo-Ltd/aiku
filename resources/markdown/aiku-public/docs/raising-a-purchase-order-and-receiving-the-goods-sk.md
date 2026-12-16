@@ -1,8 +1,8 @@
 ---
 title: Vystavenie objednávky a prevzatie tovaru
 summary: Nákup od bežného dodávateľa - vystavte objednávku, nechajte si ju potvrdiť, potom premeňte dodávku na tovar, ktorý môžete predávať.
-date: 2026-11-11
-source_date: 2026-11-11
+date: 2026-12-16
+source_date: 2026-12-16
 tags: procurement, purchase orders, stock deliveries, suppliers, supplier claims, customs
 category: procurement
 ---
@@ -62,6 +62,12 @@ Odtiaľto sa objednávka usadí sama, ako postupujú jej dodávky - na samotnej 
 
 Zrušenú objednávku možno vrátiť späť tlačidlom **Undo cancel** na jej stránke. Objednávka a jej riadky sa vrátia do stavu Submitted alebo Confirmed, podľa toho, v akom boli, so sumami, ktoré mali. Uvediete dôvod a potvrdíte, že dodávateľ, agent alebo partner vie, že objednávka platí znova; kto to urobil, kedy a prečo, sa zobrazí v **History** objednávky. Ak sú rovnaké produkty už na objednávke vytvorenej po zrušení, dialóg tieto objednávky vypíše, aby sa nenakúpilo dvakrát. **Undo cancel** je sivé, s dôvodom po nabehnutí kurzorom, keď bola objednávka zrušená preto, že sa jej riadky presunuli k inému dodávateľovi alebo preto, že zostala prázdna, keď je produkt na nej vyradený alebo už nie je dostupný, alebo keď má stock delivery, ktorá nie je zrušená. Staršiu objednávku bez záznamu o tom, čo mala pred zrušením, nemožno vrátiť späť.
 
+## Objednanie prepravy pri Clean Hand Over
+
+Keď prepravu objednávate sami, napríklad pri dodávateľoch z Indie alebo Nepálu, zaznamenajte ju v kroku **Clean Hand Over** objednávky. Zobrazuje sa pri objednávkach od dodávateľa z inej krajiny, než je vaša organizácia; objednávka cez agenta to nemá, prepravu objednáva agent. **Pridať prepravu** sa pýta na prepravnú spoločnosť, číslo alebo odkaz na sledovanie a poznámku; krok ich potom zobrazí a číslo zásielky otvorí jeho vyhľadávanie, prípadne samotný odkaz. Dokument s cenovou ponukou nahrajte ikonou nahrávania vedľa **Cenová ponuka prepravy** v tom istom kroku.
+
+Kým objednávka nemá stock delivery, údaje sa ukladajú na objednávku (aj v časti **Upraviť**) a pri vytvorení dodávky sa na ňu skopírujú. Odvtedy krok zobrazuje a upravuje údaje dodávky, rovnako ako časť **Sledovanie** pri úprave dodávky, kde sa zadáva aj suma cenovej ponuky prepravy vo vašej mene. Cenová ponuka je len poznámka: náklady dodávky sa stále zadávajú pri jej nacenení.
+
 ## Stock delivery: zaznamenanie toho, čo dorazilo
 
 Stlačením **New Delivery** na potvrdenej objednávke sa za vás vytvorí stock delivery, už prepojená s riadkami danej objednávky. Môžete tiež založiť dodávku od začiatku v **Procurement → Stock Deliveries**, kde stačí zadať **number** a **date** dodávky.
@@ -82,6 +88,8 @@ Pri dodávkach vytvorených od 12. októbra 2026 prichádzajú náklady pred tov
 Kontrola položky znamená potvrdenie, koľko z každého riadku skutočne dorazilo - nie každá objednávka dorazí kompletná, a chýbajúce alebo prebytočné množstvá sa zobrazia na karte **Under/Over delivered items**, takže sa nič nestratí v rozdiele medzi tým, čo ste objednali, a tým, čo prišlo.
 
 Pod skontrolovaným množstvom **Batch** (dávka) zaznamená kód dávky a dátum minimálnej trvanlivosti vytlačené na tovare. Jeden riadok môže mať viac dávok: stlačte **Add batch** a rozdeľte množstvo medzi ne. Pri naskladnení idú dávky na regál v poradí, v akom ste ich zadali, takže sklad vie, ktorá dávka je kde, a inventárne prehľady môžu ukázať dátumy minimálnej trvanlivosti. Rodiny označené ako **Batch tracked** (na stránke úpravy rodiny skladových položiek) zobrazujú upozornenie, kým každé skontrolované SKO nemá dávku, a označia dávku bez dátumu minimálnej trvanlivosti. Nič neblokuje príjem, takže dodávka bez vytlačených kódov môže ísť na regál aj tak. Dávku, ktorá už je na regáli, nemožno znížiť pod naskladnené množstvo; najprv zrušte to naskladnenie.
+
+Riadok možno spočítať a naskladniť po častiach. Zadajte, čo ste spočítali, a naskladnite to: riadok zostáva v **Pending Items**, označený ako **Partially placed** (čiastočne uložené), s tým, čo je spočítané, uložené a čo ešte zostáva. Pole skontrolovaného množstva potom berie ďalšie počítanie, ktoré sa pripočíta k tomu, čo už je na regáli: keď je 7 uložených, zadanie 23 dá 30. Každé naskladnenie je na riadku uvedené s regálom, dávkou, tým, kto ho urobil, a kedy. Riadok prejde do **Done Items** až vtedy, keď je na regáli všetko očakávané. Ak zvyšok s touto dodávkou nepríde, stlačte červené × s chýbajúcim množstvom: riadok sa uzavrie s týmto množstvom ako neprijatým a rozdiel zostáva v **Under/Over delivered items** pre nákup. Ak sa chýbajúci tovar neskôr nájde, zvýšte skontrolované množstvo a riadok sa vráti do **Pending Items**.
 
 ## Keď sa dorazené líši od očakávaného
 

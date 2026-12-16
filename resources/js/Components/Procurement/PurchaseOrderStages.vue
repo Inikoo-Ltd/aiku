@@ -13,6 +13,7 @@ import Dialog from "primevue/dialog"
 import Textarea from "primevue/textarea"
 import Select from "primevue/select"
 import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
+import PurchaseOrderChoShipping, { type ChoShipping } from "@/Components/Procurement/PurchaseOrderChoShipping.vue"
 import { routeType } from "@/types/route"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -124,6 +125,7 @@ const props = defineProps<{
     canAcceptDepositRequest?: boolean
     sample?: { required: boolean, approved: boolean, override_reason: string | null, skipped?: boolean, route: routeType | null } | null
     cho?: { passed: boolean, misses: string[], penalty_percentage: number } | null
+    shipping?: ChoShipping | null
     closeOld?: CloseOld | null
     blockedChecks?: Record<string, string>
     view?: "compact" | "full"
@@ -871,6 +873,8 @@ function save() {
                 </template>
             </div>
 
+            <PurchaseOrderChoShipping v-if="stage.key === 'handed_over' && shipping" :shipping="shipping" class="mt-2" />
+
             <div v-if="stage.key === 'deposit_paid' && deposit" class="mt-2">
                 <Button
                     type="tertiary"
@@ -1039,6 +1043,11 @@ function save() {
                     </div>
                     <div>{{ cho.misses.join(", ") }}</div>
                 </template>
+            </div>
+
+            <div v-if="shipping" class="border-t border-gray-100 pt-3">
+                <div class="mb-1 text-xs font-medium uppercase tracking-wide text-gray-400">{{ ctrans("Shipping") }}</div>
+                <PurchaseOrderChoShipping :shipping="shipping" size="md" />
             </div>
 
             <div v-if="choMark" class="flex flex-col gap-1">

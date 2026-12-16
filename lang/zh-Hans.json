@@ -1,4 +1,13 @@
 {
+    "Shipping company": "货运公司",
+    "Edit shipping": "编辑运输信息",
+    "Add shipping": "添加运输信息",
+    "Tracking number or link": "追踪号码或链接",
+    "Upload the quote document from the Clean Hand Over stage.": "请在 Clean Hand Over 阶段上传报价文件。",
+    "Shipping quote (:currency)": "运费报价（:currency）",
+    "Shipping note": "运输备注",
+    "Copied to the stock delivery when it is made.": "创建到货单时会复制过去。",
+    "Copied to the stock delivery when it is made, where the quote amount is entered. Upload the quote document from the Clean Hand Over stage.": "创建到货单时会复制过去，报价金额在到货单上填写。请在 Clean Hand Over 阶段上传报价文件。",
     "Every payment Checkout.com captured in this period is in Aiku": "Checkout.com 在此期间扣款的每笔付款都已在 Aiku 中",
     "No attempt that only cost a fee in this period": "此期间没有只产生手续费的尝试",
     "No Checkout.com payment read for this period": "此期间没有读取到 Checkout.com 付款",

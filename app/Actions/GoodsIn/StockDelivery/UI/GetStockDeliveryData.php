@@ -122,6 +122,16 @@ class GetStockDeliveryData
                         'label' => __('Shipping agent'),
                         'value' => Arr::get($data, 'shipping_agent'),
                     ],
+                    'shipping_quote'    => [
+                        'type'  => 'input_number',
+                        'label' => __('Shipping quote (:currency)', ['currency' => $stockDelivery->organisation->currency->code]),
+                        'value' => Arr::get($data, 'shipping_quote'),
+                    ],
+                    'shipping_note'     => [
+                        'type'  => 'textarea',
+                        'label' => __('Shipping note'),
+                        'value' => Arr::get($data, 'shipping_note'),
+                    ],
                 ],
             ],
             [

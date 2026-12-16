@@ -1,8 +1,8 @@
 ---
 title: Cursar una orden de compra y recibir la mercancía
 summary: Compra a un proveedor ordinario - cursa la orden de compra, consigue que se confirme, y luego convierte la entrega en stock que puedas vender.
-date: 2026-11-11
-source_date: 2026-11-11
+date: 2026-12-16
+source_date: 2026-12-16
 tags: procurement, purchase orders, stock deliveries, suppliers, supplier claims, customs
 category: procurement
 ---
@@ -62,6 +62,12 @@ A partir de aquí la orden se asienta sola según avanzan sus entregas de stock 
 
 Una orden cancelada se puede recuperar con **Undo cancel** en su página. La orden y sus líneas vuelven a Submitted o Confirmed, según estuvieran, con los importes que tenían. Indicas un motivo y confirmas que el proveedor, agente o socio sabe que la orden sigue adelante; quién lo hizo, cuándo y por qué aparece en el **History** de la orden. Si los mismos productos ya están en una orden creada después de la cancelación, el diálogo enumera esas órdenes para no comprar dos veces. **Undo cancel** aparece en gris, con el motivo al pasar el cursor, cuando la orden se canceló porque sus líneas se movieron a otro proveedor o porque quedó vacía, cuando un producto de la orden está discontinuado o ya no está disponible, o cuando tiene una entrega de stock que no está cancelada. Una orden antigua sin registro de lo que tenía antes de cancelarse no se puede recuperar.
 
+## Reservar el envío en Clean Hand Over
+
+Cuando reservas tú el envío, como con los proveedores de India o Nepal, regístralo en la etapa **Clean Hand Over** de la orden. Aparece en las órdenes de un proveedor de otro país que tu organización; una orden a través de un agente no lo tiene, porque el agente reserva el envío. **Añadir envío** pide la empresa de transporte, el número o enlace de seguimiento y una nota; la etapa los muestra después, y el número de seguimiento abre una búsqueda del mismo, o el propio enlace. Sube el documento del presupuesto con el icono de subida junto a **Presupuesto de envío** en la misma etapa.
+
+Mientras la orden no tiene entrega de stock, estos datos se guardan en la orden (también en **Editar**) y se copian a la entrega cuando se crea. A partir de entonces la etapa muestra y edita los de la entrega, como en **Seguimiento** al editar la entrega, donde también se introduce el importe del presupuesto de envío en tu propia moneda. El presupuesto es solo una nota: los costes de la entrega se siguen introduciendo al costearla.
+
 ## La entrega de stock: registrar lo que llegó
 
 Pulsar **New Delivery** en una orden de compra confirmada crea la entrega de stock por ti, ya vinculada a las líneas de esa orden. También puedes empezar una desde cero en **Procurement → Stock Deliveries**, que solo pide un **número** y una **fecha** de entrega.
@@ -82,6 +88,8 @@ Para las entregas creadas a partir del 12 de octubre de 2026, los costes van ant
 Comprobar un artículo significa confirmar cuánto de cada línea llegó realmente - no todos los pedidos llegan completos, y las cantidades de menos o de más aparecen en la pestaña **Under/Over delivered items**, así que nada se pierde en la diferencia entre lo que pediste y lo que llegó.
 
 Debajo de la cantidad comprobada, **Batch** (lote) guarda el código de lote y la fecha de consumo preferente impresos en los productos. Una línea puede tener varios lotes: pulsa **Add batch** y reparte la cantidad entre ellos. Al ubicar el stock, los lotes van a la estantería en el orden en que los escribiste, así el almacén sabe qué lote está en cada sitio y los informes de inventario pueden mostrar las fechas de consumo preferente. Las familias marcadas como **Batch tracked** (en la página de edición de la familia de stock) muestran un aviso hasta que cada SKO comprobado tenga lote, y señalan un lote sin fecha de consumo preferente. Nada bloquea la recepción, así que una entrega sin códigos impresos puede ir a la estantería igualmente. Un lote que ya está en una estantería no se puede bajar de lo que se ubicó; deshaz antes esa ubicación.
+
+Una línea se puede contar y ubicar por partes. Escribe lo que has contado y ubícalo: la línea sigue en **Pending Items**, marcada como **Partially placed** (ubicado en parte), con lo contado, lo ubicado y lo que queda pendiente. La casilla de cantidad comprobada recibe entonces el siguiente recuento, que se suma a lo que ya está en una estantería: con 7 ya ubicados, escribir 23 da 30. Cada ubicación aparece en la línea con su estantería, su lote, quién la hizo y cuándo. La línea pasa a **Done Items** solo cuando todo lo esperado está en una estantería. Si el resto no va a llegar con esta entrega, pulsa la × roja que muestra la cantidad que falta: la línea se cierra con esa cantidad como no recibida, y la diferencia sigue en **Under/Over delivered items** para que compras le dé seguimiento. Si lo que faltaba aparece más tarde, sube la cantidad comprobada y la línea vuelve a **Pending Items**.
 
 ## Cuando lo que llegó difiere de lo esperado
 

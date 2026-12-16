@@ -50,6 +50,8 @@ class UpdateStockDelivery extends OrgAction
         'tracking_number',
         'container_number',
         'shipping_agent',
+        'shipping_quote',
+        'shipping_note',
     ];
 
     /**
@@ -155,6 +157,8 @@ class UpdateStockDelivery extends OrgAction
             'tracking_number'           => ['sometimes', 'nullable', 'string', 'max:255'],
             'container_number'          => ['sometimes', 'nullable', 'string', 'max:64'],
             'shipping_agent'            => ['sometimes', 'nullable', 'string', 'max:255'],
+            'shipping_quote'            => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:99999999'],
+            'shipping_note'             => ['sometimes', 'nullable', 'string', 'max:2000'],
             'org_exchange'              => ['sometimes', 'numeric', 'gt:0'],
         ];
 

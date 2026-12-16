@@ -1,4 +1,13 @@
 {
+    "Shipping company": "Empresa de transporte",
+    "Edit shipping": "Editar envio",
+    "Add shipping": "Adicionar envio",
+    "Tracking number or link": "Número ou link de rastreio",
+    "Upload the quote document from the Clean Hand Over stage.": "Carregue o documento do orçamento na etapa Clean Hand Over.",
+    "Shipping quote (:currency)": "Orçamento de envio (:currency)",
+    "Shipping note": "Nota de envio",
+    "Copied to the stock delivery when it is made.": "Copiado para a entrega de stock quando é criada.",
+    "Copied to the stock delivery when it is made, where the quote amount is entered. Upload the quote document from the Clean Hand Over stage.": "Copiado para a entrega de stock quando é criada, onde se introduz o valor do orçamento. Carregue o documento do orçamento na etapa Clean Hand Over.",
     "Every payment Checkout.com captured in this period is in Aiku": "Todos os pagamentos que a Checkout.com cobrou neste período estão no Aiku",
     "No attempt that only cost a fee in this period": "Nenhuma tentativa que só tenha custado uma comissão neste período",
     "No Checkout.com payment read for this period": "Nenhum pagamento da Checkout.com lido para este período",

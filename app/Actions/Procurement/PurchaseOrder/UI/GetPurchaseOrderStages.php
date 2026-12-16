@@ -354,6 +354,21 @@ class GetPurchaseOrderStages
         };
     }
 
+    /**
+     * The documents uploaded at a stage. The shipping quote of an order whose shipping the buyer books is uploaded at
+     * Clean Hand Over.
+     *
+     * @return list<PurchaseOrderAttachmentScopeEnum>
+     */
+    public function stageEvidence(PurchaseOrder $purchaseOrder, Stage $stage): array
+    {
+        if ($stage === Stage::HANDED_OVER && $purchaseOrder->buyerBooksShipping()) {
+            return [PurchaseOrderAttachmentScopeEnum::SHIPPING_QUOTE];
+        }
+
+        return $stage->evidence();
+    }
+
     public function evidenceCount(PurchaseOrder $purchaseOrder, PurchaseOrderAttachmentScopeEnum $scope): int
     {
         return $purchaseOrder->attachments()->wherePivot('scope', $scope->value)->count();
@@ -446,7 +461,7 @@ class GetPurchaseOrderStages
                 'expected_note' => $step['key'] === 'approved_ready_at' && $step['date'] === null ? ($expected[Stage::HANDED_OVER->value]['note'] ?? null) : null,
                 'days_to_cho' => $step['key'] === 'approved_ready_at' ? $this->daysToHandOver($step['date'] ?? ($expected[Stage::HANDED_OVER->value]['date'] ?? null), $stages, $today) : null,
             ])->all(),
-            'evidence'    => collect($stage->evidence())->map(fn (PurchaseOrderAttachmentScopeEnum $scope) => [
+            'evidence'    => collect($this->stageEvidence($purchaseOrder, $stage))->map(fn (PurchaseOrderAttachmentScopeEnum $scope) => [
                 'scope' => $scope->value,
                 'label' => PurchaseOrderAttachmentScopeEnum::labels()[$scope->value],
                 'count' => $this->evidenceCount($purchaseOrder, $scope),

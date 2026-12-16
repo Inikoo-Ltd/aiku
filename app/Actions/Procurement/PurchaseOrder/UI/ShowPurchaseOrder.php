@@ -1067,8 +1067,62 @@ class ShowPurchaseOrder extends OrgAction
             ] : null,
             'sample'       => $this->getSampleChoice($purchaseOrder, $buyerCanEdit),
             'cho'          => $this->getCleanHandover($purchaseOrder),
+            'shipping'     => $this->getChoShipping($purchaseOrder, $buyerCanEdit),
             'close_old'    => $this->getCloseOld($purchaseOrder),
             'view'         => 'full',
+        ];
+    }
+
+    /**
+     * The shipping the buyer books for an order (buyerBooksShipping), shown and entered at Clean Hand Over: the
+     * shipping company, tracking, quote and note of each of its stock deliveries. Before the order has a delivery they
+     * are kept on the order and copied onto its delivery when it is made; the quote amount is a freight cost, so it is
+     * only entered on the delivery, and its document is uploaded on the stage.
+     */
+    private function getChoShipping(PurchaseOrder $purchaseOrder, bool $buyerCanEdit): ?array
+    {
+        if (!$purchaseOrder->buyerBooksShipping()) {
+            return null;
+        }
+
+        $deliveries = $purchaseOrder->stockDeliveries()
+            ->where('stock_deliveries.state', '!=', StockDeliveryStateEnum::CANCELLED)
+            ->orderBy('stock_deliveries.id')
+            ->get()->map(fn (StockDelivery $stockDelivery) => [
+                'key'             => 'stock-delivery-'.$stockDelivery->id,
+                'reference'       => $stockDelivery->reference,
+                'shipping_agent'  => Arr::get($stockDelivery->data, 'shipping_agent'),
+                'tracking_number' => Arr::get($stockDelivery->data, 'tracking_number'),
+                'shipping_quote'  => Arr::get($stockDelivery->data, 'shipping_quote'),
+                'shipping_note'   => Arr::get($stockDelivery->data, 'shipping_note'),
+                'tracking_field'  => 'tracking_number',
+                'has_quote'       => true,
+                'update_route'    => $buyerCanEdit ? [
+                    'name'       => 'grp.models.stock-delivery.update',
+                    'parameters' => ['stockDelivery' => $stockDelivery->id],
+                ] : null,
+            ]);
+
+        if ($deliveries->isEmpty()) {
+            $deliveries->push([
+                'key'             => 'purchase-order-'.$purchaseOrder->id,
+                'reference'       => null,
+                'shipping_agent'  => Arr::get($purchaseOrder->data, 'shipping_agent'),
+                'tracking_number' => Arr::get($purchaseOrder->data, 'parcel_reference'),
+                'shipping_quote'  => null,
+                'shipping_note'   => Arr::get($purchaseOrder->data, 'shipping_note'),
+                'tracking_field'  => 'parcel_reference',
+                'has_quote'       => false,
+                'update_route'    => $buyerCanEdit ? [
+                    'name'       => 'grp.models.purchase-order.update',
+                    'parameters' => ['purchaseOrder' => $purchaseOrder->id],
+                ] : null,
+            ]);
+        }
+
+        return [
+            'currency_code' => $purchaseOrder->organisation->currency->code,
+            'deliveries'    => $deliveries->all(),
         ];
     }
 

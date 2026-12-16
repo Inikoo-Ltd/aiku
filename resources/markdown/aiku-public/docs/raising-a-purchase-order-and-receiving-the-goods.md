@@ -1,7 +1,7 @@
 ---
 title: Raising a purchase order and receiving the goods
 summary: Buy from an ordinary supplier - raise the purchase order, get it confirmed, then turn the delivery into stock you can sell.
-date: 2026-11-11
+date: 2026-12-16
 tags: procurement, purchase orders, stock deliveries, suppliers, supplier claims, customs
 category: procurement
 help_routes: grp.org.procurement.org_suppliers, grp.org.procurement.purchase_orders, grp.org.procurement.stock_deliveries
@@ -62,6 +62,12 @@ From here the order settles on its own as its stock deliveries progress - there'
 
 A cancelled order can be brought back with **Undo cancel** on its page. The order and its lines go back to Submitted or Confirmed, whichever they were, with the amounts they had. You give a reason and confirm the supplier, agent or partner knows the order is back on; who did it, when and why show in the order's **History**. If the same products are already on an order raised after the cancellation, the dialog lists those orders so nothing is bought twice. **Undo cancel** is greyed out, with the reason on hover, when the order was cancelled because its lines were moved to another supplier or because it was left empty, when a product on it is discontinued or no longer available, or when it has a stock delivery that is not cancelled. An old order with no record of what it had before cancelling can not be brought back.
 
+## Booking the shipping at Clean Hand Over
+
+When you book the shipping yourself, as for suppliers in India or Nepal, record it on the **Clean Hand Over** stage of the order. This shows on orders from a supplier in another country than your organisation; an order through an agent does not have it, as the agent books the shipping. **Add shipping** asks for the shipping company, the tracking number or link and a note; the stage then shows them, and the tracking number opens a search for it, or the link itself. Upload the quote document with the upload icon next to **Shipping quote** on the same stage.
+
+Until the order has a stock delivery, these are kept on the order (also under **Edit**) and copied onto the delivery when it is made. From then on the stage shows and edits the delivery's own, as under **Tracking** when you edit the delivery, where the shipping quote amount in your own currency is also entered. The quote is only a note: the costs of the delivery are still entered when it is costed.
+
 ## The stock delivery: recording what arrived
 
 Pressing **New Delivery** on a confirmed purchase order creates the stock delivery for you, already linked to that order's lines. You can also start one from scratch under **Procurement → Stock Deliveries**, which just asks for a delivery **number** and **date**.
@@ -82,6 +88,8 @@ For deliveries created from 12 October 2026, the costs come before the goods: ma
 Checking an item means confirming how much of each line actually arrived - not every order arrives complete, and short or extra quantities show up on the **Under/Over delivered items** tab so nothing gets lost in the gap between what you ordered and what showed up.
 
 Under the checked quantity, **Batch** records the batch code and best-before date printed on the goods. One line can hold several batches: press **Add batch** and split the quantity between them. When you place the stock, the batches go onto the shelf in the order you entered them, so the warehouse knows which batch sits where and the inventory reports can show best-before dates. Families marked **Batch tracked** (on the stock family's edit page) show a warning until every checked SKO has a batch, and flag a batch with no best-before. Nothing blocks the booking in, so a delivery without printed codes can still go on the shelf. A batch that is already on a shelf cannot be cut below what was put away; undo that put-away first.
+
+A line can be counted and put away in lots. Enter what you counted and put it away: the line stays in **Pending Items**, marked **Partially placed**, with what was counted, placed and is still outstanding. The checked box then takes the next count, on top of what is already on a shelf, so after 7 are put away, typing 23 makes 30. Each put-away is listed on the line with its location, its batch, who did it and when. The line moves to **Done Items** only once everything expected is on a shelf. If the rest will not come with this delivery, press the red × that shows the missing quantity: the line closes with that many not received, and the shortfall stays on **Under/Over delivered items** for procurement to follow up. If the missing goods turn up later, raise the checked quantity and the line comes back to **Pending Items**.
 
 ## When what arrived differs from what was expected
 

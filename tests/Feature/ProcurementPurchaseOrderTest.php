@@ -70,6 +70,7 @@ use App\Actions\Procurement\PurchaseOrder\RevertPurchaseOrderToSubmitted;
 use App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\PdfSelectedPurchaseOrders;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
+use App\Actions\GoodsIn\StockDelivery\UI\GetStockDeliveryData;
 use App\Actions\Procurement\PurchaseOrder\CalculatePurchaseOrderTotalAmounts;
 use App\Actions\Procurement\PurchaseOrder\UI\IndexPurchaseOrderOrgSupplierProducts;
 use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrder;
@@ -1495,6 +1496,79 @@ test('a delivery ships with its packing list and bill of lading, or with a reaso
     expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::DISPATCHED)
         ->and(Audit::where('auditable_type', 'StockDelivery')->where('auditable_id', $stockDelivery->id)->where('event', 'stage_override')->latest('id')->first()?->new_values['reason'])->toBe('The bill of lading comes by courier');
 });
+
+test('an order the buyer ships from abroad takes its shipping at Clean Hand Over, on the order until its delivery is made (HELP-5309)', function (PurchaseOrder $agentPurchaseOrder) {
+    $supplier = StoreSupplier::make()->action(parent: $this->group, modelData: Supplier::factory()->definition());
+    $abroad   = \App\Models\Helpers\Country::where('id', '!=', $this->organisation->country_id)->firstOrFail();
+    $supplier->address->update(['country_id' => $abroad->id]);
+    $historicSupplierProduct = StoreSupplierProduct::make()->action($supplier, [
+        'code'             => 'CHO-'.Str::upper(Str::random(8)),
+        'name'             => 'Direct supplier product',
+        'cost'             => 10,
+        'stock_id'         => $this->stocks[0]->id,
+        'units_per_pack'   => 1,
+        'units_per_carton' => 10,
+    ])->historicSupplierProduct;
+    $orgSupplier   = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->firstOrFail();
+    $purchaseOrder = StorePurchaseOrder::make()->action($orgSupplier->refresh(), PurchaseOrder::factory()->definition());
+    StorePurchaseOrderTransaction::make()->action($purchaseOrder, $historicSupplierProduct, $this->orgStocks[0], array_merge(PurchaseOrderTransaction::factory()->definition(), ['quantity_ordered' => 10]));
+    $purchaseOrder = UpdatePurchaseOrderStateToSubmitted::make()->action($purchaseOrder->refresh());
+    $purchaseOrder = UpdatePurchaseOrderStateToConfirmed::make()->action($purchaseOrder->refresh());
+    $showRoute     = route('grp.org.procurement.purchase_orders.show', [$purchaseOrder->organisation->slug, $purchaseOrder->slug]);
+
+    $this->get($showRoute)->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('stages.shipping.deliveries', 1)
+        ->where('stages.shipping.deliveries.0.reference', null)
+        ->where('stages.shipping.deliveries.0.tracking_field', 'parcel_reference')
+        ->where('stages.shipping.deliveries.0.has_quote', false)
+        ->where('stages.shipping.deliveries.0.update_route.name', 'grp.models.purchase-order.update'));
+
+    $this->patchJson(route('grp.models.purchase-order.update', $purchaseOrder->id), [
+        'shipping_agent'   => 'AM Sped s.r.o',
+        'parcel_reference' => '1Z999AA10123456784',
+        'shipping_note'    => 'Pallet pickup Monday',
+    ])->assertOk();
+
+    $orderShippingField = fn () => collect(\App\Actions\Procurement\PurchaseOrder\UI\GetPurchaseOrderData::run($purchaseOrder->refresh())['blueprint'])->pluck('fields.shipping_agent')->filter()->first();
+    expect($orderShippingField())->toMatchArray(['value' => 'AM Sped s.r.o', 'hidden' => false]);
+
+    $stockDelivery = StoreStockDeliveryFromPurchaseOrder::make()->action($purchaseOrder->refresh());
+    expect($orderShippingField()['hidden'])->toBeTrue()
+        ->and($stockDelivery->data)->toMatchArray([
+        'shipping_agent'  => 'AM Sped s.r.o',
+        'tracking_number' => '1Z999AA10123456784',
+        'shipping_note'   => 'Pallet pickup Monday',
+    ]);
+
+    $deliveryRoute = route('grp.models.stock-delivery.update', $stockDelivery->id);
+    $this->patchJson($deliveryRoute, ['shipping_quote' => 150.5])->assertOk();
+    $this->patchJson($deliveryRoute, ['shipping_quote' => -1])->assertJsonValidationErrors('shipping_quote');
+    expect($stockDelivery->refresh()->data)->toMatchArray(['shipping_quote' => 150.5, 'shipping_agent' => 'AM Sped s.r.o']);
+
+    $this->get($showRoute)->assertInertia(fn (AssertableInertia $page) => $page
+        ->has('stages.shipping.deliveries', 1)
+        ->where('stages.shipping.currency_code', $purchaseOrder->organisation->currency->code)
+        ->where('stages.shipping.deliveries.0.reference', $stockDelivery->reference)
+        ->where('stages.shipping.deliveries.0.tracking_number', '1Z999AA10123456784')
+        ->where('stages.shipping.deliveries.0.shipping_quote', 150.5)
+        ->where('stages.shipping.deliveries.0.has_quote', true)
+        ->where('stages.shipping.deliveries.0.update_route.name', 'grp.models.stock-delivery.update'));
+
+    $this->patchJson($deliveryRoute, ['shipping_quote' => null])->assertOk();
+    expect($stockDelivery->refresh()->data['shipping_quote'] ?? null)->toBeNull()
+        ->and($stockDelivery->data['shipping_note'])->toBe('Pallet pickup Monday')
+        ->and(collect(GetStockDeliveryData::run($stockDelivery)['blueprint'])->pluck('fields.shipping_note.value')->filter()->first())->toBe('Pallet pickup Monday');
+
+    $handedOver = fn (PurchaseOrder $order) => collect(GetPurchaseOrderStages::make()->forUi($order->refresh(), []))->firstWhere('key', 'handed_over');
+    expect(collect($handedOver($purchaseOrder)['evidence'])->pluck('scope')->all())->toBe(['Shipping quote'])
+        ->and($handedOver($agentPurchaseOrder)['evidence'])->toBe([])
+        ->and($agentPurchaseOrder->buyerBooksShipping())->toBeFalse();
+
+    $supplier->address->update(['country_id' => $this->organisation->country_id]);
+    expect($purchaseOrder->refresh()->buyerBooksShipping())->toBeFalse()
+        ->and($handedOver($purchaseOrder)['evidence'])->toBe([]);
+    $this->get($showRoute)->assertInertia(fn (AssertableInertia $page) => $page->where('stages.shipping', null));
+})->depends('create purchase order through an agent');
 
 test('agents upload evidence, edit the shipping details of their containers and dispatch them', function (PurchaseOrder $purchaseOrder) {
     $agentUser     = User::where('username', 'agent-clerk')->firstOrFail();

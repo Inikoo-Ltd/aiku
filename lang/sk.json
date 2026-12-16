@@ -1,4 +1,13 @@
 {
+    "Shipping company": "Prepravná spoločnosť",
+    "Edit shipping": "Upraviť prepravu",
+    "Add shipping": "Pridať prepravu",
+    "Tracking number or link": "Číslo alebo odkaz na sledovanie",
+    "Upload the quote document from the Clean Hand Over stage.": "Dokument s cenovou ponukou nahrajte v kroku Clean Hand Over.",
+    "Shipping quote (:currency)": "Cenová ponuka prepravy (:currency)",
+    "Shipping note": "Poznámka k preprave",
+    "Copied to the stock delivery when it is made.": "Skopíruje sa do stock delivery, keď sa vytvorí.",
+    "Copied to the stock delivery when it is made, where the quote amount is entered. Upload the quote document from the Clean Hand Over stage.": "Skopíruje sa do stock delivery, keď sa vytvorí, a tam sa zadá suma cenovej ponuky. Dokument s cenovou ponukou nahrajte v kroku Clean Hand Over.",
     "Every payment Checkout.com captured in this period is in Aiku": "Každá platba, ktorú Checkout.com v tomto období strhol, je v Aiku",
     "No attempt that only cost a fee in this period": "Žiadny pokus, ktorý v tomto období stál iba poplatok",
     "No Checkout.com payment read for this period": "Pre toto obdobie nebola načítaná žiadna platba z Checkout.com",

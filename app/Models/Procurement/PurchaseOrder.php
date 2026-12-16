@@ -427,6 +427,22 @@ class PurchaseOrder extends Model implements Auditable, HasMedia
     }
 
     /**
+     * An order the buyer ships themselves: straight from a supplier in another country (India, Nepal...). An agent
+     * books the shipping of its own orders, and a supplier in the buyer's country delivers. A supplier with no
+     * country on its address counts as abroad.
+     */
+    public function buyerBooksShipping(): bool
+    {
+        if ($this->parent_type !== 'OrgSupplier' || $this->isAgentOrder()) {
+            return false;
+        }
+
+        $supplierCountryId = $this->parent?->supplier?->address?->country_id;
+
+        return $supplierCountryId === null || $supplierCountryId !== $this->organisation->country_id;
+    }
+
+    /**
      * How Clean Hand Over completes on an order through an agent (next_container or forwarder), null on any other.
      */
     public function choMode(): ?string
