@@ -106,6 +106,7 @@ use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryCostTypeEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
+use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateCosts;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Enums\Procurement\PurchaseOrderTransaction\PurchaseOrderTransactionStateEnum;
 use App\Enums\Procurement\OrgSupplierProduct\OrgSupplierProductStateEnum;
@@ -4754,6 +4755,34 @@ test('a delivery from a supplier in the organisation country starts with shippin
     expect(SupplierInvoice::where('stock_delivery_id', $stockDelivery->id)->count())->toBe(1)
         ->and((float) $stockDelivery->supplierInvoice()->first()->goods_amount)->toBe(100.0)
         ->and($stockDelivery->costs()->count())->toBe(2);
+});
+
+test('an estimated invoice follows the goods cost of the delivery lines, an entered one does not (HELP-5295)', function () {
+    $stockDelivery = createStockDeliveryWithItems($this, 'EST-'.Str::random(6), [10, 4]);
+    $stockDelivery->items()->orderBy('id')->get()->each(fn ($item, $index) => $item->updateQuietly(['net_amount' => [100, 40][$index]]));
+    $stockDelivery->updateQuietly(['agent_id' => null, 'created_at' => StockDelivery::COSTS_REQUIRED_FROM]);
+    $stockDelivery->parent->supplier->address->updateQuietly(['country_id' => $this->organisation->country_id]);
+    PrefillDomesticStockDeliveryCosts::run(StockDelivery::find($stockDelivery->id));
+
+    [$first, $second] = $stockDelivery->items()->orderBy('id')->get()->all();
+    UpdateStockDeliveryItemCost::make()->action($first, ['cost_items' => 125.5]);
+    UpdateStockDeliveryItemCost::make()->action($second, ['cost_items' => 39.9]);
+
+    $invoice = SupplierInvoice::where('stock_delivery_id', $stockDelivery->id)->sole();
+    expect($invoice->source)->toBe(StockDeliveryInvoiceSourceEnum::ESTIMATED)
+        ->and((float) $invoice->goods_amount)->toBe(165.4)
+        ->and((float) $invoice->total_amount)->toBe(165.4)
+        ->and(array_column($invoice->lines, 'amount'))->toBe([125.5, 39.9])
+        ->and($invoice->lines[0]['unit_price'])->toBe(12.55);
+
+    $second->updateQuietly(['state' => StockDeliveryItemStateEnum::CANCELLED]);
+    StockDeliveriesHydrateCosts::run(StockDelivery::find($stockDelivery->id));
+    expect((float) $invoice->refresh()->goods_amount)->toBe(125.5)
+        ->and($invoice->number_lines)->toBe(1);
+
+    $invoice->update(['source' => StockDeliveryInvoiceSourceEnum::ACTUAL]);
+    UpdateStockDeliveryItemCost::make()->action($first, ['cost_items' => 200]);
+    expect((float) $invoice->refresh()->goods_amount)->toBe(125.5);
 });
 
 test('a buyer records the terms agreed with a supplier and they are the terms in force for its products (HELP-3953)', function () {

@@ -66,6 +66,46 @@ class EstimateStockDeliveryInvoice
     }
 
     /**
+     * HELP-5295: an estimate is only a stand-in until the real invoice is entered, so when someone types the goods
+     * cost of a line (what the supplier actually charged), or applies a read invoice to the lines, the estimate follows:
+     * its lines are made again from the delivery's lines, each at its goods cost, and its total is added up again.
+     * Before, it kept the order prices it was made with and the page showed an invoice total that no longer matched
+     * the lines. Invoices entered or read are never touched.
+     */
+    public static function followLineCosts(StockDelivery $stockDelivery): void
+    {
+        $invoice = $stockDelivery->agentInvoice()->where('source', StockDeliveryInvoiceSourceEnum::ESTIMATED)->first()
+            ?? $stockDelivery->supplierInvoice()->where('source', StockDeliveryInvoiceSourceEnum::ESTIMATED)->first();
+
+        if (!$invoice) {
+            return;
+        }
+
+        $goodsCosts = $stockDelivery->items()->pluck('cost_items', 'id');
+        $lines      = StoreAgentInvoice::invoiceLines($stockDelivery);
+
+        foreach ($lines as $index => $line) {
+            $goodsCost = $goodsCosts->get($line['stock_delivery_item_id']);
+
+            if ($goodsCost === null) {
+                continue;
+            }
+
+            $lines[$index]['amount']     = round((float) $goodsCost, 2);
+            $lines[$index]['unit_price'] = $line['quantity'] > 0 ? round($lines[$index]['amount'] / $line['quantity'], 4) : 0.0;
+        }
+
+        $goodsAmount = round(array_sum(array_column($lines, 'amount')), 2);
+
+        $invoice->update([
+            'lines'        => $lines,
+            'number_lines' => count($lines),
+            'goods_amount' => $goodsAmount,
+            'total_amount' => round($goodsAmount + (float) $invoice->charges_amount, 2),
+        ]);
+    }
+
+    /**
      * @param  array<int, array{quantity: float, unit_price: float, amount: float}>  $lines
      * @return array<int, array{quantity: float, unit_price: float, amount: float}>
      */
