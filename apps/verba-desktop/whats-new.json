@@ -1,5 +1,27 @@
 [
     {
+        "version": "0.2.26",
+        "date": "2026-12-16",
+        "title": "Clearer help when an update cannot install",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Updates",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "Told what to do when Verba runs from its download.",
+                        "text": "If you open Verba straight from the downloaded file, an update cannot install. The update card now says so: drag Verba into Applications, open it from there and update again."
+                    },
+                    {
+                        "lead": "Failed updates reach the support team.",
+                        "text": "When an update cannot install, Verba now tells aiku why, so the team can fix it without asking you for details."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.25",
         "date": "2026-12-16",
         "title": "Links behind words, and two emoji are back",
