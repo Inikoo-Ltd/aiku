@@ -672,7 +672,7 @@ class ShowStockDelivery extends OrgAction
                     'label'   => __('Mark as Received'),
                     'tooltip' => $isContainer ? __('Mark Container as Received') : __('Mark Stock Delivery as Received'),
                     'type'    => 'button',
-                    'style'   => 'save',
+                    'style'   => 'secondary',
                     'icon'    => 'fal fa-check',
                     'key'     => 'receive_stock_delivery',
                     'route'   => [
