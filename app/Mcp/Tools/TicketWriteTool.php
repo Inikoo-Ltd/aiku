@@ -8,6 +8,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Actions\DevOps\GitHub\IsCommitOnGitHubMain;
 use App\Actions\Helpers\Ticket\GetTicketBadgeData;
 use App\Actions\Helpers\Ticket\StoreTicket;
 use App\Actions\Helpers\Ticket\StoreTicketComment;
@@ -220,6 +221,14 @@ class TicketWriteTool extends Tool
         }
 
         $isClosingAfterDeployment = $request->get('status') === 'pending_deploy';
+        if ($isClosingAfterDeployment) {
+            if (!$request->filled('commit')) {
+                return Response::error('Pass commit: the hash of the fix as it is on origin/main (git log origin/main), so only a deployment that contains it closes the ticket.');
+            }
+            if (IsCommitOnGitHubMain::run($request->string('commit')->toString()) === false) {
+                return Response::error('Commit '.$request->string('commit').' is not on origin/main. Push it first; if a rebase or pull rewrote it, pass the new hash from git log origin/main.');
+            }
+        }
         $replacedHeldComment      = false;
         if ($isClosingAfterDeployment && ($request->filled('comment') || $attachments)) {
             $replacedHeldComment = $ticket->deployComment()->exists();
@@ -309,7 +318,7 @@ class TicketWriteTool extends Tool
             'internal'    => $schema->boolean()->description('true = internal comment, visible to the help desk only. Use it for technical notes (ids repaired, commands run, root cause) so the public thread stays readable for the reporter'),
             'to_customer' => $schema->boolean()->description('MER tickets only: true = this comment is a reply to the customer. It is translated into their language, added to their Merlin conversation and emailed to them (or customer services is asked to pass it on). Write it to the customer, in plain words, nothing technical'),
             'post_mortem' => $schema->boolean()->description('true = the comment is an incident post-mortem (what broke, who was affected, root cause, fix, how it is prevented), shown highlighted in red on the ticket. Combine with internal for a help-desk-only post-mortem'),
-            'status'      => $schema->string()->description('open, in_progress, waiting, resolved, pending_deploy or cancelled. pending_deploy = close after next deployment (fix already on main): the comment and its files are held and posted when the deployment closes the ticket; a second pending_deploy comment replaces the held one. Pass commit too'),
+            'status'      => $schema->string()->description('open, in_progress, waiting, resolved, pending_deploy or cancelled. pending_deploy = close after the deployment that contains the fix (fix already pushed to origin/main; commit is required): the comment and its files are held and posted when the deployment closes the ticket; a second pending_deploy comment replaces the held one'),
             'priority'    => $schema->string()->description('low, normal, high or urgent'),
             'assignee'    => $schema->string()->description('Username to assign, empty string to unassign'),
             'type'        => $schema->string()->description('New tickets only: help (HELP-n, default), engineer (INI-n, engineering work such as upgrades, refactors and tech debt), premonition (PRE-n, aiku found to be wrong while serving customers: records that contradict what happened, stuck statuses, wrong data) or merlin (MER-n, a customer\'s problem from a Merlin conversation that only engineers can fix; pass conversation)'),
@@ -319,7 +328,7 @@ class TicketWriteTool extends Tool
             'tags'        => $schema->array()->description('Full tag list to set, e.g. ["not a bug"]')->items($schema->string()),
             'ask_qa'      => $schema->string()->description('Ask QA to check the ticket: one or more QA usernames, comma separated, or anyone for the whole QA team. Only once the ticket is in progress. comment becomes the note telling them what to check; it is posted and they are notified'),
             'acting_as'   => $schema->string()->description('Username to act as: the comment, assignment or status change is recorded as that user. Help desk supervisors only'),
-            'commit'        => $schema->string()->description('With status pending_deploy: hash of the commit that fixes the ticket. Only a deployment that includes it closes the ticket; without it the next deployment does'),
+            'commit'        => $schema->string()->description('Required with status pending_deploy: hash of the commit that fixes the ticket, as it is on origin/main (git log origin/main; a pull --rebase rewrites unpushed hashes). It is checked against GitHub, and only a deployment that includes it closes the ticket'),
             'waiting_hours' => $schema->integer()->description('With status waiting: hours before the ticket resurfaces (1-720). Defaults to the ticket kind\'s waiting period'),
             'uploads'       => $schema->array()->description('Up to 5 upload_ids from ticket-upload-link-tool, after uploading each file with curl. Preferred over attachments for screenshots and any file over a few KB')->items($schema->string()),
             'attachments'   => $schema->array()->description('Up to 5 files to attach to the comment (images, PDF, Word, Excel, CSV, video, archives; 10 MB each), each as {name, base64}')->items(

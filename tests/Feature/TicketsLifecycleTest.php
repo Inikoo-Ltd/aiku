@@ -6,6 +6,7 @@
  * Copyright (c) 2026, Raul A Perusquia Flores
  */
 
+use Illuminate\Support\Facades\Http;
 use App\Actions\Helpers\Ticket\CancelStaleTickets;
 use App\Actions\Helpers\Ticket\CloseTicketsAfterDeployment;
 use App\Actions\Helpers\Ticket\StoreTicket;
@@ -602,10 +603,11 @@ test('done and cancel publish the closing comment together with the status chang
 });
 
 test('the ticket write tool closes after next deployment and holds the comment until then', function () {
+    Http::fake(['api.github.com/*' => Http::response(['status' => 'ahead'])]);
     $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Ship it by MCP']);
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
 
-    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'comment' => 'Fixed, live after the deploy'])->assertOk();
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => 'f194aff213', 'comment' => 'Fixed, live after the deploy'])->assertOk();
 
     expect($ticket->fresh()->status)->toBe(TicketStatusEnum::PENDING_DEPLOY)
         ->and($ticket->comments()->count())->toBe(0)
@@ -620,6 +622,7 @@ test('the ticket write tool closes after next deployment and holds the comment u
 });
 
 test('a deployment only closes a pending deploy ticket when it includes the fix commit', function () {
+    Http::fake(['api.github.com/*' => Http::response(['status' => 'ahead'])]);
     $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Pack weight']);
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
 
@@ -637,6 +640,39 @@ test('a deployment only closes a pending deploy ticket when it includes the fix 
     expect($ticket->fresh()->status)->toBe(TicketStatusEnum::RESOLVED)
         ->and($ticket->comments()->where('body', 'Live now')->count())->toBe(1)
         ->and(data_get($ticket->fresh()->data, 'deploy_commit'))->toBeNull();
+});
+
+test('the ticket write tool refuses to wait for deployment without a commit that is on origin main', function () {
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Needs a commit']);
+    UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
+
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'comment' => 'Live now'])
+        ->assertHasErrors(['Pass commit']);
+
+    Http::fake(['api.github.com/repos/*/compare/3fcef4ef80...main' => Http::response(['message' => 'Not Found'], 404)]);
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => '3fcef4ef80', 'comment' => 'Live now'])
+        ->assertHasErrors(['is not on origin/main']);
+
+    expect($ticket->fresh()->status)->toBe(TicketStatusEnum::IN_PROGRESS)
+        ->and($ticket->deployComment()->exists())->toBeFalse();
+});
+
+test('the ticket write tool refuses a commit that is not an ancestor of main and accepts one when GitHub cannot answer', function () {
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Branch commit']);
+    UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
+
+    Http::fake([
+        'api.github.com/repos/*/compare/aaaaaaa111...main' => Http::response(['status' => 'diverged']),
+        'api.github.com/repos/*/compare/bbbbbbb222...main' => Http::response(['message' => 'rate limit'], 403),
+    ]);
+
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => 'aaaaaaa111'])
+        ->assertHasErrors(['is not on origin/main']);
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => 'bbbbbbb222'])
+        ->assertOk();
+
+    expect($ticket->fresh()->status)->toBe(TicketStatusEnum::PENDING_DEPLOY)
+        ->and(data_get($ticket->fresh()->data, 'deploy_commit'))->toBe('bbbbbbb222');
 });
 
 test('the web ticket form records the fix commit when it sets the ticket to close on deployment', function () {
@@ -657,10 +693,11 @@ test('the web ticket form records the fix commit when it sets the ticket to clos
 });
 
 test('the held deploy comment can be rewritten while the ticket waits for the deployment', function () {
+    Http::fake(['api.github.com/*' => Http::response(['status' => 'ahead'])]);
     $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Edit the held comment']);
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
 
-    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'comment' => 'First wording'])->assertOk();
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => 'f194aff213', 'comment' => 'First wording'])->assertOk();
 
     actingAs($this->user);
     UpdateTicketDeployComment::make()->action($ticket->fresh(), ['body' => '  Second wording  ']);
@@ -676,10 +713,11 @@ test('the held deploy comment can be rewritten while the ticket waits for the de
 });
 
 test('clearing the held deploy comment closes the ticket on deployment without posting anything', function () {
+    Http::fake(['api.github.com/*' => Http::response(['status' => 'ahead'])]);
     $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Drop the held comment']);
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
 
-    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'comment' => 'Not wanted after all'])->assertOk();
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => 'f194aff213', 'comment' => 'Not wanted after all'])->assertOk();
 
     actingAs($this->user);
     UpdateTicketDeployComment::make()->action($ticket->fresh(), ['body' => '']);
@@ -783,6 +821,7 @@ test('an engineer writes an incident post-mortem on a ticket and customers canno
 });
 
 test('a deployment closes a pending deploy ticket whose fix commit was rewritten by a rebase once a commit naming it is deployed', function () {
+    Http::fake(['api.github.com/*' => Http::response(['status' => 'ahead'])]);
     $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Rebased fix']);
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
 

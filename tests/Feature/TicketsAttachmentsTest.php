@@ -6,6 +6,7 @@
  * Copyright (c) 2026, Raul A Perusquia Flores
  */
 
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Process;
 use App\Actions\Helpers\Ticket\StoreTicket;
 use App\Actions\Helpers\Ticket\StoreTicketComment;
@@ -373,6 +374,7 @@ test('assistant reads ticket attachments through MCP, within the ticket visibili
 });
 
 test('a file uploaded through a signed link is attached to a held pending deploy comment and can be read back', function () {
+    Http::fake(['api.github.com/*' => Http::response(['status' => 'ahead'])]);
     $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Attach by link']);
     UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::IN_PROGRESS->value, 'assignee_id' => $this->user->id]);
     $png = UploadedFile::fake()->image('proof.png', 40, 30);
@@ -390,7 +392,7 @@ test('a file uploaded through a signed link is attached to a held pending deploy
     $stranger->assignRole('help-desk-supervisor');
     AikuServer::actingAs($stranger)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'comment' => 'mine now', 'uploads' => [$link['upload_id']]])->assertHasErrors();
 
-    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'comment' => 'Fixed, see screenshot', 'uploads' => [$link['upload_id']]])
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => 'f194aff213', 'comment' => 'Fixed, see screenshot', 'uploads' => [$link['upload_id']]])
         ->assertOk()->assertSee('held_comment');
 
     $held = $ticket->deployComment()->sole();
@@ -398,8 +400,8 @@ test('a file uploaded through a signed link is attached to a held pending deploy
     AikuServer::actingAs($this->user)->tool(TicketsTool::class, ['reference' => $ticket->reference])->assertOk()->assertSee('Fixed, see screenshot');
     AikuServer::actingAs($this->user)->tool(TicketAttachmentTool::class, ['reference' => $ticket->reference, 'attachment' => 'proof.png'])->assertOk()->assertSee(base64_encode($bytes));
 
-    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'comment' => 'Second try', 'uploads' => [$link['upload_id']]])->assertHasErrors();
-    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'comment' => 'Second try'])
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => 'f194aff213', 'comment' => 'Second try', 'uploads' => [$link['upload_id']]])->assertHasErrors();
+    AikuServer::actingAs($this->user)->tool(TicketWriteTool::class, ['reference' => $ticket->reference, 'status' => 'pending_deploy', 'commit' => 'f194aff213', 'comment' => 'Second try'])
         ->assertOk()->assertSee('was replaced');
 
     $last = json_decode((fn () => $this->content()[0])->call(AikuServer::actingAs($this->user)->tool(TicketUploadLinkTool::class, [])), true);

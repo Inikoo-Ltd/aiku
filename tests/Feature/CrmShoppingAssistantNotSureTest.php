@@ -150,6 +150,7 @@ test('the fault check reads the customer\'s words with the reply Merlin gave jus
 });
 
 test('an engineer can raise a MER ticket from a Merlin conversation with the ticket tool, tied to its customer and conversation', function () {
+    Http::fake(['api.github.com/*' => Http::response(['status' => 'ahead'])]);
     $conversation = merlinNotSureConversation($this);
     $engineer     = merlinNotSureStaff($this);
     actingAsUserWithOnlyPermissions($engineer, ['help-desk.resolve']);
@@ -171,7 +172,7 @@ test('an engineer can raise a MER ticket from a Merlin conversation with the tic
 
     $ticket->update(['assignee_id' => $engineer->id]);
     $messages = $conversation->messages()->count();
-    AikuServer::actingAs($engineer)->tool(App\Mcp\Tools\TicketWriteTool::class, ['reference' => $ticket->reference, 'comment' => 'Fixed, please try again.', 'to_customer' => true, 'status' => 'pending_deploy'])
+    AikuServer::actingAs($engineer)->tool(App\Mcp\Tools\TicketWriteTool::class, ['reference' => $ticket->reference, 'comment' => 'Fixed, please try again.', 'to_customer' => true, 'status' => 'pending_deploy', 'commit' => 'f194aff213'])
         ->assertHasErrors(['not held for a deployment']);
     AikuServer::actingAs($engineer)->tool(App\Mcp\Tools\TicketWriteTool::class, ['reference' => $ticket->reference, 'comment' => 'Fixed, please try again.', 'to_customer' => true])
         ->assertOk();
