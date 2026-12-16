@@ -118,11 +118,12 @@ const cancelEditCaption = () => {
 }
 
 const savingScopeId = ref<number | null>(null)
+const scopeSelectKey = ref(0)
 
 const updateAttachment = (
     attachment: { id: number, media_id: number },
     data: { caption?: string, scope?: string },
-    callbacks: { onStart: () => void, onSuccess?: () => void, onFinish: () => void }
+    callbacks: { onStart: () => void, onSuccess?: () => void, onError?: () => void, onFinish: () => void }
 ) => {
     if (!props.updateRoute?.name) {
         return
@@ -136,7 +137,11 @@ const updateAttachment = (
             onStart: callbacks.onStart,
             onSuccess: callbacks.onSuccess,
             onError: (errors) => {
-                saveError.value = { id: attachment.id, message: errors?.caption ?? errors?.scope ?? ctrans("The attachment could not be saved") }
+                saveError.value = {
+                    id: attachment.id,
+                    message: errors?.caption ?? errors?.scope ?? errors?.error_in_models?.replace(/^\d{3}:\s*/, "") ?? ctrans("The attachment could not be saved")
+                }
+                callbacks.onError?.()
             },
             onFinish: callbacks.onFinish,
             preserveScroll: true,
@@ -178,6 +183,9 @@ const saveScope = (attachment: { id: number, media_id: number, scope: string }, 
     updateAttachment(attachment, { scope }, {
         onStart: () => {
             savingScopeId.value = attachment.id
+        },
+        onError: () => {
+            scopeSelectKey.value++
         },
         onFinish: () => {
             savingScopeId.value = null
@@ -224,6 +232,7 @@ const confirmDelete = (event, attachment: { id: number, media_id: number, captio
         <template #cell(scope)="{ item: attachment }">
             <Select
                 v-if="canUpdate() && scopeOptions?.length"
+                :key="`${attachment.id}-${scopeSelectKey}`"
                 :modelValue="attachment.scope"
                 :options="scopeOptionsFor(attachment.scope)"
                 optionLabel="name"
@@ -292,7 +301,7 @@ const confirmDelete = (event, attachment: { id: number, media_id: number, captio
                 <button
                     v-if="canUpdate()"
                     type="button"
-                    class="text-gray-400 hover:text-[--app-accent]"
+                    class="text-gray-400 hover:text-[var(--app-accent)]"
                     v-tooltip="ctrans('Change label')"
                     @click="startEditCaption(attachment)"
                 >

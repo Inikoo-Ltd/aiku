@@ -38,11 +38,13 @@ class UpdateModelAttachment extends OrgAction
             return true;
         }
 
-        if ($request->has('scope') && RemoveStockDeliveryAttachment::isCostingInvoice($this->model, $this->attachment)) {
-            return $this->canEditStockDeliveryCosting($request->user(), $this->model, $this->organisation->id);
+        if ($this->canChangeAttachments($request->user(), $this->model)) {
+            return true;
         }
 
-        return $this->canChangeAttachments($request->user(), $this->model);
+        return $request->has('scope')
+            && RemoveStockDeliveryAttachment::isCostingInvoice($this->model, $this->attachment)
+            && $this->canEditStockDeliveryCosting($request->user(), $this->model, $this->organisation->id);
     }
 
     public function handle(StockDelivery $model, Media $attachment, array $modelData): void

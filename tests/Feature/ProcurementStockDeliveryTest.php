@@ -4653,7 +4653,10 @@ test('a costing invoice is removed only while the costing is open, by who can ed
     actingAs($agentUser);
     $remove()->assertForbidden();
     $removeCost()->assertForbidden();
-    $relabel()->assertForbidden();
+    $relabel()->assertSessionHasNoErrors();
+    expect($scope())->toBe('Other');
+    $this->patch(route('grp.models.stock-delivery.attachment.update', [$stockDelivery->id, $invoice->id]), ['scope' => 'Invoice'])->assertSessionHasNoErrors();
+    expect($scope())->toBe('Invoice');
 
     actingAs($buyer);
     $attach('Other');
