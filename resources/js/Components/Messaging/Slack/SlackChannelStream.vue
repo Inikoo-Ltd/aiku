@@ -51,6 +51,8 @@ import { hasWallpaper, useBubbles, wallpaperStyle, type ChatWallpaper } from "@/
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
 import { useScrollArrows } from "@/Composables/useScrollArrows"
 import { useStickToBottom } from "@/Composables/useStickToBottom"
+import Image from "@/Common/Components/Image.vue"
+import type { Image as ImageProxy } from "@/types/Image"
 
 export type { SlackStreamMessage }
 
@@ -74,6 +76,7 @@ export interface SlackChannelHeader {
     is_private?: boolean
     is_direct?: boolean
     other_user_id?: number | null
+    avatar?: ImageProxy | null
     live_channel?: string | null
     brought_by?: string | null
     direct_gaps?: SlackDirectGaps | null
@@ -514,7 +517,10 @@ const updateListing = (isListed: boolean) => {
                     </button>
                     <template v-else>
                         <div class="relative h-7 w-7 shrink-0">
-                            <span v-if="channel.is_direct" class="flex h-full w-full items-center justify-center rounded-full bg-[#4A154B] text-sm text-white">
+                            <span v-if="channel.is_direct && channel.avatar" class="block h-full w-full overflow-hidden rounded-full">
+                                <Image :src="channel.avatar" :alt="channelTitle" image-cover />
+                            </span>
+                            <span v-else-if="channel.is_direct" class="flex h-full w-full items-center justify-center rounded-full bg-[#4A154B] text-sm text-white">
                                 <FontAwesomeIcon icon="fab fa-slack" fixed-width :aria-label="ctrans('From Slack')" />
                             </span>
                             <span v-else class="flex h-full w-full items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-[10px] font-bold tracking-tight text-[var(--app-accent-deep)]" aria-hidden="true">{{ channelInitials }}</span>

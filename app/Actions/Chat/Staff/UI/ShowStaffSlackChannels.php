@@ -630,6 +630,7 @@ class ShowStaffSlackChannels extends OrgAction
                     'slack_name'   => $slackChannel->getRawOriginal('name'),
                     'is_direct'    => (bool) $slackChannel->direct_type,
                     'other_user_id' => $slackChannel->direct_type === 'im' ? SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotIn('slack_id', SlackChannel::linkedSlackIds($viewer))->whereNotNull('user_id')->value('user_id') : null,
+                    'avatar'       => $slackChannel->direct_type === 'im' ? self::directAvatars([$slackChannel->id], $viewer)[$slackChannel->id] ?? null : null,
                     'topic'        => ($slackChannel->data['topic']['value'] ?? null) ?: null,
                     'purpose'      => ($slackChannel->data['purpose']['value'] ?? null) ?: null,
                     'is_archived'  => $slackChannel->is_archived,
