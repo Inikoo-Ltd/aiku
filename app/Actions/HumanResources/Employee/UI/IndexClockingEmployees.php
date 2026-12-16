@@ -29,6 +29,7 @@ use App\Models\HumanResources\EmployeeLeaveBalance;
 use App\Models\HumanResources\Leave;
 use App\Models\HumanResources\AttendanceAdjustment;
 use App\Models\HumanResources\OvertimeRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use App\Enums\Helpers\Period\PeriodEnum;
 use Closure;
@@ -928,7 +929,7 @@ class IndexClockingEmployees extends OrgAction
     }
 
     /**
-     * Who is off each day of the month, by colleague: the employee's own department, or everyone when asked for ('all'). Leave shows only as off, never its type or reason, so a colleague's sick leave stays private.
+     * Who is off each day of the month, by colleague: the employee's own department, or everyone when asked for ('all'). Leave shows its type as on the HR leave dashboard (HELP-5288), never its reason.
      *
      * @return array<string, mixed>|null
      */
@@ -955,18 +956,9 @@ class IndexClockingEmployees extends OrgAction
             ...$row,
             'cells' => array_map(fn (array $cell) => [
                 ...$cell,
-                'leave' => $cell['leave'] ? [
-                    'start_date' => $cell['leave']['start_date'],
-                    'end_date'   => $cell['leave']['end_date'],
-                    'status'     => $cell['leave']['status'],
-                    'type_label' => __('Away'),
-                    'code'       => '',
-                    'color'      => '#94a3b8',
-                    'text_color' => '#ffffff',
-                ] : null,
+                'leave' => $cell['leave'] ? Arr::only($cell['leave'], ['start_date', 'end_date', 'status', 'type_label', 'code', 'color', 'text_color']) : null,
             ], $row['cells']),
         ], $grid['rows']);
-        $grid['legend'] = [];
 
         return [
             ...$grid,

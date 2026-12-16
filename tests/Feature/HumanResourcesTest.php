@@ -7087,7 +7087,7 @@ test('the leave dashboard filters by the department set on the employee, shows o
             ->etc());
 });
 
-test('the employee calendar shows who in their department is off, any department on request, without the leave type', function () {
+test('the employee calendar shows who in their department is off with the leave type, any department on request, never the reason', function () {
     $token     = 'Team'.uniqid();
     $warehouse = "Warehouse {$token}";
     $newEmployee = fn (string $name, string $department): Employee => tap(Employee::factory()->create([
@@ -7132,9 +7132,12 @@ test('the employee calendar shows who in their department is off, any department
     expect($team['scope'])->toBe('mine')
         ->and($team['has_department'])->toBeTrue()
         ->and($rows->keys()->sort()->values()->all())->toBe(collect([$me->id, $colleague->id])->sort()->values()->all())
-        ->and($team['legend'])->toBe([])
-        ->and(array_keys($leave))->not->toContain('id', 'reason', 'type')
-        ->and($leave['type_label'])->toBe('Away');
+        ->and(collect($team['legend'])->pluck('label'))->toContain($leaveType->name)
+        ->and(array_keys($leave))->not->toContain('id', 'reason', 'can_edit')
+        ->and($leave['type_label'])->toBe($leaveType->name)
+        ->and($leave['code'])->not->toBe('')
+        ->and($leave['color'])->toBe(collect($team['legend'])->firstWhere('label', $leaveType->name)['color'])
+        ->and(json_encode($team))->not->toContain('Flu');
 
     $sickDay  = $monthStart->copy()->addDays(1)->toDateString();
     $myYear   = IndexClockingEmployees::make()->getLeaveDays($me->fresh(), $monthStart->year, null);
@@ -7418,6 +7421,51 @@ test('an approver edits or deletes an approved leave from the leave dashboard, a
 
     $this->delete(route('grp.org.hr.leaves.delete', [$this->organisation->slug, $leave->id]))->assertRedirect();
     expect(Leave::find($leave->id))->toBeNull();
+});
+
+test('a department approver without human resources access cancels the pending and approved leave of that department only', function () {
+    $warehouseLeave = createPendingLeaveFixture($this->organisation, $this->group);
+    $warehouseLeave->employee->update(['department' => 'Warehouse']);
+    $warehouseLeave->update(['status' => LeaveStatusEnum::APPROVED, 'start_date' => '2026-08-03', 'end_date' => '2026-08-04', 'duration_days' => 2]);
+    $rejectedLeave = createPendingLeaveFixture($this->organisation, $this->group);
+    $rejectedLeave->employee->update(['department' => 'Warehouse']);
+    $rejectedLeave->update(['status' => LeaveStatusEnum::REJECTED, 'start_date' => '2026-08-05', 'end_date' => '2026-08-05', 'duration_days' => 1]);
+    $officeLeave = createPendingLeaveFixture($this->organisation, $this->group);
+    $officeLeave->employee->update(['department' => 'Office']);
+
+    $warehouseApprover = createLeaveApproverFixture($this->organisation, 1);
+    $warehouseApprover->update(['department' => 'Warehouse']);
+    $warehouseApprover->user->update(['status' => true]);
+    setPermissionsTeamId($this->organisation->group_id);
+    $warehouseApprover->user->assignRole(RolesEnum::getRoleName(RolesEnum::PROCUREMENT_VIEWER->value, $this->organisation));
+    \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($warehouseApprover->user);
+
+    $outsider = User::factory()->create(['group_id' => $this->organisation->group_id, 'status' => true]);
+    $outsider->assignRole(RolesEnum::getRoleName(RolesEnum::PROCUREMENT_VIEWER->value, $this->organisation));
+    \App\Actions\SysAdmin\User\SetUserAuthorisedModels::run($outsider);
+
+    actingAs($outsider);
+    $this->delete(route('grp.org.hr.leaves.delete', [$this->organisation->slug, $warehouseLeave->id]))->assertForbidden();
+
+    actingAs($warehouseApprover->user);
+
+    get(route('grp.org.hr.leaves.index', ['organisation' => $this->organisation->slug, 'status' => 'all', 'from' => '2026-08-01', 'to' => '2026-08-31']))
+        ->assertOk()
+        ->assertInertia(
+            fn (AssertableInertia $page) => $page
+                ->where('can_delete', false)
+                ->where('leaves.data', fn ($rows) => collect($rows)->firstWhere('id', $warehouseLeave->id)['can_delete'] === true
+                    && collect($rows)->firstWhere('id', $rejectedLeave->id)['can_delete'] === false)
+                ->etc()
+        );
+
+    $this->delete(route('grp.org.hr.leaves.delete', [$this->organisation->slug, $officeLeave->id]))->assertForbidden();
+    $this->delete(route('grp.org.hr.leaves.delete', [$this->organisation->slug, $rejectedLeave->id]))->assertForbidden();
+    expect(Leave::find($officeLeave->id))->not->toBeNull()
+        ->and(Leave::find($rejectedLeave->id))->not->toBeNull();
+
+    $this->delete(route('grp.org.hr.leaves.delete', [$this->organisation->slug, $warehouseLeave->id]))->assertRedirect();
+    expect(Leave::find($warehouseLeave->id))->toBeNull();
 });
 
 test('a leave request is sent to the approver of the department, and to the approvers of every department only when that one cannot take it', function () {

@@ -29,6 +29,8 @@ class DashboardLeave extends OrgAction
      */
     private array $approverDepartments = [];
 
+    private bool $canDeleteLeaves = false;
+
     /**
      * @param Organisation $organisation
      * @param ActionRequest $request
@@ -45,6 +47,7 @@ class DashboardLeave extends OrgAction
             ->where('is_active', true)
             ->pluck('department')
             ->all();
+        $this->canDeleteLeaves = $request->user()->authTo(["human-resources.{$organisation->id}.edit", "org-supervisor.{$organisation->id}.human-resources"]);
 
         $year = (int)$request->input('year', now()->year);
         $month = (int)$request->input('month', now()->month);
@@ -147,6 +150,7 @@ class DashboardLeave extends OrgAction
                         'reason' => $leave->reason,
                         'status' => $leave->status?->value,
                         'can_edit' => $this->canEditLeave($leave),
+                        'can_delete' => $this->canDeleteLeaves || $this->canEditLeave($leave),
                     ];
                 }),
             ];
@@ -220,7 +224,7 @@ class DashboardLeave extends OrgAction
                 'week_start' => $weekStart?->toDateString(),
             ],
             'calendarData' => $calendarData,
-            'can_delete' => $request->user()->authTo(["human-resources.{$organisation->id}.edit", "org-supervisor.{$organisation->id}.human-resources"]),
+            'can_delete' => $this->canDeleteLeaves,
             'monthGrid' => $view === 'month'
                 ? $this->monthGrid($organisation, [
                     'year' => $year,
@@ -437,6 +441,7 @@ class DashboardLeave extends OrgAction
             'reason' => $leave->reason,
             'status' => $leave->status?->value,
             'can_edit' => $this->canEditLeave($leave),
+            'can_delete' => $this->canDeleteLeaves || $this->canEditLeave($leave),
         ];
     }
 
