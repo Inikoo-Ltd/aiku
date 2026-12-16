@@ -62,6 +62,17 @@ class GetSeoAiVisibility
         ];
     }
 
+    /**
+     * How ChatGPT names and cites the site in the answers of the last `DAYS` days, for the audit (INI-755);
+     * null when its prompts have no answer yet.
+     */
+    public function ourShare(SeoSite $site): ?array
+    {
+        $answers = $this->answers($site, today()->subDays(self::DAYS - 1));
+
+        return $answers->isEmpty() ? null : $this->brandRow($answers, null, $site->domain, null);
+    }
+
     public function prompts(SeoSite $site): array
     {
         $since       = today()->subDays(self::DAYS - 1);

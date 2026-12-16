@@ -67,7 +67,7 @@ class GetSeoAuditEstimate extends OrgAction
 
         $keywordsDue = $country ? $domains->reject(fn (string $domain) => SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
             ->where('date', '>=', today()->subDays(FetchDomainKeywords::FRESH_DAYS))
-            ->whereRaw('stored_keywords >= LEAST(?, organic_keywords)', [$site->keywordLimit()])->exists()) : collect();
+            ->whereRaw('stored_keywords >= LEAST(?, organic_keywords)', [$site->keywordLimit()])->whereNotNull('ai_overview_keywords')->exists()) : collect();
 
         $trafficDue = $country ? $domains->reject(fn (string $domain) => SeoDomainTraffic::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
             ->where('updated_at', '>=', now()->subDays(FetchDomainTraffic::FRESH_DAYS))->exists()) : collect();

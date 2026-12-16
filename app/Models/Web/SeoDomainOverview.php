@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $top_3
  * @property int $top_10
  * @property int $stored_keywords
+ * @property int|null $ai_overview_keywords
+ * @property string|null $ai_overview_traffic
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @method static \Illuminate\Database\Eloquent\Builder<static>|SeoDomainOverview newModelQuery()
