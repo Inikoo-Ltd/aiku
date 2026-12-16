@@ -72,6 +72,7 @@ class StartStockDeliveryCosting extends OrgAction
             if ($stockDelivery->parent_type === 'OrgPartner') {
                 EvaluateStockDeliveryCosting::run($stockDelivery);
             } else {
+                SyncStockDeliveryAgentLocalCosts::run($stockDelivery);
                 if ($stockDelivery->costs()->exists()) {
                     EvaluateStockDeliveryCosting::redistribute($stockDelivery);
                 }

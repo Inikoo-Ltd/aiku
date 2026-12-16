@@ -163,6 +163,14 @@ class ApplyStockDeliveryInvoiceCosting extends OrgAction
 
             StockDeliveriesHydrateCosts::run($stockDelivery);
 
+            if ($stockDelivery->agent_id) {
+                $localCharges = collect($review['charges'])
+                    ->filter(fn (array $charge, int $index) => $modelData['charge_types'][$index] !== self::FREIGHT && (float) $charge['amount'] > 0)
+                    ->sum(fn (array $charge) => (float) $charge['amount'] * $exchange);
+                $stockDelivery->refresh();
+                $stockDelivery->update(['data' => array_merge($stockDelivery->data ?? [], [ApplyAgentInvoiceCosting::LOCAL_CHARGES => round($localCharges, 2)])]);
+            }
+
             $freight = collect($review['charges'])
                 ->filter(fn (array $charge, int $index) => $modelData['charge_types'][$index] === self::FREIGHT && (float) $charge['amount'] > 0);
 

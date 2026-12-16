@@ -45,6 +45,12 @@ class ApplyAgentInvoiceCosting
      */
     public const string FREIGHT = 'agent_invoice_freight';
 
+    /**
+     * The agent's charges other than freight that the costing took, kept from before their rows are written so the
+     * agent's local costs never count them twice.
+     */
+    public const string LOCAL_CHARGES = 'agent_invoice_local_charges';
+
     public function handle(StockDelivery $stockDelivery): ?StockDelivery
     {
         /** @var AgentInvoice|null $agentInvoice */
@@ -74,6 +80,9 @@ class ApplyAgentInvoiceCosting
             }
 
             StockDeliveriesHydrateCosts::run($stockDelivery);
+
+            $stockDelivery->refresh();
+            $stockDelivery->update(['data' => array_merge($stockDelivery->data ?? [], [self::LOCAL_CHARGES => self::localCharges($stockDelivery, $agentInvoice)])]);
 
             $receivedAt = $agentInvoice->date->toDateString();
             $charges    = collect($agentInvoice->charges ?? []);
@@ -106,7 +115,7 @@ class ApplyAgentInvoiceCosting
                 ], fn ($value) => $value !== null));
             }
 
-            if ($agentInvoice->agent->chargesAgentFeeMonthly() && !AgentPayment::where('stock_delivery_id', $stockDelivery->id)->where('type', AgentPaymentTypeEnum::AGENT_FEE)->exists() && ($commission = SyncAgentInvoiceChargesFromLedger::monthlyCommissionOfInvoice($agentInvoice)) > 0) {
+            if (($commission = self::monthlyCommission($stockDelivery, $agentInvoice)) > 0) {
                 StoreStockDeliveryCost::make()->action($stockDelivery, [
                     'type'        => StockDeliveryCostTypeEnum::EXTRA->value,
                     'label'       => __('Agent commission, invoiced monthly to :organisation', ['organisation' => ($agentInvoice->agent->billsEachOrganisation() ? $stockDelivery->organisation : $agentInvoice->agent->monthlyBillingOrganisation)->name]),
@@ -138,6 +147,35 @@ class ApplyAgentInvoiceCosting
         });
 
         return $stockDelivery->refresh();
+    }
+
+    public static function localChargesInCosting(StockDelivery $stockDelivery): float
+    {
+        $charges = Arr::get($stockDelivery->data ?? [], self::LOCAL_CHARGES);
+        if ($charges !== null) {
+            return (float) $charges;
+        }
+
+        /** @var AgentInvoice|null $agentInvoice */
+        $agentInvoice = Arr::get($stockDelivery->data ?? [], self::APPLIED_AT) ? $stockDelivery->agentInvoice()->first() : null;
+
+        return $agentInvoice ? self::localCharges($stockDelivery, $agentInvoice) : 0.0;
+    }
+
+    private static function localCharges(StockDelivery $stockDelivery, AgentInvoice $agentInvoice): float
+    {
+        $charges = collect($agentInvoice->charges ?? [])->where('type', '!=', UpdateAgentInvoiceCharges::CHARGE_FREIGHT)->sum(fn (array $charge) => (float) ($charge['amount'] ?? 0));
+
+        return round($charges + self::monthlyCommission($stockDelivery, $agentInvoice), 2);
+    }
+
+    private static function monthlyCommission(StockDelivery $stockDelivery, AgentInvoice $agentInvoice): float
+    {
+        if (!$agentInvoice->agent->chargesAgentFeeMonthly() || AgentPayment::where('stock_delivery_id', $stockDelivery->id)->where('type', AgentPaymentTypeEnum::AGENT_FEE)->exists()) {
+            return 0.0;
+        }
+
+        return SyncAgentInvoiceChargesFromLedger::monthlyCommissionOfInvoice($agentInvoice);
     }
 
     /**

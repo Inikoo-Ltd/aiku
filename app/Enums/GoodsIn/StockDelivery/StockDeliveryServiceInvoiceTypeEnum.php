@@ -17,6 +17,8 @@ enum StockDeliveryServiceInvoiceTypeEnum: string
 {
     use EnumHelperTrait;
 
+    public const array NEVER_BILLED = [self::NOT_IN_DELIVERY, self::AGENT_LOCAL_COSTS];
+
     case FREIGHT = 'freight';
     case LOCAL_TRANSPORT = 'local_transport';
     case DUTY = 'duty';
@@ -32,6 +34,7 @@ enum StockDeliveryServiceInvoiceTypeEnum: string
     case FINE = 'fine';
     case OTHER = 'other';
     case NOT_IN_DELIVERY = 'not_in_delivery';
+    case AGENT_LOCAL_COSTS = 'agent_local_costs';
 
     public static function labels(): array
     {
@@ -51,18 +54,19 @@ enum StockDeliveryServiceInvoiceTypeEnum: string
             'fine'              => __('Fines'),
             'other'             => __('Other'),
             'not_in_delivery'   => __('Invoiced but not in the delivery'),
+            'agent_local_costs' => __('Agent local costs'),
         ];
     }
 
     /**
-     * What a forwarder, broker or haulier can bill. Goods a supplier invoiced that are not in the delivery are an
-     * extra expense of their own, never the type of a service invoice.
+     * What a forwarder, broker or haulier can bill. Goods a supplier invoiced that are not in the delivery, and the
+     * local costs of an agent, are extra expenses of their own, never the type of a service invoice.
      *
      * @return array<int, self>
      */
     public static function billTypes(): array
     {
-        return array_values(array_filter(self::cases(), fn (self $type) => $type !== self::NOT_IN_DELIVERY));
+        return array_values(array_filter(self::cases(), fn (self $type) => !in_array($type, self::NEVER_BILLED, true)));
     }
 
     /**

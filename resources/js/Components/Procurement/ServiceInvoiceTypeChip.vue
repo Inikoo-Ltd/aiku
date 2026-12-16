@@ -21,6 +21,7 @@ const colors: { [type: string]: string } = {
 	fine: "bg-red-50 text-red-700 ring-red-200",
 	other: "bg-gray-100 text-gray-700 ring-gray-200",
 	not_in_delivery: "bg-orange-50 text-orange-700 ring-orange-200",
+	agent_local_costs: "bg-teal-50 text-teal-700 ring-teal-200",
 }
 </script>
 

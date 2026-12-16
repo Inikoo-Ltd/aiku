@@ -35,6 +35,7 @@ use App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement;
 use App\Actions\GoodsIn\StockDelivery\CancelStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\PrefillDomesticStockDeliveryCosts;
 use App\Actions\GoodsIn\StockDelivery\ReceiveStockDelivery;
+use App\Actions\GoodsIn\StockDelivery\DeleteStockDeliveryCost;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryCost;
 use App\Actions\GoodsIn\StockDelivery\UI\ShowStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\DispatchStockDelivery;
@@ -5871,4 +5872,101 @@ test('an out of stock product gets an estimated back in stock date once its deli
     $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::CONFIRMED, 'received_at' => null, 'dispatched_at' => null]);
 
     expect($restock())->toBeNull();
+});
+
+test('the local costs set for an agent go into the costing of its container, less what its invoice charges, and follow the goods until a person changes them (INI-751)', function () {
+    $orgAgent = \App\Models\Procurement\OrgAgent::where('agent_id', $this->agent->id)->where('organisation_id', $this->organisation->id)->firstOrFail();
+    \App\Actions\Procurement\OrgAgent\UpdateOrgAgent::make()->action($orgAgent, ['local_costs_percentage' => 30]);
+
+    $stockDelivery = createStockDeliveryWithItems($this, 'AGENT-LOCAL-'.Str::random(6), [10, 20]);
+    $stockDelivery->updateQuietly(['agent_id' => $this->agent->id]);
+    $items = $stockDelivery->items()->orderBy('id')->get();
+    $items[0]->updateQuietly(['net_amount' => 100]);
+    $items[1]->updateQuietly(['net_amount' => 300]);
+
+    $invoice = StoreAgentInvoice::make()->handle($this->agent, $stockDelivery->refresh());
+    UpdateAgentInvoiceCharges::make()->handle($invoice, ['charges' => [
+        ['description' => 'Sea freight', 'type' => 'freight', 'amount' => 50],
+        ['description' => 'Agent fee', 'type' => 'other', 'amount' => 8],
+    ]]);
+
+    $stockDelivery = DispatchStockDelivery::make()->action($stockDelivery->refresh());
+    $stockDelivery = UpdateStockDeliveryStateToReceived::make()->action($stockDelivery);
+    foreach ($stockDelivery->items()->orderBy('id')->get() as $item) {
+        $item = SetStockDeliveryItemCheckedQuantity::make()->action($item->fresh(), ['unit_quantity_checked' => $item->unit_quantity]);
+        SetStockDeliveryItemAsPlaced::make()->action($item, ['location_org_stock_id' => createLocationOrgStockFor($this, $item)->id]);
+    }
+    $stockDelivery = StartStockDeliveryCosting::make()->action($stockDelivery->fresh());
+    $localCosts    = fn () => $stockDelivery->costs()->where('category', StockDeliveryServiceInvoiceTypeEnum::AGENT_LOCAL_COSTS)->sole();
+
+    expect((float) $localCosts()->amount)->toBe(120.0)
+        ->and((float) $stockDelivery->fresh()->cost_extra)->toEqualWithDelta(120, 0.001);
+
+    ApproveAgentInvoiceCharges::make()->handle($stockDelivery);
+
+    expect((float) $localCosts()->amount)->toBe(112.0)
+        ->and((float) $stockDelivery->fresh()->items()->sum('cost_extra'))->toEqualWithDelta(120, 0.001);
+
+    StoreStockDeliveryCost::make()->action($stockDelivery->fresh(), ['type' => StockDeliveryCostTypeEnum::DUTY->value, 'is_na' => true]);
+    $stockDelivery = $stockDelivery->fresh();
+
+    expect($stockDelivery->is_costed)->toBeTrue()
+        ->and((float) $stockDelivery->items()->sum('cost_extra'))->toEqualWithDelta(120, 0.001);
+
+    $orgAgent->update(['local_costs_percentage' => 36]);
+    EvaluateStockDeliveryCosting::run($stockDelivery);
+
+    expect((float) $localCosts()->amount)->toBe(112.0);
+
+    $orgAgent->update(['local_costs_percentage' => null]);
+});
+
+test('the agent local costs a person changed, removed or marked N/A stay as they were left, and a delivery costed before never gets them by itself (INI-751)', function () {
+    $orgAgent = \App\Models\Procurement\OrgAgent::where('agent_id', $this->agent->id)->where('organisation_id', $this->organisation->id)->firstOrFail();
+    $orgAgent->update(['local_costs_percentage' => 30]);
+
+    $delivery = function (array $data = []) {
+        $stockDelivery = createStockDeliveryWithItems($this, 'AGENT-LOCAL-'.Str::random(6), [10]);
+        $stockDelivery->items()->update(['net_amount' => 200]);
+        $stockDelivery->updateQuietly(['agent_id' => $this->agent->id, 'state' => StockDeliveryStateEnum::PLACED, 'data' => array_merge($stockDelivery->data ?? [], $data)]);
+
+        return EvaluateStockDeliveryCosting::run($stockDelivery);
+    };
+    $rows = fn ($stockDelivery) => $stockDelivery->costs()->where('category', StockDeliveryServiceInvoiceTypeEnum::AGENT_LOCAL_COSTS)->get();
+
+    $changed = $delivery();
+    expect((float) $rows($changed)->sole()->amount)->toBe(60.0);
+
+    \App\Actions\Procurement\OrgAgent\UpdateOrgAgent::make()->action($orgAgent, ['local_costs_percentage' => 36]);
+    expect((float) $rows($changed)->sole()->amount)->toBe(72.0)
+        ->and((float) $changed->items()->sum('cost_extra'))->toEqualWithDelta(72, 0.001);
+
+    UpdateStockDeliveryCost::make()->action($rows($changed)->sole(), ['amount' => 50]);
+    EvaluateStockDeliveryCosting::run($changed);
+    expect((float) $rows($changed)->sole()->amount)->toBe(50.0);
+
+    $partlyMissing = createStockDeliveryWithItems($this, 'AGENT-LOCAL-'.Str::random(6), [10, 10]);
+    $partlyMissing->items()->update(['net_amount' => 200]);
+    $partlyMissing->items()->orderBy('id')->first()->updateQuietly(['state' => \App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum::NOT_RECEIVED]);
+    $partlyMissing->updateQuietly(['agent_id' => $this->agent->id, 'state' => StockDeliveryStateEnum::PLACED]);
+    EvaluateStockDeliveryCosting::run($partlyMissing);
+    expect((float) $rows($partlyMissing)->sole()->amount)->toBe(72.0);
+
+    $notApplicable = $delivery();
+    UpdateStockDeliveryCost::make()->action($rows($notApplicable)->sole(), ['is_na' => true]);
+    EvaluateStockDeliveryCosting::run($notApplicable);
+    expect($rows($notApplicable)->sole()->is_na)->toBeTrue()
+        ->and((float) $notApplicable->items()->sum('cost_extra'))->toBe(0.0);
+
+    $removed = $delivery();
+    DeleteStockDeliveryCost::make()->action($rows($removed)->sole());
+    EvaluateStockDeliveryCosting::run($removed);
+    expect($rows($removed))->toHaveCount(0);
+
+    expect($rows($delivery(['costed' => ['at' => now()->toIso8601String()]])))->toHaveCount(0)
+        ->and($rows($delivery(['costing_reopened' => ['at' => now()->toIso8601String()]])))->toHaveCount(0);
+
+    $orgAgent->update(['local_costs_percentage' => null]);
+    expect($rows($delivery()))->toHaveCount(0)
+        ->and(array_column(StockDeliveryServiceInvoiceTypeEnum::billTypes(), 'value'))->not->toContain('agent_local_costs');
 });

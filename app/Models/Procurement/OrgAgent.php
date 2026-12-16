@@ -35,6 +35,7 @@ use Spatie\Sluggable\SlugOptions;
  * @property OrgAgentOrderContainerEnum $order_container
  * @property string|null $agent_fee_percentage share of a container's goods the agent charges as its fee; null is 2
  * @property string|null $cho_penalty_percentage points the client takes off the agent fee on the goods of an order that missed clean hand over; 1 for a new agent, null is no penalty
+ * @property string|null $local_costs_percentage share of the goods added to the costing of this agent's deliveries for its local costs; never charged or payable, null adds none
  * @property int $organisation_id
  * @property string $slug
  * @property int $agent_id

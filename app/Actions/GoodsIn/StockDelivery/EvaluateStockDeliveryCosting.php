@@ -40,6 +40,7 @@ class EvaluateStockDeliveryCosting
                 'cost_total' => DB::raw('net_amount + coalesce(cost_extra, 0) + coalesce(cost_shipping, 0) + coalesce(cost_duties, 0) + coalesce(cost_tax, 0)'),
             ]);
 
+        SyncStockDeliveryAgentLocalCosts::run($stockDelivery);
         self::followTariffCodes($stockDelivery);
 
         $costs   = $stockDelivery->costs()->get();

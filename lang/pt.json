@@ -1,4 +1,10 @@
 {
+    "Agent local costs": "Custos locais do agente",
+    ":percentage% of the goods": ":percentage% da mercadoria",
+    ":percentage% of the goods, less what the agent already charged": ":percentage% da mercadoria, menos o que o agente já cobrou",
+    "Added to the cost of the goods of deliveries not costed yet, less what the agent already charged on its invoice.": "Somado ao custo da mercadoria nas entregas ainda não custeadas, menos o que o agente já cobrou na fatura.",
+    "Total of the invoice. It does not add to the cost of the goods.": "Total da fatura. Não é somado ao custo da mercadoria.",
+    "This is less than the goods (:amount). A charge typed here is not in the cost: add it in the landed costs as an extra expense.": "É menos do que a mercadoria (:amount). Um encargo escrito aqui não entra no custo: adicione-o nos custos de importação como despesa extra.",
     "Preferred port of import": "Porto de importação preferido",
     "Shipping company": "Empresa de transporte",
     "Edit shipping": "Editar envio",

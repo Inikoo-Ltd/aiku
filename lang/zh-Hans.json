@@ -1,4 +1,10 @@
 {
+    "Agent local costs": "代理本地费用",
+    ":percentage% of the goods": "货物价值的 :percentage%",
+    ":percentage% of the goods, less what the agent already charged": "货物价值的 :percentage%，减去代理已收取的费用",
+    "Added to the cost of the goods of deliveries not costed yet, less what the agent already charged on its invoice.": "计入尚未核算成本的到货的货物成本，减去代理已在发票上收取的费用。",
+    "Total of the invoice. It does not add to the cost of the goods.": "发票总额，不计入货物成本。",
+    "This is less than the goods (:amount). A charge typed here is not in the cost: add it in the landed costs as an extra expense.": "低于货物价值（:amount）。在此输入的费用不会计入成本：请在到岸成本中作为额外费用添加。",
     "Preferred port of import": "首选进口港",
     "Shipping company": "货运公司",
     "Edit shipping": "编辑运输信息",

@@ -1,4 +1,10 @@
 {
+    "Agent local costs": "Miestne náklady agenta",
+    ":percentage% of the goods": ":percentage% z hodnoty tovaru",
+    ":percentage% of the goods, less what the agent already charged": ":percentage% z hodnoty tovaru, mínus to, čo si agent už naúčtoval",
+    "Added to the cost of the goods of deliveries not costed yet, less what the agent already charged on its invoice.": "Pripočíta sa k cene tovaru pri dodávkach, ktoré ešte nie sú nacenené, mínus to, čo si agent už naúčtoval na faktúre.",
+    "Total of the invoice. It does not add to the cost of the goods.": "Celková suma faktúry. Nepripočítava sa k cene tovaru.",
+    "This is less than the goods (:amount). A charge typed here is not in the cost: add it in the landed costs as an extra expense.": "Je to menej ako hodnota tovaru (:amount). Poplatok zadaný tu sa nezapočíta do ceny: pridajte ho do obstarávacích nákladov ako ďalší výdavok.",
     "Preferred port of import": "Preferovaný prístav dovozu",
     "Shipping company": "Prepravná spoločnosť",
     "Edit shipping": "Upraviť prepravu",

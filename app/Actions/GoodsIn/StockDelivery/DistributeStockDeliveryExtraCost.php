@@ -171,7 +171,7 @@ class DistributeStockDeliveryExtraCost extends OrgAction
             ->all();
     }
 
-    private static function sharingItems(StockDelivery $stockDelivery): HasMany
+    public static function sharingItems(StockDelivery $stockDelivery): HasMany
     {
         return $stockDelivery->items()->whereNotIn('state', self::LEFT_OUT_STATES);
     }

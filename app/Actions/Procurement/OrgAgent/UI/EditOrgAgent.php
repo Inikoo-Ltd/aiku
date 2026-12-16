@@ -103,6 +103,24 @@ class EditOrgAgent extends OrgAction
         ];
 
         if (!$this->ownsAgent($orgAgent)) {
+            $blueprint[] = [
+                'label'  => __('Costing'),
+                'title'  => __('Costing'),
+                'icon'   => 'fal fa-percent',
+                'fields' => [
+                    'local_costs_percentage' => [
+                        'type'        => 'input_number',
+                        'bind'        => ['step' => '0.5', 'maxFractionDigits' => 2, 'min' => 0, 'max' => 100, 'suffix' => '%', 'placeholder' => '0%'],
+                        'label'       => __('Local costs'),
+                        'information' => __('Added to the cost of the goods of deliveries not costed yet, less what the agent already charged on its invoice.'),
+                        'value'       => $orgAgent->local_costs_percentage !== null ? (float) $orgAgent->local_costs_percentage : null,
+                        'updateRoute' => [
+                            'name'       => 'grp.models.org_agent.update',
+                            'parameters' => $orgAgent->id,
+                        ],
+                    ],
+                ],
+            ];
             $blueprint[] = $this->moneyRequestSection($orgAgent);
         }
 

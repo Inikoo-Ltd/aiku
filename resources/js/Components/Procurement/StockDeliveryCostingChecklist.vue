@@ -71,6 +71,7 @@ const props = defineProps<{
         tariff_code_options?: { tariff_code: string, codes: string[], value: number }[]
         skos_without_tariff_code?: string[]
         shipping_basis: { basis: string, missing_count: number, missing_codes: string[] }
+        goods_amount: number
         agent_invoice_missing: boolean
         agent_invoice_waiting: string | null
         storeCostRoute: routeType
@@ -257,6 +258,8 @@ const uploadInvoice = (row: CostRow, event: Event) => {
 const editingNote = ref<string | null>(null)
 const noteDraft = ref("")
 const openHistory = ref<string | null>(null)
+
+const isInvoiceBelowGoods = (row: CostRow) => Number(row.amount) > 0 && Number(row.amount) < props.costing.goods_amount * 0.9
 
 const canEditNote = (row: CostRow) => props.canEdit && !row.from_service_invoices && row.type !== "agent_invoice"
 
@@ -611,6 +614,16 @@ const removeExtra = (row: CostRow) => {
                                     <LoadingIcon v-if="removing === rowKey(row)" />
                                     <FontAwesomeIcon v-else icon="fal fa-trash-alt" fixed-width aria-hidden="true" />
                                 </button>
+                            </td>
+                        </tr>
+                        <tr v-if="row.type === 'agent_invoice'" class="!border-t-0 text-xs">
+                            <td></td>
+                            <td colspan="8" class="px-3 pb-2">
+                                <div v-if="isInvoiceBelowGoods(row)" class="flex items-center gap-1 text-amber-700">
+                                    <FontAwesomeIcon icon="fas fa-exclamation-triangle" fixed-width aria-hidden="true" />
+                                    {{ ctrans("This is less than the goods (:amount). A charge typed here is not in the cost: add it in the landed costs as an extra expense.", { amount: String(locale.currencyFormat(costing.currency ?? "", costing.goods_amount)) }) }}
+                                </div>
+                                <div v-else class="text-gray-500">{{ ctrans("Total of the invoice. It does not add to the cost of the goods.") }}</div>
                             </td>
                         </tr>
                         <tr v-if="openHistory === rowKey(row)" class="bg-gray-50">

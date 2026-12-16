@@ -37,7 +37,7 @@ class ApplyStockDeliveryServiceInvoiceReading extends OrgAction
         return [
             'read_at' => ['required', 'string'],
             'types'   => ['required', 'array', 'list'],
-            'types.*' => ['required', Rule::enum(StockDeliveryServiceInvoiceTypeEnum::class)->except([StockDeliveryServiceInvoiceTypeEnum::NOT_IN_DELIVERY])],
+            'types.*' => ['required', Rule::enum(StockDeliveryServiceInvoiceTypeEnum::class)->except(StockDeliveryServiceInvoiceTypeEnum::NEVER_BILLED)],
             'checked' => ['sometimes', 'boolean'],
             'confirmation' => ['sometimes', 'nullable', 'string', 'max:255'],
         ];

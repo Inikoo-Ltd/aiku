@@ -1472,6 +1472,7 @@ class ShowStockDelivery extends OrgAction
             'skos_without_tariff_code'   => $hasTariffCodeRows ? (DistributeStockDeliveryExtraCost::tariffCodeOptions($stockDelivery, withoutCode: true)[0]['codes'] ?? []) : [],
             'costs_missing'              => $this->viewedByAgent ? [] : $stockDelivery->costsMissing(),
             'shipping_basis'             => DistributeStockDeliveryExtraCost::shippingBasis($stockDelivery),
+            'goods_amount'               => (float) $stockDelivery->cost_items,
             'agent_invoice_missing'      => !$agentInvoice?->received_at,
             'agent_invoice_waiting'      => !$stockDelivery->agent_id || $agentInvoice?->received_at ? null : ApplyAgentInvoiceCosting::waitingFor($stockDelivery),
             'storeCostRoute'             => [
