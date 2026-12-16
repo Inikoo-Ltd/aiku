@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { Link } from "@inertiajs/vue3"
 import qs from "qs"
 import Table from "@/Components/Table/Table.vue"
@@ -28,11 +28,49 @@ const props = defineProps<{
 	tab?: string
 	removablePurchaseOrderIds?: number[]
 	oneRowPerPurchaseOrder?: boolean
+	selectable?: boolean
 }>()
 
 const emit = defineEmits<{
 	(e: "removePurchaseOrder", purchaseOrderId: number): void
+	(e: "selectPurchaseOrders", purchaseOrderIds: number[]): void
 }>()
+
+const agentOrderPurchaseOrderIds = new Map<string, number[]>()
+
+watch(
+	() => props.data?.data,
+	(purchaseOrders) => {
+		if (!Array.isArray(purchaseOrders)) {
+			return
+		}
+		const idsByAgentOrder = new Map<string, number[]>()
+		purchaseOrders.forEach((purchaseOrder) => {
+			if (purchaseOrder.agent_order_reference) {
+				const key = `agent-order-${purchaseOrder.agent_order_reference}`
+				idsByAgentOrder.set(key, [...(idsByAgentOrder.get(key) ?? []), purchaseOrder.id])
+			}
+		})
+		idsByAgentOrder.forEach((ids, key) => agentOrderPurchaseOrderIds.set(key, ids))
+	},
+	{ immediate: true },
+)
+
+function onSelectRow(selectedRows: Record<string, boolean>) {
+	const purchaseOrderIds = new Set<number>()
+	Object.entries(selectedRows).forEach(([key, isSelected]) => {
+		if (!isSelected) {
+			return
+		}
+		const memberIds = agentOrderPurchaseOrderIds.get(key)
+		if (memberIds) {
+			memberIds.forEach((id) => purchaseOrderIds.add(id))
+		} else if (/^\d+$/.test(key)) {
+			purchaseOrderIds.add(Number(key))
+		}
+	})
+	emit("selectPurchaseOrders", [...purchaseOrderIds])
+}
 
 const isInAgentOrganisation = isAgentOrganisation(route().params.organisation as string | undefined)
 
@@ -389,7 +427,7 @@ function SupplierFilterHref(purchaseOrder: PurchaseOrder) {
 </script>
 
 <template>
-	<Table :resource="tableResource" :name="tab" :rowColorFunction="purchaseOrderRowClass" elementsAsChips :primaryChipGroups="['state', 'agent']" class="mt-5">
+	<Table :resource="tableResource" :name="tab" :rowColorFunction="purchaseOrderRowClass" elementsAsChips :primaryChipGroups="['state', 'agent']" :isCheckBox="selectable" class="mt-5" @onSelectRow="onSelectRow">
 		<template #cell(reference)="{ item: purchaseOrder }">
 			<div v-if="purchaseOrder.is_agent_order_group" class="flex items-center gap-1.5 whitespace-nowrap">
 				<button

@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { ref, watch } from "vue"
+import { computed, ref, watch } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import qs from "qs"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
@@ -19,6 +19,7 @@ import { routeType } from "@/types/route"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faCheckCircle, faCheckDouble, faExclamationCircle, faFileExcel, faGhost, faPaperPlane, faSeedling, faShare, faSignOutAlt, faSpellCheck, faTimesCircle } from "@fal"
+import { faFilePdf } from "@fas"
 
 library.add(
     faShare,
@@ -32,20 +33,39 @@ library.add(
     faCheckCircle,
     faPaperPlane,
     faFileExcel,
+    faFilePdf,
 )
 
 type FilterOption = { label: string; value: string; count: number; tooltip?: string }
 
-defineProps<{
+const props = defineProps<{
     pageHead: object
     title: string
     data: object
     filterOptions?: { organisation?: FilterOption[]; supplier?: FilterOption[] }
     purchase_orders_import?: { preview_route: routeType; import_route: routeType; order_columns: { heading: string; organisation: string }[] } | null
     oneRowPerPurchaseOrder?: boolean
+    selected_purchase_orders_pdf?: { route: routeType; max: number } | null
 }>()
 
 const isImportDialogOpen = ref(false)
+
+const selectedPurchaseOrderIds = ref<number[]>([])
+const isOverSelectedPdfLimit = computed(() => !!props.selected_purchase_orders_pdf && selectedPurchaseOrderIds.value.length > props.selected_purchase_orders_pdf.max)
+const selectedPurchaseOrdersPdfUrl = computed(() => {
+    const pdf = props.selected_purchase_orders_pdf
+    if (!pdf || !selectedPurchaseOrderIds.value.length || isOverSelectedPdfLimit.value) {
+        return null
+    }
+
+    return route(pdf.route.name, { ...(pdf.route.parameters as Record<string, unknown>), ids: selectedPurchaseOrderIds.value })
+})
+
+const openSelectedPurchaseOrdersPdf = () => {
+    if (selectedPurchaseOrdersPdfUrl.value) {
+        window.open(selectedPurchaseOrdersPdfUrl.value, "_blank")
+    }
+}
 
 const currentQuery = () => qs.parse(location.search.substring(1)) as Record<string, any>
 const organisation = ref<string | null>(currentQuery().filter?.organisation ?? null)
@@ -62,8 +82,23 @@ watch([organisation, supplier], () => {
 <template>
     <Head :title="capitalize(title)"/>
     <PageHeading :data="pageHead">
-        <template v-if="purchase_orders_import" #other>
+        <template v-if="purchase_orders_import || selected_purchase_orders_pdf" #other>
             <Button
+                v-if="selected_purchase_orders_pdf"
+                v-tooltip.bottom="isOverSelectedPdfLimit ? ctrans('Select at most :max purchase orders', { max: selected_purchase_orders_pdf.max }) : ctrans('Tick purchase orders in the list to download them as one PDF, grouped by supplier')"
+                type="tertiary"
+                key="1"
+                :label="selectedPurchaseOrderIds.length ? ctrans('Download PDF (:count)', { count: selectedPurchaseOrderIds.length }) : ctrans('Download PDF')"
+                :disabled="!selectedPurchaseOrdersPdfUrl"
+                data-track="action:selected-purchase-orders-pdf"
+                @click="openSelectedPurchaseOrdersPdf"
+            >
+                <template #icon>
+                    <FontAwesomeIcon icon="fas fa-file-pdf" :class="selectedPurchaseOrdersPdfUrl ? 'text-red-500' : 'text-gray-400'" fixed-width aria-hidden="true" />
+                </template>
+            </Button>
+            <Button
+                v-if="purchase_orders_import"
                 v-tooltip.bottom="ctrans('Upload the supplier sheet with Order Cartons columns (UK, SK, ES…): one draft purchase order per organisation, previewed before anything is created')"
                 type="secondary"
                 key="2"
@@ -80,7 +115,12 @@ watch([organisation, supplier], () => {
         <PillFilterBar :label="ctrans('AW company')" :options="filterOptions.organisation" :selected="organisation" @select="(value) => (organisation = value)" />
         <PillFilterBar v-if="filterOptions.supplier?.length" dropdown :label="ctrans('Supplier')" :options="filterOptions.supplier" :selected="supplier" @select="(value) => (supplier = value)" />
     </div>
-    <TablePurchaseOrders :data="data" :oneRowPerPurchaseOrder="oneRowPerPurchaseOrder" />
+    <TablePurchaseOrders
+        :data="data"
+        :oneRowPerPurchaseOrder="oneRowPerPurchaseOrder"
+        :selectable="!!selected_purchase_orders_pdf"
+        @selectPurchaseOrders="(ids) => (selectedPurchaseOrderIds = ids)"
+    />
     <SupplierPurchaseOrdersImportDialog
         v-if="purchase_orders_import"
         v-model:visible="isImportDialogOpen"

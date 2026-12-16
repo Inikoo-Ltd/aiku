@@ -10,6 +10,7 @@ namespace App\Actions\Procurement\PurchaseOrder\UI;
 
 use App\Actions\Procurement\WithParentSiblingsNavigation;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrder\PdfSelectedPurchaseOrders;
 use App\Actions\Overview\ShowGroupOverviewHub;
 use App\Actions\Procurement\OrgAgent\UI\ShowOrgAgent;
 use App\Actions\Procurement\OrgAgent\WithOrgAgentSubNavigation;
@@ -803,8 +804,27 @@ class IndexPurchaseOrders extends OrgAction
                 'filterOptions' => $this->getFilterOptions($this->parent),
                 'purchase_orders_import' => $purchaseOrdersImport,
                 'oneRowPerPurchaseOrder' => $this->onlyPendingThroughAgents,
+                'selected_purchase_orders_pdf' => $this->selectedPurchaseOrdersPdf(),
             ],
         )->table($this->tableStructure($this->parent));
+    }
+
+    /**
+     * @return array{route: array{name: string, parameters: array<string, string>}, max: int}|null
+     */
+    private function selectedPurchaseOrdersPdf(): ?array
+    {
+        if (!$this->parent instanceof Organisation || $this->onlyIncoming || !$this->getOrganisationAgent($this->parent)) {
+            return null;
+        }
+
+        return [
+            'route' => [
+                'name'       => 'grp.org.agent.purchase_orders.selected_pdf',
+                'parameters' => ['organisation' => $this->parent->slug],
+            ],
+            'max'   => PdfSelectedPurchaseOrders::MAX_PURCHASE_ORDERS,
+        ];
     }
 
     /**

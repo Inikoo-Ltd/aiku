@@ -68,6 +68,7 @@ use App\Actions\Procurement\OrgSupplierProducts\UpdateOrgSupplierProduct;
 use App\Actions\Procurement\PurchaseOrder\DeletePurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\RevertPurchaseOrderToSubmitted;
 use App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrder;
+use App\Actions\Procurement\PurchaseOrder\PdfSelectedPurchaseOrders;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\CalculatePurchaseOrderTotalAmounts;
 use App\Actions\Procurement\PurchaseOrder\UI\IndexPurchaseOrderOrgSupplierProducts;
@@ -5488,4 +5489,36 @@ test('an order straight to a supplier with no deposit says so in its money box a
 
     $order->updateQuietly(['deposit_amount' => 50, 'deposit_paid_at' => now()]);
     expect($payments())->deposit_not_required->toBeFalse();
+});
+
+test('an agent downloads the purchase orders ticked on its list as one PDF, each supplier under its own heading', function () {
+    $agentOrganisation = $this->orgAgent->agent->organisation;
+    $purchaseOrders    = collect([1, 2])->map(function () {
+        [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this);
+        $purchaseOrder                      = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+        StorePurchaseOrderTransaction::make()->action($purchaseOrder, $orgSupplierProduct->supplierProduct->historicSupplierProduct, $this->orgStocks[0], [...PurchaseOrderTransaction::factory()->definition(), 'quantity_ordered' => 200]);
+        $purchaseOrder->updateQuietly(['state' => PurchaseOrderStateEnum::SUBMITTED, 'submitted_at' => now()]);
+
+        return $purchaseOrder->refresh();
+    });
+
+    $document = PdfSelectedPurchaseOrders::make()->documents($purchaseOrders)->sole();
+    expect($document['sections'])->toHaveCount(2)
+        ->and($document['agentOrganisation']->id)->toBe($agentOrganisation->id)
+        ->and($document['sections'][0]['lines'][0])
+        ->packing->toBe("packed in 10's, 100 units per carton, 10 packs per carton")
+        ->units->toBe(200.0)
+        ->packs->toBe(20.0)
+        ->cartons->toBe(2.0);
+
+    $this->get(route('grp.org.agent.purchase_orders.index', $agentOrganisation->slug))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('selected_purchase_orders_pdf.route.name', 'grp.org.agent.purchase_orders.selected_pdf'));
+    $this->get(route('grp.org.agent.purchase_orders.selected_pdf', [$agentOrganisation->slug, 'ids' => $purchaseOrders->pluck('id')->all()]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf');
+
+    $notThroughTheAgent = $this->purchaseOrder;
+    $notThroughTheAgent->updateQuietly(['agent_id' => null]);
+    $this->get(route('grp.org.agent.purchase_orders.selected_pdf', [$agentOrganisation->slug, 'ids' => [$purchaseOrders->first()->id, $notThroughTheAgent->id]]))->assertNotFound();
+    $this->get(route('grp.org.agent.purchase_orders.selected_pdf', $agentOrganisation->slug))->assertSessionHasErrors('ids');
 });
