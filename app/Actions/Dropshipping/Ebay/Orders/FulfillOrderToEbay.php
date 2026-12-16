@@ -98,11 +98,19 @@ class FulfillOrderToEbay extends OrgAction
 
     /**
      * eBay takes one tracking number per fulfilment and rejects a multi-parcel shipment's space-joined numbers with
-     * 32300 "Invalid delivery tracking number or carrier.", so the first parcel's number is sent.
+     * 32300 "Invalid delivery tracking number or carrier.", so the first parcel's number is sent. It rejects a single
+     * number typed with spaces ("YD 1637 5703 2GB" on a manual Royal Mail shipment, PRE-202) the same way, so those
+     * spaces are removed.
      */
     public function trackingNumber(?Shipment $shipment): ?string
     {
-        return Arr::first(array_filter((array) $shipment?->trackings)) ?? Arr::first(preg_split('/\s+/', trim((string) $shipment?->tracking))) ?: null;
+        $firstParcelTracking = Arr::first(array_filter((array) $shipment?->trackings));
+
+        if ($firstParcelTracking !== null) {
+            return preg_replace('/\s+/', '', (string) $firstParcelTracking) ?: null;
+        }
+
+        return Arr::first(preg_split('/\s+/', trim((string) $shipment?->tracking))) ?: null;
     }
 
     /**
