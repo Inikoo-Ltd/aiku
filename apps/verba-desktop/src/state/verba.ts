@@ -858,6 +858,14 @@ async function loadSettingsIntoState() {
     })
 }
 
+export async function refreshReaderLanguage() {
+    await whileSignedIn(loadVerbaSettings(), (settings) => {
+        if (verba.settings) {
+            verba.settings.language_id = settings.language_id
+        }
+    })
+}
+
 export async function startVerba(myId: number) {
     const run = ++sessionRun
     const isCurrent = () => run === sessionRun
