@@ -21,6 +21,7 @@ enum ReturnDeliveryNoteStateEnum: string
     use EnumHelperTrait;
 
 
+    case EXPECTED = 'expected';
     case RECEIVED = 'received';
     case RETURNING = 'returning';
     case RETURNED = 'returned';
@@ -31,6 +32,7 @@ enum ReturnDeliveryNoteStateEnum: string
     public static function labels(): array
     {
         return [
+            'expected'  => __('Expected'),
             'received'  => __('Received'),
             'returning' => __('Returning to Locations'),
             'returned'  => __('Returned'),
@@ -42,6 +44,16 @@ enum ReturnDeliveryNoteStateEnum: string
     public static function stateIcon(): array
     {
         return [
+            'expected'  => [
+                'tooltip' => __('Expected, the customer is sending it back'),
+                'icon'    => 'fal fa-shipping-fast',
+                'class'   => 'text-amber-500',
+                'color'   => 'amber',
+                'app'     => [
+                    'name' => 'shipping-fast',
+                    'type' => 'font-awesome-5'
+                ]
+            ],
             'received'  => [
                 'tooltip' => __('Received'),
                 'icon'    => 'fal fa-chair',
@@ -100,7 +112,7 @@ enum ReturnDeliveryNoteStateEnum: string
     {
         if ($parent instanceof Organisation) {
             $stats = ShopStats::whereIn('shop_id', $parent->shops()->select('id'))
-                ->selectRaw(collect(['received', 'returning', 'returned', 'done', 'cancelled'])->map(fn (string $state) => "coalesce(sum(number_return_delivery_notes_state_$state), 0)::int as number_return_delivery_notes_state_$state")->implode(', '))
+                ->selectRaw(collect(['expected', 'received', 'returning', 'returned', 'done', 'cancelled'])->map(fn (string $state) => "coalesce(sum(number_return_delivery_notes_state_$state), 0)::int as number_return_delivery_notes_state_$state")->implode(', '))
                 ->toBase()
                 ->first();
         } elseif ($parent instanceof Group) {
@@ -110,6 +122,7 @@ enum ReturnDeliveryNoteStateEnum: string
         }
 
         return [
+            'expected'         => $stats->number_return_delivery_notes_state_expected,
             'received'         => $stats->number_return_delivery_notes_state_received,
             'returning'        => $stats->number_return_delivery_notes_state_returning,
             'returned'         => $stats->number_return_delivery_notes_state_returned,

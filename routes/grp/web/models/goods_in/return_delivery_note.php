@@ -11,6 +11,7 @@ use App\Actions\GoodsIn\ReturnDeliveryNote\CancelReturnDeliveryNote;
 use App\Actions\GoodsIn\ReturnDeliveryNote\SetAllItemsReturnedReturnDeliveryNote;
 use App\Actions\GoodsIn\ReturnDeliveryNote\SetDoneReturnDeliveryNote;
 use App\Actions\GoodsIn\ReturnDeliveryNote\SetReturnedReturnDeliveryNote;
+use App\Actions\GoodsIn\ReturnDeliveryNote\ReceiveReturnDeliveryNote;
 use App\Actions\GoodsIn\ReturnDeliveryNote\SetReturningReturnDeliveryNote;
 use App\Actions\GoodsIn\ReturnDeliveryNote\UnassignReturnDeliveryNoteHandler;
 use App\Actions\GoodsIn\ReturnDeliveryNote\UpdateReturnDeliveryNote;
@@ -23,6 +24,7 @@ Route::name('return_delivery_note.')->prefix('return-delivery-note/{returnDelive
 
     Route::name('state.')->prefix('state')->group(function () {
         Route::patch('cancel', CancelReturnDeliveryNote::class)->name('cancel');
+        Route::patch('received', ReceiveReturnDeliveryNote::class)->name('received');
         Route::patch('handling', SetReturningReturnDeliveryNote::class)->name('returning');
         Route::patch('returned', SetReturnedReturnDeliveryNote::class)->name('returned');
         Route::patch('done', SetDoneReturnDeliveryNote::class)->name('done');

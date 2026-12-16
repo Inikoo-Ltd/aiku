@@ -40,6 +40,17 @@ class ProcessReturnDeliveryNote extends OrgAction
         $returnDeliveryNote = DB::transaction(function () use ($deliveryNote, $modelData) {
             DeliveryNote::whereKey($deliveryNote->id)->lockForUpdate()->first();
 
+            $expectedReturn = $this->type === ReturnDeliveryNoteTypeEnum::RETURN
+                ? $deliveryNote->returnedDeliveryNote()->where('state', ReturnDeliveryNoteStateEnum::EXPECTED)->first()
+                : null;
+
+            if ($expectedReturn) {
+                $returnDeliveryNote = ReceiveReturnDeliveryNote::make()->action($expectedReturn);
+                $this->linkUnidentifiedReturn($deliveryNote, $returnDeliveryNote, $modelData);
+
+                return $returnDeliveryNote;
+            }
+
             if ($deliveryNote->returnedDeliveryNote()->whereIn('state', [ReturnDeliveryNoteStateEnum::RECEIVED, ReturnDeliveryNoteStateEnum::RETURNING])->exists()) {
                 throw ValidationException::withMessages(['delivery_note' => __('This delivery note already has a return in progress, finish or cancel it first.')]);
             }
@@ -91,13 +102,7 @@ class ProcessReturnDeliveryNote extends OrgAction
                 ]);
             }
 
-            if ($unidentifiedReturnId = Arr::get($modelData, 'unidentified_return_id')) {
-                UnidentifiedReturn::where('id', $unidentifiedReturnId)->update([
-                    'delivery_note_id'        => $deliveryNote->id,
-                    'return_delivery_note_id' => $returnDeliveryNote->id,
-                    'identified_at'           => now(),
-                ]);
-            }
+            $this->linkUnidentifiedReturn($deliveryNote, $returnDeliveryNote, $modelData);
 
             $returnDeliveryNote->refresh();
 
@@ -107,6 +112,17 @@ class ProcessReturnDeliveryNote extends OrgAction
         $this->hydrateReturnDeliveryNotes($returnDeliveryNote);
 
         return $returnDeliveryNote;
+    }
+
+    private function linkUnidentifiedReturn(DeliveryNote $deliveryNote, ReturnDeliveryNote $returnDeliveryNote, array $modelData): void
+    {
+        if ($unidentifiedReturnId = Arr::get($modelData, 'unidentified_return_id')) {
+            UnidentifiedReturn::where('id', $unidentifiedReturnId)->update([
+                'delivery_note_id'        => $deliveryNote->id,
+                'return_delivery_note_id' => $returnDeliveryNote->id,
+                'identified_at'           => now(),
+            ]);
+        }
     }
 
     public function htmlResponse(ReturnDeliveryNote $returnDeliveryNote, ActionRequest $request): RedirectResponse

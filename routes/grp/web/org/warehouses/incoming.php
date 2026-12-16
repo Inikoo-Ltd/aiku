@@ -41,6 +41,7 @@ Route::name('return_delivery_notes.')->prefix('returns-dn')->group(function () {
     Route::get('/', IndexReturnDeliveryNotes::class)->name('index');
 
     Route::name('state.')->prefix('/state')->group(function () {
+        Route::get('/expected', [IndexReturnDeliveryNotes::class, 'expected'])->name('expected');
         Route::get('/received', [IndexReturnDeliveryNotes::class, 'received'])->name('received');
         Route::get('/returning', [IndexReturnDeliveryNotes::class, 'returning'])->name('returning');
         Route::get('/returned', [IndexReturnDeliveryNotes::class, 'returned'])->name('returned');

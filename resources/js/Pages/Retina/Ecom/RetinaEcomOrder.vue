@@ -41,6 +41,7 @@ import { notify } from "@kyvg/vue3-notification"
 import axios from "axios"
 import ListReviews from "@/Components/ListReviews.vue"
 import ReportOrderProblem from "@/Components/Retina/ReportOrderProblem.vue"
+import ReturnOrder from "@/Components/Retina/ReturnOrder.vue"
 
 
 library.add(faStars, fadExclamationTriangle, faExclamationTriangle, faDollarSign, faIdCardAlt, faShippingFast, faIdCard, faEnvelope, faPhone, faWeight, faStickyNote, faExclamation, faTruck, faFilePdf, faPaperclip, faTimes, faInfoCircle, faSpinnerThird)
@@ -48,6 +49,7 @@ library.add(faStars, fadExclamationTriangle, faExclamationTriangle, faDollarSign
 
 const props = defineProps<{
     claim?: { order_id: number, open: boolean } | null
+    customer_return?: InstanceType<typeof ReturnOrder>["$props"]["customerReturn"] | null
     pre_order?: PreOrderShowcase | null
     split_pre_order?: { reference: string, slug: string } | null
     title: string
@@ -165,6 +167,7 @@ const debounceDeliveryInstructions = debounce(() => onSubmitNote("shipping_notes
     <PageHeading :data="pageHead">
         <template #other>
             <ReportOrderProblem v-if="claim" :claim="claim" />
+            <ReturnOrder v-if="customer_return" :customer-return="customer_return" />
             <a v-if="['submitted', 'in_warehouse', 'handling', 'handling_blocked', 'picked', 'packing', 'packed'].includes(props.data?.data?.state || 'vcxzvcx')"
                :href="route('retina.ecom.orders.proforma_invoice.download', {
                     order: props.data?.data?.slug

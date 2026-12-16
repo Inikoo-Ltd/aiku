@@ -22,6 +22,17 @@ trait WithReturnDeliveryNotesSubNavigation
 
         return [
             [
+                'label'  => __('Expected'),
+                'route'  => [
+                    'name'       => 'grp.org.warehouses.show.incoming.return_delivery_notes.state.expected',
+                    'parameters' => [
+                        $this->organisation->slug,
+                        $this->warehouse->slug
+                    ]
+                ],
+                'number' => $parent->stats->number_return_delivery_notes_state_expected,
+            ],
+            [
                 'label'  => __('Received (To do)'),
                 'route'  => [
                     'name'       => 'grp.org.warehouses.show.incoming.return_delivery_notes.state.received',

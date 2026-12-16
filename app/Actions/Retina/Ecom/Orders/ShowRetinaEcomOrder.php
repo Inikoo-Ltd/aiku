@@ -11,6 +11,7 @@ namespace App\Actions\Retina\Ecom\Orders;
 use App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary;
 use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Actions\CRM\CustomerClaim\GetCustomerClaimForm;
+use App\Actions\GoodsIn\ReturnDeliveryNote\GetCustomerReturnForm;
 use App\Actions\Ordering\PreOrder\GetPreOrderShowcase;
 use App\Actions\Ordering\Order\UI\GetOrderDeliveryAddressManagement;
 use App\Actions\Ordering\Order\UI\ShowOrder;
@@ -111,6 +112,7 @@ class ShowRetinaEcomOrder extends RetinaAction
             'Ecom/RetinaEcomOrder',
             [
                 'claim'       => GetCustomerClaimForm::accountButton($order, $request->boolean('claim')),
+                'customer_return' => GetCustomerReturnForm::forOrder($order),
                 'title'       => __('order') . ' #' . $order->reference,
                 'breadcrumbs' => $this->getBreadcrumbs($order),
                 'pageHead'    => [

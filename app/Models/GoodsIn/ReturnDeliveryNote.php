@@ -95,6 +95,8 @@ class ReturnDeliveryNote extends Model implements Auditable
     protected $casts = [
         'state'        => ReturnDeliveryNoteStateEnum::class,
         'type'         => ReturnDeliveryNoteTypeEnum::class,
+        'expected_at'  => 'datetime',
+        'received_at'  => 'datetime',
         'returning_at' => 'datetime',
         'returned_at'  => 'datetime',
         'done_at'      => 'datetime',
@@ -111,6 +113,8 @@ class ReturnDeliveryNote extends Model implements Auditable
         'state',
         'type',
         'reference',
+        'expected_at',
+        'received_at',
         'returning_at',
         'returned_at',
         'done_at',

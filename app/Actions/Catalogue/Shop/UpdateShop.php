@@ -386,6 +386,14 @@ class UpdateShop extends OrgAction
             }
         }
 
+        if (Arr::has($modelData, 'customer_returns_enabled')) {
+            data_set($modelData, 'settings.customer_returns.enabled', (bool) Arr::pull($modelData, 'customer_returns_enabled'));
+        }
+
+        if (Arr::has($modelData, 'customer_returns_window_days')) {
+            data_set($modelData, 'settings.customer_returns.window_days', (int) Arr::pull($modelData, 'customer_returns_window_days'));
+        }
+
         foreach (self::CLAIM_SETTINGS as $claimSetting => $cast) {
             if (Arr::has($modelData, "claims_$claimSetting")) {
                 $value = Arr::pull($modelData, "claims_$claimSetting");
@@ -1489,6 +1497,8 @@ class UpdateShop extends OrgAction
             'unpaid_channel_orders_cancel_after_days'                 => ['sometimes', 'integer', 'min:3', 'max:120'],
             'claims_self_service'                                     => ['sometimes', 'boolean'],
             'claims_auto_approve'                                     => ['sometimes', 'boolean'],
+            'customer_returns_enabled'                                => ['sometimes', 'boolean'],
+            'customer_returns_window_days'                            => ['sometimes', 'integer', 'min:1', 'max:365'],
             'claims_max_claim_amount'                                 => ['sometimes', 'numeric', 'min:0', 'max:100000'],
             'claims_window_days'                                      => ['sometimes', 'integer', 'min:1', 'max:365'],
             'claims_allowance_floor'                                  => ['sometimes', 'numeric', 'min:0', 'max:100000'],

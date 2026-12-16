@@ -10,9 +10,11 @@
 namespace App\Actions\GoodsIn\ReturnDeliveryNote;
 
 use App\Actions\OrgAction;
+use App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum;
 use App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteTypeEnum;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\GoodsIn\ReturnDeliveryNote;
+use Illuminate\Validation\Rule;
 
 class StoreReturnDeliveryNote extends OrgAction
 {
@@ -52,7 +54,9 @@ class StoreReturnDeliveryNote extends OrgAction
     public function rules(): array
     {
         return [
-
+            'state'          => ['sometimes', Rule::enum(ReturnDeliveryNoteStateEnum::class)],
+            'expected_at'    => ['sometimes', 'date'],
+            'customer_notes' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }
 

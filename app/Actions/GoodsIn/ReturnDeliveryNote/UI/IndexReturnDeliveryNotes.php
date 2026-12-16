@@ -277,6 +277,16 @@ class IndexReturnDeliveryNotes extends OrgAction
     }
 
     /** @noinspection PhpUnusedParameterInspection */
+    public function expected(Organisation $organisation, Warehouse $warehouse, ActionRequest $request): LengthAwarePaginator
+    {
+        $this->parent = $warehouse;
+        $this->bucket = 'expected';
+        $this->initialisationFromWarehouse($warehouse, $request);
+
+        return $this->handle(parent: $warehouse, bucket: $this->bucket);
+    }
+
+    /** @noinspection PhpUnusedParameterInspection */
     public function received(Organisation $organisation, Warehouse $warehouse, ActionRequest $request): LengthAwarePaginator
     {
         $this->parent = $warehouse;
@@ -364,6 +374,7 @@ class IndexReturnDeliveryNotes extends OrgAction
                     ]
                 )
             ),
+            'grp.org.warehouses.show.incoming.return_delivery_notes.state.expected',
             'grp.org.warehouses.show.incoming.return_delivery_notes.state.received',
             'grp.org.warehouses.show.incoming.return_delivery_notes.state.returning',
             'grp.org.warehouses.show.incoming.return_delivery_notes.state.returned',

@@ -1343,6 +1343,21 @@ class Shop extends Model implements HasMedia, Auditable
     }
 
     /** Opt-in per trade shop (INI-163): unpaid bank transfer orders are reminded every few days and cancelled. */
+    public const array CUSTOMER_RETURN_DEFAULTS = [
+        'enabled'     => false,
+        'window_days' => 30,
+    ];
+
+    public function customerReturnSetting(string $key): mixed
+    {
+        return Arr::get($this->settings, "customer_returns.$key") ?? self::CUSTOMER_RETURN_DEFAULTS[$key];
+    }
+
+    public function acceptsCustomerReturns(): bool
+    {
+        return (bool) $this->customerReturnSetting('enabled');
+    }
+
     public const array UNPAID_BANK_ORDER_DEFAULTS = [
         'enabled'             => false,
         'reminder_every_days' => 7,

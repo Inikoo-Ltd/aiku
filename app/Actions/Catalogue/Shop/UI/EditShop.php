@@ -868,6 +868,8 @@ class EditShop extends OrgAction
 
                 in_array($shop->type, [ShopTypeEnum::B2B, ShopTypeEnum::DROPSHIPPING]) && $request->user()->authTo('org-admin.'.$shop->organisation_id) ? $this->claimSettingsFields($shop) : [],
 
+                in_array($shop->type, [ShopTypeEnum::B2B, ShopTypeEnum::DROPSHIPPING]) ? $this->customerReturnSettingsFields($shop) : [],
+
                 $shop->type === ShopTypeEnum::B2B ? [
                     'label'  => __('Unpaid bank transfer orders'),
                     'icon'   => 'fal fa-clock',
@@ -2077,6 +2079,32 @@ class EditShop extends OrgAction
                     'addLabel' => __('Add country'),
                 ],
             ]),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function customerReturnSettingsFields(Shop $shop): array
+    {
+        return [
+            'label'  => __('Returns'),
+            'icon'   => 'fal fa-exchange',
+            'fields' => [
+                'customer_returns_enabled'     => [
+                    'type'        => 'toggle',
+                    'label'       => __('Customers can return orders themselves'),
+                    'value'       => $shop->acceptsCustomerReturns(),
+                    'information' => __('Customers send products back at their own cost; the return waits in Goods In until the parcel arrives.'),
+                ],
+                'customer_returns_window_days' => [
+                    'type'        => 'input_number',
+                    'bind'        => ['min' => 1, 'max' => 365, 'maxFractionDigits' => 0, 'suffix' => ' '.__('days')],
+                    'label'       => __('Returns taken for'),
+                    'information' => __('How many days after an order is dispatched customers can still return it.'),
+                    'value'       => $shop->customerReturnSetting('window_days'),
+                ],
+            ],
         ];
     }
 

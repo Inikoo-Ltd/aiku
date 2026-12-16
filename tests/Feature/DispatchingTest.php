@@ -7268,6 +7268,104 @@ test('a dispatched delivery note offers create return until a return is in progr
         ->and($orderReturnRoutes())->toBeEmpty();
 });
 
+test('a customer return waits as expected until the warehouse receives it, HELP-5299', function () {
+    [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
+    $item->update(['state' => DeliveryNoteItemStateEnum::DISPATCHED, 'quantity_dispatched' => 10, 'quantity_returned' => 0]);
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'is_returned' => false]);
+    $order = $deliveryNote->orders()->first();
+    $order->update(['dispatched_at' => now()->subDays(3)]);
+    $item->transaction->update(['quantity_dispatched' => 5]);
+    $shop = $order->shop;
+    $deliveryNote->warehouse->update(['address_id' => null]);
+
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop, ['customer_returns_enabled' => true]);
+    expect(\App\Actions\GoodsIn\ReturnDeliveryNote\GetCustomerReturnForm::forOrder($order->refresh()))->toBeNull();
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop, ['customer_returns_enabled' => false]);
+    $deliveryNote->warehouse->update(['address_id' => \App\Models\Helpers\Address::factory()->create(['group_id' => $this->group->id])->id]);
+
+    expect(\App\Actions\GoodsIn\ReturnDeliveryNote\GetCustomerReturnForm::forOrder($order->refresh()))->toBeNull();
+
+    \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop, ['customer_returns_enabled' => true, 'customer_returns_window_days' => 14]);
+    expect($shop->refresh()->acceptsCustomerReturns())->toBeTrue()
+        ->and($shop->customerReturnSetting('window_days'))->toBe(14);
+
+    $form = \App\Actions\GoodsIn\ReturnDeliveryNote\GetCustomerReturnForm::forOrder($order->refresh());
+    expect($form['can_return'])->toBeTrue()
+        ->and($form['lines'])->toHaveCount(1)
+        ->and($form['lines'][0]['transaction_id'])->toBe($item->transaction_id)
+        ->and($form['lines'][0]['returnable'])->toBe(5);
+
+    expect(fn () => \App\Actions\GoodsIn\ReturnDeliveryNote\StoreCustomerReturnDeliveryNotes::make()->action($order, ['quantities' => [$item->transaction_id => 6], 'reason' => 'Too many']))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    $website = createWebsite($shop);
+    if ($website->state != \App\Enums\Web\Website\WebsiteStateEnum::LIVE) {
+        \App\Actions\Web\Website\LaunchWebsite::make()->action($website);
+    }
+    \App\Actions\Web\Website\UI\DetectWebsiteFromDomain::mock()->shouldReceive('handle')->andReturn($website);
+    $otherCustomer = \App\Actions\CRM\Customer\StoreCustomer::make()->action($shop, \App\Models\CRM\Customer::factory()->definition());
+    $otherCustomer->update(['status' => \App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED]);
+    \Pest\Laravel\actingAs(\App\Actions\CRM\WebUser\StoreWebUser::make()->action($otherCustomer, \App\Models\CRM\WebUser::factory()->definition()), 'retina');
+    post(route('retina.models.order.customer_return.store', [$order->id]), ['quantities' => [$item->transaction_id => 2], 'reason' => 'Not mine'])->assertForbidden();
+    expect($deliveryNote->returnedDeliveryNote()->count())->toBe(0);
+
+    $order->customer->update(['status' => \App\Enums\CRM\Customer\CustomerStatusEnum::APPROVED]);
+    \Pest\Laravel\actingAs(createWebUser($order->customer), 'retina');
+    post(route('retina.models.order.customer_return.store', [$order->id]), ['quantities' => [$item->transaction_id => 2], 'reason' => ''])->assertSessionHasErrors('reason');
+    post(route('retina.models.order.customer_return.store', [$order->id]), ['quantities' => [$item->transaction_id => 2], 'reason' => 'Customers did not like the scent'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect();
+    \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Retina')]);
+    get(route('retina.ecom.orders.show', [$order->slug]))
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('customer_return.can_return', false)->where('customer_return.returns.0.state', 'expected')->etc());
+    \Illuminate\Support\Facades\Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    \Pest\Laravel\actingAs($this->user);
+
+    $return = $deliveryNote->returnedDeliveryNote()->sole();
+
+    expect($return->state)->toBe(\App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::EXPECTED)
+        ->and($return->expected_at)->not->toBeNull()
+        ->and($return->customer_notes)->toBe('Customers did not like the scent')
+        ->and((float) $return->returnDeliveryNoteItem()->sole()->total_expected_qty)->toBe(4.0)
+        ->and($deliveryNote->refresh()->is_returned)->toBeFalse();
+
+    $form = \App\Actions\GoodsIn\ReturnDeliveryNote\GetCustomerReturnForm::forOrder($order->refresh());
+    expect($form['can_return'])->toBeFalse()
+        ->and($form['returns'][0]['reference'])->toBe($return->reference)
+        ->and($form['returns'][0]['state'])->toBe('expected')
+        ->and($form['returns'][0]['address'])->not->toBe('');
+
+    get(route('grp.org.warehouses.show.incoming.return_delivery_notes.show', [$this->organisation->slug, $this->warehouse->slug, $return->slug]))
+        ->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->has('timelines.expected')->etc());
+    get(route('grp.org.shops.show.settings.edit', [$this->organisation->slug, $shop->slug]))->assertOk();
+
+    patch(route('grp.models.return_delivery_note.state.received', [$return->id]))->assertSessionHasNoErrors()->assertRedirect();
+
+    $return->refresh();
+    expect($return->state)->toBe(\App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::RECEIVED)
+        ->and($return->received_at)->not->toBeNull()
+        ->and($deliveryNote->refresh()->is_returned)->toBeTrue();
+    patch(route('grp.models.return_delivery_note.state.received', [$return->id]))->assertSessionHasErrors();
+
+    $return->update(['state' => \App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::CANCELLED]);
+    $deliveryNote->update(['is_returned' => false]);
+    $secondReturn = \App\Actions\GoodsIn\ReturnDeliveryNote\StoreCustomerReturnDeliveryNotes::make()->action($order, ['quantities' => [$item->transaction_id => 1], 'reason' => 'One more'])->sole();
+
+    patch(route('grp.models.delivery_note.return.process', [$deliveryNote->id]))->assertSessionHasNoErrors()->assertRedirect();
+
+    expect($deliveryNote->returnedDeliveryNote()->where('state', '!=', \App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::CANCELLED)->count())->toBe(1)
+        ->and($secondReturn->refresh()->state)->toBe(\App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::RECEIVED)
+        ->and($deliveryNote->refresh()->is_returned)->toBeTrue();
+
+    get(route('grp.org.warehouses.show.incoming.return_delivery_notes.state.expected', [$this->organisation->slug, $this->warehouse->slug]))->assertOk();
+
+    $order->update(['dispatched_at' => now()->subDays(30)]);
+    $secondReturn->update(['state' => \App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum::CANCELLED]);
+    expect(\App\Actions\GoodsIn\ReturnDeliveryNote\GetCustomerReturnForm::forOrder($order->refresh()))->toBeNull();
+});
+
 test('a bonus line submitted at zero is not priced at list when it is picked', function () {
     [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
 

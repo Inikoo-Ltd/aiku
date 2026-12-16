@@ -166,6 +166,22 @@ class ShowReturnDeliveryNote extends OrgAction
             ->exists();
 
         return match ($returnDeliveryNote->state) {
+            ReturnDeliveryNoteStateEnum::EXPECTED => [
+                [
+                    'type'    => 'button',
+                    'style'   => 'save',
+                    'icon'    => 'fal fa-inbox-in',
+                    'label'   => __('Parcel received'),
+                    'key'     => 'receive',
+                    'route'   => [
+                        'method'     => 'patch',
+                        'name'       => 'grp.models.return_delivery_note.state.received',
+                        'parameters' => [
+                            'returnDeliveryNote' => $returnDeliveryNote->id
+                        ]
+                    ],
+                ],
+            ],
             ReturnDeliveryNoteStateEnum::RECEIVED => [
                 [
                     'type'    => 'button',
@@ -347,6 +363,10 @@ class ShowReturnDeliveryNote extends OrgAction
         $timeline = [];
 
         foreach (ReturnDeliveryNoteStateEnum::cases() as $case) {
+            if ($case === ReturnDeliveryNoteStateEnum::EXPECTED && !$returnDeliveryNote->expected_at) {
+                continue;
+            }
+
             $timestamp = $returnDeliveryNote->{$case->snake().'_at'}
                 ? $returnDeliveryNote->{$case->snake().'_at'}
                 : null;
@@ -354,7 +374,7 @@ class ShowReturnDeliveryNote extends OrgAction
             $timestamp = $timestamp ?: null;
 
             $timestamp = match ($case) {
-                ReturnDeliveryNoteStateEnum::RECEIVED => $returnDeliveryNote->created_at,
+                ReturnDeliveryNoteStateEnum::RECEIVED => $returnDeliveryNote->received_at ?? ($returnDeliveryNote->expected_at ? null : $returnDeliveryNote->created_at),
                 default => $timestamp ?: null
             };
 

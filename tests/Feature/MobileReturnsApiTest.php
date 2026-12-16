@@ -163,6 +163,7 @@ test('mobile returns list filters by state and reference, newest first, with the
         ->assertJsonPath('data.0.number_handled', 0)
         ->assertJsonPath('data.0.handler', ['id' => $this->user->id, 'name' => $this->user->contact_name ?: $this->user->username])
         ->assertJsonPath('counts', [
+            'expected'   => (int) $stats->number_return_delivery_notes_state_expected,
             'received'   => (int) $stats->number_return_delivery_notes_state_received,
             'returning'  => (int) $stats->number_return_delivery_notes_state_returning,
             'returned'   => (int) $stats->number_return_delivery_notes_state_returned,

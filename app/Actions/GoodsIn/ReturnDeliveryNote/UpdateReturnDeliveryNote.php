@@ -70,6 +70,7 @@ class UpdateReturnDeliveryNote extends OrgAction
             'handler_user_id' => ['sometimes', 'nullable'],
             'reference'       => ['sometimes', 'string'],
             'returning_at'    => ['sometimes', 'nullable'],
+            'received_at'     => ['sometimes', 'nullable', 'date'],
             'refund_id'       => ['sometimes', 'nullable', 'exists:invoices,id'],
             'replacement_id'  => ['sometimes', 'nullable', 'exists:delivery_notes,id'],
             'state'           => ['sometimes', Rule::enum(ReturnDeliveryNoteStateEnum::class)],

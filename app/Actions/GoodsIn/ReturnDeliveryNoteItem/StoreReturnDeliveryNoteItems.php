@@ -53,6 +53,7 @@ class StoreReturnDeliveryNoteItems extends OrgAction
                 'required',
                 Rule::exists('delivery_note_items', 'id')
             ],
+            'total_expected_qty'        => ['sometimes', 'numeric', 'min:0'],
         ];
     }
 
