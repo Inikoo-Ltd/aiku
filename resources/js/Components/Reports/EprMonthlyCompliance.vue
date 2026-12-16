@@ -6,7 +6,10 @@ import SegmentedToggle from "@/Components/Utils/SegmentedToggle.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 
-type Tier = { tier: string; eu: number; non_eu: number; unknown: number }
+type Weights = { eu: number; non_eu: number; unknown: number }
+type Category = Weights & { category: string; label: string; group: string | null }
+type Tier = Weights & { tier: string; categories: Category[] }
+type Row = Weights & { key: string; kind: "tier" | "group" | "category"; label: string; tier?: string; group?: string | null }
 
 const props = defineProps<{
 	data?: {
@@ -33,6 +36,23 @@ const monthLabel = (month: string) => {
 	const [year, monthNumber] = month.split("-").map(Number)
 	return new Date(year, monthNumber - 1, 1).toLocaleDateString(undefined, { month: "long", year: "numeric" })
 }
+
+const total = (row: Weights) => row.eu + row.non_eu + row.unknown
+
+// Each tier is a total row followed by its categories, with a heading row where a group of the return starts.
+const rows = (tiers: Tier[]): Row[] =>
+	tiers.flatMap((tier) => {
+		const result: Row[] = [{ ...tier, key: tier.tier, kind: "tier", label: tierLabel[tier.tier], tier: tier.tier }]
+		let group: string | null = null
+		for (const category of tier.categories) {
+			if (category.group && category.group !== group) {
+				result.push({ key: `${tier.tier}-group-${category.group}`, kind: "group", label: category.group, eu: 0, non_eu: 0, unknown: 0 })
+			}
+			group = category.group
+			result.push({ ...category, key: `${tier.tier}-${category.category}`, kind: "category" })
+		}
+		return result
+	})
 
 const reload = (data: Record<string, string>) => router.reload({ data, only: ["compliance"] })
 
@@ -84,16 +104,21 @@ const countryOptions = [
 				</thead>
 				<tbody class="tabular-nums">
 					<template v-for="month in data.months" :key="month.month">
-						<tr v-for="(tier, index) in month.tiers" :key="`${month.month}${tier.tier}`" :class="index === 0 ? 'border-t border-gray-200' : ''">
-							<td class="px-4 py-2 font-medium text-gray-900 whitespace-nowrap">{{ index === 0 ? monthLabel(month.month) : "" }}</td>
-							<td class="px-2 py-2">
-								{{ tierLabel[tier.tier] }}
-								<span v-if="fullWeightTiers.includes(tier.tier)" class="text-gray-400">*</span>
-							</td>
-							<td class="px-2 py-2 text-right">{{ kg(tier.eu) }}</td>
-							<td class="px-2 py-2 text-right">{{ kg(tier.non_eu) }}</td>
-							<td class="px-2 py-2 text-right text-gray-500">{{ kg(tier.unknown) }}</td>
-							<td class="px-4 py-2 text-right font-medium text-gray-900">{{ kg(tier.eu + tier.non_eu + tier.unknown) }}</td>
+						<tr v-for="(row, index) in rows(month.tiers)" :key="`${month.month}${row.key}`" :class="[index === 0 ? 'border-t border-gray-200' : '', row.kind === 'tier' && index > 0 ? 'border-t border-gray-100' : '']">
+							<td class="px-4 py-2 font-medium text-gray-900 whitespace-nowrap align-top">{{ index === 0 ? monthLabel(month.month) : "" }}</td>
+							<template v-if="row.kind === 'group'">
+								<td colspan="5" class="pl-6 pr-2 pt-2 pb-0.5 text-[11px] font-medium uppercase tracking-wide text-gray-400">{{ row.label }}</td>
+							</template>
+							<template v-else>
+								<td :class="row.kind === 'tier' ? 'px-2 py-2 font-medium text-gray-900' : ['pr-2 py-1 text-gray-600 max-w-xl', row.group ? 'pl-10' : 'pl-6']">
+									{{ row.label }}
+									<span v-if="row.kind === 'tier' && fullWeightTiers.includes(row.tier ?? '')" class="text-gray-400">*</span>
+								</td>
+								<td class="px-2 text-right align-top" :class="[row.kind === 'tier' ? 'py-2 font-medium' : 'py-1', !row.eu && row.kind === 'category' ? 'text-gray-300' : '']">{{ kg(row.eu) }}</td>
+								<td class="px-2 text-right align-top" :class="[row.kind === 'tier' ? 'py-2 font-medium' : 'py-1', !row.non_eu && row.kind === 'category' ? 'text-gray-300' : '']">{{ kg(row.non_eu) }}</td>
+								<td class="px-2 text-right align-top text-gray-500" :class="[row.kind === 'tier' ? 'py-2 font-medium' : 'py-1', !row.unknown && row.kind === 'category' ? 'text-gray-300' : '']">{{ kg(row.unknown) }}</td>
+								<td class="px-4 text-right align-top text-gray-900" :class="[row.kind === 'tier' ? 'py-2 font-semibold' : 'py-1 font-medium', !total(row) && row.kind === 'category' ? 'text-gray-300' : '']">{{ kg(total(row)) }}</td>
+							</template>
 						</tr>
 					</template>
 				</tbody>
@@ -104,6 +129,7 @@ const countryOptions = [
 			<li>* {{ ctrans("Batteries and electronics show the full weight of the products that contain them, not the weight of the battery or the electronic part. Estimate that share yourself.") }}</li>
 			<li v-if="countryBy === 'supplier'">{{ ctrans("Supplier country: for goods received, the country they came from; for goods sold or exported, the country the product was last received from.") }}</li>
 			<li>{{ ctrans("Non-packaging materials, batteries and electronics count only products whose Compliance tab has them filled in.") }}</li>
+			<li>{{ ctrans("Packaging records paper and cardboard as one material, and the type of plastic only for some packaging: that weight is on the “Paper or cardboard, not split” and “Plastic, type not recorded” lines, so split it yourself.") }}</li>
 		</ul>
 	</div>
 </template>

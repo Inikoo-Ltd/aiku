@@ -1,4 +1,8 @@
 {
+    "Plastic, type not recorded": "Plástico, tipo não registado",
+    "Paper or cardboard, not split": "Papel ou cartão, não separado",
+    "Portable batteries – up to 5 kg": "Pilhas e baterias portáteis – até 5 kg",
+    "Packaging records paper and cardboard as one material, and the type of plastic only for some packaging: that weight is on the “Paper or cardboard, not split” and “Plastic, type not recorded” lines, so split it yourself.": "A embalagem regista o papel e o cartão como um único material, e o tipo de plástico só em parte da embalagem: esse peso está nas linhas «Papel ou cartão, não separado» e «Plástico, tipo não registado», por isso divida-o você.",
     "Pick dates": "Escolher datas",
     "vs the :n days before": "face aos :n dias anteriores",
     "Set when the work really ended before charging it": "Indique quando o trabalho realmente terminou antes de o cobrar",

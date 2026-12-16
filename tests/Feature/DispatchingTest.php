@@ -8911,6 +8911,16 @@ test('monthly compliance report splits packaging, non-packaging, battery and ele
         ->and($tiers('sold', 'supplier')['batteries']['unknown'])->toEqual(0.8)
         ->and($tiers('received', 'origin'))->toBeEmpty();
 
+    $category = fn (string $tier, string $key) => collect($byOrigin[$tier]['categories'])->keyBy('category')[$key]['non_eu'];
+    expect($category('packaging', 'paper_cardboard'))->toEqual(0.4)
+        ->and($category('packaging', 'glass'))->toEqual(0.0)
+        ->and(collect($byOrigin['packaging']['categories'])->pluck('category')->all())->toBe(array_keys(\App\Actions\Reports\GetEprMonthlyCompliance::categories()['packaging']))
+        ->and($category('non_packaging', 'paper'))->toEqual(0.02)
+        ->and($category('non_packaging', 'pe'))->toEqual(0.02)
+        ->and($category('batteries', 'li'))->toEqual(0.8)
+        ->and($category('batteries', 'znc'))->toEqual(0.0)
+        ->and($category('electronics', '5.12.2'))->toEqual(0.8);
+
     $tradeUnit->update(['origin_country_id' => \App\Models\Helpers\Country::where('code', 'DE')->value('id')]);
     expect($tiers('sold', 'origin')['packaging'])->toMatchArray(['eu' => 0.4, 'non_eu' => 0.0, 'unknown' => 0.0]);
 

@@ -1,4 +1,8 @@
 {
+    "Plastic, type not recorded": "塑料，类型未记录",
+    "Paper or cardboard, not split": "纸或纸板，未细分",
+    "Portable batteries – up to 5 kg": "便携式电池 – 不超过 5 kg",
+    "Packaging records paper and cardboard as one material, and the type of plastic only for some packaging: that weight is on the “Paper or cardboard, not split” and “Plastic, type not recorded” lines, so split it yourself.": "包装将纸和纸板记录为同一种材料，且只有部分包装记录了塑料类型：这部分重量在“纸或纸板，未细分”和“塑料，类型未记录”两行中，请自行拆分。",
     "Pick dates": "选择日期",
     "vs the :n days before": "对比此前 :n 天",
     "Set when the work really ended before charging it": "收费前请先设定工作实际结束的时间",
