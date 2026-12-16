@@ -10917,5 +10917,7 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Deze verbindingslink is niet meer geldig. Ga terug naar je kanaal, laad de pagina opnieuw en maak opnieuw verbinding.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Dit eBay-account was al gekoppeld aan je kanaal :channel, dus hebben we dat kanaal opnieuw verbonden in plaats van een nieuw te openen.",
     "Your eBay account was not connected": "Je eBay-account is niet gekoppeld",
-    "Your store was successfully authenticated": "Je winkel is succesvol geverifieerd"
+    "Your store was successfully authenticated": "Je winkel is succesvol geverifieerd",
+    ":name removed :person, who no longer works here": ":name heeft :person verwijderd, die hier niet meer werkt",
+    "Removed, no longer works here": "Verwijderd, werkt hier niet meer"
 }

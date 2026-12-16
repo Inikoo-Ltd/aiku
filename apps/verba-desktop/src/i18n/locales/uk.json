@@ -1237,5 +1237,32 @@
     },
     ":name in": ":name у",
     "No categories yet": "Категорій ще немає",
+    ":count direct chats": {
+        "one": ":count особистий чат",
+        "few": ":count особисті чати",
+        "many": ":count особистих чатів",
+        "other": ":count особистого чату"
+    },
+    ":count group chats or V·Desks": {
+        "one": ":count груповий чат або V·Desk",
+        "few": ":count групові чати або V·Desk",
+        "many": ":count групових чатів або V·Desk",
+        "other": ":count групового чату або V·Desk"
+    },
+    "Archive chats": "Архівувати чати",
+    "Archive the chats of :name?": "Архівувати чати :name?",
+    "Archiving…": "Архівування…",
+    "Chats of people who left": "Чати людей, які пішли",
+    "Nobody who left still has chats.": "Ніхто з тих, хто пішов, більше не має чатів.",
+    "People who left": "Люди, які пішли",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Люди, чий обліковий запис aiku вимкнено, але які ще мають чати. Архівування приховує їхні особисті чати для всіх учасників і прибирає їх із групових чатів і V·Desk. Жодне повідомлення не видаляється.",
+    "The chats of :name are archived.": "Чати :name заархівовано.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Їхні особисті чати зникають зі списку всіх, і вони виходять з кожного групового чату й V·Desk, де ще є. Нове повідомлення в особистому чаті повертає його.",
+    "Add a link": "Додати посилання",
+    "Add link": "Додати посилання",
+    "Enter a web address, such as https://www.example.com": "Введіть вебадресу, наприклад https://www.example.com",
+    "Link (Ctrl+K)": "Посилання (Ctrl+K)",
+    "Text to show": "Текст для показу",
+    "Web address": "Вебадреса",
     "Custom": "Власні"
 }

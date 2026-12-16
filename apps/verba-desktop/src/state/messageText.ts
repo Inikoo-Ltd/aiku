@@ -1,7 +1,17 @@
+import type { Message } from "../api/types"
 import { localeTag, t } from "../i18n"
 
 export function plainTextOf(body: string | null | undefined): string {
     return body ?? ""
+}
+
+export function translationInto(readerLanguageId: number | null | undefined, message: Pick<Message, "body" | "translations">): string | null {
+    const translations = message.translations
+    if (!readerLanguageId || !translations || Array.isArray(translations)) {
+        return null
+    }
+    const text = translations[String(readerLanguageId)]
+    return text && text !== message.body ? text : null
 }
 
 export function initialsOf(name: string): string {
@@ -59,6 +69,9 @@ export function notificationTextOf(text: string | null | undefined): string {
     const plain = plainTextOf(text)
         .replace(/```[a-z0-9_-]*\n?/gi, "")
         .replace(/`([^`]*)`/g, "$1")
+        .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, "$1")
+        .replace(/^\s{0,3}#{1,6}\s+/gm, "")
+        .replace(/^\s{0,3}([-*_])(\s*\1){2,}\s*$/gm, "")
         .replace(/^\s{0,3}>\s?/gm, "")
         .replace(/^\s*(?:[-*•]|\d+[.)])\s+/gm, "")
         .replace(/(^|[\s(])[*_~]+([^*_~\n]+?)[*_~]+(?=[\s).,!?:;]|$)/g, "$1$2")

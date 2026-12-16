@@ -127,6 +127,7 @@ export interface LookStored {
 export interface VerbaSettings {
     user_id: number
     chat_name: string
+    language_id?: number | null
     nickname?: string | null
     chat_theme: string
     chat_themes?: string[]

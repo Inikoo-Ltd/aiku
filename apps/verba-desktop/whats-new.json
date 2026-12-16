@@ -1,5 +1,59 @@
 [
     {
+        "version": "0.2.24",
+        "date": "2026-12-16",
+        "title": "Translations only in your own language",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Translations in your language only.",
+                        "text": "A colleague's message shows a translation only when there is one in your own language. Before, it could show the translation made for someone else, in a language you do not read."
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "version": "0.2.23",
+        "date": "2026-12-16",
+        "title": "Headings, lists and links in messages",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Write with Markdown.",
+                        "text": "**Bold**, ~~strikethrough~~, # headings, - bullet lists, --- lines and [text](link) links now show formatted. *Bold*, _italic_, ~strike~ and code work as before."
+                    },
+                    {
+                        "lead": "Code and links stay as typed.",
+                        "text": "Text inside `code` and inside web addresses is no longer turned bold or italic."
+                    },
+                    {
+                        "lead": "Cleaner pop-ups.",
+                        "text": "Pop-up notifications leave out heading marks and lines, and show a link by its text."
+                    }
+                ]
+            },
+            {
+                "heading": "For Verba admins",
+                "tone": "amber",
+                "items": [
+                    {
+                        "lead": "Chats of people who left.",
+                        "text": "Settings > People who left lists switched-off accounts that still have chats. Archive chats hides their direct chats for everyone and takes them off group chats and V·Desks. No message is deleted."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.22",
         "date": "2026-12-11",
         "title": "Files in threads, saving that works",

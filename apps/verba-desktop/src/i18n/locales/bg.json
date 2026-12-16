@@ -1199,5 +1199,28 @@
     },
     ":name in": ":name в",
     "No categories yet": "Още няма категории",
+    ":count direct chats": {
+        "one": "1 личен чат",
+        "other": ":count лични чата"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 групов чат или V·Desk",
+        "other": ":count групови чата или V·Desk"
+    },
+    "Archive chats": "Архивирай чатовете",
+    "Archive the chats of :name?": "Да се архивират ли чатовете на :name?",
+    "Archiving…": "Архивиране…",
+    "Chats of people who left": "Чатове на хора, които са напуснали",
+    "Nobody who left still has chats.": "Никой от напусналите вече няма чатове.",
+    "People who left": "Хора, които са напуснали",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Хора, чийто акаунт в aiku е изключен, но все още имат чатове. Архивирането скрива личните им чатове за всички в тях и ги изважда от груповите чатове и V·Desk. Никое съобщение не се изтрива.",
+    "The chats of :name are archived.": "Чатовете на :name са архивирани.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Личните им чатове изчезват от списъка на всички, а те напускат всеки групов чат и V·Desk, в който още са. Ново съобщение в личен чат го връща обратно.",
+    "Add a link": "Добавяне на връзка",
+    "Add link": "Добави връзка",
+    "Enter a web address, such as https://www.example.com": "Въведете уеб адрес, например https://www.example.com",
+    "Link (Ctrl+K)": "Връзка (Ctrl+K)",
+    "Text to show": "Текст за показване",
+    "Web address": "Уеб адрес",
     "Custom": "Персонализирани"
 }

@@ -17414,5 +17414,7 @@
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Bu eBay hesabı zaten :channel kanalınıza bağlıydı, bu yüzden yeni bir kanal açmak yerine o kanalı yeniden bağladık.",
     "Your eBay account was not connected": "eBay hesabınız bağlanmadı",
     "Your store was successfully authenticated": "Mağazanızın kimliği başarıyla doğrulandı",
-    "Go to my channels": "Kanallarıma git"
+    "Go to my channels": "Kanallarıma git",
+    ":name removed :person, who no longer works here": ":name, artık burada çalışmayan :person kişisini çıkardı",
+    "Removed, no longer works here": "Çıkarıldı, artık burada çalışmıyor"
 }

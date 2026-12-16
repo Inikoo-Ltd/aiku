@@ -1199,5 +1199,28 @@
     },
     ":name in": ":name इसमें",
     "No categories yet": "अभी कोई श्रेणी नहीं",
+    ":count direct chats": {
+        "one": "1 सीधी चैट",
+        "other": ":count सीधी चैट"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 ग्रुप चैट या V·Desk",
+        "other": ":count ग्रुप चैट या V·Desk"
+    },
+    "Archive chats": "चैट आर्काइव करें",
+    "Archive the chats of :name?": ":name की चैट आर्काइव करें?",
+    "Archiving…": "आर्काइव हो रहा है…",
+    "Chats of people who left": "छोड़कर गए लोगों की चैट",
+    "Nobody who left still has chats.": "छोड़कर गए किसी व्यक्ति की अब कोई चैट नहीं है।",
+    "People who left": "छोड़कर गए लोग",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "ऐसे लोग जिनका aiku खाता बंद है लेकिन जिनकी चैट अभी भी हैं। आर्काइव करने से उनकी सीधी चैट उनमें शामिल सभी लोगों से छिप जाती हैं और वे ग्रुप चैट और V·Desk से हटा दिए जाते हैं। कोई संदेश हटाया नहीं जाता।",
+    "The chats of :name are archived.": ":name की चैट आर्काइव हो गई हैं।",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "उनकी सीधी चैट सबकी सूची से हट जाती हैं, और वे हर उस ग्रुप चैट और V·Desk से निकल जाते हैं जिसमें वे अभी हैं। सीधी चैट में नया संदेश आने पर वह वापस आ जाती है।",
+    "Add a link": "लिंक जोड़ें",
+    "Add link": "लिंक जोड़ें",
+    "Enter a web address, such as https://www.example.com": "वेब पता लिखें, जैसे https://www.example.com",
+    "Link (Ctrl+K)": "लिंक (Ctrl+K)",
+    "Text to show": "दिखाया जाने वाला टेक्स्ट",
+    "Web address": "वेब पता",
     "Custom": "कस्टम"
 }

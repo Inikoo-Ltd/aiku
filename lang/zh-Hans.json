@@ -38517,5 +38517,7 @@
     "No SKO in this organisation has this code.": "本组织中没有使用此代码的 SKO。",
     "Linked the existing trade unit :code to :artwork": "已将现有贸易单位 :code 关联到 :artwork",
     "Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.": "此印刷件的贸易单位 :code 已存在，将沿用其库存、供应商产品和订单。",
-    "Use trade unit :code": "使用贸易单位 :code"
+    "Use trade unit :code": "使用贸易单位 :code",
+    ":name removed :person, who no longer works here": ":name 移除了已离职的 :person",
+    "Removed, no longer works here": "已移除（已离职）"
 }

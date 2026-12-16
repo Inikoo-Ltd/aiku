@@ -6,7 +6,7 @@ import { firstProblemOf, loadMyPresence, updatePresence, updateVerbaSettings, ty
 import { devicePreferences, playPopupSample, POPUP_SOUNDS } from "../desktop/desktop"
 import { applySidebarTheme } from "../theme/themes"
 import { verba } from "../state/verba"
-import { faBell, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
+import { faArchive, faBell, faChevronDown, faClock, faCommentDots, faDesktop, faInfoCircle, faLanguage, faMoon, faPencilPaintbrush, faPlay, faSun, faTimes } from "../icons"
 import { colourMode, setColourMode } from "../theme/colourMode"
 import { canZoomIn, canZoomOut, resetZoom, zoomIn, zoomLevel, zoomOut } from "../desktop/zoom"
 import { bubbleSwatchOf, wallpaperSwatchOf } from "../theme/wallpaper"
@@ -17,6 +17,7 @@ import Icon from "./Icon.vue"
 import AboutVerba from "./AboutVerba.vue"
 import AudioDevices from "./AudioDevices.vue"
 import LanguageSetting from "./LanguageSetting.vue"
+import LeaverChatsSetting from "./LeaverChatsSetting.vue"
 
 const THEMES: [string, string, string, string][] = [
     ["classic", phrase("Classic"), "#3f0e40", "#ffffff"], ["light", phrase("Light"), "#ffffff", "#4f46e5"], ["sky", phrase("Sky"), "#eef6fb", "#2563eb"], ["blush", phrase("Blush"), "#fdf2f6", "#db2777"],
@@ -53,10 +54,12 @@ const CATEGORIES = [
     { id: "appearance", label: phrase("Appearance"), icon: faPencilPaintbrush },
     { id: "computer", label: phrase("This computer"), icon: faDesktop },
     { id: "language", label: phrase("Language"), icon: faLanguage },
+    { id: "leavers", label: phrase("People who left"), icon: faArchive, isForAdmins: true },
     { id: "about", label: phrase("About Verba"), icon: faInfoCircle },
 ] as const
 
 const category = ref<(typeof CATEGORIES)[number]["id"]>("availability")
+const shownCategories = computed(() => CATEGORIES.filter((option) => !("isForAdmins" in option) || verba.settings?.is_verba_admin))
 const presence = ref<MyPresence | null>(null)
 const statusEmoji = ref("")
 const statusText = ref("")
@@ -208,7 +211,7 @@ onMounted(async () => {
     <main class="settings">
         <nav class="categories" :aria-label="t('Settings categories')">
             <h1>{{ t("Settings") }}</h1>
-            <button v-for="option in CATEGORIES" :key="option.id" type="button" :class="{ active: category === option.id }" :aria-current="category === option.id ? 'page' : undefined" @click="category = option.id"><Icon :icon="option.icon" /> {{ t(option.label) }}</button>
+            <button v-for="option in shownCategories" :key="option.id" type="button" :class="{ active: category === option.id }" :aria-current="category === option.id ? 'page' : undefined" @click="category = option.id"><Icon :icon="option.icon" /> {{ t(option.label) }}</button>
         </nav>
         <div class="content">
         <div :key="category" class="page-body">
@@ -358,8 +361,9 @@ onMounted(async () => {
             <AudioDevices />
         </section>
         <AboutVerba v-if="category === 'about'" />
+        <LeaverChatsSetting v-if="category === 'leavers' && settings?.is_verba_admin" @saved="run(async () => undefined, $event)" @problem="problem = $event" />
         <LanguageSetting v-if="category === 'language'" @saved="run(async () => undefined, $event)" @problem="problem = $event" />
-        <p v-if="!settings && category !== 'availability' && category !== 'computer' && category !== 'about' && category !== 'language' && !problem" class="muted-text">{{ t("Loading your settings…") }}</p>
+        <p v-if="!settings && category !== 'availability' && category !== 'computer' && category !== 'about' && category !== 'language' && category !== 'leavers' && !problem" class="muted-text">{{ t("Loading your settings…") }}</p>
         </div>
         <Transition name="toast"><p v-if="saved" class="saved" role="status">{{ saved }}</p></Transition>
         <p v-if="problem" class="problem save-problem" role="alert">{{ problem }}</p>

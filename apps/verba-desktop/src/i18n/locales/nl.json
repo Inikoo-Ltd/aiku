@@ -1199,5 +1199,28 @@
     },
     ":name in": ":name in",
     "No categories yet": "Nog geen categorieën",
+    ":count direct chats": {
+        "one": "1 directe chat",
+        "other": ":count directe chats"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 groepschat of V·Desk",
+        "other": ":count groepschats of V·Desks"
+    },
+    "Archive chats": "Chats archiveren",
+    "Archive the chats of :name?": "De chats van :name archiveren?",
+    "Archiving…": "Archiveren…",
+    "Chats of people who left": "Chats van mensen die vertrokken zijn",
+    "Nobody who left still has chats.": "Niemand die vertrokken is heeft nog chats.",
+    "People who left": "Mensen die vertrokken zijn",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Mensen van wie het aiku-account is uitgeschakeld maar die nog chats hebben. Archiveren verbergt hun directe chats voor iedereen erin en haalt hen uit groepschats en V·Desks. Er wordt geen bericht verwijderd.",
+    "The chats of :name are archived.": "De chats van :name zijn gearchiveerd.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Hun directe chats verdwijnen uit ieders lijst, en ze verlaten elke groepschat en V·Desk waarin ze nog zitten. Een nieuw bericht in een directe chat brengt die terug.",
+    "Add a link": "Link toevoegen",
+    "Add link": "Link toevoegen",
+    "Enter a web address, such as https://www.example.com": "Voer een webadres in, bijvoorbeeld https://www.example.com",
+    "Link (Ctrl+K)": "Link (Ctrl+K)",
+    "Text to show": "Weer te geven tekst",
+    "Web address": "Webadres",
     "Custom": "Aangepast"
 }

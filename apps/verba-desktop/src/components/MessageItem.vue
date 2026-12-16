@@ -5,7 +5,7 @@ import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import { acknowledgeAlert, decideApproval, firstProblemOf, resolveAlert, shareAnswer } from "../api/verba"
 import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
-import { dayOf, plainTextOf, timeOf } from "../state/messageText"
+import { dayOf, plainTextOf, timeOf, translationInto } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
 import { withCustomEmoji } from "../state/customEmoji"
 import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, markConversationUnreadFrom, nicknameOf, react, retryLocalMessage, verba, personName } from "../state/verba"
@@ -85,14 +85,7 @@ async function saveEdit(text: string) {
     }
 }
 
-const translation = computed(() => {
-    const translations = props.message.translations
-    if (!translations || Array.isArray(translations) || isMine.value) {
-        return null
-    }
-    const text = Object.values(translations).find((candidate) => candidate && candidate !== props.message.body)
-    return text ?? null
-})
+const translation = computed(() => (isMine.value ? null : translationInto(verba.settings?.language_id, props.message)))
 
 const shownText = computed(() => plainTextOf(translation.value && !showOriginal.value ? translation.value : props.message.body))
 const chatOfMessage = computed(() => verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid) ?? activeConversation.value)
@@ -979,6 +972,35 @@ function onBodyClick(event: MouseEvent) {
 
 .text :deep(a) {
     color: var(--link);
+}
+
+.message.bubbles.mine .text :deep(a) {
+    color: inherit;
+    text-decoration: underline;
+}
+
+.text :deep(.md-heading) {
+    display: inline-block;
+    margin: 2px 0;
+    font-weight: 700;
+}
+
+.text :deep(.md-h1) {
+    font-size: 1.3em;
+}
+
+.text :deep(.md-h2) {
+    font-size: 1.15em;
+}
+
+.text :deep(.md-bullet) {
+    color: var(--chat-muted);
+}
+
+.text :deep(.md-rule) {
+    margin: 6px 0;
+    border: 0;
+    border-top: 1px solid var(--chat-line-strong);
 }
 
 .text :deep(.mention) {

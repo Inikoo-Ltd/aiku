@@ -1199,5 +1199,28 @@
     },
     ":name in": ":name şurada",
     "No categories yet": "Henüz kategori yok",
+    ":count direct chats": {
+        "one": "1 doğrudan sohbet",
+        "other": ":count doğrudan sohbet"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 grup sohbeti veya V·Desk",
+        "other": ":count grup sohbeti veya V·Desk"
+    },
+    "Archive chats": "Sohbetleri arşivle",
+    "Archive the chats of :name?": ":name adlı kişinin sohbetleri arşivlensin mi?",
+    "Archiving…": "Arşivleniyor…",
+    "Chats of people who left": "Ayrılan kişilerin sohbetleri",
+    "Nobody who left still has chats.": "Ayrılanların hiçbirinin artık sohbeti yok.",
+    "People who left": "Ayrılan kişiler",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "aiku hesabı kapatılmış ama hâlâ sohbetleri olan kişiler. Arşivleme, doğrudan sohbetlerini içindeki herkesten gizler ve onları grup sohbetlerinden ve V·Desk'lerden çıkarır. Hiçbir mesaj silinmez.",
+    "The chats of :name are archived.": ":name adlı kişinin sohbetleri arşivlendi.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Doğrudan sohbetleri herkesin listesinden kalkar ve hâlâ bulundukları her grup sohbetinden ve V·Desk'ten ayrılırlar. Doğrudan sohbete gelen yeni bir mesaj onu geri getirir.",
+    "Add a link": "Bağlantı ekle",
+    "Add link": "Bağlantı ekle",
+    "Enter a web address, such as https://www.example.com": "Bir web adresi girin, örneğin https://www.example.com",
+    "Link (Ctrl+K)": "Bağlantı (Ctrl+K)",
+    "Text to show": "Gösterilecek metin",
+    "Web address": "Web adresi",
     "Custom": "Özel"
 }

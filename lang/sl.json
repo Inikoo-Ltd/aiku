@@ -832,5 +832,7 @@
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Ta račun eBay je bil že povezan z vašim kanalom :channel, zato smo znova povezali ta kanal, namesto da bi odprli novega.",
     "Your eBay account was not connected": "Vaš račun eBay ni bil povezan",
     "Your store was successfully authenticated": "Vaša trgovina je bila uspešno overjena",
-    "Go to my channels": "Pojdi na moje kanale"
+    "Go to my channels": "Pojdi na moje kanale",
+    ":name removed :person, who no longer works here": ":name je odstranil/a :person, ki tu ne dela več",
+    "Removed, no longer works here": "Odstranjen/a, tu ne dela več"
 }

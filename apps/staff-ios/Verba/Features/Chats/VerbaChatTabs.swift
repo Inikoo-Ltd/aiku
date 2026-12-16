@@ -480,7 +480,7 @@ struct VerbaChatPeopleView: View {
                     .disabled(person.isApp)
                 }
                 if let chat, chat.canInvite || chat.isOpenChannel, chat.kind != .team {
-                    VerbaSecondaryButton(title: "Leave", systemImage: "rectangle.portrait.and.arrow.right") {
+                    VerbaSecondaryButton(title: "Leave (chat)", systemImage: "rectangle.portrait.and.arrow.right") {
                         confirmsLeave = true
                     }
                     .disabled(isWorking)
@@ -502,7 +502,7 @@ struct VerbaChatPeopleView: View {
             L10n.format("Leave %@?", chat.map(store.title(of:)) ?? ""),
             isPresented: $confirmsLeave,
             message: L10n.text("You stop getting its messages. Someone in it can add you again."),
-            confirmTitle: "Leave",
+            confirmTitle: "Leave (chat)",
             isDestructive: true,
             onConfirm: leave
         )

@@ -2478,5 +2478,7 @@
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "この eBay アカウントはすでにチャネル :channel に接続されていたため、新しいチャネルを作成せずに、そのチャネルを再接続しました。",
     "Your eBay account was not connected": "eBay アカウントは接続されませんでした",
     "Your store was successfully authenticated": "ストアの認証が完了しました",
-    "Go to my channels": "マイチャネルへ移動"
+    "Go to my channels": "マイチャネルへ移動",
+    ":name removed :person, who no longer works here": ":nameが:personを外しました（退職済み）",
+    "Removed, no longer works here": "外されました（退職済み）"
 }

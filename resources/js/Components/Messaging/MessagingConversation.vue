@@ -38,7 +38,7 @@ import DeskHistoryPanel from "@/Components/Messaging/DeskHistoryPanel.vue"
 import StaffPinsButton from "@/Components/Messaging/StaffPinsButton.vue"
 import { CHUNKED_VIDEO_EXTENSIONS, callEntryText as callEntryTextFor, memberEventText, deliveredAtOf, tickStateOf, useStaffMessaging, type StaffConversation, type StaffConversationTask, type StaffMessage, type StaffParticipant } from "@/Stores/staff-messaging"
 import { useFormatTime } from "@/Composables/useFormatTime"
-import { formatWhatsappMarkup } from "@/Composables/useWhatsappMarkup"
+import { formatWhatsappMarkup, LABELLED_LINK } from "@/Composables/useWhatsappMarkup"
 import { useStaffTaskMembers } from "@/Composables/useStaffTaskMembers"
 import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
 import axios from "axios"
@@ -620,7 +620,7 @@ const renderBody = (message: StaffMessage, text: string) => {
         const withoutCode = text
             .replace(/\n?```([\s\S]+?)```\n?/g, (_, code: string) => keep(`<pre class="my-1 whitespace-pre-wrap break-words rounded border border-[#1d1c1d21] bg-[#f8f8f8] px-2 py-1.5 font-mono text-[13px]">${escapeHtml(code.replace(/^\n|\n$/g, ""))}</pre>`))
             .replace(/`([^`\n]+)`/g, (_, code: string) => keep(`<code class="rounded border border-[#1d1c1d21] bg-[#f8f8f8] px-1 font-mono text-[0.85em] text-[#e01e5a]">${escapeHtml(code)}</code>`))
-        const html = formatWhatsappMarkup(withoutCode)
+        const html = formatWhatsappMarkup(withoutCode, true)
             .split(/(<a [^>]*>.*?<\/a>)/g)
             .map((segment, index) => (index % 2 === 0 ? withMentions(segment) : segment.replace('class="underline break-all"', `class="break-all ${linkCls}"`)))
             .join("")
@@ -632,7 +632,13 @@ const renderBody = (message: StaffMessage, text: string) => {
         return html.replace(/\u0001(\d+)\u0001/g, (_, index) => codes[Number(index)])
     }
 
-    return escapeHtml(text)
+    const labelled: string[] = []
+    const withoutLabelled = text.replace(/\u0001/g, "").replace(LABELLED_LINK, (_, label: string, url: string) => {
+        const href = escapeHtml(url)
+        return `\u0001${labelled.push(`<a href="${href}" title="${href}" target="_blank" rel="noopener noreferrer" class="${linkCls}">${escapeHtml(label)}</a>`) - 1}\u0001`
+    })
+
+    return escapeHtml(withoutLabelled)
         .split(/(https?:\/\/[^\s<>"']+)/g)
         .map((segment, index) => {
             if (index % 2 === 0) return withMentions(segment)
@@ -641,6 +647,7 @@ const renderBody = (message: StaffMessage, text: string) => {
             return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="break-all ${linkCls}">${url}</a>${trailing}`
         })
         .join("")
+        .replace(/\u0001(\d+)\u0001/g, (_, index) => labelled[Number(index)])
 }
 const ATTACHABLE_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "odt", "ods", "odp", "rtf", "txt", "zip"]
 const ATTACH_ACCEPT = ["image/*", ...[...ATTACHABLE_EXTENSIONS, ...CHUNKED_VIDEO_EXTENSIONS].map((extension) => "." + extension)].join(",")
@@ -2184,6 +2191,7 @@ const onReactionPick = (emoji: string) => {
                     v-if="isDesk && directRoute === 'aiku'"
                     ref="composer"
                     v-model="newMessage"
+                    labelled-links
                     class="min-w-0 flex-1"
                     :placeholder="isVerbaPhone ? ctrans('Message :name', { name: displayName }) : ctrans('Write a message…')"
                     :people="mentionPeople"

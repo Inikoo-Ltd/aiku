@@ -357,6 +357,14 @@ test('Visibility leaves out brand traffic, scores share of voice and AI Overview
         ->and($score->missing)->toContain('A1')
         ->and((float) $score->score)->toBe(50.0)
         ->and(round(100 - (float) $score->score, 2))->toEqualWithDelta(collect($score->components)->sum('points_lost'), 0.01);
+
+    $site->trackedKeywords()->where('keyword', 'like', 'aw test vis%')->delete();
+    App\Models\Web\SeoDomainKeyword::where('domain', $site->domain)->where('country_code', $country)->where('language_code', $language)->update(['serp_features' => json_encode(['ai_overview'])]);
+    App\Models\Web\SeoDomainKeyword::where('domain', $site->domain)->where('keyword', 'crystals')->update(['in_ai_overview' => true]);
+    $ranked = collect(ScoreSeoAudit::run($audit)->scores()->where('score_key', 'visibility')->sole()->components)->keyBy('key')['A2'];
+
+    expect($ranked)->toMatchArray(['from' => 'ranked', 'keywords' => 2])
+        ->and($ranked['score'])->toEqual(50);
 });
 
 test('Site Health weighs pages by depth, its points lost add up, clearing an issue restores its share, and gates cap it', function () {
@@ -446,6 +454,50 @@ test('a domain overview keeps traffic value, all positions, keyword movement and
 
     Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), 'ranked_keywords')
         && $request->data()[0]['order_by'] === ['ranked_serp_element.serp_item.etv,desc'] && $request->data()[0]['limit'] === 100);
+});
+
+test('ranked keywords keep the AI Overview citations of the domain from the same request, and the audit shows them, INI-755', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    $domain = 'aw-test-aio.co.uk';
+    App\Models\Web\SeoDomainOverview::where('domain', $domain)->delete();
+    App\Models\Web\SeoDomainKeyword::where('domain', $domain)->delete();
+    $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
+    $item = fn (string $keyword, string $type, int $rank) => ['keyword_data' => ['keyword' => $keyword, 'keyword_info' => ['search_volume' => 500], 'serp_info' => ['serp_item_types' => ['organic', 'ai_overview']]], 'ranked_serp_element' => ['serp_item' => ['type' => $type, 'rank_group' => $rank, 'etv' => 40, 'url' => "https://$domain/soap"]]];
+    Illuminate\Support\Facades\Http::fake([
+        '*locations_and_languages*' => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'tasks' => [['status_code' => 20000, 'result' => [['location_code' => 2826, 'location_type' => 'Country', 'country_iso_code' => 'GB', 'available_languages' => [['language_code' => 'en']]]]]]]),
+        '*ranked_keywords*'         => $task([
+            'metrics' => ['organic' => ['pos_1' => 1, 'etv' => 80, 'count' => 2], 'ai_overview_reference' => ['pos_1' => 1, 'etv' => 12.5, 'count' => 3]],
+            'items'   => [$item('Soap', 'organic', 1), $item('soap', 'ai_overview_reference', 1), $item('candles', 'organic', 8), $item('bath salts', 'ai_overview_reference', 2)],
+        ]),
+        '*domain_rank_overview*'    => $task(['items' => []]),
+    ]);
+
+    $overview = App\Actions\Web\Seo\FetchDomainKeywords::run($domain, 'GB', 'en', null, true, 4);
+    $keywords = App\Models\Web\SeoDomainKeyword::where('domain', $domain)->orderBy('keyword')->get();
+
+    expect($overview->only(['ai_overview_keywords', 'stored_keywords']))->toEqual(['ai_overview_keywords' => 3, 'stored_keywords' => 4])
+        ->and((float) $overview->ai_overview_traffic)->toBe(12.5)
+        ->and($keywords->pluck('in_ai_overview', 'keyword')->all())->toEqual(['candles' => false, 'soap' => true]);
+
+    Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), 'ranked_keywords') && $request->data()[0]['item_types'] === ['organic', 'ai_overview_reference']);
+
+    $rankedCalls = fn () => Illuminate\Support\Facades\Http::recorded(fn ($request) => str_contains($request->url(), 'ranked_keywords'))->count();
+
+    App\Actions\Web\Seo\FetchDomainKeywords::run($domain, 'GB', 'en', null, true, 4);
+    expect($rankedCalls())->toBe(1);
+
+    $overview->update(['ai_overview_keywords' => null]);
+    App\Actions\Web\Seo\FetchDomainKeywords::run($domain, 'GB', 'en', null, true, 4);
+    expect($rankedCalls())->toBe(2);
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => $domain, 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $figures = TakeSeoAuditSnapshot::run($site);
+
+    expect($figures['site'])->toMatchArray(['ai_overview_keywords' => 3, 'ai_overview_traffic' => 12.5, 'chatgpt_mention_rate' => null])
+        ->and(collect($figures['top_keywords'])->pluck('in_ai_overview', 'keyword')->all())->toEqual(['soap' => true, 'candles' => false]);
 });
 
 test('an external site is crawled from the host it redirects to, as our bot, within robots.txt, on that host only', function () {

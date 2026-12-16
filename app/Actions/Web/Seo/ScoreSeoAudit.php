@@ -207,7 +207,8 @@ class ScoreSeoAudit
 
     /**
      * Visibility = how often the domain is found in Google (non-brand traffic, top-10 footprint, share
-     * of voice on its tracked keywords) and in AI answers (mentions, AI Overview share), against its
+     * of voice on its tracked keywords) and in AI answers (mentions, AI Overview share: on its tracked
+     * keywords, else on its ranked keywords, INI-755), against its
      * competitors where relative. Components without data hand their weight to the others.
      */
     private function visibility(SeoSite $site, array $config): array
@@ -276,12 +277,23 @@ class ScoreSeoAudit
         }
 
         $withAiOverview = $tracked->filter(fn ($row) => in_array('ai_overview', json_decode((string) $row->serp_features, true) ?? [], true));
+        $aiOverviewFrom = 'tracked';
+
+        if ($withAiOverview->isEmpty()) {
+            $withAiOverview = SeoDomainKeyword::where('domain', $site->domain)
+                ->where('country_code', $site->country_code)
+                ->where('language_code', strtolower((string) $site->language_code))
+                ->whereJsonContains('serp_features', 'ai_overview')
+                ->get(['in_ai_overview']);
+            $aiOverviewFrom = 'ranked';
+        }
 
         if ($withAiOverview->isNotEmpty()) {
             $components[] = [
                 'key'      => 'A2',
                 'weight'   => $weights['A2'],
                 'keywords' => $withAiOverview->count(),
+                'from'     => $aiOverviewFrom,
                 'score'    => 100 * $withAiOverview->where('in_ai_overview', true)->count() / $withAiOverview->count(),
             ];
         } else {

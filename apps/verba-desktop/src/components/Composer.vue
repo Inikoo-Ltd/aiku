@@ -7,18 +7,20 @@ import { customEntries } from "../state/customEmoji"
 import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
 import { replaceText } from "../state/textField"
+import { looksLikeWebAddress } from "../state/linkMarkup"
 import { firstProblemOf, polishText, postSlackMessage, scheduleMessage, scheduleSlackMessage, searchSlackPeople, sendSlackFiles, uploadSlackFile } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
 import { activeConversation, announceTyping, avatarUrlOf, sendToActiveChat, verba, personName } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
-import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
+import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faLink, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiGlyph from "./EmojiGlyph.vue"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import GifPicker from "./GifPicker.vue"
+import LinkDialog from "./LinkDialog.vue"
 import ScheduledDialog from "./ScheduledDialog.vue"
 import TimeDialog from "./TimeDialog.vue"
 import { t, tp } from "../i18n"
@@ -292,6 +294,33 @@ function wrapSelection(before: string, after = before) {
     draft.value = draft.value.slice(0, start) + before + selected + after + draft.value.slice(end)
 }
 
+const linkDraft = ref<{ start: number, end: number, text: string, address: string } | null>(null)
+
+function openLinkDialog() {
+    const element = textarea.value
+    const start = element?.selectionStart ?? draft.value.length
+    const end = element?.selectionEnd ?? draft.value.length
+    const selected = draft.value.slice(start, end)
+    const isAddress = looksLikeWebAddress(selected)
+    openPanel.value = null
+    linkDraft.value = { start, end, text: isAddress ? "" : selected, address: isAddress ? selected.trim() : "" }
+}
+
+function closeLinkDialog(markup: string | null = null) {
+    const range = linkDraft.value
+    linkDraft.value = null
+    void nextTick(() => {
+        const element = textarea.value
+        if (!range || markup === null) {
+            element?.focus()
+        } else if (element) {
+            replaceText(element, range.start, range.end, markup)
+        } else {
+            draft.value = draft.value.slice(0, range.start) + markup + draft.value.slice(range.end)
+        }
+    })
+}
+
 const FORMATTING_SHOWN = "verba.formatting-shown"
 const isFormattingShown = ref(localStorage.getItem(FORMATTING_SHOWN) !== "no")
 
@@ -525,6 +554,11 @@ function onKeydown(event: KeyboardEvent) {
         openPanel.value = null
         return
     }
+    if (isVerba.value && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "k") {
+        event.preventDefault()
+        openLinkDialog()
+        return
+    }
     if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
         event.preventDefault()
         void polish(true)
@@ -687,6 +721,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
                     <button type="button" class="tool" :title="t('Bold (Ctrl+B)')" :aria-label="t('Bold')" @mousedown.prevent @click="wrapSelection('*')"><Icon :icon="faBold" /></button>
                     <button type="button" class="tool" :title="t('Italic (Ctrl+I)')" :aria-label="t('Italic')" @mousedown.prevent @click="wrapSelection('_')"><Icon :icon="faItalic" /></button>
                     <button type="button" class="tool" :title="t('Strikethrough (Ctrl+Shift+X)')" :aria-label="t('Strikethrough')" @mousedown.prevent @click="wrapSelection('~')"><Icon :icon="faStrikethrough" /></button>
+                    <button v-if="isVerba" type="button" class="tool" :title="t('Link (Ctrl+K)')" :aria-label="t('Link')" @mousedown.prevent @click="openLinkDialog"><Icon :icon="faLink" /></button>
                     <span class="divider" aria-hidden="true" />
                     <button type="button" class="tool" :title="t('Numbered list')" :aria-label="t('Numbered list')" @mousedown.prevent @click="listSelection(true)"><Icon :icon="faListOl" /></button>
                     <button type="button" class="tool" :title="t('Bulleted list')" :aria-label="t('Bulleted list')" @mousedown.prevent @click="listSelection(false)"><Icon :icon="faListUl" /></button>
@@ -758,6 +793,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
         <p v-if="notice" class="muted-text">{{ notice }}</p>
         <TimeDialog v-if="isChoosingTime" :title="t('Send later')" :action-label="t('Schedule')" @choose="sendLater" @close="isChoosingTime = false" />
         <ScheduledDialog v-if="isScheduledOpen" @close="isScheduledOpen = false" />
+        <LinkDialog v-if="linkDraft" :text="linkDraft.text" :address="linkDraft.address" @insert="closeLinkDialog" @close="closeLinkDialog()" />
     </form>
 </template>
 

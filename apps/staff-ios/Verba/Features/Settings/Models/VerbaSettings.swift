@@ -140,6 +140,7 @@ enum VerbaAccountChange: Sendable {
     case bubbleHex(UInt32?)
     case composerMode(VerbaComposerMode)
     case sendsFilesOnDrop(Bool)
+    case translatesMessages(Bool)
     case push(VerbaPushKind, Bool)
 
     var fields: [String: Any] {
@@ -152,6 +153,7 @@ enum VerbaAccountChange: Sendable {
         case .bubbleHex(let hex): ["chat_wallpaper": ["bubble_colour": hex.map { String(format: "#%06x", $0) } ?? "theme"]]
         case .composerMode(let mode): ["verba_polish_button": mode.serverKey]
         case .sendsFilesOnDrop(let isOn): ["verba_send_on_drop": isOn]
+        case .translatesMessages(let isOn): ["chat_auto_translate": isOn]
         case .push(let kind, let isOn): ["chat_push": [kind.rawValue: isOn]]
         }
     }
@@ -355,6 +357,7 @@ final class VerbaSettings {
         case .bubbleHex(let hex): bubbleHex = hex
         case .composerMode(let mode): composerMode = mode
         case .sendsFilesOnDrop(let isOn): sendsFilesOnDrop = isOn
+        case .translatesMessages(let isOn): translatesMessages = isOn
         case .push(.direct, let isOn): pushForVerbs = isOn
         case .push(.group, let isOn): pushForGroups = isOn
         case .push(.mention, let isOn): pushForMentions = isOn
@@ -373,6 +376,7 @@ final class VerbaSettings {
         }
         composerMode = VerbaComposerMode.allCases.first { $0.serverKey == account.polishButton } ?? composerMode
         sendsFilesOnDrop = account.verbaSendOnDrop ?? sendsFilesOnDrop
+        translatesMessages = account.chatAutoTranslate ?? translatesMessages
         pushForVerbs = account.chatPush?[VerbaPushKind.direct.rawValue] ?? pushForVerbs
         pushForGroups = account.chatPush?[VerbaPushKind.group.rawValue] ?? pushForGroups
         pushForMentions = account.chatPush?[VerbaPushKind.mention.rawValue] ?? pushForMentions

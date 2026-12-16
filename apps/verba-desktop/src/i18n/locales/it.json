@@ -1218,5 +1218,30 @@
     },
     ":name in": ":name in",
     "No categories yet": "Ancora nessuna categoria",
+    ":count direct chats": {
+        "one": "1 chat diretta",
+        "many": ":count chat dirette",
+        "other": ":count chat dirette"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 chat di gruppo o V·Desk",
+        "many": ":count chat di gruppo o V·Desk",
+        "other": ":count chat di gruppo o V·Desk"
+    },
+    "Archive chats": "Archivia chat",
+    "Archive the chats of :name?": "Archiviare le chat di :name?",
+    "Archiving…": "Archiviazione…",
+    "Chats of people who left": "Chat delle persone che se ne sono andate",
+    "Nobody who left still has chats.": "Nessuna persona che se n'è andata ha ancora chat.",
+    "People who left": "Persone che se ne sono andate",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Persone il cui account aiku è disattivato ma che hanno ancora chat. L'archiviazione nasconde le loro chat dirette a tutti i partecipanti e le toglie dalle chat di gruppo e dai V·Desk. Nessun messaggio viene eliminato.",
+    "The chats of :name are archived.": "Le chat di :name sono archiviate.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Le loro chat dirette spariscono dall'elenco di tutti, ed escono da ogni chat di gruppo e V·Desk in cui sono ancora. Un nuovo messaggio in una chat diretta la riporta indietro.",
+    "Add a link": "Aggiungi un link",
+    "Add link": "Aggiungi link",
+    "Enter a web address, such as https://www.example.com": "Inserisci un indirizzo web, ad esempio https://www.example.com",
+    "Link (Ctrl+K)": "Link (Ctrl+K)",
+    "Text to show": "Testo da mostrare",
+    "Web address": "Indirizzo web",
     "Custom": "Personalizzati"
 }

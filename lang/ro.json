@@ -37711,5 +37711,7 @@
     "No SKO in this organisation has this code.": "Niciun SKO din această organizație nu are acest cod.",
     "Linked the existing trade unit :code to :artwork": "Unitatea comercială existentă :code a fost legată de :artwork",
     "Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.": "Unitatea comercială :code există deja pentru acest element tipărit, așa că este folosită cu stocul, produsele furnizorului și comenzile ei.",
-    "Use trade unit :code": "Folosește unitatea comercială :code"
+    "Use trade unit :code": "Folosește unitatea comercială :code",
+    ":name removed :person, who no longer works here": ":name l-a scos pe :person, care nu mai lucrează aici",
+    "Removed, no longer works here": "Scos, nu mai lucrează aici"
 }

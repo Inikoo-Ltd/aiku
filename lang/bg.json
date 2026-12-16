@@ -10462,5 +10462,7 @@
     "This connection link is no longer valid. Go back to your channel, reload the page and connect again.": "Тази връзка за свързване вече не е валидна. Върнете се към канала си, презаредете страницата и се свържете отново.",
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Този eBay акаунт вече беше свързан с канала Ви :channel, затова свързахме отново този канал, вместо да отворим нов.",
     "Your eBay account was not connected": "Вашият eBay акаунт не беше свързан",
-    "Your store was successfully authenticated": "Магазинът Ви беше успешно удостоверен"
+    "Your store was successfully authenticated": "Магазинът Ви беше успешно удостоверен",
+    ":name removed :person, who no longer works here": ":name премахна :person, който вече не работи тук",
+    "Removed, no longer works here": "Премахнат, вече не работи тук"
 }

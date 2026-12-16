@@ -1237,5 +1237,32 @@
     },
     ":name in": ":name v",
     "No categories yet": "Zatím žádné kategorie",
+    ":count direct chats": {
+        "one": "1 přímý chat",
+        "few": ":count přímé chaty",
+        "many": ":count přímého chatu",
+        "other": ":count přímých chatů"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 skupinový chat nebo V·Desk",
+        "few": ":count skupinové chaty nebo V·Desky",
+        "many": ":count skupinového chatu nebo V·Desku",
+        "other": ":count skupinových chatů nebo V·Desků"
+    },
+    "Archive chats": "Archivovat chaty",
+    "Archive the chats of :name?": "Archivovat chaty uživatele :name?",
+    "Archiving…": "Archivuji…",
+    "Chats of people who left": "Chaty lidí, kteří odešli",
+    "Nobody who left still has chats.": "Nikdo z těch, kdo odešli, už nemá chaty.",
+    "People who left": "Lidé, kteří odešli",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Lidé, jejichž účet v aiku je vypnutý, ale stále mají chaty. Archivace skryje jejich přímé chaty všem, kdo v nich jsou, a odebere je ze skupinových chatů a V·Desků. Žádná zpráva se nesmaže.",
+    "The chats of :name are archived.": "Chaty uživatele :name jsou archivované.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Jejich přímé chaty zmizí ze seznamu všech a oni opustí každý skupinový chat a V·Desk, ve kterém ještě jsou. Nová zpráva v přímém chatu ho vrátí zpět.",
+    "Add a link": "Přidat odkaz",
+    "Add link": "Přidat odkaz",
+    "Enter a web address, such as https://www.example.com": "Zadejte webovou adresu, například https://www.example.com",
+    "Link (Ctrl+K)": "Odkaz (Ctrl+K)",
+    "Text to show": "Zobrazený text",
+    "Web address": "Webová adresa",
     "Custom": "Vlastní"
 }

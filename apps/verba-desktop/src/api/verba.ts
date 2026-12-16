@@ -324,6 +324,13 @@ export const setMuted = (ulid: string, isMuted: boolean) => apiRequest<unknown>(
 
 export const archiveConversation = (ulid: string) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/archive`, {})
 
+export type LeaverWithChats = { id: number, name: string, username: string, direct_chats: number, group_chats: number }
+
+export const loadLeaversWithChats = () => apiRequest<{ data: LeaverWithChats[] }>("GET", "verba/leavers").then((response) => response.data)
+
+export const archiveLeaverChats = (userId: number) =>
+    apiRequest<{ direct_chats: number, group_chats: number }>("POST", `verba/leavers/${userId}/archive-chats`, {})
+
 export const toggleReaction = (messageId: number, emoji: string) =>
     apiRequest<{ data: Message }>("POST", `verba/messages/${messageId}/reactions`, { emoji }).then((response) => response.data)
 
