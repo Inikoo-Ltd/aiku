@@ -20,6 +20,8 @@
     "One word of at least three letters, without spaces or numbers.": "Una sola palabra de al menos tres letras, sin espacios ni números.",
     "Courier labels": "Etiquetas de mensajería",
     "Name on labels": "Nombre en las etiquetas",
+    "Email for the courier": "Email para el transportista",
+    "Given to the courier for delivery updates when an order has no email for the person it goes to. Leave empty to use the customer's own email.": "Se da al transportista para los avisos de entrega cuando un pedido no tiene el email de la persona a la que va. Déjalo vacío para usar el email del propio cliente.",
     "One word put before their order reference on APC labels, e.g. CAHM 8E9Z28766Q Zenergy. Leave empty to use the first word of their name.": "Una palabra que va delante de su referencia de pedido en las etiquetas de APC, p. ej. CAHM 8E9Z28766Q Zenergy. Déjelo vacío para usar la primera palabra de su nombre.",
     "Rejected leaves cannot be edited.": "Las ausencias rechazadas no se pueden editar.",
     "Export failed. Please try again.": "La exportación ha fallado. Inténtelo de nuevo.",

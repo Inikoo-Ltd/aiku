@@ -79,6 +79,11 @@ class UpdateFulfilmentCustomer extends OrgAction
             data_forget($modelData, 'courier_label_name');
         }
 
+        if (Arr::exists($modelData, 'courier_email')) {
+            data_set($modelData, 'data.courier_email', $modelData['courier_email'] ?: null);
+            data_forget($modelData, 'courier_email');
+        }
+
         foreach ($modelData as $key => $value) {
             data_set(
                 $modelData,
@@ -181,6 +186,13 @@ class UpdateFulfilmentCustomer extends OrgAction
         return $request->user()->authTo("fulfilment-shop.{$this->fulfilment->id}.edit");
     }
 
+    public function prepareForValidation(): void
+    {
+        if ($this->has('courier_email')) {
+            $this->set('courier_email', strtolower(trim((string) $this->get('courier_email'))) ?: null);
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -210,6 +222,7 @@ class UpdateFulfilmentCustomer extends OrgAction
             'click_and_drop_service_code'          => ['sometimes', 'nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9]+$/'],
             'click_and_drop_shipping_account_name' => ['sometimes', 'nullable', 'string', 'max:50'],
             'courier_label_name'                   => ['sometimes', 'nullable', 'string', 'max:15', 'regex:/^\s*[A-Za-z]{3,}\s*$/'],
+            'courier_email'                        => ['sometimes', 'nullable', 'email', 'max:255'],
         ];
     }
 

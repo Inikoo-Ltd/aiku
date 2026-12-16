@@ -178,6 +178,13 @@ class EditFulfilmentCustomer extends OrgAction
                                     'placeholder' => $fulfilmentCustomer->courierLabelName(),
                                     'required'    => false,
                                 ],
+                                'courier_email'      => [
+                                    'type'        => 'input',
+                                    'label'       => __('Email for the courier'),
+                                    'information' => __('Given to the courier for delivery updates when an order has no email for the person it goes to. Leave empty to use the customer\'s own email.'),
+                                    'value'       => Arr::get($fulfilmentCustomer->data, 'courier_email'),
+                                    'required'    => false,
+                                ],
                             ]
                         ],
                         [

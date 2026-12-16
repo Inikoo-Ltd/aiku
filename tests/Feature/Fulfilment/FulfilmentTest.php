@@ -3613,8 +3613,18 @@ test('an order email with a PO, a send line and an items table becomes a return 
         ->and(ShippingPalletReturnResource::make($palletReturn->replicate()->fill(['data' => UpdatePalletReturn::withRecipient([], ['company_name' => 'Javelin', 'contact_name' => 'Kate Testperson', 'email' => 'kate@example.test', 'phone' => ' '])]))->resolve())
         ->toMatchArray(['to_company_name' => 'Javelin', 'to_contact_name' => 'Kate Testperson', 'to_first_name' => 'Kate', 'to_last_name' => 'Testperson', 'to_email' => 'kate@example.test', 'to_phone' => $fulfilmentCustomer->customer->phone])
         ->and(UpdatePalletReturn::withRecipient(['destination' => ['company_name' => 'Javelin', 'contact_name' => 'Kate Testperson', 'first_name' => 'Kate', 'last_name' => 'Testperson']], ['contact_name' => '']))->toBe(['destination' => ['company_name' => 'Javelin']])
-        ->and($palletReturn->customer_notes)->toContain('1 Test Street')
-        ->and((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
+        ->and($palletReturn->customer_notes)->toContain('1 Test Street');
+
+    // HELP-5310: the courier email the customer chose stands in for a missing recipient email, never for one given
+    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['courier_email' => ' Courier-5310@Example.test ']);
+    $fulfilmentCustomer->refresh();
+    $palletReturn->setRelation('fulfilmentCustomer', $fulfilmentCustomer);
+    expect($fulfilmentCustomer->data['courier_email'])->toBe('courier-5310@example.test')
+        ->and(ShippingPalletReturnResource::make($palletReturn->replicate()->fill(['data' => []])->setRelation('fulfilmentCustomer', $fulfilmentCustomer))->resolve()['to_email'])->toBe('courier-5310@example.test')
+        ->and(ShippingPalletReturnResource::make($palletReturn)->resolve()['to_email'])->toBe('orders-5051@example.test');
+    UpdateFulfilmentCustomer::make()->action($fulfilmentCustomer, ['courier_email' => '']);
+
+    expect((float) $palletReturn->items()->sum('quantity_ordered'))->toBe(3.0)
         ->and(ImportPalletReturnFromOrderEmail::run($fulfilmentCustomer, 'Brand 447 Shopify, PO 5051, please pick / dispatch', $html, 'oe2'))->toBeNull()
         ->and(ImportPalletReturnFromAiOrderEmail::auraSection($palletReturn, $this->adminGuest->getUser()))->toBeNull();
 
