@@ -68,6 +68,7 @@ struct VerbaChatView: View {
                         replyingTo: $replyingTo,
                         onPolish: polishAction,
                         isPolishing: isPolishing,
+                        polishTitle: settings.composerMode.title,
                         isFocused: $isComposing,
                         onSendLater: {
                             sheet = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .scheduled : .sendLater
@@ -425,7 +426,7 @@ struct VerbaChatView: View {
                             message: message,
                             author: store.person(message.authorID),
                             startsRun: previous == nil || previous?.authorID != message.authorID || previous?.day != message.day || message.alert != nil,
-                            showsOriginal: showsOriginal.contains(message.id),
+                            showsOriginal: showsOriginal.contains(message.id) == VerbaSettings.shared.translatesMessages,
                             onToggleOriginal: { toggleOriginal(message.id) },
                             onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
                             onApprove: { approve in store.decideApproval(of: message.id, in: chatID, approve: approve) },
@@ -806,10 +807,10 @@ struct VerbaChatView: View {
     private var polishAction: (() -> Void)? {
         guard let chat = store.chat(chatID) else { return nil }
         if case .direct = chat.kind {
-            return { polishAndSend() }
+            return { polishDraft() }
         }
         guard chat.isSlack else { return nil }
-        return { polishAndSend() }
+        return { polishDraft() }
     }
 
     private func sendDraft() {
@@ -823,8 +824,9 @@ struct VerbaChatView: View {
         replyingTo = nil
     }
 
-    private func polishAndSend() {
+    private func polishDraft() {
         let text = draft
+        let sendsAfter = settings.composerMode == .polishAndSend
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !isPolishing else { return }
         isPolishing = true
         Task {
@@ -834,10 +836,19 @@ struct VerbaChatView: View {
                 guard draft == text else { return }
                 if result.status == "polished", let polished = result.text, !polished.isEmpty {
                     draft = polished
+                    if !sendsAfter {
+                        toasts.show(L10n.text("Polished: read it before sending"), tone: .info, actionTitle: L10n.text("Undo")) {
+                            if draft == polished {
+                                draft = text
+                            }
+                        }
+                    }
                 } else if result.status == "kept" {
                     toasts.show(L10n.text("Could not polish this without changing what it says, so it stays as you wrote it."), tone: .info)
                 }
-                sendDraft()
+                if sendsAfter {
+                    sendDraft()
+                }
             } catch {
                 toasts.show(error.localizedDescription, tone: .danger)
             }

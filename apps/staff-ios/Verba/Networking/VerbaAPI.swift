@@ -316,6 +316,9 @@ struct VerbaAPIMessageEnvelope: Decodable, Sendable {
 }
 
 struct VerbaAPIWallpaperStored: Decodable, Hashable, Sendable {
+    var pattern: String?
+    var colour: String?
+    var bubbleColour: String?
     var style: String?
     var ownSide: String?
 }
@@ -333,6 +336,10 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var callsEnabled: Bool?
     var wallpaper: VerbaAPIWallpaperCatalogue?
     var nicknames: [String: String]?
+    var chatTheme: String?
+    var chatPush: [String: Bool]?
+    var polishButton: String?
+    var verbaSendOnDrop: Bool?
 }
 
 struct VerbaAPINicknames: Decodable, Sendable {
@@ -1069,6 +1076,10 @@ struct VerbaAPI: Sendable {
 
     func settings() async throws -> VerbaAPISettings {
         try await client.send(Endpoint(path: path("settings")), as: VerbaAPISettingsEnvelope.self).data
+    }
+
+    func updateSettings(_ change: VerbaAccountChange) async throws -> VerbaAPISettings {
+        try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(change.fields)), as: VerbaAPISettingsEnvelope.self).data
     }
 
     func updateStarred(_ keys: [String]) async throws {

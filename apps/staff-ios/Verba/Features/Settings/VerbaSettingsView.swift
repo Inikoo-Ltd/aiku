@@ -69,11 +69,14 @@ struct VerbaSettingsView: View {
         }
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
+        .task { await VerbaStore.shared.loadAccountSettings() }
     }
 }
 
 struct VerbaSettingsPageView: View {
     let page: VerbaSettingsPage
+    @Environment(ToastCenter.self) private var toasts
+    private let store = VerbaStore.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -97,6 +100,11 @@ struct VerbaSettingsPageView: View {
         }
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
+        .onChange(of: store.settingsProblem) { _, problem in
+            if let problem {
+                toasts.show(problem.text, tone: .danger)
+            }
+        }
     }
 }
 
@@ -409,12 +417,13 @@ private struct VerbaAvailabilitySettings: View {
 
 private struct VerbaNotificationSettings: View {
     @Bindable private var settings = VerbaSettings.shared
+    private let store = VerbaStore.shared
 
     var body: some View {
         VerbaSettingsHeading(title: "Phone and web push for", isFirst: true)
-        VerbaCheckRow(title: "Verbs", isOn: $settings.pushForVerbs)
-        VerbaCheckRow(title: "Group chats", isOn: $settings.pushForGroups)
-        VerbaCheckRow(title: "Mentions", isOn: $settings.pushForMentions)
+        VerbaCheckRow(title: "Verbs", isOn: push(.direct, settings.pushForVerbs))
+        VerbaCheckRow(title: "Group chats", isOn: push(.group, settings.pushForGroups))
+        VerbaCheckRow(title: "Mentions", isOn: push(.mention, settings.pushForMentions))
         VerbaSettingsHeading(title: "Pop-ups on this phone")
         VerbaSettingsNote(text: "Only for this phone. Your web and desktop settings stay as they are.")
         VerbaCheckRow(title: "Show a pop-up for new messages", isOn: $settings.showsPopUps)
@@ -445,6 +454,10 @@ private struct VerbaNotificationSettings: View {
         .opacity(settings.showsPopUps ? 1 : 0.5)
     }
 
+    private func push(_ kind: VerbaPushKind, _ isOn: Bool) -> Binding<Bool> {
+        Binding(get: { isOn }, set: { store.changeSetting(.push(kind, $0)) })
+    }
+
     private func playSound() {
         let ids: [String: SystemSoundID] = ["Message": 1007, "Knock": 1104, "Chime": 1016]
         guard let id = ids[settings.popUpSound] else { return }
@@ -454,15 +467,16 @@ private struct VerbaNotificationSettings: View {
 
 private struct VerbaMessageSettings: View {
     @Bindable private var settings = VerbaSettings.shared
+    private let store = VerbaStore.shared
 
     var body: some View {
         VerbaSettingsHeading(title: "Message box", isFirst: true)
         FlowLayout(spacing: 6, lineSpacing: 6) {
             ForEach(VerbaComposerMode.allCases, id: \.self) { mode in
-                VerbaChoiceChip(title: mode.title, isOn: settings.composerMode == mode) { settings.composerMode = mode }
+                VerbaChoiceChip(title: mode.title, isOn: settings.composerMode == mode) { store.changeSetting(.composerMode(mode)) }
             }
         }
-        VerbaCheckRow(title: "Send pictures and files on drop", subtitle: "On the phone: when you share files into Verba.", isOn: $settings.sendsFilesOnDrop)
+        VerbaCheckRow(title: "Send pictures and files on drop", subtitle: "On the phone: when you share files into Verba.", isOn: Binding(get: { settings.sendsFilesOnDrop }, set: { store.changeSetting(.sendsFilesOnDrop($0)) }))
         VerbaCheckRow(title: "Translate messages into my language", isOn: $settings.translatesMessages)
     }
 }
@@ -630,7 +644,8 @@ struct VerbaBulletLabelStyle: LabelStyle {
 }
 
 private struct VerbaAppearanceSettings: View {
-    @Bindable private var settings = VerbaSettings.shared
+    private let settings = VerbaSettings.shared
+    private let store = VerbaStore.shared
     private let theme = ThemeStore.shared
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
@@ -649,26 +664,33 @@ private struct VerbaAppearanceSettings: View {
         }
         VerbaSettingsHeading(title: "Wallpaper pattern")
         FlowLayout(spacing: 6, lineSpacing: 6) {
-            ForEach(VerbaWallpaperPattern.allCases, id: \.self) { pattern in
-                VerbaChoiceChip(title: pattern.title, isOn: settings.wallpaperPattern == pattern) { settings.wallpaperPattern = pattern }
+            ForEach(wallpaperPatterns, id: \.self) { pattern in
+                VerbaChoiceChip(title: pattern.title, isOn: settings.wallpaperPattern == pattern) { store.changeSetting(.wallpaperPattern(pattern)) }
             }
         }
         VerbaSettingsHeading(title: "Wallpaper colour")
         FlowLayout(spacing: 0, lineSpacing: 0) {
-            ForEach(VerbaSettings.wallpaperColours, id: \.self) { hex in
-                VerbaSwatch(hex: hex, isOn: settings.wallpaperHex == hex, label: L10n.text("Wallpaper colour")) { settings.wallpaperHex = hex }
+            VerbaSwatch(hex: VerbaSettings.plainWallpaperHex, isOn: settings.wallpaperHex == VerbaSettings.plainWallpaperHex, label: L10n.text("Wallpaper colour")) {
+                store.changeSetting(.wallpaperColour(key: VerbaSettings.noWallpaperKey, hex: VerbaSettings.plainWallpaperHex))
+            }
+            ForEach(store.wallpaperColours, id: \.key) { colour in
+                if let hex = VerbaChatWallpaper.hex(colour.hex) {
+                    VerbaSwatch(hex: hex, isOn: settings.wallpaperHex == hex, label: L10n.text("Wallpaper colour")) {
+                        store.changeSetting(.wallpaperColour(key: colour.key, hex: hex))
+                    }
+                }
             }
         }
         VerbaSettingsHeading(title: "Message style")
         FlowLayout(spacing: 6, lineSpacing: 6) {
             ForEach(VerbaMessageStyle.allCases, id: \.self) { style in
-                VerbaChoiceChip(title: style.title, isOn: settings.messageStyle == style) { settings.messageStyle = style }
+                VerbaChoiceChip(title: style.title, isOn: settings.messageStyle == style) { store.changeSetting(.messageStyle(style)) }
             }
         }
         VerbaSettingsHeading(title: "My own chat")
         FlowLayout(spacing: 6, lineSpacing: 6) {
             ForEach(VerbaOwnSide.allCases, id: \.self) { side in
-                VerbaChoiceChip(title: side.title, isOn: settings.ownSide == side) { settings.ownSide = side }
+                VerbaChoiceChip(title: side.title, isOn: settings.ownSide == side) { store.changeSetting(.ownSide(side)) }
             }
         }
         .disabled(settings.messageStyle != .bubbles)
@@ -676,21 +698,30 @@ private struct VerbaAppearanceSettings: View {
         VerbaSettingsNote(text: "Only with Bubbles.")
         VerbaSettingsHeading(title: "Bubble colour")
         FlowLayout(spacing: 0, lineSpacing: 0) {
-            VerbaChoiceChip(title: "Follow theme", isOn: settings.bubbleHex == nil) { settings.bubbleHex = nil }
+            VerbaChoiceChip(title: "Follow theme", isOn: settings.bubbleHex == nil) { store.changeSetting(.bubbleHex(nil)) }
                 .padding(.trailing, 6)
                 .frame(minHeight: 44)
-            ForEach(VerbaSettings.bubbleColours, id: \.self) { hex in
-                VerbaSwatch(hex: hex, isOn: settings.bubbleHex == hex, label: L10n.text("Bubble colour")) { settings.bubbleHex = hex }
+            ForEach(bubbleColours, id: \.self) { hex in
+                VerbaSwatch(hex: hex, isOn: settings.bubbleHex == hex, label: L10n.text("Bubble colour")) { store.changeSetting(.bubbleHex(hex)) }
             }
         }
         .disabled(settings.messageStyle != .bubbles)
         .opacity(settings.messageStyle == .bubbles ? 1 : 0.5)
     }
 
+    private var wallpaperPatterns: [VerbaWallpaperPattern] {
+        [.plain] + store.wallpaperPatterns.compactMap { VerbaWallpaperPattern(rawValue: $0.key) }
+    }
+
+    private var bubbleColours: [UInt32] {
+        guard let own = settings.bubbleHex, !VerbaSettings.bubbleColours.contains(own) else { return VerbaSettings.bubbleColours }
+        return VerbaSettings.bubbleColours + [own]
+    }
+
     private func sidebarTile(_ option: VerbaSidebarTheme) -> some View {
         let isOn = settings.sidebarTheme == option
         return Button {
-            settings.sidebarTheme = option
+            store.changeSetting(.sidebarTheme(option))
         } label: {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 0) {

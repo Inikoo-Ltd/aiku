@@ -75,6 +75,11 @@ final class VerbaStore {
     var chatProblems: [String: String] = [:]
     var deskCanWrite: [String: Bool] = [:]
     private var slackFileLimits: [String: Int] = [:]
+    private(set) var settingsProblem: VerbaWriteProblem?
+    private var accountSettings: VerbaAPISettings?
+    private var settingsTask: Task<Void, Never>?
+    private var settingsChanges = 0
+    private var waitingSettingsChanges = 0
     private(set) var keptUnreadChatID: String?
     private var keptUnreadMessageID: Int?
     private(set) var histories: [String: VerbaHistory] = [:]
@@ -109,6 +114,7 @@ final class VerbaStore {
     private func performRefresh() async {
         isLoading = true
         defer { isLoading = false }
+        let changesBefore = settingsChanges
         do {
             async let settingsAnswer = api.settings()
             async let conversationsAnswer = api.conversations()
@@ -117,6 +123,7 @@ final class VerbaStore {
             async let directUnreadAnswer = try? api.slackDirectUnread()
             async let countsAnswer = try? api.unreadCounts()
             let settings = try await settingsAnswer
+            applyAccountSettings(settings, askedAfter: changesBefore)
             let conversations = try await conversationsAnswer
             let coworkersReply = try? await coworkersAnswer
             let coworkers = coworkersReply?.data ?? []
@@ -136,6 +143,39 @@ final class VerbaStore {
         } catch {
             loadProblem = error.localizedDescription
         }
+    }
+
+    func loadAccountSettings() async {
+        let changesBefore = settingsChanges
+        guard let settings = try? await api.settings() else { return }
+        wallpaperPatterns = settings.wallpaper?.patterns ?? wallpaperPatterns
+        wallpaperColours = settings.wallpaper?.colours ?? wallpaperColours
+        applyAccountSettings(settings, askedAfter: changesBefore)
+    }
+
+    func changeSetting(_ change: VerbaAccountChange) {
+        VerbaSettings.shared.apply(change)
+        settingsChanges += 1
+        waitingSettingsChanges += 1
+        let previous = settingsTask
+        settingsTask = Task {
+            await previous?.value
+            do {
+                accountSettings = try await api.updateSettings(change)
+            } catch {
+                settingsProblem = VerbaWriteProblem(text: error.localizedDescription)
+            }
+            waitingSettingsChanges -= 1
+            if waitingSettingsChanges == 0, let accountSettings {
+                VerbaSettings.shared.applyAccount(accountSettings)
+            }
+        }
+    }
+
+    private func applyAccountSettings(_ settings: VerbaAPISettings, askedAfter changes: Int) {
+        guard changes == settingsChanges, waitingSettingsChanges == 0 else { return }
+        accountSettings = settings
+        VerbaSettings.shared.applyAccount(settings)
     }
 
     private func acknowledgeDelivery() async {

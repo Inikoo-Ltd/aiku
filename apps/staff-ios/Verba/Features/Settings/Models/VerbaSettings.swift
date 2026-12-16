@@ -24,6 +24,13 @@ enum VerbaSidebarTheme: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    var serverKey: String { rawValue.lowercased() }
+
+    init?(serverKey: String?) {
+        guard let match = Self.allCases.first(where: { $0.serverKey == serverKey }) else { return nil }
+        self = match
+    }
+
     var sidebarHex: UInt32 {
         switch self {
         case .classic: 0x3F0E40
@@ -116,6 +123,38 @@ enum VerbaComposerMode: String, CaseIterable, Sendable {
     case polishAndSend, polishWithAI
 
     var title: String { self == .polishAndSend ? "Polish & send" : "Polish with AI" }
+
+    var serverKey: String { self == .polishAndSend ? "polish_and_send" : "polish" }
+}
+
+enum VerbaPushKind: String, Sendable {
+    case direct, group, mention
+}
+
+enum VerbaAccountChange: Sendable {
+    case sidebarTheme(VerbaSidebarTheme)
+    case wallpaperPattern(VerbaWallpaperPattern)
+    case wallpaperColour(key: String, hex: UInt32)
+    case messageStyle(VerbaMessageStyle)
+    case ownSide(VerbaOwnSide)
+    case bubbleHex(UInt32?)
+    case composerMode(VerbaComposerMode)
+    case sendsFilesOnDrop(Bool)
+    case push(VerbaPushKind, Bool)
+
+    var fields: [String: Any] {
+        switch self {
+        case .sidebarTheme(let theme): ["chat_theme": theme.serverKey]
+        case .wallpaperPattern(let pattern): ["chat_wallpaper": ["pattern": pattern == .plain ? VerbaSettings.noWallpaperKey : pattern.rawValue]]
+        case .wallpaperColour(let key, _): ["chat_wallpaper": ["colour": key]]
+        case .messageStyle(let style): ["chat_wallpaper": ["style": style.rawValue]]
+        case .ownSide(let side): ["chat_wallpaper": ["own_side": side.rawValue]]
+        case .bubbleHex(let hex): ["chat_wallpaper": ["bubble_colour": hex.map { String(format: "#%06x", $0) } ?? "theme"]]
+        case .composerMode(let mode): ["verba_polish_button": mode.serverKey]
+        case .sendsFilesOnDrop(let isOn): ["verba_send_on_drop": isOn]
+        case .push(let kind, let isOn): ["chat_push": [kind.rawValue: isOn]]
+        }
+    }
 }
 
 enum VerbaClearAfter: String, CaseIterable, Sendable {
@@ -272,7 +311,8 @@ final class VerbaSettings {
     var seenReleaseVersion: String? { didSet { save(seenReleaseVersion, "seenReleaseVersion") } }
 
     static let popUpSounds = ["Message", "Knock", "Chime", "None"]
-    static let wallpaperColours: [UInt32] = [0xFFFFFF, 0xF3EEFB, 0xE8F1FB, 0xE9F7EF, 0xFDF3DF, 0xFDECF2]
+    nonisolated static let noWallpaperKey = "none"
+    static let plainWallpaperHex: UInt32 = 0xFFFFFF
     static let bubbleColours: [UInt32] = [0xE0E7FF, 0xE0F2FE, 0xDCFCE7, 0xFEF3C7, 0xFCE7F3, 0xEDE9FE, 0xF1F5F9, 0x334155]
 
     init(defaults: UserDefaults = .standard) {
@@ -303,6 +343,44 @@ final class VerbaSettings {
         quietToMinutes = int("quietToMinutes") ?? 7 * 60
         statusClearAfter = string("statusClearAfter").flatMap(VerbaClearAfter.init) ?? .today
         seenReleaseVersion = string("seenReleaseVersion")
+    }
+
+    func apply(_ change: VerbaAccountChange) {
+        switch change {
+        case .sidebarTheme(let theme): sidebarTheme = theme
+        case .wallpaperPattern(let pattern): wallpaperPattern = pattern
+        case .wallpaperColour(_, let hex): wallpaperHex = hex
+        case .messageStyle(let style): messageStyle = style
+        case .ownSide(let side): ownSide = side
+        case .bubbleHex(let hex): bubbleHex = hex
+        case .composerMode(let mode): composerMode = mode
+        case .sendsFilesOnDrop(let isOn): sendsFilesOnDrop = isOn
+        case .push(.direct, let isOn): pushForVerbs = isOn
+        case .push(.group, let isOn): pushForGroups = isOn
+        case .push(.mention, let isOn): pushForMentions = isOn
+        }
+    }
+
+    func applyAccount(_ account: VerbaAPISettings) {
+        sidebarTheme = VerbaSidebarTheme(serverKey: account.chatTheme) ?? sidebarTheme
+        if let catalogue = account.wallpaper, let stored = catalogue.stored {
+            let isOffered = catalogue.patterns?.contains { $0.key == stored.pattern } ?? false
+            wallpaperPattern = isOffered ? stored.pattern.flatMap(VerbaWallpaperPattern.init) ?? .plain : .plain
+            wallpaperHex = catalogue.colours?.first { $0.key == stored.colour }.flatMap { VerbaChatWallpaper.hex($0.hex) } ?? Self.plainWallpaperHex
+            messageStyle = stored.style.flatMap(VerbaMessageStyle.init) ?? messageStyle
+            ownSide = stored.ownSide.flatMap(VerbaOwnSide.init) ?? ownSide
+            bubbleHex = stored.bubbleColour.flatMap(VerbaChatWallpaper.hex)
+        }
+        composerMode = VerbaComposerMode.allCases.first { $0.serverKey == account.polishButton } ?? composerMode
+        sendsFilesOnDrop = account.verbaSendOnDrop ?? sendsFilesOnDrop
+        pushForVerbs = account.chatPush?[VerbaPushKind.direct.rawValue] ?? pushForVerbs
+        pushForGroups = account.chatPush?[VerbaPushKind.group.rawValue] ?? pushForGroups
+        pushForMentions = account.chatPush?[VerbaPushKind.mention.rawValue] ?? pushForMentions
+    }
+
+    static func isDark(_ hex: UInt32) -> Bool {
+        let red = Double((hex >> 16) & 0xFF), green = Double((hex >> 8) & 0xFF), blue = Double(hex & 0xFF)
+        return 0.299 * red + 0.587 * green + 0.114 * blue < 140
     }
 
     var isDoNotDisturbOn: Bool {
