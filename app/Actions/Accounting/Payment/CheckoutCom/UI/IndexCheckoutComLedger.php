@@ -99,15 +99,24 @@ class IndexCheckoutComLedger extends OrgAction
 
         $search = AllowedFilter::callback('global', function (Builder $query, mixed $value) {
             $value = '%'.trim((string) $value).'%';
+            $linkedReference = fn (string $table, string $type) => fn (\Illuminate\Database\Query\Builder $query) => $query
+                ->from('model_has_payments')
+                ->join($table, "$table.id", '=', 'model_has_payments.model_id')
+                ->whereColumn('model_has_payments.payment_id', 'checkout_payments.payment_id')
+                ->where('model_has_payments.model_type', $type)
+                ->where("$table.reference", 'ilike', $value);
             $query->where(fn (Builder $query) => $query
                 ->where('checkout_payments.payment_reference', 'ilike', $value)
-                ->orWhere('checkout_payments.reference', 'ilike', $value));
+                ->orWhere('checkout_payments.reference', 'ilike', $value)
+                ->orWhereExists($linkedReference('orders', 'Order'))
+                ->orWhereExists($linkedReference('invoices', 'Invoice')));
         });
-        $nullsLast = fn (string $column) => AllowedSort::callback($column, fn (Builder $query, bool $descending) => $query->orderByRaw("$column ".($descending ? 'desc' : 'asc').' nulls last'));
+        $byCurrency = fn (string $column) => AllowedSort::callback($column, fn (Builder $query, bool $descending) => $query->orderBy('currencies.code')->orderBy("checkout_payments.$column", $descending ? 'desc' : 'asc'));
+        $nullsLast  = fn (string $column) => AllowedSort::callback($column, fn (Builder $query, bool $descending) => $query->orderByRaw("$column ".($descending ? 'desc' : 'asc').' nulls last'));
 
         return QueryBuilder::for($query)
             ->defaultSort('-processed_at')
-            ->allowedSorts(['processed_at', 'captured', 'refunded', 'fees', $nullsLast('fee_percentage')])
+            ->allowedSorts(['processed_at', $byCurrency('captured'), $byCurrency('refunded'), $byCurrency('fees'), $nullsLast('fee_percentage')])
             ->allowedFilters([$search])
             ->withPaginator(null, tableName: request()->route()?->getName())
             ->withQueryString();
@@ -167,19 +176,30 @@ class IndexCheckoutComLedger extends OrgAction
             $table
                 ->withGlobalSearch()
                 ->withLabelRecord([__('payment'), __('payments')])
-                ->withEmptyState(['title' => match ($this->view) {
-                    'not_in_aiku' => __('Every payment Checkout.com captured in this period is in Aiku'),
-                    'fees_only'   => __('No attempt that only cost a fee in this period'),
-                    default       => __('No Checkout.com payment read for this period'),
-                }])
+                ->withEmptyState([
+                    'title' => match ($this->view) {
+                        'not_in_aiku' => __('Every payment Checkout.com captured in this period is in Aiku'),
+                        'fees_only'   => __('No attempt that only cost a fee in this period'),
+                        default       => __('No Checkout.com payment read for this period'),
+                    },
+                    'count' => 0,
+                ])
                 ->column(key: 'processed_at', label: __('Date'), sortable: true)
                 ->column(key: 'payment_reference', label: __('Checkout payment'))
                 ->column(key: 'order_reference', label: __('Order'))
-                ->column(key: 'invoice_reference', label: __('Invoice'))
-                ->column(key: 'captured', label: __('Captured'), sortable: true, align: 'right')
-                ->column(key: 'refunded', label: __('Refunded'), sortable: true, align: 'right')
-                ->column(key: 'fees', label: __('Fees'), sortable: true, align: 'right')
-                ->column(key: 'fee_percentage', label: __('Fee %'), sortable: true, align: 'right');
+                ->column(key: 'invoice_reference', label: __('Invoice'));
+
+            if ($this->view !== 'fees_only') {
+                $table
+                    ->column(key: 'captured', label: __('Captured'), sortable: true, align: 'right')
+                    ->column(key: 'refunded', label: __('Refunded'), sortable: true, align: 'right');
+            }
+
+            $table->column(key: 'fees', label: __('Fees'), sortable: true, align: 'right');
+
+            if ($this->view !== 'fees_only') {
+                $table->column(key: 'fee_percentage', label: __('Fee %'), sortable: true, align: 'right');
+            }
         };
     }
 

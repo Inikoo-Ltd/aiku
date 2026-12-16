@@ -37,7 +37,9 @@ const locale = useLocaleStore()
 const range = ref({ ...props.range })
 
 const reload = (query: Record<string, string | null>) => {
-	const wanted: Record<string, string | null> = { ...range.value, view: props.view === "payments" ? null : props.view, ...query }
+	const current = Object.fromEntries(new URLSearchParams(window.location.search).entries())
+	delete current.page
+	const wanted: Record<string, string | null> = { ...current, ...range.value, view: props.view === "payments" ? null : props.view, ...query }
 	router.get(route(route().current() as string, { organisation: route().params.organisation }), Object.fromEntries(Object.entries(wanted).filter(([, value]) => value !== null)) as Record<string, string>, { preserveState: true, preserveScroll: true, replace: true })
 }
 
@@ -85,7 +87,7 @@ const percentage = (value: number | null) => (value === null ? "—" : value.toF
 				<DatePicker v-model="rangeFrom" :maxDate="rangeTo ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('From')" />
 				<span>{{ ctrans("To") }}</span>
 				<DatePicker v-model="rangeTo" :minDate="rangeFrom ?? undefined" dateFormat="d M yy" :manualInput="false" showIcon iconDisplay="input" :class="fieldFocusClass" :pt="datePickerPt" :aria-label="ctrans('To')" />
-				<span v-if="lastDayRead" class="whitespace-nowrap">{{ ctrans("Read from Checkout.com up to :date", { date: useFormatTime(lastDayRead) }) }}</span>
+				<span v-if="lastDayRead" class="whitespace-nowrap">{{ ctrans("Read from Checkout.com up to :date", { date: useFormatTime(fromIsoDate(lastDayRead)) }) }}</span>
 			</div>
 			<SegmentedToggle :model-value="view" :options="viewOptions" :aria-label="ctrans('Show')" @update:model-value="(value: View) => reload({ view: value === 'payments' ? null : value })" />
 		</div>
@@ -134,9 +136,9 @@ const percentage = (value: number | null) => (value === null ? "—" : value.toF
 				<Link v-if="item.payment_route" :href="route(item.payment_route.name, item.payment_route.parameters)" class="text-gray-700 underline decoration-dotted hover:text-gray-900">{{ item.payment_reference }}</Link>
 				<span v-else>{{ item.payment_reference }}</span>
 			</div>
-			<div v-if="!item.in_aiku && (item.captured > 0 || item.reference)" class="whitespace-nowrap text-xs text-gray-500">
-				<span v-if="item.captured > 0" class="text-amber-700">{{ ctrans("Not in Aiku") }}</span>
-				<template v-if="item.captured > 0 && item.reference"> · </template>
+			<div v-if="!item.in_aiku && ((item.captured > 0 && view !== 'not_in_aiku') || item.reference)" class="whitespace-nowrap text-xs text-gray-500">
+				<span v-if="item.captured > 0 && view !== 'not_in_aiku'" class="text-amber-700">{{ ctrans("Not in Aiku") }}</span>
+				<template v-if="item.captured > 0 && view !== 'not_in_aiku' && item.reference"> · </template>
 				{{ item.reference }}
 			</div>
 		</template>
