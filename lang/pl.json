@@ -37757,5 +37757,7 @@
     "No SKO in this organisation has this code.": "Żadne SKO w tej organizacji nie ma tego kodu.",
     "Linked the existing trade unit :code to :artwork": "Powiązano istniejącą jednostkę handlową :code z :artwork",
     "Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.": "Jednostka handlowa :code dla tego elementu drukowanego już istnieje, więc zostanie użyta wraz z jej stanem magazynowym, produktami dostawcy i zamówieniami.",
-    "Use trade unit :code": "Użyj jednostki handlowej :code"
+    "Use trade unit :code": "Użyj jednostki handlowej :code",
+    ":name removed :person, who no longer works here": ":name usunął(-ęła) :person, który(-a) już tu nie pracuje",
+    "Removed, no longer works here": "Usunięto, już tu nie pracuje"
 }

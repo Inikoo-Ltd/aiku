@@ -1179,5 +1179,20 @@
         "other": "其中的 :count 个聊天会回到原来的位置。不会删除任何聊天或消息。"
     },
     ":name in": ":name 所在分类",
-    "No categories yet": "还没有分类"
+    "No categories yet": "还没有分类",
+    ":count direct chats": {
+        "other": ":count 个私聊"
+    },
+    ":count group chats or V·Desks": {
+        "other": ":count 个群聊或 V·Desk"
+    },
+    "Archive chats": "归档聊天",
+    "Archive the chats of :name?": "归档 :name 的聊天？",
+    "Archiving…": "正在归档…",
+    "Chats of people who left": "已离职人员的聊天",
+    "Nobody who left still has chats.": "已离职人员都没有聊天了。",
+    "People who left": "已离职人员",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "aiku 账号已停用但仍有聊天的人员。归档会对所有参与者隐藏其私聊，并将其移出群聊和 V·Desk。不会删除任何消息。",
+    "The chats of :name are archived.": ":name 的聊天已归档。",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "其私聊会从所有人的列表中消失，并且他们会退出仍在其中的每个群聊和 V·Desk。私聊中有新消息时会重新出现。"
 }

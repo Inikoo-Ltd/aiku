@@ -38,6 +38,8 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::get('/open-channels', \App\Actions\Chat\Staff\Json\GetStaffOpenChannels::class)->name('open_channels.index');
     Route::post('/conversations/{staffConversation}/join', \App\Actions\Chat\Staff\JoinStaffOpenChannel::class)->name('conversations.join');
     Route::post('/conversations/{staffConversation}/archive', \App\Actions\Chat\Staff\ArchiveStaffConversation::class)->name('conversations.archive');
+    Route::get('/leavers', \App\Actions\Chat\Staff\Json\GetVerbaLeaversWithChats::class)->name('leavers.index');
+    Route::post('/leavers/{user:id}/archive-chats', \App\Actions\Chat\Staff\ArchiveVerbaLeaverChats::class)->middleware('throttle:20,1,verba-leaver-chats')->name('leavers.archive');
     Route::post('/conversations/{staffConversation}/read', \App\Actions\Chat\Staff\MarkStaffConversationRead::class)->name('conversations.read');
     Route::post('/conversations/{staffConversation}/unread', \App\Actions\Chat\Staff\MarkStaffConversationUnread::class)->middleware('throttle:60,1,verba-unread')->name('conversations.unread');
     Route::post('/conversations/{staffConversation}/typing', \App\Actions\Chat\Staff\SendStaffTyping::class)->middleware('throttle:30,1,staff-typing')->name('conversations.typing');

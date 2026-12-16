@@ -3011,5 +3011,7 @@
     "This eBay account was already connected to your channel :channel, so we connected that channel again instead of opening a new one.": "Šis eBay konts jau bija savienots ar jūsu kanālu :channel, tāpēc mēs atkārtoti savienojām šo kanālu, nevis atvērām jaunu.",
     "Your eBay account was not connected": "Jūsu eBay konts netika savienots",
     "Your store was successfully authenticated": "Jūsu veikals ir veiksmīgi autentificēts",
-    "Go to my channels": "Doties uz maniem kanāliem"
+    "Go to my channels": "Doties uz maniem kanāliem",
+    ":name removed :person, who no longer works here": ":name noņēma :person, kas šeit vairs nestrādā",
+    "Removed, no longer works here": "Noņemts, šeit vairs nestrādā"
 }

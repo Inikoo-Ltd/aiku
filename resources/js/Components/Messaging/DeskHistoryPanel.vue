@@ -17,6 +17,7 @@ const whatOf = (kind: StaffMemberEvent["kind"]) => ({
     invited: ctrans("Invited"),
     joined: ctrans("Joined it"),
     left: ctrans("Left it"),
+    removed: ctrans("Removed, no longer works here"),
     opened: ctrans("Made it open"),
     made_private: ctrans("Made it private"),
 })[kind]

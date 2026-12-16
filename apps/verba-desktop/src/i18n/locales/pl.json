@@ -1236,5 +1236,26 @@
         "other": "Jej :count czatu wraca na zwykłe miejsce. Żaden czat ani wiadomość nie zostanie usunięta."
     },
     ":name in": ":name w",
-    "No categories yet": "Brak kategorii"
+    "No categories yet": "Brak kategorii",
+    ":count direct chats": {
+        "one": "1 czat bezpośredni",
+        "few": ":count czaty bezpośrednie",
+        "many": ":count czatów bezpośrednich",
+        "other": ":count czatu bezpośredniego"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 czat grupowy lub V·Desk",
+        "few": ":count czaty grupowe lub V·Deski",
+        "many": ":count czatów grupowych lub V·Desków",
+        "other": ":count czatu grupowego lub V·Desku"
+    },
+    "Archive chats": "Archiwizuj czaty",
+    "Archive the chats of :name?": "Zarchiwizować czaty użytkownika :name?",
+    "Archiving…": "Archiwizowanie…",
+    "Chats of people who left": "Czaty osób, które odeszły",
+    "Nobody who left still has chats.": "Nikt z osób, które odeszły, nie ma już czatów.",
+    "People who left": "Osoby, które odeszły",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Osoby, których konto aiku jest wyłączone, ale wciąż mają czaty. Archiwizacja ukrywa ich czaty bezpośrednie dla wszystkich uczestników i usuwa ich z czatów grupowych i V·Desków. Żadna wiadomość nie jest usuwana.",
+    "The chats of :name are archived.": "Czaty użytkownika :name zostały zarchiwizowane.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Ich czaty bezpośrednie znikają z listy wszystkich, a oni opuszczają każdy czat grupowy i V·Desk, w którym jeszcze są. Nowa wiadomość w czacie bezpośrednim przywraca go."
 }

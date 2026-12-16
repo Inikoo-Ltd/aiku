@@ -1198,5 +1198,22 @@
         "other": "A :count csevegése visszakerül a szokott helyére. Egy csevegés vagy üzenet sem törlődik."
     },
     ":name in": ":name helye",
-    "No categories yet": "Még nincs kategória"
+    "No categories yet": "Még nincs kategória",
+    ":count direct chats": {
+        "one": "1 közvetlen csevegés",
+        "other": ":count közvetlen csevegés"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 csoportos csevegés vagy V·Desk",
+        "other": ":count csoportos csevegés vagy V·Desk"
+    },
+    "Archive chats": "Csevegések archiválása",
+    "Archive the chats of :name?": "Archiválod :name csevegéseit?",
+    "Archiving…": "Archiválás…",
+    "Chats of people who left": "Távozott emberek csevegései",
+    "Nobody who left still has chats.": "Egyik távozott embernek sincs már csevegése.",
+    "People who left": "Távozott emberek",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Emberek, akiknek az aiku-fiókja ki van kapcsolva, de még vannak csevegéseik. Az archiválás mindenki elől elrejti a közvetlen csevegéseiket, és eltávolítja őket a csoportos csevegésekből és V·Deskekből. Egy üzenet sem törlődik.",
+    "The chats of :name are archived.": ":name csevegései archiválva.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Közvetlen csevegéseik eltűnnek mindenki listájáról, ők pedig kilépnek minden csoportos csevegésből és V·Deskből, amelyben még benne vannak. Egy új üzenet a közvetlen csevegésben visszahozza azt."
 }

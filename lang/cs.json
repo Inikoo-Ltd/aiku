@@ -28188,5 +28188,7 @@
     "No SKO in this organisation has this code.": "Žádné SKO v této organizaci nemá tento kód.",
     "Linked the existing trade unit :code to :artwork": "Existující obchodní jednotka :code propojena s :artwork",
     "Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.": "Obchodní jednotka :code pro tuto tiskovinu už existuje, proto se použije i s její zásobou, produkty dodavatele a objednávkami.",
-    "Use trade unit :code": "Použít obchodní jednotku :code"
+    "Use trade unit :code": "Použít obchodní jednotku :code",
+    ":name removed :person, who no longer works here": ":name odebral(a) :person, který(á) tu už nepracuje",
+    "Removed, no longer works here": "Odebrán(a), už tu nepracuje"
 }

@@ -27868,5 +27868,7 @@
     "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.",
     ":quantity available": ":quantity available",
     "Matched by code, saved when you save": "Matched by code, saved when you save",
-    "No SKO in this organisation has this code.": "No SKO in this organisation has this code."
+    "No SKO in this organisation has this code.": "No SKO in this organisation has this code.",
+    ":name removed :person, who no longer works here": ":name removed :person, who no longer works here",
+    "Removed, no longer works here": "Removed, no longer works here"
 }

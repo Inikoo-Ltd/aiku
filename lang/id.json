@@ -24585,5 +24585,7 @@
     "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Satu diambil untuk setiap pesanan yang dikemas di dalamnya, dan pelanggan tidak dapat memilihnya saat stok habis. Kosongkan agar stok tidak dihitung.",
     ":quantity available": ":quantity tersedia",
     "Matched by code, saved when you save": "Cocok berdasarkan kode, tersimpan saat Anda menyimpan",
-    "No SKO in this organisation has this code.": "Tidak ada SKO di organisasi ini dengan kode ini."
+    "No SKO in this organisation has this code.": "Tidak ada SKO di organisasi ini dengan kode ini.",
+    ":name removed :person, who no longer works here": ":name mengeluarkan :person, yang sudah tidak bekerja di sini",
+    "Removed, no longer works here": "Dikeluarkan, sudah tidak bekerja di sini"
 }

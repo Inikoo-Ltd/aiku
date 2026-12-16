@@ -1198,5 +1198,22 @@
         "other": "Dess :count chattar går tillbaka till sin vanliga plats. Ingen chatt eller inget meddelande tas bort."
     },
     ":name in": ":name i",
-    "No categories yet": "Inga kategorier än"
+    "No categories yet": "Inga kategorier än",
+    ":count direct chats": {
+        "one": "1 direktchatt",
+        "other": ":count direktchattar"
+    },
+    ":count group chats or V·Desks": {
+        "one": "1 gruppchatt eller V·Desk",
+        "other": ":count gruppchattar eller V·Desks"
+    },
+    "Archive chats": "Arkivera chattar",
+    "Archive the chats of :name?": "Arkivera chattarna för :name?",
+    "Archiving…": "Arkiverar…",
+    "Chats of people who left": "Chattar från personer som har slutat",
+    "Nobody who left still has chats.": "Ingen som har slutat har kvar några chattar.",
+    "People who left": "Personer som har slutat",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Personer vars aiku-konto är avstängt men som fortfarande har chattar. Arkivering döljer deras direktchattar för alla i dem och tar bort dem från gruppchattar och V·Desks. Inget meddelande raderas.",
+    "The chats of :name are archived.": "Chattarna för :name är arkiverade.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Deras direktchattar försvinner från allas listor, och de lämnar varje gruppchatt och V·Desk de fortfarande är med i. Ett nytt meddelande i en direktchatt tar tillbaka den."
 }

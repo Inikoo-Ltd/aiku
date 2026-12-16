@@ -1217,5 +1217,24 @@
         "other": "Tās :count sarunas atgriežas ierastajā vietā. Neviena saruna vai ziņa netiek dzēsta."
     },
     ":name in": ":name atrodas",
-    "No categories yet": "Vēl nav kategoriju"
+    "No categories yet": "Vēl nav kategoriju",
+    ":count direct chats": {
+        "zero": ":count tiešo tērzēšanu",
+        "one": ":count tiešā tērzēšana",
+        "other": ":count tiešās tērzēšanas"
+    },
+    ":count group chats or V·Desks": {
+        "zero": ":count grupas tērzēšanu vai V·Desk",
+        "one": ":count grupas tērzēšana vai V·Desk",
+        "other": ":count grupas tērzēšanas vai V·Desk"
+    },
+    "Archive chats": "Arhivēt tērzēšanas",
+    "Archive the chats of :name?": "Arhivēt :name tērzēšanas?",
+    "Archiving…": "Arhivē…",
+    "Chats of people who left": "Aizgājušo cilvēku tērzēšanas",
+    "Nobody who left still has chats.": "Nevienam aizgājušajam vairs nav tērzēšanu.",
+    "People who left": "Aizgājušie cilvēki",
+    "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Cilvēki, kuru aiku konts ir izslēgts, bet kuriem vēl ir tērzēšanas. Arhivēšana paslēpj viņu tiešās tērzēšanas visiem dalībniekiem un izņem viņus no grupu tērzēšanām un V·Desk. Neviens ziņojums netiek dzēsts.",
+    "The chats of :name are archived.": ":name tērzēšanas ir arhivētas.",
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Viņu tiešās tērzēšanas pazūd no visu sarakstiem, un viņi pamet katru grupas tērzēšanu un V·Desk, kurā vēl ir. Jauns ziņojums tiešajā tērzēšanā to atgriež."
 }

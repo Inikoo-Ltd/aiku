@@ -19,22 +19,58 @@ function linkMentions(escaped: string, options: RenderOptions): string {
     }, escaped)
 }
 
+const markdownLinkPattern = /\[([^\]\n]+)\]\((https?:\/\/[^\s<)]+)\)/g
+
+const emphasisEnd = "(?=[\\s).,!?:;]|$)"
+
+const emphasisRules: [RegExp, string][] = [
+    [new RegExp(`(^|[\\s(])\\*\\*(?=\\S)([^\\n]*?\\S)\\*\\*${emphasisEnd}`, "g"), "strong"],
+    [new RegExp(`(^|[\\s(])__(?=\\S)([^\\n]*?\\S)__${emphasisEnd}`, "g"), "strong"],
+    [new RegExp(`(^|[\\s(])~~(?=\\S)([^\\n]*?\\S)~~${emphasisEnd}`, "g"), "del"],
+    [new RegExp(`(^|[\\s(>])\\*([^*\\n]+)\\*${emphasisEnd}`, "g"), "strong"],
+    [new RegExp(`(^|[\\s(>])_([^_\\n]+)_${emphasisEnd}`, "g"), "em"],
+    [new RegExp(`(^|[\\s(>])~([^~\\n]+)~${emphasisEnd}`, "g"), "del"],
+]
+
+const placeholderPattern = /\u0000(\d+)\u0000/g
+
 function formatInline(escaped: string, options: RenderOptions = {}): string {
-    const formatted = escaped
-        .replace(urlPattern, (url) => `<a href="${url}" data-external="1">${url}</a>`)
-        .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-        .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<strong>$2</strong>")
-        .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
-        .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, "$1<del>$2</del>")
-    if (options.plainMentions) {
-        return formatted
+    const kept: string[] = []
+    const keep = (html: string) => `\u0000${kept.push(html) - 1}\u0000`
+    const shielded = escaped
+        .replace(/`([^`\n]+)`/g, (_match, code: string) => keep(`<code>${code}</code>`))
+        .replace(markdownLinkPattern, (_match, label: string, url: string) => keep(`<a href="${url}" data-external="1">${label}</a>`))
+        .replace(urlPattern, (url) => keep(`<a href="${url}" data-external="1">${url}</a>`))
+    const formatted = emphasisRules.reduce((result, [pattern, tag]) => result.replace(pattern, `$1<${tag}>$2</${tag}>`), shielded)
+    const withMentions = options.plainMentions
+        ? formatted
+        : options.linkedOnly
+            ? linkMentions(formatted, options)
+            : linkMentions(formatted, options).replace(/(^|\s)@([\p{L}\p{N}._-]+)/gu, "$1<span class=\"mention\">@$2</span>")
+    return withMentions.replace(placeholderPattern, (_match, index: string) => kept[Number(index)])
+}
+
+function formatLine(line: string, options: RenderOptions): string {
+    const quoted = /^>\s?/.test(line)
+    if (quoted) {
+        return `<blockquote>${formatInline(escapeHtml(line.replace(/^>\s?/, "")), options)}</blockquote>`
     }
-    const linked = linkMentions(formatted, options)
-    return options.linkedOnly ? linked : linked.replace(/(^|\s)@([\p{L}\p{N}._-]+)/gu, "$1<span class=\"mention\">@$2</span>")
+    if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
+        return "<hr class=\"md-rule\">"
+    }
+    const heading = /^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line)
+    if (heading) {
+        return `<span class="md-heading md-h${heading[1].length}">${formatInline(escapeHtml(heading[2]), options)}</span>`
+    }
+    const bullet = /^(\s*)[-*+]\s+(.*)$/.exec(line)
+    if (bullet) {
+        return `${bullet[1]}<span class="md-bullet">•</span> ${formatInline(escapeHtml(bullet[2]), options)}`
+    }
+    return formatInline(escapeHtml(line), options)
 }
 
 export function renderMrkdwn(text: string, options: RenderOptions = {}): string {
-    const blocks = text.split(/```/)
+    const blocks = text.replace(/\u0000/g, "").split(/```/)
     return blocks
         .map((block, index) => {
             if (index % 2 === 1) {
@@ -42,13 +78,10 @@ export function renderMrkdwn(text: string, options: RenderOptions = {}): string 
             }
             return block
                 .split("\n")
-                .map((line) => {
-                    const quoted = /^(&gt;|>)\s?/.test(line)
-                    const content = formatInline(escapeHtml(quoted ? line.replace(/^>\s?/, "") : line), options)
-                    return quoted ? `<blockquote>${content}</blockquote>` : content
-                })
+                .map((line) => formatLine(line, options))
                 .join("\n")
                 .replace(/<\/blockquote>\n<blockquote>/g, "\n")
+                .replace(/\n?<hr class="md-rule">\n?/g, "<hr class=\"md-rule\">")
         })
         .join("")
 }
