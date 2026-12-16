@@ -186,7 +186,7 @@ final class VerbaStore {
     }
 
     private func apply(settings: VerbaAPISettings, conversations: [VerbaAPIConversation], coworkers: [VerbaAPICoworker], desks: VerbaAPISlackDesks?, slackDirectUnread: [Int: VerbaAPISlackDirectUnread]) {
-        let identity = VerbaRemoteIdentity(myUserID: settings.userId)
+        let identity = VerbaRemoteIdentity(myUserID: settings.userId, languageID: settings.languageId)
         self.identity = identity
         starredKeys = settings.starred ?? []
         canCreateDesks = desks?.isVerbaAdmin ?? false

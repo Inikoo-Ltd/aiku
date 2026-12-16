@@ -2,6 +2,7 @@ import Foundation
 
 struct VerbaRemoteIdentity: Sendable {
     let myUserID: Int
+    var languageID: Int?
 
     func local(_ userID: Int?) -> Int {
         guard let userID else { return VerbaStore.unknownID }
@@ -182,6 +183,7 @@ enum VerbaRemote {
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)
         mapped.assistant = assistantNote(of: message)
+        mapped.translation = message.translation(into: identity.languageID)
         return mapped
     }
 

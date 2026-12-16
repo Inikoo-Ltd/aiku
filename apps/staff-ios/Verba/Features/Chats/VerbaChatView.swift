@@ -24,6 +24,7 @@ struct VerbaChatView: View {
     @State private var preview: VerbaPreviewStart?
     @State private var sharedFile: VerbaSharedFile?
     @State private var isPolishing = false
+    @State private var hasPolishNotice = false
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
     private let settings = VerbaSettings.shared
@@ -814,6 +815,10 @@ struct VerbaChatView: View {
     }
 
     private func sendDraft() {
+        if hasPolishNotice {
+            hasPolishNotice = false
+            toasts.dismiss()
+        }
         if pendingFiles.isEmpty {
             store.send(draft, to: chatID, quote: replyingTo)
         } else {
@@ -837,7 +842,9 @@ struct VerbaChatView: View {
                 if result.status == "polished", let polished = result.text, !polished.isEmpty {
                     draft = polished
                     if !sendsAfter {
-                        toasts.show(L10n.text("Polished: read it before sending"), tone: .info, actionTitle: L10n.text("Undo")) {
+                        hasPolishNotice = true
+                        toasts.show(L10n.text("Polished: read it before sending"), tone: .info, actionTitle: L10n.text("Undo"), sticky: true) {
+                            hasPolishNotice = false
                             if draft == polished {
                                 draft = text
                             }

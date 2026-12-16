@@ -224,7 +224,13 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var alert: VerbaAPIAlert?
     var question: VerbaAPIQuestion?
     var assistant: VerbaAPIAssistant?
+    var translations: VerbaJSON?
     var createdAt: String?
+
+    func translation(into languageID: Int?) -> String? {
+        guard let languageID, case .object(let byLanguage) = translations, let text = byLanguage[String(languageID)]?.string else { return nil }
+        return text.isEmpty || text == body ? nil : text
+    }
 }
 
 struct VerbaAPIQuestion: Decodable, Hashable, Sendable {
@@ -336,6 +342,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var callsEnabled: Bool?
     var wallpaper: VerbaAPIWallpaperCatalogue?
     var nicknames: [String: String]?
+    var languageId: Int?
     var chatTheme: String?
     var chatPush: [String: Bool]?
     var polishButton: String?
