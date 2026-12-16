@@ -78,7 +78,7 @@ class StaffTask extends Model implements Auditable, HasMedia
 
     public const array LINKABLE_MODELS = ['Product', 'Customer', 'Order', 'DeliveryNote', 'Location', 'OrgStock', 'ChatSession', 'MetaChatSession', 'ProductDevelopment'];
 
-    public const array PEOPLE_SCOPED_MODELS = ['Product', 'Customer', 'Order', 'DeliveryNote'];
+    public const array PEOPLE_SCOPED_MODELS = ['Product', 'Customer', 'Order', 'DeliveryNote', 'CustomerClaim'];
 
     public const array SUBTASK_STATUSES = ['todo', 'in_progress', 'done'];
 
@@ -104,6 +104,7 @@ class StaffTask extends Model implements Auditable, HasMedia
             'Order'        => ["orders.$record->shop_id.view", "accounting.$record->organisation_id.view"],
             'Product'      => ["products.$record->shop_id.view", "web.$record->shop_id.view", 'group-webmaster.view', "accounting.$record->organisation_id.view"],
             'DeliveryNote' => ["dispatching.$record->warehouse_id.view", "fulfilment.$record->warehouse_id.view"],
+            'CustomerClaim' => ["crm.$record->shop_id.view", "orders.$record->shop_id.view"],
         };
     }
 
