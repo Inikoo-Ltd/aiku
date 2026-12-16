@@ -1309,8 +1309,8 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("messages/\(messageID)/pin"), method: .post, body: json(["pinned": pinned])), as: VerbaAPIPinAnswer.self).pinnedCount
     }
 
-    func startDirect(userID: Int) async throws -> VerbaAPIConversation {
-        try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": [userID]])), as: VerbaAPIConversationEnvelope.self).data
+    func startConversation(userIDs: [Int]) async throws -> VerbaAPIConversation {
+        try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["user_ids": userIDs])), as: VerbaAPIConversationEnvelope.self).data
     }
 
     func messageDraft(source: String, messageID: Int) async throws -> VerbaAPIMessageDraft {

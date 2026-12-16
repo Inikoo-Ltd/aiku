@@ -811,18 +811,36 @@ final class VerbaStore {
         if let existing = chats.first(where: { $0.directPersonID == personID }) {
             return existing.id
         }
-        guard let identity else { return nil }
-        do {
-            let conversation = try await api.startDirect(userID: identity.remote(personID))
-            participants[conversation.ulid] = conversation.participants ?? []
-            guard let chat = VerbaRemote.chat(conversation, identity: identity, starred: Set(starredKeys)) else { return nil }
-            if self.chat(chat.id) == nil {
-                chats.insert(chat, at: 0)
+        return try? await startConversation(with: [personID])
+    }
+
+    func startChat(with personIDs: Set<Int>) async -> (chatID: String?, problem: String?) {
+        let members = personIDs.union([Self.meID])
+        let existing = chats.first { chat in
+            if personIDs.count == 1 {
+                return chat.directPersonID == personIDs.first
             }
-            return chat.id
-        } catch {
-            return nil
+            return chat.kind == .group && chat.title.isEmpty && Set(chat.memberIDs) == members
         }
+        if let existing {
+            return (existing.id, nil)
+        }
+        do {
+            return (try await startConversation(with: personIDs.sorted()), nil)
+        } catch {
+            return (nil, error.localizedDescription)
+        }
+    }
+
+    private func startConversation(with personIDs: [Int]) async throws -> String? {
+        guard let identity else { return nil }
+        let conversation = try await api.startConversation(userIDs: personIDs.map(identity.remote))
+        participants[conversation.ulid] = conversation.participants ?? []
+        guard let chat = VerbaRemote.chat(conversation, identity: identity, starred: Set(starredKeys)) else { return nil }
+        if self.chat(chat.id) == nil {
+            chats.insert(chat, at: 0)
+        }
+        return chat.id
     }
 
     private func runDesk(_ work: @escaping @Sendable (VerbaAPI) async throws -> Void, revert: @escaping @MainActor () -> Void) {
@@ -1020,6 +1038,9 @@ final class VerbaStore {
     func title(of chat: VerbaChat) -> String {
         if let personID = chat.directPersonID, let person = person(personID) {
             return person.name
+        }
+        if chat.kind == .group, chat.title.isEmpty {
+            return chat.memberIDs.filter { $0 != Self.meID }.compactMap { person($0)?.name }.joined(separator: ", ")
         }
         return chat.title
     }
