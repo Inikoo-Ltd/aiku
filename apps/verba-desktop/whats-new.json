@@ -1,5 +1,37 @@
 [
     {
+        "version": "0.2.25",
+        "date": "2026-12-16",
+        "title": "Links behind words, and two emoji are back",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Put a link behind words.",
+                        "text": "In Verba's own chats, select words in the message box and press Ctrl+K, or use the new Link button in the formatting bar, then give the web address. The message shows the words as a link."
+                    },
+                    {
+                        "lead": "Links in your own messages are easier to read.",
+                        "text": "A link in your own message bubble now takes the bubble's text colour and is underlined. Before, it could be dark blue on a dark bubble."
+                    }
+                ]
+            },
+            {
+                "heading": "Emoji",
+                "tone": "pink",
+                "items": [
+                    {
+                        "lead": "catjam and cat-roomba are back.",
+                        "text": "Find both under Custom in the emoji picker, or type :catjam: or :cat-roomba: in a message. They show in messages and work as reactions."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.24",
         "date": "2026-12-16",
         "title": "Translations only in your own language",
