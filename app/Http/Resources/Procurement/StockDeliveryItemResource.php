@@ -13,6 +13,7 @@ use App\Actions\GoodsIn\StockDelivery\RemovePurchaseOrderFromStockDelivery;
 use App\Actions\GoodsIn\StockDeliveryItem\StepBackStockDeliveryItemShippingState;
 use App\Actions\GoodsIn\StockDeliveryItem\ChangeStockDeliveryItemQuantity;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemCbmInContainer;
+use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemRemainderNotReceived;
 use App\Enums\GoodsIn\Sowing\SowingTypeEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
@@ -294,6 +295,14 @@ class StockDeliveryItemResource extends JsonResource
                 'parameters' => ['stockDeliveryItem' => $item->id],
                 'method'     => 'patch',
             ] : null,
+            'remainderNotReceivedRoute' => SetStockDeliveryItemRemainderNotReceived::canBeMarked($item) ? [
+                'name'       => 'grp.models.stock-delivery-item.remainder-not-received',
+                'parameters' => ['stockDeliveryItem' => $item->id],
+                'method'     => 'patch',
+            ] : null,
+            'remainder_unit_quantity' => round(max(0, (float) $item->unit_quantity - $checked), 4),
+            'remainder_sko_quantity'  => round(max(0, (float) $item->unit_quantity - $checked) / $unitsPerSko, 4),
+            'remainder_not_received'  => Arr::get($item->data ?? [], 'remainder_not_received'),
             'placement_remaining'   => round(max(0, $checked - $placed) / $unitsPerSko, 4),
             'has_available_qty'     => $checked - $placed > 0,
             'is_editable'           => $isEditable,

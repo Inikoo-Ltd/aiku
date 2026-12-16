@@ -15,6 +15,7 @@ use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Http\Resources\Procurement\StockDeliveryItemResource;
 use App\Models\GoodsIn\StockDeliveryItem;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -65,10 +66,14 @@ class SetStockDeliveryItemCheckedQuantity extends OrgAction
         $recountAnswered = $stockDeliveryItem->discrepancy_outcome === StockDeliveryItemDiscrepancyOutcomeEnum::RECOUNT_REQUESTED
             && $checked === (float) $stockDeliveryItem->unit_quantity;
 
+        $reopensRemainder = $checked !== (float) $stockDeliveryItem->unit_quantity_checked
+            && SetStockDeliveryItemRemainderNotReceived::isMarked($stockDeliveryItem);
+
         $stockDeliveryItem = $this->update($stockDeliveryItem, [
             'unit_quantity_checked' => $checked,
             'checked_at'            => $stockDeliveryItem->checked_at ?? now(),
             ...($recountAnswered ? ['discrepancy_outcome' => null] : []),
+            ...($reopensRemainder ? ['data' => Arr::except($stockDeliveryItem->data ?? [], 'remainder_not_received')] : []),
         ]);
         $stockDeliveryItem = CalculateStockDeliveryItemTotalPlaced::run($stockDeliveryItem);
 

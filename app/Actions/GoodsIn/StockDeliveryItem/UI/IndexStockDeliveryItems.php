@@ -40,16 +40,21 @@ class IndexStockDeliveryItems extends OrgAction
     }
 
     /**
-     * A line placed short of what was delivered stays pending until the rest is checked, so it shows in both tabs.
+     * While the delivery is being booked in, a line placed short of what was delivered stays pending, so it shows in
+     * both tabs, until the rest is checked or goods in closes it as not received.
      */
-    public static function wherePending(Builder|HasMany|QueryBuilder $query): void
+    public static function wherePending(Builder|HasMany|QueryBuilder $query, StockDelivery $stockDelivery): void
     {
-        $query->where(function ($query) {
-            $query->whereIn('stock_delivery_items.state', self::pendingItemStates())
-                ->orWhere(function ($query) {
+        $query->where(function ($query) use ($stockDelivery) {
+            $query->whereIn('stock_delivery_items.state', self::pendingItemStates());
+
+            if ($stockDelivery->isInGoodsIn()) {
+                $query->orWhere(function ($query) {
                     $query->where('stock_delivery_items.state', StockDeliveryItemStateEnum::PLACED->value)
-                        ->whereColumn('stock_delivery_items.unit_quantity_checked', '<', 'stock_delivery_items.unit_quantity');
+                        ->whereColumn('stock_delivery_items.unit_quantity_checked', '<', 'stock_delivery_items.unit_quantity')
+                        ->whereRaw("not jsonb_exists(coalesce(stock_delivery_items.data, '{}'::jsonb), 'remainder_not_received')");
                 });
+            }
         });
     }
 
@@ -96,7 +101,7 @@ class IndexStockDeliveryItems extends OrgAction
         ];
 
         $pendingItems = $stockDelivery->items();
-        self::wherePending($pendingItems);
+        self::wherePending($pendingItems, $stockDelivery);
 
         $counts = $pendingItems
             ->selectRaw(collect($conditions)->map(fn (string $condition, string $key) => "count(*) filter (where $condition) as $key")->implode(', '))
@@ -156,7 +161,7 @@ class IndexStockDeliveryItems extends OrgAction
         $query->where('stock_delivery_items.stock_delivery_id', $parent->id);
 
         if ($pendingOnly) {
-            self::wherePending($query);
+            self::wherePending($query, $parent);
         }
 
         if ($stateFilter) {
@@ -291,6 +296,7 @@ class IndexStockDeliveryItems extends OrgAction
                 'stock_delivery_items.unit_quantity',
                 'stock_delivery_items.unit_quantity_checked',
                 'stock_delivery_items.unit_quantity_placed',
+                'stock_delivery_items.data',
                 'stock_delivery_items.net_amount',
                 'stock_delivery_items.org_net_amount',
                 'stock_delivery_items.org_exchange',

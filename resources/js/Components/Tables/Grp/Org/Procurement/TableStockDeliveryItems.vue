@@ -33,6 +33,7 @@ import Select from 'primevue/select'
 import { Dialog } from 'primevue'
 import { useConfirm } from 'primevue/useconfirm'
 import { ctrans, ctransChoice } from '@/Composables/useTrans'
+import { useFormatTime } from '@/Composables/useFormatTime'
 import { skoAndCartonPackingLabel } from '@/Composables/packs'
 
 library.add(faInventory, faBox, faSpellCheck, faBoxCheck, faTrashAlt, faExclamationCircle, faSpinner, faClipboardList, faSeedling, faTruck, faCheck, faClipboardCheck, faCheckDouble, faTimesCircle, faSave, faUndoAlt, faHandHoldingBox, faBoxOpen, faTimes, faPencil, faCommentAltExclamation, falExclamationCircle, faRedoAlt)
@@ -1300,6 +1301,17 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                                 class="py-0"
                                 @click="confirmChangeState($event, item, item.checkedRoute, ctrans('Mark :code as not received? The delivery closes without it once everything else is booked in.', { code: item.code }), ctrans('Not received'), { sko_quantity_checked: 0 }, true)"
                             />
+                            <Button
+                                v-if="item.remainderNotReceivedRoute"
+                                v-tooltip="ctrans('The remaining :quantity were not received', { quantity: formatQuantity(Number(item.remainder_sko_quantity)) })"
+                                icon="fal fa-times"
+                                :label="formatQuantity(Number(item.remainder_sko_quantity))"
+                                :size="screenType != 'mobile' ? 'xs' : 'md'"
+                                type="negative"
+                                :loading="isProcessing || changingId === item.id"
+                                class="py-0"
+                                @click="confirmChangeState($event, item, item.remainderNotReceivedRoute, ctrans('Close :code with :checked received? The remaining :quantity are recorded as not received and the line leaves Pending items.', { code: item.code, checked: formatQuantity(Number(item.sko_quantity_checked)), quantity: formatQuantity(Number(item.remainder_sko_quantity)) }), ctrans('Rest not received'), {}, true)"
+                            />
                         </div>
                     </template>
                 </NumberWithButtonSave>
@@ -1310,6 +1322,14 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                     :isBatchTracked="item.is_batch_tracked"
                     :route="item.batchesRoute"
                     @saved="reloadStockDelivery" />
+                <span
+                    v-if="item.remainder_not_received"
+                    v-tooltip="ctrans('Closed by :name on :date', { name: item.remainder_not_received.user_name ?? '-', date: useFormatTime(item.remainder_not_received.at) })"
+                    class="inline-flex items-center gap-x-1 whitespace-nowrap rounded bg-red-50 px-1.5 text-xs text-red-600 ring-1 ring-inset ring-red-200"
+                >
+                    <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                    {{ ctrans(':quantity not received', { quantity: formatQuantity(Number(item.remainder_sko_quantity)) }) }}
+                </span>
             </div>
             <div v-else class="grid justify-items-end gap-y-1">
                 <span>{{ formatQuantity(Number(item.sko_quantity_checked)) }}</span>
@@ -1319,6 +1339,14 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                     :checkedSkos="Number(item.sko_quantity_checked)"
                     :isBatchTracked="item.is_batch_tracked"
                     :route="null" />
+                <span
+                    v-if="item.remainder_not_received"
+                    v-tooltip="ctrans('Closed by :name on :date', { name: item.remainder_not_received.user_name ?? '-', date: useFormatTime(item.remainder_not_received.at) })"
+                    class="inline-flex items-center gap-x-1 whitespace-nowrap rounded bg-red-50 px-1.5 text-xs text-red-600 ring-1 ring-inset ring-red-200"
+                >
+                    <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                    {{ ctrans(':quantity not received', { quantity: formatQuantity(Number(item.remainder_sko_quantity)) }) }}
+                </span>
             </div>
         </template>
 
