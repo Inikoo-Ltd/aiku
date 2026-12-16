@@ -1162,6 +1162,45 @@ test('a damaged or missing claim on faire keeps the vat the invoice charged', fu
     UpdateProduct::run($product->refresh(), ['units' => $originalUnits, 'price' => $originalPrice]);
 });
 
+/** HELP-5320: an order edited on Faire comes back with a new id for an item it already had; the refresh deleted the invoiced line and its invoice line and added the product again as a line nobody invoiced. */
+test('a faire item reissued under a new id keeps its line and its invoice line', function () {
+    $product       = $this->standardProduct;
+    $originalPrice = $product->price;
+    $originalUnits = $product->units;
+    $originalMid   = $product->marketplace_id;
+    $variantId     = 'pv_help5320_'.uniqid();
+    $product->updateQuietly(['units' => 1, 'marketplace_id' => $variantId]);
+
+    $order = StoreOrder::make()->action($this->customer, []);
+    $order->updateQuietly(['external_id' => 'help5320_'.uniqid()]);
+    $line = StoreTransaction::make()->action(
+        order: $order->refresh(),
+        historicAsset: $product->historicAsset,
+        modelData: ['quantity_ordered' => 1, 'gross_amount' => 10, 'net_amount' => 10, 'marketplace_id' => 'oi_help5320a_'.uniqid()],
+        strict: false
+    );
+    createWarehouse();
+    SubmitOrder::make()->action($order->refresh());
+    $invoice = GenerateInvoiceFromOrder::make()->handle($order->refresh());
+
+    $reissuedId = 'oi_help5320b_'.uniqid();
+    Http::fake(['*faire.com/*' => Http::response([
+        'state'        => 'DELIVERED',
+        'items'        => [['id' => $reissuedId, 'variant_id' => $variantId, 'quantity' => 1, 'price' => ['amount_minor' => 1000, 'currency' => $this->shop->currency->code]]],
+        'payout_costs' => [],
+    ])]);
+    UpdateFaireOrder::make()->handle($order->refresh());
+
+    expect($order->transactions()->where('model_type', 'Product')->pluck('id')->all())->toBe([$line->id])
+        ->and($line->refresh()->marketplace_id)->toBe($reissuedId)
+        ->and($invoice->invoiceTransactions()->where('model_type', 'Product')->value('marketplace_id'))->toBe($reissuedId)
+        ->and((float)$invoice->refresh()->net_amount)->toBe(10.0);
+
+    $invoice->delete();
+    $product->updateQuietly(['marketplace_id' => $originalMid]);
+    UpdateProduct::run($product->refresh(), ['units' => $originalUnits, 'price' => $originalPrice]);
+});
+
 /**
  * INI-203. A product built for the invoicing snapshot: its own price and the org stocks it is made of.
  *

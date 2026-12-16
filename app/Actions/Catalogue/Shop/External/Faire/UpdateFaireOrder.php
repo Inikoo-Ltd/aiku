@@ -85,12 +85,11 @@ class UpdateFaireOrder extends OrgAction
 
         $transactionCommissionsFactor = Arr::get($orderFaireData, 'payout_costs.commission_bps', 0) / 10000;
         $orderCommission              = Arr::get($orderFaireData, 'payout_costs.commission.amount_minor', 0) / 100;
-        $faireItemIds                 = [];
+        $faireItemIds                 = Arr::pluck($orderFaireData['items'], 'id');
 
         foreach ($orderFaireData['items'] as $item) {
-            $faireItemIds[] = $item['id'];
-
-            $transaction = Transaction::where('order_id', $order->id)->where('marketplace_id', $item['id'])->first();
+            $transaction = Transaction::where('order_id', $order->id)->where('marketplace_id', $item['id'])->first()
+                ?? $this->adoptReissuedFaireLine($order, $item, $faireItemIds);
             if (!$transaction) {
                 $transactionData = $this->addTransaction($item, $order->shop, $transactionCommissionsFactor);
                 if ($transactionData['state'] == 'ok') {
@@ -260,6 +259,37 @@ class UpdateFaireOrder extends OrgAction
         ]);
 
         $this->reportDivergenceFromFaire($order->refresh(), $invoice?->refresh(), $orderFaireData, $amountOff, $faireTaxAmount);
+    }
+
+    /**
+     * Faire reissues an item under a new id when the order is edited on Faire. Matched by id alone,
+     * a dispatched and invoiced line was deleted with its invoice line and the same product came
+     * back as a new line nobody invoiced (HELP-5320). A line of the same variant whose id Faire no
+     * longer lists is that item, so it takes the new id and keeps what was done to it.
+     */
+    public function adoptReissuedFaireLine(Order $order, array $item, array $faireItemIds): ?Transaction
+    {
+        $variantId = Arr::get($item, 'variant_id');
+        if (!$variantId) {
+            return null;
+        }
+
+        $transaction = Transaction::where('order_id', $order->id)
+            ->where('model_type', 'Product')
+            ->whereNotNull('marketplace_id')
+            ->whereNotIn('marketplace_id', $faireItemIds)
+            ->whereIn('model_id', Product::where('shop_id', $order->shop_id)->where('marketplace_id', $variantId)->select('id'))
+            ->orderBy('id')
+            ->first();
+
+        if (!$transaction) {
+            return null;
+        }
+
+        InvoiceTransaction::where('transaction_id', $transaction->id)->update(['marketplace_id' => $item['id']]);
+        $transaction->update(['marketplace_id' => $item['id']]);
+
+        return $transaction;
     }
 
     /**
