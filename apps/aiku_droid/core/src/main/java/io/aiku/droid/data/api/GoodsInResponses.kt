@@ -76,6 +76,7 @@ object GoodsInResponses {
         }
         StockDeliveryWrite.CheckAll -> post("check-all")
         is StockDeliveryWrite.Check -> post("items/${write.itemId}/check") { put("sko_quantity", GoodsOutResponses.quantityValue(write.skoQuantity)) }
+        is StockDeliveryWrite.RestNotReceived -> post("items/${write.itemId}/check") { put("rest_not_received", true) }
         is StockDeliveryWrite.Place -> post("items/${write.itemId}/place") {
             put("quantity", GoodsOutResponses.quantityValue(write.quantity))
             putTarget(write.target)

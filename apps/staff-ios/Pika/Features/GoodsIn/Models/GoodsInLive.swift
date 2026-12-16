@@ -404,6 +404,10 @@ final class GoodsInDeliveryFeed {
         await act(.check(itemID: itemID, skoQuantity: 0))
     }
 
+    func restNotReceived(itemID: Int) async {
+        await act(.restNotReceived(itemID: itemID))
+    }
+
     func place(itemID: Int, quantity: Double, target: GoodsInPlaceTarget, setAsPickingLocation: Bool) async {
         await act(.place(itemID: itemID, quantity: quantity, target: target, setAsPickingLocation: setAsPickingLocation, clientRequestID: GoodsInText.newRequestID()))
     }
@@ -1268,10 +1272,29 @@ extension MobileStockDeliveryItem {
         L10n.format("%@ · expected %@", name, GoodsInText.quantity(skoExpected, label: skoExpectedLabel))
     }
 
+    var countStart: Double {
+        guard skoPlaced > 0 else { return skoChecked ?? skoExpected }
+        return skoToPlace > 0 ? skoToPlace : skoOutstanding
+    }
+
+    func checkedTotal(count: Double) -> Double { skoPlaced + count }
+
+    @MainActor
+    var putAwayLine: String {
+        L10n.format("%@ put away · %@ outstanding of %@", GoodsInText.quantity(skoPlaced, label: skoPlacedLabel), GoodsInText.quantity(skoOutstanding, label: skoOutstandingLabel), GoodsInText.quantity(skoExpected, label: skoExpectedLabel))
+    }
+
+    @MainActor
+    var progressLine: String {
+        L10n.format("%@ · %@ put away · %@ outstanding", name, GoodsInText.quantity(skoPlaced, label: skoPlacedLabel), GoodsInText.quantity(skoOutstanding, label: skoOutstandingLabel))
+    }
+
     @MainActor
     var checkLook: (chip: Chip?, subtitle: String) {
         guard let checked = skoChecked else { return (nil, expectedLine) }
         if isNotReceived { return (Chip("Not received", .danger), L10n.format("%@ · checked as 0", name)) }
+        if isRestNotReceived { return (Chip("Rest not received", .warn), progressLine) }
+        if skoPlaced > 0, skoOutstanding > 0 { return (Chip("Partly put away", .warn), progressLine) }
         if checked < skoExpected { return (Chip("Checked · under", .warn), expectedLine) }
         if checked > skoExpected { return (Chip("Checked · over", .orange), expectedLine) }
         return (Chip("Checked", .success), expectedLine)

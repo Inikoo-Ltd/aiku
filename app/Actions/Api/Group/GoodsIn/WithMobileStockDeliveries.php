@@ -15,6 +15,7 @@ use App\Actions\GoodsIn\StockDelivery\CancelStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\ReceiveStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UI\GetStockDeliveryGoodsInChecklist;
 use App\Actions\GoodsIn\StockDelivery\UI\ShowStockDelivery;
+use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemRemainderNotReceived;
 use App\Enums\GoodsIn\Sowing\SowingTypeEnum;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
@@ -307,6 +308,7 @@ trait WithMobileStockDeliveries
         $unitsPerSko     = $item->unitsPerSko();
         $checked         = (float) $item->unit_quantity_checked;
         $placed          = (float) $item->unit_quantity_placed;
+        $isPending       = $item->state === StockDeliveryItemStateEnum::CHECKED;
 
         return [
             'id'                       => $item->id,
@@ -329,6 +331,9 @@ trait WithMobileStockDeliveries
                 : $this->skoFields('sko_checked', $checked / $unitsPerSko, $packedIn)),
             ...$this->skoFields('sko_placed', $placed / $unitsPerSko, $packedIn),
             ...$this->skoFields('sko_to_place', max(0, $checked - $placed) / $unitsPerSko, $packedIn),
+            ...$this->skoFields('sko_outstanding', $isPending ? max(0, (float) $item->unit_quantity - $placed) / $unitsPerSko : 0, $packedIn),
+            'is_rest_not_received'     => SetStockDeliveryItemRemainderNotReceived::isMarked($item),
+            'can_set_rest_not_received' => SetStockDeliveryItemRemainderNotReceived::canBeMarked($item),
             'has_picking_location'     => $this->hasPickingLocation($locations),
             'locations'                => $locations->map(fn ($location) => [
                 'location_org_stock_id'   => $location->id,

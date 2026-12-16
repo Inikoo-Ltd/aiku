@@ -87,6 +87,7 @@ fun deliveryItem(
     checked: Double? = null,
     placed: Double = 0.0,
     toPlace: Double = 0.0,
+    outstanding: Double = 0.0,
     skoId: Long = id * 10,
     barcode: String? = null,
     locations: List<ItemLocation> = emptyList(),
@@ -99,6 +100,7 @@ fun deliveryItem(
     skoChecked = checked,
     skoPlaced = placed,
     skoToPlace = toPlace,
+    skoOutstanding = outstanding,
     hasPickingLocation = hasPickingLocation,
     locations = locations,
 )

@@ -1,4 +1,8 @@
 {
+    "Partially placed": "部分上架",
+    "Counted :counted · placed :placed · outstanding :outstanding": "已清点 :counted · 已上架 :placed · 未到 :outstanding",
+    "Next count, on top of :placed placed": "下一次清点（另有 :placed 已上架）",
+    "Checked :quantity. The rest was not received.": "已检查 :quantity。其余未收到。",
     "Expected, the customer is sending it back": "预计，客户正在寄回",
     "Only an expected return can be received.": "只能接收预计中的退货。",
     "Waiting for your parcel": "等待您的包裹",

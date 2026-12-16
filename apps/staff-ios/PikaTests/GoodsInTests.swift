@@ -155,4 +155,42 @@ struct GoodsInTests {
         #expect(GoodsInText.returnTone("returning") == .info)
         #expect(GoodsInText.returnTone("done") == .success)
     }
+
+    @Test func partlyPlacedLineDecodesLeniently() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let full = try decoder.decode(MobileStockDeliveryItem.self, from: Data(#"{"id":1,"state":"checked","sko_expected":30,"sko_checked":7,"sko_placed":7,"sko_to_place":0,"sko_outstanding":23,"sko_outstanding_label":"23","is_rest_not_received":true,"can_set_rest_not_received":true}"#.utf8))
+        let old = try decoder.decode(MobileStockDeliveryItem.self, from: Data(#"{"id":1,"state":"checked","sko_expected":30,"sko_checked":7,"sko_placed":7,"sko_to_place":0}"#.utf8))
+
+        #expect(full.skoOutstanding == 23 && full.skoOutstandingLabel == "23")
+        #expect(full.isRestNotReceived && full.canSetRestNotReceived)
+        #expect(old.skoOutstanding == 0 && !old.isRestNotReceived && !old.canSetRestNotReceived)
+    }
+
+    @Test func partlyPlacedLineNeedsAnotherCount() {
+        #expect(MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 7, skoPlaced: 7, skoToPlace: 0, skoOutstanding: 23).needsCheck)
+        #expect(!MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 7, skoPlaced: 0, skoToPlace: 7, skoOutstanding: 23).needsCheck)
+        #expect(!MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 30, skoPlaced: 30).needsCheck)
+        #expect(!MobileStockDeliveryItem(id: 1, state: "placed", sko: nil, skoExpected: 30, skoChecked: 7, skoPlaced: 7, skoOutstanding: 23).needsCheck)
+    }
+
+    @Test func countsAddUpOnALineWithStockOnAShelf() {
+        let partly = MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 7, skoPlaced: 7, skoToPlace: 0, skoOutstanding: 23)
+        let waiting = MobileStockDeliveryItem(id: 1, state: "checked", sko: nil, skoExpected: 30, skoChecked: 12, skoPlaced: 7, skoToPlace: 5, skoOutstanding: 23)
+        let fresh = MobileStockDeliveryItem(id: 1, state: "received", sko: nil, skoExpected: 30)
+
+        #expect(partly.countStart == 23)
+        #expect(waiting.countStart == 5)
+        #expect(fresh.countStart == 30)
+        #expect(partly.checkedTotal(count: 10) == 17)
+        #expect(fresh.checkedTotal(count: 12) == 12)
+    }
+
+    @Test func restNotReceivedSendsNoQuantity() {
+        let write = GoodsInDeliveryWrite.restNotReceived(itemID: 9)
+
+        #expect(write.path == "items/9/check")
+        #expect(write.body == ["rest_not_received": .bool(true)])
+        #expect(GoodsInDeliveryWrite.check(itemID: 9, skoQuantity: 17).body == ["sko_quantity": .number(17)])
+    }
 }

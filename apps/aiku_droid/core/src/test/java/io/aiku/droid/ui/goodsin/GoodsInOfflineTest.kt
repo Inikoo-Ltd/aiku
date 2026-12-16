@@ -291,6 +291,22 @@ class GoodsInOfflineTest {
     }
 
     @Test
+    fun `offline, a placement lowers the outstanding SKOs of a line counted short`() {
+        api.delivery = GoodsOutResult.Loaded(
+            stockDelivery(StockDeliveryState.BOOKING_IN, listOf(deliveryItemToPlace.copy(skoExpected = 30.0, skoOutstanding = 24.0)), listOf(GoodsInActionKey.PLACE)),
+        )
+        val delivery = StockDeliveryViewModel(api, FakeInventoryApi(), FakeSessions(), warehouseId = 1, stockDeliveryId = 1, offlineWork = offline).also { it.onStart() }
+        offline.online.value = false
+
+        delivery.place(itemId = 10, quantity = 6.0, target = PlaceTarget.Link(5501, "A-01"), setAsPickingLocation = false)
+
+        val shown = delivery.state.value.delivery?.item(10)
+        assertEquals(18.0, shown?.skoOutstanding ?: -1.0, 0.0)
+        assertEquals(0.0, shown?.skoToPlace ?: -1.0, 0.0)
+        assertTrue(shown?.needsCheck == true)
+    }
+
+    @Test
     fun `a placement that cannot reach Aiku is queued with its request id, a server error stays unsure`() {
         val delivery = openDelivery()
         api.deliveryWriteResults = { GoodsOutResult.Unreachable }

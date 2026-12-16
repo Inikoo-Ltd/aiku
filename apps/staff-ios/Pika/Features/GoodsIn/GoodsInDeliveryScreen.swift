@@ -208,7 +208,7 @@ private struct GoodsInDeliveryContent: View {
             guard let receive = delivery.availableActions.action(GoodsInActionKey.receive) else { return nil }
             return receive.isDisabled ? .disabled(receive, fallback: "Mark as received") : .receive(receive)
         case .check:
-            guard let check = delivery.availableActions.action(GoodsInActionKey.check), delivery.items.contains(where: \.needsCheck) else { return nil }
+            guard let check = delivery.availableActions.action(GoodsInActionKey.check), delivery.items.contains(where: { !$0.isDone && $0.skoChecked == nil }) else { return nil }
             return check.isDisabled ? .disabled(check, fallback: "Check all items") : .checkAll(check)
         case .place:
             guard let place = delivery.availableActions.action(GoodsInActionKey.place), let next = delivery.nextToPlace else { return nil }
@@ -263,6 +263,7 @@ private struct GoodsInDeliveryContent: View {
                     problem: sheetProblem ?? feed.writeErrors.values.first,
                     onSave: { quantity in Task { await feed.check(itemID: item.id, skoQuantity: quantity) } },
                     onNotReceived: { Task { await feed.notReceived(itemID: item.id) } },
+                    onRestNotReceived: { Task { await feed.restNotReceived(itemID: item.id) } },
                     onDismiss: closeSheet
                 )
             }
@@ -424,6 +425,8 @@ private struct GoodsInDeliveryContent: View {
             return sent == 0 ? L10n.format("%@ set as not received", code) : L10n.format("%@ · %@ checked", code, GoodsInText.number(sent))
         case .recordCheck(_, let result, _, _, _):
             return result == .passed ? "Check passed" : "Check recorded as failed"
+        case .restNotReceived(let itemID):
+            return L10n.format("%@ · rest set as not received", current.item(itemID)?.code ?? "")
         case .place, .placeAll, .addItem:
             return nil
         }
@@ -628,7 +631,7 @@ private struct GoodsInDoneItems: View {
             GoodsInItemRow(
                 code: item.code,
                 subtitle: placements.isEmpty ? item.name : placements,
-                chip: item.stateLabel.isEmpty ? nil : Chip(item.stateLabel, item.state == GoodsInDeliveryStateKey.cancelled ? .danger : .success),
+                chip: item.isRestNotReceived ? Chip("Rest not received", .warn) : item.stateLabel.isEmpty ? nil : Chip(item.stateLabel, item.state == GoodsInDeliveryStateKey.cancelled ? .danger : .success),
                 done: GoodsInText.quantity(item.skoPlaced, label: item.skoPlacedLabel),
                 required: GoodsInText.quantity(item.skoChecked ?? item.skoExpected, label: item.skoCheckedLabel ?? item.skoExpectedLabel),
                 quantityTone: .success,
@@ -674,6 +677,7 @@ struct GoodsInCheckedQuantitySheet: View {
     let problem: String?
     let onSave: (Double) -> Void
     let onNotReceived: () -> Void
+    let onRestNotReceived: () -> Void
     let onDismiss: () -> Void
     @State private var checked: Double
 
@@ -683,6 +687,7 @@ struct GoodsInCheckedQuantitySheet: View {
         problem: String?,
         onSave: @escaping (Double) -> Void,
         onNotReceived: @escaping () -> Void,
+        onRestNotReceived: @escaping () -> Void,
         onDismiss: @escaping () -> Void
     ) {
         self.item = item
@@ -690,14 +695,16 @@ struct GoodsInCheckedQuantitySheet: View {
         self.problem = problem
         self.onSave = onSave
         self.onNotReceived = onNotReceived
+        self.onRestNotReceived = onRestNotReceived
         self.onDismiss = onDismiss
-        _checked = State(initialValue: item.skoChecked ?? item.skoExpected)
+        _checked = State(initialValue: item.countStart)
     }
 
     var body: some View {
-        let difference = GoodsInDifference.of(checked: checked, expected: item.skoExpected)
-        SheetScaffold(title: L10n.format("%@ · checked quantity", item.code), subtitle: item.expectedLine) {
-            SheetSectionLabel("Checked (SKOs)")
+        let total = item.checkedTotal(count: checked)
+        let difference = GoodsInDifference.of(checked: total, expected: item.skoExpected)
+        SheetScaffold(title: L10n.format("%@ · checked quantity", item.code), subtitle: item.skoPlaced > 0 ? item.putAwayLine : item.expectedLine) {
+            SheetSectionLabel(item.skoPlaced > 0 ? "Counted now (SKOs)" : "Checked (SKOs)")
             GoodsInQuantityStepper(value: checked, minimum: 0) { checked = $0 }
             Card {
                 ListRow("Difference", subtitle: difference.description) {
@@ -708,8 +715,8 @@ struct GoodsInCheckedQuantitySheet: View {
             GoodsInHelper("Count in SKOs (outers). Purchasing resolves differences: recount, unit error, supplier claim or surplus accepted.")
         } footer: {
             GoodsInSheetProblem(problem: problem)
-            AikuButton(L10n.format("Save %@ checked", GoodsInText.number(checked)), icon: .check, isLoading: isWorking) {
-                onSave(checked)
+            AikuButton(L10n.format("Save %@ checked", GoodsInText.number(total)), icon: .check, isLoading: isWorking) {
+                onSave(total)
             }
             .accessibilityIdentifier("goodsIn.check.save")
             AikuButton(L10n.format("Check all %@", GoodsInText.quantity(item.skoExpected, label: item.skoExpectedLabel)), icon: .checkDouble, kind: .secondary) {
@@ -717,11 +724,20 @@ struct GoodsInCheckedQuantitySheet: View {
             }
             .disabled(isWorking)
             .accessibilityIdentifier("goodsIn.check.all")
-            AikuButton("Check as 0 · not received", kind: .danger) {
-                onNotReceived()
+            if item.skoPlaced == 0 {
+                AikuButton("Check as 0 · not received", kind: .danger) {
+                    onNotReceived()
+                }
+                .disabled(isWorking)
+                .accessibilityIdentifier("goodsIn.check.zero")
             }
-            .disabled(isWorking)
-            .accessibilityIdentifier("goodsIn.check.zero")
+            if item.canSetRestNotReceived {
+                AikuButton("Rest not received", kind: .danger) {
+                    onRestNotReceived()
+                }
+                .disabled(isWorking)
+                .accessibilityIdentifier("goodsIn.check.restNotReceived")
+            }
         }
     }
 }

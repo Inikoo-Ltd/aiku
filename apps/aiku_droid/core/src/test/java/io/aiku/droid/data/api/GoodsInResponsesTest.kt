@@ -166,6 +166,35 @@ class GoodsInResponsesTest {
     }
 
     @Test
+    fun `an item reads the rest-not-received fields and defaults them for older servers`() {
+        val body = """{"data":{"id":1,"reference":"SD1","state":"booking_in","items":[
+            {"id":1,"state":"checked","sko_expected":30,"sko_checked":7,"sko_placed":7,"sko_to_place":0,"sko_outstanding":"23","sko_outstanding_label":"23","is_rest_not_received":false,"can_set_rest_not_received":true},
+            {"id":2,"state":"checked","sko_expected":30,"sko_checked":7,"sko_placed":7,"sko_to_place":0,"is_rest_not_received":true},
+            {"id":3,"state":"received","sko_expected":5}]}}"""
+
+        val items = (GoodsInResponses.parseStockDelivery(200, body) as GoodsOutResult.Loaded).value.items
+
+        assertEquals(23.0, items[0].skoOutstanding, 0.0)
+        assertTrue(items[0].canSetRestNotReceived)
+        assertTrue(items[0].needsCheck)
+        assertTrue(items[1].isRestNotReceived)
+        assertFalse(items[1].canSetRestNotReceived)
+        assertEquals(0.0, items[1].skoOutstanding, 0.0)
+        assertFalse(items[1].needsCheck)
+        assertEquals(0.0, items[2].skoOutstanding, 0.0)
+        assertTrue(items[2].needsCheck)
+    }
+
+    @Test
+    fun `rest not received posts the flag without a quantity`() {
+        val request = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.RestNotReceived(itemId = 10))
+
+        assertEquals("items/10/check", request.path)
+        assertEquals(JsonPrimitive(true), request.body?.get("rest_not_received"))
+        assertNull(request.body?.get("sko_quantity"))
+    }
+
+    @Test
     fun `writes go to their paths with decimal quantities and exactly one location field`() {
         val check = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.Check(itemId = 10, skoQuantity = 2.5))
         val notReceived = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.Check(itemId = 10, skoQuantity = 0.0))

@@ -1215,7 +1215,13 @@ async function savePackedInside(item: any, outerItemId: number | null) {
         </template>
 
         <template #cell(delivered_quantity)="{ item }">
-            <span class="text-gray-500">{{ quantityBreakdown(item) }}</span>
+            <div class="grid gap-y-1">
+                <span class="text-gray-500">{{ quantityBreakdown(item) }}</span>
+                <span v-if="item.is_partially_placed" class="w-fit whitespace-nowrap rounded bg-amber-50 px-1.5 text-[10px] font-semibold uppercase leading-5 text-amber-700 ring-1 ring-inset ring-amber-200">{{ ctrans('Partially placed') }}</span>
+                <span v-if="item.state === 'checked' && Number(item.sko_quantity_checked) > 0" class="whitespace-nowrap text-xs text-gray-500">
+                    {{ ctrans('Counted :counted · placed :placed · outstanding :outstanding', { counted: formatQuantity(Number(item.sko_quantity_checked)), placed: formatQuantity(Number(item.sko_quantity_placed)), outstanding: formatQuantity(Number(item.sko_quantity_outstanding)) }) }}
+                </span>
+            </div>
         </template>
 
         <template #cell(checked_quantity)="{ item }">
@@ -1250,21 +1256,23 @@ async function savePackedInside(item: any, outerItemId: number | null) {
 
         <template #cell(checked_unit)="{ item, proxyItem }">
             <div class="grid justify-items-end gap-y-2" v-if="item.checkedRoute">
+                <span v-if="item.is_partially_placed" class="whitespace-nowrap text-xs text-gray-500">{{ ctrans('Next count, on top of :placed placed', { placed: formatQuantity(Number(item.sko_quantity_placed)) }) }}</span>
                 <NumberWithButtonSave
+                    :key="`checked-${item.id}-${item.is_partially_placed}-${item.unit_quantity_placed}`"
                     noUndoButton
                     @onError="(error: any) => {
                         proxyItem.errors = Object.values(error || {})
                     }"
-                    :modelValue="Number(item.sko_quantity_checked)"
+                    :modelValue="Number(item.is_partially_placed ? item.placement_remaining : item.sko_quantity_checked)"
                     @update:modelValue="() => proxyItem.errors ? proxyItem.errors = null : undefined"
                     saveOnForm
                     isUseAxios
                     isWithRefreshModel
                     :routeSubmit="item.checkedRoute"
-                    keySubmit="sko_quantity_checked"
+                    :keySubmit="item.is_partially_placed ? 'sko_quantity_to_place' : 'sko_quantity_checked'"
                     :bindToTarget="{
                         step: 1,
-                        min: Number(item.sko_quantity_placed)
+                        min: item.is_partially_placed ? 0 : Number(item.sko_quantity_placed)
                     }"
                     autoSave
                     @onSuccess="onCheckedSaved"
@@ -1301,6 +1309,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                                 class="py-0"
                                 @click="confirmChangeState($event, item, item.checkedRoute, ctrans('Mark :code as not received? The delivery closes without it once everything else is booked in.', { code: item.code }), ctrans('Not received'), { sko_quantity_checked: 0 }, true)"
                             />
+
                             <Button
                                 v-if="item.remainderNotReceivedRoute"
                                 v-tooltip="ctrans('The remaining :quantity were not received', { quantity: formatQuantity(Number(item.remainder_sko_quantity)) })"
@@ -1368,6 +1377,8 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                             <FontAwesomeIcon icon="fal fa-hand-holding-box" class="mr-1 text-gray-500" fixed-width aria-hidden="true" />
                             {{ formatQuantity(Number(sowing.quantity)) }}
                         </div>
+                        <span v-for="batch in sowing.batches ?? []" :key="batch.code" class="whitespace-nowrap rounded bg-gray-100 px-1.5 text-xs text-gray-600">{{ batch.code }} · {{ formatQuantity(Number(batch.quantity)) }}</span>
+                        <span v-if="sowing.sowed_at" class="basis-full whitespace-nowrap text-xs text-gray-400">{{ [sowing.sower, useFormatTime(sowing.sowed_at, { formatTime: 'hm' })].filter(Boolean).join(' · ') }}</span>
                     </div>
 
                     <div v-if="item.can_undo_sowings">

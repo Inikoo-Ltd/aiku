@@ -628,6 +628,9 @@
     <string name="goodsin_check_all_items">Kontrollera alla artiklar</string>
     <string name="goodsin_check_all_title">Kontrollera alla artiklar?</string>
     <string name="goodsin_check_as_zero">Kontrollera som 0 · ej mottaget</string>
+    <string name="goodsin_rest_not_received">Resten ej mottagen</string>
+    <string name="goodsin_stepper_this_count">Räknat nu (SKO)</string>
+    <string name="goodsin_put_away_outstanding">%1$s inlagda · %2$s kvar av %3$s</string>
     <string name="goodsin_check_failed">Underkänd</string>
     <string name="goodsin_check_last_by">Senast registrerad av %1$s</string>
     <string name="goodsin_check_note">Anteckning</string>

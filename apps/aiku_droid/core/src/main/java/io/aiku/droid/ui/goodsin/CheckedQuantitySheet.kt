@@ -48,12 +48,30 @@ internal fun checkLook(item: StockDeliveryItem): CheckLook {
     val expectedLine = expectedLine(item)
     return when {
         checked == null -> CheckLook(chip = null, tone = null, subtitle = expectedLine)
+        item.isRestNotReceived -> CheckLook(chip = stringResource(R.string.goodsin_rest_not_received), tone = Tone.Danger, subtitle = putAwayProgress(item))
+        item.skoPlaced > 0.0 && item.skoOutstanding > 0.0 -> CheckLook(chip = stringResource(R.string.goodsin_chip_checked_under), tone = Tone.Warn, subtitle = putAwayProgress(item))
         item.isNotReceived -> CheckLook(chip = stringResource(R.string.goodsin_not_received), tone = Tone.Danger, subtitle = stringResource(R.string.goodsin_item_checked_as_zero, item.name))
         checked < item.skoExpected -> CheckLook(chip = stringResource(R.string.goodsin_chip_checked_under), tone = Tone.Warn, subtitle = expectedLine)
         checked > item.skoExpected -> CheckLook(chip = stringResource(R.string.goodsin_chip_checked_over), tone = Tone.Orange, subtitle = expectedLine)
         else -> CheckLook(chip = stringResource(R.string.sd_state_checked), tone = Tone.Success, subtitle = expectedLine)
     }
 }
+
+internal fun checkSheetStart(item: StockDeliveryItem): Double = when {
+    item.skoPlaced <= 0.0 -> item.skoChecked ?: item.skoExpected
+    item.skoToPlace > 0.0 -> item.skoToPlace
+    else -> item.skoOutstanding
+}
+
+internal fun checkSheetTotal(item: StockDeliveryItem, counted: Double): Double = item.skoPlaced + counted
+
+@Composable
+internal fun putAwayProgress(item: StockDeliveryItem): String = stringResource(
+    R.string.goodsin_put_away_outstanding,
+    quantityText(item.skoPlaced, item.skoPlacedLabel),
+    quantityText(item.skoOutstanding, item.skoOutstandingLabel),
+    quantityText(item.skoExpected, item.skoExpectedLabel),
+)
 
 @Composable
 internal fun differenceOf(checked: Double, expected: Double): Difference {
@@ -89,11 +107,13 @@ internal fun CheckedQuantitySheet(
     problem: String?,
     onSave: (Double) -> Unit,
     onNotReceived: () -> Unit,
+    onRestNotReceived: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = LocalAikuColors.current
-    var checked by remember(item.id) { mutableDoubleStateOf(item.skoChecked ?: item.skoExpected) }
-    val difference = differenceOf(checked = checked, expected = item.skoExpected)
+    var checked by remember(item.id) { mutableDoubleStateOf(checkSheetStart(item)) }
+    val total = checkSheetTotal(item, checked)
+    val difference = differenceOf(checked = total, expected = item.skoExpected)
     val expectedText = quantityText(item.skoExpected, item.skoExpectedLabel)
 
     AikuBottomSheet(
@@ -103,8 +123,8 @@ internal fun CheckedQuantitySheet(
         footer = {
             ActionProblem(problem)
             AikuButton(
-                text = pluralStringResource(R.plurals.goodsin_save_checked, pluralQuantity(checked), quantityText(checked)),
-                onClick = { onSave(checked) },
+                text = pluralStringResource(R.plurals.goodsin_save_checked, pluralQuantity(total), quantityText(total)),
+                onClick = { onSave(total) },
                 icon = R.drawable.ic_ui_check,
                 isLoading = isWorking,
                 height = 52.dp,
@@ -118,16 +138,31 @@ internal fun CheckedQuantitySheet(
                 height = 52.dp,
                 modifier = Modifier.fillMaxWidth(),
             )
-            AikuButton(
-                text = stringResource(R.string.goodsin_check_as_zero),
-                onClick = onNotReceived,
-                style = ButtonStyle.Danger,
-                height = 52.dp,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (item.skoPlaced <= 0.0) {
+                AikuButton(
+                    text = stringResource(R.string.goodsin_check_as_zero),
+                    onClick = onNotReceived,
+                    style = ButtonStyle.Danger,
+                    height = 52.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (item.canSetRestNotReceived) {
+                AikuButton(
+                    text = stringResource(R.string.goodsin_rest_not_received),
+                    onClick = onRestNotReceived,
+                    style = ButtonStyle.Danger,
+                    isLoading = isWorking,
+                    height = 52.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         },
     ) {
-        SheetGroupLabel(text = stringResource(R.string.goodsin_stepper_checked))
+        if (item.skoPlaced > 0.0) {
+            HelperNote(text = putAwayProgress(item))
+        }
+        SheetGroupLabel(text = stringResource(if (item.skoPlaced > 0.0) R.string.goodsin_stepper_this_count else R.string.goodsin_stepper_checked))
         QuantityStepper(
             value = checked,
             valueText = quantityText(checked),

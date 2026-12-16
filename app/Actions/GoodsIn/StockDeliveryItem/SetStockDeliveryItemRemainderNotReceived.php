@@ -9,7 +9,11 @@
 
 namespace App\Actions\GoodsIn\StockDeliveryItem;
 
+use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateItems;
+use App\Actions\GoodsIn\StockDelivery\UpdatePurchaseOrdersDeliveryStateFromStockDelivery;
+use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateFromGoodsIn;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrderTransaction\UpdatePurchaseOrderTransactionDeliveryStateFromStockDeliveryItem;
 use App\Actions\Traits\Authorisations\WithGoodsInBookInAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
@@ -23,7 +27,8 @@ use Lorisleiva\Actions\ActionRequest;
 
 /**
  * Goods in closes a line that arrived short: the units still missing will not come with this delivery,
- * so the line leaves Pending items. The shortfall stays an under delivery for procurement to follow up.
+ * so the line leaves Pending items and is placed once what was counted is on a shelf. The shortfall stays an
+ * under delivery for procurement to follow up.
  */
 class SetStockDeliveryItemRemainderNotReceived extends OrgAction
 {
@@ -66,7 +71,16 @@ class SetStockDeliveryItemRemainderNotReceived extends OrgAction
             'at'            => now()->toIso8601String(),
         ];
 
-        return $this->update($stockDeliveryItem, ['data' => $data]);
+        $stockDeliveryItem = CalculateStockDeliveryItemTotalPlaced::run($this->update($stockDeliveryItem, ['data' => $data]));
+
+        $stockDelivery = $stockDeliveryItem->stockDelivery;
+
+        StockDeliveriesHydrateItems::run($stockDelivery);
+        UpdatePurchaseOrderTransactionDeliveryStateFromStockDeliveryItem::run($stockDeliveryItem);
+        UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery);
+        UpdatePurchaseOrdersDeliveryStateFromStockDelivery::run($stockDelivery->refresh());
+
+        return $stockDeliveryItem->refresh();
     }
 
     public function asController(StockDeliveryItem $stockDeliveryItem, ActionRequest $request): StockDeliveryItem

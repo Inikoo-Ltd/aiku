@@ -628,6 +628,9 @@
     <string name="goodsin_check_all_items">सभी आइटम जाँचें</string>
     <string name="goodsin_check_all_title">सभी आइटम जाँचें?</string>
     <string name="goodsin_check_as_zero">0 के रूप में जाँचें · प्राप्त नहीं हुआ</string>
+    <string name="goodsin_rest_not_received">शेष प्राप्त नहीं हुआ</string>
+    <string name="goodsin_stepper_this_count">अभी गिना गया (SKO)</string>
+    <string name="goodsin_put_away_outstanding">%1$s रखे गए · %3$s में से %2$s बाकी</string>
     <string name="goodsin_check_failed">असफल</string>
     <string name="goodsin_check_last_by">अंतिम बार %1$s द्वारा दर्ज</string>
     <string name="goodsin_check_note">नोट</string>

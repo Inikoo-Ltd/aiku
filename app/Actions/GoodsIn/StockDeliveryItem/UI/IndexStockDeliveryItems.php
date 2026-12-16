@@ -259,7 +259,7 @@ class IndexStockDeliveryItems extends OrgAction
             'orgStock.tradeUnits.image',
             'supplierProduct.image',
             'stockDelivery.currency',
-            'sowings' => fn ($sowings) => $sowings->where('type', SowingTypeEnum::SOW)->orderBy('id')->with('location'),
+            'sowings' => fn ($sowings) => $sowings->where('type', SowingTypeEnum::SOW)->orderBy('id')->with(['location', 'sower:id,contact_name']),
             'batches.batchCode',
             'feedback',
         ]);
@@ -296,6 +296,7 @@ class IndexStockDeliveryItems extends OrgAction
                 'stock_delivery_items.unit_quantity',
                 'stock_delivery_items.unit_quantity_checked',
                 'stock_delivery_items.unit_quantity_placed',
+                'stock_delivery_items.discrepancy_outcome',
                 'stock_delivery_items.data',
                 'stock_delivery_items.net_amount',
                 'stock_delivery_items.org_net_amount',
@@ -342,8 +343,11 @@ class IndexStockDeliveryItems extends OrgAction
             ->get()
             ->groupBy('org_stock_id');
 
+        $sowingBatches = StockDeliveryItemResource::sowingBatches($items->flatMap(fn (StockDeliveryItem $item) => $item->sowings->pluck('org_stock_movement_id')));
+
         foreach ($items as $item) {
             $item->setRelation('orgStockLocations', $locationsByOrgStock->get($item->org_stock_id, collect()));
+            $item->setRelation('sowingBatches', $sowingBatches);
         }
     }
 

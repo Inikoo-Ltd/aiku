@@ -628,6 +628,9 @@
     <string name="goodsin_check_all_items">Periksa semua item</string>
     <string name="goodsin_check_all_title">Periksa semua item?</string>
     <string name="goodsin_check_as_zero">Periksa sebagai 0 · tidak diterima</string>
+    <string name="goodsin_rest_not_received">Sisanya tidak diterima</string>
+    <string name="goodsin_stepper_this_count">Dihitung sekarang (SKO)</string>
+    <string name="goodsin_put_away_outstanding">%1$s disimpan · %2$s tersisa dari %3$s</string>
     <string name="goodsin_check_failed">Gagal</string>
     <string name="goodsin_check_last_by">Terakhir dicatat oleh %1$s</string>
     <string name="goodsin_check_note">Catatan</string>

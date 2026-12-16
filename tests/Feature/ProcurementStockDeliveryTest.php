@@ -64,6 +64,7 @@ use App\Actions\GoodsIn\StockDeliveryItem\StoreStockDeliveryItem;
 use App\Actions\GoodsIn\StockDeliveryItem\UI\IndexStockDeliveryItems;
 use App\Models\Helpers\Audit;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemCheckedQuantity;
+use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemRemainderNotReceived;
 use App\Actions\GoodsIn\StockDeliveryItem\UpdateStateToConfirmedStockDeliveryItem;
 use App\Actions\GoodsIn\StockDeliveryItem\UpdateStockDeliveryItem;
 use App\Actions\GoodsIn\StockDeliveryItem\UpsertStockDeliveryItemPlaced;
@@ -2190,7 +2191,7 @@ test('stock delivery counts under and over delivered items', function () {
         ->and($stockDelivery->number_stock_delivery_items_over_delivered)->toBe(1);
 });
 
-test('under delivered stock delivery item is placed and books in the delivery', function () {
+test('under delivered stock delivery item is placed and books in the delivery once the rest is not received', function () {
     $stockDelivery = createStockDeliveryWithItems($this, 'UNDER-PLACED', [10]);
     $stockDelivery = DispatchStockDelivery::make()->action($stockDelivery);
     $stockDelivery = UpdateStockDeliveryStateToReceived::make()->action($stockDelivery);
@@ -2204,7 +2205,12 @@ test('under delivered stock delivery item is placed and books in the delivery', 
     $stockDeliveryItem = UpsertStockDeliveryItemPlaced::make()->action($stockDeliveryItem, ['quantity' => 8, 'location_org_stock_id' => createLocationOrgStockFor($this, $stockDeliveryItem)->id]);
 
     expect((float) $stockDeliveryItem->unit_quantity_placed)->toBe(8.0)
-        ->and($stockDeliveryItem->state)->toBe(StockDeliveryItemStateEnum::PLACED)
+        ->and($stockDeliveryItem->state)->toBe(StockDeliveryItemStateEnum::CHECKED)
+        ->and($stockDelivery->fresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN);
+
+    $stockDeliveryItem = SetStockDeliveryItemRemainderNotReceived::make()->action($stockDeliveryItem);
+
+    expect($stockDeliveryItem->state)->toBe(StockDeliveryItemStateEnum::PLACED)
         ->and($stockDelivery->fresh()->state)->toBe(StockDeliveryStateEnum::BOOKED_IN)
         ->and($stockDelivery->fresh()->booked_in_at)->not->toBeNull();
 });
@@ -2369,7 +2375,8 @@ test('UI show stock delivery under over delivered items tab', function () {
             ->has(StockDeliveryTabsEnum::UNDER_OVER_DELIVERED->value.'.data', 1);
     });
 
-    UpsertStockDeliveryItemPlaced::make()->action($stockDeliveryItem, ['quantity' => 8, 'location_org_stock_id' => createLocationOrgStockFor($this, $stockDeliveryItem)->id]);
+    $stockDeliveryItem = UpsertStockDeliveryItemPlaced::make()->action($stockDeliveryItem, ['quantity' => 8, 'location_org_stock_id' => createLocationOrgStockFor($this, $stockDeliveryItem)->id]);
+    SetStockDeliveryItemRemainderNotReceived::make()->action($stockDeliveryItem);
 
     expect($stockDelivery->fresh()->state)->toBe(StockDeliveryStateEnum::BOOKED_IN);
 

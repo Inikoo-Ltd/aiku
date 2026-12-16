@@ -13,6 +13,11 @@ class CalculateStockDeliveryItemTotalPlaced
     use AsAction;
     use WithActionUpdate;
 
+    /**
+     * A line is placed once all that was counted is on a shelf and nothing expected is left undecided: a line
+     * counted short stays checked until the rest is counted, goods in says the rest was not received or
+     * procurement decides the discrepancy (HELP-5298). A line already placed is never taken back for that alone.
+     */
     public function handle(StockDeliveryItem $stockDeliveryItem): StockDeliveryItem
     {
         if ($stockDeliveryItem->state === StockDeliveryItemStateEnum::CANCELLED) {
@@ -23,11 +28,16 @@ class CalculateStockDeliveryItemTotalPlaced
         $checked   = (float) $stockDeliveryItem->unit_quantity_checked;
         $isChecked = $stockDeliveryItem->checked_at !== null || $checked > 0;
 
+        $isShortfallSettled = $checked - (float) $stockDeliveryItem->unit_quantity > -0.00005
+            || (bool) $stockDeliveryItem->discrepancy_outcome?->isResolved()
+            || SetStockDeliveryItemRemainderNotReceived::isMarked($stockDeliveryItem)
+            || $stockDeliveryItem->state === StockDeliveryItemStateEnum::PLACED;
+
         $state = match (true) {
-            $isChecked && $checked <= 0         => StockDeliveryItemStateEnum::NOT_RECEIVED,
-            $checked > 0 && $placed >= $checked => StockDeliveryItemStateEnum::PLACED,
-            $isChecked                          => StockDeliveryItemStateEnum::CHECKED,
-            default                             => StockDeliveryItemStateEnum::RECEIVED,
+            $isChecked && $checked <= 0                                => StockDeliveryItemStateEnum::NOT_RECEIVED,
+            $checked > 0 && $placed >= $checked && $isShortfallSettled => StockDeliveryItemStateEnum::PLACED,
+            $isChecked                                                 => StockDeliveryItemStateEnum::CHECKED,
+            default                                                    => StockDeliveryItemStateEnum::RECEIVED,
         };
 
         return $this->update($stockDeliveryItem, [

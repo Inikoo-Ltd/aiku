@@ -53,6 +53,7 @@ use App\Models\Inventory\OrganisationStockHistory;
 use Lorisleiva\Actions\Decorators\JobDecorator;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemBatches;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemCheckedQuantity;
+use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemRemainderNotReceived;
 use App\Actions\GoodsIn\StockDeliveryItem\UpdateStockDeliveryItem;
 use App\Actions\GoodsIn\StockDeliveryItem\UpsertStockDeliveryItemPlaced;
 use App\Actions\Procurement\OrgAgent\StoreOrgAgent;
@@ -1053,7 +1054,10 @@ test('a placed agent container is costed from its agent invoice and completes it
     $stockDelivery = UpdateStockDeliveryStateToReceived::make()->action($stockDelivery);
     foreach ($stockDelivery->items()->orderBy('id')->get() as $index => $item) {
         $item = SetStockDeliveryItemCheckedQuantity::make()->action($item->fresh(), ['unit_quantity_checked' => $index === 0 ? 12 : 15]);
-        SetStockDeliveryItemAsPlaced::make()->action($item, ['location_org_stock_id' => createLocationOrgStockFor($this, $item)->id]);
+        $item = SetStockDeliveryItemAsPlaced::make()->action($item, ['location_org_stock_id' => createLocationOrgStockFor($this, $item)->id]);
+        if ($index === 1) {
+            SetStockDeliveryItemRemainderNotReceived::make()->action($item->refresh());
+        }
     }
 
     $stockDelivery = StartStockDeliveryCosting::make()->action($stockDelivery->fresh());
@@ -1800,6 +1804,9 @@ test('a put away can be undone while the delivery is booked in, which steps it b
     $shortItem = SetStockDeliveryItemCheckedQuantity::make()->action($shortItem, ['unit_quantity_checked' => 8]);
     $fullItem  = SetStockDeliveryItemCheckedQuantity::make()->action($fullItem, ['unit_quantity_checked' => 10]);
     $shortItem = SetStockDeliveryItemAsPlaced::make()->action($shortItem, ['location_org_stock_id' => createLocationOrgStockFor($this, $shortItem)->id]);
+
+    expect($shortItem->refresh()->state)->toBe(StockDeliveryItemStateEnum::CHECKED);
+    SetStockDeliveryItemRemainderNotReceived::make()->action($shortItem);
 
     expect($stockDelivery->fresh()->bookingInLinesLeft())->toBe(['unplaced' => 1, 'discrepancies' => 1]);
 

@@ -129,7 +129,10 @@ private fun StockDeliveryItem.withPlacement(action: QueuedAction): StockDelivery
     val linkId = action.payload.longField(GoodsInOfflinePayloads.LOCATION_ORG_STOCK_ID)
     val packedIn = sko?.packedIn
     val toPlace = (skoToPlace - quantity).coerceAtLeast(0.0)
+    val outstanding = (skoOutstanding - quantity).coerceAtLeast(0.0)
     return copy(
+        skoOutstanding = outstanding,
+        skoOutstandingLabel = skoLabel(outstanding, packedIn),
         skoPlaced = skoPlaced + quantity,
         skoPlacedLabel = skoLabel(skoPlaced + quantity, packedIn),
         skoToPlace = toPlace,

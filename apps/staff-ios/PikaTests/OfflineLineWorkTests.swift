@@ -13,7 +13,7 @@ struct OfflineLineWorkTests {
     private static let shelf = MobileGoodsInItemLocation(locationOrgStockId: 77204, location: MobileGoodsInPlaceRef(id: 12, code: "67A6"), type: "picking", quantity: 4)
 
     private static let delivery = MobileStockDelivery(id: 36604, reference: "AEU10106", state: "checked", items: [
-        MobileStockDeliveryItem(id: 177817, state: "checked", sko: MobileGoodsInSko(id: 9, code: "ABB-07a"), skoExpected: 30, skoChecked: 30, skoPlaced: 10, skoToPlace: 20, locations: [shelf]),
+        MobileStockDeliveryItem(id: 177817, state: "checked", sko: MobileGoodsInSko(id: 9, code: "ABB-07a"), skoExpected: 30, skoChecked: 30, skoPlaced: 10, skoToPlace: 20, skoOutstanding: 20, locations: [shelf]),
     ])
 
     private static let goodsReturn = MobileReturn(id: 635, reference: "R-1", state: "returning", items: [
@@ -82,6 +82,7 @@ struct OfflineLineWorkTests {
         #expect(item.skoPlaced == 15)
         #expect(item.skoToPlace == 15)
         #expect(item.skoToPlaceLabel == "15")
+        #expect(item.skoOutstanding == 15)
         #expect(item.locations.first?.quantity == 9)
         #expect(GoodsInOfflineText.summary(queued, delivery: Self.delivery) == "Place · 5 × ABB-07a in 67A6")
     }

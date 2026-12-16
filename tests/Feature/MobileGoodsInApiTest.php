@@ -610,6 +610,43 @@ test('mobile check counts in decimal SKOs, 0 is not received and a value below w
     $check($item, 1)->assertForbidden();
 });
 
+test('mobile check shows what is outstanding on a line put away in lots, and rest not received closes a line counted short (HELP-5298)', function () {
+    $orgStock      = mobileGoodsInSko($this->organisation, 6);
+    $stockDelivery = mobileGoodsInReceived(mobileGoodsInDelivery($this->organisation, [[$orgStock, 180], [mobileGoodsInSko($this->organisation), 4]]));
+    [$item, $full] = $stockDelivery->items()->orderBy('id')->get()->all();
+    $check         = fn (StockDeliveryItem $line, array $body) => mobileGoodsInPost('items.check', $this->warehouse, $stockDelivery, $body, $line);
+    $row           = fn (TestResponse $response, StockDeliveryItem $line) => collect($response->json('data.items'))->firstWhere('id', $line->id);
+
+    mobileGoodsInClerk($this);
+    $check($item, ['sko_quantity' => 7])->assertOk();
+    UpsertStockDeliveryItemPlaced::make()->action($item->refresh(), ['quantity' => 7, 'location_org_stock_id' => mobileGoodsInLink($orgStock, mobileGoodsInLocation($this->warehouse))->id]);
+
+    $partlyPlaced = $row(mobileGoodsInShow($this->warehouse, $stockDelivery)->assertOk(), $item);
+    expect($partlyPlaced['state'])->toBe('checked')
+        ->and($partlyPlaced['sko_placed'])->toEqual(7)
+        ->and($partlyPlaced['sko_to_place'])->toEqual(0)
+        ->and($partlyPlaced['sko_outstanding'])->toEqual(23)
+        ->and($partlyPlaced['can_set_rest_not_received'])->toBeTrue()
+        ->and($partlyPlaced['is_rest_not_received'])->toBeFalse();
+
+    $closed = $row($check($item, ['rest_not_received' => true])->assertOk()->assertJsonPath('result.status', 'done')->assertJsonPath('result.message', 'Checked 7. The rest was not received.'), $item);
+    expect($closed['state'])->toBe('placed')
+        ->and($closed['sko_outstanding'])->toEqual(0)
+        ->and($closed['is_rest_not_received'])->toBeTrue()
+        ->and($closed['can_set_rest_not_received'])->toBeFalse();
+
+    $check($item, ['rest_not_received' => true])->assertOk()->assertJsonPath('result.status', 'nothing_changed');
+
+    $reopened = $row($check($item, ['sko_quantity' => 30])->assertOk(), $item);
+    expect($reopened['state'])->toBe('checked')
+        ->and($reopened['sko_to_place'])->toEqual(23)
+        ->and($reopened['is_rest_not_received'])->toBeFalse();
+
+    $check($full, ['sko_quantity' => 4])->assertOk();
+    $check($full, ['rest_not_received' => true])->assertUnprocessable();
+    $check($full, [])->assertUnprocessable()->assertJsonValidationErrors(['sko_quantity']);
+});
+
 test('mobile check all checks every item not counted yet as expected', function () {
     $stockDelivery = mobileGoodsInReceived(mobileGoodsInDelivery($this->organisation, [[mobileGoodsInSko($this->organisation), 10], [mobileGoodsInSko($this->organisation), 4], [mobileGoodsInSko($this->organisation), 7]]));
     [$first, $second, $third] = $stockDelivery->items()->orderBy('id')->get()->all();
@@ -696,6 +733,10 @@ test('mobile place all places what is left, and placing is refused once nothing 
     $placeAll()
         ->assertOk()
         ->assertJsonPath('result.message', 'Placed 1 4/6 in '.$link->location->code.'.')
+        ->assertJsonPath('data.state', 'booking_in')
+        ->assertJsonPath('data.items.0.state', 'checked');
+    mobileGoodsInPost('items.check', $this->warehouse, $stockDelivery, ['rest_not_received' => true], $item)
+        ->assertOk()
         ->assertJsonPath('data.state', 'booked_in')
         ->assertJsonPath('data.items.0.state', 'placed');
 

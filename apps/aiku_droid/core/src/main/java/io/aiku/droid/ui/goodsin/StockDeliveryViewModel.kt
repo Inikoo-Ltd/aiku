@@ -206,6 +206,8 @@ class StockDeliveryViewModel(
 
     fun notReceived(itemId: Long) = act(StockDeliveryWrite.Check(itemId = itemId, skoQuantity = 0.0))
 
+    fun restNotReceived(itemId: Long) = act(StockDeliveryWrite.RestNotReceived(itemId))
+
     fun place(itemId: Long, quantity: Double, target: PlaceTarget, setAsPickingLocation: Boolean) = act(
         StockDeliveryWrite.Place(
             itemId = itemId,

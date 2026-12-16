@@ -1,4 +1,8 @@
 {
+    "Partially placed": "Depozitat parțial",
+    "Counted :counted · placed :placed · outstanding :outstanding": "Numărat :counted · depozitat :placed · rămas :outstanding",
+    "Next count, on top of :placed placed": "Următoarea numărare, pe lângă :placed deja depozitate",
+    "Checked :quantity. The rest was not received.": "Verificat: :quantity. Restul nu a fost recepționat.",
     "Expected, the customer is sending it back": "Așteptat, clientul îl trimite înapoi",
     "Only an expected return can be received.": "Doar un retur așteptat poate fi primit.",
     "Waiting for your parcel": "Așteptăm coletul tău",

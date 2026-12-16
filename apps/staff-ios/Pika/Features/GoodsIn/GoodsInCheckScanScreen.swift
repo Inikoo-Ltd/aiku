@@ -275,6 +275,7 @@ private struct GoodsInCheckScanContent: View {
                     problem: sheetProblem ?? feed.writeErrors.values.first,
                     onSave: { quantity in Task { await feed.check(itemID: item.id, skoQuantity: quantity) } },
                     onNotReceived: { Task { await feed.notReceived(itemID: item.id) } },
+                    onRestNotReceived: { Task { await feed.restNotReceived(itemID: item.id) } },
                     onDismiss: closeSheet
                 )
             }

@@ -260,6 +260,10 @@ data class StockDeliveryItem(
     @SerialName("sko_placed_label") val skoPlacedLabel: String? = null,
     @Serializable(with = LenientDouble::class) @SerialName("sko_to_place") val skoToPlace: Double = 0.0,
     @SerialName("sko_to_place_label") val skoToPlaceLabel: String? = null,
+    @Serializable(with = LenientDouble::class) @SerialName("sko_outstanding") val skoOutstanding: Double = 0.0,
+    @SerialName("sko_outstanding_label") val skoOutstandingLabel: String? = null,
+    @SerialName("is_rest_not_received") val isRestNotReceived: Boolean = false,
+    @SerialName("can_set_rest_not_received") val canSetRestNotReceived: Boolean = false,
     @SerialName("has_picking_location") val hasPickingLocation: Boolean = false,
     val locations: List<ItemLocation> = emptyList(),
     val placements: List<ItemPlacement> = emptyList(),
@@ -272,7 +276,7 @@ data class StockDeliveryItem(
 
     val isNotReceived: Boolean get() = state == StockDeliveryState.NOT_RECEIVED || skoChecked == 0.0
 
-    val needsCheck: Boolean get() = !isDone && skoChecked == null
+    val needsCheck: Boolean get() = !isDone && (skoChecked == null || (skoToPlace <= 0.0 && skoOutstanding > 0.0))
 
     val canBePlaced: Boolean get() = state != StockDeliveryState.CANCELLED && skoToPlace > 0.0
 
@@ -387,6 +391,7 @@ sealed interface StockDeliveryWrite {
     data class AddItem(val itemId: Long, val skoQuantity: Double) : StockDeliveryWrite
     data object CheckAll : StockDeliveryWrite
     data class Check(val itemId: Long, val skoQuantity: Double) : StockDeliveryWrite
+    data class RestNotReceived(val itemId: Long) : StockDeliveryWrite
     data class Place(
         val itemId: Long,
         val quantity: Double,

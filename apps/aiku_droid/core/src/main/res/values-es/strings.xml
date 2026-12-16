@@ -628,6 +628,9 @@
     <string name="goodsin_check_all_items">Comprobar todos los artículos</string>
     <string name="goodsin_check_all_title">¿Comprobar todos los artículos?</string>
     <string name="goodsin_check_as_zero">Comprobar como 0 · no recibido</string>
+    <string name="goodsin_rest_not_received">Resto no recibido</string>
+    <string name="goodsin_stepper_this_count">Contado ahora (SKO)</string>
+    <string name="goodsin_put_away_outstanding">%1$s colocados · %2$s pendientes de %3$s</string>
     <string name="goodsin_check_failed">Fallido</string>
     <string name="goodsin_check_last_by">Último registro de %1$s</string>
     <string name="goodsin_check_note">Nota</string>

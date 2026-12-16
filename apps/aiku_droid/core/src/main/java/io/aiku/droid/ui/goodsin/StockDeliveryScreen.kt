@@ -261,6 +261,7 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
                 problem = sheetProblem ?: state.writeErrors.values.flatten().firstOrNull(),
                 onSave = { quantity -> viewModel.check(item.id, quantity) },
                 onNotReceived = { viewModel.notReceived(item.id) },
+                onRestNotReceived = { viewModel.restNotReceived(item.id) },
                 onDismiss = closeSheet,
             )
         }
@@ -446,7 +447,7 @@ private fun deliveryFooter(
         }
         DeliveryView.Check -> {
             val check = delivery.action(GoodsInActionKey.CHECK) ?: return null
-            if (delivery.items.none { it.needsCheck }) {
+            if (delivery.items.none { !it.isDone && it.skoChecked == null }) {
                 return null
             }
             return {

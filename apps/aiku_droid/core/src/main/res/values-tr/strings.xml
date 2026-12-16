@@ -628,6 +628,9 @@
     <string name="goodsin_check_all_items">Tüm kalemleri kontrol et</string>
     <string name="goodsin_check_all_title">Tüm kalemler kontrol edilsin mi?</string>
     <string name="goodsin_check_as_zero">0 olarak kontrol et · teslim alınmadı</string>
+    <string name="goodsin_rest_not_received">Kalanı teslim alınmadı</string>
+    <string name="goodsin_stepper_this_count">Şimdi sayılan (SKO)</string>
+    <string name="goodsin_put_away_outstanding">%1$s yerleştirildi · %3$s içinde %2$s kaldı</string>
     <string name="goodsin_check_failed">Başarısız</string>
     <string name="goodsin_check_last_by">Son kaydeden: %1$s</string>
     <string name="goodsin_check_note">Not</string>

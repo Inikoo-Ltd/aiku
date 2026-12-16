@@ -1,4 +1,8 @@
 {
+    "Partially placed": "Čiastočne uložené",
+    "Counted :counted · placed :placed · outstanding :outstanding": "Spočítané :counted · uložené :placed · zostáva :outstanding",
+    "Next count, on top of :placed placed": "Ďalšie počítanie, okrem :placed už uložených",
+    "Checked :quantity. The rest was not received.": "Skontrolované: :quantity. Zvyšok nebol prijatý.",
     "Expected, the customer is sending it back": "Očakávané, zákazník tovar posiela späť",
     "Only an expected return can be received.": "Prijať sa dá len očakávané vrátenie.",
     "Waiting for your parcel": "Čakáme na váš balík",

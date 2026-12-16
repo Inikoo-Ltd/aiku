@@ -628,6 +628,9 @@
     <string name="goodsin_check_all_items">Alle items controleren</string>
     <string name="goodsin_check_all_title">Alle items controleren?</string>
     <string name="goodsin_check_as_zero">Controleren als 0 · niet ontvangen</string>
+    <string name="goodsin_rest_not_received">Rest niet ontvangen</string>
+    <string name="goodsin_stepper_this_count">Nu geteld (SKO\'s)</string>
+    <string name="goodsin_put_away_outstanding">%1$s opgeborgen · %2$s open van %3$s</string>
     <string name="goodsin_check_failed">Mislukt</string>
     <string name="goodsin_check_last_by">Laatst geregistreerd door %1$s</string>
     <string name="goodsin_check_note">Notitie</string>

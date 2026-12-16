@@ -130,13 +130,22 @@ class StockDeliveryItemResource extends JsonResource
         $warehouseSlugByLocation = $locations->pluck('warehouse_slug', 'location_id');
         $warehouse               = $item->organisation?->warehouses->first();
 
-        $sowings = ($item->relationLoaded('sowings')
+        $itemSowings = $item->relationLoaded('sowings')
             ? $item->sowings
-            : $item->sowings()->where('type', SowingTypeEnum::SOW)->with('location')->orderBy('id')->get())
+            : $item->sowings()->where('type', SowingTypeEnum::SOW)->with(['location', 'sower'])->orderBy('id')->get();
+
+        $sowingBatches = $item->relationLoaded('sowingBatches')
+            ? $item->getRelation('sowingBatches')
+            : self::sowingBatches($itemSowings->pluck('org_stock_movement_id'));
+
+        $sowings = $itemSowings
             ->map(fn (Sowing $sowing) => [
                 'id'                => $sowing->id,
                 'type'              => $sowing->type,
                 'quantity'          => (float) $sowing->quantity,
+                'sowed_at'          => $sowing->sowed_at,
+                'sower'             => $sowing->sower?->contact_name,
+                'batches'           => $sowingBatches->get($sowing->org_stock_movement_id, collect())->values()->all(),
                 'location_code'     => $sowing->location?->code,
                 'location_slug'     => $sowing->location?->slug,
                 'warehouse_slug'    => $warehouseSlugByLocation[$sowing->location_id] ?? null,
@@ -186,7 +195,11 @@ class StockDeliveryItemResource extends JsonResource
 
         $canPlace = $isEditable && $checked >= 1 && $placed < $checked;
 
-        $linesLeft             = $canPlace ? $item->stockDelivery->bookingInLinesLeft() : null;
+        $expected            = (float) $item->unit_quantity;
+        $isShortfallUnsettled = $checked > 0 && $checked < $expected && !$item->discrepancy_outcome?->isResolved() && !SetStockDeliveryItemRemainderNotReceived::isMarked($item);
+        $isPending           = !in_array($item->state, [StockDeliveryItemStateEnum::PLACED, StockDeliveryItemStateEnum::CANCELLED, StockDeliveryItemStateEnum::NOT_RECEIVED], true);
+
+        $linesLeft             = $canPlace && !$isShortfallUnsettled ? $item->stockDelivery->bookingInLinesLeft() : null;
         $finishingDiscrepancies = $linesLeft && $linesLeft['unplaced'] === 1 && $linesLeft['discrepancies'] > 0 ? $linesLeft['discrepancies'] : null;
         $canCheck = in_array($item->state, [
             StockDeliveryItemStateEnum::RECEIVED,
@@ -304,6 +317,8 @@ class StockDeliveryItemResource extends JsonResource
             'remainder_sko_quantity'  => round(max(0, (float) $item->unit_quantity - $checked) / $unitsPerSko, 4),
             'remainder_not_received'  => Arr::get($item->data ?? [], 'remainder_not_received'),
             'placement_remaining'   => round(max(0, $checked - $placed) / $unitsPerSko, 4),
+            'sko_quantity_outstanding' => $isPending ? round(max(0, $expected - $placed) / $unitsPerSko, 4) : 0,
+            'is_partially_placed'   => $isPending && $placed > 0,
             'has_available_qty'     => $checked - $placed > 0,
             'is_editable'           => $isEditable,
             'can_undo_sowings'      => $item->state !== StockDeliveryItemStateEnum::CANCELLED && (bool) $item->stockDelivery?->acceptsPutAwayUndo(),
@@ -347,6 +362,27 @@ class StockDeliveryItemResource extends JsonResource
                 'method'     => 'patch',
             ] : null,
         ];
+    }
+
+    /**
+     * The batches each put-away put on its shelf, by the stock movement of the put-away.
+     *
+     * @return Collection<int, Collection<int, array{code: string, quantity: float}>>
+     */
+    public static function sowingBatches(Collection $orgStockMovementIds): Collection
+    {
+        $orgStockMovementIds = $orgStockMovementIds->filter()->unique();
+        if ($orgStockMovementIds->isEmpty()) {
+            return collect();
+        }
+
+        return DB::table('org_stock_movement_batches')
+            ->join('batch_codes', 'batch_codes.id', '=', 'org_stock_movement_batches.batch_code_id')
+            ->whereIn('org_stock_movement_batches.org_stock_movement_id', $orgStockMovementIds)
+            ->orderBy('org_stock_movement_batches.id')
+            ->get(['org_stock_movement_batches.org_stock_movement_id', 'batch_codes.code', 'org_stock_movement_batches.quantity'])
+            ->groupBy('org_stock_movement_id')
+            ->map(fn (Collection $batches) => $batches->map(fn ($batch) => ['code' => $batch->code, 'quantity' => (float) $batch->quantity]));
     }
 
     public static function locationsQuery(): Builder

@@ -18,8 +18,11 @@ use App\Actions\GoodsIn\StockDeliveryFollowUp\StoreStockDeliveryFeedback;
 use App\Actions\GoodsIn\StockDeliveryFollowUp\StoreStockDeliveryItemFeedback;
 use App\Actions\GoodsIn\StockDeliveryFollowUp\UI\IndexBuyerDeliveryDiscrepancies;
 use App\Actions\GoodsIn\StockDeliveryItem\ResolveStockDeliveryItemDiscrepancy;
+use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemBatches;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemCheckedQuantity;
+use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemRemainderNotReceived;
 use App\Actions\GoodsIn\StockDeliveryItem\StoreStockDeliveryItem;
+use App\Actions\GoodsIn\StockDeliveryItem\UpsertStockDeliveryItemPlaced;
 use App\Actions\Procurement\OrgAgent\StoreOrgAgent;
 use App\Actions\Procurement\OrgSupplierProducts\StoreOrgSupplierProduct;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
@@ -32,8 +35,10 @@ use App\Actions\SupplyChain\SupplierProduct\StoreSupplierProduct;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Enums\GoodsIn\StockDeliveryClaimStateEnum;
+use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Enums\Procurement\ProcurementNote\ProcurementNoteCategoryEnum;
 use App\Enums\Procurement\ProcurementNote\ProcurementNoteVisibilityEnum;
+use App\Http\Resources\Procurement\StockDeliveryItemResource;
 use App\Models\GoodsIn\StockDelivery;
 use App\Models\GoodsIn\StockDeliveryClaim;
 use App\Models\GoodsIn\StockDeliveryFeedback;
@@ -582,4 +587,110 @@ test('a claim the supplier settles by sending the stock closes as replaced witho
         ->and($claim->closed_at)->not->toBeNull()
         ->and(discrepancyRows($this, $buyer)->pluck('id'))->not->toContain($item->id)
         ->and(discrepancyRows($this, $buyer, '?elements[status]=closed')->firstWhere('id', $item->id)['status'])->toBe('closed');
+});
+
+test('a line counted and put away in lots stays pending until all expected is on a shelf, each lot with its batch and location (HELP-5298)', function () {
+    [$orgSupplier, $supplierProduct] = followUpSupplier($this, $this->group);
+    $orgStock = $this->orgStocks[0];
+    $packedIn = $orgStock->packed_in;
+    $orgStock->update(['packed_in' => 6]);
+
+    try {
+        $stockDelivery = followUpDelivery($this, $orgSupplier, [[$supplierProduct, 0, 180]]);
+        $stockDelivery = UpdateStockDeliveryStateToReceived::make()->action(DispatchStockDelivery::make()->action($stockDelivery));
+        $item          = $stockDelivery->items()->firstOrFail();
+        $shelfA        = createLocationOrgStockFor($this, $item);
+        $shelfB        = createLocationOrgStockFor($this, $item);
+
+        $item = SetStockDeliveryItemCheckedQuantity::make()->action($item, ['sko_quantity_to_place' => 7]);
+        SetStockDeliveryItemBatches::make()->action($item, ['batches' => [['code' => 'LOT-A', 'quantity' => 7]]]);
+        $item = UpsertStockDeliveryItemPlaced::make()->action($item, ['quantity' => 7, 'location_org_stock_id' => $shelfA->id]);
+        $row  = (new StockDeliveryItemResource($item->fresh()))->resolve();
+
+        expect($item->state)->toBe(StockDeliveryItemStateEnum::CHECKED)
+            ->and((float) $item->unit_quantity_placed)->toBe(42.0)
+            ->and($stockDelivery->fresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN)
+            ->and($row['is_partially_placed'])->toBeTrue()
+            ->and($row['sko_quantity_placed'])->toBe(7.0)
+            ->and($row['sko_quantity_outstanding'])->toBe(23.0)
+            ->and($row['placement_remaining'])->toBe(0.0)
+            ->and($row['remainderNotReceivedRoute'])->not->toBeNull();
+
+        $item = SetStockDeliveryItemCheckedQuantity::make()->action($item, ['sko_quantity_to_place' => 23]);
+        expect((float) $item->unit_quantity_checked)->toBe(180.0)
+            ->and($item->state)->toBe(StockDeliveryItemStateEnum::CHECKED);
+
+        SetStockDeliveryItemBatches::make()->action($item, ['batches' => [['code' => 'LOT-A', 'quantity' => 7], ['code' => 'LOT-B', 'quantity' => 23]]]);
+        $item = UpsertStockDeliveryItemPlaced::make()->action($item, ['quantity' => 23, 'location_org_stock_id' => $shelfB->id]);
+        $row  = (new StockDeliveryItemResource($item->fresh()))->resolve();
+
+        expect($item->state)->toBe(StockDeliveryItemStateEnum::PLACED)
+            ->and($item->discrepancy_outcome)->toBeNull()
+            ->and($stockDelivery->fresh()->state)->toBe(StockDeliveryStateEnum::BOOKED_IN)
+            ->and($row['sko_quantity_outstanding'])->toBe(0)
+            ->and(collect($row['sowings'])->map(fn (array $sowing) => [$sowing['quantity'], $sowing['location_code'], $sowing['batches']])->all())->toBe([
+                [7.0, $shelfA->location->code, [['code' => 'LOT-A', 'quantity' => 7.0]]],
+                [23.0, $shelfB->location->code, [['code' => 'LOT-B', 'quantity' => 23.0]]],
+            ])
+            ->and($row['sowings'][0]['sowed_at'])->not->toBeNull();
+    } finally {
+        $orgStock->update(['packed_in' => $packedIn]);
+    }
+});
+
+test('a line counted short is done only once someone says the rest was not received, and the shortage stays with the buyer (HELP-5298)', function () {
+    [$orgSupplier, $supplierProduct] = followUpSupplier($this, $this->group);
+    $stockDelivery = followUpCheck(followUpDelivery($this, $orgSupplier, [[$supplierProduct, 0, 30], [$supplierProduct, 1, 30], [$supplierProduct, 2, 30]]), [7, 7, 30]);
+    [$short, $claimed, $full] = $stockDelivery->items()->orderBy('id')->get()->all();
+
+    $user = $this->adminGuest->getUser();
+    expect(fn () => SetStockDeliveryItemRemainderNotReceived::make()->action($full, $user))->toThrow(ValidationException::class);
+
+    foreach ([$short, $claimed, $full] as $item) {
+        UpsertStockDeliveryItemPlaced::make()->action($item, ['quantity' => (float) $item->unit_quantity_checked / $item->unitsPerSko(), 'location_org_stock_id' => createLocationOrgStockFor($this, $item)->id]);
+    }
+
+    expect($short->refresh()->state)->toBe(StockDeliveryItemStateEnum::CHECKED)
+        ->and($claimed->refresh()->state)->toBe(StockDeliveryItemStateEnum::CHECKED)
+        ->and($full->refresh()->state)->toBe(StockDeliveryItemStateEnum::PLACED)
+        ->and($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN);
+
+    $short = SetStockDeliveryItemRemainderNotReceived::make()->action($short, $user);
+    expect($short->state)->toBe(StockDeliveryItemStateEnum::PLACED)
+        ->and($short->discrepancy_outcome)->toBeNull()
+        ->and((float) $short->unit_quantity_checked)->toBe(7.0)
+        ->and((float) data_get($short->data, 'remainder_not_received.unit_quantity'))->toBe(23.0)
+        ->and($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN);
+
+    $claimed = ResolveStockDeliveryItemDiscrepancy::make()->action($claimed, $user, ['outcome' => 'supplier_claim']);
+    expect($claimed->state)->toBe(StockDeliveryItemStateEnum::PLACED)
+        ->and($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKED_IN);
+
+    $rows = discrepancyRows($this, $user, '?owner=all')->whereIn('id', [$short->id, $claimed->id])->keyBy('id');
+    expect($rows[$short->id]['status'])->toBe('needs_decision')
+        ->and($rows[$claimed->id]['status'])->toBe('claim_open');
+});
+
+test('counting again after the rest was not received reopens the line, and a line counted over is done without a decision (HELP-5298)', function () {
+    [$orgSupplier, $supplierProduct] = followUpSupplier($this, $this->group);
+    $stockDelivery = followUpCheck(followUpDelivery($this, $orgSupplier, [[$supplierProduct, 0, 30], [$supplierProduct, 1, 30]]), [7, 35]);
+    [$short, $over] = $stockDelivery->items()->orderBy('id')->get()->all();
+    $shelf          = createLocationOrgStockFor($this, $short);
+    $overShelf      = createLocationOrgStockFor($this, $over);
+
+    UpsertStockDeliveryItemPlaced::make()->action($short, ['quantity' => 7 / $short->unitsPerSko(), 'location_org_stock_id' => $shelf->id]);
+    $short = SetStockDeliveryItemRemainderNotReceived::make()->action($short->refresh(), $this->adminGuest->getUser());
+    expect($short->state)->toBe(StockDeliveryItemStateEnum::PLACED);
+
+    $short = SetStockDeliveryItemCheckedQuantity::make()->action($short, ['sko_quantity_to_place' => 3 / $short->unitsPerSko()]);
+    expect($short->state)->toBe(StockDeliveryItemStateEnum::CHECKED)
+        ->and((float) $short->unit_quantity_checked)->toBe(10.0)
+        ->and(SetStockDeliveryItemRemainderNotReceived::isMarked($short))->toBeFalse();
+
+    $over = UpsertStockDeliveryItemPlaced::make()->action($over, ['quantity' => 30 / $over->unitsPerSko(), 'location_org_stock_id' => $overShelf->id]);
+    expect($over->state)->toBe(StockDeliveryItemStateEnum::CHECKED);
+
+    $over = UpsertStockDeliveryItemPlaced::make()->action($over, ['quantity' => 5 / $over->unitsPerSko(), 'location_org_stock_id' => $overShelf->id]);
+    expect($over->state)->toBe(StockDeliveryItemStateEnum::PLACED)
+        ->and($over->discrepancy_outcome)->toBeNull();
 });

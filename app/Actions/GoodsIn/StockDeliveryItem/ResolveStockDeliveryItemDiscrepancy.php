@@ -11,9 +11,12 @@ namespace App\Actions\GoodsIn\StockDeliveryItem;
 use App\Actions\GoodsIn\StockDelivery\EvaluateStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\Hydrators\StockDeliveriesHydrateItems;
 use App\Actions\GoodsIn\StockDelivery\RepriceStockDeliveryOrgStockMovements;
+use App\Actions\GoodsIn\StockDelivery\UpdatePurchaseOrdersDeliveryStateFromStockDelivery;
+use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateFromGoodsIn;
 use App\Actions\GoodsIn\StockDeliveryClaim\StoreStockDeliveryClaim;
 use App\Actions\Inventory\OrgStock\Stock\RebuildOrgStockHistoriesSince;
 use App\Actions\OrgAction;
+use App\Actions\Procurement\PurchaseOrderTransaction\UpdatePurchaseOrderTransactionDeliveryStateFromStockDeliveryItem;
 use App\Actions\Tasks\StoreStaffTask;
 use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
 use App\Enums\GoodsIn\StockDeliveryClaimStateEnum;
@@ -58,7 +61,18 @@ class ResolveStockDeliveryItemDiscrepancy extends OrgAction
             };
         });
 
-        StockDeliveriesHydrateItems::run($stockDeliveryItem->stockDelivery);
+        $stockDelivery = $stockDeliveryItem->stockDelivery;
+        if (!$stockDelivery->isInGoodsIn()) {
+            StockDeliveriesHydrateItems::run($stockDelivery);
+
+            return $stockDeliveryItem->refresh();
+        }
+
+        $stockDeliveryItem = CalculateStockDeliveryItemTotalPlaced::run($stockDeliveryItem->refresh());
+        StockDeliveriesHydrateItems::run($stockDelivery);
+        UpdatePurchaseOrderTransactionDeliveryStateFromStockDeliveryItem::run($stockDeliveryItem);
+        UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery);
+        UpdatePurchaseOrdersDeliveryStateFromStockDelivery::run($stockDelivery->refresh());
 
         return $stockDeliveryItem->refresh();
     }

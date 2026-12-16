@@ -446,16 +446,20 @@ struct MobileStockDeliveryItem: Decodable, Sendable, Equatable {
     var skoPlacedLabel: String? = nil
     var skoToPlace: Double = 0
     var skoToPlaceLabel: String? = nil
+    var skoOutstanding: Double = 0
+    var skoOutstandingLabel: String? = nil
+    var isRestNotReceived = false
+    var canSetRestNotReceived = false
     var hasPickingLocation = false
     var locations: [MobileGoodsInItemLocation] = []
     var placements: [MobileGoodsInPlacement] = []
 
     private enum CodingKeys: String, CodingKey {
         case id, state, stateLabel, supplierProduct, purchaseOrderReference, isNewOrgStock, sko, skoExpected, skoExpectedLabel, skoChecked, skoCheckedLabel
-        case skoPlaced, skoPlacedLabel, skoToPlace, skoToPlaceLabel, hasPickingLocation, locations, placements
+        case skoPlaced, skoPlacedLabel, skoToPlace, skoToPlaceLabel, skoOutstanding, skoOutstandingLabel, isRestNotReceived, canSetRestNotReceived, hasPickingLocation, locations, placements
     }
 
-    init(id: Int, state: String, sko: MobileGoodsInSko?, skoExpected: Double, skoChecked: Double? = nil, skoPlaced: Double = 0, skoToPlace: Double = 0, hasPickingLocation: Bool = false, locations: [MobileGoodsInItemLocation] = []) {
+    init(id: Int, state: String, sko: MobileGoodsInSko?, skoExpected: Double, skoChecked: Double? = nil, skoPlaced: Double = 0, skoToPlace: Double = 0, skoOutstanding: Double = 0, isRestNotReceived: Bool = false, canSetRestNotReceived: Bool = false, hasPickingLocation: Bool = false, locations: [MobileGoodsInItemLocation] = []) {
         self.id = id
         self.state = state
         self.sko = sko
@@ -463,6 +467,9 @@ struct MobileStockDeliveryItem: Decodable, Sendable, Equatable {
         self.skoChecked = skoChecked
         self.skoPlaced = skoPlaced
         self.skoToPlace = skoToPlace
+        self.skoOutstanding = skoOutstanding
+        self.isRestNotReceived = isRestNotReceived
+        self.canSetRestNotReceived = canSetRestNotReceived
         self.hasPickingLocation = hasPickingLocation
         self.locations = locations
     }
@@ -484,6 +491,10 @@ struct MobileStockDeliveryItem: Decodable, Sendable, Equatable {
         skoPlacedLabel = try? container.decodeIfPresent(String.self, forKey: .skoPlacedLabel)
         skoToPlace = (try? container.decode(OptionalFlexibleDouble.self, forKey: .skoToPlace))?.value ?? 0
         skoToPlaceLabel = try? container.decodeIfPresent(String.self, forKey: .skoToPlaceLabel)
+        skoOutstanding = (try? container.decode(OptionalFlexibleDouble.self, forKey: .skoOutstanding))?.value ?? 0
+        skoOutstandingLabel = try? container.decodeIfPresent(String.self, forKey: .skoOutstandingLabel)
+        isRestNotReceived = (try? container.decode(Bool.self, forKey: .isRestNotReceived)) ?? false
+        canSetRestNotReceived = (try? container.decode(Bool.self, forKey: .canSetRestNotReceived)) ?? false
         hasPickingLocation = (try? container.decode(Bool.self, forKey: .hasPickingLocation)) ?? false
         locations = (try? container.decodeIfPresent([MobileGoodsInItemLocation].self, forKey: .locations)) ?? []
         placements = (try? container.decodeIfPresent([MobileGoodsInPlacement].self, forKey: .placements)) ?? []
@@ -501,7 +512,7 @@ struct MobileStockDeliveryItem: Decodable, Sendable, Equatable {
 
     var isDone: Bool { state == GoodsInDeliveryStateKey.placed || state == GoodsInDeliveryStateKey.cancelled }
     var isNotReceived: Bool { state == GoodsInDeliveryStateKey.notReceived || skoChecked == 0 }
-    var needsCheck: Bool { !isDone && skoChecked == nil }
+    var needsCheck: Bool { !isDone && (skoChecked == nil || (skoToPlace <= 0 && skoOutstanding > 0)) }
     var canBePlaced: Bool { state != GoodsInDeliveryStateKey.cancelled && skoToPlace > 0 }
     var hasBeenChecked: Bool { (skoChecked ?? 0) > 0 }
 }
@@ -1143,6 +1154,7 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
     case checkAll
     case addItem(itemID: Int, skoQuantity: Double)
     case check(itemID: Int, skoQuantity: Double)
+    case restNotReceived(itemID: Int)
     case place(itemID: Int, quantity: Double, target: GoodsInPlaceTarget, setAsPickingLocation: Bool, clientRequestID: String)
     case placeAll(itemID: Int, target: GoodsInPlaceTarget, setAsPickingLocation: Bool, clientRequestID: String)
     case recordCheck(key: String, result: GoodsInChecklistResult, body: String?, incidentType: String?, incidentQuantity: Double?)
@@ -1166,7 +1178,7 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
         case .cancel: "cancel"
         case .checkAll: "check-all"
         case .addItem: "items"
-        case .check(let itemID, _): "items/\(itemID)/check"
+        case .check(let itemID, _), .restNotReceived(let itemID): "items/\(itemID)/check"
         case .place(let itemID, _, _, _, _): "items/\(itemID)/place"
         case .placeAll(let itemID, _, _, _): "items/\(itemID)/place-all"
         case .recordCheck: "checklist"
@@ -1181,6 +1193,8 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
             return ["item_id": .int(itemID), "sko_quantity": .number(skoQuantity)]
         case .check(_, let skoQuantity):
             return ["sko_quantity": .number(skoQuantity)]
+        case .restNotReceived:
+            return ["rest_not_received": .bool(true)]
         case let .place(_, quantity, target, setAsPickingLocation, clientRequestID):
             return Self.targetBody(target).merging([
                 "quantity": .number(quantity),

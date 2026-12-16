@@ -114,6 +114,8 @@ enum GoodsInOfflineOverlay {
         updated.skoPlacedLabel = StockFraction.label(updated.skoPlaced, packedIn: packedIn)
         updated.skoToPlace = GoodsOutOfflinePlanner.rounded(max(0, item.skoToPlace - quantity))
         updated.skoToPlaceLabel = StockFraction.label(updated.skoToPlace, packedIn: packedIn)
+        updated.skoOutstanding = GoodsOutOfflinePlanner.rounded(max(0, item.skoOutstanding - quantity))
+        updated.skoOutstandingLabel = StockFraction.label(updated.skoOutstanding, packedIn: packedIn)
         updated.locations = added(quantity, at: entry.payloadInt(OfflinePayloadKey.locationOrgStockID), to: item.locations, packedIn: packedIn)
         return updated
     }

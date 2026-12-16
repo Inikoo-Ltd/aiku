@@ -318,4 +318,20 @@ class StockDeliveryViewModelTest {
 
         assertFalse(delivery.state.value.canAddItems)
     }
+
+    @Test
+    fun `a count on a partly put away line adds up to the whole total`() {
+        val partly = deliveryItem(1, state = "checked", expected = 30.0, checked = 7.0, placed = 7.0, toPlace = 0.0, outstanding = 23.0)
+        val counted = partly.copy(skoChecked = 12.0, skoToPlace = 5.0, skoOutstanding = 18.0)
+        val untouched = deliveryItem(2, expected = 10.0, checked = 4.0)
+
+        assertTrue(partly.needsCheck)
+        assertEquals(23.0, checkSheetStart(partly), 0.0)
+        assertEquals(30.0, checkSheetTotal(partly, 23.0), 0.0)
+        assertFalse(counted.needsCheck)
+        assertEquals(5.0, checkSheetStart(counted), 0.0)
+        assertEquals(12.0, checkSheetTotal(counted, 5.0), 0.0)
+        assertEquals(4.0, checkSheetStart(untouched), 0.0)
+        assertEquals(4.0, checkSheetTotal(untouched, 4.0), 0.0)
+    }
 }

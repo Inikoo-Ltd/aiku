@@ -1,4 +1,8 @@
 {
+    "Partially placed": "Ubicado en parte",
+    "Counted :counted · placed :placed · outstanding :outstanding": "Contado :counted · ubicado :placed · pendiente :outstanding",
+    "Next count, on top of :placed placed": "Siguiente recuento, además de :placed ya ubicados",
+    "Checked :quantity. The rest was not received.": "Comprobado: :quantity. El resto no se ha recibido.",
     "Expected, the customer is sending it back": "Esperada, el cliente la está enviando de vuelta",
     "Only an expected return can be received.": "Solo se puede recibir una devolución esperada.",
     "Waiting for your parcel": "Esperando tu paquete",

@@ -19,6 +19,11 @@ use Illuminate\Support\Arr;
 use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
+/**
+ * unit_quantity_checked and sko_quantity_checked are the whole count of the line. sko_quantity_to_place is the
+ * count waiting to be put away, on top of what is already on a shelf, so a line counted and put away lot by lot
+ * adds up (HELP-5298).
+ */
 class SetStockDeliveryItemCheckedQuantity extends OrgAction
 {
     use WithGoodsInBookInAuthorisation;
@@ -29,8 +34,9 @@ class SetStockDeliveryItemCheckedQuantity extends OrgAction
     public function rules(): array
     {
         return [
-            'unit_quantity_checked' => ['required_without:sko_quantity_checked', 'numeric', 'gte:0'],
-            'sko_quantity_checked'  => ['required_without:unit_quantity_checked', 'numeric', 'gte:0'],
+            'unit_quantity_checked' => ['required_without_all:sko_quantity_checked,sko_quantity_to_place', 'numeric', 'gte:0'],
+            'sko_quantity_checked'  => ['sometimes', 'numeric', 'gte:0'],
+            'sko_quantity_to_place' => ['sometimes', 'numeric', 'gte:0'],
         ];
     }
 
@@ -48,12 +54,21 @@ class SetStockDeliveryItemCheckedQuantity extends OrgAction
         }
     }
 
+    private function checkedUnits(StockDeliveryItem $stockDeliveryItem, array $modelData): float
+    {
+        $placed      = (float) $stockDeliveryItem->unit_quantity_placed;
+        $unitsPerSko = $stockDeliveryItem->unitsPerSko();
+
+        return max($placed, match (true) {
+            isset($modelData['sko_quantity_to_place']) => round($placed + $modelData['sko_quantity_to_place'] * $unitsPerSko, 4),
+            isset($modelData['sko_quantity_checked'])  => round($modelData['sko_quantity_checked'] * $unitsPerSko, 4),
+            default                                    => (float) $modelData['unit_quantity_checked'],
+        });
+    }
+
     public function handle(StockDeliveryItem $stockDeliveryItem, array $modelData): StockDeliveryItem
     {
-        $placed  = (float) $stockDeliveryItem->unit_quantity_placed;
-        $checked = max($placed, (float) (isset($modelData['sko_quantity_checked'])
-            ? round($modelData['sko_quantity_checked'] * $stockDeliveryItem->unitsPerSko(), 4)
-            : $modelData['unit_quantity_checked']));
+        $checked = $this->checkedUnits($stockDeliveryItem, $modelData);
 
         if ($checked > 0 && $stockDeliveryItem->canBeReceivedAfterAll()) {
             $stockDeliveryItem->stockDelivery->update([

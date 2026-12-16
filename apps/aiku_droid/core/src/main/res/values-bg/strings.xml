@@ -628,6 +628,9 @@
     <string name="goodsin_check_all_items">Провери всички артикули</string>
     <string name="goodsin_check_all_title">Да се проверят ли всички артикули?</string>
     <string name="goodsin_check_as_zero">Провери като 0 · неполучено</string>
+    <string name="goodsin_rest_not_received">Остатъкът не е получен</string>
+    <string name="goodsin_stepper_this_count">Преброено сега (SKO)</string>
+    <string name="goodsin_put_away_outstanding">%1$s прибрани · %2$s остават от %3$s</string>
     <string name="goodsin_check_failed">Неуспешно</string>
     <string name="goodsin_check_last_by">Последно записано от %1$s</string>
     <string name="goodsin_check_note">Бележка</string>
