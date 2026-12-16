@@ -26,6 +26,7 @@ import { chatsThatFit, placeChats } from "@/Components/Messaging/chatTabs"
 import { useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import MessagingConversation from "@/Components/Messaging/MessagingConversation.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
+import { conversationAvatar } from "@/Components/Messaging/conversationAvatar"
 
 library.add(faComments, faSearch, faUser, faChevronLeft, faTimes, faEye, faEyeSlash, faEyeSolid)
 
@@ -159,7 +160,7 @@ const closeChat = (ulid: string) => {
 const myId = computed(() => usePage().props?.auth?.user?.id)
 const others = (conversation: any) => (conversation?.participants ?? []).filter((p: any) => p.id !== myId.value)
 const otherName = (conversation: any) => conversation?.name || others(conversation).map((p: any) => p.name).join(", ")
-const otherAvatar = (conversation: any) => others(conversation)[0]?.avatar ?? null
+const otherAvatar = (conversation: any) => conversationAvatar(conversation, myId.value)
 
 const unreadOf = (ulid: string) => store.unreadOf(store.conversationByUlid(ulid))
 const isQuietUnread = (ulid: string) => unreadOf(ulid) > 0 && !isAlerting(store.conversationByUlid(ulid))
@@ -394,7 +395,7 @@ onUnmounted(() => {
         <template v-if="isMobile">
             <button
                 v-if="!isVerbaPhone && !mobilePanelOpen && !visibleConversationWindows.length && !orderedBubbles.length"
-                class="fixed right-3 z-40 rounded-full bg-[--app-accent] text-[--app-accent-text] shadow-lg flex items-center justify-center"
+                class="fixed right-3 z-40 rounded-full bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-lg flex items-center justify-center"
                 :class="isOnChatInbox ? 'bottom-40 h-11 w-11' : 'bottom-12 h-14 w-14'"
                 @click="mobilePanelOpen = true"
             >
@@ -409,11 +410,11 @@ onUnmounted(() => {
                         <FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" />
                     </button>
                     <input v-model="search" type="text" :placeholder="ctrans('Search coworkers…')" autocapitalize="none" autocorrect="off" spellcheck="false"
-                        class="w-full px-3 py-2.5 text-base border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[--app-accent]" />
+                        class="w-full px-3 py-2.5 text-base border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-[var(--app-accent)]" />
                     <button
                         type="button"
                         class="shrink-0 p-3 transition-colors"
-                        :class="store.showHiddenChats ? 'text-[--app-accent-strong]' : 'text-gray-400'"
+                        :class="store.showHiddenChats ? 'text-[var(--app-accent-strong)]' : 'text-gray-400'"
                         :aria-pressed="store.showHiddenChats"
                         :aria-label="store.showHiddenChats ? ctrans('Show hidden chat: on') : ctrans('Show hidden chat: off')"
                         v-tooltip="store.showHiddenChats ? ctrans('Show hidden chat: on') : ctrans('Show hidden chat: off')"
@@ -427,7 +428,7 @@ onUnmounted(() => {
                         @click="openFromPanel(() => openConversationFromList(conversation.ulid))">
                         <div class="relative h-10 w-10 rounded-full overflow-hidden bg-gray-200 shrink-0">
                             <Image v-if="otherAvatar(conversation)" :src="otherAvatar(conversation)" :alt="otherName(conversation)" image-cover />
-                            <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-gray-500" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon v-else :icon="conversation.type === 'group' ? 'fal fa-comments' : 'fal fa-user'" class="flex items-center justify-center h-full text-gray-500" fixed-width aria-hidden="true" />
                             <StaffPresenceDot v-if="conversation.type === 'dm'" class="absolute bottom-0 right-0" size="h-2.5 w-2.5" :user-id="others(conversation)[0]?.id" />
                         </div>
                         <div class="flex-1 min-w-0">
@@ -436,14 +437,14 @@ onUnmounted(() => {
                                 <FontAwesomeIcon
                                     v-if="isWorkThread(conversation)"
                                     :icon="conversation.is_watching ? 'fas fa-eye' : 'fal fa-eye-slash'"
-                                    :class="conversation.is_watching ? 'text-[--app-accent-strong]' : 'text-gray-400'"
+                                    :class="conversation.is_watching ? 'text-[var(--app-accent-strong)]' : 'text-gray-400'"
                                     fixed-width
                                     class="shrink-0 text-xs"
                                     aria-hidden="true" />
                             </div>
                             <div class="text-sm text-gray-500 truncate"><StaffConversationPreview :conversation="conversation" :text="lastMessagePreview(conversation.last_message)" /></div>
                         </div>
-                        <span v-if="conversation.unread_count > 0" class="bg-[--app-accent] text-[--app-accent-text] rounded-full h-6 min-w-[1.5rem] px-1.5 flex items-center justify-center text-xs shrink-0">{{ conversation.unread_count }}</span>
+                        <span v-if="conversation.unread_count > 0" class="bg-[var(--app-accent)] text-[var(--app-accent-text)] rounded-full h-6 min-w-[1.5rem] px-1.5 flex items-center justify-center text-xs shrink-0">{{ conversation.unread_count }}</span>
                     </button>
                     <div class="px-4 pt-3 pb-1 text-sm text-gray-400">{{ ctrans('Coworkers') }}</div>
                     <button v-for="coworker in visibleCoworkers" :key="coworker.id"
@@ -457,7 +458,7 @@ onUnmounted(() => {
                         <div class="text-base truncate">{{ coworker.name }}</div>
                         <StaffStatusEmoji :user-id="coworker.id" />
                     </button>
-                    <button v-if="!showAllCoworkers && sortedCoworkers.length > 8" class="w-full text-left px-4 py-3 text-sm text-[--app-accent-strong]" @click="showAllCoworkers = true">{{ ctrans('Show more') }}</button>
+                    <button v-if="!showAllCoworkers && sortedCoworkers.length > 8" class="w-full text-left px-4 py-3 text-sm text-[var(--app-accent-strong)]" @click="showAllCoworkers = true">{{ ctrans('Show more') }}</button>
                 </div>
             </div>
             </Transition>
@@ -532,7 +533,7 @@ onUnmounted(() => {
                 :class="bubbleIndex > 0 && '-ml-2'"
             >
                 <div class="flex rounded-full ring-2" :class="unreadOf(w.ulid) ? (isQuietUnread(w.ulid) ? 'ring-gray-400' : 'ring-red-500') : 'ring-white'">
-                    <TicketUserAvatar :name="otherName(store.conversationByUlid(w.ulid))" :avatar="store.conversationByUlid(w.ulid)?.type === 'group' ? null : otherAvatar(store.conversationByUlid(w.ulid))" size="xl" />
+                    <TicketUserAvatar :name="otherName(store.conversationByUlid(w.ulid))" :avatar="otherAvatar(store.conversationByUlid(w.ulid))" size="xl" />
                 </div>
                 <span
                     v-if="unreadOf(w.ulid)"
@@ -593,7 +594,7 @@ onUnmounted(() => {
                             <li v-for="w in overflowBubbles" :key="w.ulid" class="group/row flex items-center">
                                 <button type="button" data-rail="chat_overflow_item" class="flex min-w-0 flex-1 items-center gap-x-2.5 px-3 py-2 text-left transition duration-200 hover:bg-gray-50 active:!bg-gray-100" @click="openBubble(w.ulid)">
                                     <span class="flex shrink-0 rounded-full" :class="unreadOf(w.ulid) ? 'ring-2 ring-red-500' : ''">
-                                        <span v-if="store.conversationByUlid(w.ulid)?.type === 'group'" class="flex h-9 w-9 items-center justify-center rounded-full bg-[--app-accent-soft] text-[--app-accent-strong]">
+                                        <span v-if="store.conversationByUlid(w.ulid)?.type === 'group'" class="flex h-9 w-9 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]">
                                             <FontAwesomeIcon icon="fal fa-comments" fixed-width aria-hidden="true" />
                                         </span>
                                         <TicketUserAvatar v-else :name="otherName(store.conversationByUlid(w.ulid))" :avatar="otherAvatar(store.conversationByUlid(w.ulid))" size="lg" />
@@ -625,7 +626,7 @@ onUnmounted(() => {
                 <button
                     type="button"
                     :aria-label="ctrans('Messages')"
-                    class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[--app-accent] text-[--app-accent-text] shadow-md transition duration-200 hover:bg-[--app-accent-strong] active:!bg-[--app-accent-deep]"
+                    class="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-md transition duration-200 hover:bg-[var(--app-accent-strong)] active:!bg-[var(--app-accent-deep)]"
                     @pointerdown.stop
                     @pointerup.stop
                     @click.stop="mobilePanelOpen = true"
