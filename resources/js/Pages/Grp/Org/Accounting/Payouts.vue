@@ -242,6 +242,9 @@ const maxHeld = computed(() => Math.max(...groups.value.map((group) => group.hel
 										<span v-if="row.currency" class="ml-1 whitespace-nowrap text-xs font-normal text-gray-500">{{ row.currency }}</span>
 									</div>
 									<div v-if="row.channels.length" class="text-xs text-gray-500">{{ row.channels.map((channel) => channel.label).join(", ") }}</div>
+									<Link v-if="row.provider === 'checkout' && !isGroup" :href="route('grp.org.accounting.payouts.checkout', { organisation: route().params.organisation })" class="text-xs text-gray-500 underline decoration-dotted hover:text-gray-700">
+										{{ ctrans("Payment by payment") }}
+									</Link>
 								</td>
 								<td v-if="isGroup" class="whitespace-nowrap py-1.5 pr-4 text-gray-700">{{ row.organisation_code }}</td>
 								<td class="whitespace-nowrap py-1.5 pr-4 text-right">

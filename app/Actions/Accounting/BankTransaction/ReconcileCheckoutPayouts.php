@@ -171,7 +171,7 @@ class ReconcileCheckoutPayouts
      *
      * @return list<array{0: string, 1: string}>
      */
-    private function credentials(int $organisationId): array
+    public function credentials(int $organisationId): array
     {
         if (!app()->environment('production')) {
             return [[(string)config('app.sandbox.checkout_com.public_key'), (string)config('app.sandbox.checkout_com.secret_key')]];
@@ -193,27 +193,38 @@ class ReconcileCheckoutPayouts
      */
     public function payoutReportFiles(string $publicKey, string $secretKey, DateTime $from, DateTime $to): array
     {
-        $reportsClient = $this->checkoutApi($publicKey, $secretKey)->getReportsClient();
-        $files         = [];
-        $query                = new ReportsQuery();
-        $query->created_after = $from;
+        $files = [];
+        foreach ($this->reports($publicKey, $secretKey, $from, $to) as $report) {
+            $payoutId = $this->payoutIdTag($report);
+            $csvFile  = collect($report['files'] ?? [])->first(fn ($file) => strcasecmp((string)($file['format'] ?? ''), 'CSV') === 0);
+            if (($report['type'] ?? null) === 'FinancialActionsByPayout' && $payoutId && $csvFile) {
+                $files[$payoutId] = ['report_id' => $report['id'], 'file_id' => $csvFile['id']];
+            }
+        }
+
+        return $files;
+    }
+
+    /**
+     * @return list<array<string, mixed>> every report Checkout created in the window, of any type
+     */
+    public function reports(string $publicKey, string $secretKey, DateTime $from, DateTime $to): array
+    {
+        $reportsClient         = $this->checkoutApi($publicKey, $secretKey)->getReportsClient();
+        $reports               = [];
+        $query                 = new ReportsQuery();
+        $query->created_after  = $from;
         $query->created_before = $to;
-        $query->limit         = 100;
+        $query->limit          = 100;
 
         do {
             $response = $reportsClient->getAllReports($query);
-            foreach ($response['data'] ?? [] as $report) {
-                $payoutId = $this->payoutIdTag($report);
-                $csvFile  = collect($report['files'] ?? [])->first(fn ($file) => strcasecmp((string)($file['format'] ?? ''), 'CSV') === 0);
-                if (($report['type'] ?? null) === 'FinancialActionsByPayout' && $payoutId && $csvFile) {
-                    $files[$payoutId] = ['report_id' => $report['id'], 'file_id' => $csvFile['id']];
-                }
-            }
+            array_push($reports, ...($response['data'] ?? []));
             parse_str((string)parse_url((string)($response['_links']['next']['href'] ?? ''), PHP_URL_QUERY), $next);
             $query->pagination_token = $next['pagination_token'] ?? null;
         } while ($query->pagination_token);
 
-        return $files;
+        return $reports;
     }
 
     /**

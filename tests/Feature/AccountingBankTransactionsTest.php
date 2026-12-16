@@ -4080,3 +4080,130 @@ test('a paypal account is mirrored as a bank: lines net of fee, customer payment
         && $request['fields'] === 'transaction_info,payer_info'
         && $request->hasHeader('Authorization', 'Bearer paypal-token'));
 });
+
+test('checkout daily financial actions are kept one row per action, with what checkout kept on each', function () {
+    $order           = bankMatchingOrder(createCustomer($this->shop), 100);
+    $checkoutAccount = StoreOrgPaymentServiceProviderAccount::make()->action(
+        $this->organisation,
+        PaymentServiceProvider::where('code', 'checkout')->firstOrFail(),
+        ['code' => 'ckl'.random_int(1000, 9999), 'name' => 'Checkout ledger test']
+    );
+    $cardPayment = \App\Actions\Accounting\Payment\StorePayment::make()->action($order->customer, $checkoutAccount, [
+        'amount' => 100,
+        'status' => \App\Enums\Accounting\Payment\PaymentStatusEnum::SUCCESS,
+        'state'  => PaymentStateEnum::COMPLETED,
+    ]);
+    $paymentReference = 'pay_'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(26));
+    $cardPayment->updateQuietly(['reference' => $paymentReference]);
+    $payoutReference = 'pay_'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(26));
+    $savedCardCharge = \App\Actions\Accounting\Payment\StorePayment::make()->action($order->customer, $checkoutAccount, [
+        'amount' => 20,
+        'status' => \App\Enums\Accounting\Payment\PaymentStatusEnum::SUCCESS,
+        'state'  => PaymentStateEnum::COMPLETED,
+    ]);
+    $entityId        = 'ent_'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(26));
+    $actionPrefix    = \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(8));
+    $savedCardCharge->updateQuietly(['reference' => "act_{$actionPrefix}m"]);
+
+    $csv = implode("\n", [
+        'Action Type,Action ID,Payment ID,Processed On,Processing Currency,Holding Currency,Payout ID,Reference,Breakdown Type,Processing Currency Amount,Holding Currency Amount',
+        "Capture,act_{$actionPrefix}c,$paymentReference,2026-12-14T10:00:05.100,PLN,EUR,,$order->reference,Capture,425.00,100.00",
+        "Capture,act_{$actionPrefix}c,$paymentReference,2026-12-14T10:00:05.100,PLN,EUR,,$order->reference,Interchange Fixed Fee,-1.27,-0.30",
+        "Capture,act_{$actionPrefix}c,$paymentReference,2026-12-14T10:00:05.100,PLN,EUR,,$order->reference,Scheme Variable Fee,-0.52,-0.12345678",
+        "Capture,act_{$actionPrefix}c,$paymentReference,2026-12-14T09:59:00.000,PLN,EUR,,$order->reference,Scheme Variable Fee,-0.42,-0.10",
+        "Authorization,act_{$actionPrefix}a,$paymentReference,2026-12-14T09:58:00.000,EUR,EUR,,,Authorization Fixed Fee,-0.05,-0.05",
+        "Refund,act_{$actionPrefix}r,pay_notinaiku000000000000000000,2026-12-14T11:00:00.000,EUR,EUR,,,Refund,-8.00,-8.00",
+        "Refund,act_{$actionPrefix}r,pay_notinaiku000000000000000000,2026-12-14T11:00:00.000,EUR,EUR,,,Refund Fixed Fee,-0.50,-0.50",
+        "Capture,act_{$actionPrefix}m,pay_savedcardcharge000000000000,2026-12-14T12:00:00.000,EUR,EUR,,$order->reference,Capture,20.00,20.00",
+        "Chargeback,act_{$actionPrefix}b,$paymentReference,2026-12-14T13:00:00.000,EUR,EUR,,$order->reference,Chargeback,-5.00,-5.00",
+        "Merchant Payout,act_{$actionPrefix}p,$payoutReference,2026-12-14T02:00:00.000,EUR,EUR,,00000003ygcf,Payout,-80.00,-80.00",
+        "Merchant Payout,settlementfee_act_{$actionPrefix}p,$payoutReference,2026-12-14T08:00:00.000,EUR,EUR,,,Client Settlement Domestic Fixed Fee,-0.20,-0.20",
+    ]);
+
+    $report     = fn (string $id, string $type, string $from, string $to) => ['id' => $id, 'type' => $type, 'from' => $from, 'to' => $to, 'account' => ['entity_id' => $entityId], 'files' => [['id' => "file_$id", 'format' => 'CSV']]];
+    $reportId   = "rpt_{$actionPrefix}day";
+    $reconciler = \App\Actions\Accounting\BankTransaction\ReconcileCheckoutPayouts::partialMock();
+    $reconciler->shouldReceive('reports')->andReturn([
+        $report($reportId, 'FinancialActions', '2026-12-14T00:00:00Z', '2026-12-15T00:00:00Z'),
+        $report("rpt_{$actionPrefix}week", 'FinancialActions', '2026-12-14T00:00:00Z', '2026-12-21T00:00:00Z'),
+        $report("rpt_{$actionPrefix}payout", 'FinancialActionsByPayout', '2026-12-14T00:00:00Z', '2026-12-15T00:00:00Z'),
+        $report("rpt_{$actionPrefix}before", 'FinancialActions', '2026-12-13T00:00:00Z', '2026-12-14T00:00:00Z'),
+    ]);
+    $reconciler->shouldReceive('payoutReportCsv')->with(\Mockery::any(), \Mockery::any(), $reportId, "file_$reportId")->twice()->andReturn($csv);
+
+    $sync    = \App\Actions\Accounting\Payment\CheckoutCom\SyncCheckoutComFinancialActions::make();
+    $day     = \Illuminate\Support\Carbon::parse('2026-12-14');
+    $actions = fn () => \App\Models\Accounting\CheckoutFinancialAction::where('entity_id', $entityId)->get()->keyBy('action_id');
+
+    expect($sync->handle($this->organisation, 'pk_test', 'sk_test', $day, $day))->toBe(['days read' => 1, 'days already kept' => 0, 'actions' => 7]);
+
+    $capture = $actions()["act_{$actionPrefix}c"];
+    expect($capture->action_type)->toBe('Capture')
+        ->and($capture->organisation_id)->toBe($this->organisation->id)
+        ->and($capture->report_date->toDateString())->toBe('2026-12-14')
+        ->and($capture->payment_id)->toBe($cardPayment->id)
+        ->and($capture->reference)->toBe($order->reference)
+        ->and($capture->currency->code)->toBe('EUR')
+        ->and((float) $capture->amount)->toBe(100.0)
+        ->and((float) $capture->fee_amount)->toBe(-0.52345678)
+        ->and($capture->processing_currency)->toBe('PLN')
+        ->and((float) $capture->processing_amount)->toBe(425.0)
+        ->and($capture->processed_at->toDateTimeString())->toBe('2026-12-14 09:59:00')
+        ->and($capture->breakdown)->toEqual(['Capture' => 100, 'Interchange Fixed Fee' => -0.3, 'Scheme Variable Fee' => -0.22345678])
+        ->and((float) $actions()["act_{$actionPrefix}a"]->amount)->toBe(0.0)
+        ->and((float) $actions()["act_{$actionPrefix}a"]->fee_amount)->toBe(-0.05)
+        ->and($actions()["act_{$actionPrefix}a"]->payment_id)->toBe($cardPayment->id)
+        ->and($actions()["act_{$actionPrefix}r"]->payment_id)->toBeNull()
+        ->and($actions()["act_{$actionPrefix}m"]->payment_id)->toBe($savedCardCharge->id)
+        ->and((float) $actions()["act_{$actionPrefix}r"]->amount)->toBe(-8.0)
+        ->and($actions()["act_{$actionPrefix}p"]->payout_id)->toBe('00000003YGCF')
+        ->and((float) $actions()["act_{$actionPrefix}p"]->amount)->toBe(-80.0)
+        ->and($actions()["settlementfee_act_{$actionPrefix}p"]->payout_id)->toBe('00000003YGCF')
+        ->and(round((float) $actions()->sum(fn ($action) => $action->amount + $action->fee_amount), 8))->toBe(25.72654322);
+
+    expect($sync->handle($this->organisation, 'pk_test', 'sk_test', $day, $day))->toBe(['days read' => 0, 'days already kept' => 1, 'actions' => 0])
+        ->and($actions())->toHaveCount(7);
+
+    Config::set('app.sandbox.checkout_com.public_key', 'pk_test');
+    Config::set('app.sandbox.checkout_com.secret_key', 'sk_test');
+    $firstIds = $actions()->pluck('id')->all();
+    $this->artisan('checkout:financial-actions', ['--from' => '2026-12-14', '--to' => '2026-12-14', '--force' => true])->assertSuccessful();
+    expect($actions())->toHaveCount(7)
+        ->and(array_intersect($actions()->pluck('id')->all(), $firstIds))->toBe([]);
+
+    $lateReference = 'pay_'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(26));
+    $actions()["act_{$actionPrefix}m"]->update(['payment_id' => null, 'payment_reference' => $lateReference]);
+    $savedCardCharge->updateQuietly(['reference' => $lateReference]);
+    $sync->handle($this->organisation, 'pk', 'sk', \Illuminate\Support\Carbon::parse('2026-12-14'), \Illuminate\Support\Carbon::parse('2026-12-14'));
+    expect($actions()["act_{$actionPrefix}m"]->payment_id)->toBe($savedCardCharge->id);
+
+    actingAs(createAdminGuest($this->organisation->group)->getUser());
+    Config::set('inertia.pages.paths', [resource_path('js/Pages/Grp')]);
+    $ledger = fn (array $query = []) => get(route('grp.org.accounting.payouts.checkout', [$this->organisation->slug, 'from' => '2026-12-14', 'to' => '2026-12-14'] + $query));
+    $ledger()->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Org/Accounting/CheckoutComLedger')
+        ->where('view', 'payments')
+        ->where('range', ['from' => '2026-12-14', 'to' => '2026-12-14'])
+        ->where('totals', fn ($totals) => collect($totals)->contains(fn ($total) => $total['currency'] === 'EUR' && $total['captured'] >= 120 && $total['refunded'] >= 8 && $total['paid_out'] >= 80 && $total['fees'] >= 1.27))
+        ->where('data.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['payment_reference'] === $paymentReference
+            && $row['in_aiku']
+            && $row['captured'] == 100
+            && $row['refunded'] == 5
+            && $row['taken_back_as'] === 'Chargeback'
+            && $row['fees'] == 0.57
+            && $row['fee_percentage'] == 0.57
+            && $row['payment_route']['parameters'] === [$this->organisation->slug, $cardPayment->id])));
+    $ledger(['view' => 'not_in_aiku'])->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('view', 'not_in_aiku')
+        ->where('data.data', fn ($rows) => !collect($rows)->contains(fn ($row) => $row['in_aiku'])));
+    $ledger(['view' => 'fees_only'])->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('data.data', fn ($rows) => !collect($rows)->contains(fn ($row) => $row['captured'] > 0 || $row['refunded'] > 0)));
+    foreach (['fee_percentage', '-fee_percentage', '-captured', 'refunded', '-fees', 'processed_at'] as $sort) {
+        $ledger(['sort' => $sort])->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('data.data', fn ($rows) => collect($rows)->contains('payment_reference', $paymentReference)));
+    }
+    $ledger(['filter' => ['global' => substr($paymentReference, 4, 12)]])->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('data.data', fn ($rows) => count($rows) === 1 && $rows[0]['payment_reference'] === $paymentReference));
+
+    expect(fn () => $sync->parse(["Action Type,Payment ID\nCapture,pay_x"]))->toThrow(RuntimeException::class, 'Not a financial actions report');
+});
