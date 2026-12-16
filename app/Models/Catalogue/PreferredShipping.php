@@ -29,6 +29,7 @@ use OwenIt\Auditing\Contracts\Auditable;
  * @property bool $priority_only
  * @property int|null $min_weight grams, the rule applies from this weight
  * @property int|null $max_weight grams, the rule applies below this weight
+ * @property int|null $volumetric_divisor cm3 per kg, the band counts each parcel at the larger of its weight and its volume over this
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\Helpers\Audit> $audits
@@ -94,6 +95,7 @@ class PreferredShipping extends Model implements Auditable
         'priority_only',
         'min_weight',
         'max_weight',
+        'volumetric_divisor',
     ];
 
 }

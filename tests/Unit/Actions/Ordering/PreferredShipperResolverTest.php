@@ -183,3 +183,33 @@ it('adds a box allowance to the estimated weight but takes a weight typed at the
         ->and($resolver->weightForShipperChoice($boxesFilledFromEstimate))->toBe(2300)
         ->and($resolver->weightForShipperChoice($oneBoxLeftBlank))->toBe(2300);
 });
+
+it('checks a weight band with a volumetric divisor against the larger of weight and volume of each parcel', function () {
+    $catchAll = makeRule(shipperId: 1);
+    $abroad   = makeRule(shipperId: 2, countryId: 10, maxWeight: 5000);
+    $abroad->volumetric_divisor = 5000;
+    $home = makeRule(shipperId: 3, countryId: 20, maxWeight: 2000);
+    $home->volumetric_divisor = 6000;
+    $byWeightOnly = makeRule(shipperId: 4, countryId: 30, maxWeight: 5000);
+
+    $rules    = collect([$catchAll, $abroad, $home, $byWeightOnly]);
+    $resolver = makePreferredShipperResolver();
+
+    $bigCube     = [['weight' => 4.0, 'dimensions' => [39, 39, 39]]];
+    $mediumBox   = [['weight' => 1.14, 'dimensions' => [47, 32, 31]]];
+    $smallBox    = [['weight' => 1.14, 'dimensions' => [20, 15, 15]]];
+    $filler      = [['weight' => 1.14, 'dimensions' => [5, 5, 5]], ['weight' => null, 'dimensions' => [null, null, null]], ['weight' => 0.2]];
+    $twoSmall    = [['weight' => 0.3, 'dimensions' => [30, 20, 20]], ['weight' => 0.3, 'dimensions' => [30, 20, 20]]];
+    $palletOfTen = [['weight' => 1.0, 'dimensions' => [20, 15, 15], 'boxes' => 10]];
+
+    expect($resolver->pickPreferredShipperId($rules, 10, '', 4500))->toBe(2)
+        ->and($resolver->pickPreferredShipperId($rules, 10, '', 4500, $bigCube))->toBe(1)
+        ->and($resolver->pickPreferredShipperId($rules, 20, '', 1640, $mediumBox))->toBe(1)
+        ->and($resolver->pickPreferredShipperId($rules, 20, '', 1640, $smallBox))->toBe(3)
+        ->and($resolver->pickPreferredShipperId($rules, 20, '', 1640, $filler))->toBe(3)
+        ->and($resolver->pickPreferredShipperId($rules, 20, '', 2500, $smallBox))->toBe(1)
+        ->and($resolver->pickPreferredShipperId($rules, 10, '', 1100, $twoSmall))->toBe(2)
+        ->and($resolver->pickPreferredShipperId($rules, 10, '', 1100, [...$twoSmall, ...$twoSmall]))->toBe(1)
+        ->and($resolver->pickPreferredShipperId($rules, 10, '', 1500, $palletOfTen))->toBe(2)
+        ->and($resolver->pickPreferredShipperId($rules, 30, '', 4500, $bigCube))->toBe(4);
+});

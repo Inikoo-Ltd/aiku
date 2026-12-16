@@ -1,8 +1,8 @@
 ---
 title: Nastavenie prepravcov
 summary: Pridajte dopravcov, s ktorými váš sklad expeduje, prepojte tých, ktorí si tlačia vlastné štítky, a naučte aiku, ktorého prepravcu uprednostniť pre jednotlivé destinácie.
-date: 2026-08-31
-source_date: 2026-08-31
+date: 2026-12-16
+source_date: 2026-12-16
 tags: dispatch, shippers
 category: dispatch
 ---
@@ -42,6 +42,8 @@ Každé pravidlo môže byť mäkké alebo záväzné:
 
 - Bežné pravidlo urobí z prepravcu **návrh**: obrazovka expedície ho predvyberie, ale tím môže stále zvoliť iného.
 - Pravidlo označené ako **important** prepravcu pre dané destinácie **uzamkne**. Obrazovka expedície nedovolí baličovi ticho zvoliť niekoho iného — obísť zámok môže len supervízor expedície alebo administrátor organizácie, a aj tí najprv dostanú varovanie, pretože odoslanie zásielky nesprávnym dopravcom môže znamenať, že zákazníkovi bola naúčtovaná nesprávna cena dopravy.
+
+Pravidlo možno obmedziť aj na pásmo **Weight (kg)**, aby ľahké balíky išli jedným prepravcom a ťažšie iným. Niektorí prepravcovia účtujú podľa veľkosti, nielen podľa hmotnosti: pre nich zadajte číslo prepravcu do poľa **cm³/kg** pod hmotnostným pásmom pravidla (bežné sú 5000 a 6000). Každý balík sa potom počíta podľa väčšej z hodnôt: jeho hmotnosť alebo dĺžka × šírka × výška delené týmto číslom, takže pri 6000 sa krabica 39 × 39 × 39 cm počíta ako 9,9 kg, nech je akokoľvek ľahká, a pravidlo ju prenechá ďalšiemu prepravcovi. Použijú sa rozmery zadané pri balení, preto krabicu vyberte zo zoznamu **Preset size** pri balíku; balík ponechaný s výplňovým rozmerom, napríklad 5 × 5 × 5 cm, sa počíta len podľa hmotnosti.
 
 Počítajú sa len aktívni prepravcovia: pravidlo mieriace na prepravcu, ktorého ste medzitým vyradili, jednoducho prestane platiť.
 

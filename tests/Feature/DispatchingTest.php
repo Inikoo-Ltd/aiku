@@ -890,6 +890,41 @@ test('each destination of a shop priority set can have its own locked shipping r
     $lockedShipper->delete();
 })->depends('create second delivery note');
 
+test('a shipping rule with a volumetric number counts a light parcel in a big box at its size', function (DeliveryNote $deliveryNote) {
+    $organisation = $deliveryNote->organisation;
+    $sizeShipper  = StoreShipper::make()->action($organisation, ['code' => 'VOLU', 'name' => 'Charges By Size', 'trade_as' => 'volu']);
+    $existingRows = $organisation->preferredShippings()->get()->map(fn ($rule) => $rule->only(['id', 'shipper_id', 'shop_id', 'country_id', 'postcode', 'important', 'priority_only', 'trade_scope', 'min_weight', 'max_weight', 'volumetric_divisor']))->all();
+    $before       = $deliveryNote->only(['weight', 'parcels']);
+
+    $sizeRule = fn (int $volumetricDivisor) => [
+        'shipper_id'         => $sizeShipper->id,
+        'shop_id'            => $deliveryNote->shop_id,
+        'important'          => true,
+        'trade_scope'        => StoreShipment::make()->tradeScopeForShopType($deliveryNote->shop->type),
+        'max_weight'         => 2000,
+        'volumetric_divisor' => $volumetricDivisor,
+    ];
+
+    UpdateOrganisation::make()->action($organisation, ['preferred_shipping' => [...$existingRows, $sizeRule(6000)]]);
+    expect($organisation->preferredShippings()->where('shipper_id', $sizeShipper->id)->value('volumetric_divisor'))->toBe(6000);
+
+    $deliveryNote->update(['weight' => 1140, 'parcels' => [['weight' => null, 'dimensions' => [20, 15, 15]]]]);
+    expect(StoreShipment::make()->findPreferredShipperId($deliveryNote->refresh()))->toBe($sizeShipper->id);
+
+    $deliveryNote->update(['parcels' => [['weight' => null, 'dimensions' => [5, 5, 5]]]]);
+    expect(StoreShipment::make()->findPreferredShipperId($deliveryNote->refresh()))->toBe($sizeShipper->id);
+
+    $deliveryNote->update(['parcels' => [['weight' => null, 'dimensions' => [47, 32, 31]]]]);
+    expect(StoreShipment::make()->findPreferredShipperId($deliveryNote->refresh()))->not->toBe($sizeShipper->id);
+
+    expect(fn () => UpdateOrganisation::make()->action($organisation, ['preferred_shipping' => [...$existingRows, $sizeRule(6)]]))
+        ->toThrow(\Illuminate\Validation\ValidationException::class);
+
+    UpdateOrganisation::make()->action($organisation, ['preferred_shipping' => $existingRows]);
+    $deliveryNote->update($before);
+    $sizeShipper->delete();
+})->depends('create second delivery note');
+
 test('update shipment', function ($lastShipment) {
     $arrayData = [
         'reference' => 'BBB'

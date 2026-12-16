@@ -1,4 +1,7 @@
 {
+    "Volumetric (cm³/kg)": "Volumétrico (cm³/kg)",
+    "For carriers that charge by size. Each parcel counts as the larger of its weight and length × width × height (cm) divided by this number: with 6000, a 39 × 39 × 39 cm box counts as 9.9 kg. Leave empty to go by weight only.": "Para transportistas que cobran por tamaño. Cada bulto cuenta por el mayor entre su peso y largo × ancho × alto (cm) dividido entre este número: con 6000, una caja de 39 × 39 × 39 cm cuenta como 9,9 kg. Déjalo vacío para usar solo el peso.",
+    "The volumetric number is between 1000 and 10000 (carriers use 5000 or 6000), or empty.": "El número volumétrico va de 1000 a 10000 (los transportistas usan 5000 o 6000), o se deja vacío.",
     "Partially placed": "Ubicado en parte",
     "Counted :counted · placed :placed · outstanding :outstanding": "Contado :counted · ubicado :placed · pendiente :outstanding",
     "Next count, on top of :placed placed": "Siguiente recuento, además de :placed ya ubicados",

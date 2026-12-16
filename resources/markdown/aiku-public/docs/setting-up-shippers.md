@@ -1,7 +1,7 @@
 ---
 title: Setting up shippers
 summary: Add the carriers your warehouse dispatches with, connect the ones that print their own labels, and teach aiku which shipper to prefer for each destination.
-date: 2026-08-31
+date: 2026-12-16
 tags: dispatch, shippers
 category: dispatch
 help_routes: grp.org.warehouses.show.dispatching.shippers
@@ -42,6 +42,8 @@ Each rule can be gentle or firm:
 
 - A normal rule makes the shipper the **suggestion**: the dispatch screen pre-selects it, but the team can still pick another.
 - A rule marked **important** **locks** the shipper for those destinations. The dispatch screen will not let a packer quietly choose something else — overriding a lock takes a dispatching supervisor or an organisation admin, and even they get a warning first, because sending a parcel with the wrong carrier can mean the customer was charged the wrong shipping price.
+
+A rule can also be kept to a **Weight (kg)** band, so light parcels go with one carrier and heavier ones with another. Some carriers charge by size, not only by weight: for those, type the carrier's number in the **cm³/kg** box under the rule's weight band (5000 and 6000 are the usual ones). Each parcel then counts as the larger of its weight and length × width × height divided by that number, so with 6000 a 39 × 39 × 39 cm box counts as 9.9 kg however light it is, and the rule passes it to the next carrier. This reads the sizes entered when packing, so choose the box from the **Preset size** list of the parcel; a parcel left at a filler size such as 5 × 5 × 5 cm counts by weight only.
 
 Only active shippers count: a rule pointing at a shipper you have since retired simply stops applying.
 

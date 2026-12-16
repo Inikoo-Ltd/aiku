@@ -4,7 +4,7 @@ import { ctrans } from "@/Composables/useTrans"
 import DataTable from "primevue/datatable"
 import Column from "primevue/column"
 import InputText from "primevue/inputtext"
-import InputNumber from "primevue/inputnumber"
+import InputNumber, { type InputNumberInputEvent } from "primevue/inputnumber"
 import { Select, ToggleSwitch } from "primevue"
 import Modal from "@/Components/Utils/Modal.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -23,6 +23,7 @@ interface PreferredShippingRow {
     trade_scope: "b2b" | "b2c"
     min_weight: number | null
     max_weight: number | null
+    volumetric_divisor: number | null
 }
 
 const props = defineProps<{
@@ -50,7 +51,7 @@ const countryOptions = computed(() =>
 )
 
 const rows = reactive<PreferredShippingRow[]>(
-    (props.form[props.fieldName] ?? []).map((row: PreferredShippingRow) => ({ trade_scope: "b2b", shop_id: null, priority_only: false, min_weight: null, max_weight: null, ...row }))
+    (props.form[props.fieldName] ?? []).map((row: PreferredShippingRow) => ({ trade_scope: "b2b", shop_id: null, priority_only: false, min_weight: null, max_weight: null, volumetric_divisor: null, ...row }))
 )
 
 // Two independent rule sets: some carriers price and label wholesale (b2b) and
@@ -69,6 +70,7 @@ const isDefaultRow = (row: PreferredShippingRow) =>
 // Weights are stored in grams and edited in kg
 const toKg = (grams: number | null) => (grams ? grams / 1000 : null)
 const toGrams = (kg: number | null) => (kg ? Math.round(kg * 1000) : null)
+const typedNumber = (event: InputNumberInputEvent) => (typeof event.value === "number" ? event.value : null)
 
 const shopOptions = (scope: "b2b" | "b2c") =>
     (props.options?.scope_shops?.[scope] ?? []).map((shop) => ({ label: `${shop.code} · ${shop.name}`, value: shop.id }))
@@ -109,6 +111,7 @@ const setDefaultShipper = (scope: "b2b" | "b2c", shipperId: number | null) => {
             trade_scope: scope,
             min_weight: null,
             max_weight: null,
+            volumetric_divisor: null,
         }
         rows.push(row)
         defaultRowByScope[scope] = row
@@ -133,6 +136,7 @@ watch(
             trade_scope: row.trade_scope,
             min_weight: row.min_weight,
             max_weight: row.max_weight,
+            volumetric_divisor: row.volumetric_divisor,
         }))
     },
     { deep: true }
@@ -152,6 +156,7 @@ const addRow = (scope: "b2b" | "b2c") => {
         trade_scope: scope,
         min_weight: null,
         max_weight: null,
+        volumetric_divisor: null,
     })
 }
 
@@ -184,9 +189,11 @@ const rowErrors = computed(() =>
             const index = Number(key.split(".")[1])
             const row = props.form[props.fieldName]?.[index]
             const position = row ? rowsForScope(row.trade_scope).indexOf(rows[index]) + 1 : 0
-            return position ? `${row.trade_scope.toUpperCase()} #${position}: ${message}` : message
+            return { scope: position ? row.trade_scope : null, text: position ? `${row.trade_scope.toUpperCase()} #${position}: ${message}` : message }
         })
 )
+const errorsOfScope = (scope: "b2b" | "b2c" | null) => rowErrors.value.filter((error) => error.scope === scope)
+const isVolumetricOutOfRange = (row: PreferredShippingRow) => !!row.volumetric_divisor && (row.volumetric_divisor < 1000 || row.volumetric_divisor > 10000)
 
 // Section: postcode tester
 // Mirrors the backend prefix match: both sides uppercased with spaces stripped,
@@ -335,10 +342,12 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
                     </span>
                 </template>
                 <template #body="{ data }">
+                    <div class="flex flex-col gap-1">
                     <div class="flex items-center gap-1">
                         <InputNumber
                             :modelValue="toKg(data.min_weight)"
                             @update:modelValue="(value) => (data.min_weight = toGrams(value))"
+                            @input="(event: InputNumberInputEvent) => (data.min_weight = toGrams(typedNumber(event)))"
                             :minFractionDigits="0"
                             :maxFractionDigits="3"
                             :min="0"
@@ -349,12 +358,37 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
                         <InputNumber
                             :modelValue="toKg(data.max_weight)"
                             @update:modelValue="(value) => (data.max_weight = toGrams(value))"
+                            @input="(event: InputNumberInputEvent) => (data.max_weight = toGrams(typedNumber(event)))"
                             :minFractionDigits="0"
                             :maxFractionDigits="3"
                             :min="0"
                             placeholder="∞"
                             inputClass="w-16"
                         />
+                    </div>
+                    <div class="flex items-center gap-1 whitespace-nowrap text-xs text-gray-500">
+                        <InputNumber
+                            :modelValue="data.volumetric_divisor"
+                            @update:modelValue="(value) => (data.volumetric_divisor = value || null)"
+                            @input="(event: InputNumberInputEvent) => (data.volumetric_divisor = typedNumber(event) || null)"
+                            :useGrouping="false"
+                            :maxFractionDigits="0"
+                            :min="0"
+                            placeholder="–"
+                            inputClass="w-16"
+                            size="small"
+                            :invalid="isVolumetricOutOfRange(data)"
+                            :aria-label="ctrans('Volumetric (cm³/kg)')"
+                        />
+                        cm³/kg
+                        <FontAwesomeIcon
+                            :icon="faInfoCircle"
+                            class="text-gray-400"
+                            fixed-width
+                            aria-hidden="true"
+                            v-tooltip="ctrans('For carriers that charge by size. Each parcel counts as the larger of its weight and length × width × height (cm) divided by this number: with 6000, a 39 × 39 × 39 cm box counts as 9.9 kg. Leave empty to go by weight only.')"
+                        />
+                    </div>
                     </div>
                 </template>
             </Column>
@@ -452,6 +486,9 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
             </template>
         </DataTable>
         </div>
+        <ul v-if="errorsOfScope(scope.value).length" class="mt-2 space-y-1 text-sm text-red-600">
+            <li v-for="(error, index) in errorsOfScope(scope.value)" :key="index">{{ error.text }}</li>
+        </ul>
 
         <button
             type="button"
@@ -463,8 +500,8 @@ const openPostcodeTest = (row: PreferredShippingRow) => {
         </button>
         </div>
 
-        <ul v-if="rowErrors.length" class="space-y-1 text-sm text-red-600">
-            <li v-for="(error, index) in rowErrors" :key="index">{{ error }}</li>
+        <ul v-if="errorsOfScope(null).length" class="space-y-1 text-sm text-red-600">
+            <li v-for="(error, index) in errorsOfScope(null)" :key="index">{{ error.text }}</li>
         </ul>
 
         <Modal :isOpen="isPostcodeTestOpen" @onClose="isPostcodeTestOpen = false" width="w-full max-w-md">

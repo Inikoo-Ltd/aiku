@@ -1,8 +1,8 @@
 ---
 title: Configurar transportistas
 summary: Añade los transportistas con los que despacha tu almacén, conecta los que imprimen sus propias etiquetas y enseña a aiku qué transportista preferir para cada destino.
-date: 2026-08-31
-source_date: 2026-08-31
+date: 2026-12-16
+source_date: 2026-12-16
 tags: dispatch, shippers
 category: dispatch
 ---
@@ -42,6 +42,8 @@ Cada regla puede ser suave o firme:
 
 - Una regla normal convierte al transportista en **sugerencia**: la pantalla de despacho lo preselecciona, pero el equipo puede elegir otro.
 - Una regla marcada **important** **bloquea** el transportista para esos destinos. La pantalla de despacho no deja que un packer elija otra cosa sin más — saltarse un bloqueo requiere un supervisor de dispatching o un administrador de la organización, y hasta ellos reciben antes un aviso, porque enviar un paquete con el transportista equivocado puede significar que al cliente se le cobró el precio de envío incorrecto.
+
+Una regla también puede limitarse a un tramo de **Weight (kg)**, para que los bultos ligeros salgan con un transportista y los más pesados con otro. Algunos transportistas cobran por tamaño y no solo por peso: para ellos, escribe el número del transportista en la casilla **cm³/kg**, debajo del tramo de peso de la regla (5000 y 6000 son los habituales). Cada bulto cuenta entonces por el mayor entre su peso y largo × ancho × alto dividido entre ese número, así que con 6000 una caja de 39 × 39 × 39 cm cuenta como 9,9 kg por poco que pese, y la regla la pasa al siguiente transportista. Se usan las medidas introducidas al empaquetar, así que elige la caja en la lista **Preset size** del bulto; un bulto que se queda con una medida de relleno como 5 × 5 × 5 cm cuenta solo por peso.
 
 Solo cuentan los transportistas activos: una regla que apunta a un transportista que ya has retirado simplemente deja de aplicarse.
 

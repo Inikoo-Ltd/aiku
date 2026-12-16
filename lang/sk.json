@@ -1,4 +1,7 @@
 {
+    "Volumetric (cm³/kg)": "Objemový prepočet (cm³/kg)",
+    "For carriers that charge by size. Each parcel counts as the larger of its weight and length × width × height (cm) divided by this number: with 6000, a 39 × 39 × 39 cm box counts as 9.9 kg. Leave empty to go by weight only.": "Pre dopravcov, ktorí účtujú podľa veľkosti. Každý balík sa počíta podľa väčšej z hodnôt: jeho hmotnosť alebo dĺžka × šírka × výška (cm) delené týmto číslom: pri 6000 sa krabica 39 × 39 × 39 cm počíta ako 9,9 kg. Nechajte prázdne, ak sa má použiť iba hmotnosť.",
+    "The volumetric number is between 1000 and 10000 (carriers use 5000 or 6000), or empty.": "Objemový prepočet je číslo od 1000 do 10000 (dopravcovia používajú 5000 alebo 6000) alebo zostáva prázdny.",
     "Partially placed": "Čiastočne uložené",
     "Counted :counted · placed :placed · outstanding :outstanding": "Spočítané :counted · uložené :placed · zostáva :outstanding",
     "Next count, on top of :placed placed": "Ďalšie počítanie, okrem :placed už uložených",

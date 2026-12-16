@@ -145,7 +145,9 @@ trait WithPreferredShipperResolver
 
         $rules = $this->getPreferredShippingRules($deliveryNote->organisation_id, $deliveryNote->shop_id, $deliveryNote->shop?->type, (bool) $deliveryNote->is_premium_dispatch);
 
-        return $this->pickPreferredShippingRule($rules, $countryId, $postalCode, $this->weightForShipperChoice($deliveryNote));
+        $weight = $this->weightForShipperChoice($deliveryNote);
+
+        return $this->pickPreferredShippingRule($rules, $countryId, $postalCode, $weight, DeliveryNote::parcelsWithCarrierWeights($deliveryNote->parcels, $weight));
     }
 
     /**
@@ -190,28 +192,32 @@ trait WithPreferredShipperResolver
         return $estimatedWeight + self::BOX_WEIGHT_ALLOWANCE;
     }
 
-    public function pickPreferredShipperId(Collection $rules, int $countryId, string $postalCode, ?int $weight = null): ?int
+    public function pickPreferredShipperId(Collection $rules, int $countryId, string $postalCode, ?int $weight = null, array $parcels = []): ?int
     {
-        return $this->pickPreferredShippingRule($rules, $countryId, $postalCode, $weight)?->shipper_id;
+        return $this->pickPreferredShippingRule($rules, $countryId, $postalCode, $weight, $parcels)?->shipper_id;
     }
 
     /**
      * HELP-4514. A weight band (grams) runs from min_weight up to, not including, max_weight, the
      * convention of the Packeta tiers in CallApiPacketaShipping, so a band never hands Packeta a
      * weight it has no address for. It ranks under a postcode, which is about coverage, not price.
+     *
+     * @param array<int, array{weight?: float|null, dimensions?: array<int, float|null>}> $parcels
      */
-    public function pickPreferredShippingRule(Collection $rules, int $countryId, string $postalCode, ?int $weight = null): ?PreferredShipping
+    public function pickPreferredShippingRule(Collection $rules, int $countryId, string $postalCode, ?int $weight = null, array $parcels = []): ?PreferredShipping
     {
         $postalCode = $this->normalisePostcode($postalCode);
         $weight     = (int) $weight;
 
         return $rules
-            ->filter(
-                fn (PreferredShipping $rule) => (!$rule->country_id || $rule->country_id == $countryId)
+            ->filter(function (PreferredShipping $rule) use ($countryId, $postalCode, $weight, $parcels) {
+                $ruleWeight = max($weight, $this->chargeableWeight($parcels, $rule->volumetric_divisor));
+
+                return (!$rule->country_id || $rule->country_id == $countryId)
                     && $this->postcodeMatchesRule($postalCode, $rule->postcode)
-                    && (!$rule->min_weight || $weight >= $rule->min_weight)
-                    && (!$rule->max_weight || $weight < $rule->max_weight)
-            )
+                    && (!$rule->min_weight || $ruleWeight >= $rule->min_weight)
+                    && (!$rule->max_weight || $ruleWeight < $rule->max_weight);
+            })
             ->sortByDesc(
                 fn (PreferredShipping $rule) => ($rule->important ? 32 : 0)
                     + ($rule->priority_only ? 16 : 0)
@@ -221,6 +227,28 @@ trait WithPreferredShipperResolver
                     + ($rule->country_id ? 1 : 0)
             )
             ->first();
+    }
+
+    /**
+     * HELP-5266. A carrier that bills by size charges each parcel at the larger of its weight and
+     * length x width x height (cm) over its divisor (CTT: 6000 in Spain and Portugal, 5000 abroad),
+     * so a light 39 cm cube is a 10 kg parcel to them. The divisor is per rule because it changes
+     * with the carrier and the service. Unmeasured parcels (the 5 x 5 x 5 filler) count by weight.
+     * `boxes` on a parcel row is how many boxes sit on that one pallet, so it does not multiply.
+     *
+     * @param array<int, array{weight?: float|null, dimensions?: array<int, float|null>}> $parcels
+     */
+    private function chargeableWeight(array $parcels, ?int $volumetricDivisor): int
+    {
+        if (!$volumetricDivisor) {
+            return 0;
+        }
+
+        return (int) round(collect($parcels)->sum(function (mixed $parcel) use ($volumetricDivisor) {
+            $dimensions = array_map('floatval', array_values((array) data_get($parcel, 'dimensions', [])));
+
+            return max((float) data_get($parcel, 'weight', 0), count($dimensions) == 3 ? array_product($dimensions) / $volumetricDivisor : 0);
+        }) * 1000);
     }
 
     /**

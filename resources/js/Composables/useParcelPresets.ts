@@ -7,6 +7,9 @@ export interface ParcelPreset {
 export const parcelPresets: ParcelPreset[] = [
     { label: '39 × 39 × 39 cm', weight: null, dimensions: [39, 39, 39] },
     { label: '40 × 40 × 40 cm', weight: null, dimensions: [40, 40, 40] },
+    { label: '47 × 32 × 31 cm', weight: null, dimensions: [47, 32, 31] },
+    { label: '40 × 30 × 20 cm', weight: null, dimensions: [40, 30, 20] },
+    { label: '20 × 15 × 15 cm', weight: null, dimensions: [20, 15, 15] },
     { label: '60 × 40 × 30 cm', weight: null, dimensions: [60, 40, 30] },
     { label: '60 × 50 × 40 cm', weight: null, dimensions: [60, 50, 40] },
     { label: '60 × 60 × 40 cm', weight: null, dimensions: [60, 60, 40] },

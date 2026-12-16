@@ -339,7 +339,7 @@ class UpdateOrganisation extends OrgAction
 
             $keptIds = [];
             foreach ($preferredShippingRows as $row) {
-                $rowData = Arr::only($row, ['shipper_id', 'shop_id', 'country_id', 'postcode', 'important', 'priority_only', 'trade_scope', 'min_weight', 'max_weight']);
+                $rowData = Arr::only($row, ['shipper_id', 'shop_id', 'country_id', 'postcode', 'important', 'priority_only', 'trade_scope', 'min_weight', 'max_weight', 'volumetric_divisor']);
 
                 $preferredShipping = Arr::get($row, 'id') ? $organisation->preferredShippings()->find($row['id']) : null;
                 if ($preferredShipping) {
@@ -544,6 +544,7 @@ class UpdateOrganisation extends OrgAction
             'preferred_shipping.*.trade_scope'        => ['sometimes', Rule::in(['b2b', 'b2c'])],
             'preferred_shipping.*.min_weight'         => ['sometimes', 'nullable', 'integer', 'min:0'],
             'preferred_shipping.*.max_weight'         => ['sometimes', 'nullable', 'integer', 'min:1'],
+            'preferred_shipping.*.volumetric_divisor' => ['sometimes', 'nullable', 'integer', 'between:1000,10000'],
             'box_packing_list'                           => ['sometimes', 'boolean'],
             'box_packing_list_destinations'              => ['sometimes', 'nullable', 'array'],
             'box_packing_list_destinations.*.country_id' => ['nullable', 'required_without:box_packing_list_destinations.*.postcode', 'integer', Rule::exists('countries', 'id')],
@@ -563,6 +564,7 @@ class UpdateOrganisation extends OrgAction
         return [
             'procurement_shop_ids.*.exists' => __('Only this organisation\'s own shops can be listed, not external ones.'),
             'preferred_shipping.*.shipper_id.required' => __('Pick a shipper, or delete the rule.'),
+            'preferred_shipping.*.volumetric_divisor.between' => __('The volumetric number is between 1000 and 10000 (carriers use 5000 or 6000), or empty.'),
         ];
     }
 

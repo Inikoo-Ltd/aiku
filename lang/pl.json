@@ -1,4 +1,7 @@
 {
+    "Volumetric (cm³/kg)": "Przelicznik gabarytowy (cm³/kg)",
+    "For carriers that charge by size. Each parcel counts as the larger of its weight and length × width × height (cm) divided by this number: with 6000, a 39 × 39 × 39 cm box counts as 9.9 kg. Leave empty to go by weight only.": "Dla przewoźników, którzy naliczają opłatę według rozmiaru. Każda paczka liczy się według większej z wartości: jej wagi albo długość × szerokość × wysokość (cm) podzielone przez tę liczbę: przy 6000 karton 39 × 39 × 39 cm liczy się jako 9,9 kg. Zostaw puste, aby liczyć tylko wagę.",
+    "The volumetric number is between 1000 and 10000 (carriers use 5000 or 6000), or empty.": "Przelicznik gabarytowy to liczba od 1000 do 10000 (przewoźnicy stosują 5000 lub 6000) albo puste pole.",
     "Partially placed": "Częściowo rozlokowane",
     "Counted :counted · placed :placed · outstanding :outstanding": "Policzono :counted · rozlokowano :placed · pozostało :outstanding",
     "Next count, on top of :placed placed": "Następne liczenie, oprócz :placed już rozlokowanych",
