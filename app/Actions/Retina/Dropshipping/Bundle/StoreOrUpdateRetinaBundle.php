@@ -15,6 +15,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Models\Dropshipping\Bundle;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Traits\SanitizeInputs;
+use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 
 class StoreOrUpdateRetinaBundle extends RetinaAction
@@ -27,7 +28,7 @@ class StoreOrUpdateRetinaBundle extends RetinaAction
 
     public function handle(CustomerSalesChannel $customerSalesChannel, array $modelData): Bundle
     {
-        return StoreOrUpdateBundle::make()->action($customerSalesChannel, $modelData);
+        return StoreOrUpdateBundle::make()->action($customerSalesChannel, Arr::except($modelData, 'rrp'));
     }
 
     public function authorize(ActionRequest $request): bool

@@ -368,8 +368,6 @@ export function useBundle(routes?: any) {
                 name: title.value,
                 code: '',
                 description: '',
-                price: summary.value.total_bundle_price || 0,
-                rrp: summary.value.total_rrp || 0,
                 products: dedupeProducts(products.value).map(p => ({
                     product_id: p.id,
                     quantity: p.quantity || 1

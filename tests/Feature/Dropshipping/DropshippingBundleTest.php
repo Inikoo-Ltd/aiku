@@ -105,7 +105,7 @@ test('store bundle with explicit price/rrp/code', function () {
         ->and($bundle->items()->count())->toBe(2)
         ->and($bundle->bundleable)->toBeInstanceOf(Product::class)
         ->and($bundle->bundleable->is_bundle)->toBeTrue()
-        ->and($bundle->bundleable->price)->toEqual(120)
+        ->and((float) $bundle->bundleable->price)->toEqual(round(($this->product->price + 2 * $this->secondProduct->price) * (1 - Bundle::discountPercentage($this->shop) / 100), 2))
         ->and($bundle->bundleable->rrp)->toEqual(150);
 
     return $bundle;
@@ -189,7 +189,7 @@ test('store or update bundle dispatches to store when no id given', function () 
 
 test('store or update bundle dispatches to update when id given', function (Bundle $bundle) {
     $updated = StoreOrUpdateBundle::make()->action(
-        $this->customerSalesChannel,
+        $bundle->customerSalesChannel,
         [
             'id'   => $bundle->id,
             'name' => 'Renamed Bundle',
@@ -1315,4 +1315,42 @@ test('renaming a listed Wix bundle sends the new name, and leaves the merchant\'
     UpdateBundle::make()->action($bundle, ['name' => 'Wix Bundle Renamed']);
 
     expect(Portfolio::where('bundle_id', $bundle->id)->first()->customer_product_name)->toBe('Wix Bundle Renamed');
+});
+
+test('a bundle is priced from its products, whatever price the request carries (PRE-205)', function () {
+    $bundle = StoreBundle::make()->action($this->customerSalesChannel, [
+        'price'    => round($this->secondProduct->price * 0.9, 2),
+        'products' => [
+            ['product_id' => $this->secondProduct->id, 'quantity' => 8],
+        ],
+    ]);
+
+    expect((float) $bundle->bundleable->price)->toEqual(round(8 * $this->secondProduct->price * (1 - Bundle::discountPercentage($this->shop) / 100), 2))
+        ->and((float) $bundle->bundleable->rrp)->toEqual(round(8 * $this->secondProduct->rrp, 2));
+
+    $wizardBundle = \App\Actions\Retina\Dropshipping\Bundle\StoreOrUpdateRetinaBundle::make()->handle($this->customerSalesChannel, [
+        'rrp'      => $this->secondProduct->rrp,
+        'products' => [
+            ['product_id' => $this->secondProduct->id, 'quantity' => 8],
+        ],
+    ]);
+
+    expect((float) $wizardBundle->bundleable->rrp)->toEqual(round(8 * $this->secondProduct->rrp, 2));
+});
+
+test('a bundle of another channel cannot be changed through store or update', function () {
+    $otherChannel = StoreCustomerSalesChannel::make()->action(
+        $this->customer,
+        $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->first(),
+        ['reference' => 'bundle_of_another_channel']
+    );
+
+    $bundle = StoreBundle::make()->action($otherChannel, [
+        'products' => [
+            ['product_id' => $this->product->id, 'quantity' => 1],
+        ],
+    ]);
+
+    expect(fn () => StoreOrUpdateBundle::make()->action($this->customerSalesChannel, ['id' => $bundle->id, 'name' => 'Not Mine']))
+        ->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
 });

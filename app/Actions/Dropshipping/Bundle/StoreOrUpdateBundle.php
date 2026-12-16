@@ -28,7 +28,7 @@ class StoreOrUpdateBundle extends OrgAction
     public function handle(CustomerSalesChannel $customerSalesChannel, array $modelData): Bundle
     {
         if ($this->isUpdate) {
-            $bundle = Bundle::find(Arr::get($modelData, 'id'));
+            $bundle = $customerSalesChannel->bundles()->findOrFail(Arr::get($modelData, 'id'));
 
             return UpdateBundle::make()->action($bundle, $modelData);
         } else {

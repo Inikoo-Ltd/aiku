@@ -45,7 +45,7 @@ class StoreBundle extends OrgAction
 
             $productData = [];
             $selectedProducts = Arr::pull($modelData, 'products');
-            $shopBundleDiscount = Bundle::discountPercentage($customerSalesChannel->shop);
+            $calculatedPrices = CalculateBundleItemPriceDetails::run($customerSalesChannel, ['products' => $selectedProducts]);
 
             $productSelected = Product::where('shop_id', $customerSalesChannel->shop_id)
                 ->whereIn('id', Arr::pluck($selectedProducts, 'product_id'))
@@ -55,31 +55,13 @@ class StoreBundle extends OrgAction
             data_set($productData, 'trade_units', $this->getBundleTradeUnits($productSelected, $selectedProducts));
 
             data_set($productData, 'description', Arr::pull($modelData, 'description'));
-            data_set($productData, 'price', Arr::pull($modelData, 'price'));
-            data_set($productData, 'rrp', Arr::pull($modelData, 'rrp'));
+            data_set($productData, 'price', Arr::get($calculatedPrices, 'total_bundle_price'));
+            data_set($productData, 'rrp', Arr::pull($modelData, 'rrp') ?: Arr::get($calculatedPrices, 'total_rrp'));
             data_set($productData, 'code', Arr::pull($modelData, 'code'));
             data_set($productData, 'name', Arr::pull($modelData, 'name'));
             data_set($productData, 'is_bundle', true);
             data_set($productData, 'is_main', true);
             data_set($productData, 'unit', 'BUNDLE');
-
-            if (! Arr::get($productData, 'price')) {
-                $productPrice = $productSelected->sum(function ($product) use ($selectedProducts) {
-                    /** @var array $productQty */
-                    $productQty = collect($selectedProducts)->where('product_id', $product->id)->first();
-                    return $product->price * Arr::get($productQty, 'quantity', 1);
-                });
-                data_set($productData, 'price', $productPrice * (1 - ($shopBundleDiscount / 100)));
-            }
-
-            if (! Arr::get($productData, 'rrp')) {
-                $productRrp = $productSelected->sum(function ($product) use ($selectedProducts) {
-                    /** @var array $productQty */
-                    $productQty = collect($selectedProducts)->where('product_id', $product->id)->first();
-                    return $product->rrp * Arr::get($productQty, 'quantity', 1);
-                });
-                data_set($productData, 'rrp', $productRrp * (1 - ($shopBundleDiscount / 100)));
-            }
 
             if (! Arr::get($productData, 'code')) {
                 $bundleCount = $customerSalesChannel->bundles()->count();
@@ -148,7 +130,6 @@ class StoreBundle extends OrgAction
             'name'        => ['sometimes', 'nullable', 'string', 'max:255'],
             'code'        => ['nullable', 'string', 'max:64'],
             'description' => ['sometimes', 'nullable', 'string', 'max:15000'],
-            'price'       => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'rrp'         => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'products'    => ['required', 'array', 'min:1'],
             'products.*.product_id'  => ['required', 'integer', 'exists:products,id'],
@@ -201,7 +182,6 @@ class StoreBundle extends OrgAction
         $modelData = [
             'name'        => $faker->name,
             'code'        => $faker->bothify('B-####'),
-            'price'       => $faker->randomFloat(2, 10, 1000),
             'rrp'         => $faker->randomFloat(2, 10, 1000),
             'description' => $faker->sentence(),
             'products'    => [
