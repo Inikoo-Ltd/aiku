@@ -31,6 +31,13 @@ const emit = defineEmits<{
 
 const maxImages = computed(() => props.maxImages ?? 5)
 const isPreviewing = ref(false)
+const writeAreaHeight = ref<number | null>(null)
+const showPreview = () => {
+    if (!isPreviewing.value && textarea.value) {
+        writeAreaHeight.value = textarea.value.offsetHeight
+    }
+    isPreviewing.value = true
+}
 watch(() => props.body, (body) => {
     if (!body) isPreviewing.value = false
 })
@@ -195,20 +202,20 @@ const onPick = (event: Event) => {
     <div>
         <div class="mb-1.5 flex items-center gap-3 text-xs">
             <button type="button" class="pb-0.5" :class="!isPreviewing ? 'font-medium text-gray-800 border-b-2 border-gray-800' : 'text-gray-400 hover:text-gray-600'" @click="isPreviewing = false">{{ ctrans("Write") }}</button>
-            <button type="button" class="pb-0.5" :class="isPreviewing ? 'font-medium text-gray-800 border-b-2 border-gray-800' : 'text-gray-400 hover:text-gray-600'" @click="isPreviewing = true">{{ ctrans("Preview") }}</button>
+            <button type="button" class="pb-0.5" :class="isPreviewing ? 'font-medium text-gray-800 border-b-2 border-gray-800' : 'text-gray-400 hover:text-gray-600'" @click="showPreview">{{ ctrans("Preview") }}</button>
         </div>
         <div
             class="rounded-md border bg-white"
-            :class="isDragging ? 'border-[--app-accent] ring-2 ring-[--app-accent-muted]' : 'border-gray-300'"
+            :class="isDragging ? 'border-[var(--app-accent)] ring-2 ring-[var(--app-accent-muted)]' : 'border-gray-300'"
             @dragover.prevent="isDragging = true"
             @dragleave="isDragging = false"
             @drop.prevent="onDrop"
         >
-            <div v-if="isPreviewing" class="rounded-t-md bg-gray-50 px-3 py-2" :style="{ minHeight: `${(rows ?? 5) * 1.25 + 1}rem` }">
+            <div v-if="isPreviewing" class="rounded-t-md bg-gray-50 px-3 py-2" :style="{ minHeight: writeAreaHeight ? `${writeAreaHeight}px` : `${(rows ?? 5) * 1.25 + 1}rem` }">
                 <TicketBody v-if="body.trim()" :text="body" />
                 <p v-else class="text-sm italic text-gray-400">{{ ctrans("Nothing to preview") }}</p>
             </div>
-            <div v-else class="relative">
+            <div v-show="!isPreviewing" class="relative">
                 <textarea
                     ref="textarea"
                     :value="body"
@@ -226,7 +233,7 @@ const onPick = (event: Event) => {
                         v-for="(user, index) in mentionSuggestions"
                         :key="user.username"
                         class="flex cursor-pointer gap-2 px-3 py-1.5"
-                        :class="index === mentionIndex ? 'bg-[--app-accent-soft] text-[--app-accent-strong]' : 'text-gray-700'"
+                        :class="index === mentionIndex ? 'bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]' : 'text-gray-700'"
                         @mousedown.prevent="insertMention(user.username)"
                         @mouseenter="mentionIndex = index"
                     >
