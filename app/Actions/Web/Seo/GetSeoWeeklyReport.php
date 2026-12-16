@@ -50,6 +50,7 @@ class GetSeoWeeklyReport
             $website ? $this->traffic($website->id) : null,
             $website ? $this->search($website->id) : null,
             $this->rankings($site),
+            $this->cannibalisation($site),
             $this->aiVisibility($site),
             $this->audit($site),
             $this->backlinks($site->domain),
@@ -162,6 +163,31 @@ class GetSeoWeeklyReport
                 __(':top of :checked checked keywords are in the top 10', ['top' => (clone $checked)->where('position', '<=', 10)->count(), 'checked' => (clone $checked)->count()]),
                 ...$winners->map(fn ($keyword) => __('Up').' '.$move($keyword))->all(),
                 ...$losers->map(fn ($keyword) => __('Down').' '.$move($keyword))->all(),
+            ],
+        ];
+    }
+
+    /**
+     * Keywords where another of our domains ranks above our site in its market (INI-756).
+     */
+    private function cannibalisation(SeoSite $site): ?array
+    {
+        $cannibalisation = GetSeoCannibalisation::run($site);
+
+        if (!$cannibalisation['keywords']) {
+            return null;
+        }
+
+        return [
+            'title' => __('Cannibalisation'),
+            'lines' => [
+                trans_choice('{1} 1 keyword where another of our domains ranks above us, :traffic visits a month at stake|[2,*] :count keywords where another of our domains ranks above us, :traffic visits a month at stake', $cannibalisation['keywords'], ['traffic' => number_format($cannibalisation['traffic'])]),
+                ...collect($cannibalisation['rows'])->take(3)->map(fn (array $row) => __(':keyword: :domain at :position, us at :ours', [
+                    'keyword'  => $row['keyword'],
+                    'domain'   => $row['sibling_domain'],
+                    'position' => $row['sibling_position'],
+                    'ours'     => $row['position'] ?? '-',
+                ]))->all(),
             ],
         ];
     }

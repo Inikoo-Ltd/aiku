@@ -97,6 +97,8 @@ const FIGURES: Record<string, string> = {
     ai_overview_traffic: ctrans("AI Overview traffic"),
     chatgpt_mention_rate: ctrans("Named by ChatGPT (%)"),
     chatgpt_citation_rate: ctrans("Cited by ChatGPT (%)"),
+    cannibalised_keywords: ctrans("Keywords lost to our other domains"),
+    cannibalised_traffic: ctrans("Traffic at stake to our other domains"),
 }
 
 const COMPONENT_LABELS: Record<string, string> = {
@@ -245,9 +247,11 @@ const AI_VISIBILITY = [
 
 const aiVisibility = computed(() => AI_VISIBILITY.filter((item) => figure(item.key) !== null))
 
+const cannibalised = computed(() => ((props.audit?.figures as { cannibalisation?: { keyword: string, position: number | null, sibling_domain: string, sibling_position: number }[] } | null)?.cannibalisation ?? []))
+
 const citedKeywords = computed(() => (props.audit?.figures?.top_keywords ?? []).filter((keyword) => keyword.in_ai_overview).slice(0, 5))
 
-const BETTER_DOWN = ["lost_keywords", "down_keywords", "broken_backlinks", "spam_score"]
+const BETTER_DOWN = ["lost_keywords", "down_keywords", "broken_backlinks", "spam_score", "cannibalised_keywords", "cannibalised_traffic"]
 
 const topPages = computed(() => (props.audit?.figures?.top_pages ?? []).map((page) => ({ key: page.url, label: page.url.replace(/^https?:\/\/(www\.)?/, ""), value: page.estimated_traffic, display: short(page.estimated_traffic), note: ctrans(":count kw", { count: page.keywords }) })))
 
@@ -393,35 +397,70 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                 </SeoCard>
             </section>
 
-            <SeoCard v-if="aiVisibility.length" :title="ctrans('AI visibility')" :source="ctrans('DataForSEO Labs and LLM Mentions, ChatGPT answers to our prompts')">
-                <dl class="grid gap-4 sm:grid-cols-3">
-                    <SeoKpi
-                        v-for="item in aiVisibility"
-                        :key="item.key"
-                        :label="item.label"
-                        :hint="item.hint"
-                        :value="item.rate ? `${number(figure(item.key))}%` : short(figure(item.key))"
-                        :current="comparison?.figures[item.key]?.current"
-                        :previous="comparison?.figures[item.key]?.previous"
-                        :percent="!item.rate"
-                        :sub="figure(item.sub) !== null ? ctrans(item.subLabel, { value: short(figure(item.sub)) }) : undefined" />
-                </dl>
-                <div v-if="citedKeywords.length" class="mt-4">
-                    <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Top keywords citing the site in an AI Overview") }}</h3>
-                    <ul class="mt-2 divide-y divide-gray-100 text-sm">
-                        <li v-for="keyword in citedKeywords" :key="keyword.keyword" class="flex items-center justify-between gap-3 py-1.5">
-                            <span class="min-w-0 truncate text-gray-900">{{ keyword.keyword }}</span>
-                            <span class="shrink-0 tabular-nums text-gray-500">{{ ctrans(":volume searches", { volume: short(keyword.search_volume) }) }}</span>
+            <section v-if="aiVisibility.length || figure('cannibalised_keywords') !== null" class="grid gap-4 lg:grid-cols-2">
+                <SeoCard v-if="aiVisibility.length" :title="ctrans('AI visibility')" :source="ctrans('DataForSEO Labs and LLM Mentions, ChatGPT answers to our prompts')">
+                    <dl class="grid gap-4 sm:grid-cols-3">
+                        <SeoKpi
+                            v-for="item in aiVisibility"
+                            :key="item.key"
+                            :label="item.label"
+                            :hint="item.hint"
+                            :value="item.rate ? `${number(figure(item.key))}%` : short(figure(item.key))"
+                            :current="comparison?.figures[item.key]?.current"
+                            :previous="comparison?.figures[item.key]?.previous"
+                            :percent="!item.rate"
+                            :sub="figure(item.sub) !== null ? ctrans(item.subLabel, { value: short(figure(item.sub)) }) : undefined" />
+                    </dl>
+                    <div v-if="citedKeywords.length" class="mt-4">
+                        <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Top keywords citing the site in an AI Overview") }}</h3>
+                        <ul class="mt-2 divide-y divide-gray-100 text-sm">
+                            <li v-for="keyword in citedKeywords" :key="keyword.keyword" class="flex items-center justify-between gap-3 py-1.5">
+                                <span class="min-w-0 truncate text-gray-900">{{ keyword.keyword }}</span>
+                                <span class="shrink-0 tabular-nums text-gray-500">{{ ctrans(":volume searches", { volume: short(keyword.search_volume) }) }}</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <template #footer>
+                        <Link :href="route('grp.seo.sites.ai_visibility', [site.id])" class="inline-flex items-center gap-1 font-medium text-[var(--app-accent-strong)] hover:underline">
+                            {{ ctrans("Open AI visibility") }}
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[10px]" aria-hidden="true" />
+                        </Link>
+                    </template>
+                </SeoCard>
+
+                <SeoCard v-if="figure('cannibalised_keywords') !== null" :title="ctrans('Cannibalisation')" :source="ctrans('Our domains in the same language, DataForSEO Labs')">
+                    <dl class="grid gap-4 sm:grid-cols-2">
+                        <SeoKpi
+                            :label="ctrans('Keywords lost to our other domains')"
+                            :hint="ctrans('Keywords where another of our domains ranks above this site in its market')"
+                            :value="short(figure('cannibalised_keywords'))"
+                            :current="comparison?.figures.cannibalised_keywords?.current"
+                            :previous="comparison?.figures.cannibalised_keywords?.previous"
+                            better="down"
+                            percent />
+                        <SeoKpi
+                            :label="ctrans('Traffic at stake')"
+                            :hint="ctrans('Monthly visits those keywords bring to our other domains')"
+                            :value="short(figure('cannibalised_traffic'))"
+                            :current="comparison?.figures.cannibalised_traffic?.current"
+                            :previous="comparison?.figures.cannibalised_traffic?.previous"
+                            better="down"
+                            percent />
+                    </dl>
+                    <ul v-if="cannibalised.length" class="mt-4 divide-y divide-gray-100 text-sm">
+                        <li v-for="row in cannibalised" :key="row.keyword" class="flex items-center justify-between gap-3 py-1.5">
+                            <span class="min-w-0 truncate text-gray-900">{{ row.keyword }}</span>
+                            <span class="shrink-0 text-xs text-gray-500">{{ ctrans(":domain at :position, us at :ours", { domain: row.sibling_domain, position: row.sibling_position, ours: row.position ?? "-" }) }}</span>
                         </li>
                     </ul>
-                </div>
-                <template #footer>
-                    <Link :href="route('grp.seo.sites.ai_visibility', [site.id])" class="inline-flex items-center gap-1 font-medium text-[var(--app-accent-strong)] hover:underline">
-                        {{ ctrans("Open AI visibility") }}
-                        <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[10px]" aria-hidden="true" />
-                    </Link>
-                </template>
-            </SeoCard>
+                    <template #footer>
+                        <Link :href="route('grp.seo.sites.keywords', { seoSite: site.id, tab: 'cannibalisation' })" class="inline-flex items-center gap-1 font-medium text-[var(--app-accent-strong)] hover:underline">
+                            {{ ctrans("See every keyword") }}
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[10px]" aria-hidden="true" />
+                        </Link>
+                    </template>
+                </SeoCard>
+            </section>
 
             <section v-if="audit.figures?.top_keywords?.length" class="grid gap-4 xl:grid-cols-3">
                 <SeoCard class="xl:col-span-2" :title="ctrans('Top organic keywords')" :source="ctrans('By estimated traffic, DataForSEO Labs')" :padded="false">

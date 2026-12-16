@@ -37,6 +37,7 @@ class TakeSeoAuditSnapshot
         'rank', 'backlinks', 'referring_domains', 'referring_main_domains', 'broken_backlinks', 'spam_score',
         'ai_mentions', 'ai_search_volume',
         'ai_overview_keywords', 'ai_overview_traffic', 'chatgpt_mention_rate', 'chatgpt_citation_rate',
+        'cannibalised_keywords', 'cannibalised_traffic',
     ];
 
     public function handle(SeoSite $site): array
@@ -48,10 +49,18 @@ class TakeSeoAuditSnapshot
             ->get()
             ->groupBy('domain');
 
+        $cannibalisation = GetSeoCannibalisation::run($site);
+
         return [
             'country_code'  => $site->country_code,
             'language_code' => $site->language_code,
-            'site'          => [...$this->domain($site, $site->domain, $mentions), ...$this->chatgpt($site)],
+            'site'          => [
+                ...$this->domain($site, $site->domain, $mentions),
+                ...$this->chatgpt($site),
+                'cannibalised_keywords' => $cannibalisation['keywords'],
+                'cannibalised_traffic'  => $cannibalisation['traffic'],
+            ],
+            'cannibalisation' => array_slice($cannibalisation['rows'], 0, GetSeoCannibalisation::TOP_ROWS),
             ...$this->topKeywordsAndPages($site),
             'performance'   => $this->performance($site),
             'profile'       => $this->profile($site),

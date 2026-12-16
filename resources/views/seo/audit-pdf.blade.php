@@ -14,6 +14,7 @@
         'ai_mentions' => __('AI mentions'), 'ai_search_volume' => __('AI search volume'),
         'ai_overview_keywords' => __('AI Overview citations'), 'ai_overview_traffic' => __('AI Overview traffic'),
         'chatgpt_mention_rate' => __('Named by ChatGPT (%)'), 'chatgpt_citation_rate' => __('Cited by ChatGPT (%)'),
+        'cannibalised_keywords' => __('Keywords lost to our other domains'), 'cannibalised_traffic' => __('Traffic at stake to our other domains'),
     ];
     $componentLabels = [
         'O1' => __('Non-brand traffic'), 'O2' => __('Keywords in the top 10'), 'O3' => __('Share of voice, tracked keywords'),
@@ -226,6 +227,26 @@
                 </td>
             </tr>
         </table>
+    @endif
+
+    @if (($site['cannibalised_keywords'] ?? null) !== null)
+        <h2>{{ __('Cannibalisation') }}</h2>
+        <p>{{ __(':count keywords where another of our domains ranks above this site in its market, :traffic visits a month at stake.', ['count' => $n($site['cannibalised_keywords']), 'traffic' => $n($site['cannibalised_traffic'] ?? null)]) }}</p>
+        @if (!empty($figures['cannibalisation']))
+            <table class="rows">
+                <tr><th>{{ __('Keyword') }}</th><th>{{ __('Our other domain') }}</th><th class="num">{{ __('Its position') }}</th><th class="num">{{ __('Our position') }}</th><th class="num">{{ __('Traffic at stake') }}</th></tr>
+                @foreach ($figures['cannibalisation'] as $row)
+                    <tr>
+                        <td>{{ $row['keyword'] }}</td>
+                        <td>{{ $row['sibling_domain'] }}</td>
+                        <td class="num">{{ $row['sibling_position'] }}</td>
+                        <td class="num">{{ $row['position'] ?? '-' }}</td>
+                        <td class="num">{{ $n($row['traffic']) }}</td>
+                    </tr>
+                @endforeach
+            </table>
+        @endif
+        <div class="source">{{ __('Source: ranked keywords of our domains in the same language, DataForSEO Labs.') }}</div>
     @endif
 
     @if (!empty($site['positions']))

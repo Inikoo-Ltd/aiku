@@ -16,7 +16,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Keeps the ranked keywords of every live website and its shop's competitors at most four weeks
- * old, in the shop's own market, for the domain comparison and the keyword gap.
+ * old, in the shop's own market, for the domain comparison and the keyword gap; for our own sites
+ * also the top keywords of our other domains in that market, for the cannibalisation (INI-756).
  */
 class FetchCompetitorResearch
 {
@@ -46,12 +47,14 @@ class FetchCompetitorResearch
                 continue;
             }
 
-            $domains = [$eachSite->domain, ...$eachSite->competitors->pluck('domain')->all()];
+            $domains = collect([$eachSite->domain, ...$eachSite->competitors->pluck('domain')->all()])
+                ->mapWithKeys(fn (string $domain) => [StoreSerpResult::normaliseDomain($domain) => $eachSite->keywordLimit()])
+                ->union(GetSeoCannibalisation::siblings($eachSite)->mapWithKeys(fn (string $domain) => [$domain => GetSeoCannibalisation::SIBLING_KEYWORDS]));
 
-            foreach ($domains as $domain) {
+            foreach ($domains as $domain => $limit) {
                 try {
                     $before = now();
-                    $overview = FetchDomainKeywords::run($domain, $eachSite->country_code, $eachSite->language_code, $eachSite->website, limit: $eachSite->keywordLimit());
+                    $overview = FetchDomainKeywords::run($domain, $eachSite->country_code, $eachSite->language_code, $eachSite->website, limit: $limit);
 
                     if ($overview?->updated_at?->gte($before)) {
                         $fetched++;

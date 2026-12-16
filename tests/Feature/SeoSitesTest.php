@@ -500,6 +500,59 @@ test('ranked keywords keep the AI Overview citations of the domain from the same
         ->and(collect($figures['top_keywords'])->pluck('in_ai_overview', 'keyword')->all())->toEqual(['soap' => true, 'candles' => false]);
 });
 
+test('our site sees the keywords another of our domains takes in its market, in the Keywords tab, the audit, the export and the weekly email, INI-756', function () {
+    Pest\Laravel\actingAs($this->user);
+    $site     = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $country  = $site->country_code;
+    $language = strtolower((string) $site->language_code);
+    $group    = $site->group_id;
+
+    $sibling      = SeoSite::firstOrCreate(['group_id' => $group, 'domain' => 'aw-test-sibling.com', 'country_code' => 'US'], ['ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'language_code' => $site->language_code, 'brand_terms' => ['awtestsibling']]);
+    $otherLanguage = SeoSite::firstOrCreate(['group_id' => $group, 'domain' => 'aw-test-sibling.de', 'country_code' => 'DE'], ['ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'language_code' => 'xx']);
+    $external     = SeoSite::firstOrCreate(['group_id' => $group, 'domain' => 'aw-test-rival-sibling.com', 'country_code' => $country], ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => $site->language_code]);
+
+    App\Models\Web\SeoDomainKeyword::whereIn('domain', [$site->domain, $sibling->domain, $otherLanguage->domain, $external->domain])->delete();
+    $rank = fn (string $domain, string $keyword, int $position, float $traffic) => App\Models\Web\SeoDomainKeyword::create(['domain' => $domain, 'country_code' => $country, 'language_code' => $language, 'keyword' => $keyword, 'position' => $position, 'url' => "https://$domain/$keyword", 'search_volume' => 1000, 'estimated_traffic' => $traffic, 'fetched_at' => now()]);
+    $rank($site->domain, 'soap', 5, 10);
+    $rank($site->domain, 'candles', 2, 80);
+    $rank($sibling->domain, 'soap', 1, 50);
+    $rank($sibling->domain, 'candles', 4, 5);
+    $rank($sibling->domain, 'incense', 3, 20);
+    $rank($site->domain, 'aw test sibling soap', 6, 1);
+    $rank($sibling->domain, 'aw test sibling soap', 1, 30);
+    $rank($otherLanguage->domain, 'bath', 1, 90);
+    $rank($external->domain, 'oils', 1, 70);
+
+    $cannibalisation = App\Actions\Web\Seo\GetSeoCannibalisation::run($site);
+
+    expect(App\Actions\Web\Seo\GetSeoCannibalisation::siblings($site)->all())->toContain('aw-test-sibling.com')->not->toContain('aw-test-sibling.de', 'aw-test-rival-sibling.com', $site->domain)
+        ->and(collect($cannibalisation['rows'])->pluck('keyword')->all())->toBe(['soap'])
+        ->and($cannibalisation['rows'][0])->toMatchArray(['position' => 5, 'sibling_domain' => 'aw-test-sibling.com', 'sibling_position' => 1, 'traffic' => 50.0])
+        ->and($cannibalisation)->toMatchArray(['keywords' => 1, 'traffic' => 50.0])
+        ->and(App\Actions\Web\Seo\GetSeoCannibalisation::siblings($external)->all())->toBe([]);
+
+    Pest\Laravel\get(route('grp.seo.sites.keywords', [$site->id, 'tab' => 'cannibalisation']))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->where('tabs.current', 'cannibalisation')
+            ->where('cannibalisation.keywords', 1)
+            ->has('tabs.navigation.cannibalisation'));
+    Pest\Laravel\get(route('grp.seo.sites.keywords', [$external->id]))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->missing('tabs.navigation.cannibalisation'));
+
+    Pest\Laravel\get(route('grp.seo.sites.export_table', [$site->id, 'cannibalisation']))->assertOk()->assertDownload();
+    Pest\Laravel\get(route('grp.seo.sites.export_table', [$external->id, 'cannibalisation']))->assertNotFound();
+
+    $figures = TakeSeoAuditSnapshot::run($site);
+
+    expect($figures['site'])->toMatchArray(['cannibalised_keywords' => 1, 'cannibalised_traffic' => 50.0])
+        ->and(collect($figures['cannibalisation'])->pluck('keyword')->all())->toBe(['soap'])
+        ->and(TakeSeoAuditSnapshot::run($external)['site']['cannibalised_keywords'])->toBeNull()
+        ->and(collect(App\Actions\Web\Seo\GetSeoWeeklyReport::run($site))->pluck('title')->all())->toContain('Cannibalisation')
+        ->and(collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['keywords']['domains'])->toBeGreaterThan(0);
+});
+
 test('an external site is crawled from the host it redirects to, as our bot, within robots.txt, on that host only', function () {
     Illuminate\Support\Facades\Http::preventStrayRequests();
     Illuminate\Support\Sleep::fake();

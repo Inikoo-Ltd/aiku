@@ -19,6 +19,7 @@ enum SeoKeywordsTabsEnum: string
     case RESEARCH         = 'research';
     case TRACKED_KEYWORDS = 'tracked_keywords';
     case RANKINGS         = 'rankings';
+    case CANNIBALISATION  = 'cannibalisation';
 
     public function blueprint(): array
     {
@@ -37,6 +38,11 @@ enum SeoKeywordsTabsEnum: string
                 'title'   => __('Rankings'),
                 'icon'    => 'fal fa-trophy',
                 'tooltip' => __('Google positions of the tracked keywords, with the competitors on the same keywords.'),
+            ],
+            SeoKeywordsTabsEnum::CANNIBALISATION => [
+                'title'   => __('Cannibalisation'),
+                'icon'    => 'fal fa-random',
+                'tooltip' => __('Keywords where another of our domains ranks above this site in its own market.'),
             ],
         };
     }
