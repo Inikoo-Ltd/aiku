@@ -2,6 +2,7 @@
 import { computed, ref } from "vue"
 import { LANGUAGES, locale, localeTag, t, type LanguageCode } from "../i18n"
 import { chooseLanguage } from "../i18n/account"
+import { refreshReaderLanguage } from "../state/verba"
 import SelectMenu, { type SelectOption } from "./SelectMenu.vue"
 
 const emit = defineEmits<{ saved: [message: string], problem: [message: string] }>()
@@ -22,6 +23,7 @@ async function change(code: string) {
     isSaving.value = true
     try {
         await chooseLanguage(code as LanguageCode)
+        void refreshReaderLanguage().catch(() => undefined)
         emit("saved", t("Language changed."))
     } catch {
         emit("problem", t("Verba changed language on this computer, but could not save it to your account. It will try again next time."))

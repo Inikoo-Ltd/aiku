@@ -1,7 +1,17 @@
+import type { Message } from "../api/types"
 import { localeTag, t } from "../i18n"
 
 export function plainTextOf(body: string | null | undefined): string {
     return body ?? ""
+}
+
+export function translationInto(readerLanguageId: number | null | undefined, message: Pick<Message, "body" | "translations">): string | null {
+    const translations = message.translations
+    if (!readerLanguageId || !translations || Array.isArray(translations)) {
+        return null
+    }
+    const text = translations[String(readerLanguageId)]
+    return text && text !== message.body ? text : null
 }
 
 export function initialsOf(name: string): string {
