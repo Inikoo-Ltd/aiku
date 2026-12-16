@@ -263,12 +263,13 @@ class StockDeliveryItem extends Model implements Auditable
 
     /**
      * A partner delivery is costed the moment its last line is booked in, so a line marked not received by
-     * mistake can still be checked afterwards: doing so takes the delivery back to booking in.
+     * mistake can still be checked afterwards: doing so takes the delivery back to booking in. The other lines
+     * not received stay receivable while it is booked in again (HELP-5282).
      */
     public function canBeReceivedAfterAll(): bool
     {
         return $this->state === StockDeliveryItemStateEnum::NOT_RECEIVED
-            && $this->stockDelivery->state === StockDeliveryStateEnum::PLACED
+            && in_array($this->stockDelivery->state, [StockDeliveryStateEnum::BOOKING_IN, StockDeliveryStateEnum::BOOKED_IN, StockDeliveryStateEnum::PLACED], true)
             && $this->stockDelivery->parent_type === 'OrgPartner';
     }
 

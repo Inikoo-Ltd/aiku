@@ -3607,6 +3607,40 @@ describe('stock delivery costing checklist', function () {
             ->and($stockDelivery->placed_at)->toBeNull()
             ->and($stockDelivery->booked_in_at)->toBeNull();
     });
+
+    test('the other partner lines not received stay receivable after one is received after all', function () {
+        [$placedStock, $firstStock, $secondStock] = OrgStock::where('organisation_id', $this->orgPartner->organisation_id)->limit(3)->get();
+        $stockDelivery = StoreStockDelivery::make()->action($this->orgPartner, [
+            'reference' => 'PARTNER-NOT-RECEIVED-'.StockDelivery::count(),
+            'date'      => date('Y-m-d'),
+            'state'     => StockDeliveryStateEnum::CHECKED,
+        ], strict: false);
+        StoreStockDeliveryItem::make()->action($stockDelivery, null, $placedStock, [
+            'unit_quantity'         => 10,
+            'unit_quantity_checked' => 10,
+            'unit_quantity_placed'  => 10,
+            'state'                 => StockDeliveryItemStateEnum::PLACED,
+        ], strict: false);
+        [$first, $second] = collect([$firstStock, $secondStock])
+            ->map(fn (OrgStock $orgStock) => StoreStockDeliveryItem::make()->action($stockDelivery, null, $orgStock, ['unit_quantity' => 20, 'state' => StockDeliveryItemStateEnum::RECEIVED], strict: false))
+            ->map(fn (StockDeliveryItem $item) => SetStockDeliveryItemCheckedQuantity::make()->action($item, ['unit_quantity_checked' => 0]))
+            ->all();
+
+        expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::PLACED);
+
+        SetStockDeliveryItemAsChecked::make()->action($first);
+
+        $second->refresh();
+        expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN)
+            ->and($second->canBeReceivedAfterAll())->toBeTrue()
+            ->and((new StockDeliveryUnderOverDeliveredItemResource($second))->toArray(request())['received_after_all_route'])->not->toBeNull();
+
+        $second = SetStockDeliveryItemAsChecked::make()->action($second);
+
+        expect($second->state)->toBe(StockDeliveryItemStateEnum::CHECKED)
+            ->and((float) $second->unit_quantity_checked)->toBe(20.0)
+            ->and($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN);
+    });
 });
 
 describe('stock delivery service invoices', function () {
