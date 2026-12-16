@@ -71,7 +71,7 @@ const callBack = (row: CallRow) => {
 <template>
     <div v-if="calls.enabled">
         <div data-group="calls" class="flex scroll-mt-2 items-center gap-x-2 px-3 pb-1 pt-3 text-xxs font-semibold uppercase tracking-wide text-[var(--chat-label)]">
-            <span class="whitespace-nowrap normal-case">{{ ctrans("Calls") }}</span>
+            <span class="whitespace-nowrap normal-case">{{ ctrans("Calls history") }}</span>
             <span v-if="missedCount" class="rounded-full bg-[var(--chat-red)] px-1 text-[9px] leading-3 tabular-nums text-white" v-tooltip="ctrans(':count missed', { count: missedCount })">{{ missedCount > 99 ? "99+" : missedCount }}</span>
             <span class="ml-auto flex items-center font-normal normal-case tracking-normal">
                 <QuickCallButton variant="header" />
@@ -116,6 +116,6 @@ const callBack = (row: CallRow) => {
             data-rail="calls_history"
             :href="route('grp.chat.staff.calls.index')"
             class="block px-3 py-1 text-xxs text-[var(--chat-muted)] hover:text-[var(--chat-text)] hover:underline"
-            @click.prevent="router.visit(route('grp.chat.staff.calls.index'))">{{ ctrans("Call history") }}</a>
+            @click.prevent="router.visit(route('grp.chat.staff.calls.index'))">{{ ctrans("Show more") }}</a>
     </div>
 </template>
