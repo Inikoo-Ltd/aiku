@@ -44,6 +44,7 @@ const props = defineProps<{
     showCount?: boolean
     swatch?: string | null
     workspace?: string | null
+    slackWorkspace?: string | null
     team?: { crest: StaffTeamCrestData; logo: object | null; region: string | null } | null
     lastAt?: string | null
     hasMenu?: boolean
@@ -76,6 +77,8 @@ const railAge = computed(() => {
     const timestamp = Date.parse(props.lastAt ?? "")
     return timestamp ? formatChatAge(timestamp) : ""
 })
+const slackPlaceLabel = computed(() => (props.slackWorkspace ? ctrans("Slack :workspace", { workspace: props.slackWorkspace }) : ctrans("Slack")))
+const slackWorkspaceInitials = computed(() => (props.slackWorkspace ?? "").split(/\s+/).filter(Boolean).map((word) => word[0]).join("").slice(0, 2).toUpperCase() || "S")
 const initials = () => props.label.replace(/[^a-z0-9]/gi, "").slice(0, 2).toUpperCase()
 
 const linkAs = () => (props.href ? (props.visit ? "a" : Link) : "button")
@@ -133,6 +136,9 @@ const onClick = (event: MouseEvent) => {
             </span>
             <span v-else class="flex h-full w-full items-center justify-center bg-[var(--desk-chip)] font-bold text-[var(--desk-strong)]" :class="[isPerson ? 'rounded-full text-[10px]' : 'rounded-md text-xs', isMuted && 'opacity-70']">{{ initials() }}</span>
             <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
+            <span v-if="slackWorkspace !== undefined && avatar" class="absolute -bottom-0.5 -left-0.5 flex h-3 w-3 items-center justify-center rounded-sm bg-white text-[8px] text-[#4A154B] ring-1 ring-[var(--desk-sidebar)]" :aria-label="slackPlaceLabel">
+                <FontAwesomeIcon icon="fab fa-slack" fixed-width aria-hidden="true" />
+            </span>
             <span
                 v-if="hasDot() && !isActive && !railAge"
                 class="absolute -top-0.5 right-0 z-[1] h-2.5 w-2.5 rounded-full border-2 border-[var(--desk-sidebar)] bg-[var(--desk-badge)]"
@@ -159,6 +165,9 @@ const onClick = (event: MouseEvent) => {
                     <FontAwesomeIcon v-else icon="fal fa-user" class="flex h-full items-center justify-center text-xs" fixed-width aria-hidden="true" />
                 </span>
                 <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
+                <span v-if="slackWorkspace !== undefined && avatar" class="absolute -bottom-1 -left-1 flex h-2.5 w-2.5 items-center justify-center rounded-sm bg-white text-[7px] text-[#4A154B] ring-1 ring-[var(--desk-sidebar)]" :aria-label="slackPlaceLabel">
+                    <FontAwesomeIcon icon="fab fa-slack" fixed-width aria-hidden="true" />
+                </span>
             </span>
             <span v-else class="relative shrink-0 text-[13px]">
                 <FontAwesomeIcon :icon="icon" fixed-width aria-hidden="true" />
@@ -166,6 +175,7 @@ const onClick = (event: MouseEvent) => {
             </span>
             <span class="flex min-w-0 flex-1 items-center gap-x-1"><span class="truncate">{{ label }}</span><StaffStatusEmoji class="text-xs" :user-id="userId" /></span>
             <span v-if="team?.region" class="shrink-0 rounded-sm bg-[var(--desk-chip-strong)] px-[3px] text-[9px] font-bold leading-[13px]">{{ team.region }}</span>
+            <span v-if="!workspace && slackWorkspace" class="shrink-0 rounded-sm bg-[var(--desk-chip-strong)] px-[3px] text-[9px] font-bold leading-[13px] text-[var(--desk-strong)]" v-tooltip="slackPlaceLabel" :aria-label="slackPlaceLabel">{{ slackWorkspaceInitials }}</span>
             <span v-if="workspace" class="shrink-0 rounded-sm bg-amber-400 px-[3px] text-[9px] font-bold leading-[13px] text-black" v-tooltip="ctrans(':workspace Slack (Bali)', { workspace })" :aria-label="ctrans(':workspace Slack (Bali)', { workspace })">B</span>
             <span v-if="swatch" class="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/40" :style="{ backgroundColor: swatch }" v-tooltip="ctrans('Wallpaper colour of this chat')" />
             <FontAwesomeIcon v-if="hasDraft" icon="fal fa-pencil" class="shrink-0 text-[11px] opacity-70 group-hover/row:hidden" fixed-width v-tooltip="ctrans('Draft')" :aria-label="ctrans('Draft')" />

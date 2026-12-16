@@ -77,6 +77,7 @@ export interface SlackChannelHeader {
     is_direct?: boolean
     other_user_id?: number | null
     avatar?: ImageProxy | null
+    slack_workspace?: string | null
     live_channel?: string | null
     brought_by?: string | null
     direct_gaps?: SlackDirectGaps | null
@@ -535,7 +536,10 @@ const updateListing = (isListed: boolean) => {
                                 </span>
                             </h2>
                             <div v-if="channel.is_private || channel.pinned_count || channel.topic || showPurpose" class="flex h-4 min-w-0 items-center text-xs text-[var(--vx-head-muted,#6b7280)]">
-                                <span v-if="channel.is_private" class="inline-flex shrink-0 items-center gap-1">
+                                <span v-if="channel.is_direct" class="inline-flex shrink-0 items-center gap-1">
+                                    <FontAwesomeIcon icon="fab fa-slack" fixed-width aria-hidden="true" />{{ channel.slack_workspace ? ctrans("Slack · :workspace", { workspace: channel.slack_workspace }) : ctrans("Slack") }}
+                                </span>
+                                <span v-else-if="channel.is_private" class="inline-flex shrink-0 items-center gap-1">
                                     <FontAwesomeIcon icon="fal fa-lock" fixed-width aria-hidden="true" />{{ ctrans("Private") }}
                                 </span>
                                 <template v-if="channel.pinned_count">

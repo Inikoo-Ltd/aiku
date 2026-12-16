@@ -272,6 +272,7 @@ class ShowStaffSlackChannels extends OrgAction
         $otherUserIds = $direct ? array_flip(StaffConversationResource::slackDirectMap($user)) : [];
         $directNames  = $direct ? self::directNames($channels->modelKeys(), $user) : [];
         $avatars      = $direct ? self::directAvatars($channels->modelKeys(), $user) : [];
+        $directPlaces = $direct ? $channels->pluck('slack_team_id')->unique()->mapWithKeys(fn (?string $teamId) => [$teamId ?? '' => SlackWorkspace::forTeam($teamId)?->displayName()])->all() : [];
         $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
         $closedIds    = $direct ? array_flip(self::closedDirectIds($channels->modelKeys())) : [];
 
@@ -286,6 +287,7 @@ class ShowStaffSlackChannels extends OrgAction
                 'workspace'       => $channel->slack_team_id ? SlackWorkspace::forTeam($channel->slack_team_id)?->name : null,
                 'other_user_id'   => $otherUserIds[$channel->id] ?? null,
                 'avatar'          => $avatars[$channel->id] ?? null,
+                'slack_workspace' => $direct ? $directPlaces[$channel->slack_team_id ?? ''] ?? null : null,
                 'is_notes'        => isset($notesIds[$channel->id]),
                 'is_closed'       => $direct && ($channel->is_archived || isset($closedIds[$channel->id])),
                 'in_list'         => !$public || (bool) $channel->in_list,
@@ -631,6 +633,7 @@ class ShowStaffSlackChannels extends OrgAction
                     'is_direct'    => (bool) $slackChannel->direct_type,
                     'other_user_id' => $slackChannel->direct_type === 'im' ? SlackUser::whereIn('slack_id', $slackChannel->members()->select('slack_user_id'))->whereNotIn('slack_id', SlackChannel::linkedSlackIds($viewer))->whereNotNull('user_id')->value('user_id') : null,
                     'avatar'       => $slackChannel->direct_type === 'im' ? self::directAvatars([$slackChannel->id], $viewer)[$slackChannel->id] ?? null : null,
+                    'slack_workspace' => $slackChannel->direct_type ? SlackWorkspace::forChannel($slackChannel)?->displayName() : null,
                     'topic'        => ($slackChannel->data['topic']['value'] ?? null) ?: null,
                     'purpose'      => ($slackChannel->data['purpose']['value'] ?? null) ?: null,
                     'is_archived'  => $slackChannel->is_archived,

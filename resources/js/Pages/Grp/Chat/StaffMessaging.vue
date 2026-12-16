@@ -67,6 +67,7 @@ library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, f
 interface SlackChannelListItem {
     other_user_id?: number | null
     avatar?: ImageProxy | null
+    slack_workspace?: string | null
     id: number
     slack_id: string
     name: string | null
@@ -829,7 +830,7 @@ const directChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id),
     canStar: false,
     nav: null,
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, avatar: channel.avatar ?? avatarOfUser(channel.other_user_id), icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, avatar: channel.avatar ?? avatarOfUser(channel.other_user_id), slackWorkspace: channel.slack_workspace ?? null, icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
     select: () => openDirect(channel),
 })
 const conversationRow = (conversation: StaffConversation): CategoryRow => ({
@@ -1324,6 +1325,7 @@ onUnmounted(() => {
                             @select="openDirect(channel)"
                             :user-id="channel.other_user_id"
                             :avatar="channel.avatar ?? avatarOfUser(channel.other_user_id)"
+                            :slack-workspace="channel.slack_workspace ?? null"
                             icon="fab fa-slack"
                             :unread="directChannelUnread(channel)"
                             :mentions="mentionsOf(channel.id)"
@@ -1571,6 +1573,7 @@ onUnmounted(() => {
                         @select="openDirect(channel)"
                         :user-id="channel.other_user_id"
                         :avatar="channel.avatar ?? avatarOfUser(channel.other_user_id)"
+                        :slack-workspace="channel.slack_workspace ?? null"
                         icon="fab fa-slack"
                         :unread="directChannelUnread(channel)"
                         :last-at="channel.last_message_at"
