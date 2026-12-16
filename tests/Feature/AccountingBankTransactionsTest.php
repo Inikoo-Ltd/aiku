@@ -3313,6 +3313,78 @@ test('bank balances are read through an assistant only by the people given them 
     $asks($accountant, $given)->assertHasErrors();
 });
 
+test('bank lines with who was paid reach an assistant only with itemised payments and bank data both given for that organisation', function () {
+    $group = $this->organisation->group;
+    setPermissionsTeamId($group->id);
+    $newUser = fn () => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+    $grant   = function (\App\Models\SysAdmin\User $user, Organisation $organisation, \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum $permission) {
+        \App\Actions\SysAdmin\User\UpdateUserItemisedBankOutgoing::make()->handle($user, ['organisation_id' => $organisation->id, 'can_see' => true], $permission);
+    };
+    $asks = fn (\App\Models\SysAdmin\User $user, Organisation $organisation, array $arguments = []) => \App\Mcp\Servers\AikuServer::actingAs($user->refresh())->tool(\App\Mcp\Tools\BankTransactionsTool::class, ['organisation' => $organisation->slug, ...$arguments]);
+
+    $otherOrganisationData = Organisation::factory()->definition();
+    data_set($otherOrganisationData, 'code', 'btx'.random_int(1000, 9999));
+    data_set($otherOrganisationData, 'type', OrganisationTypeEnum::SHOP);
+    $given    = StoreOrganisation::make()->action($group, $otherOrganisationData);
+    $notGiven = $this->organisation;
+
+    $line = fn (BankConnection $bankConnection, string $id, float $amount, string $counterparty, ?string $reference, \Illuminate\Support\Carbon $bookedAt, BankTransactionStatusEnum $status = BankTransactionStatusEnum::BOOKED) => BankTransaction::create([
+        'group_id'                => $bankConnection->group_id,
+        'organisation_id'         => $bankConnection->organisation_id,
+        'bank_connection_id'      => $bankConnection->id,
+        'provider_transaction_id' => $id,
+        'provider_type'           => 'TRANSFER',
+        'direction'               => $amount < 0 ? BankTransactionDirectionEnum::OUT : BankTransactionDirectionEnum::IN,
+        'amount'                  => $amount,
+        'currency_id'             => $bankConnection->organisation->currency_id,
+        'status'                  => $status,
+        'counterparty_name'       => $counterparty,
+        'reference'               => $reference,
+        'description'             => 'Note '.$id,
+        'counterparty_account'    => 'SK00'.$id,
+        'booked_at'               => $bookedAt,
+    ]);
+    $mine = bankMatchingConnection($given);
+    $line($mine, 'tx1', -1000.50, 'AW INDIA PVT LTD', 'Deposit 2025', \Illuminate\Support\Carbon::parse('2025-03-10'));
+    $line($mine, 'tx2', -2000.25, 'Aw India Pvt. Ltd.', 'Invoice 77', \Illuminate\Support\Carbon::parse('2026-02-01'));
+    $line($mine, 'tx3', -999, 'AW INDIA PVT LTD', 'Cancelled one', \Illuminate\Support\Carbon::parse('2026-02-02'), BankTransactionStatusEnum::CANCELLED);
+    $line($mine, 'tx4', 500, 'Some Customer', 'SK123', \Illuminate\Support\Carbon::parse('2026-02-03'));
+    $line($mine, 'tx6', -150, 'ŠIMON MÜLLER', 'Wages', \Illuminate\Support\Carbon::parse('2026-02-04'));
+    $line($mine, 'tx7', 0, 'Card check', null, \Illuminate\Support\Carbon::parse('2026-02-05'));
+    $line(bankMatchingConnection($notGiven), 'tx5', -333.33, 'AW INDIA PVT LTD', 'Other organisation', now());
+
+    $groupAdmin = createAdminGuest($group)->getUser();
+    $groupAdmin->update(['can_use_mcp' => true, 'can_use_mcp_sql' => true, 'mcp_sql_unrestricted' => true]);
+    $asks($groupAdmin, $given)->assertHasErrors();
+
+    $accountant = $newUser();
+    $accountant->givePermissionTo("accounting.$given->id.view");
+    $accountant->givePermissionTo("accounting.$notGiven->id.view");
+    $grant($accountant, $given, \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum::BANK_OUTGOING_ITEMISED);
+    $asks($accountant, $given)->assertHasErrors();
+
+    $grant($accountant, $given, \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT);
+    $grant($accountant, $notGiven, \App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum::BANK_BALANCES_ASSISTANT);
+    $asks($accountant, $notGiven)->assertHasErrors(['may not read the bank lines']);
+
+    $asks($accountant, $given, ['search' => 'aw india', 'direction' => 'out'])->assertOk()
+        ->assertSee(['"lines":2', '"year":2025', '"converted":-1000.5', '"year":2026', '"converted":-2000.25', '"other_side":"Aw India Pvt. Ltd."', '"reference":"Deposit 2025"', '"first_line":"2025-03-10"', '"more_other_sides":false'])
+        ->assertDontSee(['Cancelled one', 'Other organisation', 'Some Customer', 'Note tx1', 'SK00tx1']);
+    $asks($accountant, $given, ['search' => 'simon muller'])->assertOk()->assertSee(['"lines":1', '"converted":-150']);
+    $asks($accountant, $given, ['search' => 'note'])->assertOk()->assertSee(['"lines":1', '"description":"Note tx4"', '"account":"SK00tx4"']);
+    $asks($accountant, $given, ['search' => 'card check'])->assertOk()->assertSee('"lines":0');
+    $asks($accountant, $given, ['category' => 'staff', 'direction' => 'in'])->assertHasErrors(['payments out only']);
+    expect(\App\Http\Middleware\LogMcpRequest::loggedArguments('bank-transactions-tool', ['organisation' => 'sk', 'search' => 'simon']))->toBe(['organisation' => 'sk']);
+    $asks($accountant, $given, ['search' => 'india', 'from' => '2026-01-01', 'limit' => 0])->assertOk()
+        ->assertSee(['"lines":1', '"rows_shown":0'])
+        ->assertDontSee('Invoice 77');
+    $asks($accountant, $given, ['search' => '100%_'])->assertOk()->assertSee('"lines":0');
+
+    $borrower = $newUser();
+    $borrower->borrowPermissionsFrom($accountant);
+    $asks($borrower, $given)->assertHasErrors();
+});
+
 function fioMovement(int $id, float $amount, ?string $counterAccount, ?string $message, string $currency = 'CZK'): array
 {
     return [

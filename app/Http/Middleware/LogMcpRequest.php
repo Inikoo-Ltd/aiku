@@ -70,7 +70,11 @@ class LogMcpRequest
      */
     public static function loggedArguments(string $tool, array $arguments): array
     {
-        return str_contains(strtolower($tool), 'verba') ? Arr::only($arguments, self::VERBA_LOGGED_ARGUMENTS) : $arguments;
+        return match (true) {
+            str_contains(strtolower($tool), 'verba') => Arr::only($arguments, self::VERBA_LOGGED_ARGUMENTS),
+            $tool === 'bank-transactions-tool'       => Arr::except($arguments, ['search']),
+            default                                  => $arguments,
+        };
     }
 
     /**

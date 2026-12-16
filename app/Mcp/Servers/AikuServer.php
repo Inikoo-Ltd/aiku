@@ -10,6 +10,7 @@ namespace App\Mcp\Servers;
 
 use App\Mcp\Tools\AiChangesTool;
 use App\Mcp\Tools\BankBalancesTool;
+use App\Mcp\Tools\BankTransactionsTool;
 use App\Mcp\Tools\CompetitorMatchReviewTool;
 use App\Mcp\Tools\FulfilmentOrderEmailTool;
 use App\Mcp\Tools\CustomerConversionTool;
@@ -227,6 +228,7 @@ class AikuServer extends Server
         RefundsByProductTool::class,
         PaymentMethodsTool::class,
         BankBalancesTool::class,
+        BankTransactionsTool::class,
         MarginTrendTool::class,
         StaffChatAnalyticsTool::class,
         SqlQueryTool::class,
