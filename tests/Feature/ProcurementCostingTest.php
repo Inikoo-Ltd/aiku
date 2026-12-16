@@ -4713,7 +4713,7 @@ test('a container on the way shows and is found by its shipper reference and tra
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('EditModel')
             ->where('formData.args.updateRoute.name', 'grp.models.stock-delivery.update')
-            ->where('formData.blueprint', fn ($blueprint) => array_keys(collect($blueprint)->firstWhere('title', 'Tracking')['fields']) === ['shipper_reference', 'tracking_number', 'container_number', 'shipping_agent'])
+            ->where('formData.blueprint', fn ($blueprint) => array_keys(collect($blueprint)->firstWhere('title', 'Tracking')['fields']) === ['shipper_reference', 'tracking_number', 'container_number', 'shipping_agent', 'shipping_quote', 'shipping_note'])
             ->where('formData.blueprint', fn ($blueprint) => collect($blueprint)->firstWhere('title', 'Delete')['fields']['delete_stock_delivery']['action']['route']['name'] === 'grp.models.stock-delivery.delete')
             ->etc());
 
