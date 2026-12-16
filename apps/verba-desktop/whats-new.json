@@ -1,5 +1,27 @@
 [
     {
+        "version": "0.2.27",
+        "date": "2026-12-16",
+        "title": "Verba tells you when it cannot update",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Updates",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "A heads-up when Verba is open from its download.",
+                        "text": "On a Mac, Verba opened straight from the downloaded file can never update itself. Verba now says so as soon as it opens: quit Verba, drag it into Applications and open it from there."
+                    },
+                    {
+                        "lead": "The support team can spot it too.",
+                        "text": "When Verba checks for updates it now says where it is installed, so the team can help before an update fails."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.26",
         "date": "2026-12-16",
         "title": "Clearer help when an update cannot install",
