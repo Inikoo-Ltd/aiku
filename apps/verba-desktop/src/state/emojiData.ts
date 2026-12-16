@@ -1,3 +1,4 @@
+import { customNameOf } from "./customEmoji"
 import { prefillGlyphs } from "./emojiAtlas"
 
 export interface EmojiEntry {
@@ -103,6 +104,10 @@ export const lookUpEmoji = (emoji: string) => byEmoji.get(withoutVariation(emoji
 export const withTone = (entry: EmojiEntry, tone: number) => (tone > 0 && entry.skins.length ? entry.skins[tone - 1] : entry.emoji)
 
 export function slackNameOf(emoji: string): string | null {
+    const custom = customNameOf(emoji)
+    if (custom) {
+        return custom
+    }
     const found = lookUpEmoji(emoji)
     if (!found?.entry.slackName) {
         return null

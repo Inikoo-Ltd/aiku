@@ -1236,5 +1236,6 @@
         "other": "Njenih :count pogovorov se vrne na običajno mesto. Noben pogovor ali sporočilo se ne izbriše."
     },
     ":name in": ":name v",
-    "No categories yet": "Še ni kategorij"
+    "No categories yet": "Še ni kategorij",
+    "Custom": "Po meri"
 }

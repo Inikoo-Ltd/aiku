@@ -1236,5 +1236,6 @@
         "other": "Jej :count chatov sa vráti na obvyklé miesto. Žiadny chat ani správa sa neodstráni."
     },
     ":name in": ":name v",
-    "No categories yet": "Zatiaľ žiadne kategórie"
+    "No categories yet": "Zatiaľ žiadne kategórie",
+    "Custom": "Vlastné"
 }

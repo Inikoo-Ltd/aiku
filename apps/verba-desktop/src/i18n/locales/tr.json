@@ -1198,5 +1198,6 @@
         "other": ":count sohbeti olağan yerine döner. Hiçbir sohbet veya mesaj silinmez."
     },
     ":name in": ":name şurada",
-    "No categories yet": "Henüz kategori yok"
+    "No categories yet": "Henüz kategori yok",
+    "Custom": "Özel"
 }

@@ -1217,5 +1217,6 @@
         "other": "Ses :count discussions retournent à leur place habituelle. Aucune discussion ni aucun message n’est supprimé."
     },
     ":name in": ":name dans",
-    "No categories yet": "Pas encore de catégorie"
+    "No categories yet": "Pas encore de catégorie",
+    "Custom": "Personnalisés"
 }

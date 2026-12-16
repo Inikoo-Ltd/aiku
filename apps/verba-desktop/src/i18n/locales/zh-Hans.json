@@ -1179,5 +1179,6 @@
         "other": "其中的 :count 个聊天会回到原来的位置。不会删除任何聊天或消息。"
     },
     ":name in": ":name 所在分类",
-    "No categories yet": "还没有分类"
+    "No categories yet": "还没有分类",
+    "Custom": "自定义"
 }

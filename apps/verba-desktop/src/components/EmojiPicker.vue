@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
 import { phrase, t } from "../i18n"
+import { CUSTOM_GROUP, customEntries, customEntryOf } from "../state/customEmoji"
 import { prefillGlyphs } from "../state/emojiAtlas"
 import { EMOJI_GROUPS, findEmoji, loadEmoji, loadedEmoji, lookUpEmoji, withTone, type EmojiEntry } from "../state/emojiData"
 import { SKIN_TONES, emojiPreferences, loadEmojiPreferences, rememberEmoji, setSkinTone } from "../state/emojiPreferences"
+import EmojiGlyph from "./EmojiGlyph.vue"
 import EmojiRowArt from "./EmojiRowArt.vue"
 
+const props = defineProps<{ custom?: boolean }>()
 const emit = defineEmits<{ pick: [emoji: string], close: [] }>()
 
 const OFTEN_USED = ["✅", "👀", "🙌", "👍", "👎", "🙏", "❤️", "😂", "🎉", "🔥", "💯", "👏", "😊", "🤔", "😅", "😮"]
@@ -57,11 +60,14 @@ onBeforeUnmount(() => {
 })
 
 const entriesOf = (emojis: string[]) => emojis.flatMap((emoji) => {
-    const found = lookUpEmoji(emoji)
-    return found ? [found.entry] : []
+    const found = lookUpEmoji(emoji)?.entry ?? (props.custom ? customEntryOf(emoji) : null)
+    return found ? [found] : []
 })
 
 const shown = (entry: EmojiEntry) => withTone(entry, emojiPreferences.tone)
+const isCustom = (entry: EmojiEntry) => entry.group === CUSTOM_GROUP
+const drawnGlyph = (entry: EmojiEntry) => (isCustom(entry) ? "" : shown(entry))
+const searchable = computed(() => (props.custom ? [...customEntries, ...entries.value] : entries.value))
 
 const sections = computed<Section[]>(() => {
     if (!entries.value.length) {
@@ -72,6 +78,7 @@ const sections = computed<Section[]>(() => {
         recent.length
             ? { key: "recent", name: phrase("Recently used"), icon: "🕘", entries: recent }
             : { key: "recent", name: phrase("Often used"), icon: "🕘", entries: entriesOf(OFTEN_USED) },
+        { key: "custom", name: phrase("Custom"), icon: "✨", entries: props.custom ? customEntries : [] },
         ...EMOJI_GROUPS.map((group) => ({ key: String(group.id), name: GROUP_LABELS[group.id], icon: group.icon, entries: entries.value.filter((entry) => entry.group === group.id) })),
     ].filter((section) => section.entries.length)
 })
@@ -82,7 +89,7 @@ const results = computed(() => {
         return null
     }
     if (/^[\p{L}\p{N}:_+ -]+$/u.test(text)) {
-        return findEmoji(entries.value, text, 160)
+        return findEmoji(searchable.value, text, 160)
     }
     const found = lookUpEmoji(text)
     return found ? [found.entry] : []
@@ -98,7 +105,7 @@ const layout = computed(() => {
         top += HEADING_HEIGHT
         for (let start = 0; start < section.entries.length; start += COLUMNS) {
             const rowEntries = section.entries.slice(start, start + COLUMNS)
-            lines.push({ kind: "row", id: `${section.key}-${start}`, top, section, start, entries: rowEntries, glyphs: rowEntries.map(shown) })
+            lines.push({ kind: "row", id: `${section.key}-${start}`, top, section, start, entries: rowEntries, glyphs: rowEntries.map(drawnGlyph) })
             top += ROW_HEIGHT
         }
     }
@@ -223,7 +230,9 @@ function onEscape() {
                         <template v-for="line in visibleLines" :key="line.id">
                             <p v-if="line.kind === 'heading'" class="heading" :style="{ top: `${line.top}px` }">{{ t(line.section.name) }}</p>
                             <div v-else class="row" :data-section="line.section.key" :style="{ top: `${line.top}px` }">
-                                <button v-for="(entry, offset) in line.entries" :key="entry.emoji" type="button" :data-index="line.start + offset" :aria-label="entry.name" />
+                                <button v-for="(entry, offset) in line.entries" :key="entry.emoji" type="button" :data-index="line.start + offset" :aria-label="entry.name">
+                                    <EmojiGlyph v-if="isCustom(entry)" :emoji="entry.emoji" />
+                                </button>
                                 <EmojiRowArt :glyphs="line.glyphs" :cell-width="CELL_WIDTH" :height="ROW_HEIGHT" />
                             </div>
                         </template>
@@ -234,7 +243,7 @@ function onEscape() {
         </div>
         <div class="preview" aria-live="polite">
             <template v-if="hovered">
-                <span class="preview-emoji">{{ previewEmoji }}</span>
+                <span class="preview-emoji"><EmojiGlyph :emoji="previewEmoji" /></span>
                 <span class="preview-text"><strong>{{ codeOf(hovered) }}</strong><small>{{ hovered.name }}</small></span>
             </template>
             <span v-else class="preview-hint">{{ t("Point at an emoji to see its name") }}</span>
@@ -432,6 +441,12 @@ function onEscape() {
     border-radius: 6px;
     background: transparent;
     cursor: pointer;
+}
+
+.row .custom-emoji {
+    width: 24px;
+    height: 24px;
+    vertical-align: middle;
 }
 
 .row button:hover,

@@ -1198,5 +1198,6 @@
         "other": "Ihre :count Chats kommen an ihren üblichen Platz zurück. Kein Chat und keine Nachricht wird gelöscht."
     },
     ":name in": ":name in",
-    "No categories yet": "Noch keine Kategorien"
+    "No categories yet": "Noch keine Kategorien",
+    "Custom": "Eigene"
 }

@@ -1198,5 +1198,6 @@
         "other": "A :count csevegése visszakerül a szokott helyére. Egy csevegés vagy üzenet sem törlődik."
     },
     ":name in": ":name helye",
-    "No categories yet": "Még nincs kategória"
+    "No categories yet": "Még nincs kategória",
+    "Custom": "Egyéni"
 }

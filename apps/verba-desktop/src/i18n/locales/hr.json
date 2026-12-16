@@ -1217,5 +1217,6 @@
         "other": "Njezinih :count razgovora vraća se na uobičajeno mjesto. Nijedan razgovor ni poruka se ne briše."
     },
     ":name in": ":name u",
-    "No categories yet": "Još nema kategorija"
+    "No categories yet": "Još nema kategorija",
+    "Custom": "Prilagođeni"
 }

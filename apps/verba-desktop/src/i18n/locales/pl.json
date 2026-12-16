@@ -1236,5 +1236,6 @@
         "other": "Jej :count czatu wraca na zwykłe miejsce. Żaden czat ani wiadomość nie zostanie usunięta."
     },
     ":name in": ":name w",
-    "No categories yet": "Brak kategorii"
+    "No categories yet": "Brak kategorii",
+    "Custom": "Własne"
 }

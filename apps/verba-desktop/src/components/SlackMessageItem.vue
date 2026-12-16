@@ -8,6 +8,7 @@ import { markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
 import InlineMessageEditor from "./InlineMessageEditor.vue"
 import { faCommentDots, faCopy, faEllipsisV, faEnvelope, faExclamationCircle, faHistory, faPaperclip, faPencil, faRedo, faSmilePlus, faThumbtack, faTrashAlt, faUsers } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
+import EmojiGlyph from "./EmojiGlyph.vue"
 import ReactionHint from "./ReactionHint.vue"
 import ReactionsDialog from "./ReactionsDialog.vue"
 import { t, tp } from "../i18n"
@@ -133,7 +134,7 @@ const reactWith = (emoji: string) => run(() => reactOnSlack(props.channelId, pro
 
 function toggleReaction(name: string, unicode?: string | null) {
     const isMineAlready = props.message.my_reactions?.includes(name) ?? false
-    void run(() => reactOnSlack(props.channelId, props.message.ts, unicode ?? name, !isMineAlready))
+    void run(() => reactOnSlack(props.channelId, props.message.ts, unicode ?? `:${name}:`, !isMineAlready))
 }
 
 const togglePin = () => run(async () => (await pinOnSlack(props.channelId, props.message.ts, !props.message.is_pinned)).message)
@@ -231,7 +232,7 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" @click="discardSlackLocalMessage(channelId, message)">{{ t("Delete") }}</button>
             </p>
             <div v-if="message.reactions?.length" class="footer">
-                <button v-for="reaction in message.reactions" :key="reaction.name" type="button" class="reaction" :class="{ mine: message.my_reactions?.includes(reaction.name) }" @click="toggleReaction(reaction.name, reaction.unicode)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.name))" @mouseleave="hint = null">{{ reaction.unicode ?? `:${reaction.name}:` }} {{ reaction.count }}</button>
+                <button v-for="reaction in message.reactions" :key="reaction.name" type="button" class="reaction" :class="{ mine: message.my_reactions?.includes(reaction.name) }" @click="toggleReaction(reaction.name, reaction.unicode)" @mouseenter="showHint($event, reactionGroups.find((group) => group.key === reaction.name))" @mouseleave="hint = null"><EmojiGlyph :emoji="reaction.unicode ?? `:${reaction.name}:`" /> {{ reaction.count }}</button>
             </div>
             <button v-if="message.reply_count && !inThread" type="button" class="replies" @click="emit('thread', message)">{{ tp("1 reply", ":count replies", message.reply_count) }}</button>
             <p v-if="problem" class="problem">{{ problem }}</p>
@@ -244,7 +245,7 @@ function onBodyClick(event: MouseEvent) {
             <button ref="menuButton" type="button" class="tool" :aria-label="t('More actions')" @click="openMenu"><Icon :icon="faEllipsisV" /></button>
         </div>
         <FloatingLayer v-if="isPickerOpen" :anchor="pickerButton" @close="isPickerOpen = false">
-            <EmojiPicker @pick="reactWith" @close="isPickerOpen = false" />
+            <EmojiPicker custom @pick="reactWith" @close="isPickerOpen = false" />
         </FloatingLayer>
         <FloatingLayer v-if="isMenuOpen" :anchor="menuPoint ? null : menuButton" :point="menuPoint" @close="isMenuOpen = false">
             <div class="menu" role="menu">
