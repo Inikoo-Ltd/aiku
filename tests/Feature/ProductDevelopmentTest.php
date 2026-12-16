@@ -771,6 +771,28 @@ test('INI-274 dimensions typed in cm on a spec item are stored in metres and rea
         ->toMatchArray(['l' => 20, 'w' => 10, 'h' => 5, 'units' => 'cm']);
 });
 
+test('HELP-5291 a liquid sold by volume has its net weight emptied, which marks the spec item not applicable', function () {
+    $productDevelopment = storeDevelopmentWithNewSkus($this, 1);
+    $item               = $productDevelopment->items->first();
+    $tradeUnit          = $item->tradeUnit;
+    $netWeight          = $productDevelopment->checklistItems()->where('product_development_item_id', $item->id)->where('key', 'trade_unit.net_weight')->first();
+
+    UpdateProductDevelopmentChecklistItem::make()->action($netWeight, $this->user, ['operation' => 'save', 'value' => 100]);
+    expect(fn () => UpdateProductDevelopmentChecklistItem::make()->action($netWeight->fresh(), $this->user, ['operation' => 'save', 'value' => null]))->toThrow(ValidationException::class)
+        ->and($tradeUnit->fresh()->net_weight)->toBe(100);
+
+    App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($tradeUnit->fresh(), ['net_volume' => 120]);
+    UpdateProductDevelopmentChecklistItem::make()->action($netWeight->fresh(), $this->user, ['operation' => 'save', 'value' => null]);
+
+    expect($tradeUnit->fresh()->net_weight)->toBeNull()
+        ->and($tradeUnit->fresh()->net_volume)->toBe(120)
+        ->and($netWeight->fresh()->state)->toBe(ProductDevelopmentChecklistItemStateEnum::NOT_APPLICABLE)
+        ->and($netWeight->fresh()->na_reason)->toBe('Sold by volume');
+
+    App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($tradeUnit->fresh(), ['net_weight' => null]);
+    expect($tradeUnit->fresh()->net_weight)->toBeNull();
+});
+
 test('the buyer answers and marks N/A with a reason, then the brief can move on', function () {
     $productDevelopment = storeDevelopmentWithNewSkus($this, 1);
     [$first, $second]   = $productDevelopment->checklistItems()->where('role', 'buyer')->orderBy('id')->get()->all();

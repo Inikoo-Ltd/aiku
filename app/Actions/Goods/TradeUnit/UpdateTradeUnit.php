@@ -407,7 +407,7 @@ class UpdateTradeUnit extends OrgAction
             'barcode_id'                   => ['sometimes', 'nullable', 'exists:barcodes,id'],
             'barcode'                      => ['sometimes', 'nullable'],
             'gross_weight'                 => ['sometimes', 'required', 'integer', 'min:0'],
-            'net_weight'                   => ['sometimes', 'required', 'integer', 'min:0'],
+            'net_weight'                   => ['sometimes', 'nullable', 'integer', 'min:0'],
             'net_volume'                   => ['sometimes', 'nullable', 'integer', 'min:0'],
             'marketing_weight'             => ['sometimes', 'required', 'integer', 'min:0'],
             'marketing_dimensions'         => ['sometimes', 'required'],

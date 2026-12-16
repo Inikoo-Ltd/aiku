@@ -35,6 +35,7 @@ export interface ChecklistRow {
     currency: string | null
     writes_to: string | null
     needs_supplier_product: boolean
+    can_clear?: boolean
     value: string | number | ChecklistDimensions | Record<string, unknown> | { slug: string, name: string }[] | ChecklistMaterial[] | null
     na_reason: string | null
     saved_by: string | null
