@@ -637,7 +637,7 @@ class IndexPartnerShoppingListItems extends OrgAction
     {
         $details = [['label' => __('Requested'), 'at' => $this->isoDate($row->created_at)]];
 
-        if ($row->pre_picked_at) {
+        if ($row->pre_picked_at && !$row->job_order_reference) {
             $details[] = ['label' => __('Picked from stock'), 'at' => $this->isoDate($row->pre_picked_at)];
         }
 

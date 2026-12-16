@@ -769,7 +769,20 @@ test('a job carried at a part pack still walks whole units, and the bays can be 
         ->and($jobOrder->refresh()->state)->toBe(JobOrderStateEnum::RECEIVED)
         ->and($carried->refresh()->state)->toBe(JobOrderStateEnum::CONFIRMED);
 
+    /* HELP-5287: made goods in a bay are their line's, so the line is pre-picked and never waits for a walk. */
+    $linesOf = fn (array $buyer) => \App\Models\Procurement\PartnerShoppingListItem::where('organisation_id', $buyer['organisation']->id)
+        ->where('stock_id', $stock->id)->where('state', \App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::OPEN)->get();
+    $sellerOrgStock = $orgStock;
+    $stagingTask    = fn () => collect(\App\Actions\Dispatching\PartnerStaging\GetPartnerStagingTasks::run($warehouse))->firstWhere('org_stock_id', $sellerOrgStock->id);
+
+    expect($linesOf($buyers[0])->every(fn ($line) => $line->pre_picked_at !== null))->toBeTrue()
+        ->and($linesOf($buyers[1])->every(fn ($line) => $line->pre_picked_at === null))->toBeTrue()
+        ->and($stagingTask())->toBeNull();
+
     \App\Actions\Dispatching\ProductionOutput\PutAwayFinishedJobOrder::make()->action($warehouse, $jobOrderIds, 'THRD-ESBUY');
+
+    expect($linesOf($buyers[1])->every(fn ($line) => $line->pre_picked_at !== null))->toBeTrue()
+        ->and($stagingTask())->toBeNull();
 
     $inBay = fn (array $buyer) => (float) \App\Models\Inventory\LocationOrgStock::where('location_id', $buyer['bay']->id)->where('org_stock_id', $orgStock->id)->value('quantity');
 

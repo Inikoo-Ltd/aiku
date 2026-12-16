@@ -11,9 +11,11 @@ namespace App\Actions\Dispatching\ProductionOutput;
 use App\Actions\OrgAction;
 use App\Actions\Production\JobOrder\GetJobOrderDestinationAllocation;
 use App\Actions\Production\JobOrder\ReceiveJobOrderIntoStock;
+use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Models\Inventory\Location;
 use App\Models\Inventory\LocationOrgStock;
 use App\Models\Inventory\Warehouse;
+use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\JobOrder;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
@@ -40,6 +42,7 @@ class PutAwayFinishedJobOrder extends OrgAction
         $this->poolOfItem         = [];
         $this->allocator          = null;
         $this->partnerLocationIds = null;
+        $this->bayLineIds         = [];
 
         $itemIdsByCode = is_string($locations)
             ? [$locations => null]
@@ -85,6 +88,8 @@ class PutAwayFinishedJobOrder extends OrgAction
                         'user_id'     => $this->userId,
                         'note'        => $note,
                     ]);
+
+                    $this->prePickLinesWhollyInTheirBay($jobOrder);
                 }
             }
 
@@ -105,6 +110,47 @@ class PutAwayFinishedJobOrder extends OrgAction
 
     /** @var array<string, float> */
     private array $skosLeft = [];
+
+    /** @var array<int, array<int, int>> job order id => ids of the partner lines this put away walked to a bay */
+    private array $bayLineIds = [];
+
+    /**
+     * HELP-5287: made goods in a partner's bay are that line's stock, exactly like a pre-pick walked over,
+     * so the line becomes pre-picked once all of it is there. Left unmarked, the bay stock was read as
+     * other pre-picks already staged, the partner order took those lines and this one stayed open forever.
+     * A line only partly in the bay waits for the rest, so no walk is asked for goods still being made.
+     */
+    private function prePickLinesWhollyInTheirBay(JobOrder $jobOrder): void
+    {
+        $lineIds = $this->bayLineIds[$jobOrder->id] ?? [];
+        unset($this->bayLineIds[$jobOrder->id]);
+        if (!$lineIds) {
+            return;
+        }
+
+        $allocator   = GetJobOrderDestinationAllocation::make();
+        $jobOrder    = $jobOrder->refresh();
+        $made        = collect($allocator->handle($jobOrder))->whereNotNull('line');
+        $outstanding = collect($allocator->outstanding($jobOrder))->whereNotNull('line');
+
+        PartnerShoppingListItem::whereIn('id', $lineIds)
+            ->whereNull('pre_picked_at')
+            ->where('state', ShoppingListItemStateEnum::OPEN)
+            ->get()
+            ->each(function (PartnerShoppingListItem $line) use ($made, $outstanding) {
+                $ofLine    = fn (array $allocation) => $allocation['line']->id === $line->id;
+                $allocated = $made->filter($ofLine);
+                if ($allocated->isEmpty()) {
+                    return;
+                }
+                $packedIn = $allocated->first()['item']->artefact->packedIn();
+
+                $wholeLineMade = (float) $allocated->sum('quantity') >= round($line->claimedSkos() * $packedIn) - 0.001;
+                if ($wholeLineMade && $outstanding->filter($ofLine)->sum('quantity') <= 0) {
+                    $line->update(['pre_picked_at' => now()]);
+                }
+            });
+    }
 
     /** @var array<int, string> */
     private array $poolOfItem = [];
@@ -192,6 +238,10 @@ class PutAwayFinishedJobOrder extends OrgAction
             }
 
             $allocations[$item->id] = ($allocations[$item->id] ?? 0) + $quantity;
+
+            if ($isPartnerBay && $allocation['line']) {
+                $this->bayLineIds[$jobOrder->id][] = $allocation['line']->id;
+            }
         }
 
         return $allocations;
