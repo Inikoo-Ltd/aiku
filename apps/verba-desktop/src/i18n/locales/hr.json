@@ -1244,5 +1244,7 @@
     "Text to show": "Tekst za prikaz",
     "Web address": "Web-adresa",
     "Custom": "Prilagođeni",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba je otvorena iz preuzete datoteke. Povucite Verbu u Aplikacije, otvorite je odande i ponovno ažurirajte."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba je otvorena iz preuzete datoteke. Povucite Verbu u Aplikacije, otvorite je odande i ponovno ažurirajte.",
+    "Move Verba into Applications": "Premjestite Verbu u Aplikacije",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba je otvorena iz preuzete datoteke pa se ne može ažurirati. Zatvorite Verbu, povucite je u Aplikacije i otvorite je odande."
 }

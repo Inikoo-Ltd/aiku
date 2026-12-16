@@ -1202,5 +1202,7 @@
     "Text to show": "显示的文字",
     "Web address": "网址",
     "Custom": "自定义",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba 是从下载的文件中打开的。请将 Verba 拖到“应用程序”文件夹，从那里打开后再次更新。"
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba 是从下载的文件中打开的。请将 Verba 拖到“应用程序”文件夹，从那里打开后再次更新。",
+    "Move Verba into Applications": "将 Verba 移到“应用程序”",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba 是从下载的文件中打开的，因此无法更新。请退出 Verba，将其拖到“应用程序”文件夹，然后从那里打开。"
 }

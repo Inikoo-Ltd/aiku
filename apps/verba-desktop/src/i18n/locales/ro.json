@@ -1244,5 +1244,7 @@
     "Text to show": "Text afișat",
     "Web address": "Adresă web",
     "Custom": "Personalizate",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba este deschisă din fișierul descărcat. Trageți Verba în Aplicații, deschideți-o de acolo și actualizați din nou."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba este deschisă din fișierul descărcat. Trageți Verba în Aplicații, deschideți-o de acolo și actualizați din nou.",
+    "Move Verba into Applications": "Mutați Verba în Aplicații",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba este deschisă din fișierul descărcat, așa că nu se poate actualiza. Închideți Verba, trageți-o în Aplicații și deschideți-o de acolo."
 }

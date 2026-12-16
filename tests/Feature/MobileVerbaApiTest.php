@@ -602,6 +602,26 @@ test('Verba Desktop sends the error of a failed update install with its next che
         && $context['problem'] === $problem);
 });
 
+test('Verba Desktop on a Mac says where it runs from, and aiku logs a copy outside Applications', function () {
+    Sanctum::actingAs($this->me, ['mobile']);
+    \Illuminate\Support\Facades\Storage::fake(\App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    \App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    $header = \App\Actions\Chat\Staff\Desktop\GetVerbaDesktopUpdate::APP_LOCATION_HEADER;
+    $check  = fn (string $target, string $location) => getJson(route('grp.api.mobile.verba.staff.desktop.update', ['target' => $target, 'arch' => 'aarch64', 'current' => '0.2.27']), [...$this->headers, $header => $location])->assertNoContent();
+
+    \Illuminate\Support\Facades\Log::spy();
+    $check('darwin', 'installed /Applications/Verba.app');
+    $check('darwin', 'installed ~/Applications/Verba.app');
+    $check('windows', 'installed ~\\AppData\\Local\\Verba');
+    \Illuminate\Support\Facades\Log::shouldNotHaveReceived('warning');
+
+    $check('darwin', 'installer /Volumes/Verba/Verba.app');
+    \Illuminate\Support\Facades\Log::shouldHaveReceived('warning')->once()->withArgs(fn (string $message, array $context) => $message === 'Verba Desktop runs outside Applications on a Mac'
+        && $context['user_id'] === $this->me->id
+        && $context['current'] === '0.2.27'
+        && $context['location'] === 'installer /Volumes/Verba/Verba.app');
+});
+
 test('messages of Slack people who are not aiku users read everywhere with their Slack name, count as unread and stay apart, INI-479', function () {
     $s = Str::upper(Str::random(6));
     \App\Models\Chat\SlackUser::create(['slack_id' => "UANN{$s}", 'real_name' => 'Ann Slack', 'avatar_url' => 'https://avatars.slack-edge.com/ann.png']);

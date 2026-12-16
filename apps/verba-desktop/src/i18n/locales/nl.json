@@ -1223,5 +1223,7 @@
     "Text to show": "Weer te geven tekst",
     "Web address": "Webadres",
     "Custom": "Aangepast",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba is geopend vanuit de download. Sleep Verba naar Apps, open het daar en werk opnieuw bij."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba is geopend vanuit de download. Sleep Verba naar Apps, open het daar en werk opnieuw bij.",
+    "Move Verba into Applications": "Zet Verba in Apps",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba is geopend vanuit de download en kan daarom niet bijwerken. Stop Verba, sleep het naar Apps en open het daar."
 }

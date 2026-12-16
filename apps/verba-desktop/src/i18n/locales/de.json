@@ -1223,5 +1223,7 @@
     "Text to show": "Angezeigter Text",
     "Web address": "Webadresse",
     "Custom": "Eigene",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba ist aus dem Download geöffnet. Ziehen Sie Verba in den Ordner „Programme“, öffnen Sie es dort und aktualisieren Sie erneut."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba ist aus dem Download geöffnet. Ziehen Sie Verba in den Ordner „Programme“, öffnen Sie es dort und aktualisieren Sie erneut.",
+    "Move Verba into Applications": "Verba in „Programme“ verschieben",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba ist aus dem Download geöffnet und kann sich deshalb nicht aktualisieren. Beenden Sie Verba, ziehen Sie es in den Ordner „Programme“ und öffnen Sie es dort."
 }

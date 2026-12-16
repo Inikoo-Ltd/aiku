@@ -1202,5 +1202,7 @@
     "Text to show": "Teks yang ditampilkan",
     "Web address": "Alamat web",
     "Custom": "Kustom",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba dibuka dari file unduhan. Seret Verba ke Applications, buka dari sana, lalu perbarui lagi."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba dibuka dari file unduhan. Seret Verba ke Applications, buka dari sana, lalu perbarui lagi.",
+    "Move Verba into Applications": "Pindahkan Verba ke Applications",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba dibuka dari file unduhan, jadi tidak bisa diperbarui. Tutup Verba, seret ke Applications, lalu buka dari sana."
 }

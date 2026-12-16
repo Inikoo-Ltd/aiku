@@ -1223,5 +1223,7 @@
     "Text to show": "Gösterilecek metin",
     "Web address": "Web adresi",
     "Custom": "Özel",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba indirilen dosyadan açılmış. Verba'yı Uygulamalar klasörüne sürükleyin, oradan açın ve yeniden güncelleyin."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba indirilen dosyadan açılmış. Verba'yı Uygulamalar klasörüne sürükleyin, oradan açın ve yeniden güncelleyin.",
+    "Move Verba into Applications": "Verba'yı Uygulamalar klasörüne taşıyın",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba indirilen dosyadan açıldığı için güncellenemiyor. Verba'dan çıkın, onu Uygulamalar klasörüne sürükleyin ve oradan açın."
 }

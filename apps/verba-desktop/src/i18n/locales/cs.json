@@ -1265,5 +1265,7 @@
     "Text to show": "Zobrazený text",
     "Web address": "Webová adresa",
     "Custom": "Vlastní",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba je otevřená ze staženého souboru. Přetáhněte Verbu do složky Aplikace, otevřete ji odtud a aktualizujte znovu."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba je otevřená ze staženého souboru. Přetáhněte Verbu do složky Aplikace, otevřete ji odtud a aktualizujte znovu.",
+    "Move Verba into Applications": "Přesuňte Verbu do složky Aplikace",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba je otevřená ze staženého souboru, a proto se nemůže aktualizovat. Ukončete Verbu, přetáhněte ji do složky Aplikace a otevřete ji odtud."
 }

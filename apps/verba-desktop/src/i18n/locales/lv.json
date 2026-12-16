@@ -1244,5 +1244,7 @@
     "Text to show": "Rādāmais teksts",
     "Web address": "Tīmekļa adrese",
     "Custom": "Pielāgotie",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba ir atvērta no lejupielādes. Ievelciet Verba mapē Programmas, atveriet to no turienes un atjauniniet vēlreiz."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba ir atvērta no lejupielādes. Ievelciet Verba mapē Programmas, atveriet to no turienes un atjauniniet vēlreiz.",
+    "Move Verba into Applications": "Pārvietojiet Verba uz mapi Programmas",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba ir atvērta no lejupielādes, tāpēc to nevar atjaunināt. Aizveriet Verba, ievelciet to mapē Programmas un atveriet to no turienes."
 }

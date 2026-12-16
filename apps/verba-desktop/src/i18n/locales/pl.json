@@ -1265,5 +1265,7 @@
     "Text to show": "Wyświetlany tekst",
     "Web address": "Adres strony",
     "Custom": "Własne",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba jest otwarta z pobranego pliku. Przeciągnij Verbę do folderu Aplikacje, otwórz ją stamtąd i zaktualizuj ponownie."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba jest otwarta z pobranego pliku. Przeciągnij Verbę do folderu Aplikacje, otwórz ją stamtąd i zaktualizuj ponownie.",
+    "Move Verba into Applications": "Przenieś Verbę do folderu Aplikacje",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba jest otwarta z pobranego pliku, więc nie może się zaktualizować. Zamknij Verbę, przeciągnij ją do folderu Aplikacje i otwórz ją stamtąd."
 }

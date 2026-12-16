@@ -1223,5 +1223,7 @@
     "Text to show": "Text som visas",
     "Web address": "Webbadress",
     "Custom": "Anpassade",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba är öppnad från nedladdningen. Dra Verba till Program, öppna den därifrån och uppdatera igen."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba är öppnad från nedladdningen. Dra Verba till Program, öppna den därifrån och uppdatera igen.",
+    "Move Verba into Applications": "Flytta Verba till Program",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba är öppnad från nedladdningen och kan därför inte uppdateras. Avsluta Verba, dra den till Program och öppna den därifrån."
 }

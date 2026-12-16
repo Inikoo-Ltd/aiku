@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from "vue"
 import { installUpdate, updates } from "../desktop/updates"
-import { t } from "../i18n"
+import { phrase, t } from "../i18n"
 import { faArrowRight, faTimes } from "../icons"
 import Icon from "./Icon.vue"
 import VerbaLogo from "./VerbaLogo.vue"
 
+const DOWNLOAD_NOTICE = phrase("Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.")
 const percent = computed(() => (updates.total ? Math.min(100, Math.round((updates.downloaded / updates.total) * 100)) : null))
 </script>
 
@@ -18,12 +19,21 @@ const percent = computed(() => (updates.total ? Math.min(100, Math.round((update
                 <strong>{{ t("Verba :version is ready", { version: updates.available.version }) }}</strong>
                 <span v-if="updates.isInstalling">{{ percent === null ? t("Downloading…") : t("Downloading… :percent%", { percent }) }}</span>
                 <span v-else-if="updates.problem" class="problem">{{ updates.problem }}</span>
+                <span v-else-if="updates.isOpenFromDownload" class="problem">{{ t(DOWNLOAD_NOTICE) }}</span>
                 <span v-else-if="updates.isRequired">{{ t("This version of Verba is too old to keep working. Restart to update.") }}</span>
                 <span v-else>{{ t("Restart Verba to update. It takes a few seconds.") }}</span>
                 <span v-if="updates.isInstalling && percent !== null" class="bar"><span :style="{ width: `${percent}%` }" /></span>
             </div>
-            <button type="button" class="button primary" :disabled="updates.isInstalling" @click="installUpdate">{{ t("Restart") }} <Icon :icon="faArrowRight" /></button>
+            <button v-if="!updates.isOpenFromDownload" type="button" class="button primary" :disabled="updates.isInstalling" @click="installUpdate">{{ t("Restart") }} <Icon :icon="faArrowRight" /></button>
             <button v-if="!updates.isInstalling && !updates.isRequired" type="button" class="icon-button" :aria-label="t('Later')" :title="t('Later')" @click="updates.isDismissed = true"><Icon :icon="faTimes" /></button>
+        </aside>
+        <aside v-else-if="!updates.available && updates.isOpenFromDownload && !updates.isDownloadNoticeDismissed" class="update-card" role="status">
+            <VerbaLogo class="logo" />
+            <div class="text">
+                <strong>{{ t("Move Verba into Applications") }}</strong>
+                <span class="problem">{{ t(DOWNLOAD_NOTICE) }}</span>
+            </div>
+            <button type="button" class="icon-button" :aria-label="t('Later')" :title="t('Later')" @click="updates.isDownloadNoticeDismissed = true"><Icon :icon="faTimes" /></button>
         </aside>
     </Transition>
 </template>

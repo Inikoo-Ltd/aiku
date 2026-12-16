@@ -1265,5 +1265,7 @@
     "Text to show": "Текст для показу",
     "Web address": "Вебадреса",
     "Custom": "Власні",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba відкрито із завантаженого файлу. Перетягніть Verba до папки «Програми», відкрийте її звідти й оновіть знову."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba відкрито із завантаженого файлу. Перетягніть Verba до папки «Програми», відкрийте її звідти й оновіть знову.",
+    "Move Verba into Applications": "Перемістіть Verba до папки «Програми»",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba відкрито із завантаженого файлу, тому вона не може оновитися. Закрийте Verba, перетягніть її до папки «Програми» й відкрийте звідти."
 }

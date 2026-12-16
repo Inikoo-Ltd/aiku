@@ -1223,5 +1223,7 @@
     "Text to show": "दिखाया जाने वाला टेक्स्ट",
     "Web address": "वेब पता",
     "Custom": "कस्टम",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba डाउनलोड से खुला है। Verba को Applications में खींचें, वहीं से खोलें और फिर से अपडेट करें।"
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba डाउनलोड से खुला है। Verba को Applications में खींचें, वहीं से खोलें और फिर से अपडेट करें।",
+    "Move Verba into Applications": "Verba को Applications में ले जाएँ",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba डाउनलोड से खुला है, इसलिए यह अपडेट नहीं हो सकता। Verba बंद करें, उसे Applications में खींचें और वहीं से खोलें।"
 }

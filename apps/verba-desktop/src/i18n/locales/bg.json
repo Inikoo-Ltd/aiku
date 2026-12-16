@@ -1223,5 +1223,7 @@
     "Text to show": "Текст за показване",
     "Web address": "Уеб адрес",
     "Custom": "Персонализирани",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba е отворена от изтегления файл. Плъзнете Verba в „Програми“, отворете я оттам и обновете отново."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba е отворена от изтегления файл. Плъзнете Verba в „Програми“, отворете я оттам и обновете отново.",
+    "Move Verba into Applications": "Преместете Verba в „Програми“",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba е отворена от изтегления файл и не може да се обнови. Затворете Verba, плъзнете я в „Програми“ и я отворете оттам."
 }

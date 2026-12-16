@@ -14,6 +14,7 @@ const FIRST_CHECK_AFTER_MS = 20 * 1000
 const DOWNLOAD_TIMEOUT_MS = 30 * 60 * 1000
 const UPDATE_PROBLEM_KEY = "verba.update-problem"
 const UPDATE_PROBLEM_HEADER = "X-Verba-Update-Problem"
+const APP_LOCATION_HEADER = "X-Verba-App-Location"
 
 export const updates = reactive({
     available: null as null | { version: string, notes: string },
@@ -24,12 +25,15 @@ export const updates = reactive({
     isDismissed: false,
     lastCheckedAt: null as Date | null,
     isRequired: false,
+    isOpenFromDownload: false,
+    isDownloadNoticeDismissed: false,
 })
 
 let pending: Update | null = null
 let timer: ReturnType<typeof setInterval> | undefined
 let lastCheckStartedAt = 0
 let isListeningForFocus = false
+let appLocationLookup: Promise<AppLocation> | null = null
 
 export type UpdateCheck = "available" | "current" | "unavailable" | "failed"
 
@@ -47,6 +51,10 @@ async function checkForUpdate(): Promise<UpdateCheck> {
     try {
         const lastProblem = localStorage.getItem(UPDATE_PROBLEM_KEY)
         const headers: Record<string, string> = { "X-Aiku-App-Key": appKey, "Authorization": `Bearer ${token}`, "Accept": "application/json" }
+        const where = await appLocation()
+        if (where.kind !== "unknown") {
+            headers[APP_LOCATION_HEADER] = `${where.kind} ${where.path}`.replace(/[^\x20-\x7E]+/g, " ").slice(0, 300)
+        }
         if (lastProblem) {
             headers[UPDATE_PROBLEM_HEADER] = lastProblem
         }
@@ -79,6 +87,9 @@ export function checkForUpdatesNow() {
 
 export function startUpdateChecks() {
     clearInterval(timer)
+    void appLocation().then((where) => {
+        updates.isOpenFromDownload = isFromDownload(where)
+    })
     setTimeout(() => void checkForUpdate(), FIRST_CHECK_AFTER_MS)
     timer = setInterval(() => void checkForUpdate(), CHECK_EVERY_MS)
     if (!isListeningForFocus) {
@@ -118,9 +129,9 @@ export async function installUpdate() {
         await relaunch()
     } catch (error) {
         localStorage.removeItem(SHOW_AFTER_UPDATE_KEY)
-        const location = await appLocation()
-        rememberUpdateProblem(error, location)
-        updates.problem = location.kind === "installer" || location.kind === "translocated"
+        const where = await appLocation()
+        rememberUpdateProblem(error, where)
+        updates.problem = isFromDownload(where)
             ? t("Verba is open from its download. Drag Verba into Applications, open it from there and update again.")
             : t("The update could not be installed. Try again later.")
         updates.isInstalling = false
@@ -129,9 +140,25 @@ export async function installUpdate() {
 
 type AppLocation = { kind: "installer" | "translocated" | "installed" | "unknown", path: string }
 
-async function appLocation(): Promise<AppLocation> {
+function isFromDownload(where: AppLocation) {
+    return where.kind === "installer" || where.kind === "translocated"
+}
+
+/**
+ * Where this copy of Verba runs from, worked out once. On a Mac, Verba opened from its disk image (/Volumes/...) or
+ * from the temporary read-only copy macOS makes of a downloaded app (AppTranslocation) can never install an update.
+ * The home folder is replaced by ~ so the user's account name is not sent.
+ */
+function appLocation(): Promise<AppLocation> {
+    appLocationLookup ??= findAppLocation()
+    return appLocationLookup
+}
+
+async function findAppLocation(): Promise<AppLocation> {
     try {
         const path = (await resourceDir()).replace(/\/Contents\/Resources\/?$/, "")
+            .replace(/^\/(Users|home)\/[^/]+/, "~")
+            .replace(/^[A-Za-z]:\\Users\\[^\\]+/, "~")
         if (path.includes("/AppTranslocation/")) {
             return { kind: "translocated", path }
         }
@@ -144,9 +171,9 @@ async function appLocation(): Promise<AppLocation> {
     }
 }
 
-function rememberUpdateProblem(error: unknown, location: AppLocation) {
+function rememberUpdateProblem(error: unknown, where: AppLocation) {
     const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error)
-    const report = `${updates.available?.version ?? "?"} ${location.kind} ${location.path}: ${detail}`
+    const report = `${updates.available?.version ?? "?"} ${where.kind} ${where.path}: ${detail}`
     void invoke("report_problem", { message: `[update] ${report}`.slice(0, 2000) }).catch(() => undefined)
     localStorage.setItem(UPDATE_PROBLEM_KEY, report.replace(/[^\x20-\x7E]+/g, " ").slice(0, 500))
 }

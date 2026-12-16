@@ -31,6 +31,8 @@ class GetVerbaDesktopUpdate
 
     public const string UPDATE_PROBLEM_HEADER = 'X-Verba-Update-Problem';
 
+    public const string APP_LOCATION_HEADER = 'X-Verba-App-Location';
+
     public function rules(): array
     {
         return [
@@ -72,6 +74,7 @@ class GetVerbaDesktopUpdate
             isThrottled: false
         );
         $this->recordUpdateProblem($request);
+        $this->recordMacAppOutsideApplications($request);
         $update = $this->handle($request->validated('target'), $request->validated('arch'), $request->validated('current'), $request->user()?->group);
 
         return $update ? response()->json($update) : response()->noContent();
@@ -94,6 +97,31 @@ class GetVerbaDesktopUpdate
             'arch'    => $request->validated('arch'),
             'current' => $request->validated('current'),
             'problem' => Str::limit($problem, 500, ''),
+        ]);
+    }
+
+    /**
+     * Every check from 0.2.27 says where the app runs from ("installed ~/Applications/Verba.app", "installer
+     * /Volumes/Verba/Verba.app"). A Mac copy outside an Applications folder is logged, since one opened from its disk
+     * image or from the read-only copy macOS makes of a download can never install an update (HELP-5311).
+     */
+    private function recordMacAppOutsideApplications(ActionRequest $request): void
+    {
+        $location = trim((string) $request->header(self::APP_LOCATION_HEADER));
+        if ($location === '' || $request->validated('target') !== 'darwin') {
+            return;
+        }
+
+        $path = Str::after($location, ' ');
+        if (str_starts_with($location, 'installed ') && (str_starts_with($path, '/Applications/') || str_starts_with($path, '~/Applications/'))) {
+            return;
+        }
+
+        Log::warning('Verba Desktop runs outside Applications on a Mac', [
+            'user_id'  => $request->user()?->id,
+            'arch'     => $request->validated('arch'),
+            'current'  => $request->validated('current'),
+            'location' => Str::limit($location, 300, ''),
         ]);
     }
 }

@@ -1244,5 +1244,7 @@
     "Text to show": "Texto que se muestra",
     "Web address": "Dirección web",
     "Custom": "Personalizados",
-    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba está abierta desde la descarga. Arrastre Verba a Aplicaciones, ábrala desde allí y vuelva a actualizar."
+    "Verba is open from its download. Drag Verba into Applications, open it from there and update again.": "Verba está abierta desde la descarga. Arrastre Verba a Aplicaciones, ábrala desde allí y vuelva a actualizar.",
+    "Move Verba into Applications": "Mueva Verba a Aplicaciones",
+    "Verba is open from its download, so it cannot update. Quit Verba, drag it into Applications and open it from there.": "Verba está abierta desde la descarga, por eso no se puede actualizar. Cierre Verba, arrástrela a Aplicaciones y ábrala desde allí."
 }
