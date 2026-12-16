@@ -179,7 +179,7 @@ struct VerbaSearchView: View {
                         Button(store.title(of: chat)) { filter.chatID = chat.id }
                     }
                 } label: {
-                    filterChip(label: "In", value: filter.chatID.flatMap(store.chat).map(store.title(of:)) ?? L10n.text("Everywhere"), isSet: filter.chatID != nil)
+                    filterChip(label: "In (place)", value: filter.chatID.flatMap(store.chat).map(store.title(of:)) ?? L10n.text("Everywhere"), isSet: filter.chatID != nil)
                 }
                 Menu {
                     Button(L10n.text("Anyone")) { filter.personID = nil }

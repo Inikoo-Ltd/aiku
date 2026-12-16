@@ -52,3 +52,38 @@ test("a list followed by a paragraph and a bullet list followed by a numbered li
 test("unstyled boxes keep every line as a plain paragraph", () => {
     assert.deepEqual(doc("• a\n> b", false).content.map((node: any) => node.type), ["paragraph", "paragraph"])
 })
+
+const linked = (text: string, href: string, marks: { type: string }[] = []) => ({ type: "text", text, marks: [...marks, { type: "link", attrs: { href } }] })
+const verbaText = (content: any[]) => deskDocToSlackText({ type: "doc", content: [{ type: "paragraph", content }] } as any, false, true)
+
+test("a Verba box sends words with a link as [words](address) and opens them again as a link", () => {
+    const text = "see [the order](https://example.com/orders/1?a=1&b=2) today"
+    const content = boxTextToDoc(text, [], [], false, true) as any[]
+
+    assert.deepEqual(content[0].content, [
+        { type: "text", text: "see " },
+        { type: "text", text: "the order", marks: [{ type: "link", attrs: { href: "https://example.com/orders/1?a=1&b=2" } }] },
+        { type: "text", text: " today" },
+    ])
+    assert.equal(deskDocToSlackText({ type: "doc", content } as any, false, true), text)
+})
+
+test("a linked word in a Verba box keeps its spaces and its formatting outside the link", () => {
+    assert.equal(verbaText([{ type: "text", text: "open " }, linked("the page ", "https://example.com/a"), { type: "text", text: "now" }]), "open [the page](https://example.com/a) now")
+    assert.equal(verbaText([linked("bold", "https://example.com/a", [{ type: "bold" }])]), "*[bold](https://example.com/a)*")
+})
+
+test("brackets in the words and in the address cannot break the link", () => {
+    assert.equal(verbaText([linked("order [draft]", "HTTPS://example.com/a_(b)")]), "[order draft](https://example.com/a_%28b%29)")
+})
+
+test("a bare address and an address that is not a web page stay as they were", () => {
+    assert.equal(verbaText([linked("https://example.com/a", "https://example.com/a")]), "https://example.com/a")
+    assert.equal(verbaText([linked("write to us", "mailto:someone@example.com")]), "write to us (mailto:someone@example.com)")
+})
+
+test("a Slack box still sends words with a link as words (address)", () => {
+    const content = [{ type: "paragraph", content: [linked("the order", "https://example.com/orders/1")] }]
+    assert.equal(deskDocToSlackText({ type: "doc", content } as any, true), "the order (https://example.com/orders/1)")
+    assert.deepEqual((boxTextToDoc("[the order](https://example.com/orders/1)") as any[])[0].content, [{ type: "text", text: "[the order](https://example.com/orders/1)" }])
+})

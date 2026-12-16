@@ -49,7 +49,7 @@ type Score = {
 
 type DomainFigures = Record<string, number | string | null | Record<string, string | null>> & { domain: string }
 
-type TopKeyword = { keyword: string, position: number, search_volume: number | null, estimated_traffic: number | null, url: string | null, intent: string | null, serp_features: string[] }
+type TopKeyword = { keyword: string, position: number, search_volume: number | null, estimated_traffic: number | null, url: string | null, intent: string | null, serp_features: string[], in_ai_overview?: boolean }
 
 const props = defineProps<{
     title: string
@@ -93,6 +93,12 @@ const FIGURES: Record<string, string> = {
     spam_score: ctrans("Spam score"),
     ai_mentions: ctrans("AI mentions"),
     ai_search_volume: ctrans("AI search volume"),
+    ai_overview_keywords: ctrans("AI Overview citations"),
+    ai_overview_traffic: ctrans("AI Overview traffic"),
+    chatgpt_mention_rate: ctrans("Named by ChatGPT (%)"),
+    chatgpt_citation_rate: ctrans("Cited by ChatGPT (%)"),
+    cannibalised_keywords: ctrans("Keywords lost to our other domains"),
+    cannibalised_traffic: ctrans("Traffic at stake to our other domains"),
 }
 
 const COMPONENT_LABELS: Record<string, string> = {
@@ -231,9 +237,21 @@ const allFigures = computed(() => staticTable(Object.keys(FIGURES).map((figure) 
 
 const competitorMax = (key: string) => Math.max(...positioning.value.data.map((row) => typeof row[key] === "number" ? row[key] as number : 0), 1)
 
-const POSITIONING_FIGURES = ["keywords", "estimated_traffic", "top_10", "referring_main_domains", "ai_mentions"]
+const POSITIONING_FIGURES = ["keywords", "estimated_traffic", "top_10", "referring_main_domains", "ai_mentions", "ai_overview_keywords"]
 
-const BETTER_DOWN = ["lost_keywords", "down_keywords", "broken_backlinks", "spam_score"]
+const AI_VISIBILITY = [
+    { key: "ai_overview_keywords", label: ctrans("AI Overview citations"), hint: ctrans("Google searches whose AI Overview cites the site, from DataForSEO Labs"), sub: "ai_overview_traffic", subLabel: ":value visits a month", rate: false },
+    { key: "ai_mentions", label: ctrans("AI mentions"), hint: ctrans("Times AI answers mention the site, from DataForSEO LLM Mentions"), sub: "ai_search_volume", subLabel: ":value AI searches a month", rate: false },
+    { key: "chatgpt_mention_rate", label: ctrans("Named by ChatGPT"), hint: ctrans("Share of ChatGPT's answers to our prompts that name the site, last 28 days"), sub: "chatgpt_answers", subLabel: ":value answers", rate: true },
+]
+
+const aiVisibility = computed(() => AI_VISIBILITY.filter((item) => figure(item.key) !== null))
+
+const cannibalised = computed(() => ((props.audit?.figures as { cannibalisation?: { keyword: string, position: number | null, sibling_domain: string, sibling_position: number }[] } | null)?.cannibalisation ?? []))
+
+const citedKeywords = computed(() => (props.audit?.figures?.top_keywords ?? []).filter((keyword) => keyword.in_ai_overview).slice(0, 5))
+
+const BETTER_DOWN = ["lost_keywords", "down_keywords", "broken_backlinks", "spam_score", "cannibalised_keywords", "cannibalised_traffic"]
 
 const topPages = computed(() => (props.audit?.figures?.top_pages ?? []).map((page) => ({ key: page.url, label: page.url.replace(/^https?:\/\/(www\.)?/, ""), value: page.estimated_traffic, display: short(page.estimated_traffic), note: ctrans(":count kw", { count: page.keywords }) })))
 
@@ -379,6 +397,71 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                 </SeoCard>
             </section>
 
+            <section v-if="aiVisibility.length || figure('cannibalised_keywords') !== null" class="grid gap-4 lg:grid-cols-2">
+                <SeoCard v-if="aiVisibility.length" :title="ctrans('AI visibility')" :source="ctrans('DataForSEO Labs and LLM Mentions, ChatGPT answers to our prompts')">
+                    <dl class="grid gap-4 sm:grid-cols-3">
+                        <SeoKpi
+                            v-for="item in aiVisibility"
+                            :key="item.key"
+                            :label="item.label"
+                            :hint="item.hint"
+                            :value="item.rate ? `${number(figure(item.key))}%` : short(figure(item.key))"
+                            :current="comparison?.figures[item.key]?.current"
+                            :previous="comparison?.figures[item.key]?.previous"
+                            :percent="!item.rate"
+                            :sub="figure(item.sub) !== null ? ctrans(item.subLabel, { value: short(figure(item.sub)) }) : undefined" />
+                    </dl>
+                    <div v-if="citedKeywords.length" class="mt-4">
+                        <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Top keywords citing the site in an AI Overview") }}</h3>
+                        <ul class="mt-2 divide-y divide-gray-100 text-sm">
+                            <li v-for="keyword in citedKeywords" :key="keyword.keyword" class="flex items-center justify-between gap-3 py-1.5">
+                                <span class="min-w-0 truncate text-gray-900">{{ keyword.keyword }}</span>
+                                <span class="shrink-0 tabular-nums text-gray-500">{{ ctrans(":volume searches", { volume: short(keyword.search_volume) }) }}</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <template #footer>
+                        <Link :href="route('grp.seo.sites.ai_visibility', [site.id])" class="inline-flex items-center gap-1 font-medium text-[var(--app-accent-strong)] hover:underline">
+                            {{ ctrans("Open AI visibility") }}
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[10px]" aria-hidden="true" />
+                        </Link>
+                    </template>
+                </SeoCard>
+
+                <SeoCard v-if="figure('cannibalised_keywords') !== null" :title="ctrans('Cannibalisation')" :source="ctrans('Our domains in the same language, DataForSEO Labs')">
+                    <dl class="grid gap-4 sm:grid-cols-2">
+                        <SeoKpi
+                            :label="ctrans('Keywords lost to our other domains')"
+                            :hint="ctrans('Keywords where another of our domains ranks above this site in its market')"
+                            :value="short(figure('cannibalised_keywords'))"
+                            :current="comparison?.figures.cannibalised_keywords?.current"
+                            :previous="comparison?.figures.cannibalised_keywords?.previous"
+                            better="down"
+                            percent />
+                        <SeoKpi
+                            :label="ctrans('Traffic at stake')"
+                            :hint="ctrans('Monthly visits those keywords bring to our other domains')"
+                            :value="short(figure('cannibalised_traffic'))"
+                            :current="comparison?.figures.cannibalised_traffic?.current"
+                            :previous="comparison?.figures.cannibalised_traffic?.previous"
+                            better="down"
+                            percent />
+                    </dl>
+                    <ul v-if="cannibalised.length" class="mt-4 divide-y divide-gray-100 text-sm">
+                        <li v-for="row in cannibalised" :key="row.keyword" class="flex items-center justify-between gap-3 py-1.5">
+                            <span class="min-w-0 truncate text-gray-900">{{ row.keyword }}</span>
+                            <span class="shrink-0 text-xs text-gray-500">{{ ctrans(":domain at :position, us at :ours", { domain: row.sibling_domain, position: row.sibling_position, ours: row.position ?? "-" }) }}</span>
+                        </li>
+                    </ul>
+                    <template #footer>
+                        <Link :href="route('grp.seo.sites.keywords', { seoSite: site.id, tab: 'cannibalisation' })" class="inline-flex items-center gap-1 font-medium text-[var(--app-accent-strong)] hover:underline">
+                            {{ ctrans("See every keyword") }}
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[10px]" aria-hidden="true" />
+                        </Link>
+                    </template>
+                </SeoCard>
+            </section>
+
             <section v-if="audit.figures?.top_keywords?.length" class="grid gap-4 xl:grid-cols-3">
                 <SeoCard class="xl:col-span-2" :title="ctrans('Top organic keywords')" :source="ctrans('By estimated traffic, DataForSEO Labs')" :padded="false">
                     <template #actions>
@@ -392,7 +475,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                             <Column field="keyword" :header="ctrans('Keyword')" sortable>
                                 <template #body="{ data: row }">
                                     <span class="font-medium text-gray-900">{{ row.keyword }}</span>
-                                    <span v-if="row.serp_features.includes('ai_overview')" class="ml-1 rounded bg-[var(--app-accent-soft)] px-1 text-xs text-[var(--app-accent-deep)]" v-tooltip="ctrans('The results page shows an AI Overview')">AI</span>
+                                    <span v-if="row.serp_features.includes('ai_overview')" class="ml-1 rounded bg-[var(--app-accent-soft)] px-1 text-xs text-[var(--app-accent-deep)]" v-tooltip="row.in_ai_overview ? ctrans('The AI Overview of this search cites the site') : ctrans('The results page shows an AI Overview')">{{ row.in_ai_overview ? ctrans("AI, cited") : "AI" }}</span>
                                     <a v-if="row.url" :href="row.url" target="_blank" rel="noopener" class="block max-w-md truncate text-xs text-gray-500 hover:underline">{{ row.url }}</a>
                                 </template>
                             </Column>

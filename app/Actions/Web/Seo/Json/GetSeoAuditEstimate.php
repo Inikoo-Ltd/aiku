@@ -13,6 +13,7 @@ use App\Actions\Web\Seo\FetchBacklinks;
 use App\Actions\Web\Seo\FetchDomainKeywords;
 use App\Actions\Web\Seo\FetchDomainProfile;
 use App\Actions\Web\Seo\FetchDomainTraffic;
+use App\Actions\Web\Seo\GetSeoCannibalisation;
 use App\Actions\Web\Seo\RunSeoAudit;
 use App\Actions\Web\Seo\StoreSerpResult;
 use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
@@ -67,7 +68,11 @@ class GetSeoAuditEstimate extends OrgAction
 
         $keywordsDue = $country ? $domains->reject(fn (string $domain) => SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
             ->where('date', '>=', today()->subDays(FetchDomainKeywords::FRESH_DAYS))
-            ->whereRaw('stored_keywords >= LEAST(?, organic_keywords)', [$site->keywordLimit()])->exists()) : collect();
+            ->whereRaw('stored_keywords >= LEAST(?, organic_keywords)', [$site->keywordLimit()])->whereNotNull('ai_overview_keywords')->exists()) : collect();
+
+        $siblingsDue = $country ? GetSeoCannibalisation::siblings($site)->diff($domains)->reject(fn (string $domain) => SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
+            ->where('date', '>=', today()->subDays(FetchDomainKeywords::FRESH_DAYS))
+            ->whereRaw('stored_keywords >= LEAST(?, organic_keywords)', [GetSeoCannibalisation::SIBLING_KEYWORDS])->whereNotNull('ai_overview_keywords')->exists()) : collect();
 
         $trafficDue = $country ? $domains->reject(fn (string $domain) => SeoDomainTraffic::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
             ->where('updated_at', '>=', now()->subDays(FetchDomainTraffic::FRESH_DAYS))->exists()) : collect();
@@ -88,8 +93,9 @@ class GetSeoAuditEstimate extends OrgAction
             [
                 'module'  => 'keywords',
                 'label'   => __('Keywords and overview'),
-                'domains' => $keywordsDue->count(),
-                'cost'    => $keywordsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::RANK_OVERVIEW_TASK + self::KEYWORDS_ROW * min($site->keywordLimit(), $this->lastKeywordCount($domain, $country, $language))),
+                'domains' => $keywordsDue->count() + $siblingsDue->count(),
+                'cost'    => $keywordsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::RANK_OVERVIEW_TASK + self::KEYWORDS_ROW * min($site->keywordLimit(), $this->lastKeywordCount($domain, $country, $language)))
+                    + $siblingsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::RANK_OVERVIEW_TASK + self::KEYWORDS_ROW * min(GetSeoCannibalisation::SIBLING_KEYWORDS, $this->lastKeywordCount($domain, $country, $language))),
             ],
             [
                 'module'  => 'traffic',

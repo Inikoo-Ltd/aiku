@@ -1236,5 +1236,11 @@
     "People who left": "Persoane care au plecat",
     "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Persoane al căror cont aiku este dezactivat, dar care încă au chaturi. Arhivarea le ascunde chaturile directe pentru toți participanții și le scoate din chaturile de grup și din V·Desk. Niciun mesaj nu este șters.",
     "The chats of :name are archived.": "Chaturile lui :name sunt arhivate.",
-    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Chaturile lor directe dispar din lista tuturor, iar ei părăsesc fiecare chat de grup și V·Desk în care mai sunt. Un mesaj nou într-un chat direct îl aduce înapoi."
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Chaturile lor directe dispar din lista tuturor, iar ei părăsesc fiecare chat de grup și V·Desk în care mai sunt. Un mesaj nou într-un chat direct îl aduce înapoi.",
+    "Add a link": "Adaugă un link",
+    "Add link": "Adaugă linkul",
+    "Enter a web address, such as https://www.example.com": "Introdu o adresă web, de exemplu https://www.example.com",
+    "Link (Ctrl+K)": "Link (Ctrl+K)",
+    "Text to show": "Text afișat",
+    "Web address": "Adresă web"
 }

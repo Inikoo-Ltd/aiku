@@ -11,12 +11,14 @@ namespace App\Actions\Web\Seo\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithWebAuthorisation;
 use App\Actions\Web\Seo\GetKeywordIdeas;
+use App\Actions\Web\Seo\GetSeoCannibalisation;
 use App\Actions\Web\Seo\GetSeoRankingsOverview;
 use App\Actions\Web\Seo\PostSerpTasks;
 use App\Enums\UI\Web\SeoKeywordsTabsEnum;
 use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Enums\Web\Seo\SeoKeywordFrequencyEnum;
 use App\Enums\Web\Seo\SeoResearchScopeEnum;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Http\Resources\Web\SeoRankingResource;
 use App\Http\Resources\Web\SeoTrackedKeywordResource;
 use App\Models\Helpers\Country;
@@ -48,17 +50,20 @@ class ShowSeoSiteKeywords extends OrgAction
 
     public function asController(SeoSite $seoSite, ActionRequest $request): SeoSite
     {
-        $this->initialisationFromGroup(group(), $request)->withTab(array_keys($this->subTabs()));
+        $this->initialisationFromGroup(group(), $request)->withTab(array_keys($this->subTabs($seoSite)));
 
         return $seoSite;
     }
 
     /**
-     * Content briefs moved to the Content tab of our own sites (INI-715).
+     * Content briefs moved to the Content tab of our own sites (INI-715). Cannibalisation is between
+     * our own domains, so only our sites have it (INI-756).
      */
-    private function subTabs(): array
+    private function subTabs(SeoSite $site): array
     {
-        return SeoKeywordsTabsEnum::navigation();
+        $tabs = SeoKeywordsTabsEnum::navigation();
+
+        return $site->ownership === SeoSiteOwnershipEnum::INTERNAL ? $tabs : Arr::except($tabs, SeoKeywordsTabsEnum::CANNIBALISATION->value);
     }
 
     /**
@@ -245,7 +250,7 @@ class ShowSeoSiteKeywords extends OrgAction
                 'workspace'   => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::KEYWORDS),
                 'tabs'        => [
                     'current'    => $this->tab,
-                    'navigation' => $this->subTabs(),
+                    'navigation' => $this->subTabs($site),
                 ],
                 'canEdit'     => $this->canEdit,
                 'routes'      => [
@@ -298,6 +303,11 @@ class ShowSeoSiteKeywords extends OrgAction
                     SeoKeywordsTabsEnum::RANKINGS,
                     fn () => $this->rankings($site)
                 ),
+
+                SeoKeywordsTabsEnum::CANNIBALISATION->value => $this->tabProp(
+                    SeoKeywordsTabsEnum::CANNIBALISATION,
+                    fn () => $site->ownership === SeoSiteOwnershipEnum::INTERNAL ? GetSeoCannibalisation::run($site) : null
+                ),
             ]
         )->table(IndexSeoTrackedKeywords::make()->tableStructure(prefix: SeoKeywordsTabsEnum::TRACKED_KEYWORDS->value))
             ->table(IndexSeoRankings::make()->tableStructure(prefix: SeoKeywordsTabsEnum::RANKINGS->value))
@@ -307,6 +317,13 @@ class ShowSeoSiteKeywords extends OrgAction
                 ->column(key: 'clicks', label: __('Clicks'), canBeHidden: false, align: 'right')
                 ->column(key: 'position', label: __('Position'), canBeHidden: false, align: 'right')
                 ->column(key: 'actions', label: '', canBeHidden: false, align: 'right'))
+            ->table(fn (InertiaTable $table) => $table->name('cannibalisation')
+                ->column(key: 'keyword', label: __('Keyword'), canBeHidden: false)
+                ->column(key: 'search_volume', label: __('Monthly searches'), canBeHidden: false, align: 'right')
+                ->column(key: 'position', label: __('Our position'), canBeHidden: false, align: 'right')
+                ->column(key: 'sibling_domain', label: __('Our other domain'), canBeHidden: false)
+                ->column(key: 'sibling_position', label: __('Its position'), canBeHidden: false, align: 'right')
+                ->column(key: 'traffic', label: __('Traffic at stake'), canBeHidden: false, align: 'right'))
             ->table(fn (InertiaTable $table) => $table->name('rankings_competitors')
                 ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
                 ->column(key: 'top_3', label: __('Top 3'), canBeHidden: false, align: 'right')

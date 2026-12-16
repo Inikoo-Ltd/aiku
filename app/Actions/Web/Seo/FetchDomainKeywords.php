@@ -21,8 +21,10 @@ use Lorisleiva\Actions\Concerns\AsObject;
 /**
  * The keywords a domain ranks for in the top 100 of one market (up to 1,000, most visitors first)
  * and its organic summary, from one DataForSEO Labs ranked_keywords request, plus its paid search
- * from domain_rank_overview (INI-680). A domain fetched in the last four weeks is not fetched again,
- * so typed-in domains cost once a month at most.
+ * from domain_rank_overview (INI-680). The same request lists the keywords whose AI Overview cites
+ * the domain (INI-755): they flag the ranked keyword and give the domain's AI Overview totals, and
+ * count in `stored_keywords` so a full list stays fresh. A domain fetched in the last four weeks is
+ * not fetched again, so typed-in domains cost once a month at most.
  */
 class FetchDomainKeywords
 {
@@ -50,7 +52,8 @@ class FetchDomainKeywords
 
         // Fresh, and holding as many keywords as asked for (a site moving from Free to Paid asks for more)
         $isFresh = $overview && $overview->date->gte(today()->subDays(self::FRESH_DAYS))
-            && $overview->stored_keywords >= min($limit, $overview->organic_keywords);
+            && $overview->stored_keywords >= min($limit, $overview->organic_keywords)
+            && $overview->ai_overview_keywords !== null;
 
         if ($isFresh || !$fetchIfMissing || $domain === '') {
             return $overview;
@@ -68,14 +71,18 @@ class FetchDomainKeywords
             'target'        => $domain,
             'location_code' => $locationCode,
             'language_code' => $labsLanguageCode,
-            'item_types'    => ['organic'],
+            'item_types'    => ['organic', 'ai_overview_reference'],
             'limit'         => min($limit, self::MAX_KEYWORDS),
             // The keywords that bring the most visitors (INI-673), not the biggest ones where the domain ranks far down
             'order_by'      => ['ranked_serp_element.serp_item.etv,desc'],
         ], $website)) ?? [];
 
-        $now  = now();
-        $rows = collect(Arr::get($result, 'items') ?? [])
+        $now   = now();
+        $items = collect(Arr::get($result, 'items') ?? []);
+        $cited = $items->filter(fn (array $item) => Arr::get($item, 'ranked_serp_element.serp_item.type') === 'ai_overview_reference')
+            ->map(fn (array $item) => Str::lower((string) Arr::get($item, 'keyword_data.keyword')))
+            ->flip();
+        $rows = $items->reject(fn (array $item) => Arr::get($item, 'ranked_serp_element.serp_item.type') === 'ai_overview_reference')
             ->map(fn (array $item) => [
                 'domain'             => $domain,
                 'country_code'       => $countryCode,
@@ -88,6 +95,7 @@ class FetchDomainKeywords
                 'keyword_difficulty' => Arr::get($item, 'keyword_data.keyword_properties.keyword_difficulty') ?: null,
                 'intent'             => Arr::get($item, 'keyword_data.search_intent_info.main_intent'),
                 'serp_features'      => json_encode(Arr::get($item, 'keyword_data.serp_info.serp_item_types') ?? []),
+                'in_ai_overview'     => $cited->has(Str::lower((string) Arr::get($item, 'keyword_data.keyword'))),
                 'fetched_at'         => $now,
                 'created_at'         => $now,
                 'updated_at'         => $now,
@@ -96,10 +104,11 @@ class FetchDomainKeywords
             ->unique('keyword')
             ->values();
 
-        $organic = Arr::get($result, 'metrics.organic') ?? [];
-        $paid    = $this->paid($client, $domain, $locationCode, $labsLanguageCode, $website);
+        $organic    = Arr::get($result, 'metrics.organic') ?? [];
+        $aiOverview = Arr::get($result, 'metrics.ai_overview_reference') ?? [];
+        $paid       = $this->paid($client, $domain, $locationCode, $labsLanguageCode, $website);
 
-        return DB::transaction(function () use ($domain, $countryCode, $languageCode, $rows, $organic, $paid) {
+        return DB::transaction(function () use ($domain, $countryCode, $languageCode, $items, $rows, $organic, $aiOverview, $paid) {
             SeoDomainKeyword::where('domain', $domain)
                 ->where('country_code', $countryCode)
                 ->where('language_code', $languageCode)
@@ -116,7 +125,9 @@ class FetchDomainKeywords
                     'estimated_traffic' => round((float) Arr::get($organic, 'etv', 0), 2),
                     'top_3'             => (int) Arr::get($organic, 'pos_1', 0) + (int) Arr::get($organic, 'pos_2_3', 0),
                     'top_10'            => (int) Arr::get($organic, 'pos_1', 0) + (int) Arr::get($organic, 'pos_2_3', 0) + (int) Arr::get($organic, 'pos_4_10', 0),
-                    'stored_keywords'   => $rows->count(),
+                    'stored_keywords'   => $items->count(),
+                    'ai_overview_keywords' => (int) Arr::get($aiOverview, 'count', 0),
+                    'ai_overview_traffic'  => round((float) Arr::get($aiOverview, 'etv', 0), 2),
                     // Traffic value: what the estimated traffic would cost in Google Ads (USD), not money earned
                     'traffic_value'      => round((float) Arr::get($organic, 'estimated_paid_traffic_cost', 0), 2),
                     'positions'          => collect($organic)->filter(fn ($count, $key) => str_starts_with($key, 'pos_'))

@@ -83,7 +83,8 @@ class ShowSeoSiteOverview extends OrgAction
             ->column(key: 'estimated_traffic', label: __('Estimated traffic'), align: 'right', canBeHidden: false)
             ->column(key: 'top_10', label: __('Keywords in the top 10'), align: 'right', canBeHidden: false)
             ->column(key: 'referring_main_domains', label: __('Referring main domains'), align: 'right', canBeHidden: false)
-            ->column(key: 'ai_mentions', label: __('AI mentions'), align: 'right', canBeHidden: false))
+            ->column(key: 'ai_mentions', label: __('AI mentions'), align: 'right', canBeHidden: false)
+            ->column(key: 'ai_overview_keywords', label: __('AI Overview citations'), align: 'right', canBeHidden: false))
             ->table(function (InertiaTable $table) use ($audit, $comparison) {
                 $table->name('all_figures')
                     ->column(key: 'figure', label: __('Figure'), canBeHidden: false)

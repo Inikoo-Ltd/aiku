@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int|null $keyword_difficulty
  * @property string|null $intent
  * @property array|null $serp_features
+ * @property bool $in_ai_overview
  * @property \Illuminate\Support\Carbon $fetched_at
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
@@ -41,7 +42,8 @@ class SeoDomainKeyword extends Model
     {
         return [
             'fetched_at'    => 'datetime',
-            'serp_features' => 'array',
+            'serp_features'  => 'array',
+            'in_ai_overview' => 'boolean',
         ];
     }
 }

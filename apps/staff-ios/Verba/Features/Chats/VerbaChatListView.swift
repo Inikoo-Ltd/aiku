@@ -308,7 +308,7 @@ struct VerbaChatListView: View {
             }
             .padding(.bottom, 4)
             VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "bubble.left.and.bubble.right", title: "Open") {
+            VerbaSheetRow(systemImage: "bubble.left.and.bubble.right", title: "Open (action)") {
                 actionsChat = nil
                 router.open(VerbaRoute.chat(id: chat.id))
             }

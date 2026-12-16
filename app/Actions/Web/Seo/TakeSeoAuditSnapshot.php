@@ -36,6 +36,8 @@ class TakeSeoAuditSnapshot
         'paid_keywords', 'paid_traffic', 'paid_traffic_value',
         'rank', 'backlinks', 'referring_domains', 'referring_main_domains', 'broken_backlinks', 'spam_score',
         'ai_mentions', 'ai_search_volume',
+        'ai_overview_keywords', 'ai_overview_traffic', 'chatgpt_mention_rate', 'chatgpt_citation_rate',
+        'cannibalised_keywords', 'cannibalised_traffic',
     ];
 
     public function handle(SeoSite $site): array
@@ -47,10 +49,18 @@ class TakeSeoAuditSnapshot
             ->get()
             ->groupBy('domain');
 
+        $cannibalisation = GetSeoCannibalisation::run($site);
+
         return [
             'country_code'  => $site->country_code,
             'language_code' => $site->language_code,
-            'site'          => $this->domain($site, $site->domain, $mentions),
+            'site'          => [
+                ...$this->domain($site, $site->domain, $mentions),
+                ...$this->chatgpt($site),
+                'cannibalised_keywords' => $cannibalisation['keywords'],
+                'cannibalised_traffic'  => $cannibalisation['traffic'],
+            ],
+            'cannibalisation' => array_slice($cannibalisation['rows'], 0, GetSeoCannibalisation::TOP_ROWS),
             ...$this->topKeywordsAndPages($site),
             'performance'   => $this->performance($site),
             'profile'       => $this->profile($site),
@@ -70,7 +80,7 @@ class TakeSeoAuditSnapshot
             ->where('country_code', $site->country_code)
             ->where('language_code', strtolower((string) $site->language_code))
             ->orderByRaw('estimated_traffic DESC NULLS LAST')
-            ->get(['keyword', 'position', 'search_volume', 'estimated_traffic', 'url', 'intent', 'serp_features']);
+            ->get(['keyword', 'position', 'search_volume', 'estimated_traffic', 'url', 'intent', 'serp_features', 'in_ai_overview']);
 
         return [
             'top_keywords' => $keywords->take(self::TOP_KEYWORDS)->map(fn ($row) => [
@@ -81,6 +91,7 @@ class TakeSeoAuditSnapshot
                 'url'               => $row->url,
                 'intent'            => $row->intent,
                 'serp_features'     => $row->serp_features ?? [],
+                'in_ai_overview'    => $row->in_ai_overview,
             ])->values()->all(),
             'top_pages'    => $keywords->whereNotNull('url')->groupBy('url')
                 ->map(fn ($rows, $url) => ['url' => $url, 'keywords' => $rows->count(), 'estimated_traffic' => round($rows->sum('estimated_traffic'), 2)])
@@ -126,6 +137,20 @@ class TakeSeoAuditSnapshot
         ] : null;
     }
 
+    /**
+     * ChatGPT's share of voice of our prompts for the site (INI-755).
+     */
+    private function chatgpt(SeoSite $site): array
+    {
+        $share = GetSeoAiVisibility::make()->ourShare($site);
+
+        return [
+            'chatgpt_answers'       => $share['answers'] ?? null,
+            'chatgpt_mention_rate'  => $share['mention_rate'] ?? null,
+            'chatgpt_citation_rate' => $share['citation_rate'] ?? null,
+        ];
+    }
+
     private function decimal(?string $value): ?float
     {
         return $value !== null ? (float) $value : null;
@@ -165,6 +190,8 @@ class TakeSeoAuditSnapshot
             'spam_score'             => $backlinks?->spam_score,
             'ai_mentions'            => $ai?->sum('mentions'),
             'ai_search_volume'       => $ai?->sum('ai_search_volume'),
+            'ai_overview_keywords'   => $overview?->ai_overview_keywords,
+            'ai_overview_traffic'    => $this->decimal($overview?->ai_overview_traffic),
             'data_dates'             => [
                 'overview'  => $overview?->date?->toDateString(),
                 'backlinks' => $backlinks?->date?->toDateString(),

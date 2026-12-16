@@ -477,7 +477,7 @@ private struct VerbaMessageSettings: View {
             }
         }
         VerbaCheckRow(title: "Send pictures and files on drop", subtitle: "On the phone: when you share files into Verba.", isOn: Binding(get: { settings.sendsFilesOnDrop }, set: { store.changeSetting(.sendsFilesOnDrop($0)) }))
-        VerbaCheckRow(title: "Translate messages into my language", isOn: $settings.translatesMessages)
+        VerbaCheckRow(title: "Translate messages into my language", isOn: Binding(get: { settings.translatesMessages }, set: { store.changeSetting(.translatesMessages($0)) }))
     }
 }
 

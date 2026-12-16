@@ -1236,5 +1236,11 @@
     "People who left": "Ljudi koji su otišli",
     "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Ljudi čiji je aiku račun isključen, ali još imaju chatove. Arhiviranje skriva njihove izravne chatove svima u njima i uklanja ih iz grupnih chatova i V·Deskova. Nijedna poruka se ne briše.",
     "The chats of :name are archived.": "Chatovi korisnika :name su arhivirani.",
-    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Njihovi izravni chatovi nestaju s popisa svih, a oni napuštaju svaki grupni chat i V·Desk u kojem su još. Nova poruka u izravnom chatu vraća ga natrag."
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Njihovi izravni chatovi nestaju s popisa svih, a oni napuštaju svaki grupni chat i V·Desk u kojem su još. Nova poruka u izravnom chatu vraća ga natrag.",
+    "Add a link": "Dodaj poveznicu",
+    "Add link": "Dodaj poveznicu",
+    "Enter a web address, such as https://www.example.com": "Unesite web-adresu, na primjer https://www.example.com",
+    "Link (Ctrl+K)": "Poveznica (Ctrl+K)",
+    "Text to show": "Tekst za prikaz",
+    "Web address": "Web-adresa"
 }

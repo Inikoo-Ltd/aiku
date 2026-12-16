@@ -21,6 +21,7 @@ use App\Actions\Web\Webpage\UI\IndexWebpagesPerformance;
 use App\Actions\Web\WebsiteConversionEvent\UI\IndexWebsiteConversionCustomers;
 use App\Actions\Web\WebsiteNotFoundPath\UI\IndexWebsiteNotFoundPaths;
 use App\Enums\DateIntervals\DateIntervalEnum;
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Enums\UI\Web\WebsitePerformanceTablesEnum;
 use App\Enums\Web\Crawl\CrawlIssueTypeEnum;
 use App\Enums\Web\WebsiteConversionEvent\WebsiteConversionEventTypeEnum;
@@ -57,7 +58,7 @@ class ExportSeoTable extends OrgAction
 
     public const int MAX_ROWS = 20000;
 
-    public const array TABLES = ['research', 'rankings', 'tracked_keywords', 'top_pages', 'conversions', 'missing_pages', 'referring_domains', 'backlinks', 'keyword_gap', 'search_queries', 'search_opportunities', 'site_audit_issue_pages', 'ranking_history', 'domain_traffic'];
+    public const array TABLES = ['research', 'rankings', 'tracked_keywords', 'top_pages', 'conversions', 'missing_pages', 'referring_domains', 'backlinks', 'keyword_gap', 'search_queries', 'search_opportunities', 'site_audit_issue_pages', 'ranking_history', 'domain_traffic', 'cannibalisation'];
 
     private const int PAGE_SIZE = 2000;
 
@@ -101,6 +102,7 @@ class ExportSeoTable extends OrgAction
             'site_audit_issue_pages' => $this->siteAuditIssuePages($shop->seoSite, $request),
             'ranking_history'   => $this->rankingHistory($shop->seoSite, $request),
             'domain_traffic'    => $this->domainTraffic($shop, $request),
+            'cannibalisation'   => $this->cannibalisation($shop->seoSite),
         };
     }
 
@@ -621,6 +623,28 @@ class ExportSeoTable extends OrgAction
     }
 
     /**
+     * The keywords where another of our domains ranks above our site in its market (INI-756).
+     */
+    private function cannibalisation(?SeoSite $site): array
+    {
+        abort_unless($site && $site->ownership === SeoSiteOwnershipEnum::INTERNAL, 404);
+
+        return [
+            ['Keyword', 'Monthly searches', 'Our position', 'Our page', 'Our other domain', 'Its position', 'Its page', 'Traffic at stake'],
+            collect(GetSeoCannibalisation::run($site)['rows'])->take(self::MAX_ROWS)->map(fn (array $row) => [
+                $row['keyword'],
+                $row['search_volume'],
+                $row['position'],
+                $row['url'],
+                $row['sibling_domain'],
+                $row['sibling_position'],
+                $row['sibling_url'],
+                $row['traffic'],
+            ])->all(),
+        ];
+    }
+
+    /**
      * Each check of each tracked keyword in the period: one row per keyword, country, device and day.
      */
     private function rankingHistory(?SeoSite $site, ActionRequest $request): array
@@ -718,6 +742,7 @@ class ExportSeoTable extends OrgAction
             'backlinks'        => $this->backlinks($seoSite),
             'site_audit_issue_pages' => $this->siteAuditIssuePages($seoSite, $request),
             'keyword_gap'      => $this->keywordGap($seoSite, $request),
+            'cannibalisation'  => $this->cannibalisation($seoSite),
             default            => abort(404),
         };
 
