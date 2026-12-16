@@ -189,6 +189,12 @@ struct VerbaChatView: View {
                     store.toggleStar(chat.id)
                 }
                 .frame(width: 34)
+                if chat.canAttachSlack && !chat.isDesk {
+                    VerbaIconButton(systemName: "link", label: "Connect to Slack", tint: VerbaColor.muted) {
+                        sheet = .attachSlack
+                    }
+                    .frame(width: 34)
+                }
                 if chat.isDesk {
                     VerbaIconButton(systemName: "magnifyingglass", label: "Search in this V·Desk", tint: VerbaColor.muted) {
                         router.open(VerbaRoute.searchIn(chatID: chatID))
@@ -577,12 +583,22 @@ struct VerbaChatView: View {
                     onChangeTopic: { sheet = .changeTopic },
                     onRename: { sheet = .rename },
                     onBookmarks: { sheet = .bookmarks },
+                    onAttach: { sheet = .attachSlack },
+                    onDetach: { sheet = .detachSlack },
                     onLeave: { leaveDesk(chat) },
                     onArchive: {
                         sheet = nil
                         confirmsArchive = true
                     }
                 )
+            }
+        case .attachSlack:
+            if let chat {
+                VerbaAttachSlackSheet(chat: chat) { sheet = nil }
+            }
+        case .detachSlack:
+            if let chat {
+                VerbaDetachSlackSheet(chat: chat) { sheet = nil }
             }
         case .changeTopic:
             VerbaTextEditSheet(title: "Change topic", label: "Topic", initial: chat?.topic ?? "", allowsEmpty: true, problem: deskProblem, isSaving: isSavingDesk, onSave: { topic in
@@ -969,6 +985,8 @@ enum VerbaChatSheet: Identifiable {
     case addToTicket(VerbaMessage)
     case remindAt(VerbaMessage)
     case deskOptions
+    case attachSlack
+    case detachSlack
     case changeTopic
     case rename
     case pinned
@@ -993,6 +1011,8 @@ enum VerbaChatSheet: Identifiable {
         case .addToTicket(let message): "addToTicket-\(message.id)"
         case .remindAt(let message): "remindAt-\(message.id)"
         case .deskOptions: "deskOptions"
+        case .attachSlack: "attachSlack"
+        case .detachSlack: "detachSlack"
         case .changeTopic: "changeTopic"
         case .rename: "rename"
         case .pinned: "pinned"

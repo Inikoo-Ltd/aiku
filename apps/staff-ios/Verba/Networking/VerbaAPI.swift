@@ -112,6 +112,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var myLeftAt: String?
     var canCall: Bool?
     var canInvite: Bool?
+    var canAttachSlack: Bool?
     var lastMessageAt: String?
     var lastMessage: String?
     var unreadCount: Int?
@@ -148,6 +149,31 @@ struct VerbaAPIWallpaperAnswer: Decodable, Sendable {
 
 struct VerbaAPIConversationList: Decodable, Sendable {
     var data: [VerbaAPIConversation]?
+}
+
+struct VerbaAPIDetachPreview: Decodable, Sendable {
+    struct Counts: Decodable, Sendable {
+        var messages: Int?
+        var files: Int?
+        var members: Int?
+    }
+
+    struct State: Decodable, Sendable {
+        var state: String?
+        var reason: String?
+    }
+
+    var counts: Counts?
+    var detach: State?
+    var ulid: String?
+
+    var isCopying: Bool {
+        detach?.state == "copying"
+    }
+
+    var lastProblem: String? {
+        detach?.state == "failed" ? detach?.reason : nil
+    }
 }
 
 struct VerbaAPIConversationEnvelope: Decodable, Sendable {
@@ -1088,6 +1114,18 @@ struct VerbaAPI: Sendable {
 
     func updateSettings(_ change: VerbaAccountChange) async throws -> VerbaAPISettings {
         try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(change.fields)), as: VerbaAPISettingsEnvelope.self).data
+    }
+
+    func attachSlack(ulid: String, name: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/slack-channel"), method: .post, body: json(["name": name])))
+    }
+
+    func detachPreview(slackChannelID: Int) async throws -> VerbaAPIDetachPreview {
+        try await client.send(Endpoint(path: path("slack/\(slackChannelID)/detach")), as: VerbaAPIDetachPreview.self)
+    }
+
+    func detach(slackChannelID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(slackChannelID)/detach"), method: .post))
     }
 
     func updateCategories(_ categories: [VerbaChatCategory]) async throws -> VerbaAPISettings {

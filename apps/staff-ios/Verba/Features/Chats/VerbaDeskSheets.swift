@@ -328,6 +328,8 @@ struct VerbaDeskOptionsSheet: View {
     let onChangeTopic: () -> Void
     let onRename: () -> Void
     let onBookmarks: () -> Void
+    let onAttach: () -> Void
+    let onDetach: () -> Void
     let onLeave: () -> Void
     let onArchive: () -> Void
     @Environment(ToastCenter.self) private var toasts
@@ -348,6 +350,12 @@ struct VerbaDeskOptionsSheet: View {
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)
                     .padding(.leading, 38)
+            }
+            if chat.canAttachSlack {
+                VerbaSheetRow(systemImage: "link", title: "Connect to Slack", action: onAttach)
+            }
+            if store.canDetach(chat) {
+                VerbaSheetRow(systemImage: "arrow.right", title: "Move to Verba", action: onDetach)
             }
             VerbaSheetDivider()
             if chat.isMember {

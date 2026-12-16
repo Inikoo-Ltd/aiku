@@ -1478,6 +1478,43 @@ final class VerbaStore {
         return await changeDesk(channelID, operation: "topic", text: trimmed) { $0.topic = trimmed.isEmpty ? nil : trimmed }
     }
 
+    static func slackChannelName(_ text: String) -> String {
+        let plain = text.folding(options: .diacriticInsensitive, locale: nil).lowercased()
+        let dashed = plain.replacingOccurrences(of: "[^a-z0-9_-]+", with: "-", options: .regularExpression)
+        return String(dashed.trimmingCharacters(in: CharacterSet(charactersIn: "-")).prefix(80))
+    }
+
+    func canDetach(_ chat: VerbaChat) -> Bool {
+        canCreateDesks && chat.slackChannelID != nil && chat.ulid == nil && chat.isDesk && !chat.isPrivateDesk && !chat.isArchived
+    }
+
+    func attachToSlack(_ chatID: String, name: String) async -> String? {
+        guard let ulid = chat(chatID)?.ulid else { return nil }
+        do {
+            try await api.attachSlack(ulid: ulid, name: name)
+        } catch {
+            return error.localizedDescription
+        }
+        update(chatID) { $0.canAttachSlack = false }
+        await refresh()
+        return nil
+    }
+
+    func detachPreview(_ chatID: String) async throws -> VerbaAPIDetachPreview {
+        guard let channelID = chat(chatID)?.slackChannelID else { throw CancellationError() }
+        return try await api.detachPreview(slackChannelID: channelID)
+    }
+
+    func detachFromSlack(_ chatID: String) async -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        do {
+            try await api.detach(slackChannelID: channelID)
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
     func archiveDesk(_ chatID: String) async -> String? {
         guard let channelID = chat(chatID)?.slackChannelID else { return nil }
         return await changeDesk(channelID, operation: "archive") { $0.isArchived = true }

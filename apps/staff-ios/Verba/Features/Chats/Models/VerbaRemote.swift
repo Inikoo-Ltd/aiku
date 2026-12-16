@@ -102,6 +102,7 @@ enum VerbaRemote {
             canCall: conversation.canCall ?? false,
             pinnedCount: conversation.pinnedCount ?? 0,
             canInvite: conversation.canInvite ?? false,
+            canAttachSlack: conversation.canAttachSlack ?? false,
             isOpenChannel: conversation.isOpen ?? false,
             wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet)
         )
