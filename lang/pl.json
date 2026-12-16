@@ -37754,5 +37754,8 @@
     "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Dla każdego zamówienia w nim zapakowanego pobierana jest jedna sztuka, a klienci nie mogą go wybrać, gdy nie ma go na stanie. Pozostaw puste, aby nie liczyć stanu.",
     ":quantity available": ":quantity dostępnych",
     "Matched by code, saved when you save": "Dopasowano po kodzie, zapisze się przy zapisie",
-    "No SKO in this organisation has this code.": "Żadne SKO w tej organizacji nie ma tego kodu."
+    "No SKO in this organisation has this code.": "Żadne SKO w tej organizacji nie ma tego kodu.",
+    "Linked the existing trade unit :code to :artwork": "Powiązano istniejącą jednostkę handlową :code z :artwork",
+    "Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.": "Jednostka handlowa :code dla tego elementu drukowanego już istnieje, więc zostanie użyta wraz z jej stanem magazynowym, produktami dostawcy i zamówieniami.",
+    "Use trade unit :code": "Użyj jednostki handlowej :code"
 }

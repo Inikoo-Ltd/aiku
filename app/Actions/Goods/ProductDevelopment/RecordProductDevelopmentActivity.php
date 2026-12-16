@@ -111,6 +111,8 @@ class RecordProductDevelopmentActivity
 
     public const string ARTWORK_TRADE_UNIT_CREATED = 'artwork_trade_unit_created';
 
+    public const string ARTWORK_TRADE_UNIT_LINKED = 'artwork_trade_unit_linked';
+
     public const string ARTWORK_PRICE_SET = 'artwork_price_set';
 
     public const string ARTWORK_ORDERED = 'artwork_ordered';

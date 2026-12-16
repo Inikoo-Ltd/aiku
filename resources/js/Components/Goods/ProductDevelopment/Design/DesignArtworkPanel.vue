@@ -71,9 +71,9 @@ export interface Artwork {
     reopened_by_sample: boolean
     packaging_sample: PackagingSample
     trade_unit: { code: string, name: string, route: routeType } | null
-    create_trade_unit: { route: routeType, code: string, name: string, needs_quantity: boolean } | null
+    create_trade_unit: { route: routeType, code: string, name: string, existing_code: string | null, needs_quantity: boolean } | null
     price: ArtworkPrice | null
-    set_price: { route: routeType, needs_trade_unit: boolean, code: string | null, name: string | null, needs_quantity: boolean } | null
+    set_price: { route: routeType, needs_trade_unit: boolean, existing_code: string | null, code: string | null, name: string | null, needs_quantity: boolean } | null
 }
 
 export interface ArtworkPrice {
@@ -384,19 +384,22 @@ watch(() => artwork.value?.comments, (count, previous) => {
                     <span class="truncate text-gray-500">{{ artwork.trade_unit.name }}</span>
                 </div>
                 <template v-else-if="artwork?.create_trade_unit">
-                    <Button v-if="!tradeUnitForm" type="tertiary" size="xs" :label="ctrans('Create as trade unit')" v-tooltip="ctrans('Make the printed item its own trade unit, so Purchasing can set up its stock and printer')" @click="openTradeUnitForm">
+                    <Button v-if="!tradeUnitForm" type="tertiary" size="xs" :label="artwork.create_trade_unit.existing_code ? ctrans('Use trade unit :code', { code: artwork.create_trade_unit.existing_code }) : ctrans('Create as trade unit')" v-tooltip="artwork.create_trade_unit.existing_code ? undefined : ctrans('Make the printed item its own trade unit, so Purchasing can set up its stock and printer')" @click="openTradeUnitForm">
                         <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                     </Button>
                     <div v-else class="space-y-2 rounded-md border border-gray-200 bg-gray-50 p-3">
-                        <p class="text-xs text-gray-600">{{ ctrans("Creates a trade unit for this printed item. Purchasing then sets up its stock and printer as usual.") }}</p>
-                        <label class="block space-y-1">
-                            <span class="text-xs text-gray-500">{{ ctrans("Code") }}</span>
-                            <InputText v-model="tradeUnitForm.code" size="small" class="w-full" :invalid="!!tradeUnitErrors.code" />
-                        </label>
-                        <label class="block space-y-1">
-                            <span class="text-xs text-gray-500">{{ ctrans("Name") }}</span>
-                            <InputText v-model="tradeUnitForm.name" size="small" class="w-full" :invalid="!!tradeUnitErrors.name" />
-                        </label>
+                        <p v-if="artwork.create_trade_unit.existing_code" class="text-xs text-gray-600">{{ ctrans("Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.", { code: artwork.create_trade_unit.existing_code }) }}</p>
+                        <template v-else>
+                            <p class="text-xs text-gray-600">{{ ctrans("Creates a trade unit for this printed item. Purchasing then sets up its stock and printer as usual.") }}</p>
+                            <label class="block space-y-1">
+                                <span class="text-xs text-gray-500">{{ ctrans("Code") }}</span>
+                                <InputText v-model="tradeUnitForm.code" size="small" class="w-full" :invalid="!!tradeUnitErrors.code" />
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="text-xs text-gray-500">{{ ctrans("Name") }}</span>
+                                <InputText v-model="tradeUnitForm.name" size="small" class="w-full" :invalid="!!tradeUnitErrors.name" />
+                            </label>
+                        </template>
                         <label v-if="artwork.create_trade_unit.needs_quantity" class="block space-y-1">
                             <span class="text-xs text-gray-500">{{ ctrans("Needed to start production") }}</span>
                             <InputNumber v-model="tradeUnitForm.quantity" size="small" :min="0" :maxFractionDigits="3" class="w-full" inputClass="w-full" :invalid="!!tradeUnitErrors.quantity" />
@@ -406,7 +409,7 @@ watch(() => artwork.value?.comments, (count, previous) => {
                             <Button type="tertiary" size="xs" :label="ctrans('Cancel')" @click="tradeUnitForm = null">
                                 <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
                             </Button>
-                            <Button type="tertiary" size="xs" :label="ctrans('Create')" :loading="creatingTradeUnit" @click="createTradeUnit">
+                            <Button type="tertiary" size="xs" :label="artwork.create_trade_unit.existing_code ? ctrans('Use') : ctrans('Create')" :loading="creatingTradeUnit" @click="createTradeUnit">
                                 <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
                             </Button>
                         </div>

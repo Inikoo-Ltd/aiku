@@ -37708,5 +37708,8 @@
     "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Se ridică o bucată pentru fiecare comandă ambalată în el, iar clienții nu îl pot alege cât timp nu este în stoc. Lăsați gol pentru a nu număra stocul.",
     ":quantity available": ":quantity disponibile",
     "Matched by code, saved when you save": "Găsit după cod, se salvează când salvați",
-    "No SKO in this organisation has this code.": "Niciun SKO din această organizație nu are acest cod."
+    "No SKO in this organisation has this code.": "Niciun SKO din această organizație nu are acest cod.",
+    "Linked the existing trade unit :code to :artwork": "Unitatea comercială existentă :code a fost legată de :artwork",
+    "Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.": "Unitatea comercială :code există deja pentru acest element tipărit, așa că este folosită cu stocul, produsele furnizorului și comenzile ei.",
+    "Use trade unit :code": "Folosește unitatea comercială :code"
 }

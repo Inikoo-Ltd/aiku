@@ -27987,5 +27987,8 @@
     "One is picked for each order packed in it, and customers cannot choose it while out of stock. Leave empty to not count stock.": "Für jede darin verpackte Bestellung wird eine kommissioniert, und Kunden können sie nicht wählen, solange sie nicht vorrätig ist. Leer lassen, um den Bestand nicht zu zählen.",
     ":quantity available": ":quantity verfügbar",
     "Matched by code, saved when you save": "Per Code gefunden, wird beim Speichern übernommen",
-    "No SKO in this organisation has this code.": "Keine SKO in dieser Organisation hat diesen Code."
+    "No SKO in this organisation has this code.": "Keine SKO in dieser Organisation hat diesen Code.",
+    "Linked the existing trade unit :code to :artwork": "Bestehende Handelseinheit :code mit :artwork verknüpft",
+    "Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.": "Die Handelseinheit :code gibt es für dieses Druckteil bereits, daher wird sie mit ihrem Bestand, ihren Lieferantenprodukten und Bestellungen verwendet.",
+    "Use trade unit :code": "Handelseinheit :code verwenden"
 }

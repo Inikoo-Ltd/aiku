@@ -16,6 +16,7 @@ use App\Actions\Goods\TradeUnit\StoreTradeUnit;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentArtworkStatusEnum;
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentComponentStatusEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
 use App\Models\Goods\ProductDevelopmentArtwork;
 use App\Models\Goods\TradeUnit;
@@ -31,6 +32,8 @@ use Lorisleiva\Actions\ActionRequest;
 /**
  * Turns the approved artwork of a printed item (box, label, tag) into its own trade unit, so Purchasing can set up
  * its stock and printer and order it as usual. On an in-house development it also becomes an approved component of the SKU, so it shows on the Buyer's list.
+ * A trade unit already made by hand with the suggested code, and not tied to another artwork, is taken over instead
+ * of being made again (HELP-5284), keeping its stock, supplier products and purchase orders.
  */
 class CreateProductDevelopmentArtworkTradeUnit extends OrgAction
 {
@@ -60,41 +63,87 @@ class CreateProductDevelopmentArtworkTradeUnit extends OrgAction
         return $artwork->section->name.' – '.$artwork->item->tradeUnit->name;
     }
 
+    /**
+     * The trade unit someone already made by hand for this printed item: the suggested code, whatever its case, and
+     * no other artwork using it.
+     */
+    public static function existingTradeUnit(ProductDevelopmentArtwork $artwork): ?TradeUnit
+    {
+        if ($artwork->trade_unit_id) {
+            return null;
+        }
+
+        return TradeUnit::where('group_id', $artwork->productDevelopment->group_id)
+            ->whereRaw('lower(code) = ?', [Str::lower(self::suggestedCode($artwork))])
+            ->whereNotIn('id', ProductDevelopmentArtwork::whereNotNull('trade_unit_id')->where('id', '!=', $artwork->id)->select('trade_unit_id'))
+            ->orderBy('id')
+            ->first();
+    }
+
+    /**
+     * How many are needed to start production is asked only when the printed item becomes a new component of an in-house SKU.
+     */
+    public static function needsQuantity(ProductDevelopmentArtwork $artwork, ?TradeUnit $existingTradeUnit): bool
+    {
+        if ($artwork->trade_unit_id || $artwork->productDevelopment->kind !== ProductDevelopmentKindEnum::RECIPE) {
+            return false;
+        }
+
+        return !$existingTradeUnit || !$artwork->item->components()->where('trade_unit_id', $existingTradeUnit->id)->exists();
+    }
+
     public function handle(ProductDevelopmentArtwork $artwork, User $user, array $modelData): TradeUnit
     {
         $productDevelopment = $artwork->productDevelopment;
 
         return DB::transaction(function () use ($artwork, $user, $modelData, $productDevelopment) {
-            $tradeUnit = StoreTradeUnit::make()->action($productDevelopment->group, [
+            $existingTradeUnit = self::existingTradeUnit($artwork);
+            $tradeUnit         = $existingTradeUnit ?? StoreTradeUnit::make()->action($productDevelopment->group, [
                 'code' => $modelData['code'],
                 'name' => $modelData['name'],
             ]);
             $artwork->update(['trade_unit_id' => $tradeUnit->id]);
 
             if ($productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE) {
-                $component = StoreProductDevelopmentComponent::make()->action($artwork->item, [
-                    'trade_unit_id' => $tradeUnit->id,
-                    'quantity'      => $modelData['quantity'],
-                    'note'          => __(':section artwork', ['section' => $artwork->section->name]),
-                ]);
-                ApproveProductDevelopmentComponent::make()->action($component, $user, ['approved' => true]);
+                $this->approvedComponent($artwork, $tradeUnit, $user, $modelData['quantity'] ?? null);
             }
 
-            RecordProductDevelopmentActivity::record($productDevelopment, RecordProductDevelopmentActivity::ARTWORK_TRADE_UNIT_CREATED, [], [
-                'trade_unit' => $tradeUnit->code,
-                'artwork'    => ProductDevelopmentArtworks::label($artwork),
-            ]);
+            RecordProductDevelopmentActivity::record(
+                $productDevelopment,
+                $existingTradeUnit ? RecordProductDevelopmentActivity::ARTWORK_TRADE_UNIT_LINKED : RecordProductDevelopmentActivity::ARTWORK_TRADE_UNIT_CREATED,
+                [],
+                [
+                    'trade_unit' => $tradeUnit->code,
+                    'artwork'    => ProductDevelopmentArtworks::label($artwork),
+                ]
+            );
 
             return $tradeUnit;
         });
     }
 
+    private function approvedComponent(ProductDevelopmentArtwork $artwork, TradeUnit $tradeUnit, User $user, float|int|string|null $quantity): void
+    {
+        $component = $artwork->item->components()->where('trade_unit_id', $tradeUnit->id)->first()
+            ?? StoreProductDevelopmentComponent::make()->action($artwork->item, [
+                'trade_unit_id' => $tradeUnit->id,
+                'quantity'      => $quantity,
+                'note'          => __(':section artwork', ['section' => $artwork->section->name]),
+            ]);
+
+        if ($component->status !== ProductDevelopmentComponentStatusEnum::APPROVED) {
+            ApproveProductDevelopmentComponent::make()->action($component, $user, ['approved' => true]);
+        }
+    }
+
     public function rules(): array
     {
+        $existingTradeUnit = self::existingTradeUnit($this->artwork);
+
         return [
-            'code'     => ['required', 'string', 'max:64'],
-            'name'     => ['required', 'string', 'max:255'],
-            'quantity' => [$this->artwork->productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE ? 'required' : 'nullable', 'numeric', 'gt:0', 'max:9999999'],
+            'code'     => [$existingTradeUnit ? 'nullable' : 'required', 'string', 'max:64'],
+            'name'     => [$existingTradeUnit ? 'nullable' : 'required', 'string', 'max:255'],
+            'quantity' => [self::needsQuantity($this->artwork, $existingTradeUnit) ? 'required' : 'nullable', 'numeric', 'gt:0', 'max:9999999'],
         ];
     }
 
@@ -111,7 +160,7 @@ class CreateProductDevelopmentArtworkTradeUnit extends OrgAction
             $validator->errors()->add('code', __('Approve the artwork first'));
         } elseif ($this->artwork->trade_unit_id) {
             $validator->errors()->add('code', __('This artwork already has its trade unit'));
-        } elseif (TradeUnit::where('group_id', $this->artwork->productDevelopment->group_id)->whereRaw('lower(code) = ?', [Str::lower((string) $this->get('code'))])->exists()) {
+        } elseif (!self::existingTradeUnit($this->artwork) && TradeUnit::where('group_id', $this->artwork->productDevelopment->group_id)->whereRaw('lower(code) = ?', [Str::lower((string) $this->get('code'))])->exists()) {
             $validator->errors()->add('code', __('A trade unit with this code already exists'));
         }
     }

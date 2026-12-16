@@ -31,6 +31,7 @@ use App\Models\Goods\ProductDevelopmentArtworkVersion;
 use App\Models\Goods\ProductDevelopmentDesignSection;
 use App\Models\Goods\ProductDevelopmentFile;
 use App\Models\Goods\ProductDevelopmentItem;
+use App\Models\Goods\TradeUnit;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -53,6 +54,11 @@ class GetProductDevelopmentDesignOverview
      * @var array<int, string> label fingerprint by item id, worked out once per SKU
      */
     private array $labelHashes = [];
+
+    /**
+     * @var array<int, TradeUnit|null> trade unit made by hand for the printed item, by artwork id
+     */
+    private array $existingTradeUnits = [];
 
     private bool $canCheckPackagingSamples = false;
 
@@ -201,6 +207,15 @@ class GetProductDevelopmentDesignOverview
         return $this->labelHashes[$item->id] ??= ProductDevelopmentArtworks::labelHash($productDevelopment, $item);
     }
 
+    private function existingTradeUnit(ProductDevelopmentArtwork $artwork): ?TradeUnit
+    {
+        if (!array_key_exists($artwork->id, $this->existingTradeUnits)) {
+            $this->existingTradeUnits[$artwork->id] = CreateProductDevelopmentArtworkTradeUnit::existingTradeUnit($artwork);
+        }
+
+        return $this->existingTradeUnits[$artwork->id];
+    }
+
     private function hasFile(?ProductDevelopmentArtwork $artwork): bool
     {
         return $artwork && ProductDevelopmentArtworks::hasFile($artwork);
@@ -242,6 +257,8 @@ class GetProductDevelopmentDesignOverview
     {
         $supplierProduct = ProductDevelopmentPackagingPurchases::supplierProduct($artwork, $section);
         $canSetPrice     = $this->canCreateTradeUnits && $section->packaging_supplier_id && ProductDevelopmentPackagingPurchases::isPriceable($artwork);
+        $existingTradeUnit = $canSetPrice ? $this->existingTradeUnit($artwork) : null;
+        $needsTradeUnit    = !$artwork->trade_unit_id && !$existingTradeUnit;
 
         return [
             'price'     => $supplierProduct ? [
@@ -253,10 +270,11 @@ class GetProductDevelopmentDesignOverview
             ] : null,
             'set_price' => $canSetPrice ? [
                 'route'            => ['name' => 'grp.models.product_development.artwork.price', 'parameters' => ['productDevelopmentArtwork' => $artwork->id]],
-                'needs_trade_unit' => !$artwork->trade_unit_id,
-                'code'             => $artwork->trade_unit_id ? null : CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artwork),
-                'name'             => $artwork->trade_unit_id ? null : CreateProductDevelopmentArtworkTradeUnit::suggestedName($artwork),
-                'needs_quantity'   => !$artwork->trade_unit_id && $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE,
+                'needs_trade_unit' => $needsTradeUnit,
+                'existing_code'    => $existingTradeUnit?->code,
+                'code'             => $needsTradeUnit ? CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artwork) : null,
+                'name'             => $needsTradeUnit ? CreateProductDevelopmentArtworkTradeUnit::suggestedName($artwork) : null,
+                'needs_quantity'   => CreateProductDevelopmentArtworkTradeUnit::needsQuantity($artwork, $existingTradeUnit),
             ] : null,
         ];
     }
@@ -327,7 +345,8 @@ class GetProductDevelopmentDesignOverview
                     'route'          => ['name' => 'grp.models.product_development.artwork.trade_unit', 'parameters' => ['productDevelopmentArtwork' => $artwork->id]],
                     'code'           => CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artwork),
                     'name'           => CreateProductDevelopmentArtworkTradeUnit::suggestedName($artwork),
-                    'needs_quantity' => $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE,
+                    'existing_code'  => $this->existingTradeUnit($artwork)?->code,
+                    'needs_quantity' => CreateProductDevelopmentArtworkTradeUnit::needsQuantity($artwork, $this->existingTradeUnit($artwork)),
                 ] : null,
                 ...$this->pricing($productDevelopment, $section, $artwork),
                 'packaging_sample' => [
