@@ -106,7 +106,7 @@ const onOrderChanged = (event: CollectionProductOrderItem[]) => {
                 </div>
 
                 <div v-if="props.data?.follows_master" class="mt-1 text-xs text-amber-600">
-                    {{ ctrans("This collection takes its products order from its master collection, so this list is read only. Turn off :setting in the shop settings to order it here.", { setting: ctrans("Collection Product Order In Website Follow Master") }) }}
+                    {{ ctrans("This collection takes its products order from its master collection, so this list is read only. Turn off :setting in the shop settings to order it here.", { setting: ctrans("Collection Order In Website Follow Master") }) }}
                     <Link
                         v-if="props.data?.shop_settings_route"
                         :href="route(props.data.shop_settings_route.name, props.data.shop_settings_route.parameters)"

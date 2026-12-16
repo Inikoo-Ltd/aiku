@@ -21,6 +21,7 @@ enum CollectionTabsEnum: string
     case SHOWCASE = 'showcase';
     case SALES = 'sales';
     case FAMILIES = 'families';
+    case FAMILIES_ORDER = 'families_order';
     case PRODUCTS = 'products';
     case PRODUCTS_ORDER = 'products_order';
     case PRODUCT_SALES = 'product_sales';
@@ -48,6 +49,10 @@ enum CollectionTabsEnum: string
             CollectionTabsEnum::FAMILIES => [
                 'title' => __('Families')." ({$parent->stats->number_families})",
                 'icon'  => 'fal fa-folder',
+            ],
+            CollectionTabsEnum::FAMILIES_ORDER => [
+                'title' => __('Families order in website'),
+                'icon'  => 'fal fa-sort-amount-down',
             ],
             CollectionTabsEnum::PRODUCTS => [
                 'title' => __('Products')." ({$parent->stats->number_products})",

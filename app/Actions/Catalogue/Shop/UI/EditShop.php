@@ -392,10 +392,10 @@ class EditShop extends OrgAction
                             'warningText' => __('Changing this would determine whether or not local changes will be overwritten when the master is updated. Are you sure you want to change it?')
                         ],
                         'collection_product_order_follow_master'   => [
-                            'label'       => __('Collection Product Order In Website Follow Master'),
+                            'label'       => __('Collection Order In Website Follow Master'),
                             'type'        => 'toggle',
                             'value'       => data_get($shop->settings, 'catalog.collection_product_order_follow_master', true),
-                            'information' => __('This would force the order the products are listed in on the collection pages of this shop to follow the order set on the master collection'),
+                            'information' => __('This would force the order the products and families are listed in on the collection pages of this shop to follow the order set on the master collection'),
                             'warningText' => __('Changing this would determine whether or not local changes will be overwritten when the master is updated. Are you sure you want to change it?')
                         ],
                         'related_product_follow_master'            => [

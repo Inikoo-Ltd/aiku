@@ -6,7 +6,7 @@
 
 namespace App\Actions\Masters\MasterCollection;
 
-use App\Actions\Catalogue\Collection\SyncCollectionProductsPositionFromMaster;
+use App\Actions\Catalogue\Collection\SyncCollectionWebsiteOrderFromMaster;
 use App\Actions\Masters\MasterCollection\UI\GetMasterCollectionProductsOrder;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithMastersEditAuthorisation;
@@ -59,7 +59,7 @@ class ReorderMasterProductsInMasterCollection extends OrgAction
         Collection::where('master_collection_id', $masterCollection->id)
             ->with(['shop', 'webpage'])
             ->get()
-            ->each(fn (Collection $collection) => SyncCollectionProductsPositionFromMaster::run($collection));
+            ->each(fn (Collection $collection) => SyncCollectionWebsiteOrderFromMaster::run($collection));
 
         return $masterCollection;
     }

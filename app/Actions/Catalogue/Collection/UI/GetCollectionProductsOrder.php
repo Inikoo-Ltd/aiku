@@ -20,7 +20,7 @@ class GetCollectionProductsOrder
     public function handle(Collection $collection, bool $canEdit): array
     {
         $products      = $this->getProducts($collection);
-        $followsMaster = $collection->followsMasterProductOrder();
+        $followsMaster = $collection->followsMasterWebsiteOrder();
 
         return [
             'id'                  => $collection->id,
