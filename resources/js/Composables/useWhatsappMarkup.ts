@@ -83,7 +83,7 @@ const linkEnd = (whole: string, lineBefore: string, lineAfter: string): string =
  * Pulls the links out before escaping and markup, so an underscore or asterisk inside a URL
  * never opens a tag, and puts them back as anchors at the end.
  */
-const LABELLED_LINK = /\[([^[\]\n]+)\]\((https?:\/\/[^\s()<>"]+)\)/gi
+export const LABELLED_LINK = /\[([^[\]\n]+)\]\((https?:\/\/[^\s()<>"]+)\)/gi
 
 type ExtractedLink = { url: string, label: string }
 
@@ -117,7 +117,8 @@ const restoreLinks = (html: string, links: ExtractedLink[]) =>
     html.replace(/\u0000(\d+)\u0000/g, (_, index) => {
         const { url, label } = links[Number(index)]
         const href = /^www\./i.test(url) ? `https://${url}` : url
-        return `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer nofollow" class="underline break-all">${escapeHtml(label)}</a>`
+        const title = label === url ? "" : ` title="${escapeHtml(href)}"`
+        return `<a href="${escapeHtml(href)}"${title} target="_blank" rel="noopener noreferrer nofollow" class="underline break-all">${escapeHtml(label)}</a>`
     })
 
 /**

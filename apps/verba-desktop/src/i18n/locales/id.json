@@ -1194,5 +1194,11 @@
     "People who left": "Orang yang sudah keluar",
     "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Orang yang akun aiku-nya sudah dimatikan tetapi masih punya chat. Mengarsipkan menyembunyikan chat langsung mereka bagi semua orang di dalamnya dan mengeluarkan mereka dari chat grup dan V·Desk. Tidak ada pesan yang dihapus.",
     "The chats of :name are archived.": "Chat :name sudah diarsipkan.",
-    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Chat langsung mereka hilang dari daftar semua orang, dan mereka keluar dari setiap chat grup dan V·Desk yang masih mereka ikuti. Pesan baru di chat langsung akan memunculkannya kembali."
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Chat langsung mereka hilang dari daftar semua orang, dan mereka keluar dari setiap chat grup dan V·Desk yang masih mereka ikuti. Pesan baru di chat langsung akan memunculkannya kembali.",
+    "Add a link": "Tambahkan tautan",
+    "Add link": "Tambahkan tautan",
+    "Enter a web address, such as https://www.example.com": "Masukkan alamat web, misalnya https://www.example.com",
+    "Link (Ctrl+K)": "Tautan (Ctrl+K)",
+    "Text to show": "Teks yang ditampilkan",
+    "Web address": "Alamat web"
 }

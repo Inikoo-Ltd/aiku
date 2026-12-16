@@ -1194,5 +1194,11 @@
     "People who left": "退職した人",
     "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "aikuアカウントが無効になっているのにチャットが残っている人です。アーカイブすると、ダイレクトチャットは参加者全員から非表示になり、グループチャットとV·Deskから外れます。メッセージは削除されません。",
     "The chats of :name are archived.": ":nameのチャットをアーカイブしました。",
-    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "ダイレクトチャットは全員のリストから消え、まだ参加しているグループチャットとV·Deskからすべて外れます。ダイレクトチャットに新しいメッセージが届くと元に戻ります。"
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "ダイレクトチャットは全員のリストから消え、まだ参加しているグループチャットとV·Deskからすべて外れます。ダイレクトチャットに新しいメッセージが届くと元に戻ります。",
+    "Add a link": "リンクを追加",
+    "Add link": "リンクを追加",
+    "Enter a web address, such as https://www.example.com": "ウェブアドレスを入力してください(例: https://www.example.com)",
+    "Link (Ctrl+K)": "リンク(Ctrl+K)",
+    "Text to show": "表示するテキスト",
+    "Web address": "ウェブアドレス"
 }

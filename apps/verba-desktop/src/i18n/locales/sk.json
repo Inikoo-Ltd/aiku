@@ -1257,5 +1257,11 @@
     "People who left": "Ľudia, ktorí odišli",
     "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Ľudia, ktorých účet v aiku je vypnutý, ale stále majú chaty. Archivácia skryje ich priame chaty všetkým, ktorí sú v nich, a odoberie ich zo skupinových chatov a V·Deskov. Žiadna správa sa nezmaže.",
     "The chats of :name are archived.": "Chaty používateľa :name sú archivované.",
-    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Ich priame chaty zmiznú zo zoznamu všetkých a oni opustia každý skupinový chat a V·Desk, v ktorom ešte sú. Nová správa v priamom chate ho vráti späť."
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Ich priame chaty zmiznú zo zoznamu všetkých a oni opustia každý skupinový chat a V·Desk, v ktorom ešte sú. Nová správa v priamom chate ho vráti späť.",
+    "Add a link": "Pridať odkaz",
+    "Add link": "Pridať odkaz",
+    "Enter a web address, such as https://www.example.com": "Zadajte webovú adresu, napríklad https://www.example.com",
+    "Link (Ctrl+K)": "Odkaz (Ctrl+K)",
+    "Text to show": "Zobrazený text",
+    "Web address": "Webová adresa"
 }

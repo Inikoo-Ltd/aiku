@@ -1215,5 +1215,11 @@
     "People who left": "Personer som har slutat",
     "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Personer vars aiku-konto är avstängt men som fortfarande har chattar. Arkivering döljer deras direktchattar för alla i dem och tar bort dem från gruppchattar och V·Desks. Inget meddelande raderas.",
     "The chats of :name are archived.": "Chattarna för :name är arkiverade.",
-    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Deras direktchattar försvinner från allas listor, och de lämnar varje gruppchatt och V·Desk de fortfarande är med i. Ett nytt meddelande i en direktchatt tar tillbaka den."
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Deras direktchattar försvinner från allas listor, och de lämnar varje gruppchatt och V·Desk de fortfarande är med i. Ett nytt meddelande i en direktchatt tar tillbaka den.",
+    "Add a link": "Lägg till en länk",
+    "Add link": "Lägg till länk",
+    "Enter a web address, such as https://www.example.com": "Ange en webbadress, till exempel https://www.example.com",
+    "Link (Ctrl+K)": "Länk (Ctrl+K)",
+    "Text to show": "Text som visas",
+    "Web address": "Webbadress"
 }

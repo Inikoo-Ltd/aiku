@@ -1236,5 +1236,11 @@
     "People who left": "Personnes parties",
     "People whose aiku account is switched off but who still have chats. Archiving hides their direct chats for everyone in them and takes them off group chats and V·Desks. No message is deleted.": "Personnes dont le compte aiku est désactivé mais qui ont encore des discussions. L'archivage masque leurs discussions directes pour tous ceux qui y participent et les retire des discussions de groupe et des V·Desks. Aucun message n'est supprimé.",
     "The chats of :name are archived.": "Les discussions de :name sont archivées.",
-    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Leurs discussions directes quittent la liste de tout le monde, et ils quittent chaque discussion de groupe et V·Desk où ils sont encore. Un nouveau message dans une discussion directe la fait revenir."
+    "Their direct chats leave everyone's list, and they leave every group chat and V·Desk they are still in. A new message in a direct chat brings it back.": "Leurs discussions directes quittent la liste de tout le monde, et ils quittent chaque discussion de groupe et V·Desk où ils sont encore. Un nouveau message dans une discussion directe la fait revenir.",
+    "Add a link": "Ajouter un lien",
+    "Add link": "Ajouter le lien",
+    "Enter a web address, such as https://www.example.com": "Saisissez une adresse web, par exemple https://www.example.com",
+    "Link (Ctrl+K)": "Lien (Ctrl+K)",
+    "Text to show": "Texte à afficher",
+    "Web address": "Adresse web"
 }
