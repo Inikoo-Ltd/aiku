@@ -1,4 +1,8 @@
 {
+    "Order :reference, paid :excess over its total": "Encomenda :reference, paga com :excess a mais",
+    "Order :reference is then paid :after over its total": "A encomenda :reference fica paga com :after a mais",
+    "This payment did not pay this order outside an invoice": "Este pagamento não pagou esta encomenda fora de uma fatura",
+    "The order is paid :excess over its total, that is the most that can be refunded": "A encomenda está paga com :excess a mais, é o máximo que se pode reembolsar",
     "Your PayPal payment for this order is still waiting for PayPal to confirm it, which can take up to a week. If you pay again now, you will pay twice and we will refund one of the payments.": "O seu pagamento PayPal desta encomenda ainda aguarda a confirmação do PayPal, o que pode demorar até uma semana. Se pagar novamente agora, pagará duas vezes e reembolsaremos um dos pagamentos.",
     "Volumetric (cm³/kg)": "Volumétrico (cm³/kg)",
     "For carriers that charge by size. Each parcel counts as the larger of its weight and length × width × height (cm) divided by this number: with 6000, a 39 × 39 × 39 cm box counts as 9.9 kg. Leave empty to go by weight only.": "Para transportadoras que cobram pelo tamanho. Cada volume conta pelo maior entre o seu peso e comprimento × largura × altura (cm) dividido por este número: com 6000, uma caixa de 39 × 39 × 39 cm conta como 9,9 kg. Deixe vazio para usar apenas o peso.",

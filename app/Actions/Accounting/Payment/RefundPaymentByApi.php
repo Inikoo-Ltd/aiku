@@ -30,6 +30,7 @@ use App\Models\Accounting\Invoice;
 use App\Models\Accounting\Payment;
 use App\Models\Accounting\PaymentAccountShop;
 use App\Models\CRM\Customer;
+use App\Models\Ordering\Order;
 use Checkout\CheckoutApiException;
 use Checkout\Payments\PaymentsClient;
 use Checkout\Payments\RefundRequest;
@@ -82,7 +83,8 @@ class RefundPaymentByApi extends OrgAction
 
     /**
      * Money goes back to the card only from where it provably is: a refund invoice of an invoice this payment paid,
-     * or the customer credit when the payment was a top up, the excess of an invoice, or paid orders that were all cancelled.
+     * the customer credit when the payment was a top up, the excess of an invoice, or paid orders that were all cancelled,
+     * or what an order it paid outside any invoice was paid over its total (a late duplicate payment).
      *
      * @throws \Throwable
      * @throws \Illuminate\Validation\ValidationException
@@ -96,6 +98,10 @@ class RefundPaymentByApi extends OrgAction
 
         if (Arr::get($modelData, 'from_credit')) {
             return $this->refundFromCredit($payment, $refundAmount);
+        }
+
+        if (Arr::get($modelData, 'order_id')) {
+            return $this->refundOrderExcess($payment, (int) Arr::get($modelData, 'order_id'), $refundAmount);
         }
 
         $invoice = Invoice::where('id', Arr::get($modelData, 'invoice_id'))->where('type', InvoiceTypeEnum::REFUND)->where('in_process', false)->first();
@@ -156,6 +162,44 @@ class RefundPaymentByApi extends OrgAction
 
             return $refundPayment;
         });
+    }
+
+    /**
+     * @throws \Throwable
+     * @throws \Illuminate\Validation\ValidationException
+     */
+    private function refundOrderExcess(Payment $payment, int $orderId, float $refundAmount): Payment
+    {
+        return DB::transaction(function () use ($refundAmount, $payment, $orderId) {
+            $payment = self::lockPaymentForApiRefund($payment, $refundAmount);
+            $order   = Order::lockForUpdate()->findOrFail($orderId);
+
+            if (!$payment->orders()->where('orders.id', $order->id)->exists() || $payment->invoices()->where('invoices.type', InvoiceTypeEnum::INVOICE)->exists()) {
+                throw ValidationException::withMessages(['order_id' => __('This payment did not pay this order outside an invoice')]);
+            }
+            $excess = self::orderExcess($order);
+            if ($refundAmount > $excess) {
+                throw ValidationException::withMessages(['amount' => __('The order is paid :excess over its total, that is the most that can be refunded', ['excess' => number_format($excess, 2)])]);
+            }
+
+            $idempotentKey = self::idempotencyKey($payment, $refundAmount);
+            $refundPayment = $this->storeRefundPayment($payment, $refundAmount);
+
+            AttachPaymentToOrder::make()->action($order, $refundPayment, []);
+
+            $refundPayment->update(['reference' => $this->refundAtCheckout($payment, $refundAmount, $order->reference, $idempotentKey)]);
+
+            return $refundPayment;
+        });
+    }
+
+    private static function orderExcess(Order $order): float
+    {
+        if ($order->state === OrderStateEnum::CANCELLED) {
+            return 0;
+        }
+
+        return max(0, round((float) $order->payment_amount - (float) $order->total_amount, 2));
     }
 
     private function storeRefundPayment(Payment $payment, float $refundAmount): Payment
@@ -242,8 +286,21 @@ class RefundPaymentByApi extends OrgAction
             'max'     => round(min($creditLeft, $balance, $leftOnPayment), 2),
         ] : null;
 
+        $orderExcess = $payment->invoices()->where('invoices.type', InvoiceTypeEnum::INVOICE)->exists() ? [] : $payment->orders()
+            ->orderBy('orders.id')
+            ->get()
+            ->map(fn (Order $order) => [
+                'id'        => $order->id,
+                'reference' => $order->reference,
+                'excess'    => self::orderExcess($order),
+            ])
+            ->filter(fn (array $order) => $order['excess'] > 0)
+            ->map(fn (array $order) => [...$order, 'max' => min($order['excess'], $leftOnPayment)])
+            ->values()
+            ->all();
+
         $blocked = null;
-        if (!$refundInvoices && !$credit) {
+        if (!$refundInvoices && !$credit && !$orderExcess) {
             $blocked = match (true) {
                 $creditLeft > 0 => __('The customer credit is :balance, nothing left of this payment to send back from it', ['balance' => number_format($balance, 2)]),
                 $payment->invoices()->where('invoices.type', InvoiceTypeEnum::INVOICE)->exists() => __('Make the refund invoice first: money goes back to the card against a refund invoice'),
@@ -256,6 +313,7 @@ class RefundPaymentByApi extends OrgAction
             'left_on_payment' => $leftOnPayment,
             'refund_invoices' => $refundInvoices,
             'credit'          => $credit,
+            'order_excess'    => $orderExcess,
             'blocked'         => $blocked,
             'route'           => [
                 'name'       => 'grp.models.payment.refund_api',
@@ -470,13 +528,14 @@ class RefundPaymentByApi extends OrgAction
             'amount'      => ['required', 'numeric', 'decimal:0,2', 'gt:0', 'lte:'.$this->payment->amount - $this->payment->total_refund],
             'from_credit' => ['sometimes', 'boolean'],
             'invoice_id'  => [
-                'required_without:from_credit',
+                'required_without_all:from_credit,order_id',
                 'nullable',
                 Rule::exists('invoices', 'id')
                     ->where('customer_id', $this->payment->customer_id)
                     ->where('type', InvoiceTypeEnum::REFUND->value)
                     ->whereNull('deleted_at')
-            ]
+            ],
+            'order_id'    => ['sometimes', 'nullable', Rule::exists('orders', 'id')->where('customer_id', $this->payment->customer_id)],
         ];
     }
 

@@ -21,6 +21,7 @@ export type ApiRefundOptions = {
 	left_on_payment: number
 	refund_invoices: { id: number; reference: string; left: number; max: number }[]
 	credit: { balance: number; max: number } | null
+	order_excess: { id: number; reference: string; excess: number; max: number }[]
 	blocked: string | null
 	route: routeType
 }
@@ -37,7 +38,7 @@ const locale = useLocaleStore()
 const money = (amount: number) => locale.currencyFormat(props.currencyCode, amount)
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
-type Source = { key: string; label: string; max: number; invoiceId: number | null }
+type Source = { key: string; label: string; max: number; invoiceId?: number; orderId?: number }
 
 const sources = computed<Source[]>(() => [
 	...props.options.refund_invoices.map((refund) => ({
@@ -46,12 +47,17 @@ const sources = computed<Source[]>(() => [
 		max: refund.max,
 		invoiceId: refund.id,
 	})),
+	...(props.options.order_excess ?? []).map((order) => ({
+		key: `order-${order.id}`,
+		label: ctrans("Order :reference, paid :excess over its total", { reference: order.reference, excess: money(order.excess) }),
+		max: order.max,
+		orderId: order.id,
+	})),
 	...(props.options.credit
 		? [{
 			key: "credit",
 			label: ctrans("Customer credit, balance :balance", { balance: money(props.options.credit.balance) }),
 			max: props.options.credit.max,
-			invoiceId: null,
 		}]
 		: []),
 ])
@@ -81,7 +87,14 @@ const effect = computed(() => {
 	if (!source.value || !amount.value) {
 		return null
 	}
-	if (source.value.invoiceId === null && props.options.credit) {
+	const order = props.options.order_excess?.find((excess) => excess.id === source.value?.orderId)
+	if (order) {
+		return ctrans("Order :reference is then paid :after over its total", {
+			reference: order.reference,
+			after: money(Math.round((order.excess - amount.value) * 100) / 100),
+		})
+	}
+	if (source.value.key === "credit" && props.options.credit) {
 		return ctrans("Customer credit goes from :before to :after", {
 			before: money(props.options.credit.balance),
 			after: money(Math.round((props.options.credit.balance - amount.value) * 100) / 100),
@@ -101,7 +114,11 @@ const submit = () => {
 	}
 	router.post(
 		route(props.options.route.name, props.options.route.parameters),
-		source.value.invoiceId ? { amount: amount.value, invoice_id: source.value.invoiceId } : { amount: amount.value, from_credit: true },
+		source.value.invoiceId
+			? { amount: amount.value, invoice_id: source.value.invoiceId }
+			: source.value.orderId
+				? { amount: amount.value, order_id: source.value.orderId }
+				: { amount: amount.value, from_credit: true },
 		{
 			preserveScroll: true,
 			onStart: () => {

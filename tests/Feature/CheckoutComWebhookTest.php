@@ -1480,6 +1480,58 @@ test('a cancel that kept part of the money caps the refund from credit, an API r
         ->and(fn () => $refundByApi::make()->handle($cancelledPayment, ['amount' => 1, 'from_credit' => true]))->toThrow(Illuminate\Validation\ValidationException::class, 'Only a successful payment');
 });
 
+test('a late payment that overpaid an invoiced order is refunded by API from the order excess', function () {
+    GetCurrencyExchange::shouldRun()->andReturn(1);
+    $refundByApi = \App\Actions\Accounting\Payment\RefundPaymentByApi::class;
+
+    $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
+    $customer           = \App\Actions\CRM\Customer\StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition());
+    list($order) = createOrderWithCheckoutApiPoint($customer, $this->product, $paymentAccountShop);
+    \App\Actions\Ordering\Order\GenerateInvoiceFromOrder::make()->action($order);
+    $order->refresh();
+
+    $cardPayment = fn (string $reference, float $amount) => \App\Actions\Accounting\Payment\StorePayment::make()->action($customer, $paymentAccountShop->paymentAccount, [
+        'reference'               => $reference,
+        'amount'                  => $amount,
+        'status'                  => PaymentStatusEnum::SUCCESS,
+        'state'                   => PaymentStateEnum::COMPLETED,
+        'type'                    => \App\Enums\Accounting\Payment\PaymentTypeEnum::PAYMENT,
+        'payment_account_shop_id' => $paymentAccountShop->id,
+    ]);
+    $firstPayment = $cardPayment('pay_test_paid_first', (float) $order->total_amount);
+    \App\Actions\Ordering\Order\AttachPaymentToOrder::make()->action($order, $firstPayment, ['amount' => $firstPayment->amount]);
+    \App\Actions\Accounting\Invoice\AttachPaymentToInvoice::make()->action($order->invoices()->firstOrFail(), $firstPayment, []);
+
+    $latePayment = $cardPayment('pay_test_paid_late', 10.84);
+    \App\Actions\Ordering\Order\AttachPaymentToOrder::make()->action($order->refresh(), $latePayment, ['amount' => 10.84]);
+    $order->refresh();
+
+    $options = $refundByApi::refundOptions($latePayment);
+    expect(round((float) $order->payment_amount - (float) $order->total_amount, 2))->toBe(10.84)
+        ->and($options['blocked'])->toBeNull()
+        ->and($options['order_excess'])->toBe([['id' => $order->id, 'reference' => $order->reference, 'excess' => 10.84, 'max' => 10.84]])
+        ->and($refundByApi::refundOptions($firstPayment)['order_excess'] ?? [])->toBe([])
+        ->and(fn () => $refundByApi::make()->handle($latePayment, ['amount' => 10.85, 'order_id' => $order->id]))->toThrow(Illuminate\Validation\ValidationException::class)
+        ->and(fn () => $refundByApi::make()->handle($firstPayment, ['amount' => 1, 'order_id' => $order->id]))->toThrow(Illuminate\Validation\ValidationException::class, 'outside an invoice');
+
+    $sentReference = null;
+    $refundByApi::partialMock()->shouldReceive('refundAtCheckout')->once()
+        ->andReturnUsing(function ($payment, $amount, $reference) use (&$sentReference) {
+            $sentReference = $reference;
+
+            return 'act_test_paid_late';
+        });
+    $refundPayment = $refundByApi::make()->handle($latePayment, ['amount' => 10.84, 'order_id' => $order->id]);
+
+    expect($refundPayment->reference)->toBe('act_test_paid_late')
+        ->and((float) $refundPayment->amount)->toBe(-10.84)
+        ->and($sentReference)->toBe($order->reference)
+        ->and($order->refresh()->payments()->where('payments.id', $refundPayment->id)->exists())->toBeTrue()
+        ->and(round((float) $order->payment_amount, 2))->toBe(round((float) $order->total_amount, 2))
+        ->and((float) $latePayment->refresh()->total_refund)->toBe(10.84)
+        ->and($refundByApi::refundOptions($latePayment))->toBeNull();
+});
+
 function invoiceCapturedOrder($test, string $reference, int $cents, ?string $refundAction = 'act_test_excess_refund'): array
 {
     GetCurrencyExchange::shouldRun()->andReturn(1);

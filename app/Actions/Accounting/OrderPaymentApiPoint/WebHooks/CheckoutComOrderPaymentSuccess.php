@@ -190,12 +190,13 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
      * tabs, or paid again after the wait ran out): it is booked, and staff are told to refund it
      * instead of waiting for the customer to find it on their bank statement (PRE-170).
      */
-    private function alertOrderPaidTwice(Order $order, array $paymentData): void
+    private function alertOrderPaidTwice(Order $order, array $paymentData, ?int $paymentId): void
     {
-        $message = 'Order '.$order->reference.' ('.$order->id.') was already paid in full and another card payment of '
-            .$paymentData['amount'].' '.$order->currency->code.' ('.$paymentData['reference'].') was captured: refund it to the customer.';
-
         try {
+            $message = 'Order '.$order->reference.' ('.$order->id.') was already paid in full and another card payment of '
+                .$paymentData['amount'].' '.$order->currency->code.' ('.$paymentData['reference'].') was captured: refund it to the customer'
+                .($paymentId ? ' from the payment page, Refund by Checkout.com, taking the money from the order: '.route('grp.org.accounting.payments.show', [$order->organisation->slug, $paymentId]) : '.');
+
             Sentry::captureMessage($message);
             SendDeveloperAlert::dispatch('💸 **Order paid twice by card** 💸', $message)->afterCommit();
         } catch (\Throwable $e) {
@@ -248,7 +249,9 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
 
         $paymentStored = false;
 
-        $order = DB::transaction(function () use ($orderPaymentApiPoint, $paymentAccountShop, $paymentData, &$paymentStored) {
+        $storedPaymentId = null;
+
+        $order = DB::transaction(function () use ($orderPaymentApiPoint, $paymentAccountShop, $paymentData, &$paymentStored, &$storedPaymentId) {
             /** @var OrderPaymentApiPoint $orderPaymentApiPoint locked to stop the client callback, the redirect and the webhook processing the same payment twice */
             $orderPaymentApiPoint = OrderPaymentApiPoint::lockForUpdate()->find($orderPaymentApiPoint->id);
 
@@ -262,7 +265,8 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
             }
 
             $payment = StorePayment::make()->action($orderPaymentApiPoint->order->customer, $paymentAccountShop->paymentAccount, $paymentData);
-            $paymentStored = true;
+            $paymentStored   = true;
+            $storedPaymentId = $payment->id;
 
             $order = $orderPaymentApiPoint->order;
 
@@ -293,7 +297,7 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
         });
 
         if ($paymentStored && round($order->payment_amount - $amount, 2) >= round($order->total_amount, 2)) {
-            $this->alertOrderPaidTwice($order, $paymentData);
+            $this->alertOrderPaidTwice($order, $paymentData, $storedPaymentId);
         }
 
         if ($paymentStored && $order->state == OrderStateEnum::CREATING) {
