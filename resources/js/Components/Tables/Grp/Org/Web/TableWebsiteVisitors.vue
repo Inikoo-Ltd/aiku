@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
+import { websiteRouteParams } from "@/Components/Tables/Grp/Org/Web/websiteRouteParams"
 import Table from '@/Components/Table/Table.vue'
 import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -22,7 +23,7 @@ defineProps<{
     tab?: string
 }>()
 
-const routeParams = route().params as Record<string, string>
+const routeParams = websiteRouteParams()
 
 const pageViewsOfVisitorHref = (visitorId: number) => routeParams.shop
     ? route("grp.org.shops.show.web.analytics.traffic.visitor", [routeParams.organisation, routeParams.shop, routeParams.website, visitorId])

@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import { Link } from "@inertiajs/vue3"
 import { route } from "ziggy-js"
+import { websiteRouteParams } from "@/Components/Tables/Grp/Org/Web/websiteRouteParams"
 import Table from "@/Components/Table/Table.vue"
 import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
 import { useFormatTime } from "@/Composables/useFormatTime"
@@ -30,7 +31,7 @@ defineProps<{
     tab?: string
 }>()
 
-const routeParams = route().params as Record<string, string>
+const routeParams = websiteRouteParams()
 
 const locale = useLocaleStore()
 
