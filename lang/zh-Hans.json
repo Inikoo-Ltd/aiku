@@ -1,4 +1,5 @@
 {
+    "Your PayPal payment for this order is still waiting for PayPal to confirm it, which can take up to a week. If you pay again now, you will pay twice and we will refund one of the payments.": "您此订单的 PayPal 付款仍在等待 PayPal 确认，最长可能需要一周。如果您现在再次付款，将会重复付款，我们会退还其中一笔。",
     "Volumetric (cm³/kg)": "体积重系数 (cm³/kg)",
     "For carriers that charge by size. Each parcel counts as the larger of its weight and length × width × height (cm) divided by this number: with 6000, a 39 × 39 × 39 cm box counts as 9.9 kg. Leave empty to go by weight only.": "适用于按体积计费的承运商。每个包裹按其重量与“长 × 宽 × 高（厘米）除以此数”两者中的较大值计算：填 6000 时，39 × 39 × 39 厘米的箱子按 9.9 公斤计。留空则只按重量。",
     "The volumetric number is between 1000 and 10000 (carriers use 5000 or 6000), or empty.": "体积重系数为 1000 到 10000 之间的数字（承运商通常用 5000 或 6000），或留空。",

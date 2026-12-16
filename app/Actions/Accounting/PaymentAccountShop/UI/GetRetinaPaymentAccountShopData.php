@@ -49,6 +49,7 @@ class GetRetinaPaymentAccountShopData
                     'icon'                    => 'fal fa-credit-card-front',
                     'data'                    => $pendingPaymentId ? null : GetRetinaPaymentAccountShopCheckoutComData::run($order, $paymentAccountShop, $orderPaymentApiPoint),
                     'pending_payment_id'      => $pendingPaymentId,
+                    'paypal_payment_pending'  => !$pendingPaymentId && CheckoutComOrderPaymentSuccess::make()->hasPayPalPaymentPendingPastWait($order),
                     'order_payment_api_point' => $orderPaymentApiPoint->ulid
                 ];
         } elseif ($paymentAccountShop->type == PaymentAccountTypeEnum::BANK) {

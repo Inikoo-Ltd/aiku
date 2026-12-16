@@ -37,6 +37,7 @@ const props = defineProps<{
             }
         }
         pending_payment_id?: string | null
+        paypal_payment_pending?: boolean
         order_payment_api_point: string
     }
     needToPay: number
@@ -184,6 +185,9 @@ const onClickCopy = (textToCopy: string) => {
         <!-- Section: Flow Container -->
         <div class="relative min-h-[200px]">
             <template v-if="!paymentResponseId">
+                <div v-if="props.data.paypal_payment_pending" class="mb-3 px-3 py-2 text-sm text-amber-800 bg-amber-50 border border-amber-300 rounded">
+                    {{ ctrans("Your PayPal payment for this order is still waiting for PayPal to confirm it, which can take up to a week. If you pay again now, you will pay twice and we will refund one of the payments.") }}
+                </div>
                 <CheckoutComSandboxTestCard :environment="props.data?.environment" />
                 <div xv-show="!isLoading" id="flow-container" class="xabsolute w-full xborder-b border-gray-300" />
                 <div v-show="isLoading" class="pointer-events-none absolute top-0 h-full w-full z-10">

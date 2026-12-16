@@ -1,4 +1,5 @@
 {
+    "Your PayPal payment for this order is still waiting for PayPal to confirm it, which can take up to a week. If you pay again now, you will pay twice and we will refund one of the payments.": "Плащането ви с PayPal за тази поръчка все още чака потвърждение от PayPal, което може да отнеме до една седмица. Ако платите отново сега, ще платите два пъти и ще ви възстановим едното плащане.",
     "Rejected leaves cannot be edited.": "Отхвърлените отпуски не могат да се редактират.",
     "Export failed. Please try again.": "Експортът не бе успешен. Моля, опитайте отново.",
     "The leave could not be deleted.": "Отпуската не можа да бъде изтрита.",

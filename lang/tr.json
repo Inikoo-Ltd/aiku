@@ -1,4 +1,5 @@
 {
+    "Your PayPal payment for this order is still waiting for PayPal to confirm it, which can take up to a week. If you pay again now, you will pay twice and we will refund one of the payments.": "Bu sipariş için PayPal ödemeniz hâlâ PayPal'ın onayını bekliyor; bu bir haftaya kadar sürebilir. Şimdi tekrar öderseniz iki kez ödemiş olursunuz ve ödemelerden birini iade ederiz.",
     ":code is a variant option but has no variant in this shop. Add it to a variant first, then it can be put for sale.": ":code bir varyant seçeneğidir ancak bu mağazada varyantı yok. Önce bir varyanta ekleyin, ardından satışa sunulabilir.",
     "Rejected leaves cannot be edited.": "Reddedilen izinler düzenlenemez.",
     "Export failed. Please try again.": "Dışa aktarma başarısız oldu. Lütfen tekrar deneyin.",

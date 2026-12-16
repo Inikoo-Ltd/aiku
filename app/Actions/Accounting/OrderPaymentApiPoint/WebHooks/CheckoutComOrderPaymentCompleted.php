@@ -91,7 +91,7 @@ class CheckoutComOrderPaymentCompleted extends IrisAction
 
         /** Authorized-before-capture and anything unknown stays pending: the client polls and
          * the capture webhook is the authority on money actually moving */
-        CheckoutComOrderPaymentSuccess::make()->rememberPendingPayment($orderPaymentApiPoint, $modelData['cko-payment-id']);
+        CheckoutComOrderPaymentSuccess::make()->rememberPendingPayment($orderPaymentApiPoint, $modelData['cko-payment-id'], Arr::get($checkoutComPayment, 'source.type'));
 
         return [
             'status'         => 'pending',

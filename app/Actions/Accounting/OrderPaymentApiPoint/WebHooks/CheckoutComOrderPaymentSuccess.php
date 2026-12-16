@@ -103,7 +103,7 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
         /** Anything else (API error, Pending, Authorized-before-capture, unknown) waits for the
          * capture webhook: money must be captured before the order is marked as paid */
         if (!Arr::get($checkoutComPayment, 'error')) {
-            $this->rememberPendingPayment($orderPaymentApiPoint, $modelData['cko-payment-id']);
+            $this->rememberPendingPayment($orderPaymentApiPoint, $modelData['cko-payment-id'], Arr::get($checkoutComPayment, 'source.type'));
         }
 
         return [
@@ -121,7 +121,7 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
      * A checkout page reloaded in that minute used to offer the card form again and the customer
      * paid twice (PRE-170), so the payment is remembered on its api point and the page waits for it.
      */
-    public function rememberPendingPayment(OrderPaymentApiPoint $orderPaymentApiPoint, string $checkoutComPaymentId): void
+    public function rememberPendingPayment(OrderPaymentApiPoint $orderPaymentApiPoint, string $checkoutComPaymentId, ?string $sourceType = null): void
     {
         if (Arr::get($orderPaymentApiPoint->data, 'pending_payment.id') == $checkoutComPaymentId) {
             return;
@@ -130,8 +130,9 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
         UpdateOrderPaymentApiPoint::run($orderPaymentApiPoint, [
             'data' => [
                 'pending_payment' => [
-                    'id' => $checkoutComPaymentId,
-                    'at' => now()->toIso8601String(),
+                    'id'     => $checkoutComPaymentId,
+                    'at'     => now()->toIso8601String(),
+                    'method' => $sourceType ? strtolower($sourceType) : null,
                 ]
             ]
         ]);
@@ -144,7 +145,32 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
      */
     public function pendingPaymentId(Order $order): ?string
     {
-        $pendingPayment = Arr::get(
+        $pendingPayment = $this->rememberedPendingPayment($order);
+
+        if (!$pendingPayment || $this->isPastPendingPaymentWait($pendingPayment)) {
+            return null;
+        }
+
+        return $pendingPayment['id'];
+    }
+
+    /**
+     * A PayPal payment funded from a bank can stay pending for a week and then be captured. Once the
+     * wait runs out the checkout page tells the customer that paying another way now pays twice
+     * (AWD209712 paid again by card and the PayPal money was captured a week later).
+     */
+    public function hasPayPalPaymentPendingPastWait(Order $order): bool
+    {
+        $pendingPayment = $this->rememberedPendingPayment($order);
+
+        return $pendingPayment
+            && Arr::get($pendingPayment, 'method') === 'paypal'
+            && $this->isPastPendingPaymentWait($pendingPayment);
+    }
+
+    private function rememberedPendingPayment(Order $order): ?array
+    {
+        return Arr::get(
             $order->orderPaymentApiPoint()
                 ->where('state', OrderPaymentApiPointStateEnum::IN_PROCESS)
                 ->whereNotNull('data->pending_payment')
@@ -152,12 +178,11 @@ class CheckoutComOrderPaymentSuccess extends IrisAction
                 ->first()?->data,
             'pending_payment'
         );
+    }
 
-        if (!$pendingPayment || Carbon::parse($pendingPayment['at'])->lt(now()->subMinutes(self::PENDING_PAYMENT_WAIT_MINUTES))) {
-            return null;
-        }
-
-        return $pendingPayment['id'];
+    private function isPastPendingPaymentWait(array $pendingPayment): bool
+    {
+        return Carbon::parse($pendingPayment['at'])->lt(now()->subMinutes(self::PENDING_PAYMENT_WAIT_MINUTES));
     }
 
     /**

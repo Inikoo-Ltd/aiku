@@ -1970,7 +1970,8 @@ test('a checkout reloaded while its card payment is still pending waits for it i
     $pendingPaymentId = fn () => App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::make()->pendingPaymentId($order);
 
     $this->travel(App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::PENDING_PAYMENT_WAIT_MINUTES + 1)->minutes();
-    expect($pendingPaymentId())->toBeNull();
+    expect($pendingPaymentId())->toBeNull()
+        ->and(App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::make()->hasPayPalPaymentPendingPastWait($order))->toBeFalse();
     $this->travelBack();
     expect($pendingPaymentId())->toBe('pay_test_still_pending');
 
@@ -1980,6 +1981,37 @@ test('a checkout reloaded while its card payment is still pending waits for it i
     );
 
     expect($pendingPaymentId())->toBeNull();
+});
+
+test('a checkout whose PayPal payment is still pending after the wait warns that paying again pays twice', function () {
+    $paymentAccountShop = createCheckoutPaymentAccountShop($this->organisation, $this->shop);
+    list($order, $paidApiPoint) = createOrderWithCheckoutApiPoint($this->customer, $this->product, $paymentAccountShop);
+
+    App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentCompleted::partialMock()
+        ->shouldReceive('getCheckOutPayment')
+        ->andReturn([
+            'id'       => 'pay_test_paypal_pending',
+            'status'   => 'Pending',
+            'amount'   => 2500,
+            'source'   => ['type' => 'PayPal'],
+            'metadata' => ['api_point_id' => $paidApiPoint->id],
+        ]);
+
+    App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentCompleted::make()->handle(
+        $paidApiPoint,
+        ['cko-payment-id' => 'pay_test_paypal_pending']
+    );
+
+    $cardMethod = fn () => App\Actions\Accounting\PaymentAccountShop\UI\GetRetinaPaymentAccountShopData::run($order, $paymentAccountShop, StoreOrderPaymentApiPoint::run($order));
+
+    expect($cardMethod()['pending_payment_id'])->toBe('pay_test_paypal_pending')
+        ->and($cardMethod()['paypal_payment_pending'])->toBeFalse();
+
+    $this->travel(App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::PENDING_PAYMENT_WAIT_MINUTES + 1)->minutes();
+
+    $paymentSuccess = App\Actions\Accounting\OrderPaymentApiPoint\WebHooks\CheckoutComOrderPaymentSuccess::make();
+    expect($paymentSuccess->pendingPaymentId($order))->toBeNull()
+        ->and($paymentSuccess->hasPayPalPaymentPendingPastWait($order))->toBeTrue();
 });
 
 test('a second card payment captured on an order already paid in full alerts staff to refund it', function () {
