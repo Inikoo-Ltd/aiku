@@ -51,7 +51,7 @@
                 </td>
                 <td class="right">
                     <div style="font-size: 10pt">{{ __('Purchase order no.') }}</div>
-                    <div class="reference">{{ $document['references']->implode(', ') }}</div>
+                    <div class="reference">{{ $document['reference'] }}</div>
                     @if($document['submittedAt'])
                         <div>{{ __('Submitted') }}: <strong>{{ $document['submittedAt']->translatedFormat('D j M Y') }}</strong></div>
                     @endif
@@ -134,10 +134,11 @@
         <tbody>
         @foreach($document['sections'] as $section)
             <tr class="supplier">
-                <td colspan="5">
+                <td colspan="3" style="border-right: none">
                     {{ $section['supplierName'] }}
                     @if($section['supplierPhone'])<span style="font-weight: normal; padding-left: 12px">&#9743;{{ $section['supplierPhone'] }}</span>@endif
                 </td>
+                <td colspan="2" class="right" style="border-left: none; font-weight: normal">{{ $section['references'] }}</td>
             </tr>
             @foreach($section['lines'] as $line)
                 <tr>

@@ -5504,6 +5504,9 @@ test('an agent downloads the purchase orders ticked on its list as one PDF, each
 
     $document = PdfSelectedPurchaseOrders::make()->documents($purchaseOrders)->sole();
     expect($document['sections'])->toHaveCount(2)
+        ->and($document['sections']->pluck('references')->sort()->values()->all())->toBe($purchaseOrders->pluck('reference')->sort()->values()->all())
+        ->and(PdfSelectedPurchaseOrders::make()->headerReference(collect(['PO-1', 'PO-2', 'PO-3'])))->toBe('PO-1, PO-2, PO-3')
+        ->and(PdfSelectedPurchaseOrders::make()->headerReference(collect(['PO-1', 'PO-2', 'PO-3', 'PO-4', 'PO-5', 'PO-6'])))->toBe('PO-1 +5 more')
         ->and($document['agentOrganisation']->id)->toBe($agentOrganisation->id)
         ->and($document['sections'][0]['lines'][0])
         ->packing->toBe("packed in 10's, 100 units per carton, 10 packs per carton")

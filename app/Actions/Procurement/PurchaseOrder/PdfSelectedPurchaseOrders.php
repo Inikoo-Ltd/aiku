@@ -39,6 +39,8 @@ class PdfSelectedPurchaseOrders extends OrgAction
 
     public const int MAX_PURCHASE_ORDERS = 300;
 
+    private const int HEADER_REFERENCES = 3;
+
     /**
      * @param  Collection<int, PurchaseOrder>  $purchaseOrders
      * @return Collection<int, array<string, mixed>>
@@ -83,6 +85,7 @@ class PdfSelectedPurchaseOrders extends OrgAction
                     'supplierCode'  => $supplier?->code ?? $supplierPurchaseOrders->first()->parent_code,
                     'supplierName'  => $supplier?->officialName() ?? $supplierPurchaseOrders->first()->parent_name,
                     'supplierPhone' => $supplier?->phone,
+                    'references'    => $supplierPurchaseOrders->pluck('reference')->unique()->sort(SORT_NATURAL)->implode(', '),
                     'lines'         => $supplierPurchaseOrders
                         ->flatMap(fn (PurchaseOrder $purchaseOrder) => $pdfPurchaseOrder->lines($purchaseOrder)->map(fn (PurchaseOrderTransaction $line) => $this->line($line, $purchaseOrder)))
                         ->sortBy('code', SORT_NATURAL | SORT_FLAG_CASE)
@@ -101,7 +104,7 @@ class PdfSelectedPurchaseOrders extends OrgAction
         return [
             'organisation'    => $organisation,
             'legalShop'       => $this->legalShop($organisation),
-            'references'      => $purchaseOrders->map(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->agent_order_reference ?: $purchaseOrder->reference)->unique()->sort(SORT_NATURAL)->values(),
+            'reference'       => $this->headerReference($purchaseOrders->map(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->agent_order_reference ?: $purchaseOrder->reference)->unique()->sort(SORT_NATURAL)->values()),
             'submittedAt'     => $purchaseOrders->map(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->submitted_at ?? $purchaseOrder->date)->filter()->min(),
             'agentOrganisation' => $isAgentOrder ? $first->agent?->organisation : null,
             'currencies'      => $lines->pluck('currency')->unique()->values(),
@@ -113,6 +116,20 @@ class PdfSelectedPurchaseOrders extends OrgAction
             'sections'        => $sections,
             'totals'          => $lines->groupBy('currency')->map(fn (Collection $currencyLines) => $currencyLines->sum('amount')),
         ];
+    }
+
+    /**
+     * Every reference while they fit in the page header, otherwise the first with how many more.
+     *
+     * @param  Collection<int, string>  $references
+     */
+    public function headerReference(Collection $references): string
+    {
+        if ($references->count() <= self::HEADER_REFERENCES) {
+            return $references->implode(', ');
+        }
+
+        return __(':reference +:count more', ['reference' => $references->first(), 'count' => $references->count() - 1]);
     }
 
     /**
