@@ -5682,7 +5682,7 @@ test('a/b test splits a page between versions at the edge and serves each arm it
             && $rules[0]['description'] === 'aiku iris: drop the tracking parameters'
             && str_contains($armB['expression'], 'http.cookie contains "iris_ab_'.$test->id.'=b"')
             && str_contains($armB['expression'], 'not http.cookie contains "iris_ab_'.$test->id.'="')
-            && str_contains($armB['expression'], 'hash_in_range(0, 100, cf.random_seed) >= 50 and hash_in_range(0, 100, cf.random_seed) < 100')
+            && str_contains($armB['expression'], 'hash_in_range(0, 100, cf.random_seed) in {50..99}')
             && str_contains($armB['expression'], 'not http.cookie contains "iris_vua"')
             && str_contains($armB['action_parameters']['uri']['query']['expression'], '"aiku_ab"), "&aiku_ab='.$test->id.'-b")');
     });

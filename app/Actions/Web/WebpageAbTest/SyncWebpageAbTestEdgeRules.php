@@ -114,8 +114,7 @@ class SyncWebpageAbTestEdgeRules
                 'action'            => 'rewrite',
                 'expression'        => $audience.' and (http.cookie contains "'.$cookie.'='.$variant->code.'"'
                     .' or (not http.cookie contains "'.$cookie.'="'
-                    .' and hash_in_range(0, 100, cf.random_seed) >= '.$from
-                    .' and hash_in_range(0, 100, cf.random_seed) < '.$to.'))',
+                    .' and hash_in_range(0, 100, cf.random_seed) in {'.$from.'..'.($to - 1).'}))',
                 'action_parameters' => [
                     'uri' => [
                         'query' => [
