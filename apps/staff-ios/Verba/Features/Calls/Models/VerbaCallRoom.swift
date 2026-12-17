@@ -46,6 +46,7 @@ struct VerbaCallRoomEvents: Sendable {
     let changed: @MainActor @Sendable () -> Void
     let disconnected: @MainActor @Sendable () -> Void
     let chat: @MainActor @Sendable (_ identity: String, _ name: String, _ text: String) -> Void
+    let mark: @MainActor @Sendable (_ identity: String, _ name: String, _ mark: VerbaCallMark) -> Void
 }
 
 @MainActor
@@ -119,6 +120,10 @@ final class VerbaCallRoom {
         } catch {
             return false
         }
+    }
+
+    func sendMark(_ data: Data) async {
+        try? await room.localParticipant.publish(data: data, options: DataPublishOptions(topic: VerbaCallMark.topic, reliable: true))
     }
 
     func tiles(personID: (String) -> Int?) -> [VerbaCallTile] {
@@ -214,9 +219,15 @@ private final class VerbaCallRoomListener: NSObject, RoomDelegate, @unchecked Se
     }
 
     func room(_ room: Room, participant: RemoteParticipant?, didReceiveData data: Data, forTopic topic: String, encryptionType: EncryptionType) {
-        guard topic == VerbaCallRoom.chatTopic, let participant, let text = VerbaCallRoom.chatText(from: data) else { return }
+        guard let participant else { return }
         let identity = participant.identity?.stringValue ?? ""
         let name = participant.name ?? ""
+        if topic == VerbaCallMark.topic, let mark = VerbaCallMark.read(data) {
+            let received = events.mark
+            Task { @MainActor in received(identity, name, mark) }
+            return
+        }
+        guard topic == VerbaCallRoom.chatTopic, let text = VerbaCallRoom.chatText(from: data) else { return }
         let chat = events.chat
         Task { @MainActor in chat(identity, name, text) }
     }

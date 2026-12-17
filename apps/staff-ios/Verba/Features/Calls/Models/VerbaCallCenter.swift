@@ -64,6 +64,7 @@ struct VerbaActiveCall {
     var canEndLink: Bool { meetingURL != nil && madeLinkHere }
     var others: [VerbaCallTile] { tiles.filter { !$0.isLocal } }
     var me: VerbaCallTile? { tiles.first { $0.isLocal } }
+    var presenter: VerbaCallTile? { others.last { $0.screen != nil } }
     var peopleCount: Int { max(tiles.count, 1) }
 }
 
@@ -76,6 +77,7 @@ final class VerbaCallCenter {
     var active: VerbaActiveCall?
     var isMinimised = false
     var notice: String?
+    let marks = VerbaCallMarks()
     private(set) var live: [String: VerbaAPICall] = [:]
     @ObservationIgnored private var left: Set<String> = []
     @ObservationIgnored private var room: VerbaCallRoom?
@@ -492,9 +494,11 @@ final class VerbaCallCenter {
         let room = VerbaCallRoom(events: VerbaCallRoomEvents(
             changed: { [weak self] in self?.roomChanged() },
             disconnected: { [weak self] in self?.roomDisconnected() },
-            chat: { [weak self] identity, name, text in self?.receiveChat(identity: identity, name: name, text: text) }
+            chat: { [weak self] identity, name, text in self?.receiveChat(identity: identity, name: name, text: text) },
+            mark: { [weak self] identity, name, mark in self?.marks.receive(mark, identity: identity, name: name.isEmpty ? L10n.text("Guest") : name) }
         ))
         self.room = room
+        marks.send = { [weak room] in await room?.sendMark($0) }
         do {
             try await room.connect(url: join.url, token: join.token)
         } catch {
@@ -570,6 +574,8 @@ final class VerbaCallCenter {
             guard let userID = Int(value) else { return nil }
             return identity?.local(userID)
         }
+        marks.me = active?.me.map { ($0.id, store.me.name) }
+        marks.show(screenOf: active?.presenter?.id)
     }
 
     private func receiveChat(identity: String, name: String, text: String) {
@@ -648,6 +654,8 @@ final class VerbaCallCenter {
         ringTimeoutTask?.cancel()
         let room = room
         self.room = nil
+        marks.show(screenOf: nil)
+        marks.send = nil
         active = nil
         isMinimised = false
         self.notice = notice

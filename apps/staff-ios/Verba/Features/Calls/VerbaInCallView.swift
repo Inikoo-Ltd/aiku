@@ -174,10 +174,13 @@ struct VerbaInCallView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(.white.opacity(0.7))
             }
-        } else if let presenter = others.first(where: { $0.screen != nil }), let screen = presenter.screen {
+        } else if let presenter = call.presenter, let screen = presenter.screen {
             VStack(spacing: 10) {
-                VerbaScreenShareView(screen: screen, presenterName: presenter.name)
+                VerbaScreenShareView(screen: screen, presenterName: presenter.name, marks: calls.marks)
                     .frame(maxHeight: .infinity)
+                    .overlay(alignment: .bottomTrailing) {
+                        drawingButtons(presenterName: presenter.name)
+                    }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(others) { tile in
@@ -239,6 +242,48 @@ struct VerbaInCallView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
+    }
+
+    @ViewBuilder
+    private func drawingButtons(presenterName: String) -> some View {
+        if calls.marks.isDrawingOff {
+            Label(L10n.format("%@ switched drawing off", presenterName), systemImage: "pencil.slash")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(VerbaColor.callControl, in: RoundedRectangle(cornerRadius: 6))
+                .padding(8)
+        } else {
+            HStack(spacing: 8) {
+                if calls.marks.isDrawing {
+                    drawingButton(systemImage: "eraser", background: VerbaColor.callControl) {
+                        calls.marks.clearMine()
+                    }
+                    .accessibilityLabel(Text(L10n.text("Clear my drawings")))
+                    .accessibilityIdentifier("verba.call.clearDrawings")
+                }
+                drawingButton(systemImage: "pencil", background: calls.marks.isDrawing ? VerbaColor.accent : VerbaColor.callControl) {
+                    calls.marks.hasPencil.toggle()
+                }
+                .accessibilityLabel(Text(L10n.text("Draw and point")))
+                .accessibilityAddTraits(calls.marks.isDrawing ? .isSelected : [])
+                .accessibilityIdentifier("verba.call.draw")
+            }
+            .padding(8)
+        }
+    }
+
+    private func drawingButton(systemImage: String, background: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(background, in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func waitingLine(_ call: VerbaActiveCall) -> String {
@@ -373,12 +418,14 @@ struct VerbaInCallView: View {
 struct VerbaScreenShareView: View {
     let screen: VideoTrack
     let presenterName: String
+    let marks: VerbaCallMarks
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 10).fill(Color.black)
             SwiftUIVideoView(screen, layoutMode: .fit, mirrorMode: .off)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+            VerbaCallMarksCanvas(marks: marks, screen: screen)
         }
         .overlay(alignment: .topLeading) {
             Label(L10n.format("%@ is sharing their screen", presenterName), systemImage: "rectangle.on.rectangle")
