@@ -4614,6 +4614,51 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and($gate($this->connected, '/mcp/verba-agents'))->toBe(403)
             ->and($gate($this->connected, '/mcp/aiku'))->toBe(200);
     });
+
+    test('the Verba agents page sets what each agent may look up and the V·Desks it answers in, for the routine manager only', function () {
+        fakeActionJobs(\App\Actions\Chat\Staff\Assistant\ExpireVerbaAgentQuestion::class);
+        $group   = $this->user->group;
+        $job     = \App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::VERBA_AGENTS;
+        $handle  = 'desk'.Str::lower(Str::random(8));
+        $manager = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $manager->assignRole('help-desk-supervisor');
+        $manager->pseudoJobPositions()->attach(\App\Models\HumanResources\JobPosition::where('group_id', $group->id)->where('code', 'gp-hd-m')->firstOrFail()->id, ['group_id' => $group->id, 'scopes' => []]);
+        $manager->update(['mcp_sql_unrestricted' => true]);
+        $other   = tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->connected, ['user_ids' => [$this->apiPerson->id, $this->nobody->id]]))->update(['name' => 'Other '.Str::random(8)]);
+        $save    = fn (User $as, array $data, ?\App\Models\Chat\VerbaAgent $agent = null) => actingAs($as)->from(route('grp.ai.verba_agents.index'))
+            ->post($agent ? route('grp.ai.verba_agents.update', $agent) : route('grp.ai.verba_agents.store'), ['handle' => $handle, 'name' => 'Desk helper', 'instructions' => 'Stock only.', 'is_on' => true, 'lookups' => ['stock-levels-tool'], 'staff_conversation_ids' => [$this->desk->id], ...$data]);
+
+        actingAs($this->nobody)->get(route('grp.ai.verba_agents.index'))->assertForbidden();
+        $save($this->nobody, [])->assertForbidden();
+        $save($manager, ['handle' => 'aikuhelp'])->assertSessionHasErrors('handle');
+        $save($manager, ['lookups' => ['sql-query-tool']])->assertSessionHasErrors('lookups.0');
+        $save($manager, ['staff_conversation_ids' => [($this->directOf)($this->nobody)->id]])->assertSessionHasErrors('staff_conversation_ids');
+
+        $save($manager, ['handle' => Str::upper($handle)])->assertSessionHasNoErrors()->assertRedirect();
+        $agent = \App\Models\Chat\VerbaAgent::where('group_id', $group->id)->where('handle', $handle)->sole();
+        expect($agent->lookups)->toBe(['stock-levels-tool'])
+            ->and($agent->staff_conversation_ids)->toBe([$this->desk->id])
+            ->and(array_keys(\App\Actions\Chat\Staff\Assistant\RunVerbaLookup::toolsFor($this->nobody, $agent->lookups)))->toBe(['stock-levels-tool'])
+            ->and(array_keys(\App\Actions\Chat\Staff\Assistant\RunVerbaLookup::toolsFor($this->nobody, [])))->toBe([]);
+        $save($manager, ['handle' => $handle])->assertSessionHasErrors('handle');
+
+        actingAs($manager)->get(route('grp.ai.verba_agents.index'))->assertSuccessful()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Ai/VerbaAgents')
+                ->where('data.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['handle'] === $handle && $row['desks'] === [$this->desk->name] && $row['lookups'] === ['stock-levels-tool'])));
+
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->delete();
+        \App\Models\Chat\ClaudeRoutine::create(['group_id' => $group->id, 'job' => $job, 'account' => 'desks '.$handle, 'trigger_id' => 'trig_'.$handle, 'api_key' => 'sk-ant-test', 'api_key_set_at' => now(), 'is_on' => true]);
+        expect(($this->ask)($this->nobody, 'How many, @'.$handle.'?', $other))->toBeNull()
+            ->and(($this->ask)($this->nobody, 'How many, @'.$handle.'?')->verba_agent_id)->toBe($agent->id);
+
+        $save($manager, ['name' => 'Desk helper 2', 'lookups' => [], 'staff_conversation_ids' => []], $agent)->assertSessionHasNoErrors();
+        expect($agent->fresh()->name)->toBe('Desk helper 2')
+            ->and($agent->fresh()->lookups)->toBe([])
+            ->and($agent->fresh()->staff_conversation_ids)->toBeNull()
+            ->and(($this->ask)($this->nobody, 'And now, @'.$handle.'?', $other)->verba_agent_id)->toBe($agent->id);
+
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->delete();
+    });
 });
 
 test('the login page takes the device off whoever was logged in on it last', function () {

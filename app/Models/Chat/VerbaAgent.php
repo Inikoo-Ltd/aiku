@@ -24,6 +24,8 @@ use InvalidArgumentException;
  * @property string $name
  * @property string|null $instructions
  * @property bool $is_on
+ * @property array<int, string>|null $lookups null: every look-up of RunVerbaLookup::TOOLS; a list: only those
+ * @property array<int, int>|null $staff_conversation_ids null: answers in every chat; a list: only in those V·Desks
  */
 class VerbaAgent extends Model
 {
@@ -46,22 +48,29 @@ class VerbaAgent extends Model
     protected function casts(): array
     {
         return [
-            'is_on' => 'boolean',
+            'is_on'                  => 'boolean',
+            'lookups'                => 'array',
+            'staff_conversation_ids' => 'array',
         ];
+    }
+
+    public function answersIn(int $staffConversationId): bool
+    {
+        return $this->staff_conversation_ids === null || in_array($staffConversationId, $this->staff_conversation_ids, true);
     }
 
     /**
      * The agent a message mentions, only while a routine can answer: without one, or while Claude refuses every one of
      * them, the question would wait for nothing.
      */
-    public static function mentionedIn(string $body, int $groupId): ?self
+    public static function mentionedIn(string $body, int $groupId, int $staffConversationId): ?self
     {
         if (!str_contains($body, '@')) {
             return null;
         }
 
         $agent = self::where('group_id', $groupId)->where('is_on', true)->orderBy('id')->get()
-            ->first(fn (self $agent) => preg_match('/(?<![\pL\pN._@-])@'.preg_quote($agent->handle, '/').'(?![\pL\pN_-]|\.[\pL\pN])/iu', $body) === 1);
+            ->first(fn (self $agent) => $agent->answersIn($staffConversationId) && preg_match('/(?<![\pL\pN._@-])@'.preg_quote($agent->handle, '/').'(?![\pL\pN_-]|\.[\pL\pN])/iu', $body) === 1);
 
         return $agent && ClaudeRoutine::where('group_id', $groupId)->where('job', ClaudeRoutineJobEnum::VERBA_AGENTS)->where('is_on', true)->whereNull('stopped_at')
             ->where(fn ($routine) => $routine->whereNull('retry_after_at')->orWhere('retry_after_at', '<=', now()))->exists()

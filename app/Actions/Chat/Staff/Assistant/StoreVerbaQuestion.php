@@ -30,7 +30,7 @@ class StoreVerbaQuestion
         if ($message->user_id !== $asker->id || $message->isVoice() || trim($message->body) === '') {
             return null;
         }
-        $agent = $asker->status && !$asker->is_bot ? VerbaAgent::mentionedIn($message->body, $asker->group_id) : null;
+        $agent = $asker->status && !$asker->is_bot ? VerbaAgent::mentionedIn($message->body, $asker->group_id, $message->staff_conversation_id) : null;
         if (!$agent && !$message->conversation->isBotDirect() && !preg_match(self::MENTION, $message->body)) {
             return null;
         }

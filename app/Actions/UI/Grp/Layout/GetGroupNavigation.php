@@ -8,6 +8,7 @@
 
 namespace App\Actions\UI\Grp\Layout;
 
+use App\Models\Chat\ClaudeRoutine;
 use App\Models\Chat\StaffMessageAccessRequest;
 use App\Actions\Chat\UI\IndexChatAiAcceptance;
 use App\Actions\Accounting\BankTransaction\UI\IndexBankIncoming;
@@ -501,6 +502,13 @@ class GetGroupNavigation
                         'root'    => 'grp.ai.claude.',
                         'route'   => ['name' => 'grp.ai.claude.dashboard', 'parameters' => []],
                     ],
+                    ...(ClaudeRoutine::canBeManagedBy($user) ? [[
+                        'label'   => __('Verba agents'),
+                        'tooltip' => __('The agents people mention in Verba chats'),
+                        'icon'    => ['fal', 'fa-robot'],
+                        'root'    => 'grp.ai.verba_agents.',
+                        'route'   => ['name' => 'grp.ai.verba_agents.index', 'parameters' => []],
+                    ]] : []),
                     ...($this->canViewGroupShoppingAssistant($user) ? [[
                         'label'   => GetShoppingAssistantSettings::nameInGroup($user->group_id),
                         'tooltip' => __('What the AI shopping assistant did for sales on every website'),

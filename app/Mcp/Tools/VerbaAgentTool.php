@@ -88,7 +88,7 @@ class VerbaAgentTool extends Tool
                 'name'        => $tool->name(),
                 'description' => $tool->description(),
                 'arguments'   => $tool->toArray()['inputSchema'],
-            ], RunVerbaLookup::toolsFor($question->user))),
+            ], RunVerbaLookup::toolsFor($question->user, $question->agent->lookups))),
             'lookups_left' => max(0, self::MAX_LOOKUPS - array_sum($question->tools)),
         ]);
     }
@@ -98,7 +98,7 @@ class VerbaAgentTool extends Tool
      */
     private function lookup(VerbaQuestion $question, string $name, array $arguments): Response
     {
-        if (!array_key_exists($name, RunVerbaLookup::toolsFor($question->user))) {
+        if (!array_key_exists($name, RunVerbaLookup::toolsFor($question->user, $question->agent->lookups))) {
             return Response::error('The person who asked cannot use that look-up. Call with run only to see the ones they can.');
         }
 
