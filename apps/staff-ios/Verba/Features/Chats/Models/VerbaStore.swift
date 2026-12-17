@@ -36,6 +36,14 @@ final class VerbaStore {
     var searchResults: [(chatID: String, message: VerbaMessage)] = []
     var isSearching = false
     var searchProblem: String?
+    var isLoadingOlderDeskResults = false
+    private(set) var deskSearch: DeskSearch?
+
+    struct DeskSearch: Equatable {
+        let query: String
+        let filters: [URLQueryItem]
+        let cursor: String
+    }
     var activityProblem: String?
     var callsProblem: String?
     var hasLoadedActivity = false
@@ -796,8 +804,16 @@ final class VerbaStore {
         if filter.hasLink { items.append(URLQueryItem(name: "has_link", value: "1")) }
         if filter.mentionsMe { items.append(URLQueryItem(name: "mentions", value: String(identity.myUserID))) }
         if let ulid = filter.chatID.flatMap(chat)?.ulid { items.append(URLQueryItem(name: "conversation", value: ulid)) }
-        if let days = filter.after.maxDaysAgo { items.append(URLQueryItem(name: "after", value: Self.isoDay(daysAgo: days))) }
-        if let days = filter.before.minDaysAgo { items.append(URLQueryItem(name: "before", value: Self.isoDay(daysAgo: days - 1))) }
+        if let day = filter.afterDay {
+            items.append(URLQueryItem(name: "after", value: Self.isoDay(day)))
+        } else if let days = filter.after.maxDaysAgo {
+            items.append(URLQueryItem(name: "after", value: Self.isoDay(daysAgo: days)))
+        }
+        if let day = filter.beforeDay {
+            items.append(URLQueryItem(name: "before", value: Self.isoDay(Calendar.current.date(byAdding: .day, value: 1, to: day) ?? day)))
+        } else if let days = filter.before.minDaysAgo {
+            items.append(URLQueryItem(name: "before", value: Self.isoDay(daysAgo: days - 1)))
+        }
         let deskChannelID = filter.chatID.flatMap(chat)?.slackChannelID
         let searchesVerba = deskChannelID == nil
         var personSlackID: String?
@@ -806,19 +822,28 @@ final class VerbaStore {
         }
         let searchesSlack = words.count >= 2 && !filter.isFromMe && !filter.hasLink && !filter.mentionsMe && (filter.personID == nil || personSlackID != nil) && (filter.chatID == nil || deskChannelID != nil)
         let chatULID = filter.chatID.flatMap(chat).flatMap { $0.isSlack ? nil : $0.ulid }
-        let searchesInChat = words.count >= 2 && chatULID != nil && !filter.isFromMe && filter.personID == nil && !filter.hasFile && !filter.hasLink && !filter.mentionsMe && filter.after.maxDaysAgo == nil && filter.before.minDaysAgo == nil
+        let searchesInChat = words.count >= 2 && chatULID != nil && !filter.isFromMe && filter.personID == nil && !filter.hasFile && !filter.hasLink && !filter.mentionsMe && !filter.hasDates
         var slackItems: [URLQueryItem] = []
         if let deskChannelID { slackItems.append(URLQueryItem(name: "channel", value: String(deskChannelID))) }
         if let personSlackID { slackItems.append(URLQueryItem(name: "person", value: personSlackID)) }
         if filter.hasFile { slackItems.append(URLQueryItem(name: "has_file", value: "1")) }
-        if let days = filter.after.maxDaysAgo { slackItems.append(URLQueryItem(name: "from", value: Self.isoDay(daysAgo: days))) }
-        if let days = filter.before.minDaysAgo { slackItems.append(URLQueryItem(name: "to", value: Self.isoDay(daysAgo: days))) }
+        if let day = filter.afterDay {
+            slackItems.append(URLQueryItem(name: "from", value: Self.isoDay(day)))
+        } else if let days = filter.after.maxDaysAgo {
+            slackItems.append(URLQueryItem(name: "from", value: Self.isoDay(daysAgo: days)))
+        }
+        if let day = filter.beforeDay {
+            slackItems.append(URLQueryItem(name: "to", value: Self.isoDay(day) + " 23:59:59"))
+        } else if let days = filter.before.minDaysAgo {
+            slackItems.append(URLQueryItem(name: "to", value: Self.isoDay(daysAgo: days)))
+        }
+        deskSearch = nil
         isSearching = true
         defer { isSearching = false }
         do {
             let api = api
             async let verbaHits = searchesVerba ? api.search(query: words.count >= 2 ? words : "", filters: items) : []
-            async let slackHits = searchesSlack ? api.slackSearch(query: words, filters: slackItems) : []
+            async let slackHits = searchesSlack ? api.slackSearch(query: words, filters: slackItems) : VerbaAPISlackHits()
             async let inChatHits = searchesInChat ? api.conversationSearch(ulid: chatULID ?? "", query: words) : []
             let map = ulidToChatID
             var found = try await verbaHits.compactMap { VerbaRemote.searchHit($0, identity: identity, ulidToChatID: map) }
@@ -835,32 +860,58 @@ final class VerbaStore {
                     )))
                 }
             }
-            let deskHits = (try? await slackHits) ?? []
-            for hit in deskHits {
-                guard let channelID = hit.channel?.id else { continue }
-                let chatID = "slack-\(channelID)"
-                guard chat(chatID) != nil else { continue }
-                let authorID = Self.slackGuestID(for: hit.author?.name ?? "")
-                if person(authorID) == nil {
-                    let name = hit.author?.name ?? "Slack"
-                    people.append(VerbaPerson(id: authorID, name: name, handle: name.lowercased().replacingOccurrences(of: " ", with: "."), isOnline: false, isApp: hit.author?.isBot == true))
-                }
-                let sent = VerbaRemote.date(hit.sentAt)
-                found.append((chatID, VerbaMessage(
-                    id: hit.id,
-                    authorID: authorID,
-                    day: VerbaRemote.dayLabel(sent),
-                    time: VerbaRemote.time(sent),
-                    body: (hit.segments ?? []).compactMap(\.text).joined()
-                )))
-            }
+            let deskAnswer = try? await slackHits
+            found += deskResults(deskAnswer?.data ?? [])
             searchResults = found
             searchProblem = nil
+            if let cursor = deskAnswer?.nextCursor {
+                deskSearch = DeskSearch(query: words, filters: slackItems, cursor: cursor)
+            }
         } catch where error.isCancellation {
             return
         } catch {
             searchProblem = error.localizedDescription
         }
+    }
+
+    func loadOlderDeskResults() async {
+        guard let search = deskSearch, !isLoadingOlderDeskResults else { return }
+        isLoadingOlderDeskResults = true
+        defer { isLoadingOlderDeskResults = false }
+        do {
+            let answer = try await api.slackSearch(query: search.query, filters: search.filters, cursor: search.cursor)
+            guard deskSearch == search else { return }
+            let shownIDs = Set(searchResults.map(\.message.id))
+            searchResults += deskResults(answer.data ?? []).filter { !shownIDs.contains($0.message.id) }
+            deskSearch = answer.nextCursor.map { DeskSearch(query: search.query, filters: search.filters, cursor: $0) }
+        } catch where error.isCancellation {
+            return
+        } catch {
+            searchProblem = error.localizedDescription
+        }
+    }
+
+    private func deskResults(_ hits: [VerbaAPISlackHit]) -> [(chatID: String, message: VerbaMessage)] {
+        var found: [(chatID: String, message: VerbaMessage)] = []
+        for hit in hits {
+            guard let channelID = hit.channel?.id else { continue }
+            let chatID = "slack-\(channelID)"
+            guard chat(chatID) != nil else { continue }
+            let authorID = Self.slackGuestID(for: hit.author?.name ?? "")
+            if person(authorID) == nil {
+                let name = hit.author?.name ?? "Slack"
+                people.append(VerbaPerson(id: authorID, name: name, handle: name.lowercased().replacingOccurrences(of: " ", with: "."), isOnline: false, isApp: hit.author?.isBot == true))
+            }
+            let sent = VerbaRemote.date(hit.sentAt)
+            found.append((chatID, VerbaMessage(
+                id: hit.id,
+                authorID: authorID,
+                day: VerbaRemote.dayLabel(sent),
+                time: VerbaRemote.time(sent),
+                body: (hit.segments ?? []).compactMap(\.text).joined()
+            )))
+        }
+        return found
     }
 
     private func slackID(of userID: Int) async -> String? {
@@ -883,7 +934,10 @@ final class VerbaStore {
     }
 
     private static func isoDay(daysAgo: Int) -> String {
-        let date = Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date()
+        isoDay(Calendar.current.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date())
+    }
+
+    private static func isoDay(_ date: Date) -> String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyy-MM-dd"

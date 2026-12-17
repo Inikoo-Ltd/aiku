@@ -6,6 +6,14 @@ struct VerbaSearchView: View {
     @State private var filter = VerbaSearchFilter()
     @State private var showsDeskResults = false
     @State private var showsFilters = false
+    @State private var pickedDay: PickedDay?
+
+    private enum PickedDay: String, Identifiable {
+        case after
+        case before
+
+        var id: String { rawValue }
+    }
     @FocusState private var isFocused: Bool
     private let store = VerbaStore.shared
 
@@ -44,6 +52,24 @@ struct VerbaSearchView: View {
         .verbaStatusBar(onDarkHeader: false)
         .onAppear { isFocused = true }
         .onChange(of: query) { showsDeskResults = false }
+        .verbaSheet(item: $pickedDay) { which in
+            VerbaSearchDaySheet(
+                title: which == .after ? "After" : "Before",
+                start: (which == .after ? filter.afterDay : filter.beforeDay) ?? .now,
+                range: which == .after ? Date.distantPast...(filter.beforeDay ?? .now) : (filter.afterDay ?? .distantPast)...Date.now
+            ) { day in
+                if which == .after {
+                    filter.afterDay = day
+                    filter.after = .anyDate
+                } else {
+                    filter.beforeDay = day
+                    filter.before = .anyDate
+                }
+                pickedDay = nil
+            } onClose: {
+                pickedDay = nil
+            }
+        }
         .task(id: SearchKey(query: query, filter: filter)) {
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
@@ -120,6 +146,25 @@ struct VerbaSearchView: View {
                         .frame(minHeight: 44)
                 }
                 .buttonStyle(.plain)
+            } else if store.deskSearch != nil {
+                Button {
+                    Task { await store.loadOlderDeskResults() }
+                } label: {
+                    HStack(spacing: 6) {
+                        if store.isLoadingOlderDeskResults {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+                        }
+                        Text("Older results")
+                    }
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.plain)
+                .disabled(store.isLoadingOlderDeskResults)
+                .accessibilityIdentifier("verba.search.older")
             }
         }
     }
@@ -202,17 +247,25 @@ struct VerbaSearchView: View {
                 }
                 Menu {
                     ForEach(VerbaSearchFilter.After.allCases, id: \.self) { option in
-                        Button(L10n.text(option.rawValue)) { filter.after = option }
+                        Button(L10n.text(option.rawValue)) {
+                            filter.after = option
+                            filter.afterDay = nil
+                        }
                     }
+                    Button(L10n.text("Pick a date")) { pickedDay = .after }
                 } label: {
-                    filterChip(label: "After", value: L10n.text(filter.after.rawValue), isSet: filter.after != .anyDate)
+                    filterChip(label: "After", value: filter.afterDay.map { VerbaRemote.dayText($0) } ?? L10n.text(filter.after.rawValue), isSet: filter.after != .anyDate || filter.afterDay != nil)
                 }
                 Menu {
                     ForEach(VerbaSearchFilter.Before.allCases, id: \.self) { option in
-                        Button(L10n.text(option.rawValue)) { filter.before = option }
+                        Button(L10n.text(option.rawValue)) {
+                            filter.before = option
+                            filter.beforeDay = nil
+                        }
                     }
+                    Button(L10n.text("Pick a date")) { pickedDay = .before }
                 } label: {
-                    filterChip(label: "Before", value: L10n.text(filter.before.rawValue), isSet: filter.before != .anyDate)
+                    filterChip(label: "Before", value: filter.beforeDay.map { VerbaRemote.dayText($0) } ?? L10n.text(filter.before.rawValue), isSet: filter.before != .anyDate || filter.beforeDay != nil)
                 }
                 toggleChip("Has a file", isOn: filter.hasFile) {
                     filter.hasFile.toggle()
@@ -332,4 +385,37 @@ struct VerbaSearchView: View {
 private struct SearchKey: Equatable {
     let query: String
     let filter: VerbaSearchFilter
+}
+
+struct VerbaSearchDaySheet: View {
+    let title: String
+    let range: ClosedRange<Date>
+    let onPick: (Date) -> Void
+    let onClose: () -> Void
+    @State private var chosen: Date
+
+    init(title: String, start: Date, range: ClosedRange<Date>, onPick: @escaping (Date) -> Void, onClose: @escaping () -> Void) {
+        self.title = title
+        self.range = range
+        self.onPick = onPick
+        self.onClose = onClose
+        _chosen = State(initialValue: min(max(start, range.lowerBound), range.upperBound))
+    }
+
+    var body: some View {
+        VerbaSheet(title: title) {
+            DatePicker(L10n.text(title), selection: $chosen, in: range, displayedComponents: .date)
+                .datePickerStyle(.graphical)
+                .labelsHidden()
+                .tint(VerbaColor.accent)
+                .environment(\.locale, L10n.formatLocale)
+            HStack(spacing: 10) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: "Done", isCompact: true) { onPick(chosen) }
+                    .accessibilityIdentifier("verba.search.day.save")
+            }
+            .padding(.top, 10)
+        }
+    }
 }

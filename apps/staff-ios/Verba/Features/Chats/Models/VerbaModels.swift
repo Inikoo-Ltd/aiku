@@ -149,6 +149,8 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var wallpaper: VerbaChatWallpaper?
     var hasHistory = false
     var memberEvents: [VerbaMemberEvent] = []
+    var contextURL: URL?
+    var task: VerbaChatTask?
 
     var isSlack: Bool {
         slackChannelID != nil

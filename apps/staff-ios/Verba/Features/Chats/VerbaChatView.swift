@@ -37,6 +37,9 @@ struct VerbaChatView: View {
             if let chat, !chat.bookmarks.isEmpty {
                 bookmarks(chat.bookmarks)
             }
+            if let chat, chat.contextURL != nil || chat.task != nil {
+                VerbaOpsContextStrip(label: chat.title, url: chat.contextURL, task: chat.task)
+            }
             if let liveCall = VerbaCallCenter.shared.liveCall(inConversation: chat?.ulid) {
                 VerbaCallLiveBanner(call: liveCall)
             }

@@ -150,7 +150,13 @@ enum VerbaRemote {
             isOpenChannel: conversation.isOpen ?? false,
             wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet),
             hasHistory: conversation.type == "group" && conversation.name?.isEmpty == false && conversation.team == nil && conversation.contextType == nil && conversation.isAlertsFeed != true,
-            memberEvents: (conversation.memberEvents ?? []).reversed().map { VerbaMemberEvent(who: $0.name, kind: $0.kind ?? "", at: date($0.at), subject: $0.subjectName) }
+            memberEvents: (conversation.memberEvents ?? []).reversed().map { VerbaMemberEvent(who: $0.name, kind: $0.kind ?? "", at: date($0.at), subject: $0.subjectName) },
+            contextURL: conversation.contextUrl.flatMap(URL.init(string:)),
+            task: conversation.task.flatMap { task in
+                task.reference.map {
+                    VerbaChatTask(reference: $0, isOpen: task.isOpen ?? true, statusLabel: task.statusLabel, description: task.description, recordLabel: task.modelLabel, recordURL: task.modelUrl.flatMap(URL.init(string:)))
+                }
+            }
         )
     }
 

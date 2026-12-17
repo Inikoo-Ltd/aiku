@@ -108,6 +108,8 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var isAlertsFeed: Bool?
     var contextType: String?
     var contextLabel: String?
+    var contextUrl: String?
+    var task: VerbaAPIConversationTask?
     var participants: [VerbaAPIParticipant]?
     var myLeftAt: String?
     var canCall: Bool?
@@ -124,6 +126,15 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var wallpaper: VerbaAPIWallpaper?
     var wallpaperIsSet: Bool?
     var memberEvents: [VerbaAPIMemberEvent]?
+}
+
+struct VerbaAPIConversationTask: Decodable, Hashable, Sendable {
+    var reference: String?
+    var isOpen: Bool?
+    var statusLabel: String?
+    var description: String?
+    var modelLabel: String?
+    var modelUrl: String?
 }
 
 struct VerbaAPIMemberEvent: Decodable, Hashable, Sendable {
@@ -768,6 +779,7 @@ struct VerbaAPISlackHit: Decodable, Hashable, Sendable {
 
 struct VerbaAPISlackHits: Decodable, Sendable {
     var data: [VerbaAPISlackHit]?
+    var nextCursor: String?
 }
 
 struct VerbaAPISlackThread: Decodable, Sendable {
@@ -1723,9 +1735,10 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/typing"), method: .post))
     }
 
-    func slackSearch(query: String, filters: [URLQueryItem]) async throws -> [VerbaAPISlackHit] {
-        let items = filters + [URLQueryItem(name: "q", value: query)]
-        return try await client.send(Endpoint(path: path("slack-search"), queryItems: items), as: VerbaAPISlackHits.self).data ?? []
+    func slackSearch(query: String, filters: [URLQueryItem], cursor: String? = nil) async throws -> VerbaAPISlackHits {
+        var items = filters + [URLQueryItem(name: "q", value: query)]
+        if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
+        return try await client.send(Endpoint(path: path("slack-search"), queryItems: items), as: VerbaAPISlackHits.self)
     }
 
     func slackPeople() async throws -> [VerbaAPISlackPerson] {
