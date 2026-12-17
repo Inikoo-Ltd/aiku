@@ -4405,3 +4405,26 @@ test('an old Verba web app from Chrome is narrowed to /vx so it stops opening ev
         ->and($manifest)->not->toHaveKey('launch_handler')
         ->and(file_get_contents(resource_path('js/Composables/useVerbaApp.ts')))->toContain('/verba.webmanifest');
 });
+
+test('People who left never lists the Aiku assistant and Archive chats refuses it, while a real leaver is listed and cleared, INI-753', function () {
+    $admin = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+    $admin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $this->user->group));
+    $colleague = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+    $leaver    = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+    $assistant = \App\Actions\Tasks\GetAikuAssistant::run($this->user->group_id);
+
+    $leaverChat    = \App\Actions\Chat\Staff\StoreStaffConversation::run($colleague, ['user_ids' => [$leaver->id]]);
+    $assistantChat = \App\Actions\Chat\Staff\StoreStaffConversation::run($assistant, ['user_ids' => [$colleague->id]]);
+    $leaver->update(['status' => false]);
+
+    $listed = fn () => collect(actingAs($admin)->getJson(route('grp.chat.staff.leavers.index'))->assertSuccessful()->json('data'))->pluck('id');
+    expect($listed())->toContain($leaver->id)->not->toContain($assistant->id)
+        ->and($assistant->fresh()->status)->toBeFalse();
+
+    actingAs($admin)->postJson(route('grp.chat.staff.leavers.archive', $assistant->id))->assertForbidden();
+    expect($assistantChat->participants()->wherePivotNotNull('archived_at')->count())->toBe(0);
+
+    actingAs($admin)->postJson(route('grp.chat.staff.leavers.archive', $leaver->id))->assertSuccessful()->assertJson(['direct_chats' => 1]);
+    expect($leaverChat->participants()->wherePivotNull('archived_at')->count())->toBe(0)
+        ->and($listed())->not->toContain($leaver->id);
+});
