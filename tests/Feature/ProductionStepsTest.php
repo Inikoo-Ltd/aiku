@@ -1072,6 +1072,29 @@ test('a step counted in packs typed as a rounded fraction asks for whole packs',
     $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
 });
 
+test('a line packed in part trays is received in full, not one piece short', function () {
+    foreach (range(1, 400) as $pieces) {
+        expect(ArtefactManufactureTask::artefactsIn(ArtefactManufactureTask::stepQuantity($pieces, 0.0278), 0.0278))->toBe((float) $pieces);
+    }
+    expect(ArtefactManufactureTask::artefactsIn(18.19, 0.0278))->toBe(654.0)
+        ->and(ArtefactManufactureTask::artefactsIn(2.9, 1))->toBe(2.0);
+
+    $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 0.0278]]);
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 655]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    $step = $item->tasks()->first();
+
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $step), ['quantity_made' => 18.194]);
+
+    expect($step->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and($step->artefactsIn())->toBe(655.0)
+        ->and($item->refresh()->receivableQuantity())->toBe(655.0);
+
+    $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+});
+
 test('jobs planned for a day name no operator, and a step given to an operator is theirs alone on the floor', function () {
     $packingTask = stepTestManufactureTask($this->production);
     $this->artefact->manufactureTasks()->sync([
