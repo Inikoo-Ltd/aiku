@@ -37,6 +37,9 @@ struct VerbaChatView: View {
             if let chat, !chat.bookmarks.isEmpty {
                 bookmarks(chat.bookmarks)
             }
+            if let liveCall = VerbaCallCenter.shared.liveCall(inConversation: chat?.ulid) {
+                VerbaCallLiveBanner(call: liveCall)
+            }
             tabs(chat)
             switch tab {
             case .messages:

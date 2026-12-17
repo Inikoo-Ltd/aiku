@@ -929,6 +929,7 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
     var meetingUrl: String?
     var meetingLocked: Bool?
     var guestsWaiting: [VerbaAPICallGuest]?
+    var guestsIn: [VerbaAPICallGuest]?
     var startedByUserId: Int?
     var startedByName: String?
     var elapsedSeconds: Int?
@@ -1134,8 +1135,11 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("calls/\(callUlid)/invite"), method: .post, body: json(["user_ids": userIDs])), as: VerbaAPICallEnvelope.self).call
     }
 
-    func setCallRecording(_ callUlid: String, isOn: Bool) async throws -> VerbaAPICall {
-        try await client.send(Endpoint(path: path("calls/\(callUlid)/recording"), method: isOn ? .post : .delete), as: VerbaAPICallEnvelope.self).call
+    func setCallRecording(_ callUlid: String, isOn: Bool, keepAudioMonths: Int = 0) async throws -> VerbaAPICall {
+        let endpoint = isOn
+            ? Endpoint(path: path("calls/\(callUlid)/recording"), method: .post, body: json(["keep_audio_months": keepAudioMonths]))
+            : Endpoint(path: path("calls/\(callUlid)/recording"), method: .delete)
+        return try await client.send(endpoint, as: VerbaAPICallEnvelope.self).call
     }
 
     func lockMeeting(_ callUlid: String, isLocked: Bool) async throws -> VerbaAPICall {
