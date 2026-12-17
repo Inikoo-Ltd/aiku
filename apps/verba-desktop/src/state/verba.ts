@@ -50,7 +50,7 @@ import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
 import { loadLiveCalls, type StaffCall } from "../api/calls"
 import { nameChatsWith, receiveCallEvent, resetCalls } from "./calls"
-import { mentionsIn, setPersonNamer, slackNodesText } from "./mrkdwn"
+import { callsEveryoneIn, mentionsIn, setPersonNamer, slackNodesText } from "./mrkdwn"
 import { clearDrafts } from "./drafts"
 import { session } from "../session/session"
 import { notificationTextOf, plainTextOf } from "./messageText"
@@ -791,9 +791,12 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
     desk.unread_count += 1
     const isDirect = directDeskIds.value.has(channelId)
-    const mentionsMe = !!message && mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId)
+    const mentionsMe = !!message && (callsEveryoneIn(message.nodes) || mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId))
     if (mentionsMe) {
         desk.unread_mentions += 1
+    }
+    if (!message && !isDirect) {
+        reloadDesksSoon()
     }
     if (isDirect || mentionsMe) {
         const sender = message?.author?.name ? personName(message.author.user_id, message.author.name) : deskTitle(desk)

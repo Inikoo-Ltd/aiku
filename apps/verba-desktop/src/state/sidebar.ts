@@ -28,6 +28,7 @@ export interface SidebarRow {
     colourId: number
     avatarUrl: string | null
     unread: number
+    hasNew?: boolean
     hasMention: boolean
     isMuted: boolean
     isOnline: boolean | null
@@ -80,6 +81,7 @@ function deskRow(desk: SlackDesk): SidebarRow {
         avatarUrl: coworker?.avatar?.original ?? null,
         unread: isDirect ? desk.unread_count : desk.unread_mentions || 0,
         hasMention: desk.unread_mentions > 0,
+        hasNew: desk.unread_count > 0,
         isMuted: false,
         isOnline: isDirect && !desk.is_notes ? isOnline(desk.other_user_id) : null,
         lastAt: desk.last_message_at ?? "",
@@ -185,6 +187,8 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
 })
 
 export const orderedRows = computed(() => sidebarSections.value.filter((section) => !section.startsClosed).flatMap((section) => section.rows))
+
+export const hasUnreadDesks = computed(() => allDesks.value.some((desk) => !directDeskIds.value.has(desk.id) && !desk.is_archived && desk.unread_count > 0))
 
 export const unreadBySection = computed(() => {
     const counts: Record<"verbs" | "ops" | "desks", number> = { verbs: 0, ops: 0, desks: 0 }

@@ -1,5 +1,31 @@
 [
     {
+        "version": "0.2.29",
+        "date": "2026-12-17",
+        "title": "V·Desks with new messages stand out",
+        "image": null,
+        "sections": [
+            {
+                "heading": "V·Desks",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "New messages show in bold.",
+                        "text": "A V·Desk with messages you have not read is now in bold in the list, also when nobody mentioned you. Open it, or choose Mark as read, to clear it."
+                    },
+                    {
+                        "lead": "A dot on V·Desks.",
+                        "text": "The V·Desks button on the left shows a red dot while any of your V·Desks has something new. The number still counts only the messages that mention you."
+                    },
+                    {
+                        "lead": "Mentions count straight away.",
+                        "text": "A mention in a private V·Desk, and a message to @here or @channel, now adds to the number as it arrives instead of after the next restart."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.28",
         "date": "2026-12-17",
         "title": "Numbered lists, and formatting in every V·Desk",
