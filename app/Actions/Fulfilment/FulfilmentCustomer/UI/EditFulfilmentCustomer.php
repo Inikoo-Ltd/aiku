@@ -185,6 +185,14 @@ class EditFulfilmentCustomer extends OrgAction
                                     'value'       => Arr::get($fulfilmentCustomer->data, 'courier_email'),
                                     'required'    => false,
                                 ],
+                                'usual_parcel_size'  => [
+                                    'type'        => 'input',
+                                    'label'       => __('Usual parcel size (cm)'),
+                                    'information' => __('The length, width and height new parcels start with; APC books them as lightweight only up to 45 x 35 x 20 cm.'),
+                                    'value'       => implode(' x ', Arr::get($fulfilmentCustomer->data, 'usual_parcel_dimensions') ?? []),
+                                    'placeholder' => '5 x 5 x 5',
+                                    'required'    => false,
+                                ],
                             ]
                         ],
                         [
