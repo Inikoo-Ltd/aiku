@@ -149,7 +149,7 @@ class SearchConsoleClient
         ], $rows);
     }
 
-    private static function credentials(Website|SeoSite $subject): ?array
+    public static function credentials(Website|SeoSite $subject): ?array
     {
         $encodedSecret = Arr::get($subject->group->settings, 'gcp.oauthClientSecret') ?: config('app.analytics.google.client_oauth_secret');
 

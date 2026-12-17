@@ -11,7 +11,9 @@ use App\Actions\OrgAction;
 use App\Actions\Web\Seo\WithSeoSiteAuthorisation;
 use App\Models\Web\SeoSite;
 use App\Services\SearchConsole\SearchConsoleClient;
+use Google\Service\Exception as GoogleServiceException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -34,7 +36,11 @@ class ConnectSeoSiteSearchConsole extends OrgAction
             throw ValidationException::withMessages(['search_console' => __('No Google service account is set up on this installation.')]);
         }
 
-        $siteUrl = SearchConsoleClient::findSeoSiteUrl($site);
+        try {
+            $siteUrl = SearchConsoleClient::findSeoSiteUrl($site);
+        } catch (GoogleServiceException $e) {
+            throw ValidationException::withMessages(['search_console' => __('Google refused: :error', ['error' => Arr::get($e->getErrors(), '0.message', $e->getMessage())])]);
+        }
 
         if (!$siteUrl) {
             throw ValidationException::withMessages(['search_console' => __('Our account cannot see a Search Console property of :domain yet. Add it as a user on the property, then check again.', ['domain' => $site->domain])]);

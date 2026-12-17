@@ -99,6 +99,8 @@ const FIGURES: Record<string, string> = {
     chatgpt_citation_rate: ctrans("Cited by ChatGPT (%)"),
     cannibalised_keywords: ctrans("Keywords lost to our other domains"),
     cannibalised_traffic: ctrans("Traffic at stake to our other domains"),
+    ga4_organic_sessions: ctrans("Organic sessions, last 28 days (GA4)"),
+    ga4_organic_conversions: ctrans("Organic conversions, last 28 days (GA4)"),
 }
 
 const COMPONENT_LABELS: Record<string, string> = {
@@ -397,7 +399,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                 </SeoCard>
             </section>
 
-            <section v-if="aiVisibility.length || figure('cannibalised_keywords') !== null" class="grid gap-4 lg:grid-cols-2">
+            <section v-if="aiVisibility.length || figure('cannibalised_keywords') !== null || figure('ga4_organic_sessions') !== null" class="grid gap-4 lg:grid-cols-2">
                 <SeoCard v-if="aiVisibility.length" :title="ctrans('AI visibility')" :source="ctrans('DataForSEO Labs and LLM Mentions, ChatGPT answers to our prompts')">
                     <dl class="grid gap-4 sm:grid-cols-3">
                         <SeoKpi
@@ -423,6 +425,31 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                     <template #footer>
                         <Link :href="route('grp.seo.sites.ai_visibility', [site.id])" class="inline-flex items-center gap-1 font-medium text-[var(--app-accent-strong)] hover:underline">
                             {{ ctrans("Open AI visibility") }}
+                            <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[10px]" aria-hidden="true" />
+                        </Link>
+                    </template>
+                </SeoCard>
+
+                <SeoCard v-if="figure('ga4_organic_sessions') !== null" :title="ctrans('Google Analytics 4')" :source="ctrans('Google Analytics 4, last 28 days before the audit')">
+                    <dl class="grid gap-4 sm:grid-cols-2">
+                        <SeoKpi
+                            :label="ctrans('Organic sessions')"
+                            :hint="ctrans('Sessions from Organic Search in the site\'s GA4 property')"
+                            :value="short(figure('ga4_organic_sessions'))"
+                            :current="comparison?.figures.ga4_organic_sessions?.current"
+                            :previous="comparison?.figures.ga4_organic_sessions?.previous"
+                            percent />
+                        <SeoKpi
+                            :label="ctrans('Organic conversions')"
+                            :hint="ctrans('Key events of those sessions')"
+                            :value="short(figure('ga4_organic_conversions'))"
+                            :current="comparison?.figures.ga4_organic_conversions?.current"
+                            :previous="comparison?.figures.ga4_organic_conversions?.previous"
+                            percent />
+                    </dl>
+                    <template #footer>
+                        <Link :href="route('grp.seo.sites.traffic', [site.id])" class="inline-flex items-center gap-1 font-medium text-[var(--app-accent-strong)] hover:underline">
+                            {{ ctrans("Open Traffic") }}
                             <FontAwesomeIcon icon="fal fa-chevron-right" class="text-[10px]" aria-hidden="true" />
                         </Link>
                     </template>

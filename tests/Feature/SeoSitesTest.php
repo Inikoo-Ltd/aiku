@@ -788,7 +788,7 @@ test('the SEO menu holds the SEO tools of the group SEO team, WebOps keeps the r
     Pest\Laravel\get($old('/websites/crawler/12/structure'))->assertStatus(301)->assertRedirectContains('/seo/crawler/12/structure');
 });
 
-test('the workspace of an SEO site shows every tab of our own sites, and of the internal-only tabs only Search Console on an external site or a group domain outside Aiku', function () {
+test('the workspace of an SEO site shows every tab of our own sites, and Traffic and Search Console but not the website-only tabs on an external site or a group domain outside Aiku', function () {
     $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
     $external = SeoSite::firstOrCreate(
         ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-workspace.co.uk', 'country_code' => 'GB'],
@@ -800,8 +800,8 @@ test('the workspace of an SEO site shows every tab of our own sites, and of the 
     $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($internal, App\Enums\UI\Web\SeoSiteTabsEnum::SEARCH_CONSOLE);
 
     expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'traffic', 'search_console', 'page_speed', 'missing_pages', 'content'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console'])
-        ->and($tabs($groupDomain))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'traffic', 'search_console'])
+        ->and($tabs($groupDomain))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'traffic', 'search_console'])
         ->and($workspace['current'])->toBe('search_console')
         ->and($workspace['routes']['search_console'])->toBe(['name' => 'grp.seo.sites.search_console', 'parameters' => [$internal->id]]);
 });
@@ -1156,7 +1156,54 @@ test('our SEO site with a website has a Traffic tab showing its Website analytic
             ->where('pageTabs.current', 'visitors')
             ->has('visitors.table'));
 
-    Pest\Laravel\get(route('grp.seo.sites.traffic', [$groupDomain->id]))->assertNotFound();
+    Pest\Laravel\get(route('grp.seo.sites.traffic', [$groupDomain->id]))
+        ->assertOk()
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page->component('Org/Web/SeoSiteGa4Traffic', false));
+});
+
+test('an SEO site without a website of ours connects its GA4 property, shows sessions by channel and landing page compared with the previous period, keeps organic sessions in the audit, and disconnects keeping the data, INI-760', function () {
+    Pest\Laravel\actingAs($this->user);
+    $site = SeoSite::updateOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-ga4-client.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en', 'ga4_property' => null]
+    );
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $traffic  = fn (array $query = []) => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.traffic', [$site->id, ...$query]))->assertOk()->viewData('page')['props']), true);
+
+    expect($traffic()['traffic']['is_connected'])->toBeFalse()
+        ->and($traffic()['connection']['connect']['name'])->toBe('grp.models.group.seo_site.ga4.connect');
+
+    $settings = group()->settings;
+    group()->update(['settings' => data_set($settings, 'gcp.oauthClientSecret', null)]);
+    config(['app.analytics.google.client_oauth_secret' => null]);
+    Pest\Laravel\post(route('grp.models.group.seo_site.ga4.connect', $site->id))->assertSessionHasErrors('ga4');
+    Pest\Laravel\post(route('grp.models.group.seo_site.ga4.connect', $internal->id))->assertNotFound();
+
+    $site->update(['ga4_property' => 'properties/123']);
+    $day = fn (int $ago, string $channel, int $sessions, float $conversions) => App\Models\Web\SeoGa4Day::create(['seo_site_id' => $site->id, 'date' => today()->subDays($ago), 'channel' => $channel, 'sessions' => $sessions, 'users' => $sessions, 'new_users' => 1, 'engaged_sessions' => 1, 'conversions' => $conversions, 'revenue' => 10]);
+    $day(3, 'Organic Search', 40, 2);
+    $day(3, 'Direct', 10, 1);
+    $day(40, 'Organic Search', 20, 1);
+    App\Models\Web\SeoGa4LandingPage::create(['seo_site_id' => $site->id, 'date' => today()->subDays(3), 'landing_page' => '/sale', 'landing_page_hash' => md5('/sale'), 'sessions' => 30, 'conversions' => 2]);
+
+    $this->user->update(['settings' => [...($this->user->settings ?? []), 'selected_interval' => 'ctm', 'range_interval' => today()->subDays(29)->format('Ymd').'-'.today()->format('Ymd')]]);
+    $props = $traffic(['compare' => 'previous_period'])['traffic'];
+
+    expect($props['is_connected'])->toBeTrue()
+        ->and($props['totals']['sessions'])->toBe(50)
+        ->and($props['totals']['organic_sessions'])->toBe(40)
+        ->and($props['comparison']['organic_sessions'])->toBe(20)
+        ->and(collect($props['channels'])->pluck('channel')->all())->toBe(['Organic Search', 'Direct'])
+        ->and($props['landing_pages'][0])->toEqual(['landing_page' => '/sale', 'sessions' => 30, 'conversions' => 2])
+        ->and(App\Actions\Web\Seo\GetSeoGa4Traffic::lastDays($site))->toBe(['organic_sessions' => 40, 'organic_conversions' => 2.0, 'sessions' => 50])
+        ->and(App\Actions\Web\Seo\TakeSeoAuditSnapshot::run($site)['site']['ga4_organic_sessions'])->toBe(40);
+
+    Pest\Laravel\delete(route('grp.models.group.seo_site.ga4.disconnect', $site->id))->assertSessionHasNoErrors();
+
+    expect($site->refresh()->ga4_property)->toBeNull()
+        ->and(App\Models\Web\SeoGa4Day::where('seo_site_id', $site->id)->count())->toBe(3)
+        ->and(App\Actions\Web\Seo\GetSeoGa4Traffic::lastDays($site))->toBeNull()
+        ->and(App\Actions\Web\Seo\FetchSeoSiteGa4::run($site))->toBe(0);
 });
 
 test('traffic opens from Website analytics, and the old shop SEO dashboard addresses land on Traffic or on the SEO site, INI-717', function () {

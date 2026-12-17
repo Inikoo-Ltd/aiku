@@ -29,6 +29,7 @@ const send = (target: routeType) => {
     router.visit(route(target.name, target.parameters), {
         method: target.method as "post" | "delete",
         preserveScroll: true,
+        preserveState: true,
         onStart: () => {
             isSending.value = true
             connectionError.value = null
@@ -171,9 +172,8 @@ const searchChartSummary = computed(() => ctrans("Google Search clicks and impre
                 </template>
             </template>
             <p v-else class="mt-1">{{ ctrans("No Google service account is set up on this installation.") }}</p>
+            <p v-if="connectionError" role="alert" class="mt-2 text-red-700">{{ connectionError }}</p>
         </div>
-
-        <p v-if="connectionError" role="alert" class="px-5 pb-4 text-sm text-red-700">{{ connectionError }}</p>
 
         <p v-else-if="!search.latest_stored_day" class="px-5 pb-5 pt-3 text-sm text-gray-600">
             {{ ctrans("Search Console data is fetched every night. The first fetch loads the last 16 months.") }}

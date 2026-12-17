@@ -38,6 +38,7 @@ class TakeSeoAuditSnapshot
         'ai_mentions', 'ai_search_volume',
         'ai_overview_keywords', 'ai_overview_traffic', 'chatgpt_mention_rate', 'chatgpt_citation_rate',
         'cannibalised_keywords', 'cannibalised_traffic',
+        'ga4_organic_sessions', 'ga4_organic_conversions',
     ];
 
     public function handle(SeoSite $site): array
@@ -59,6 +60,7 @@ class TakeSeoAuditSnapshot
                 ...$this->chatgpt($site),
                 'cannibalised_keywords' => $cannibalisation['keywords'],
                 'cannibalised_traffic'  => $cannibalisation['traffic'],
+                ...$this->ga4($site),
             ],
             'cannibalisation' => array_slice($cannibalisation['rows'], 0, GetSeoCannibalisation::TOP_ROWS),
             ...$this->topKeywordsAndPages($site),
@@ -148,6 +150,20 @@ class TakeSeoAuditSnapshot
             'chatgpt_answers'       => $share['answers'] ?? null,
             'chatgpt_mention_rate'  => $share['mention_rate'] ?? null,
             'chatgpt_citation_rate' => $share['citation_rate'] ?? null,
+        ];
+    }
+
+    /**
+     * Organic sessions and conversions of the last 28 days from the GA4 property connected on a site without a
+     * website of ours (INI-760); null when none is connected.
+     */
+    private function ga4(SeoSite $site): array
+    {
+        $ga4 = GetSeoGa4Traffic::lastDays($site);
+
+        return [
+            'ga4_organic_sessions'    => $ga4['organic_sessions'] ?? null,
+            'ga4_organic_conversions' => $ga4['organic_conversions'] ?? null,
         ];
     }
 

@@ -35,6 +35,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property array $brand_terms
  * @property array|null $ai_brand_names
  * @property string|null $search_console_site_url
+ * @property string|null $ga4_property
  * @property \Illuminate\Support\Carbon|null $created_at
  * @property \Illuminate\Support\Carbon|null $updated_at
  * @property-read Group $group
