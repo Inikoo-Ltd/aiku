@@ -100,6 +100,11 @@ class UpdateFaireOrder extends OrgAction
                         modelData: Arr::except($transactionData, 'historical_asset')
                     );
 
+                    /** A damaged or missing claim splits a shipped item under a new id; it went out and is billed (HELP-5320). */
+                    if ($order->state == OrderStateEnum::DISPATCHED) {
+                        $transaction->update(['quantity_dispatched' => $transaction->quantity_ordered]);
+                    }
+
                     $this->createDeliveryNoteItem($order, $transaction);
                 }
 
