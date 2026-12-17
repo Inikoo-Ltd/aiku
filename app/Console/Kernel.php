@@ -109,6 +109,7 @@ use App\Actions\Web\Seo\FetchSeoAiMentions;
 use App\Actions\Web\Seo\PostSerpTasks;
 use App\Actions\Web\Seo\SyncSeoSites;
 use App\Actions\Web\Seo\RefreshTrackedKeywordVolumes;
+use App\Actions\Web\Seo\RunScheduledSeoAudits;
 use App\Actions\Web\Seo\SendSeoWeeklyReports;
 use App\Actions\Web\Seo\SuggestSeoContent;
 use App\Actions\Web\Website\PruneWebsiteVisitors;
@@ -1716,6 +1717,17 @@ class Kernel extends ConsoleKernel
                         monitorSlug: 'FetchCompetitorResearch',
                     ),
                 name: 'FetchCompetitorResearch',
+                type: 'job',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->job(RunScheduledSeoAudits::makeJob())
+                    ->monthlyOn(1, '04:00')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'RunScheduledSeoAudits',
+                    ),
+                name: 'RunScheduledSeoAudits',
                 type: 'job',
                 scheduledAt: now()->format('H:i')
             );

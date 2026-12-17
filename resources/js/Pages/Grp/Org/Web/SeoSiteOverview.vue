@@ -56,7 +56,7 @@ const props = defineProps<{
     pageHead: PageHeadingTypes
     site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
     tabs: { current: string, navigation: Navigation, routes: Record<string, routeType> }
-    audits: { id: number, date: string, cost: number | null }[]
+    audits: { id: number, date: string, cost: number | null, scheduled: boolean }[]
     audit: { id: number, date: string, formula_version: string | null, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
     comparison: { previous_audit_id: number, previous_date: string | null, formula_changed: boolean, figures: Record<string, { current: number | null, previous: number | null, change: number | null }> } | null
     routes: { self: routeType, portfolio: routeType, pdf: routeType | null }
@@ -127,7 +127,7 @@ const GATES: Record<string, string> = {
     homepage_not_https: ctrans("The homepage is not served over HTTPS"),
 }
 
-const auditOptions = computed(() => props.audits.map((audit) => ({ value: audit.id, label: useFormatTime(audit.date) + (audit.cost !== null ? ` · $${locale.number(audit.cost)}` : "") })))
+const auditOptions = computed(() => props.audits.map((audit) => ({ value: audit.id, label: useFormatTime(audit.date) + (audit.cost !== null ? ` · $${locale.number(audit.cost)}` : "") + (audit.scheduled ? ` · ${ctrans("scheduled")}` : "") })))
 
 const pick = (audit: number, compare?: number | null) => router.get(route(props.routes.self.name, props.routes.self.parameters), { audit, ...(compare ? { compare } : {}) }, { preserveScroll: true })
 

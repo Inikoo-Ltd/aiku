@@ -9,6 +9,7 @@ use App\Actions\Web\Crawl\AuditWebsite;
 use App\Actions\Web\Seo\CompareSeoAudits;
 use App\Actions\Web\Seo\GetSeoPortfolio;
 use App\Actions\Web\Seo\Json\GetSeoAuditEstimate;
+use App\Actions\Web\Seo\RunScheduledSeoAudits;
 use App\Actions\Web\Seo\RunSeoAudit;
 use App\Actions\Web\Seo\ScoreSeoAudit;
 use App\Actions\Web\Seo\StoreSeoCompetitor;
@@ -1219,6 +1220,36 @@ test('starting an audit while one is running is refused and queues nothing; a ru
         ->and($stale->error)->toBe('The audit was interrupted.')
         ->and($site->audits()->where('state', SeoAuditStateEnum::RUNNING)->count())->toBe(1);
     RunSeoAudit::assertPushed(1);
+});
+
+test('the monthly audit queues our active sites and Paid external ones, not Free, inactive, recently audited or running ones, and the Overview marks it scheduled, INI-758', function () {
+    Illuminate\Support\Facades\Queue::fake();
+    $site = fn (string $domain, array $labels) => SeoSite::updateOrCreate(['group_id' => $this->shop->group_id, 'domain' => $domain, 'country_code' => 'GB'], [...$labels, 'language_code' => 'en']);
+    $ours     = $site('aw-monthly-ours.co.uk', ['ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'plan' => null]);
+    $paid     = $site('aw-monthly-paid.co.uk', ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'plan' => SeoSitePlanEnum::PAID]);
+    $free     = $site('aw-monthly-free.co.uk', ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'plan' => SeoSitePlanEnum::FREE]);
+    $inactive = $site('aw-monthly-inactive.co.uk', ['ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::INACTIVE, 'plan' => null]);
+    $recent   = $site('aw-monthly-recent.co.uk', ['ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'plan' => null]);
+    $running  = $site('aw-monthly-running.co.uk', ['ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'plan' => null]);
+    $old      = $ours->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now()->subDays(30), 'finished_at' => now()->subDays(30), 'user_id' => $this->user->id]);
+    $recent->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now()->subDays(2), 'finished_at' => now()->subDays(2)]);
+    $running->audits()->create(['state' => SeoAuditStateEnum::RUNNING, 'started_at' => now()]);
+
+    RunScheduledSeoAudits::run();
+
+    $queued = fn (SeoSite $s) => fn ($action, array $parameters) => $parameters[0]->is($s);
+    RunSeoAudit::assertPushed(1, $queued($ours));
+    RunSeoAudit::assertPushed(1, $queued($paid));
+    foreach ([$free, $inactive, $recent, $running] as $skipped) {
+        RunSeoAudit::assertNotPushed($queued($skipped));
+    }
+
+    $scheduled = $ours->audits()->create(['state' => SeoAuditStateEnum::COMPLETED, 'started_at' => now(), 'finished_at' => now()]);
+    Pest\Laravel\actingAs($this->user);
+    Pest\Laravel\get(route('grp.seo.sites.show', $ours->id))
+        ->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+            ->where('audits.0.id', $scheduled->id)->where('audits.0.scheduled', true)
+            ->where('audits.1.id', $old->id)->where('audits.1.scheduled', false));
 });
 
 test('an audit whose estimated cost is more than the budget left is refused', function () {
