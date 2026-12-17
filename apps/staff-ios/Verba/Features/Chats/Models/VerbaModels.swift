@@ -513,6 +513,10 @@ struct VerbaStory: Identifiable, Hashable, Sendable {
     let place: String
     var imageURL: String?
     var chatID = ""
+    var importance = 0
+
+    var isCelebration: Bool { category == "Celebrations" }
+    var isImportant: Bool { !isCelebration && importance >= 4 }
 }
 
 struct VerbaStatusPreset: Identifiable, Hashable, Sendable {

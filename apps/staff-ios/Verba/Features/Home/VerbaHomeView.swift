@@ -143,16 +143,53 @@ struct VerbaHomeView: View {
                     .foregroundStyle(VerbaColor.muted)
                     .padding(.vertical, 8)
             }
-            ForEach(shown) { story in
+            ForEach(shown.filter(\.isImportant) + shown.filter { !$0.isImportant && !$0.isCelebration }) { story in
                 Button {
-                    if !story.chatID.isEmpty {
-                        router.open(VerbaRoute.chat(id: story.chatID))
-                    }
+                    open(story)
                 } label: {
                     storyCard(story)
                 }
                 .buttonStyle(.plain)
             }
+            let celebrations = shown.filter(\.isCelebration)
+            if !celebrations.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label(L10n.text("Celebrations"), systemImage: "birthday.cake")
+                        .font(.system(size: 11, weight: .bold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(Color(hex: 0xBE185D))
+                    ForEach(celebrations) { story in
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: story.headline)
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(VerbaColor.text)
+                                    .lineLimit(2)
+                                Text(verbatim: [story.author, story.place, VerbaRemote.dayTitle(story.day)].filter { !$0.isEmpty }.joined(separator: " · "))
+                                    .font(.system(size: 12))
+                                    .foregroundStyle(VerbaColor.muted)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 0)
+                            if !story.chatID.isEmpty {
+                                VerbaSecondaryButton(title: "Send wishes", systemImage: "gift") { open(story) }
+                            }
+                        }
+                        .padding(10)
+                        .background(Color(hex: 0xEC4899).opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                    }
+                }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(VerbaColor.line))
+            }
+        }
+    }
+
+    private func open(_ story: VerbaStory) {
+        if !story.chatID.isEmpty {
+            router.open(VerbaRoute.chat(id: story.chatID))
         }
     }
 
@@ -165,9 +202,20 @@ struct VerbaHomeView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .padding(.bottom, 4)
             }
-            Text(verbatim: "\(L10n.text(story.category)) · \(VerbaRemote.dayTitle(story.day))")
-                .font(.system(size: 12))
-                .foregroundStyle(VerbaColor.muted)
+            HStack(spacing: 6) {
+                if story.isImportant {
+                    Text("Important")
+                        .font(.system(size: 11, weight: .bold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(VerbaColor.badge)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(VerbaColor.dangerSoft, in: RoundedRectangle(cornerRadius: 4))
+                }
+                Text(verbatim: "\(L10n.text(story.category)) · \(VerbaRemote.dayTitle(story.day))")
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+            }
             Text(verbatim: story.headline)
                 .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(VerbaColor.text)

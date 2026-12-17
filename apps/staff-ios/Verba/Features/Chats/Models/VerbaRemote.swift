@@ -432,7 +432,8 @@ enum VerbaRemote {
             author: item["author"]?.string ?? "",
             place: item["where"]?.string ?? "",
             imageURL: image?.string ?? image?["original"]?.string,
-            chatID: chatID(fromURL: item["url"]?.string, ulidToChatID: ulidToChatID)
+            chatID: chatID(fromURL: item["url"]?.string, ulidToChatID: ulidToChatID),
+            importance: item["importance"]?.int ?? 0
         )
     }
 
