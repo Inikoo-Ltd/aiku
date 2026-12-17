@@ -24699,5 +24699,8 @@
     "Last 6 months": "6 bulan terakhir",
     "Month or range of months": "Bulan atau rentang bulan",
     "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Komisi yang dikenakan pada setiap faktur kontainer bertanggal di bulan yang dipilih tampil di sini, dibandingkan dengan barang pada faktur tersebut.",
-    "Last 3 months": "3 bulan terakhir"
+    "Last 3 months": "3 bulan terakhir",
+    "Preferred port of import": "Pelabuhan impor pilihan",
+    "Aura's suggestion is baking, any minute now": "Saran Aura sedang disiapkan, sebentar lagi siap",
+    "Aura's suggestion is baking, ready in about :minutes min": "Saran Aura sedang disiapkan, siap dalam sekitar :minutes mnt"
 }

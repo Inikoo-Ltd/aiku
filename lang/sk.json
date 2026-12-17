@@ -38653,5 +38653,7 @@
     "Last 6 months": "Posledných 6 mesiacov",
     "Month or range of months": "Mesiac alebo rozsah mesiacov",
     "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Tu sa zobrazuje provízia účtovaná na každej faktúre za kontajner s dátumom vo vybranom mesiaci alebo mesiacoch, v porovnaní s tovarom na faktúre.",
-    "The line is shipped, its quantity can only be lowered": "Riadok je odoslaný, jeho množstvo možno iba znížiť"
+    "The line is shipped, its quantity can only be lowered": "Riadok je odoslaný, jeho množstvo možno iba znížiť",
+    "Aura's suggestion is baking, any minute now": "Návrh od Aury sa pripravuje, bude hneď",
+    "Aura's suggestion is baking, ready in about :minutes min": "Návrh od Aury sa pripravuje, hotový asi o :minutes min"
 }

@@ -24404,5 +24404,8 @@
     "Last 6 months": "पछिल्ला ६ महिना",
     "Month or range of months": "महिना वा महिनाहरूको दायरा",
     "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "छानिएको महिना वा महिनाहरूको मितिका प्रत्येक कन्टेनर इनभ्वाइसमा लगाइएको कमिसन, इनभ्वाइसको सामानसँग तुलना गरेर, यहाँ देखिन्छ।",
-    "Last 3 months": "पछिल्ला ३ महिना"
+    "Last 3 months": "पछिल्ला ३ महिना",
+    "Preferred port of import": "आयातको रुचाइएको बन्दरगाह",
+    "Aura's suggestion is baking, any minute now": "Aura को सुझाव तयार हुँदैछ, केही क्षणमै तयार",
+    "Aura's suggestion is baking, ready in about :minutes min": "Aura को सुझाव तयार हुँदैछ, करिब :minutes मिनेटमा तयार"
 }

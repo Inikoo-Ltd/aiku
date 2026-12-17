@@ -14227,5 +14227,8 @@
     "This month": "Questo mese",
     "Last 3 months": "Ultimi 3 mesi",
     "This year": "Quest'anno",
-    "Previous period": "Periodo precedente"
+    "Previous period": "Periodo precedente",
+    "Preferred port of import": "Porto di importazione preferito",
+    "Aura's suggestion is baking, any minute now": "Il suggerimento di Aura è in preparazione, pronto a momenti",
+    "Aura's suggestion is baking, ready in about :minutes min": "Il suggerimento di Aura è in preparazione, pronto tra circa :minutes min"
 }

@@ -11099,5 +11099,8 @@
     "This month": "Denna månad",
     "Last 3 months": "Senaste 3 månaderna",
     "This year": "I år",
-    "Previous period": "Föregående period"
+    "Previous period": "Föregående period",
+    "Preferred port of import": "Önskad importhamn",
+    "Aura's suggestion is baking, any minute now": "Auras förslag förbereds, klart när som helst",
+    "Aura's suggestion is baking, ready in about :minutes min": "Auras förslag förbereds, klart om cirka :minutes min"
 }

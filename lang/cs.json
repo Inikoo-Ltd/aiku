@@ -28304,5 +28304,8 @@
     "Month or range of months": "Měsíc nebo rozsah měsíců",
     "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Zde se zobrazuje provize účtovaná na každé faktuře za kontejner s datem ve zvoleném měsíci nebo měsících, v porovnání se zbožím na faktuře.",
     "Last 3 months": "Poslední 3 měsíce",
-    "The line is shipped, its quantity can only be lowered": "Řádek je odeslán, jeho množství lze pouze snížit"
+    "The line is shipped, its quantity can only be lowered": "Řádek je odeslán, jeho množství lze pouze snížit",
+    "Preferred port of import": "Preferovaný přístav dovozu",
+    "Aura's suggestion is baking, any minute now": "Návrh od Aury se připravuje, bude hned",
+    "Aura's suggestion is baking, ready in about :minutes min": "Návrh od Aury se připravuje, hotový asi za :minutes min"
 }

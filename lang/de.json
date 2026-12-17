@@ -28107,5 +28107,8 @@
     "Month or range of months": "Monat oder Monatszeitraum",
     "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Hier steht die Provision, die auf jeder Containerrechnung mit Datum im gewählten Monat oder in den gewählten Monaten berechnet wurde, gemessen an den Waren der Rechnung.",
     "Last 3 months": "Letzte 3 Monate",
-    "The line is shipped, its quantity can only be lowered": "Die Position ist versandt, ihre Menge kann nur verringert werden"
+    "The line is shipped, its quantity can only be lowered": "Die Position ist versandt, ihre Menge kann nur verringert werden",
+    "Preferred port of import": "Bevorzugter Einfuhrhafen",
+    "Aura's suggestion is baking, any minute now": "Auras Vorschlag wird gerade zubereitet, gleich fertig",
+    "Aura's suggestion is baking, ready in about :minutes min": "Auras Vorschlag wird gerade zubereitet, fertig in etwa :minutes Min."
 }

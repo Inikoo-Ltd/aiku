@@ -17538,5 +17538,8 @@
     "Month or range of months": "Ay veya ay aralığı",
     "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Seçilen ay veya aylarda tarihli her konteyner faturasında alınan komisyon, faturadaki mallara göre burada gösterilir.",
     "Last 3 months": "Son 3 ay",
-    "Previous period": "Önceki dönem"
+    "Previous period": "Önceki dönem",
+    "Preferred port of import": "Tercih edilen ithalat limanı",
+    "Aura's suggestion is baking, any minute now": "Aura'nın önerisi hazırlanıyor, birazdan hazır",
+    "Aura's suggestion is baking, ready in about :minutes min": "Aura'nın önerisi hazırlanıyor, yaklaşık :minutes dk içinde hazır"
 }

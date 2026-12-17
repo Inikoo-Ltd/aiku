@@ -38636,5 +38636,7 @@
     "Last 6 months": "Últimos 6 meses",
     "Month or range of months": "Mes o rango de meses",
     "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Aquí se muestra la comisión cobrada en cada factura de contenedor con fecha en el mes o meses elegidos, frente a la mercancía de la factura.",
-    "The line is shipped, its quantity can only be lowered": "La línea está enviada, su cantidad solo se puede reducir"
+    "The line is shipped, its quantity can only be lowered": "La línea está enviada, su cantidad solo se puede reducir",
+    "Aura's suggestion is baking, any minute now": "La sugerencia de Aura se está preparando, lista en cualquier momento",
+    "Aura's suggestion is baking, ready in about :minutes min": "La sugerencia de Aura se está preparando, lista en unos :minutes min"
 }
