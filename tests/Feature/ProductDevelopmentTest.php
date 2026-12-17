@@ -3284,7 +3284,15 @@ test('a label made and ordered by hand before the Design tab priced it is taken 
         ->and($rows[0]['artwork']['set_price']['existing_code'])->toBe($byHand[0]['trade_unit']->code)
         ->and($rows[0]['artwork']['set_price']['needs_quantity'])->toBeFalse()
         ->and($rows[0]['artwork']['create_trade_unit']['existing_code'])->toBe($byHand[0]['trade_unit']->code)
-        ->and($rows[1]['artwork']['set_price']['needs_quantity'])->toBeTrue();
+        ->and($rows[1]['artwork']['set_price']['needs_quantity'])->toBeTrue()
+        ->and($rows[0]['artwork']['price'])->toBeNull()
+        ->and($rows[0]['artwork']['existing_price']['code'])->toBe($byHand[0]['supplier_product']->code)
+        ->and($rows[0]['artwork']['existing_price']['cost'])->toBe(0.75)
+        ->and($rows[0]['artwork']['existing_price']['units_per_carton'])->toBe(100);
+
+    $approverRow = collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $approver)['sections'])->firstWhere('name', 'Box')['rows'][0]['artwork'];
+    expect($approverRow['set_price'])->toBeNull()
+        ->and($approverRow['existing_price']['cost'])->toBe(0.75);
 
     $price = ['cost' => 0.8, 'units_per_carton' => 100, 'org_supplier_ids' => [$orgSupplier->id]];
     patch(route('grp.models.product_development.artwork.price', ['productDevelopmentArtwork' => $artworks[0]->id]), $price)->assertSessionHasNoErrors()->assertRedirect();
@@ -3295,6 +3303,11 @@ test('a label made and ordered by hand before the Design tab priced it is taken 
         ->and((float) $byHand[0]['supplier_product']->fresh()->cost)->toBe(0.8)
         ->and(\App\Models\Goods\TradeUnit::whereRaw('lower(code) = ?', [$byHand[0]['trade_unit']->code])->count())->toBe(1)
         ->and($first->components()->where('trade_unit_id', $byHand[0]['trade_unit']->id)->count())->toBe(1);
+
+    $rows = collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $this->user)['sections'])->firstWhere('name', 'Box')['rows'];
+    expect($rows[0]['artwork']['price']['cost'])->toBe(0.8)
+        ->and($rows[0]['artwork']['existing_price'])->toBeNull()
+        ->and($rows[1]['artwork']['existing_price']['code'])->toBe($byHand[1]['supplier_product']->code);
 
     $secondRoute = route('grp.models.product_development.artwork.price', ['productDevelopmentArtwork' => $artworks[1]->id]);
     patch($secondRoute, $price)->assertSessionHasErrors('quantity');

@@ -28260,5 +28260,11 @@
     "Nothing out of stock, doomed or critical needs ordering": "Nic vyprodaného, odepsaného ani kritického není třeba objednat",
     "Lines go on the draft purchase order, where you can change them before submitting": "Řádky se přidají do konceptu nákupní objednávky, kde je můžete před odesláním upravit",
     ":count to order": "K objednání: :count",
-    "nothing to order": "nic k objednání"
+    "nothing to order": "nic k objednání",
+    "Already set up as :code. Set price links it to this artwork.": "Už je založeno jako :code. Nastavení ceny jej propojí s tímto podkladem.",
+    "Already set up as :code, not linked to this artwork yet": "Už je založeno jako :code, s tímto podkladem zatím nepropojeno",
+    "Not linked yet": "Zatím nepropojeno",
+    "not linked": "nepropojeno",
+    "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "Už se nakupuje jako :code za :cost, :units ks v kartonu. Uložením se propojí s tímto podkladem; cenu měňte, jen pokud se změnila.",
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Zaškrtnuté SKU dnes stojí různě. Cena, kterou zadáte, nahradí každou z nich."
 }

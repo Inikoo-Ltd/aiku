@@ -28195,5 +28195,11 @@
     "Nothing out of stock, doomed or critical needs ordering": "Rien en rupture, en rupture inévitable ou critique à commander",
     "Lines go on the draft purchase order, where you can change them before submitting": "Les lignes vont dans le bon de commande brouillon, où vous pouvez les modifier avant de le soumettre",
     ":count to order": ":count à commander",
-    "nothing to order": "rien à commander"
+    "nothing to order": "rien à commander",
+    "Already set up as :code. Set price links it to this artwork.": "Déjà créé sous :code. Définir le prix le relie à cette maquette.",
+    "Already set up as :code, not linked to this artwork yet": "Déjà créé sous :code, pas encore relié à cette maquette",
+    "Not linked yet": "Pas encore relié",
+    "not linked": "non relié",
+    "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "Déjà acheté sous :code à :cost, :units par carton. L'enregistrement le relie à cette maquette ; ne changez le coût que s'il a changé.",
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Les SKU cochés ont aujourd'hui des coûts différents. Le coût saisi remplace chacun d'eux."
 }

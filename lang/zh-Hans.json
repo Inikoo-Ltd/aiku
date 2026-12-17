@@ -38629,5 +38629,10 @@
     ":supplier offered on :date another price or MOQ with :count proposed line for :organisation, and no buyer has accepted or rejected it yet.|:supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.": ":supplier 于 :date 为 :organisation 的 :count 条建议行提出了其他价格或最低起订量，尚无采购员接受或拒绝。",
     ":supplier proposes :count line to order|:supplier proposes :count lines to order": ":supplier 建议订购 :count 行",
     ":supplier proposes :count line worth :amount for :organisation: a product that will run short before a new order can arrive or within the months it chose. Accept it onto the draft purchase order or reject it.|:supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.": ":supplier 为 :organisation 建议 :count 行，总值 :amount：所列产品将在新订单到货前或在其所选月份内缺货。请将其接受到采购订单草稿中，或予以拒绝。",
-    "Only group admins can change the CHO penalty.": "只有集团管理员可以更改 CHO 罚扣。"
+    "Only group admins can change the CHO penalty.": "只有集团管理员可以更改 CHO 罚扣。",
+    "Already set up as :code. Set price links it to this artwork.": "已建为 :code。设置价格会将其关联到此设计稿。",
+    "Already set up as :code, not linked to this artwork yet": "已建为 :code，尚未关联到此设计稿",
+    "Not linked yet": "尚未关联",
+    "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "已按 :code 采购，单价 :cost，每箱 :units 个。保存后将其关联到此设计稿；仅在价格变动时修改成本。",
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "勾选的 SKU 目前成本各不相同。您输入的成本将替换每一个。"
 }
