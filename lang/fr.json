@@ -28248,5 +28248,6 @@
     "The line is shipped, its quantity can only be lowered": "La ligne est expédiée, sa quantité ne peut être que diminuée",
     "Preferred port of import": "Port d'importation préféré",
     "Aura's suggestion is baking, any minute now": "La suggestion d'Aura est en préparation, prête d'une minute à l'autre",
-    "Aura's suggestion is baking, ready in about :minutes min": "La suggestion d'Aura est en préparation, prête dans environ :minutes min"
+    "Aura's suggestion is baking, ready in about :minutes min": "La suggestion d'Aura est en préparation, prête dans environ :minutes min",
+    "Still in English": "Encore en anglais"
 }

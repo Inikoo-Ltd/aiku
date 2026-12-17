@@ -28116,5 +28116,6 @@
     "The line is shipped, its quantity can only be lowered": "Die Position ist versandt, ihre Menge kann nur verringert werden",
     "Preferred port of import": "Bevorzugter Einfuhrhafen",
     "Aura's suggestion is baking, any minute now": "Auras Vorschlag wird gerade zubereitet, gleich fertig",
-    "Aura's suggestion is baking, ready in about :minutes min": "Auras Vorschlag wird gerade zubereitet, fertig in etwa :minutes Min."
+    "Aura's suggestion is baking, ready in about :minutes min": "Auras Vorschlag wird gerade zubereitet, fertig in etwa :minutes Min.",
+    "Still in English": "Noch auf Englisch"
 }

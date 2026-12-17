@@ -14,6 +14,7 @@ use App\Actions\Catalogue\WithCollectionSubNavigation;
 use App\Actions\Catalogue\WithDepartmentSubNavigation;
 use App\Actions\Catalogue\WithFamilySubNavigation;
 use App\Actions\Catalogue\Product\GetProductsNeedReviewBadgeData;
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Actions\Masters\MasterAsset\GetMasterUpdatedBadgeData;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithCatalogueAuthorisation;
@@ -49,6 +50,26 @@ class IndexProductsInCatalogue extends OrgAction
     private string $bucket;
 
 
+    /**
+     * A shop text still word for word the master's English, in a shop that writes in another
+     * language: the master change reached it untranslated (HELP-5345).
+     */
+    public function applyInEnglishConstraints($query): void
+    {
+        $query->whereExists(function ($subQuery) {
+            $subQuery->selectRaw('1')
+                ->from('master_assets')
+                ->join('shops as in_english_shops', 'in_english_shops.id', 'products.shop_id')
+                ->whereColumn('master_assets.id', 'products.master_product_id')
+                ->whereRaw("in_english_shops.language_id <> (SELECT id FROM languages WHERE code = 'en')")
+                ->where(function ($subQuery) {
+                    foreach (SyncTextFromMaster::TEXT_FIELDS as $field) {
+                        $subQuery->orWhereRaw("products.$field <> '' AND products.$field IN (master_assets.$field, master_assets.{$field}_i8n->>'en')");
+                    }
+                });
+        });
+    }
+
     public function getElementGroups(Shop|MasterAsset $shop, $bucket = null): array
     {
         return [
@@ -63,6 +84,7 @@ class IndexProductsInCatalogue extends OrgAction
                     [
                         'price_not_match_master' => [__('Price/RRP ≠ Master'), null],
                         'needs_content_review'   => [__('Master text changed'), null],
+                        'in_english'             => [__('Still in English'), null],
                         'units_review'           => [__('Case size to review'), null],
                     ]
                 ),
@@ -80,7 +102,11 @@ class IndexProductsInCatalogue extends OrgAction
                         $query->whereNotNull('products.units_review');
                     }
 
-                    $states = array_diff($elements, ['price_not_match_master', 'needs_content_review', 'units_review']);
+                    if (in_array('in_english', $elements)) {
+                        $this->applyInEnglishConstraints($query);
+                    }
+
+                    $states = array_diff($elements, ['price_not_match_master', 'needs_content_review', 'units_review', 'in_english']);
                     if ($states) {
                         $query->whereIn('products.state', $states);
                     }

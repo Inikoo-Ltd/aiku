@@ -11,8 +11,7 @@ namespace App\Actions\Masters\MasterProductCategory;
 use App\Actions\Catalogue\ProductCategory\UpdateProductCategory;
 use App\Actions\Discounts\Offer\VolGr\FinishVolumeGrOfferFromMaster;
 use App\Actions\Discounts\Offer\VolGr\UpdateVolumeGrOfferFromMaster;
-use App\Actions\Helpers\Translations\GetCatalogueTranslationBrief;
-use App\Actions\Helpers\Translations\Translate;
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Actions\Masters\MasterAsset\UpdateMasterAsset;
 use App\Actions\Masters\MasterCollection\AttachModelToMasterCollection;
 use App\Actions\Masters\MasterCollection\DetachMasterModelFromMasterCollection;
@@ -28,7 +27,6 @@ use App\Actions\Traits\UI\WithImageCatalogue;
 use App\Actions\Web\Webpage\UpdateWebpage;
 use App\Enums\Catalogue\MasterProductCategory\MasterProductCategoryTypeEnum;
 use App\Models\Catalogue\Product;
-use App\Models\Helpers\Language;
 use App\Models\Masters\MasterCollection;
 use App\Models\Masters\MasterProductCategory;
 use App\Rules\AlphaDashDot;
@@ -219,86 +217,35 @@ class UpdateMasterProductCategory extends OrgAction
         $seoImageChanged = $seoImage || Arr::has($changed, 'seo_image_url');
 
         if ($seoImageChanged || Arr::hasAny($changed, ['name', 'description', 'description_title', 'description_extra', 'code', 'category_comparison', 'meta_description', 'seo_image_alt'])) {
-
-            $english      = Language::where('code', 'en')->first();
+            $translatedFields = array_values(array_intersect(array_keys($changed), [...SyncTextFromMaster::TEXT_FIELDS, 'category_comparison', ...SyncTextFromMaster::WEBPAGE_FIELDS]));
 
             foreach ($masterProductCategory->productCategories as $productCategory) {
-                $shop = $productCategory->shop;
+                $followMaster = data_get($productCategory->shop->settings, "catalog.{$productCategory->type->value}_follow_master");
 
-                $followMaster = data_get($shop->settings, "catalog.{$productCategory->type->value}_follow_master");
-
-                $shopLanguage = $shop->language;
-                $brief = GetCatalogueTranslationBrief::run($shopLanguage, $productCategory);
                 $dataToBeUpdated = [];
-
-                // Updates the affected field name using translation if follow_master_{field} is true
-                // Regardless, update is_x_reviewed to false when master is updated, to make it easier to track changes
-                if (Arr::has($changed, 'name')) {
-                    if ($followMaster) {
-                        $dataToBeUpdated['name'] = Translate::run($masterProductCategory->name, $english, $shopLanguage, 'catalogue', brief: $brief);
-                    }
-                    $dataToBeUpdated['is_name_reviewed'] = false;
+                foreach (array_intersect(array_keys($changed), SyncTextFromMaster::TEXT_FIELDS) as $field) {
+                    $dataToBeUpdated['is_'.$field.'_reviewed'] = false;
                 }
-
-                if (Arr::has($changed, 'description_title')) {
-                    if ($followMaster) {
-                        $dataToBeUpdated['description_title'] = Translate::run($masterProductCategory->description_title, $english, $shopLanguage, 'catalogue', brief: $brief);
-                    }
-                    $dataToBeUpdated['is_description_title_reviewed'] = false;
-                }
-
-                if (Arr::has($changed, 'description')) {
-                    if ($followMaster) {
-                        $dataToBeUpdated['description'] = Translate::run($masterProductCategory->description, $english, $shopLanguage, 'catalogue', brief: $brief);
-                    }
-                    $dataToBeUpdated['is_description_reviewed'] = false;
-                }
-
-                if (Arr::has($changed, 'description_extra')) {
-                    if ($followMaster) {
-                        $dataToBeUpdated['description_extra'] = Translate::run($masterProductCategory->description_extra, $english, $shopLanguage, 'catalogue', brief: $brief);
-                    }
-                    $dataToBeUpdated['is_description_extra_reviewed'] = false;
-                }
-
-                if (Arr::has($changed, 'category_comparison')) {
-                    if ($followMaster) {
-                        $translatedCategoryComparison = Translate::run(json_encode($masterProductCategory->category_comparison), $english, $shopLanguage, 'catalogue', brief: $brief);
-                        if (is_string($translatedCategoryComparison)) {
-                            $translatedCategoryComparison = json_decode($translatedCategoryComparison, true);
-                        }
-                        $dataToBeUpdated['category_comparison'] = $translatedCategoryComparison;
-                    }
-                }
-
                 if (Arr::has($changed, 'code')) {
                     $dataToBeUpdated['code'] = $masterProductCategory->code;
                 }
-
                 if ($dataToBeUpdated) {
                     UpdateProductCategory::make()->action($productCategory, $dataToBeUpdated);
                 }
 
-                $webpageData = [];
-                if ($followMaster && $productCategory->webpage) {
-                    if (Arr::has($changed, 'meta_description')) {
-                        $webpageData['description'] = Translate::run($masterProductCategory->meta_description, $english, $shopLanguage, 'catalogue', brief: $brief);
-                    }
-
-                    if (Arr::has($changed, 'seo_image_alt')) {
-                        $webpageData['seo_image_alt'] = filled($masterProductCategory->seo_image_alt)
-                            ? Translate::run($masterProductCategory->seo_image_alt, $english, $shopLanguage, 'catalogue', brief: $brief)
-                            : null;
-                    }
-
-                    if ($seoImageChanged) {
-                        $webpageData['seo_image_id']  = $masterProductCategory->seo_image_id;
-                        $webpageData['seo_image_url'] = $masterProductCategory->seo_image_url;
-                    }
+                if (!$followMaster) {
+                    continue;
                 }
 
-                if ($webpageData) {
-                    UpdateWebpage::make()->action($productCategory->webpage, $webpageData);
+                if ($translatedFields) {
+                    SyncTextFromMaster::dispatch($productCategory, $translatedFields);
+                }
+
+                if ($seoImageChanged && $productCategory->webpage) {
+                    UpdateWebpage::make()->action($productCategory->webpage, [
+                        'seo_image_id'  => $masterProductCategory->seo_image_id,
+                        'seo_image_url' => $masterProductCategory->seo_image_url,
+                    ]);
                 }
             }
         }
