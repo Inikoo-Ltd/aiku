@@ -21,6 +21,7 @@ enum ClaudeRoutineJobEnum: string
     case COMPETITOR_MATCHES = 'competitor_matches';
     case AIKU_CHAT = 'aiku_chat';
     case FULFILMENT_ORDER_EMAILS = 'fulfilment_order_emails';
+    case VERBA_AGENTS = 'verba_agents';
 
     /**
      * @return array<string, string>
@@ -34,6 +35,7 @@ enum ClaudeRoutineJobEnum: string
             self::COMPETITOR_MATCHES->value   => __('Competitor check'),
             self::AIKU_CHAT->value            => __('Aiku chat replies'),
             self::FULFILMENT_ORDER_EMAILS->value => __('Fulfilment order emails'),
+            self::VERBA_AGENTS->value         => __('Verba agents'),
         ];
     }
 
@@ -54,6 +56,9 @@ enum ClaudeRoutineJobEnum: string
      *
      * Fulfilment order emails are a few a day and an order waits for them: any hour, every 5 minutes at
      * most, well inside the hour after which an unread one goes to customer service.
+     *
+     * A person who mentioned a Verba agent is waiting for the answer: any hour, every 2 minutes, the
+     * shortest gap Claude's 30 starts an hour allow.
      */
     public function gapMinutes(CarbonInterface $at): ?int
     {
@@ -73,6 +78,7 @@ enum ClaudeRoutineJobEnum: string
             self::COMPETITOR_MATCHES   => $hour === 3 || $hour === 4 ? 61 : null,
             self::AIKU_CHAT            => 10,
             self::FULFILMENT_ORDER_EMAILS => 5,
+            self::VERBA_AGENTS         => 2,
         };
     }
 
