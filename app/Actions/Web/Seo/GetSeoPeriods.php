@@ -9,6 +9,7 @@
 namespace App\Actions\Web\Seo;
 
 use App\Helpers\ComparePeriod;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +27,7 @@ class GetSeoPeriods
     /**
      * @return array{traffic: array{from: string, to: string, previous_from: string|null, previous_to: string|null}|null, search: array{from: string, to: string, previous_from: string|null, previous_to: string|null}|null, label: string|null}
      */
-    public function handle(Website $website, ?string $fromDate, ?string $toDate, ?ComparePeriod $compare = null): array
+    public function handle(Website|SeoSite $website, ?string $fromDate, ?string $toDate, ?ComparePeriod $compare = null): array
     {
         if (!$fromDate) {
             return ['traffic' => null, 'search' => null, 'label' => null];
@@ -37,7 +38,9 @@ class GetSeoPeriods
         $from = Carbon::parse($fromDate)->startOfDay();
         $to   = Carbon::parse($toDate ?? today())->startOfDay();
 
-        $lastSearchDay = DB::table('search_console_page_days')->where('website_id', $website->id)->max('date');
+        $lastSearchDay = $website instanceof SeoSite
+            ? DB::table('seo_search_console_days')->where('seo_site_id', $website->id)->max('date')
+            : DB::table('search_console_page_days')->where('website_id', $website->id)->max('date');
         $searchTo      = $lastSearchDay ? Carbon::parse($lastSearchDay)->min($to) : null;
 
         $period = function (Carbon $from, Carbon $to) use ($compare) {

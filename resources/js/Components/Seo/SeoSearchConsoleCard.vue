@@ -5,18 +5,40 @@
 
 <script setup lang="ts">
 import { computed, inject, ref, type Ref } from "vue"
+import { router } from "@inertiajs/vue3"
 import Chart from "primevue/chart"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeltaBadge from "@/Components/DataDisplay/Dashboard/DeltaBadge.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import { accentColor, comparedDataset, comparedSeries, comparedWithText, dailyChartOptions, fillCalendar, formatDay } from "@/Components/Seo/seoCharts"
 import type { SearchPerformance } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
+import type { routeType } from "@/types/route"
 
 const props = defineProps<{
     search: SearchPerformance
     domain: string
+    connection?: { connect: routeType, disconnect: routeType } | null
 }>()
+
+const isSending = ref(false)
+const connectionError = ref<string | null>(null)
+
+const send = (target: routeType) => {
+    router.visit(route(target.name, target.parameters), {
+        method: target.method as "post" | "delete",
+        preserveScroll: true,
+        onStart: () => {
+            isSending.value = true
+            connectionError.value = null
+        },
+        onError: (errors) => connectionError.value = Object.values(errors)[0] ?? null,
+        onFinish: () => isSending.value = false,
+    })
+}
+
+const copyEmail = () => navigator.clipboard?.writeText(props.search.service_account_email ?? "")
 
 const locale = useLocaleStore()
 
@@ -132,16 +154,26 @@ const searchChartSummary = computed(() => ctrans("Google Search clicks and impre
                 {{ searchPeriodText }}
                 <span v-if="searchComparison" class="block">{{ comparedWithText(searchComparison) }}</span>
             </span>
+            <Button v-if="connection && isSearchConnected" type="tertiary" size="xs" :label="ctrans('Disconnect')" :loading="isSending" @click="send(connection.disconnect)" />
         </div>
 
         <div v-if="!isSearchConnected" class="px-5 pb-5 pt-3 text-sm text-gray-600">
             <p>{{ ctrans("Aiku cannot read Google Search Console for :domain yet.", { domain }) }}</p>
-            <p v-if="search.service_account_email" class="mt-1">
-                {{ ctrans("Add this account as a user on the domain's Search Console property:") }}
-                <span class="break-all font-mono text-xs text-gray-900">{{ search.service_account_email }}</span>
-            </p>
+            <template v-if="search.service_account_email">
+                <p class="mt-1">
+                    {{ ctrans("Add this account as a user on the domain's Search Console property:") }}
+                    <span class="break-all font-mono text-xs text-gray-900">{{ search.service_account_email }}</span>
+                    <Button v-if="connection" type="tertiary" size="xs" icon="fal fa-copy" :label="ctrans('Copy')" class="ml-2" @click="copyEmail" />
+                </p>
+                <template v-if="connection">
+                    <p class="mt-2">{{ ctrans("In Search Console open Settings, then Users and permissions, then Add user. Paste the account with Restricted permission, then check access here. Only an owner of the property can add users.") }}</p>
+                    <Button type="secondary" class="mt-3" :label="ctrans('Check access')" icon="fal fa-plug" :loading="isSending" @click="send(connection.connect)" />
+                </template>
+            </template>
             <p v-else class="mt-1">{{ ctrans("No Google service account is set up on this installation.") }}</p>
         </div>
+
+        <p v-if="connectionError" role="alert" class="px-5 pb-4 text-sm text-red-700">{{ connectionError }}</p>
 
         <p v-else-if="!search.latest_stored_day" class="px-5 pb-5 pt-3 text-sm text-gray-600">
             {{ ctrans("Search Console data is fetched every night. The first fetch loads the last 16 months.") }}

@@ -788,7 +788,7 @@ test('the SEO menu holds the SEO tools of the group SEO team, WebOps keeps the r
     Pest\Laravel\get($old('/websites/crawler/12/structure'))->assertStatus(301)->assertRedirectContains('/seo/crawler/12/structure');
 });
 
-test('the workspace of an SEO site shows every tab of our own sites, and never the internal-only tabs of an external site or a group domain outside Aiku', function () {
+test('the workspace of an SEO site shows every tab of our own sites, and of the internal-only tabs only Search Console on an external site or a group domain outside Aiku', function () {
     $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
     $external = SeoSite::firstOrCreate(
         ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-workspace.co.uk', 'country_code' => 'GB'],
@@ -800,8 +800,8 @@ test('the workspace of an SEO site shows every tab of our own sites, and never t
     $workspace = App\Enums\UI\Web\SeoSiteTabsEnum::workspace($internal, App\Enums\UI\Web\SeoSiteTabsEnum::SEARCH_CONSOLE);
 
     expect($tabs($internal))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'traffic', 'search_console', 'page_speed', 'missing_pages', 'content'])
-        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
-        ->and($tabs($groupDomain))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit'])
+        ->and($tabs($external))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console'])
+        ->and($tabs($groupDomain))->toBe(['overview', 'keywords', 'backlinks', 'competitors', 'ai_visibility', 'site_audit', 'search_console'])
         ->and($workspace['current'])->toBe('search_console')
         ->and($workspace['routes']['search_console'])->toBe(['name' => 'grp.seo.sites.search_console', 'parameters' => [$internal->id]]);
 });
@@ -1053,7 +1053,9 @@ test('our own SEO site has Search Console, Page speed, Missing pages and Content
         expect($props['workspace']['current'])->toBe($tab)
             ->and($props)->toHaveKey($prop);
 
-        Pest\Laravel\get(route('grp.seo.sites.'.$tab, $external->id))->assertNotFound();
+        if ($tab !== 'search_console') {
+            Pest\Laravel\get(route('grp.seo.sites.'.$tab, $external->id))->assertNotFound();
+        }
     }
 
     $content = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.content', $internal->id))->viewData('page')['props']), true);
@@ -1064,6 +1066,43 @@ test('our own SEO site has Search Console, Page speed, Missing pages and Content
     Pest\Laravel\patch(route('grp.models.seo_content_suggestion.dismiss', $suggestion->id))->assertSessionHasNoErrors();
 
     expect($suggestion->refresh()->state)->toBe(App\Enums\Web\Seo\SeoContentSuggestionStateEnum::DISMISSED);
+});
+
+test('an SEO site without a website of ours connects its Search Console property with Check access, shows its queries, and disconnects keeping the data, INI-759', function () {
+    Pest\Laravel\actingAs($this->user);
+    $site = SeoSite::updateOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-gsc-client.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en', 'search_console_site_url' => null]
+    );
+    $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $props    = fn () => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.search_console', $site->id))->assertOk()->viewData('page')['props']), true);
+
+    $before = $props();
+    expect($before['search']['is_connected'])->toBeFalse()
+        ->and($before['connection']['connect'])->toBe(['name' => 'grp.models.group.seo_site.search_console.connect', 'parameters' => [$site->id], 'method' => 'post'])
+        ->and(array_keys($before['tabs']['navigation']))->toBe(['search_queries', 'search_opportunities']);
+
+    $settings = group()->settings;
+    group()->update(['settings' => data_set($settings, 'gcp.oauthClientSecret', null)]);
+    config(['app.analytics.google.client_oauth_secret' => null]);
+    Pest\Laravel\post(route('grp.models.group.seo_site.search_console.connect', $site->id))->assertSessionHasErrors('search_console');
+    Pest\Laravel\post(route('grp.models.group.seo_site.search_console.connect', $internal->id))->assertNotFound();
+
+    $site->update(['search_console_site_url' => 'sc-domain:aw-test-gsc-client.co.uk']);
+    App\Models\Web\SeoSearchConsoleDay::create(['seo_site_id' => $site->id, 'date' => today()->subDays(3), 'country' => 'gbr', 'device' => 'mobile', 'clicks' => 7, 'impressions' => 140, 'position' => 4.5]);
+    App\Models\Web\SeoSearchConsoleQuery::create(['seo_site_id' => $site->id, 'date' => today()->subDays(3), 'page_url' => 'https://aw-test-gsc-client.co.uk/', 'query' => 'gsc client query', 'page_query_hash' => md5('x'), 'clicks' => 7, 'impressions' => 140, 'position' => 4.5]);
+
+    $after = $props();
+    expect($after['search']['is_connected'])->toBeTrue()
+        ->and($after['search']['site_url'])->toBe('sc-domain:aw-test-gsc-client.co.uk')
+        ->and($after['search']['clicks'])->toBe(7)
+        ->and($after['search_queries']['data'][0]['query'])->toBe('gsc client query');
+
+    Pest\Laravel\delete(route('grp.models.group.seo_site.search_console.disconnect', $site->id))->assertSessionHasNoErrors();
+
+    expect($site->refresh()->search_console_site_url)->toBeNull()
+        ->and(App\Models\Web\SeoSearchConsoleDay::where('seo_site_id', $site->id)->count())->toBe(1)
+        ->and(App\Actions\Web\SearchConsole\FetchSeoSiteSearchConsole::run($site))->toBe(0);
 });
 
 test('SEO > Site crawler lists the audit crawls of every SEO site, external ones included, and WebOps only the cache warming crawls, INI-716', function () {

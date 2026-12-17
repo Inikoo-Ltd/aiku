@@ -1645,6 +1645,17 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('search_console:fetch_seo_sites')
+                    ->dailyAt('02:40')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'FetchSeoSiteSearchConsole',
+                    ),
+                name: 'FetchSeoSiteSearchConsole',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('google_tag_manager:fetch')
                     ->dailyAt('02:50')
                     ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(

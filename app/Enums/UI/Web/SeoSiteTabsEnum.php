@@ -58,11 +58,12 @@ enum SeoSiteTabsEnum: string
     }
 
     /**
-     * Tabs that need our own website data: traffic, Search Console, visitors, our webpages.
+     * Tabs that need our own website data: traffic, visitors, our webpages. Search Console works for any site, its
+     * property connected with Check access when there is no website of ours (INI-759).
      */
     public function isInternalOnly(): bool
     {
-        return in_array($this, [self::TRAFFIC, self::SEARCH_CONSOLE, self::PAGE_SPEED, self::MISSING_PAGES, self::CONTENT], true);
+        return in_array($this, [self::TRAFFIC, self::PAGE_SPEED, self::MISSING_PAGES, self::CONTENT], true);
     }
 
     public function isAvailableFor(SeoSite $site): bool
