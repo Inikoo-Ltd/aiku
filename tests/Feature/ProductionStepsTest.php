@@ -3008,6 +3008,30 @@ test('an artisan who finishes their part short hands the rest to the other, and 
     $userA->employees()->detach($artisanA->id);
 });
 
+test('a job carried while a step is split between artisans stays split between the same artisans (HELP-5328)', function () {
+    [$making, $artisanA, $artisanB, $userA, $userB, $jobOrder] = splitMakingFixture($this);
+
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($userA, $making), ['quantity_made' => 300, 'outcome' => 'carry_over', 'rate_confirmed' => true]);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($userB, $making->refresh()), ['quantity_made' => 400, 'outcome' => 'carry_over', 'rate_confirmed' => true]);
+
+    $carried       = JobOrder::where('data->carried_from', $jobOrder->id)->firstOrFail();
+    $carriedMaking = $carried->jobOrderItems()->first()->tasks()->where('manufacture_task_id', $making->manufacture_task_id)->firstOrFail();
+
+    expect($carried->employee_id)->toBe($artisanA->id)
+        ->and((float) $carriedMaking->quantity_required)->toBe(644.0)
+        ->and($carriedMaking->allotments()->pluck('quantity', 'employee_id')->map(fn ($quantity) => (float) $quantity)->all())
+        ->toBe([$artisanA->id => 322.0, $artisanB->id => 322.0]);
+
+    foreach ([$userA, $userB] as $user) {
+        $card = collect(actingAs($user)->get(route('grp.org.productions.show.floor', [$this->organisation->slug, $this->production->slug]))
+            ->viewData('page')['props']['tasks'])->firstWhere('id', $carriedMaking->id);
+        expect($card['is_mine'])->toBeTrue()
+            ->and($card['quantity_required'])->toBe(322.0);
+    }
+
+    $userA->employees()->detach($artisanA->id);
+});
+
 test('making past your share takes it from what the other artisan still has to make, and the other sees only what is left of theirs', function () {
     [$making, $artisanA, $artisanB, $userA, $userB] = splitMakingFixture($this);
 
