@@ -64,7 +64,13 @@ struct VerbaChatListView: View {
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
                             }
+                            if entry.group == .verbs, let aikuUserID = askAikuUserID {
+                                askAikuRow(aikuUserID)
+                            }
                         }
+                    }
+                    if let aikuUserID = askAikuUserID, !store.groups(in: section, filter: filter).contains(where: { $0.group == .verbs }) {
+                        askAikuRow(aikuUserID)
                     }
                     loadState
                 }
@@ -228,6 +234,39 @@ struct VerbaChatListView: View {
         .accessibilityAction { open(chat) }
         .accessibilityAction(named: Text(L10n.text("More actions"))) { actionsChat = chat }
         .accessibilityIdentifier("verba.chat.\(chat.id)")
+    }
+
+    private var askAikuUserID: Int? {
+        section == .verbs && filter.trimmingCharacters(in: .whitespaces).isEmpty ? store.aikuUserID : nil
+    }
+
+    private func askAikuRow(_ aikuUserID: Int) -> some View {
+        Button {
+            Task {
+                let answer = await store.startChat(with: [aikuUserID])
+                if let chatID = answer.chatID {
+                    router.open(VerbaRoute.chat(id: chatID))
+                } else if let problem = answer.problem {
+                    toasts.show(problem, tone: .danger)
+                }
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "at")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(VerbaColor.sidebarText)
+                    .frame(width: 22)
+                Text("Ask Aiku")
+                    .font(.system(size: 15))
+                    .foregroundStyle(VerbaColor.sidebarText)
+                Spacer(minLength: 8)
+            }
+            .padding(.horizontal, 8)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("verba.chats.askAiku")
     }
 
     private func markUnread(_ chat: VerbaChat) {

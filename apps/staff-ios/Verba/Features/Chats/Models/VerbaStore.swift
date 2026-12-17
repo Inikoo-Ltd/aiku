@@ -85,6 +85,7 @@ final class VerbaStore {
     var loadProblem: String?
     var deskDirectory: [VerbaDeskListing] = []
     var canCreateDesks = false
+    var aikuUserID: Int?
     var deskDirectoryProblem: String?
     var loadingChatIDs: Set<String> = []
     var chatProblems: [String: String] = [:]
@@ -216,6 +217,7 @@ final class VerbaStore {
             chatCategories = confirmedCategories
         }
         canCreateDesks = desks?.isVerbaAdmin ?? false
+        aikuUserID = desks?.aikuUserId
         listedDesks = desks?.slackListedChannels ?? listedDesks
         if !coworkers.isEmpty {
             teamIDs = Set(coworkers.filter { $0.inTeam == true }.map { identity.local($0.id) })

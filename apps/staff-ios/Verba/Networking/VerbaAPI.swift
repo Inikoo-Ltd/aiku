@@ -538,6 +538,7 @@ struct VerbaAPISlackDesks: Decodable, Sendable {
     var isVerbaAdmin: Bool?
     var slackListedChannels: [VerbaAPIListedDesk]?
     var slackDirectChannels: [VerbaAPISlackChannel]?
+    var aikuUserId: Int?
 }
 
 struct VerbaAPIDirectGaps: Decodable, Hashable, Sendable {

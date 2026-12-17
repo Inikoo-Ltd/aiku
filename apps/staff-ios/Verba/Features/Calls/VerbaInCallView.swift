@@ -15,6 +15,7 @@ struct VerbaInCallView: View {
     @State private var panel: Panel?
     @State private var note: String?
     @State private var confirmsEndLink = false
+    @State private var pinnedTileID: String?
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -189,14 +190,37 @@ struct VerbaInCallView: View {
                 }
                 .frame(height: 96)
             }
-        } else if call.layout == .focus, let speaker = others.first(where: \.isSpeaking) ?? others.first {
+        } else if call.layout == .focus, let speaker = others.first(where: { $0.id == pinnedTileID }) ?? others.first(where: \.isSpeaking) ?? others.first {
             VStack(spacing: 10) {
                 VerbaCallTileView(tile: speaker, label: speaker.name, isMuted: speaker.isMuted, isSpeaking: speaker.isSpeaking, avatarSize: 92)
                     .frame(maxHeight: .infinity)
+                    .overlay(alignment: .topTrailing) {
+                        if speaker.id == pinnedTileID {
+                            Button {
+                                pinnedTileID = nil
+                            } label: {
+                                Image(systemName: "pin.fill")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 44, height: 44)
+                                    .background(.black.opacity(0.45), in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(8)
+                            .accessibilityLabel(Text(L10n.format("Unpin %@", speaker.name)))
+                            .accessibilityIdentifier("verba.call.unpin")
+                        }
+                    }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(others.filter { $0.id != speaker.id }) { tile in
-                        VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking)
-                            .frame(height: 124)
+                        Button {
+                            pinnedTileID = tile.id
+                        } label: {
+                            VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking)
+                                .frame(height: 124)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(L10n.format("Pin %@", tile.name)))
                     }
                     VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: call.me?.isSpeaking ?? false)
                         .frame(height: 124)
