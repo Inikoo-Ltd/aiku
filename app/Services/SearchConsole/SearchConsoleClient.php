@@ -9,6 +9,7 @@
 namespace App\Services\SearchConsole;
 
 use App\Models\Web\SeoApiRequest;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use Google\Client;
 use Google\Service\Exception as GoogleServiceException;
@@ -36,7 +37,7 @@ class SearchConsoleClient
     public const int CALLS_PER_SECOND = 10;
 
     private function __construct(
-        private readonly Website $website,
+        private readonly Website|SeoSite $subject,
         private readonly Webmasters $service,
         private readonly string $siteUrl,
         private readonly string $account
@@ -62,9 +63,37 @@ class SearchConsoleClient
         return new self($website, $service, $siteUrl, $account);
     }
 
-    public static function serviceAccountEmail(Website $website): ?string
+    /**
+     * An SEO site without a website of ours reads the property saved when its access was checked (INI-759).
+     */
+    public static function forSeoSite(SeoSite $site): ?self
     {
-        return Arr::get(self::credentials($website) ?? [], 'client_email');
+        $credentials = self::credentials($site);
+
+        if (!$credentials || !$site->search_console_site_url) {
+            return null;
+        }
+
+        return new self($site, self::service($credentials), $site->search_console_site_url, (string) ($credentials['client_email'] ?? $site->group_id));
+    }
+
+    /**
+     * The property of the SEO site's domain among those the service account can read, null when there is none.
+     */
+    public static function findSeoSiteUrl(SeoSite $site): ?string
+    {
+        $credentials = self::credentials($site);
+
+        if (!$credentials) {
+            return null;
+        }
+
+        return self::matchSiteUrl($site, self::service($credentials), (string) ($credentials['client_email'] ?? $site->group_id));
+    }
+
+    public static function serviceAccountEmail(Website|SeoSite $subject): ?string
+    {
+        return Arr::get(self::credentials($subject) ?? [], 'client_email');
     }
 
     public function siteUrl(): string
@@ -106,7 +135,7 @@ class SearchConsoleClient
         $request->dataState  = 'final';
 
         $rows = self::logged(
-            $this->website,
+            $this->subject,
             $this->account,
             'searchanalytics.query:'.implode(',', $dimensions),
             fn () => $this->service->searchanalytics->query($this->siteUrl, $request)->getRows() ?? []
@@ -120,9 +149,9 @@ class SearchConsoleClient
         ], $rows);
     }
 
-    private static function credentials(Website $website): ?array
+    public static function credentials(Website|SeoSite $subject): ?array
     {
-        $encodedSecret = Arr::get($website->group->settings, 'gcp.oauthClientSecret') ?: config('app.analytics.google.client_oauth_secret');
+        $encodedSecret = Arr::get($subject->group->settings, 'gcp.oauthClientSecret') ?: config('app.analytics.google.client_oauth_secret');
 
         if (!$encodedSecret) {
             return null;
@@ -142,18 +171,7 @@ class SearchConsoleClient
 
     private static function findSiteUrl(Website $website, Webmasters $service, string $account): ?string
     {
-        $domain     = Str::of($website->domain)->lower()->after('www.')->toString();
-        $candidates = [
-            "sc-domain:$domain",
-            "https://www.$domain/",
-            "https://$domain/",
-            "http://www.$domain/",
-            "http://$domain/",
-        ];
-
-        $siteEntries = self::logged($website, $account, 'sites.list', fn () => $service->sites->listSites()->getSiteEntry() ?? []);
-        $siteUrls    = Arr::pluck($siteEntries, 'siteUrl');
-        $siteUrl     = Arr::first($candidates, fn (string $candidate) => in_array($candidate, $siteUrls, true));
+        $siteUrl = self::matchSiteUrl($website, $service, $account);
 
         if ($siteUrl) {
             $websiteData = $website->data;
@@ -162,6 +180,23 @@ class SearchConsoleClient
         }
 
         return $siteUrl;
+    }
+
+    private static function matchSiteUrl(Website|SeoSite $subject, Webmasters $service, string $account): ?string
+    {
+        $domain     = Str::of($subject->domain)->lower()->after('www.')->toString();
+        $candidates = [
+            "sc-domain:$domain",
+            "https://www.$domain/",
+            "https://$domain/",
+            "http://www.$domain/",
+            "http://$domain/",
+        ];
+
+        $siteEntries = self::logged($subject, $account, 'sites.list', fn () => $service->sites->listSites()->getSiteEntry() ?? []);
+        $siteUrls    = Arr::pluck($siteEntries, 'siteUrl');
+
+        return Arr::first($candidates, fn (string $candidate) => in_array($candidate, $siteUrls, true));
     }
 
     public static function isWorthRetrying(Throwable $e): bool
@@ -184,7 +219,7 @@ class SearchConsoleClient
         return $e->getCode() === 429 || array_intersect($reasons, ['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded']) !== [];
     }
 
-    private static function logged(Website $website, string $account, string $endpoint, callable $call): array
+    private static function logged(Website|SeoSite $subject, string $account, string $endpoint, callable $call): array
     {
         $startedAt = hrtime(true);
 
@@ -198,22 +233,23 @@ class SearchConsoleClient
                 fn (Throwable $e) => self::isWorthRetrying($e)
             );
         } catch (Throwable $e) {
-            self::log($website, $endpoint, false, 0, $startedAt, $e->getMessage());
+            self::log($subject, $endpoint, false, 0, $startedAt, $e->getMessage());
 
             throw $e;
         }
 
-        self::log($website, $endpoint, true, count($result), $startedAt);
+        self::log($subject, $endpoint, true, count($result), $startedAt);
 
         return $result;
     }
 
-    private static function log(Website $website, string $endpoint, bool $isSuccess, int $rows, int $startedAt, ?string $error = null): void
+    private static function log(Website|SeoSite $subject, string $endpoint, bool $isSuccess, int $rows, int $startedAt, ?string $error = null): void
     {
         SeoApiRequest::create([
             'provider'    => self::PROVIDER,
             'endpoint'    => $endpoint,
-            'website_id'  => $website->id,
+            'website_id'  => $subject instanceof Website ? $subject->id : null,
+            'seo_site_id' => $subject instanceof SeoSite ? $subject->id : null,
             'is_success'  => $isSuccess,
             'rows'        => $rows,
             'duration_ms' => intdiv(hrtime(true) - $startedAt, 1_000_000),

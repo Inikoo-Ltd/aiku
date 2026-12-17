@@ -109,6 +109,7 @@ use App\Actions\Web\Seo\FetchSeoAiMentions;
 use App\Actions\Web\Seo\PostSerpTasks;
 use App\Actions\Web\Seo\SyncSeoSites;
 use App\Actions\Web\Seo\RefreshTrackedKeywordVolumes;
+use App\Actions\Web\Seo\RunScheduledSeoAudits;
 use App\Actions\Web\Seo\SendSeoWeeklyReports;
 use App\Actions\Web\Seo\SuggestSeoContent;
 use App\Actions\Web\Website\PruneWebsiteVisitors;
@@ -1644,6 +1645,28 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('search_console:fetch_seo_sites')
+                    ->dailyAt('02:40')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'FetchSeoSiteSearchConsole',
+                    ),
+                name: 'FetchSeoSiteSearchConsole',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->command('seo:fetch_ga4')
+                    ->dailyAt('02:45')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'FetchSeoSiteGa4',
+                    ),
+                name: 'FetchSeoSiteGa4',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('google_tag_manager:fetch')
                     ->dailyAt('02:50')
                     ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
@@ -1716,6 +1739,17 @@ class Kernel extends ConsoleKernel
                         monitorSlug: 'FetchCompetitorResearch',
                     ),
                 name: 'FetchCompetitorResearch',
+                type: 'job',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
+                $schedule->job(RunScheduledSeoAudits::makeJob())
+                    ->monthlyOn(1, '04:00')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'RunScheduledSeoAudits',
+                    ),
+                name: 'RunScheduledSeoAudits',
                 type: 'job',
                 scheduledAt: now()->format('H:i')
             );

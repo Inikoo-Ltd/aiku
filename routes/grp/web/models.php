@@ -902,6 +902,10 @@ use App\Actions\Web\Seo\RunSeoRankChecks;
 use App\Actions\Web\Seo\StartSeoAudit;
 use App\Actions\Web\Seo\StoreSeoSite;
 use App\Actions\Web\Seo\ToggleSeoKeywordWatch;
+use App\Actions\Web\SearchConsole\ConnectSeoSiteSearchConsole;
+use App\Actions\Web\SearchConsole\DisconnectSeoSiteSearchConsole;
+use App\Actions\Web\Seo\ConnectSeoSiteGa4;
+use App\Actions\Web\Seo\DisconnectSeoSiteGa4;
 use App\Actions\Web\Seo\ToggleSeoReportSubscription;
 use App\Actions\Web\Seo\UpdateSeoAiBrandNames;
 use App\Actions\Web\Seo\UpdateSeoAiPrompt;
@@ -2136,6 +2140,10 @@ Route::post('/group/seo-sites/{seoSite:id}/ai-visibility-run', RunSeoAiVisibilit
 Route::post('/group/seo-sites/{seoSite:id}/site-audit', StartSiteAudit::class)->name('group.seo_site.site_audit.store');
 Route::post('/group/seo-sites/{seoSite:id}/content-briefs', [StoreSeoContentBrief::class, 'inSeoSite'])->name('group.seo_site.content_brief.store');
 Route::post('/group/seo-sites/{seoSite:id}/report-subscription', ToggleSeoReportSubscription::class)->name('group.seo_site.report_subscription.toggle');
+Route::post('/group/seo-sites/{seoSite:id}/search-console', ConnectSeoSiteSearchConsole::class)->name('group.seo_site.search_console.connect');
+Route::delete('/group/seo-sites/{seoSite:id}/search-console', DisconnectSeoSiteSearchConsole::class)->name('group.seo_site.search_console.disconnect');
+Route::post('/group/seo-sites/{seoSite:id}/ga4', ConnectSeoSiteGa4::class)->name('group.seo_site.ga4.connect');
+Route::delete('/group/seo-sites/{seoSite:id}/ga4', DisconnectSeoSiteGa4::class)->name('group.seo_site.ga4.disconnect');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

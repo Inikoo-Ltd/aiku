@@ -6,7 +6,7 @@ struct VerbaChatListView: View {
     @Environment(VerbaTabs.self) private var tabs
     @Environment(ToastCenter.self) private var toasts
     @State private var filter = ""
-    @State private var collapsed: Set<VerbaListGroup> = []
+    @State private var collapsed: Set<VerbaListGroup> = [.archived]
     @State private var actionsChat: VerbaChat?
     @State private var wallpaperChat: VerbaChat?
     @State private var categoryChat: VerbaChat?
@@ -53,7 +53,7 @@ struct VerbaChatListView: View {
                         .padding(.bottom, 6)
                     ForEach(store.groups(in: section, filter: filter), id: \.group) { entry in
                         groupHeader(entry.group)
-                        if !collapsed.contains(entry.group) {
+                        if !collapsed.contains(entry.group) || (entry.group == .archived && !filter.trimmingCharacters(in: .whitespaces).isEmpty) {
                             ForEach(entry.chats) { chat in
                                 row(chat)
                             }
@@ -382,6 +382,7 @@ extension VerbaListGroup {
         case .groups: "Group chats"
         case .general: "General"
         case .privateDesks: "Private channels"
+        case .archived: "Archived"
         }
     }
 }

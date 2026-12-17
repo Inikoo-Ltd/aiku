@@ -18,6 +18,7 @@ enum VerbaColor {
     static let badge = Color(hex: 0xCD2553)
     static let primary = Color(hex: 0x007A5A)
     static let online = Color(hex: 0x2BAC76)
+    static let quiet = Color(hex: 0xA78BFA)
     static let star = Color(hex: 0xE8A317)
 
     static let surface = dynamic(light: 0xFFFFFF, dark: 0x1C1C1E)

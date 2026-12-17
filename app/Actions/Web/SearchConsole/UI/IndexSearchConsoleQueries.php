@@ -11,6 +11,8 @@ namespace App\Actions\Web\SearchConsole\UI;
 use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
 use App\Models\Web\SearchConsolePageQuery;
+use App\Models\Web\SeoSearchConsoleQuery;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use App\Services\QueryBuilder;
 use Closure;
@@ -28,31 +30,31 @@ class IndexSearchConsoleQueries extends OrgAction
 
     private const int PAGE_URLS_PER_QUERY = 5;
 
-    public function handle(Website $website, ?string $fromDate = null, ?string $toDate = null, ?string $prefix = null, bool $lowCtrOnly = false): LengthAwarePaginator
+    public function handle(Website|SeoSite $website, ?string $fromDate = null, ?string $toDate = null, ?string $prefix = null, bool $lowCtrOnly = false): LengthAwarePaginator
     {
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
-            $query->where('search_console_page_queries.query', 'ilike', '%'.addcslashes(strip_tags($value), '%_\\').'%');
+            $query->where('query', 'ilike', '%'.addcslashes(strip_tags($value), '%_\\').'%');
         });
 
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
 
-        $queryBuilder = QueryBuilder::for(SearchConsolePageQuery::class)
-            ->where('search_console_page_queries.website_id', $website->id)
-            ->when($fromDate, fn ($query) => $query->where('search_console_page_queries.date', '>=', Carbon::parse($fromDate)->toDateString()))
-            ->when($toDate, fn ($query) => $query->where('search_console_page_queries.date', '<=', Carbon::parse($toDate)->toDateString()))
-            ->groupBy('search_console_page_queries.query')
-            ->select('search_console_page_queries.query')
-            ->selectRaw('SUM(search_console_page_queries.clicks) as clicks')
-            ->selectRaw('SUM(search_console_page_queries.impressions) as impressions')
-            ->selectRaw('ROUND(SUM(search_console_page_queries.clicks) * 100.0 / NULLIF(SUM(search_console_page_queries.impressions), 0), 2) as ctr')
-            ->selectRaw('ROUND(SUM(search_console_page_queries.position * search_console_page_queries.impressions) / NULLIF(SUM(search_console_page_queries.impressions), 0), 1) as position')
-            ->selectRaw('COUNT(DISTINCT search_console_page_queries.page_url) as pages')
+        $queryBuilder = QueryBuilder::for($website instanceof SeoSite ? SeoSearchConsoleQuery::class : SearchConsolePageQuery::class)
+            ->where($website instanceof SeoSite ? 'seo_site_id' : 'website_id', $website->id)
+            ->when($fromDate, fn ($query) => $query->where('date', '>=', Carbon::parse($fromDate)->toDateString()))
+            ->when($toDate, fn ($query) => $query->where('date', '<=', Carbon::parse($toDate)->toDateString()))
+            ->groupBy('query')
+            ->select('query')
+            ->selectRaw('SUM(clicks) as clicks')
+            ->selectRaw('SUM(impressions) as impressions')
+            ->selectRaw('ROUND(SUM(clicks) * 100.0 / NULLIF(SUM(impressions), 0), 2) as ctr')
+            ->selectRaw('ROUND(SUM(position * impressions) / NULLIF(SUM(impressions), 0), 1) as position')
+            ->selectRaw('COUNT(DISTINCT page_url) as pages')
             ->when($lowCtrOnly, function ($query) {
-                $query->havingRaw('SUM(search_console_page_queries.impressions) >= ?', [self::OPPORTUNITY_MIN_IMPRESSIONS])
-                    ->havingRaw('SUM(search_console_page_queries.position * search_console_page_queries.impressions) / NULLIF(SUM(search_console_page_queries.impressions), 0) <= ?', [self::OPPORTUNITY_MAX_POSITION])
-                    ->havingRaw('SUM(search_console_page_queries.clicks) * 100.0 / NULLIF(SUM(search_console_page_queries.impressions), 0) < ?', [self::OPPORTUNITY_MAX_CTR]);
+                $query->havingRaw('SUM(impressions) >= ?', [self::OPPORTUNITY_MIN_IMPRESSIONS])
+                    ->havingRaw('SUM(position * impressions) / NULLIF(SUM(impressions), 0) <= ?', [self::OPPORTUNITY_MAX_POSITION])
+                    ->havingRaw('SUM(clicks) * 100.0 / NULLIF(SUM(impressions), 0) < ?', [self::OPPORTUNITY_MAX_CTR]);
             });
 
         $queries = $queryBuilder
@@ -71,10 +73,10 @@ class IndexSearchConsoleQueries extends OrgAction
      * Sets `page_urls` on every query of the page: the pages Google showed for it, the one with the
      * most clicks first, then the most impressions.
      */
-    private function attachPageUrls(LengthAwarePaginator $queries, Website $website, ?string $fromDate, ?string $toDate): void
+    private function attachPageUrls(LengthAwarePaginator $queries, Website|SeoSite $website, ?string $fromDate, ?string $toDate): void
     {
-        $pageUrls = SearchConsolePageQuery::query()
-            ->where('website_id', $website->id)
+        $pageUrls = ($website instanceof SeoSite ? SeoSearchConsoleQuery::query() : SearchConsolePageQuery::query())
+            ->where($website instanceof SeoSite ? 'seo_site_id' : 'website_id', $website->id)
             ->whereIn('query', $queries->getCollection()->pluck('query'))
             ->when($fromDate, fn ($query) => $query->where('date', '>=', Carbon::parse($fromDate)->toDateString()))
             ->when($toDate, fn ($query) => $query->where('date', '<=', Carbon::parse($toDate)->toDateString()))

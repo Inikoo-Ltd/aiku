@@ -39,6 +39,7 @@ const props = defineProps<{
     settings: Settings
     compare: CompareProp
     domain: string
+    connection?: { connect: routeType, disconnect: routeType } | null
     tabs: { current: string, navigation: Navigation }
     search: SearchPerformance | null
     search_queries?: object | null
@@ -94,7 +95,7 @@ provide("isLoadingOnTable", isLoadingOnTable)
     </div>
 
     <div class="mt-4">
-        <SeoSearchConsoleCard v-if="search" :search="search" :domain="domain" />
+        <SeoSearchConsoleCard v-if="search" :search="search" :domain="domain" :connection="connection" />
     </div>
 
     <section
