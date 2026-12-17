@@ -191,7 +191,7 @@ const pickProduct = (id: number | null) => {
 
 const packLine = (price: number, units: number | null | undefined, unit: string | null | undefined) => {
     const unitLabel = unit || ctrans("unit")
-    if (!units || units <= 1) {
+    if (!units || Number(units) === 1) {
         return ctrans(":price per :unit", { price: money(price), unit: unitLabel })
     }
     return ctrans(":price for :count · :unit_price per :unit", {
