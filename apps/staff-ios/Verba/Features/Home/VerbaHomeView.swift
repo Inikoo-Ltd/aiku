@@ -3,6 +3,9 @@ import SwiftUI
 struct VerbaHomeView: View {
     @Environment(AppRouter.self) private var router
     @Environment(VerbaTabs.self) private var tabs
+    @Environment(ToastCenter.self) private var toasts
+    @State private var callPicker: VerbaCallPersonSheet.Kind?
+    @State private var showsNewMeeting = false
     @State private var category = "All"
     @State private var peopleQuery = ""
     @State private var showsNewChat = false
@@ -33,6 +36,14 @@ struct VerbaHomeView: View {
                         homeAction("New Verb", systemImage: "square.and.pencil") { showsNewChat = true }
                         homeAction("Browse V-Desks", systemImage: "number") { showsBrowseDesks = true }
                     }
+                    if store.callsEnabled {
+                        HStack(spacing: 10) {
+                            homeAction("Call", systemImage: "phone") { callPicker = .voice }
+                            homeAction("Video call", systemImage: "video") { callPicker = .video }
+                            homeAction("Meeting", systemImage: "person.2") { showsNewMeeting = true }
+                                .accessibilityLabel(Text(L10n.text("New meeting")))
+                        }
+                    }
                     highlights
                     peopleCard
                 }
@@ -57,6 +68,13 @@ struct VerbaHomeView: View {
                 router.open(VerbaRoute.chat(id: chatID))
             }
         }
+        .verbaSheet(item: $callPicker) { kind in
+            VerbaCallPersonSheet(kind: kind) { callPicker = nil }
+        }
+        .verbaSheet(isPresented: $showsNewMeeting) {
+            VerbaNewMeetingSheet { showsNewMeeting = false }
+                .environment(toasts)
+        }
         .verbaSheet(isPresented: $showsNewChat) {
             VerbaNewChatSheet { chatID in
                 showsNewChat = false
@@ -78,6 +96,9 @@ struct VerbaHomeView: View {
         Button(action: action) {
             Label(L10n.text(title), systemImage: systemImage)
                 .font(.system(size: 14, weight: .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, 6)
                 .foregroundStyle(VerbaColor.text)
                 .frame(maxWidth: .infinity, minHeight: 40)
                 .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 8))
@@ -234,5 +255,59 @@ struct VerbaHomeView: View {
             }
             .buttonStyle(.plain)
         }
+    }
+}
+
+struct VerbaCallPersonSheet: View {
+    enum Kind: String, Identifiable {
+        case voice, video
+
+        var id: String { rawValue }
+    }
+
+    let kind: Kind
+    let onClose: () -> Void
+    @State private var query = ""
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: kind == .video ? "Video call" : "Call") {
+            TextField(L10n.text("Type a name"), text: $query)
+                .font(.system(size: 15))
+                .autocorrectionDisabled()
+                .padding(.horizontal, 12)
+                .frame(height: 42)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            VStack(spacing: 0) {
+                ForEach(people) { person in
+                    Button {
+                        onClose()
+                        VerbaCallCenter.shared.call(person.id, isVideo: kind == .video)
+                    } label: {
+                        HStack(spacing: 12) {
+                            VerbaAvatar(person, size: 28)
+                            Text(verbatim: person.name).font(.system(size: 15)).foregroundStyle(VerbaColor.text)
+                            Spacer()
+                            Image(systemName: kind == .video ? "video" : "phone")
+                                .font(.system(size: 15))
+                                .foregroundStyle(VerbaColor.primary)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            HStack {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    private var people: [VerbaPerson] {
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        return Array(store.coworkers.filter { words.isEmpty || $0.name.localizedCaseInsensitiveContains(words) }.prefix(8))
     }
 }

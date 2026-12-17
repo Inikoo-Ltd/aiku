@@ -436,7 +436,13 @@ enum VerbaCallOutcome: Hashable, Sendable {
     case live
     case noAnswer
     case missed
+    case declined
+    case cancelled
     case answered(minutes: Int)
+
+    var isBad: Bool {
+        self == .missed || self == .noAnswer || self == .declined
+    }
 }
 
 struct VerbaCallEntry: Identifiable, Hashable, Sendable {
@@ -455,6 +461,9 @@ struct VerbaCallEntry: Identifiable, Hashable, Sendable {
     var callUlid: String?
     var conversationUlid: String?
     var otherPersonID: Int?
+    var isIncoming = true
+    var canCallBack = false
+    var canJoin = false
 }
 
 struct VerbaBookmark: Identifiable, Hashable, Sendable {

@@ -820,6 +820,8 @@ struct VerbaAPICallRow: Decodable, Hashable, Sendable {
     var summary: String?
     var summaryPreview: String?
     var actionItemsCount: Int?
+    var canCallBack: Bool?
+    var canJoin: Bool?
 }
 
 struct VerbaAPICallSummary: Decodable, Sendable {
@@ -1085,8 +1087,15 @@ struct VerbaAPI: Sendable {
         return []
     }
 
-    func calls(page: Int = 1) async throws -> VerbaAPICallPage {
-        try await client.send(Endpoint(path: path("calls/items"), queryItems: [URLQueryItem(name: "callsPage", value: String(page))]), as: VerbaAPICallPage.self)
+    func calls(page: Int = 1, query: String = "", missedOnly: Bool = false) async throws -> VerbaAPICallPage {
+        var items = [URLQueryItem(name: "callsPage", value: String(page))]
+        if !query.isEmpty {
+            items.append(URLQueryItem(name: "filter[global]", value: query))
+        }
+        if missedOnly {
+            items.append(URLQueryItem(name: "filter[missed]", value: "1"))
+        }
+        return try await client.send(Endpoint(path: path("calls/items"), queryItems: items), as: VerbaAPICallPage.self)
     }
 
     func liveCalls() async throws -> VerbaAPILiveCalls {

@@ -99,6 +99,8 @@ final class VerbaStore {
     private(set) var olderProblemChatIDs: Set<String> = []
     private(set) var nextActivityBefore: String?
     private(set) var nextCallsPage: Int?
+    private(set) var callsQuery = ""
+    private(set) var callsMissedOnly = false
     private(set) var isLoadingMoreActivity = false
     private(set) var isLoadingMoreCalls = false
     private(set) var loadMoreProblem: String?
@@ -675,25 +677,33 @@ final class VerbaStore {
         }
     }
 
-    func loadMoreCalls(matching includes: (VerbaCallEntry) -> Bool) async {
-        guard let identity, !isLoadingMoreCalls else { return }
+    func loadMoreCalls() async {
+        guard let identity, !isLoadingMoreCalls, let number = nextCallsPage else { return }
         isLoadingMoreCalls = true
         loadMoreProblem = nil
         defer { isLoadingMoreCalls = false }
-        var foundAny = false
-        while !foundAny, let number = nextCallsPage {
-            do {
-                let page = try await api.calls(page: number)
-                guard nextCallsPage == number else { return }
-                let rows = (page.data ?? []).map { VerbaRemote.call($0, index: 0, identity: identity) }
-                foundAny = rows.contains(where: includes)
-                calls = Self.renumbered(calls + rows, key: \.callUlid, id: \.id)
-                nextCallsPage = number < (page.meta?.lastPage ?? number) ? number + 1 : nil
-            } catch {
-                reportLoadMore(error)
-                return
-            }
+        let query = callsQuery
+        let missedOnly = callsMissedOnly
+        do {
+            let page = try await api.calls(page: number, query: query, missedOnly: missedOnly)
+            guard nextCallsPage == number, query == callsQuery, missedOnly == callsMissedOnly else { return }
+            let rows = (page.data ?? []).map { VerbaRemote.call($0, index: 0, identity: identity) }
+            calls = Self.renumbered(calls + rows, key: \.callUlid, id: \.id)
+            nextCallsPage = number < (page.meta?.lastPage ?? number) ? number + 1 : nil
+        } catch {
+            reportLoadMore(error)
         }
+    }
+
+    func filterCalls(query: String, missedOnly: Bool) async {
+        let words = String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(100))
+        guard words != callsQuery || missedOnly != callsMissedOnly else { return }
+        callsQuery = words
+        callsMissedOnly = missedOnly
+        calls = []
+        nextCallsPage = nil
+        hasLoadedCalls = false
+        await loadCalls(markingSeen: false)
     }
 
     private func reportLoadMore(_ error: Error) {
@@ -747,7 +757,10 @@ final class VerbaStore {
             return
         }
         do {
-            let page = try await api.calls()
+            let query = callsQuery
+            let missedOnly = callsMissedOnly
+            let page = try await api.calls(query: query, missedOnly: missedOnly)
+            guard query == callsQuery, missedOnly == callsMissedOnly else { return }
             let fresh = (page.data ?? []).enumerated().map { VerbaRemote.call($1, index: $0, identity: identity) }
             let older = Self.rowsAfter(fresh.last?.callUlid, in: calls, key: \.callUlid)
             let hasMore = (page.meta?.lastPage ?? 1) > 1

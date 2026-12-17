@@ -226,7 +226,11 @@ struct VerbaChatView: View {
                 }
                 if chat.directPersonID != nil || chat.kind == .group || chat.kind == .team {
                     VerbaIconButton(systemName: "phone", label: "Call", tint: VerbaColor.muted) {
-                        startCall(in: chat)
+                        startCall(in: chat, isVideo: false)
+                    }
+                    .frame(width: 34)
+                    VerbaIconButton(systemName: "video", label: "Video call", tint: VerbaColor.muted) {
+                        startCall(in: chat, isVideo: true)
                     }
                     .frame(width: 34)
                 }
@@ -280,8 +284,8 @@ struct VerbaChatView: View {
         }
     }
 
-    private func startCall(in chat: VerbaChat) {
-        VerbaCallCenter.shared.start(in: chat, isVideo: false)
+    private func startCall(in chat: VerbaChat, isVideo: Bool) {
+        VerbaCallCenter.shared.start(in: chat, isVideo: isVideo)
     }
 
     private func openThread(_ messageID: Int) {

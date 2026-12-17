@@ -325,8 +325,10 @@ enum VerbaRemote {
         let title = row.who ?? ""
         let outcome: VerbaCallOutcome = switch row.status {
         case "live": .live
-        case "missed", "declined": .missed
-        case "no_answer", "cancelled": .noAnswer
+        case "missed": .missed
+        case "declined": .declined
+        case "no_answer": .noAnswer
+        case "cancelled": .cancelled
         default: .answered(minutes: max(1, ((row.durationSeconds ?? 0) + 59) / 60))
         }
         let others = (row.participants ?? []).filter { identity.local($0.id) != VerbaStore.meID }.compactMap(\.name)
@@ -346,7 +348,10 @@ enum VerbaRemote {
             actionItemsCount: row.actionItemsCount ?? 0,
             callUlid: row.ulid,
             conversationUlid: row.conversationUlid,
-            otherPersonID: row.otherUserId.map(identity.local)
+            otherPersonID: row.otherUserId.map(identity.local),
+            isIncoming: row.direction != "outgoing",
+            canCallBack: row.canCallBack ?? false,
+            canJoin: row.canJoin ?? false
         )
     }
 
