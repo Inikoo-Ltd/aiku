@@ -459,9 +459,7 @@ private struct VerbaNotificationSettings: View {
     }
 
     private func playSound() {
-        let ids: [String: SystemSoundID] = ["Message": 1007, "Knock": 1104, "Chime": 1016]
-        guard let id = ids[settings.popUpSound] else { return }
-        AudioServicesPlaySystemSound(id)
+        VerbaPopUpSound.play(settings.popUpSound)
     }
 }
 

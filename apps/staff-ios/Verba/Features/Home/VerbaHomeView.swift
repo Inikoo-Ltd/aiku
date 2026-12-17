@@ -99,7 +99,7 @@ struct VerbaHomeView: View {
                         } label: {
                             Text(L10n.text(name))
                                 .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(category == name ? .white : VerbaColor.textSoft)
+                                .foregroundStyle(category == name ? VerbaColor.sidebarStrong : VerbaColor.textSoft)
                                 .padding(.horizontal, 12)
                                 .frame(minHeight: 30)
                                 .background(category == name ? VerbaColor.sidebar : VerbaColor.surface, in: Capsule())

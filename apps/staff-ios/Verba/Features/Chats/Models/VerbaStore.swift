@@ -1147,6 +1147,12 @@ final class VerbaStore {
         }
     }
 
+    var iconUnread: Int {
+        [VerbaSection.ops, .verbs, .desks].reduce(0) { total, section in
+            total + chats(in: section).filter { !$0.isMuted }.reduce(0) { $0 + $1.unread }
+        }
+    }
+
     func unreadCount(in section: VerbaSection) -> Int {
         switch section {
         case .ops, .verbs, .desks:

@@ -533,6 +533,7 @@ struct VerbaChatView: View {
             VerbaMessageActions(
                 message: message,
                 hasTranslation: message.translation != nil,
+                showsOriginal: showsOriginal.contains(message.id) == VerbaSettings.shared.translatesMessages,
                 isCopyOnly: message.isSlack && chat?.isSlack != true,
                 onReact: { emoji in
                     store.toggleReaction(emoji, on: message.id, in: chatID)

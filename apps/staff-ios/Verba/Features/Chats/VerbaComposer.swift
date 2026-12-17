@@ -386,6 +386,7 @@ struct VerbaComposer: View {
 struct VerbaMessageActions: View {
     let message: VerbaMessage
     let hasTranslation: Bool
+    var showsOriginal = true
     var isCopyOnly = false
     let onReact: (String) -> Void
     let onReply: () -> Void
@@ -496,7 +497,7 @@ struct VerbaMessageActions: View {
             VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
             VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
             if hasTranslation {
-                VerbaSheetRow(systemImage: "character.bubble", title: "Show translation", action: onTranslate)
+                VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
             }
             markUnreadRow
             if !message.isCallEntry {

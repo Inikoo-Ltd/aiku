@@ -50,6 +50,7 @@ struct VerbaThreadView: View {
             VerbaMessageActions(
                 message: message,
                 hasTranslation: message.translation != nil,
+                showsOriginal: showsOriginal.contains(message.id) == VerbaSettings.shared.translatesMessages,
                 onReact: { emoji in
                     react(emoji, on: message)
                     actionsMessage = nil

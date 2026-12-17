@@ -52,6 +52,28 @@ enum VerbaRemote {
         return formatter.string(from: date)
     }
 
+    static func callNote(_ call: VerbaJSON, fallback: String, myUserID: Int?) -> String {
+        guard let outcome = call["outcome"]?.string else { return fallback }
+        let isScreen = call["kind"]?.string == "screen"
+        switch outcome {
+        case "answered":
+            let seconds = call["duration_seconds"]?.int ?? 0
+            let duration = seconds < 60
+                ? L10n.formatInSavedLanguage("%lld s", seconds)
+                : L10n.formatInSavedLanguage("%lld min", Int((Double(seconds) / 60).rounded()))
+            return L10n.formatInSavedLanguage(isScreen ? "Screen share, %@" : "Call, %@", duration)
+        case "declined":
+            return L10n.formatInSavedLanguage(isScreen ? "Screen share declined" : "Call declined")
+        case "missed":
+            if !isScreen, let myUserID, call["started_by_user_id"]?.int == myUserID { return L10n.formatInSavedLanguage("No answer") }
+            return L10n.formatInSavedLanguage(isScreen ? "Missed screen share" : "Missed call")
+        case "cancelled":
+            return L10n.formatInSavedLanguage(isScreen ? "Screen share cancelled" : "Call cancelled")
+        default:
+            return fallback
+        }
+    }
+
     static func dayText(_ date: Date?, now: Date = Date()) -> String {
         dayTitle(dayLabel(date, now: now))
     }
@@ -190,7 +212,7 @@ enum VerbaRemote {
             reactions: reactions,
             isForwarded: message.isForwarded ?? false,
             delivery: delivery,
-            note: message.call != nil ? (message.body ?? "") : nil,
+            note: message.call.map { callNote($0, fallback: message.body ?? "", myUserID: identity.myUserID) },
             isPinned: message.isPinned ?? false,
             isEdited: message.isEdited ?? false,
             readBy: readers,
