@@ -4025,6 +4025,24 @@ test('staff send some lines of a wholesale order to another company\'s warehouse
     UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['minimum_stock' => 0]);
 
     $addCard(round($goodsValue * 0.05, 2));
+    $sko->updateQuietly(['current_supplier_sku_cost' => null]);
+    $landAt = function (float $costPerSko) use ($sko): void {
+        if (DB::table('org_stock_histories')->where('org_stock_id', $sko->id)->update(['fifo_per_sku' => $costPerSko, 'lpp_per_sku' => null])) {
+            return;
+        }
+        DB::table('org_stock_histories')->insert([
+            'organisation_stock_history_id' => DB::table('organisation_stock_histories')->where('organisation_id', $sko->organisation_id)->value('id')
+                ?? DB::table('organisation_stock_histories')->insertGetId(['group_id' => $sko->group_id, 'organisation_id' => $sko->organisation_id, 'date' => now()->toDateString(), 'number_org_stocks' => 0, 'number_out_of_stock_org_stocks' => 0, 'number_location_org_stocks' => 0]),
+            'organisation_id' => $sko->organisation_id, 'org_stock_id' => $sko->id, 'date' => now()->toDateString(), 'fifo_per_sku' => $costPerSko,
+        ]);
+    };
+    $worthIt = fn (float $goods, ?float $cost) => ResolveCrossDispatch::make()->shippingRefusalFor($order->fresh(), $dispatcher, $goods, 450, $cost)?->value;
+    expect([$worthIt($goodsValue / 2, null), $worthIt($goodsValue / 2, 0.01), $worthIt($goodsValue, null), $worthIt($goodsValue, $goodsValue * 0.96)])
+        ->toBe(['shipping_over_limit', null, null, 'shipping_over_limit']);
+    $landAt($goodsValue);
+    $refused([$moved->id], 'shipping_over_limit');
+    $landAt(0.01);
+    expect(ResolveCrossDispatch::make()->goodsCost($order->fresh(), $dispatcher, [$moved->id]))->toBeGreaterThan(0.0)->toBeLessThan(1.0);
     $splitOrder = $move([$moved->id]);
     $order      = $order->fresh();
     $crossNote  = $splitOrder->deliveryNotes()->sole();
