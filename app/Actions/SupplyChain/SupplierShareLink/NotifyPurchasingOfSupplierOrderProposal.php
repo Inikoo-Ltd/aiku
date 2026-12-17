@@ -116,16 +116,16 @@ class NotifyPurchasingOfSupplierOrderProposal
 
         return match ($event) {
             UserNotificationEnum::SUPPLIER_VOLUME_QUOTE => [
-                __(':supplier proposes :count lines to order, with new prices or MOQ', $replacements),
-                __(':supplier proposes :count lines worth :amount for :organisation, and offers another price or MOQ on :offers of them. Accepting a line accepts its price and MOQ for every organisation; reject it, with a reason the supplier reads, if the price is too high.', $replacements),
+                trans_choice(':supplier proposes :count line to order, with a new price or MOQ|:supplier proposes :count lines to order, with new prices or MOQ', $proposals->count(), $replacements),
+                trans_choice(':supplier proposes :count line worth :amount for :organisation, and offers another price or MOQ on it. Accepting the line accepts its price and MOQ for every organisation; reject it, with a reason the supplier reads, if the price is too high.|:supplier proposes :count lines worth :amount for :organisation, and offers another price or MOQ on :offers of them. Accepting a line accepts its price and MOQ for every organisation; reject it, with a reason the supplier reads, if the price is too high.', $proposals->count(), $replacements),
             ],
             UserNotificationEnum::SUPPLIER_PLANNING_OVERDUE => [
                 __(':supplier: price or MOQ offer for :organisation still not answered', $replacements),
-                __(':supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.', $replacements),
+                trans_choice(':supplier offered on :date another price or MOQ with :count proposed line for :organisation, and no buyer has accepted or rejected it yet.|:supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.', $proposals->count(), $replacements),
             ],
             default => [
-                __(':supplier proposes :count lines to order', $replacements),
-                __(':supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.', $replacements),
+                trans_choice(':supplier proposes :count line to order|:supplier proposes :count lines to order', $proposals->count(), $replacements),
+                trans_choice(':supplier proposes :count line worth :amount for :organisation: a product that will run short before a new order can arrive or within the months it chose. Accept it onto the draft purchase order or reject it.|:supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.', $proposals->count(), $replacements),
             ],
         };
     }
