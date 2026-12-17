@@ -312,10 +312,20 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var isCallEntry = false
     var isSlack = false
     var slackText: String?
+    var moreFiles: [VerbaExtraFile] = []
 
     var editText: String {
         slackText.map(VerbaRemote.slackBoxText) ?? body
     }
+}
+
+struct VerbaExtraFile: Hashable, Sendable {
+    let name: String
+    let kind: String
+    let size: String
+    let isImage: Bool
+    var imageURL: String?
+    var fileURL: String?
 }
 
 struct VerbaReceipt: Hashable, Sendable {

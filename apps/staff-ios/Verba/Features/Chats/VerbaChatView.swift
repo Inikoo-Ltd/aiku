@@ -442,6 +442,8 @@ struct VerbaChatView: View {
                             onOpenThread: { openThread(message.id) },
                             onOpenAttachment: { openPreview(message.id) },
                             onDownload: { download(message) },
+                            onOpenExtraFile: { position in openPreview(message.id, position: position) },
+                            onDownloadExtraFile: { position in download(message, position: position) },
                             onAlertAction: { action in alertAction(action, on: message) },
                             onOpenReceipts: { sheet = .receipts(message) },
                             onRetry: { store.retry(message.id, in: chatID) },
@@ -569,7 +571,7 @@ struct VerbaChatView: View {
                 onTogglePin: {
                     store.togglePin(message.id, in: chatID)
                     sheet = nil
-                    toasts.show(L10n.text(message.isPinned ? "Unpinned" : "Pinned to this V·Desk"))
+                    toasts.show(L10n.text(message.isPinned ? "Unpinned" : chat?.isDesk == true ? "Pinned to this V·Desk" : "Pinned"))
                 },
                 onEditedVersions: hasEditedVersions(message) ? { sheet = .editedVersions(message) } : nil,
                 onEdit: {
@@ -801,9 +803,9 @@ struct VerbaChatView: View {
         }
     }
 
-    private func openPreview(_ messageID: Int) {
+    private func openPreview(_ messageID: Int, position: Int = 0) {
         let files = VerbaPickerItems.previewFiles(in: store.messages[chatID] ?? [])
-        guard let index = files.firstIndex(where: { $0.id == messageID }) else { return }
+        guard let index = files.firstIndex(where: { $0.messageID == messageID && $0.position == position }) else { return }
         preview = VerbaPreviewStart(files: files, index: index)
     }
 
@@ -884,8 +886,8 @@ struct VerbaChatView: View {
         }
     }
 
-    private func download(_ message: VerbaMessage) {
-        guard let file = VerbaPickerItems.previewFiles(in: [message]).first, let url = file.url else {
+    private func download(_ message: VerbaMessage, position: Int = 0) {
+        guard let file = VerbaPickerItems.previewFiles(in: [message]).first(where: { $0.position == position }), let url = file.url else {
             toasts.show(L10n.text("The file could not be downloaded."), tone: .danger)
             return
         }
@@ -1034,7 +1036,7 @@ struct VerbaPreviewStart: Identifiable {
     let files: [VerbaPreviewFile]
     let index: Int
 
-    var id: Int { files[index].id }
+    var id: String { files[index].id }
 }
 
 private struct VerbaOlderPage: Hashable {

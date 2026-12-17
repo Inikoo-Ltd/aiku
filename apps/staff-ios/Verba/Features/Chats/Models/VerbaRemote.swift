@@ -220,6 +220,9 @@ enum VerbaRemote {
             imageURL: imageURL(of: message)
         )
         mapped.fileURL = (message.attachments?.first ?? message.file)?.url
+        mapped.moreFiles = (message.attachments ?? []).dropFirst().map { file in
+            VerbaExtraFile(name: file.name ?? "", kind: file.type ?? "", size: size(file.size), isImage: file.isImage == true, imageURL: file.isImage == true ? file.url : nil, fileURL: file.url)
+        }
         mapped.voiceURL = message.voice?.url
         mapped.isCallEntry = message.call != nil
         mapped.approval = message.approval.map(approval)
@@ -503,6 +506,9 @@ enum VerbaRemote {
         )
         mapped.isSlack = true
         mapped.slackText = message.text
+        mapped.moreFiles = (message.files ?? []).dropFirst().filter { $0.audioType == nil }.map { file in
+            VerbaExtraFile(name: file.name ?? "", kind: file.type ?? "", size: size(file.size), isImage: file.isImage == true && file.url != nil, imageURL: file.isImage == true ? file.thumbnailUrl ?? file.url : nil, fileURL: file.url)
+        }
         if let file {
             if file.audioType != nil, let url = file.url {
                 mapped.attachment = .voice(seconds: 0)

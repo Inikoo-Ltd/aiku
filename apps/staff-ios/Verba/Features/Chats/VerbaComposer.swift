@@ -489,8 +489,16 @@ struct VerbaMessageActions: View {
     private var deskRows: some View {
         VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
         VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        if !message.isSlack {
+            VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
+            if hasTranslation {
+                VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
+            }
+        }
         markUnreadRow
         VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin from channel" : "Pin to channel", action: onTogglePin ?? onDismiss)
+        recordRows
+        reminderRows
         if let onEditedVersions {
             VerbaSheetRow(systemImage: "clock.arrow.circlepath", title: "Edited versions", action: onEditedVersions)
         }
@@ -531,16 +539,11 @@ struct VerbaMessageActions: View {
                 VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
             }
             markUnreadRow
-            if !message.isCallEntry {
-                VerbaSheetDivider()
-                VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)
-                VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onRaiseTicket ?? onDismiss)
-                VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onAddToTicket ?? onDismiss)
+            if let onTogglePin, message.id > 0 {
+                VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin" : "Pin to this conversation", action: onTogglePin)
             }
-            VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me at a time…", action: onRemindAtTime ?? onDismiss)
+            recordRows
+            reminderRows
             if isMine {
                 VerbaSheetDivider()
                 if let onEditedVersions {
@@ -548,6 +551,24 @@ struct VerbaMessageActions: View {
                 }
                 ownRows
             }
+    }
+
+    @ViewBuilder
+    private var recordRows: some View {
+        if !message.isCallEntry {
+            VerbaSheetDivider()
+            VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)
+            VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onRaiseTicket ?? onDismiss)
+            VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onAddToTicket ?? onDismiss)
+        }
+    }
+
+    @ViewBuilder
+    private var reminderRows: some View {
+        VerbaSheetDivider()
+        VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
+        VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }
+        VerbaSheetRow(systemImage: "alarm", title: "Remind me at a time…", action: onRemindAtTime ?? onDismiss)
     }
 
     private func remind(at date: Date) {
