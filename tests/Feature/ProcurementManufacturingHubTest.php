@@ -814,6 +814,9 @@ describe('partner shopping list', function () {
     });
 
     test('a picked partner request is listed with its order until the order reaches the warehouse', function () {
+        $monday = now()->next('Monday')->setTime(10, 0);
+        $this->travelTo($monday);
+
         $item   = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 3]);
         $result = CherryPickPartnerShoppingListItems::make()->action($this->orgPartner->partner, [['id' => $item->id]]);
 
@@ -826,7 +829,7 @@ describe('partner shopping list', function () {
 
         $this->travel(1)->days();
         expect(collect(GetProductIncomingStock::make()->forOrgStocks([$this->buyerOrgStock->id]))->firstWhere('type', 'partner_request')['eta'])->toBe($line['eta']);
-        $this->travelBack();
+        $this->travelTo($monday);
 
         $item->refresh()->transaction->updateQuietly(['created_at' => now()->subDays(60)]);
         $late = collect(GetProductIncomingStock::make()->forOrgStocks([$this->buyerOrgStock->id]))->firstWhere('type', 'partner_request');
@@ -839,6 +842,9 @@ describe('partner shopping list', function () {
     });
 
     test('a partner stock delivery keeps its expected date and is late once it has passed, not rolled to tomorrow (PRE-175)', function () {
+        $monday = now()->next('Monday')->setTime(10, 0);
+        $this->travelTo($monday);
+
         $seller = $this->orgPartner->partner;
         if (!$seller->warehouses()->exists()) {
             StoreWarehouse::make()->action($seller, Warehouse::factory()->definition());
@@ -855,7 +861,7 @@ describe('partner shopping list', function () {
         $this->travel(1)->days();
         expect($line()['eta'])->toBe($onTime['eta'])
             ->and($line()['is_overdue'])->toBeFalse();
-        $this->travelBack();
+        $this->travelTo($monday);
 
         $stockDelivery->updateQuietly(['dispatched_at' => now()->subDays(60)]);
         expect($line()['is_overdue'])->toBeTrue()
@@ -874,9 +880,51 @@ describe('partner shopping list', function () {
         expect($line()['is_overdue'])->toBeFalse()
             ->and($line()['eta'])->toBe(now()->addDay()->toDateString());
 
-        $stockDelivery->updateQuietly(['received_at' => now()->subDays(3)]);
+        $stockDelivery->updateQuietly(['received_at' => now()->subDays(5)]);
         expect($line()['is_overdue'])->toBeTrue();
 
+        $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::CANCELLED]);
+    });
+
+    test('a worked out date moves off weekends and HR closures, and is only late once the open day has passed (HELP-5322)', function () {
+        $this->travelTo(now()->next('Monday')->setTime(10, 0));
+
+        $seller = $this->orgPartner->partner;
+        if (!$seller->warehouses()->exists()) {
+            StoreWarehouse::make()->action($seller, Warehouse::factory()->definition());
+        }
+
+        $item          = submittedPartnerShoppingListItem($this->orgPartner, $this->buyerOrgStock, ['quantity' => 9]);
+        $result        = CherryPickPartnerShoppingListItems::make()->action($seller, [['id' => $item->id]]);
+        $stockDelivery = SendPartnerOrderToWarehouse::make()->action($result['orders'][0]);
+        $line          = fn () => collect(GetProductIncomingStock::make()->forOrgStocks([$this->buyerOrgStock->id]))->firstWhere('reference', $stockDelivery->reference);
+        $day           = fn (int $days) => now()->addDays($days)->toDateString();
+
+        $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::RECEIVED, 'received_at' => now()]);
+        expect($line()['eta'])->toBe($day(1));
+
+        $holiday = $stockDelivery->organisation->holidays()->create([
+            'group_id' => $stockDelivery->group_id,
+            'type'     => \App\Enums\HumanResources\Holiday\HolidayTypeEnum::COMPANY,
+            'year'     => now()->year,
+            'label'    => 'Shutdown',
+            'from'     => $day(1),
+            'to'       => $day(4),
+        ]);
+        $reopening = $day(7);
+        expect($line()['eta'])->toBe($reopening);
+
+        $this->travel(3)->days();
+        expect($line())->toMatchArray(['eta' => $reopening, 'is_overdue' => false]);
+        $this->travel(5)->days();
+        expect($line()['is_overdue'])->toBeTrue();
+        $this->travel(-8)->days();
+
+        $typed = $day(2);
+        $stockDelivery->updateQuietly(['data' => array_merge($stockDelivery->data ?? [], ['estimated_receiving_date' => $typed])]);
+        expect($line())->toMatchArray(['eta' => $typed, 'is_estimate' => false]);
+
+        $holiday->delete();
         $stockDelivery->updateQuietly(['state' => StockDeliveryStateEnum::CANCELLED]);
     });
 

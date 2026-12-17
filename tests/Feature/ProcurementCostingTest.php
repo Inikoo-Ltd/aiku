@@ -421,6 +421,8 @@ test('organisation navigation leaves out the menu of closed shops', function () 
 });
 
 test('incoming stock tells the customer when an out of stock product is expected back', function () {
+    $this->travelTo(now()->next('Monday')->setTime(10, 0));
+
     $stock    = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
     $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, $stock);
 
@@ -5806,7 +5808,8 @@ test('the Aura box on a delivery explains the invoice aiku holds, never a pro-fo
 });
 
 test('an out of stock product gets an estimated back in stock date once its delivery is in the warehouse or late on the way (INI-727)', function () {
-    $this->freezeTime();
+    $monday = now()->next('Monday')->setTime(10, 0);
+    $this->travelTo($monday);
 
     $stock       = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]));
     $orgStock    = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, $stock);
@@ -5847,10 +5850,10 @@ test('an out of stock product gets an estimated back in stock date once its deli
             $past->updateQuietly(['state' => StockDeliveryStateEnum::PLACED, $from => now()->subDays(200)->subMinutes((int) round($days * 1440)), $to => now()->subDays(200)]);
         }
     };
-    $onDay = function (int $days) use ($restock) {
+    $onDay = function (int $days) use ($restock, $monday) {
         $this->travel($days)->days();
         $result = $restock();
-        $this->travelBack();
+        $this->travelTo($monday);
 
         return $result;
     };
