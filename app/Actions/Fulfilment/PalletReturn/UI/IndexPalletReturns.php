@@ -244,7 +244,7 @@ class IndexPalletReturns extends OrgAction
                 ) as unique_stored_item_count"
                 )
             )
-            ->allowedSorts(['reference', 'customer_reference', 'number_pallets', 'date', 'state', 'unique_stored_item_count'])
+            ->allowedSorts(['reference', 'customer_reference', 'number_pallets', 'date', 'state', 'unique_stored_item_count', 'total_amount'])
             ->allowedFilters([$globalSearch, 'type'])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
@@ -295,6 +295,7 @@ class IndexPalletReturns extends OrgAction
                 ->column(key: 'customer_reference', label: __('Customer reference'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'number_pallets', label: __('Pallets'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'unique_stored_item_count', label: __('SKO'), canBeHidden: false, sortable: true, searchable: true)
+                ->column(key: 'total_amount', label: __('Total'), canBeHidden: false, sortable: true, type: 'currency')
                 ->column(key: 'date', label: __('Date'), canBeHidden: false, sortable: true, searchable: true, align: 'right');
         };
     }
