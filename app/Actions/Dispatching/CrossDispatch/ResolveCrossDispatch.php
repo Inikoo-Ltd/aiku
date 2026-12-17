@@ -246,9 +246,16 @@ class ResolveCrossDispatch
         return null;
     }
 
+    /**
+     * A whole order moved to the other warehouse still goes out as one consignment, so the shipping limit does not
+     * apply to it (HELP-5316): only an order no rate card prices stays home, since its charge could not be costed.
+     * The lines split off an order are a second consignment, so their order keeps the limit.
+     */
     public function shippingRefusal(Order $order, Organisation $dispatcher): ?CrossDispatchRefusalEnum
     {
-        return $this->shippingRefusalFor($order, $dispatcher, (float) $order->goods_amount, (float) $order->estimated_weight);
+        $refusal = $this->shippingRefusalFor($order, $dispatcher, (float) $order->goods_amount, (float) $order->estimated_weight);
+
+        return $refusal === CrossDispatchRefusalEnum::SHIPPING_OVER_LIMIT && !Arr::get($order->data ?? [], 'split_from_order_id') ? null : $refusal;
     }
 
     /**

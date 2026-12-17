@@ -4100,6 +4100,19 @@ test('a wholesale order sent to the warehouse goes whole to the sister company w
         ->and($productsOf($overLimit))->toEqualCanonicalizing([$products['in_stock']->id, $products['at_zero']->id])
         ->and($splitOf($overLimit))->toBeNull();
 
+    \Illuminate\Support\Facades\Cache::put('current-currency-exchange:'.$dispatcher->currency->code.'-'.$overLimit->currency->code, 1.0);
+    $dearCard = \App\Models\Dispatching\CarrierRateCard::create([
+        'group_id' => $dispatcher->group_id, 'organisation_id' => $dispatcher->id, 'carrier' => 'HELP5316', 'service' => 'Dear',
+        'valid_from' => now()->subDay(), 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 0,
+        'zones' => [['name' => 'All', 'match' => [['country' => $overLimit->deliveryAddress->country_code]], 'bands' => ['30' => 9999], 'extra_kg' => null]],
+    ]);
+    $splitOverLimit = $submit([[$products['in_stock'], 2], [$products['at_zero'], 3]]);
+    $wholeOverLimit = $submit([[$products['at_zero'], 3]]);
+    expect(SendOrderToWarehouse::make()->action($splitOverLimit, [])->organisation_id)->toBe($this->organisation->id)
+        ->and($splitOf($splitOverLimit))->toBeNull()
+        ->and(SendOrderToWarehouse::make()->action($wholeOverLimit, [])->organisation_id)->toBe($dispatcher->id);
+    $dearCard->delete();
+
     UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['allow_wholesale' => false, 'max_shipping_percentage' => null]);
     $switchedOff = $submit([[$products['at_zero'], 3]]);
     expect(SendOrderToWarehouse::make()->action($switchedOff, [])->organisation_id)->toBe($this->organisation->id);
