@@ -99,6 +99,12 @@ class GenerateInvoiceFromOrder extends OrgAction
             $billingAddress = $order->billingAddress;
             $updatedData    = [];
 
+            /** HELP-5342: an invoice deleted to be re-issued follows the order's current addresses, e.g. a delivery moved to the UK */
+            if ($order->awaitsReissuedInvoice()) {
+                UpdateOrderReCalculateVAT::make()->handle($order);
+                $order->unsetRelation('taxCategory');
+            }
+
             $this->applyLineTaxCategories($order);
             $order->unsetRelation('transactions');
 

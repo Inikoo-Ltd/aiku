@@ -661,6 +661,20 @@ class Order extends Model implements HasMedia, Auditable
             && !$this->sharedBillingInvoice();
     }
 
+    /**
+     * HELP-5342: accounts delete the invoice of a finalised or dispatched order to re-issue it with the right VAT
+     * (e.g. after the customer moved the delivery to another country). Until it is re-issued, staff changes to its
+     * addresses re-tax it, and the re-issued invoice follows them. Nothing automatic touches these orders.
+     */
+    public function awaitsReissuedInvoice(): bool
+    {
+        return in_array($this->state, [OrderStateEnum::FINALISED, OrderStateEnum::DISPATCHED])
+            && $this->shop->type != ShopTypeEnum::EXTERNAL
+            && !$this->invoices()->exists()
+            && $this->invoices()->onlyTrashed()->exists()
+            && !$this->sharedBillingInvoice();
+    }
+
     public function deliveryAddress(): BelongsTo
     {
         return $this->belongsTo(Address::class);

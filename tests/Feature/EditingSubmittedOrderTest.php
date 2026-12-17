@@ -41,6 +41,8 @@ use App\Actions\Goods\Stock\SyncStockTradeUnits;
 use App\Actions\Ordering\Order\SaveOrderModification;
 use App\Actions\Ordering\Order\StoreFollowUpOrder;
 use App\Actions\Ordering\Order\StoreOrder;
+use App\Actions\Ordering\Order\UpdateOrderBillingAddress;
+use App\Actions\Ordering\Order\UpdateOrderDeliveryAddress;
 use App\Actions\Ordering\Order\UI\GetEcomOrderActions;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Actions\Ordering\Order\UpdateState\SubmitOrder;
@@ -4282,4 +4284,39 @@ test('with pick time routing on, the lines home pickers could not find go on a l
         ->and(round((float) $this->customer->fresh()->balance - $balanceRefused, 2))->toBe(round($paidRefused - (float) $refusedInvoice->total_amount, 2));
 
     UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['pick_time_routing' => false]);
+});
+
+test('an invoice deleted to be re-issued follows the order moved to a taxed country, while an invoiced order keeps its tax', function () {
+    $orgCountry = \App\Models\Helpers\Country::where('code', 'GB')->firstOrFail();
+    $this->organisation->update(['country_id' => $orgCountry->id]);
+    $kenya      = \App\Models\Helpers\Country::where('code', 'KE')->firstOrFail();
+    $address    = fn (\App\Models\Helpers\Country $country, string $line) => [
+        'address_line_1' => $line, 'locality' => 'Town', 'postal_code' => '10400', 'country_code' => $country->code, 'country_id' => $country->id,
+    ];
+
+    $order = StoreOrder::make()->action($this->customer, []);
+    StoreTransaction::make()->action($order, $this->product->historicAsset, ['quantity_ordered' => 2]);
+    UpdateOrderBillingAddress::make()->action($order->refresh(), ['address' => $address($kenya, '1 Export Road')]);
+    UpdateOrderDeliveryAddress::make()->action($order->refresh(), ['address' => $address($kenya, '1 Export Road'), 'update_parent' => false]);
+    $order = SubmitOrder::make()->action($order->refresh());
+    pickPackAndDispatch(SendOrderToWarehouse::make()->action($order->refresh(), []), $this->user);
+
+    $invoice = $order->refresh()->invoices()->sole();
+    expect((float) $invoice->tax_amount)->toBe(0.0)
+        ->and($order->awaitsReissuedInvoice())->toBeFalse();
+
+    UpdateOrderDeliveryAddress::make()->action($order->refresh(), ['address' => $address($orgCountry, '2 Invoiced Street'), 'update_parent' => false]);
+    expect($order->refresh()->tax_category_id)->toBe($invoice->tax_category_id);
+
+    \App\Actions\Accounting\Invoice\DeleteInvoice::make()->handle($invoice->fresh(), ['deleted_note' => 'VAT needed']);
+    expect($order->refresh()->awaitsReissuedInvoice())->toBeTrue();
+
+    UpdateOrderDeliveryAddress::make()->action($order, ['address' => $address($orgCountry, '3 Home Street'), 'update_parent' => false]);
+    UpdateOrderBillingAddress::make()->action($order->refresh(), ['address' => $address($orgCountry, '3 Home Street')]);
+    expect((float) $order->refresh()->taxCategory->rate)->toBeGreaterThan(0.0);
+
+    $reissued = \App\Actions\Ordering\Order\GenerateInvoiceFromOrder::make()->action($order->refresh());
+    expect((float) $reissued->tax_amount)->toBeGreaterThan(0.0)
+        ->and((float) $reissued->tax_amount)->toBe(round((float) $reissued->net_amount * (float) $order->taxCategory->rate, 2))
+        ->and($order->refresh()->awaitsReissuedInvoice())->toBeFalse();
 });
