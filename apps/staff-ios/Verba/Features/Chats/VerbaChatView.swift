@@ -572,7 +572,9 @@ struct VerbaChatView: View {
                     toasts.show(L10n.text(message.isPinned ? "Unpinned" : "Pinned to this V·Desk"))
                 },
                 onEditedVersions: hasEditedVersions(message) ? { sheet = .editedVersions(message) } : nil,
-                onEdit: { sheet = .editMessage(message) },
+                onEdit: {
+                    Task { sheet = .editMessage(await store.editable(message, in: chatID)) }
+                },
                 onDelete: { deleteMessage(message) },
                 onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) },
                 onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil
@@ -614,7 +616,7 @@ struct VerbaChatView: View {
                 store.togglePin(messageID, in: chatID)
             }, onClose: { sheet = nil })
         case .editMessage(let message):
-            VerbaTextEditSheet(title: "Edit message", label: "", initial: message.body, isMultiline: true, onSave: { text in
+            VerbaTextEditSheet(title: "Edit message", label: "", initial: message.editText, isMultiline: true, onSave: { text in
                 store.edit(message.id, in: chatID, to: text)
                 sheet = nil
             }, onClose: { sheet = nil })

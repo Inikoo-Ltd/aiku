@@ -616,6 +616,10 @@ struct VerbaAPISlackMessage: Decodable, Hashable, Sendable {
     var voiceListenedBy: [Int]?
 }
 
+struct VerbaAPIOwnSlackText: Decodable, Sendable {
+    let text: String
+}
+
 struct VerbaAPISlackFile: Decodable, Hashable, Sendable {
     var id: String?
     var name: String?
@@ -1656,7 +1660,11 @@ struct VerbaAPI: Sendable {
     }
 
     func editSlack(channelID: Int, ts: String, text: String) async throws {
-        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .patch, body: json(["ts": ts, "text": text])))
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .patch, body: json(["ts": ts, "text": text, "format": "readable"])))
+    }
+
+    func ownSlackText(channelID: Int, ts: String) async throws -> String {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/messages/own-text"), queryItems: [URLQueryItem(name: "ts", value: ts)]), as: VerbaAPIOwnSlackText.self).text
     }
 
     func deleteSlack(channelID: Int, ts: String) async throws {

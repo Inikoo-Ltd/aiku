@@ -451,6 +451,25 @@ enum VerbaRemote {
         return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
     }
 
+    static func slackBoxText(_ stored: String) -> String {
+        var box = ""
+        var rest = Substring(stored)
+        while let open = rest.firstIndex(of: "<") {
+            guard let close = rest[open...].firstIndex(of: ">"), !rest[rest.index(after: open)..<close].contains("<") else {
+                box += readable(rest[...open])
+                rest = rest[rest.index(after: open)...]
+                continue
+            }
+            box += readable(rest[..<open]) + rest[open...close]
+            rest = rest[rest.index(after: close)...]
+        }
+        return box + readable(rest)
+    }
+
+    private static func readable(_ part: Substring) -> String {
+        part.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&amp;", with: "&")
+    }
+
     static func slackMessage(_ message: VerbaAPISlackMessage, identity: VerbaRemoteIdentity, people: inout [Int: VerbaPerson]) -> VerbaMessage? {
         guard message.isDeleted != true else { return nil }
         let sent = date(message.sentAt)
@@ -482,6 +501,7 @@ enum VerbaRemote {
             isEdited: message.isEdited ?? false
         )
         mapped.isSlack = true
+        mapped.slackText = message.text
         if let file {
             if file.audioType != nil, let url = file.url {
                 mapped.attachment = .voice(seconds: 0)

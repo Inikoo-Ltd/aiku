@@ -864,6 +864,13 @@ final class VerbaStore {
         }
     }
 
+    func editable(_ message: VerbaMessage, in chatID: String) async -> VerbaMessage {
+        guard message.isSlack, message.slackText == nil, let target = slackTarget(message.id, in: chatID) else { return message }
+        var filled = message
+        filled.slackText = try? await api.ownSlackText(channelID: target.channelID, ts: target.ts)
+        return filled
+    }
+
     private func slackTarget(_ messageID: Int, in chatID: String) -> (channelID: Int, ts: String)? {
         guard let channelID = chat(chatID)?.slackChannelID, let ts = slackTSByMessageID[messageID] else { return nil }
         return (channelID, ts)
@@ -1578,15 +1585,25 @@ final class VerbaStore {
 
     func edit(_ messageID: Int, in chatID: String, to text: String) {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }), list[index].body != body else { return }
+        guard !body.isEmpty, var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }), list[index].editText != body else { return }
         list[index].earlierVersions.insert(list[index].body, at: 0)
         list[index].body = body
+        list[index].slackText = nil
         list[index].isEdited = true
         list[index].translation = nil
         let before = messages[chatID]
         messages[chatID] = list
         if let target = slackTarget(messageID, in: chatID) {
-            runDesk({ try await $0.editSlack(channelID: target.channelID, ts: target.ts, text: body) }, revert: { [weak self] in self?.messages[chatID] = before })
+            let api = api
+            Task {
+                do {
+                    try await api.editSlack(channelID: target.channelID, ts: target.ts, text: body)
+                    await loadMessages(chatID)
+                } catch {
+                    messages[chatID] = before
+                    writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+                }
+            }
             return
         }
         guard chat(chatID)?.ulid != nil else { return }

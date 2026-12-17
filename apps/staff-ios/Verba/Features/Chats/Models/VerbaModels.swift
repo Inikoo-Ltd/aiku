@@ -311,6 +311,11 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var voiceURL: String?
     var isCallEntry = false
     var isSlack = false
+    var slackText: String?
+
+    var editText: String {
+        slackText.map(VerbaRemote.slackBoxText) ?? body
+    }
 }
 
 struct VerbaReceipt: Hashable, Sendable {
