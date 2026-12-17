@@ -266,6 +266,7 @@ private struct VerbaAvailabilitySettings: View {
     @State private var emoji: String?
     @State private var text = ""
     @State private var clearAfter: VerbaClearAfter = .today
+    @State private var pickedUntil = Date().addingTimeInterval(3600)
     @State private var doNotDisturb: VerbaDoNotDisturb = .off
     @State private var hasQuietHours = false
     @State private var quietFrom = Date()
@@ -283,10 +284,10 @@ private struct VerbaAvailabilitySettings: View {
         VerbaSettingsHeading(title: "Status", isFirst: true)
         VerbaSettingsNote(text: "Shown next to your name, so people know what you are up to.")
         HStack(spacing: 8) {
-            Text(verbatim: emoji ?? "🙂").font(.system(size: 18))
+            VerbaStatusEmojiButton(emoji: $emoji)
             TextField(L10n.text("What's your status?"), text: $text)
                 .font(.system(size: 15))
-            if !text.isEmpty {
+            if !text.isEmpty || emoji != nil {
                 Button {
                     text = ""
                     emoji = nil
@@ -298,7 +299,8 @@ private struct VerbaAvailabilitySettings: View {
                 .accessibilityLabel("Clear status")
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 4)
+        .padding(.trailing, 12)
         .frame(height: 44)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
         Text("Clear after").font(.system(size: 13, weight: .bold)).foregroundStyle(VerbaColor.muted)
@@ -306,6 +308,9 @@ private struct VerbaAvailabilitySettings: View {
             ForEach(VerbaClearAfter.allCases, id: \.self) { option in
                 VerbaChoiceChip(title: option.title, isOn: clearAfter == option) { clearAfter = option }
             }
+        }
+        if clearAfter == .pick {
+            VerbaStatusUntilPicker(until: $pickedUntil)
         }
         VStack(spacing: 0) {
             ForEach(presets, id: \.text) { preset in
@@ -331,11 +336,11 @@ private struct VerbaAvailabilitySettings: View {
             VerbaPrimaryButton(title: "Save status", isCompact: true) {
                 let trimmed = text.trimmingCharacters(in: .whitespaces)
                 Task {
-                    if let failure = await store.setStatus(emoji: trimmed.isEmpty ? nil : (emoji ?? "💬"), text: trimmed.isEmpty ? nil : trimmed, clearAfter: clearAfter) {
+                    if let failure = await store.setStatus(emoji: emoji, text: trimmed.isEmpty ? nil : trimmed, clearAfter: clearAfter, pickedUntil: pickedUntil) {
                         toasts.show(failure, tone: .danger)
                     } else {
                         settings.statusClearAfter = clearAfter
-                        toasts.show(trimmed.isEmpty ? L10n.text("Status cleared") : L10n.text("Status saved"))
+                        toasts.show(trimmed.isEmpty && emoji == nil ? L10n.text("Status cleared") : L10n.text("Status saved"))
                     }
                 }
             }
@@ -399,6 +404,7 @@ private struct VerbaAvailabilitySettings: View {
         emoji = store.myStatusEmoji
         text = store.myStatusText ?? ""
         clearAfter = store.myStatusClearAfter ?? settings.statusClearAfter
+        pickedUntil = store.myStatusUntil.flatMap { $0 > .now ? $0 : nil } ?? Date().addingTimeInterval(3600)
         doNotDisturb = settings.isDoNotDisturbOn ? settings.doNotDisturb : .off
         hasQuietHours = settings.hasQuietHours
         quietFrom = Self.date(atMinutes: settings.quietFromMinutes)

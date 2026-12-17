@@ -1092,9 +1092,14 @@ final class VerbaStore {
                 (.groups, rest.filter { $0.kind == .group }),
             ]
         case .desks:
+            let archived = chats.filter { chat in
+                chat.isArchived && chat.isSlack && chat.isDesk && !chat.isPrivateDesk && chat.isMember && !chat.isStarred
+                    && categoryID(chat) == nil && (query.isEmpty || title(of: chat).localizedCaseInsensitiveContains(query))
+            }
             result = [(.starred, starred)] + categorised + [
                 (.general, rest.filter { $0.isDesk && !$0.isPrivateDesk }),
                 (.privateDesks, rest.filter(\.isPrivateDesk)),
+                (.archived, archived),
             ]
         default:
             break
@@ -2363,13 +2368,13 @@ final class VerbaStore {
         }
     }
 
-    func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter) async -> String? {
+    func setStatus(emoji: String?, text: String?, clearAfter: VerbaClearAfter, pickedUntil: Date? = nil) async -> String? {
         do {
             let presence: VerbaAPIPresence?
             if emoji == nil && text == nil {
                 presence = try await api.clearStatus()
             } else {
-                presence = try await api.updateStatus(emoji: emoji, text: text, until: clearAfter.until(), clearAfter: clearAfter.serverKey)
+                presence = try await api.updateStatus(emoji: emoji, text: text, until: clearAfter == .pick ? pickedUntil : clearAfter.until(), clearAfter: clearAfter.serverKey)
             }
             applyMyStatus(presence?.staffStatus)
             return nil
@@ -2399,6 +2404,7 @@ final class VerbaStore {
     }
 
     var myStatusClearAfter: VerbaClearAfter?
+    var myStatusUntil: Date?
 
     private func applyPresence(_ presence: VerbaAPIPresence?) {
         guard let presence else { return }
@@ -2410,7 +2416,8 @@ final class VerbaStore {
     private func applyMyStatus(_ status: VerbaAPIPresence.Status?) {
         myStatusEmoji = status?.emoji
         myStatusText = status?.text
-        myStatusClearAfter = VerbaClearAfter(serverKey: status?.clearAfter)
+        myStatusUntil = VerbaRemote.date(status?.until)
+        myStatusClearAfter = VerbaClearAfter(serverKey: status?.clearAfter) ?? (myStatusUntil == nil ? nil : .pick)
         guard let index = people.firstIndex(where: { $0.id == Self.meID }) else { return }
         people[index].statusEmoji = myStatusEmoji
         people[index].statusText = myStatusText

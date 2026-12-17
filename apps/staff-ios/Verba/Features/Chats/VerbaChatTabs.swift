@@ -4,6 +4,8 @@ struct VerbaChatFilesView: View {
     let chatID: String
     @Environment(\.openURL) private var openURL
     @State private var filter: Filter = .all
+    @State private var isOldestFirst = false
+    @State private var search = ""
     @State private var items: [VerbaSharedItem] = []
     @State private var nextCursor: String?
     @State private var isLoading = false
@@ -33,6 +35,19 @@ struct VerbaChatFilesView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 14))
+                        .foregroundStyle(VerbaColor.muted)
+                    TextField(L10n.text("Search"), text: $search)
+                        .font(.system(size: 15))
+                        .autocorrectionDisabled()
+                        .textInputAutocapitalization(.never)
+                        .accessibilityLabel(L10n.text("Search files and links"))
+                }
+                .padding(.horizontal, 12)
+                .frame(height: 44)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
                 HStack(spacing: 6) {
                     ForEach(Filter.allCases, id: \.self) { choice in
                         Button {
@@ -47,13 +62,33 @@ struct VerbaChatFilesView: View {
                         }
                         .buttonStyle(.plain)
                     }
+                    Spacer(minLength: 0)
+                    Menu {
+                        Button(L10n.text("Newest")) { isOldestFirst = false }
+                        Button(L10n.text("Oldest")) { isOldestFirst = true }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(L10n.text(isOldestFirst ? "Oldest" : "Newest"))
+                            Image(systemName: "chevron.down").font(.system(size: 10))
+                        }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(VerbaColor.textSoft)
+                        .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel(L10n.text("Sort"))
                 }
                 content
             }
             .padding(16)
         }
         .refreshable { await load(reset: true) }
-        .task(id: filter) { await load(reset: true) }
+        .task(id: [filter.rawValue, isOldestFirst ? "oldest" : "newest", search]) {
+            if hasLoaded {
+                try? await Task.sleep(for: .milliseconds(300))
+                if Task.isCancelled { return }
+            }
+            await load(reset: true)
+        }
         .verbaSheet(item: $openedPicture) { item in
             VerbaRemoteImage(url: item.url, contentMode: .fit)
                 .frame(maxWidth: .infinity, minHeight: 320)
@@ -129,7 +164,9 @@ struct VerbaChatFilesView: View {
     }
 
     private var emptyText: String {
-        switch filter {
+        let query = search.trimmingCharacters(in: .whitespaces)
+        if !query.isEmpty { return L10n.format("Nothing matches “%@”", query) }
+        return switch filter {
         case .all: L10n.text("Nothing shared here yet")
         case .media: L10n.text("No pictures or videos shared here yet")
         case .files: L10n.text("No files shared here yet")
@@ -149,7 +186,7 @@ struct VerbaChatFilesView: View {
         isLoading = true
         defer { isLoading = false }
         do {
-            let answer = try await VerbaAPI().filesAndLinks(ulid: chat.ulid, slackChannelID: chat.slackChannelID, kind: filter.serverKind, cursor: reset ? nil : nextCursor)
+            let answer = try await VerbaAPI().filesAndLinks(ulid: chat.ulid, slackChannelID: chat.slackChannelID, kind: filter.serverKind, sort: isOldestFirst ? "oldest" : "newest", query: search.trimmingCharacters(in: .whitespaces), cursor: reset ? nil : nextCursor)
             let page: [VerbaSharedItem]
             if case .array(let rows) = answer["items"] ?? .null {
                 page = rows.compactMap(VerbaRemote.shared)

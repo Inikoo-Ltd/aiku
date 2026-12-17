@@ -121,6 +121,7 @@ enum VerbaListGroup: Hashable, Sendable {
     case groups
     case general
     case privateDesks
+    case archived
 }
 
 struct VerbaChat: Identifiable, Hashable, Sendable {

@@ -63,6 +63,14 @@ struct VerbaChatView: View {
                 }
                 if chat?.kind == .alerts {
                     alertsFooter
+                } else if chat?.isArchived == true, chat?.isSlack == true {
+                    HStack(spacing: 8) {
+                        Image(systemName: "archivebox")
+                        Text("Archived")
+                    }
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                 } else {
                     VerbaComposer(
                         placeholder: L10n.format("Message %@", composerName(chat)),

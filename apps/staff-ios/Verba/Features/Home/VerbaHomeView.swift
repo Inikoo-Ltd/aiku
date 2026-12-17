@@ -226,7 +226,7 @@ struct VerbaHomeView: View {
                         .foregroundStyle(VerbaColor.text)
                     Spacer()
                     Circle()
-                        .fill(person.isOnline ? VerbaColor.online : VerbaColor.lineStrong)
+                        .fill(person.isQuiet ? VerbaColor.quiet : person.isOnline ? VerbaColor.online : VerbaColor.lineStrong)
                         .frame(width: 8, height: 8)
                 }
                 .frame(minHeight: 36)

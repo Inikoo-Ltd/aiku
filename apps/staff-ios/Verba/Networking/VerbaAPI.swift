@@ -1500,9 +1500,10 @@ struct VerbaAPI: Sendable {
         return try await client.send(Endpoint(path: path(base), queryItems: [URLQueryItem(name: "range", value: range)]), as: VerbaAPIChatStats.self)
     }
 
-    func filesAndLinks(ulid: String?, slackChannelID: Int?, kind: String, cursor: String?) async throws -> VerbaJSON {
+    func filesAndLinks(ulid: String?, slackChannelID: Int?, kind: String, sort: String, query: String, cursor: String?) async throws -> VerbaJSON {
         let base = slackChannelID.map { "slack/\($0)/files-links" } ?? "conversations/\(ulid ?? "")/files-links"
-        var items = [URLQueryItem(name: "kind", value: kind)]
+        var items = [URLQueryItem(name: "kind", value: kind), URLQueryItem(name: "sort", value: sort)]
+        if !query.isEmpty { items.append(URLQueryItem(name: "q", value: query)) }
         if let cursor { items.append(URLQueryItem(name: "cursor", value: cursor)) }
         let data = try await client.send(Endpoint(path: path(base), queryItems: items))
         return try JSONDecoder().decode(VerbaJSON.self, from: data)
