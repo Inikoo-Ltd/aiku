@@ -6429,6 +6429,51 @@ describe('product packaging tool', function () {
         $this->orgStock->tradeUnits()->syncWithoutDetaching([App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, App\Models\Goods\TradeUnit::factory()->definition())->id => ['quantity' => 1]]);
         $call($measured)->assertOk()->assertSee('one trade unit');
     });
+
+    test('records non-packaging materials per material, shares SKO weights between units, keeps other materials and reverts', function () {
+        $call = fn (array $items) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\TradeUnitNonPackagingTool::class, [
+            'organisation' => $this->organisation->code,
+            'items'        => $items,
+            'request_text' => 'enter the manuals',
+        ]);
+        $materials = fn () => Illuminate\Support\Arr::get($this->tradeUnit->refresh()->compliance ?? [], 'non_packaging_materials', []);
+        App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($this->tradeUnit, ['non_packaging_pe' => 1.2], strict: false);
+
+        $call([['sko' => 'NOPE-1', 'lines' => [['material' => 'paper', 'weight_g' => 2.5]]]])->assertHasErrors(['Unknown SKO codes']);
+        $call([['sko' => $this->orgStock->code, 'lines' => [['material' => 'metal', 'weight_g' => 2.5]]]])->assertHasErrors();
+
+        $call([['sko' => $this->orgStock->code, 'lines' => [
+            ['material' => 'paper', 'weight_g' => 2.5, 'description' => 'Manual'],
+            ['material' => 'paper', 'weight_g' => 0.5, 'quantity' => 2, 'description' => 'Leaflet'],
+        ]]])->assertOk()->assertSee('"result":"recorded"');
+        expect($materials())->toEqual(['pe' => 1.2, 'paper' => 3.5]);
+
+        $call([['trade_unit' => strtolower($this->tradeUnit->code), 'lines' => [['material' => 'paper', 'weight_g' => 3.5]]]])->assertOk()->assertSee('"result":"unchanged"');
+        $call([
+            ['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 9]]],
+            ['trade_unit' => $this->tradeUnit->code, 'lines' => [['material' => 'paper', 'weight_g' => 1]]],
+        ])->assertOk()->assertSee('different weights per unit');
+        $call([
+            ['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 3.5], ['material' => 'pe', 'weight_g' => 1.2]]],
+            ['trade_unit' => $this->tradeUnit->code, 'lines' => [['material' => 'pe', 'weight_g' => 1.2], ['material' => 'paper', 'weight_g' => 3.5]]],
+        ])->assertOk()->assertDontSee('different weights per unit');
+        expect($materials())->toEqual(['pe' => 1.2, 'paper' => 3.5])
+            ->and((new App\Mcp\Tools\TradeUnitNonPackagingTool())->name())->toBe('trade-unit-non-packaging-tool');
+
+        $this->orgStock->tradeUnits()->updateExistingPivot($this->tradeUnit->id, ['quantity' => 5]);
+        $call([['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 10], ['material' => 'pe', 'weight_g' => 0]]]])->assertOk()->assertSee('"result":"recorded"');
+        expect($materials())->toEqual(['paper' => 2.0]);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING)->latest('id')->first();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\AiChangesTool::class, [
+            'revert_id'    => $mcpChange->id,
+            'request_text' => 'undo that',
+        ])->assertOk()->assertSee('reverted_at');
+        expect($materials())->toEqual(['pe' => 1.2, 'paper' => 3.5]);
+
+        $this->orgStock->tradeUnits()->syncWithoutDetaching([App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, App\Models\Goods\TradeUnit::factory()->definition())->id => ['quantity' => 1]]);
+        $call([['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 1]]]])->assertOk()->assertSee('one trade unit');
+    });
 });
 
 describe('staff chat lists tool', function () {
