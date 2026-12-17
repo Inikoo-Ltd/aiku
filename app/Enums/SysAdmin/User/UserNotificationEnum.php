@@ -47,6 +47,7 @@ enum UserNotificationEnum: string
     case PRODUCT_DEVELOPMENT_MENTION = 'product_development_mention';
     case PRODUCT_DEVELOPMENT_FILES = 'product_development_files';
     case PRODUCT_DEVELOPMENT_DIGEST = 'product_development_digest';
+    case PRODUCT_DEVELOPMENT_BUYERS_LIST = 'product_development_buyers_list';
     case GOOGLE_ADS_CLICK_CAPTURE_DROP = 'google_ads_click_capture_drop';
     case MANUFACTURE_PAYROLL_CHANGED = 'manufacture_payroll_changed';
     case MANUFACTURE_OVERTIME_REMINDER = 'manufacture_overtime_reminder';
@@ -66,6 +67,7 @@ enum UserNotificationEnum: string
         self::PRODUCT_DEVELOPMENT_MENTION,
         self::PRODUCT_DEVELOPMENT_FILES,
         self::PRODUCT_DEVELOPMENT_DIGEST,
+        self::PRODUCT_DEVELOPMENT_BUYERS_LIST,
     ];
 
     public const array PROCUREMENT_EVENTS = [
@@ -136,6 +138,7 @@ enum UserNotificationEnum: string
             self::PRODUCT_DEVELOPMENT_MENTION   => __('Someone @mentions me on a product development'),
             self::PRODUCT_DEVELOPMENT_FILES     => __('A file I need is uploaded to one of my product developments'),
             self::PRODUCT_DEVELOPMENT_DIGEST    => __('The daily summary of the product developments I own'),
+            self::PRODUCT_DEVELOPMENT_BUYERS_LIST => __('Every component of a product development I buy for is approved, so its buyer\'s list is ready to review'),
             self::GOOGLE_ADS_CLICK_CAPTURE_DROP => __('Aiku recorded fewer than 85% of yesterday\'s Google Ads clicks of a shop I market'),
             self::MANUFACTURE_PAYROLL_CHANGED   => __('The production manager changes a week already locked for payroll'),
             self::MANUFACTURE_OVERTIME_REMINDER => __('On Monday, the overtime of last week nobody has approved or rejected yet, before payroll locks'),
@@ -241,6 +244,7 @@ enum UserNotificationEnum: string
             self::PRODUCT_DEVELOPMENT_MENTION   => 'fal fa-at',
             self::PRODUCT_DEVELOPMENT_FILES     => 'fal fa-paperclip',
             self::PRODUCT_DEVELOPMENT_DIGEST    => 'fal fa-list',
+            self::PRODUCT_DEVELOPMENT_BUYERS_LIST => 'fal fa-shopping-cart',
             self::GOOGLE_ADS_CLICK_CAPTURE_DROP => 'fal fa-chart-line-down',
             self::MANUFACTURE_PAYROLL_CHANGED   => 'fal fa-lock',
             self::MANUFACTURE_OVERTIME_REMINDER => 'fal fa-user-clock',
