@@ -1,5 +1,27 @@
 [
     {
+        "version": "0.2.28",
+        "date": "2026-12-17",
+        "title": "Numbered lists, and formatting in every V·Desk",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Numbered lists look like lists.",
+                        "text": "Start lines with 1. or 1) and the numbers stand out from the text, the same way bullets do."
+                    },
+                    {
+                        "lead": "Formatting shows in every V·Desk and direct message.",
+                        "text": "Headings, bold, strikethrough, bullet and numbered lists, dividing lines and links behind words now show formatted in every V·Desk and direct message, as they already did in Verba's own chats."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.27",
         "date": "2026-12-16",
         "title": "Verba tells you when it cannot update",
