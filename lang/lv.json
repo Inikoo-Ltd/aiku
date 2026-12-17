@@ -1,4 +1,10 @@
 {
+    "Shop now": "Iepirkties",
+    "Trending": "Populāri tagad",
+    "Seasonal": "Sezonas",
+    "New": "Jaunums",
+    "Best seller": "Visvairāk pārdotais",
+    "Chosen": "Ieteicams",
     "Their messages in this chat are already in Verba.": "Šīs personas ziņas šajā tērzēšanā jau ir Verba.",
     ":name would like to read your messages from :workspace in Verba 👋": ":name vēlas lasīt jūsu ziņas no :workspace Verba 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": "Jūsu puse no Slack tērzēšanas ar :name darbvietā :workspace Verba tiek rādīta kā robs. Lai to pārnestu, atveriet savu profilu, dodieties uz Slack un piekrītiet darbvietai :workspace. Izvēle ir pilnībā jūsu.",

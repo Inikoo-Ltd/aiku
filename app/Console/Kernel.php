@@ -1612,6 +1612,17 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('websites:refresh_featured_lines')
+                    ->dailyAt('02:30')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'WebsiteRefreshFeaturedLines',
+                    ),
+                name: 'WebsiteRefreshFeaturedLines',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('websites:redo_time_series --from='.now()->subDays()->format('Y-m-d').' --to='.now()->format('Y-m-d').' --async')
                     ->dailyAt('01:00')
                     ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(

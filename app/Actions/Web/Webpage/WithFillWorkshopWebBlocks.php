@@ -8,6 +8,9 @@
 
 namespace App\Actions\Web\Webpage;
 
+use App\Actions\Web\WebBlock\Iris\GetIrisAutoBanner;
+use App\Actions\Web\WebsiteFeaturedLine\GetWebsiteFeaturedLines;
+use App\Enums\Web\WebsiteFeaturedLine\WebsiteFeaturedLineAudienceEnum;
 use App\Actions\Web\WebBlock\Workshop\GetBlockSubDepartment;
 use App\Actions\Web\WebBlock\Workshop\GetWebBlockCollection;
 use App\Actions\Web\WebBlock\Workshop\GetWebBlockFamiliesOverview;
@@ -120,6 +123,9 @@ trait WithFillWorkshopWebBlocks
             } else {
                 unset($parsedWebBlocks[$key]);
             }
+        } elseif ($webBlockType == GetIrisAutoBanner::TYPE) {
+            data_set($webBlock, 'web_block.layout.data.fieldValue.lines', GetWebsiteFeaturedLines::run($webpage->website, WebsiteFeaturedLineAudienceEnum::LOGGED_OUT));
+            $parsedWebBlocks[$key] = $webBlock;
         } elseif ($webBlockType == 'top-families') {
             $webBlockData = GetTopFamilies::run($webpage, $webBlock);
             if ($webBlockData) {

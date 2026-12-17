@@ -1,0 +1,16 @@
+{
+	"slug": "auto-banner",
+	"scope": "webpage",
+	"code": "auto-banner",
+	"name": "Automatic banner",
+	"category": "block",
+	"fixed": false,
+	"icon": ["fal", "magic"],
+	"website_type" : ["b2b","b2c","dropshipping"],
+	"is_in_test" : false,
+	"data": {
+		"fieldValue": {
+			"title": null
+		}
+	}
+}

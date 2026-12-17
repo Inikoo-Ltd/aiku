@@ -149,6 +149,7 @@ class IndexWebsites extends OrgAction
                 'organisations.name as organisation_name',
                 'organisations.slug as organisation_slug'
             ])
+            ->selectRaw("least(websites.settings #>> '{homepage_banners,out,automatic_since}', websites.settings #>> '{homepage_banners,in,automatic_since}') as homepage_banners_automatic_since")
             ->leftJoin('shops', 'websites.shop_id', 'shops.id')
             ->leftJoin('organisations', 'websites.organisation_id', 'organisations.id')
             ->allowedSorts(['code', 'name', 'domain', 'state'])
@@ -199,6 +200,7 @@ class IndexWebsites extends OrgAction
                 $table->column(key: 'routeUniqueVisitor', label: __('unique visitor'));
             }
             $table->column(key: 'domain', label: __('domain'), sortable: true)
+                ->column(key: 'homepage_banners', label: __('Homepage banners'))
                 ->defaultSort('code');
         };
     }

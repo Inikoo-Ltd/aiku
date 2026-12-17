@@ -8,6 +8,11 @@
 
 namespace App\Actions\Web\Webpage\Iris;
 
+use App\Actions\Web\WebBlock\Iris\GetIrisAutoBanner;
+use App\Actions\Web\WebsiteFeaturedLine\GetWebsiteHomepageBannerState;
+use App\Enums\Web\WebsiteFeaturedLine\WebsiteFeaturedLineAudienceEnum;
+use App\Actions\Web\WebpageAbTest\GetRunningWebpageAbTest;
+use App\Actions\Web\WebpageAbTest\ResolveWebpageAbTestVariant;
 use App\Helpers\WebsiteLanguage;
 use App\Helpers\WebsiteTexts;
 use App\Actions\Web\WebsiteNotFoundPath\RecordWebsiteNotFoundHit;
@@ -59,11 +64,27 @@ class ShowIrisWebpage
             .($locale === $website->shop->language->code ? '' : '_'.$locale);
     }
 
+    public static function abVariantCacheKeySuffix(?array $abVariant): string
+    {
+        if (!$abVariant || $abVariant['is_control'] || !$abVariant['source_webpage_id']) {
+            return '';
+        }
+
+        return '_ab'.$abVariant['test_id'].$abVariant['code'];
+    }
+
     public static function forgetWebpageCache(Webpage $webpage): void
     {
+        $runningTest = GetRunningWebpageAbTest::run($webpage->id);
+
         foreach ($webpage->shop->websiteLanguageCodes() as $locale) {
             foreach ([true, false] as $loggedIn) {
-                Cache::forget(self::webpageCacheKey($webpage->website, $webpage->id, $loggedIn, $locale));
+                $key = self::webpageCacheKey($webpage->website, $webpage->id, $loggedIn, $locale);
+                Cache::forget($key);
+
+                foreach (array_keys($runningTest['variants'] ?? []) as $code) {
+                    Cache::forget($key.'_ab'.$runningTest['id'].$code);
+                }
             }
         }
     }
@@ -93,7 +114,7 @@ class ShowIrisWebpage
         return $webpageData;
     }
 
-    public function getWebpageData($webpageID, array $parentPaths, bool $loggedIn): array
+    public function getWebpageData($webpageID, array $parentPaths, bool $loggedIn, ?int $abSourceWebpageId = null): array
     {
         $webpage = Webpage::find($webpageID);
         if (!$webpage) {
@@ -102,14 +123,16 @@ class ShowIrisWebpage
             ];
         }
 
+        $layoutWebpage = $abSourceWebpageId ? (Webpage::find($abSourceWebpageId) ?? $webpage) : $webpage;
+
         $webBlocks = HideRetailPricesFromIrisVisitors::resolved($this->getIrisWebBlocks(
             webpage: $webpage,
-            webBlocks: WebsiteTexts::forVisitor($webpage->website_id, Arr::get($webpage->published_layout, 'web_blocks', [])),
+            webBlocks: WebsiteTexts::forVisitor($webpage->website_id, Arr::get($layoutWebpage->published_layout, 'web_blocks', [])),
             isLoggedIn: $loggedIn
         ));
 
         $webBlocksForVisitors = HideRetailPricesFromIrisVisitors::withoutHiddenKeys($webBlocks);
-        $isDifferentWhenLoggedIn = $webpage->is_different_when_logged_in || $webBlocksForVisitors !== $webBlocks;
+        $isDifferentWhenLoggedIn = $webpage->is_different_when_logged_in || $webBlocksForVisitors !== $webBlocks || $this->showsFeaturedLines($layoutWebpage, $webpage);
 
         if (!$loggedIn) {
             $webBlocks = $webBlocksForVisitors;
@@ -164,6 +187,19 @@ class ShowIrisWebpage
         ]);
     }
 
+
+    /**
+     * Featured lines are chosen per homepage audience, so a page that shows them differs when logged in.
+     */
+    private function showsFeaturedLines(Webpage $layoutWebpage, Webpage $webpage): bool
+    {
+        if (collect(Arr::get($layoutWebpage->published_layout, 'web_blocks', []))->contains('type', GetIrisAutoBanner::TYPE)) {
+            return true;
+        }
+
+        return $webpage->id === $webpage->website->storefront_id
+            && collect(WebsiteFeaturedLineAudienceEnum::cases())->contains(fn ($audience) => GetWebsiteHomepageBannerState::isAutomatic($webpage->website, $audience));
+    }
 
     private function getApprovedReviewsCount(Webpage $webpage): ?int
     {
@@ -243,15 +279,25 @@ class ShowIrisWebpage
             abort(404, 'Not found');
         }
 
+        $abVariant         = $loggedIn ? null : ResolveWebpageAbTestVariant::run($webpageID, $request);
+        $abSourceWebpageId = $abVariant['source_webpage_id'] ?? null;
+
         if (config('iris.cache.webpage.ttl') == 0) {
-            $webpageData = $this->withShortImageUrls($this->getWebpageData($webpageID, $parentPaths, $loggedIn), $request->input('website'));
+            $webpageData = $this->withShortImageUrls($this->getWebpageData($webpageID, $parentPaths, $loggedIn, $abSourceWebpageId), $request->input('website'));
         } else {
-            $key         = self::webpageCacheKey($request->input('website'), $webpageID, $loggedIn);
-            $webpageData = $this->rememberCompressed($key, fn () => $this->withShortImageUrls($this->getWebpageData($webpageID, $parentPaths, $loggedIn), $request->input('website')));
+            $key         = self::webpageCacheKey($request->input('website'), $webpageID, $loggedIn).self::abVariantCacheKeySuffix($abVariant);
+            $webpageData = $this->rememberCompressed($key, fn () => $this->withShortImageUrls($this->getWebpageData($webpageID, $parentPaths, $loggedIn, $abSourceWebpageId), $request->input('website')));
         }
 
         if (Arr::get($webpageData, 'status') != 'ok') {
             abort(404, 'Not found');
+        }
+
+        if ($abVariant) {
+            $webpageData['ab_test'] = [
+                'id'      => $abVariant['test_id'],
+                'variant' => $abVariant['code'],
+            ];
         }
 
         return $webpageData;

@@ -14,7 +14,7 @@ let isRecording = false
  * when the visitor leaves or switches away. web-vitals finalises LCP and CLS on that same
  * visibilitychange, before this listener runs; a pagehide without it would send them missing.
  */
-export const recordWebVitals = (webpageId: number | null) => {
+export const recordWebVitals = (webpageId: number | null, abTest: { id: number, variant: string } | null = null) => {
 	if (isRecording) {
 		return
 	}
@@ -50,6 +50,7 @@ export const recordWebVitals = (webpageId: number | null) => {
 			body: JSON.stringify({
 				webpage_id: webpageId,
 				device: window.innerWidth < 768 ? "phone" : "desktop",
+				ab_test: abTest,
 				...measured,
 			}),
 		}).catch(() => {})

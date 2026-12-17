@@ -1,4 +1,10 @@
 {
+    "Shop now": "今すぐ購入",
+    "Trending": "トレンド",
+    "Seasonal": "季節のおすすめ",
+    "New": "新着",
+    "Best seller": "ベストセラー",
+    "Chosen": "おすすめ",
     "Their messages in this chat are already in Verba.": "このチャットでのこの方のメッセージはすでに Verba にあります。",
     ":name would like to read your messages from :workspace in Verba 👋": ":name さんが :workspace でのあなたのメッセージを Verba で読みたいと言っています 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": ":workspace での :name さんとの Slack チャットのうち、あなたの側は Verba で空白として表示されています。取り込むには、プロフィールを開き、Slack に移動して :workspace について「はい」を選んでください。取り込むかどうかは完全にあなた次第です。",

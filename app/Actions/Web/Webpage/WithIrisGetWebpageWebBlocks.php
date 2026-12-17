@@ -40,7 +40,7 @@ trait WithIrisGetWebpageWebBlocks
                 continue;
             }
 
-            $parsedWebBlocks = $this->fillWebBlock($webpage, $parsedWebBlocks, $key, $webBlock);
+            $parsedWebBlocks = $this->fillWebBlock($webpage, $parsedWebBlocks, $key, $webBlock, isLoggedIn: $isLoggedIn);
 
             $reveal = $this->getWebBlockReveal(Arr::get($webBlock, 'web_block.layout.reveal'));
 

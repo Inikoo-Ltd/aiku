@@ -942,6 +942,12 @@ use App\Actions\Web\Announcement\ToggleAnnouncement;
 use App\Actions\Web\Announcement\UpdateAnnouncement;
 use App\Actions\Web\Announcement\UploadImagesToAnnouncement;
 use App\Actions\Web\WebsiteDialog\DeleteWebsiteDialog;
+use App\Actions\Web\WebpageAbTest\StartWebpageAbTest;
+use App\Actions\Web\WebsiteFeaturedLine\ConfirmWebsiteHomepageBanners;
+use App\Actions\Web\WebsiteFeaturedLine\DeleteWebsiteFeaturedLineOverride;
+use App\Actions\Web\WebsiteFeaturedLine\StoreWebsiteFeaturedLineOverride;
+use App\Actions\Web\WebpageAbTest\StopWebpageAbTest;
+use App\Actions\Web\WebpageAbTest\StoreWebpageAbTest;
 use App\Actions\Web\WebsiteDialog\PublishWebsiteDialog;
 use App\Actions\Web\WebsiteDialog\ResetWebsiteDialog;
 use App\Actions\Web\WebsiteDialog\StoreWebsiteDialog;
@@ -1708,6 +1714,18 @@ Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
             Route::delete('{announcement}/reset', ResetAnnouncement::class)->name('reset')->withoutScopedBindings();
             Route::patch('{announcement}/toggle', ToggleAnnouncement::class)->name('toggle')->withoutScopedBindings();
             Route::delete('{announcement}', DeleteAnnouncement::class)->name('delete')->withoutScopedBindings();
+        });
+
+        Route::prefix('homepage-lines')->name('featured_line.')->group(function () {
+            Route::post('override', StoreWebsiteFeaturedLineOverride::class)->name('override')->withoutScopedBindings();
+            Route::post('confirm', ConfirmWebsiteHomepageBanners::class)->name('confirm')->withoutScopedBindings();
+            Route::delete('{websiteFeaturedLine:id}', DeleteWebsiteFeaturedLineOverride::class)->name('delete')->withoutScopedBindings();
+        });
+
+        Route::prefix('ab-tests')->name('ab_test.')->group(function () {
+            Route::post('/', StoreWebpageAbTest::class)->name('store')->withoutScopedBindings();
+            Route::patch('{webpageAbTest:id}/start', StartWebpageAbTest::class)->name('start')->withoutScopedBindings();
+            Route::patch('{webpageAbTest:id}/stop', StopWebpageAbTest::class)->name('stop')->withoutScopedBindings();
         });
 
         Route::prefix('dialogs')->name('website_dialog.')->group(function () {
