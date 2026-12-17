@@ -66,6 +66,10 @@ function formatLine(line: string, options: RenderOptions): string {
     if (bullet) {
         return `${bullet[1]}<span class="md-bullet">•</span> ${formatInline(escapeHtml(bullet[2]), options)}`
     }
+    const numbered = /^(\s*)(\d{1,9}[.)])\s+(.*)$/.exec(line)
+    if (numbered) {
+        return `${numbered[1]}<span class="md-bullet md-number">${numbered[2]}</span> ${formatInline(escapeHtml(numbered[3]), options)}`
+    }
     return formatInline(escapeHtml(line), options)
 }
 

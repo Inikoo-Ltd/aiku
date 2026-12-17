@@ -2339,6 +2339,37 @@ test('Slack markup in a message becomes display nodes: styles, code, quotes, lis
     ])->and($plain($withEmoji))->toBe("Done ✅ 👍🏼 :our_logo: at 10:30:45\n");
 });
 
+test('Markdown in a Slack message becomes display nodes like Slack markup: headings, **bold**, __bold__, ~~strike~~, - and * bullets, --- lines and [label](url) links, while snake__case and unsafe links stay as typed, HELP-5305', function () {
+    $format = fn (?string $text) => \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->handle([new SlackMessage(['id' => 1, 'text' => $text, 'data' => []])])[1];
+    $text   = fn (string $text) => ['type' => 'text', 'text' => $text];
+
+    expect($format("# Heading one\nThis is **bold** and __bold too__ and *slack* with snake__case__x and 2**3**4\n~~struck~~\n- first\n* second [our site](https://shop.test/a_b?x=1&amp;y=2)\n---\n[wrapped](<https://shop.test/w>) and [bad](javascript:alert(1))\n## Two ##\n#nohead"))->toEqual([
+        ['type' => 'header', 'children' => [$text('Heading one')]],
+        ['type' => 'paragraph', 'children' => [
+            $text('This is '),
+            ['type' => 'bold', 'children' => [$text('bold')]],
+            $text(' and '),
+            ['type' => 'bold', 'children' => [$text('bold too')]],
+            $text(' and '),
+            ['type' => 'bold', 'children' => [$text('slack')]],
+            $text(' with snake__case__x and 2**3**4'),
+            ['type' => 'br'],
+            ['type' => 'strike', 'children' => [$text('struck')]],
+        ]],
+        ['type' => 'list', 'ordered' => false, 'start' => 1, 'items' => [
+            [$text('first')],
+            [$text('second '), ['type' => 'link', 'url' => 'https://shop.test/a_b?x=1&y=2', 'text' => 'our site']],
+        ]],
+        ['type' => 'divider'],
+        ['type' => 'paragraph', 'children' => [
+            ['type' => 'link', 'url' => 'https://shop.test/w', 'text' => 'wrapped'],
+            $text(' and [bad](javascript:alert(1))'),
+        ]],
+        ['type' => 'header', 'children' => [$text('Two')]],
+        ['type' => 'paragraph', 'children' => [$text('#nohead')]],
+    ]);
+});
+
 test('Slack mentions and channel references are named from slack_users and slack_channels in one query each for a page of messages; someone linked to aiku by their chat nickname, else full name; a public channel moved to Verba keeps its name, a private one is marked but never named, INI-432', function () {
     $s     = strtoupper(Str::random(6));
     $group = $this->organisation->group;
