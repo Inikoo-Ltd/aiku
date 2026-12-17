@@ -47,6 +47,10 @@ final class VerbaStore {
     private(set) var teamIDs: Set<Int> = []
     private(set) var listedDesks: [VerbaAPIListedDesk] = []
     private(set) var deskListed: [String: Bool] = [:]
+    private(set) var deskTopics: [String: String] = [:]
+    private(set) var deskPurposes: [String: String] = [:]
+    private(set) var deskInvitees: [String: [VerbaSlackInvitee]] = [:]
+    private(set) var deskWriteReasons: [String: String] = [:]
     private(set) var directGaps: [String: VerbaAPIDirectGaps] = [:]
     private var slackIDByUserID: [Int: String]?
     var callsEnabled = true
@@ -303,11 +307,15 @@ final class VerbaStore {
                 deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
                 slackFileLimits[chatID] = answer.channel?.write?.maxFileBytes
                 deskListed[chatID] = answer.channel?.isListed
+                deskTopics[chatID] = answer.channel?.topic ?? ""
+                deskPurposes[chatID] = answer.channel?.purpose ?? ""
+                deskWriteReasons[chatID] = answer.channel?.write?.standIn == true ? nil : answer.channel?.write?.reason
+                deskInvitees[chatID] = (answer.channel?.write?.people ?? []).filter { !$0.id.hasPrefix("!") }.map { VerbaSlackInvitee(id: $0.id, name: $0.label ?? "") }
                 directGaps[chatID] = answer.channel?.directGaps
                 update(chatID) {
                     $0.topic = answer.channel?.topic ?? answer.channel?.purpose ?? $0.topic
                     $0.memberCount = answer.channel?.memberCount ?? $0.memberCount
-                    $0.bookmarks = (answer.channel?.bookmarks ?? []).map { VerbaBookmark(id: $0.id, title: $0.title ?? "", url: $0.url.flatMap(URL.init(string:))) }
+                    $0.bookmarks = (answer.channel?.bookmarks ?? []).map(VerbaBookmark.init)
                     if let channel = answer.channel {
                         $0.wallpaper = VerbaChatWallpaper(channel.wallpaper, isSet: channel.wallpaperIsSet)
                     }
@@ -1014,15 +1022,17 @@ final class VerbaStore {
         }
     }
 
-    func saveBookmark(_ bookmarkID: Int?, title: String, link: String, in chatID: String) async -> String? {
+    func saveBookmark(_ bookmarkID: Int?, title: String, link: String, emoji: String, in chatID: String) async -> String? {
+        let typed = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
+        let emoji = typed.isEmpty ? nil : typed
         guard let channelID = chat(chatID)?.slackChannelID else { return nil }
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let link = link.trimmingCharacters(in: .whitespacesAndNewlines)
         return await changeBookmarks(in: chatID) { api in
             if let bookmarkID {
-                try await api.editBookmark(channelID: channelID, bookmarkID: bookmarkID, title: title, link: link)
+                try await api.editBookmark(channelID: channelID, bookmarkID: bookmarkID, title: title, link: link, emoji: emoji)
             } else {
-                try await api.addBookmark(channelID: channelID, title: title, link: link)
+                try await api.addBookmark(channelID: channelID, title: title, link: link, emoji: emoji)
             }
         }
     }
@@ -1036,7 +1046,7 @@ final class VerbaStore {
         do {
             let bookmarks = try await work(api)
             update(chatID) {
-                $0.bookmarks = bookmarks.map { VerbaBookmark(id: $0.id, title: $0.title ?? "", url: $0.url.flatMap(URL.init(string:))) }
+                $0.bookmarks = bookmarks.map(VerbaBookmark.init)
             }
             return nil
         } catch {
@@ -1551,7 +1561,23 @@ final class VerbaStore {
     func changeDeskTopic(_ chatID: String, to topic: String) async -> String? {
         let trimmed = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let channelID = chat(chatID)?.slackChannelID else { return nil }
-        return await changeDesk(channelID, operation: "topic", text: trimmed) { $0.topic = trimmed.isEmpty ? nil : trimmed }
+        let failure = await changeDesk(channelID, operation: "topic", text: trimmed) { $0.topic = trimmed.isEmpty ? nil : trimmed }
+        if failure == nil { deskTopics[chatID] = trimmed }
+        return failure
+    }
+
+    func changeDeskPurpose(_ chatID: String, to purpose: String) async -> String? {
+        let trimmed = purpose.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        let hasTopic = !(deskTopics[chatID] ?? "").isEmpty
+        let failure = await changeDesk(channelID, operation: "purpose", text: trimmed) { if !hasTopic { $0.topic = trimmed.isEmpty ? nil : trimmed } }
+        if failure == nil { deskPurposes[chatID] = trimmed }
+        return failure
+    }
+
+    func inviteToDesk(_ chatID: String, slackUserIDs: [String]) async -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID else { return nil }
+        return await changeDesk(channelID, operation: "invite", slackUserIDs: slackUserIDs) { _ in }
     }
 
     static func slackChannelName(_ text: String) -> String {
@@ -1614,9 +1640,9 @@ final class VerbaStore {
         }
     }
 
-    private func changeDesk(_ channelID: Int, operation: String, name: String? = nil, text: String? = nil, apply: (inout VerbaChat) -> Void) async -> String? {
+    private func changeDesk(_ channelID: Int, operation: String, name: String? = nil, text: String? = nil, slackUserIDs: [String]? = nil, apply: (inout VerbaChat) -> Void) async -> String? {
         do {
-            try await api.updateSlackChannel(channelID, operation: operation, name: name, text: text)
+            try await api.updateSlackChannel(channelID, operation: operation, name: name, text: text, slackUserIDs: slackUserIDs)
         } catch {
             return error.localizedDescription
         }

@@ -461,6 +461,21 @@ struct VerbaBookmark: Identifiable, Hashable, Sendable {
     let id: Int
     let title: String
     let url: URL?
+    var emojiName: String?
+    var emoji: String?
+
+    init(_ bookmark: VerbaAPISlackBookmark) {
+        id = bookmark.id
+        title = bookmark.title ?? ""
+        url = bookmark.url.flatMap(URL.init(string:))
+        emojiName = bookmark.emojiName
+        emoji = bookmark.emoji?.unicode
+    }
+}
+
+struct VerbaSlackInvitee: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
 }
 
 struct VerbaTypist: Hashable, Sendable {

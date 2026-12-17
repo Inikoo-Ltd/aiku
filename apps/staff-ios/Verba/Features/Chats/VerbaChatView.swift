@@ -355,7 +355,11 @@ struct VerbaChatView: View {
                             Text(verbatim: bookmark.title)
                                 .lineLimit(1)
                         } icon: {
-                            Image(systemName: bookmark.url == nil ? "bookmark" : "link")
+                            if let emoji = bookmark.emoji {
+                                Text(verbatim: emoji)
+                            } else {
+                                Image(systemName: bookmark.url == nil ? "bookmark" : "link")
+                            }
                         }
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(VerbaColor.textSoft)
@@ -637,6 +641,8 @@ struct VerbaChatView: View {
                 VerbaDeskOptionsSheet(
                     chat: chat,
                     onChangeTopic: { sheet = .changeTopic },
+                    onChangeDescription: { sheet = .changeDescription },
+                    onAddPeople: { sheet = .addPeople },
                     onRename: { sheet = .rename },
                     onBookmarks: { sheet = .bookmarks },
                     onAttach: { sheet = .attachSlack },
@@ -657,9 +663,18 @@ struct VerbaChatView: View {
                 VerbaDetachSlackSheet(chat: chat) { sheet = nil }
             }
         case .changeTopic:
-            VerbaTextEditSheet(title: "Change topic", label: "Topic", initial: chat?.topic ?? "", allowsEmpty: true, problem: deskProblem, isSaving: isSavingDesk, onSave: { topic in
+            VerbaTextEditSheet(title: "Change topic", label: "Topic", initial: store.deskTopics[chatID] ?? chat?.topic ?? "", allowsEmpty: true, problem: deskProblem, isSaving: isSavingDesk, onSave: { topic in
                 saveDesk(success: L10n.text("Topic changed")) { await store.changeDeskTopic(chatID, to: topic) }
             }, onClose: closeDeskEdit)
+        case .changeDescription:
+            VerbaTextEditSheet(title: "Change description", label: "Description", initial: store.deskPurposes[chatID] ?? "", allowsEmpty: true, isMultiline: true, problem: deskProblem, isSaving: isSavingDesk, onSave: { purpose in
+                saveDesk(success: L10n.text("Description changed")) { await store.changeDeskPurpose(chatID, to: String(purpose.prefix(250))) }
+            }, onClose: closeDeskEdit)
+        case .addPeople:
+            VerbaDeskAddPeopleSheet(chatID: chatID, title: chat?.title ?? "", onDone: {
+                sheet = nil
+                toasts.show(L10n.text("People added"))
+            }, onClose: { sheet = nil })
         case .rename:
             VerbaTextEditSheet(title: "Rename", label: "Name", initial: chat?.title ?? "", problem: deskProblem, isSaving: isSavingDesk, onSave: { name in
                 renameDesk(to: name)
@@ -1054,6 +1069,8 @@ enum VerbaChatSheet: Identifiable {
     case attachSlack
     case detachSlack
     case changeTopic
+    case changeDescription
+    case addPeople
     case rename
     case pinned
     case bookmarks
@@ -1080,6 +1097,8 @@ enum VerbaChatSheet: Identifiable {
         case .attachSlack: "attachSlack"
         case .detachSlack: "detachSlack"
         case .changeTopic: "changeTopic"
+        case .changeDescription: "changeDescription"
+        case .addPeople: "addPeople"
         case .rename: "rename"
         case .pinned: "pinned"
         case .bookmarks: "bookmarks"

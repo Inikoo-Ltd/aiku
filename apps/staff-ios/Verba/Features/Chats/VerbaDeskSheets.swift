@@ -326,6 +326,8 @@ struct VerbaBrowseDesksSheet: View {
 struct VerbaDeskOptionsSheet: View {
     let chat: VerbaChat
     let onChangeTopic: () -> Void
+    let onChangeDescription: () -> Void
+    let onAddPeople: () -> Void
     let onRename: () -> Void
     let onBookmarks: () -> Void
     let onAttach: () -> Void
@@ -338,7 +340,13 @@ struct VerbaDeskOptionsSheet: View {
 
     var body: some View {
         VerbaSheet(title: "# \(chat.title)") {
+            if chat.isSlack, !chat.isPrivateDesk {
+                VerbaSheetRow(systemImage: "person.badge.plus", title: "Add people", action: onAddPeople)
+            }
             VerbaSheetRow(systemImage: "text.bubble", title: "Change topic", action: onChangeTopic)
+            if chat.isSlack {
+                VerbaSheetRow(systemImage: "text.alignleft", title: "Change description", action: onChangeDescription)
+            }
             VerbaSheetRow(systemImage: "pencil", title: "Rename", action: onRename)
             VerbaSheetRow(systemImage: "bookmark", title: "Bookmarks", action: onBookmarks)
             if chat.isPrivateDesk, let isListed = store.deskListed[chat.id] {
@@ -385,6 +393,7 @@ struct VerbaBookmarksSheet: View {
     @State private var isAdding = false
     @State private var title = ""
     @State private var link = ""
+    @State private var emoji = ""
     @State private var problem: String?
     @State private var isSaving = false
     @State private var removing: VerbaBookmark?
@@ -425,9 +434,14 @@ struct VerbaBookmarksSheet: View {
             }
             ForEach(bookmarks) { bookmark in
                 HStack(spacing: 10) {
-                    Image(systemName: bookmark.url == nil ? "bookmark" : "link")
-                        .foregroundStyle(VerbaColor.muted)
-                        .frame(width: 22)
+                    Group {
+                        if let emoji = bookmark.emoji {
+                            Text(verbatim: emoji).font(.system(size: 16))
+                        } else {
+                            Image(systemName: bookmark.url == nil ? "bookmark" : "link").foregroundStyle(VerbaColor.muted)
+                        }
+                    }
+                    .frame(width: 22)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: bookmark.title)
                             .font(.system(size: 14, weight: .semibold))
@@ -471,6 +485,8 @@ struct VerbaBookmarksSheet: View {
             VerbaFieldLabel(title: "Link")
             field("https://", text: $link)
                 .keyboardType(.URL)
+            VerbaFieldLabel(title: "Emoji name (optional)")
+            field("books", text: $emoji)
             if let problem {
                 Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
             }
@@ -510,13 +526,14 @@ struct VerbaBookmarksSheet: View {
         isAdding = bookmark == nil
         title = bookmark?.title ?? ""
         link = bookmark?.url?.absoluteString ?? ""
+        emoji = bookmark?.emojiName ?? ""
     }
 
     private func save() {
         isSaving = true
         problem = nil
         Task {
-            let failure = await store.saveBookmark(editing?.id, title: title, link: link, in: chatID)
+            let failure = await store.saveBookmark(editing?.id, title: title, link: link, emoji: emoji, in: chatID)
             isSaving = false
             if let failure {
                 problem = failure
@@ -531,6 +548,103 @@ struct VerbaBookmarksSheet: View {
         problem = nil
         Task {
             problem = await store.removeBookmark(bookmark.id, in: chatID)
+        }
+    }
+}
+
+struct VerbaDeskAddPeopleSheet: View {
+    let chatID: String
+    let title: String
+    let onDone: () -> Void
+    let onClose: () -> Void
+    @State private var query = ""
+    @State private var picked: [VerbaSlackInvitee] = []
+    @State private var problem: String?
+    @State private var isSaving = false
+    private let store = VerbaStore.shared
+
+    private var suggestions: [VerbaSlackInvitee] {
+        let needle = query.trimmingCharacters(in: .whitespaces)
+        guard !needle.isEmpty else { return [] }
+        return Array((store.deskInvitees[chatID] ?? []).filter { person in
+            !picked.contains(person) && person.name.localizedCaseInsensitiveContains(needle)
+        }.prefix(20))
+    }
+
+    var body: some View {
+        VerbaSheet(title: L10n.format("Add people to #%@", title)) {
+            if let reason = store.deskWriteReasons[chatID] {
+                Text(verbatim: reason)
+                    .font(.system(size: 13))
+                    .foregroundStyle(VerbaColor.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            VerbaFieldLabel(title: "People")
+            if !picked.isEmpty {
+                FlowLayout(spacing: 6, lineSpacing: 6) {
+                    ForEach(picked) { person in
+                        Button {
+                            picked.removeAll { $0 == person }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Text(verbatim: person.name)
+                                Image(systemName: "xmark").font(.system(size: 10, weight: .bold))
+                            }
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(VerbaColor.text)
+                            .padding(.horizontal, 10)
+                            .frame(minHeight: 32)
+                            .background(VerbaColor.surfaceSoft, in: RoundedRectangle(cornerRadius: 6))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(L10n.format("Remove %@", person.name))
+                    }
+                }
+            }
+            TextField(L10n.text("Type a name"), text: $query)
+                .font(.system(size: 14))
+                .autocorrectionDisabled()
+                .padding(.horizontal, 12)
+                .frame(height: 42)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            ForEach(suggestions) { person in
+                Button {
+                    picked.append(person)
+                    query = ""
+                } label: {
+                    Text(verbatim: person.name)
+                        .font(.system(size: 15))
+                        .foregroundStyle(VerbaColor.text)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            if let problem {
+                Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
+            }
+            HStack(spacing: 8) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: isSaving ? "Saving…" : "Add", isCompact: true) { add() }
+                    .disabled(picked.isEmpty || isSaving)
+                    .opacity(picked.isEmpty || isSaving ? 0.5 : 1)
+            }
+            .padding(.top, 10)
+        }
+    }
+
+    private func add() {
+        isSaving = true
+        problem = nil
+        Task {
+            let failure = await store.inviteToDesk(chatID, slackUserIDs: picked.map(\.id))
+            isSaving = false
+            if let failure {
+                problem = failure
+            } else {
+                onDone()
+            }
         }
     }
 }

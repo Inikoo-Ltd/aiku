@@ -647,6 +647,11 @@ struct VerbaAPISlackFile: Decodable, Hashable, Sendable {
 }
 
 struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
+    struct Person: Decodable, Hashable, Sendable {
+        let id: String
+        var label: String?
+    }
+    var people: [Person]?
     var allowed: Bool?
     var reason: String?
     var standIn: Bool?
@@ -728,9 +733,14 @@ struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
 }
 
 struct VerbaAPISlackBookmark: Decodable, Hashable, Sendable {
+    struct Emoji: Decodable, Hashable, Sendable {
+        var unicode: String?
+    }
     let id: Int
     var title: String?
     var url: String?
+    var emojiName: String?
+    var emoji: Emoji?
 }
 
 struct VerbaAPISlackHit: Decodable, Hashable, Sendable {
@@ -1217,20 +1227,21 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("groups/slack/\(channelID)/join-request"), method: .post), as: VerbaAPIJoinRequest.self).requested ?? false
     }
 
-    func addBookmark(channelID: Int, title: String, link: String) async throws -> [VerbaAPISlackBookmark] {
-        try await client.send(Endpoint(path: path("slack/\(channelID)/bookmarks"), method: .post, body: json(["title": title, "link": link])), as: VerbaAPIBookmarks.self).bookmarks ?? []
+    func addBookmark(channelID: Int, title: String, link: String, emoji: String?) async throws -> [VerbaAPISlackBookmark] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/bookmarks"), method: .post, body: json(["title": title, "link": link, "emoji": emoji ?? NSNull()])), as: VerbaAPIBookmarks.self).bookmarks ?? []
     }
 
-    func editBookmark(channelID: Int, bookmarkID: Int, title: String, link: String) async throws -> [VerbaAPISlackBookmark] {
-        try await client.send(Endpoint(path: path("slack/\(channelID)/bookmarks/\(bookmarkID)"), method: .patch, body: json(["title": title, "link": link])), as: VerbaAPIBookmarks.self).bookmarks ?? []
+    func editBookmark(channelID: Int, bookmarkID: Int, title: String, link: String, emoji: String?) async throws -> [VerbaAPISlackBookmark] {
+        try await client.send(Endpoint(path: path("slack/\(channelID)/bookmarks/\(bookmarkID)"), method: .patch, body: json(["title": title, "link": link, "emoji": emoji ?? NSNull()])), as: VerbaAPIBookmarks.self).bookmarks ?? []
     }
 
     func removeBookmark(channelID: Int, bookmarkID: Int) async throws -> [VerbaAPISlackBookmark] {
         try await client.send(Endpoint(path: path("slack/\(channelID)/bookmarks/\(bookmarkID)"), method: .delete), as: VerbaAPIBookmarks.self).bookmarks ?? []
     }
 
-    func updateSlackChannel(_ channelID: Int, operation: String, name: String? = nil, text: String? = nil) async throws {
+    func updateSlackChannel(_ channelID: Int, operation: String, name: String? = nil, text: String? = nil, slackUserIDs: [String]? = nil) async throws {
         var body: [String: Any] = ["operation": operation]
+        if let slackUserIDs { body["slack_user_ids"] = slackUserIDs }
         if let name { body["name"] = name }
         if let text { body["text"] = text }
         _ = try await client.send(Endpoint(path: path("slack/\(channelID)/channel"), method: .patch, body: json(body)))
