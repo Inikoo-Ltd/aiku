@@ -515,7 +515,7 @@ onMounted(async () => {
                     v-if="layout?.iris?.is_logged_in && isPurchasable && product.step_discount?.steps?.length"
                     class="mt-3" :stepDiscount="product.step_discount" :specialOfferPercentageOff="specialOfferPercentageOff"
                     :currencyCode="product.currency_code ?? currency?.code" :originalPrice="product.price"
-                    :unit="product.unit" :quantity="orderedQuantity" :isSubmitting="isDesktopStepSyncing"
+                    :unit="product.unit" :units="product.units" :quantity="orderedQuantity" :isSubmitting="isDesktopStepSyncing"
                     @selectQuantity="onSelectStepQuantityDesktop" />
 
 
@@ -839,7 +839,7 @@ onMounted(async () => {
             <StepDiscountOffer
                 v-if="layout?.iris?.is_logged_in && isPurchasable && product.step_discount?.steps?.length"
                 :stepDiscount="product.step_discount" :specialOfferPercentageOff="specialOfferPercentageOff" :currencyCode="product.currency_code ?? currency?.code"
-                :originalPrice="product.price" :unit="product.unit" :quantity="orderedQuantity"
+                :originalPrice="product.price" :unit="product.unit" :units="product.units" :quantity="orderedQuantity"
                 :isSubmitting="isMobileStepSyncing" @selectQuantity="onSelectStepQuantityMobile" />
 
             <!-- STOCK + FAVOURITE -->
