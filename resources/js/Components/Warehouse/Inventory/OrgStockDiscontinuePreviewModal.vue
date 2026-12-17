@@ -26,6 +26,8 @@ interface ReactivationProduct {
     shop_code: string
     has_webpage: boolean
     webpage_state: string | null
+    state: string
+    is_private: boolean
     will_create_webpage: boolean
     reason: string | null
 }
@@ -172,6 +174,10 @@ const groupByShop = (products: ReactivationProduct[]) => {
 const reactivateByShop = computed(() => groupByShop(reactivation.value.reactivate))
 
 const webpageNote = (product: ReactivationProduct) => {
+    const notes = []
+    if (product.state === "discontinuing") notes.push(ctrans("Discontinuing"))
+    if (product.is_private) notes.push(ctrans("Private product"))
+    if (notes.length) return notes.join(", ")
     if (product.will_create_webpage) return ctrans("A web page will be created")
     if (product.has_webpage && product.webpage_state === "closed") return ctrans("Its closed web page reopens")
     return ""
@@ -238,7 +244,7 @@ const loadPreview = async () => {
             params: { org_stock_ids: props.orgStockIds },
         })
         previews.value = response.data
-        selectedProductIds.value = (previews.value[0]?.reactivation?.reactivate ?? []).map((product) => product.id)
+        selectedProductIds.value = (previews.value[0]?.reactivation?.reactivate ?? []).filter((product) => product.state === "discontinued" && !product.is_private).map((product) => product.id)
         if (isFullscreen.value) {
             setAllExpanded(true)
         }
