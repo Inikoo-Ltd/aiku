@@ -39,9 +39,15 @@ struct VerbaSearchFilter: Equatable, Sendable {
     var after: After = .anyDate
     var before: Before = .anyDate
     var hasFile = false
+    var hasLink = false
+    var mentionsMe = false
 
     var hasAnyChoice: Bool {
-        chatID != nil || personID != nil || isFromMe || hasFile || after != .anyDate || before != .anyDate
+        chatID != nil || hasChoiceBeyondPlace
+    }
+
+    var hasChoiceBeyondPlace: Bool {
+        personID != nil || isFromMe || hasFile || hasLink || mentionsMe || after != .anyDate || before != .anyDate
     }
 
     static func words(in query: String) -> [String] {

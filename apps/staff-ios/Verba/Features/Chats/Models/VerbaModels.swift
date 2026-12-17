@@ -342,6 +342,7 @@ struct VerbaActivityItem: Identifiable, Hashable, Sendable {
     let chatID: String
     var who: String?
     var readKey: String?
+    var summaryCallUlid: String?
 }
 
 enum VerbaCallOutcome: Hashable, Sendable {

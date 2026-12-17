@@ -223,23 +223,54 @@ struct VerbaComposer: View {
     }
 
     private var formattingBar: some View {
-        HStack(spacing: 14) {
-            ForEach(["bold", "italic", "strikethrough"], id: \.self) { name in
-                Image(systemName: name)
+        HStack(spacing: 2) {
+            markButton("bold", label: "Bold", marker: "*")
+            markButton("italic", label: "Italic", marker: "_")
+            markButton("strikethrough", label: "Strikethrough", marker: "~")
+            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16).padding(.horizontal, 5)
+            lineButton("list.number", label: "Numbered list", prefix: "1. ")
+            lineButton("list.bullet", label: "Bullet list", prefix: "• ")
+            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16).padding(.horizontal, 5)
+            lineButton("text.quote", label: "Quote", prefix: "> ")
+            markButton("chevron.left.forwardslash.chevron.right", label: "Code", marker: "`")
+            formatButton(label: "Code block", isOn: VerbaComposerFormat.isOpen("```", in: draft)) {
+                draft = VerbaComposerFormat.togglingBlock(in: draft)
+            } icon: {
+                Text(verbatim: "{ }").font(.system(size: 13, weight: .semibold))
             }
-            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16)
-            Image(systemName: "list.number")
-            Image(systemName: "list.bullet")
-            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16)
-            Image(systemName: "text.quote")
-            Image(systemName: "chevron.left.forwardslash.chevron.right")
-            Text(verbatim: "{ }").font(.system(size: 13, weight: .semibold))
         }
         .font(.system(size: 14))
-        .foregroundStyle(VerbaColor.muted)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 4)
         .frame(height: 34)
-        .accessibilityHidden(true)
+    }
+
+    private func markButton(_ systemName: String, label: String, marker: String) -> some View {
+        formatButton(label: label, isOn: VerbaComposerFormat.isOpen(marker, in: draft)) {
+            draft += marker
+        } icon: {
+            Image(systemName: systemName)
+        }
+    }
+
+    private func lineButton(_ systemName: String, label: String, prefix: String) -> some View {
+        formatButton(label: label, isOn: VerbaComposerFormat.lastLine(of: draft).hasPrefix(prefix)) {
+            draft = VerbaComposerFormat.togglingPrefix(prefix, in: draft)
+        } icon: {
+            Image(systemName: systemName)
+        }
+    }
+
+    private func formatButton(label: String, isOn: Bool, action: @escaping () -> Void, @ViewBuilder icon: () -> some View) -> some View {
+        Button(action: action) {
+            icon()
+                .foregroundStyle(isOn ? VerbaColor.text : VerbaColor.muted)
+                .frame(width: 30, height: 28)
+                .background(isOn ? VerbaColor.surfaceSoft : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text(label))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private var actionBar: some View {
@@ -525,5 +556,30 @@ struct VerbaMessageActions: View {
         } else {
             onDismiss()
         }
+    }
+}
+
+enum VerbaComposerFormat {
+    static func lastLine(of text: String) -> Substring {
+        text.split(separator: "\n", omittingEmptySubsequences: false).last ?? ""
+    }
+
+    static func isOpen(_ marker: String, in text: String) -> Bool {
+        let outsideBlocks = marker == "```" ? text : text.components(separatedBy: "```").enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element).joined()
+        return !(outsideBlocks.components(separatedBy: marker).count - 1).isMultiple(of: 2)
+    }
+
+    static func togglingPrefix(_ prefix: String, in text: String) -> String {
+        let line = lastLine(of: text)
+        let start = String(text.dropLast(line.count))
+        if line.hasPrefix(prefix) {
+            return start + String(line.dropFirst(prefix.count))
+        }
+        let known = ["1. ", "• ", "> "].first { line.hasPrefix($0) }
+        return start + prefix + String(line.dropFirst(known?.count ?? 0))
+    }
+
+    static func togglingBlock(in text: String) -> String {
+        text + (text.isEmpty || text.hasSuffix("\n") ? "" : "\n") + "```\n"
     }
 }

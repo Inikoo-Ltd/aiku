@@ -5,6 +5,7 @@ struct VerbaSearchView: View {
     @State private var query = ""
     @State private var filter = VerbaSearchFilter()
     @State private var showsDeskResults = false
+    @State private var showsFilters = false
     @FocusState private var isFocused: Bool
     private let store = VerbaStore.shared
 
@@ -18,7 +19,7 @@ struct VerbaSearchView: View {
                 VerbaIconButton(systemName: "arrow.left", label: "Back", tint: VerbaColor.text) {
                     router.back()
                 }
-                TextField(L10n.text("Search, or try from: in: has: mentions: before: after:"), text: $query)
+                TextField(L10n.text("Search"), text: $query)
                     .font(.system(size: 15))
                     .focused($isFocused)
                     .submitLabel(.search)
@@ -30,7 +31,7 @@ struct VerbaSearchView: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                    if query.trimmingCharacters(in: .whitespaces).isEmpty, !filter.hasChoiceBeyondPlace, !showsFilters {
                         suggestions
                     } else {
                         results
@@ -54,10 +55,10 @@ struct VerbaSearchView: View {
         VStack(alignment: .leading, spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    chip("From me", systemImage: "person")
-                    chip("Mentions me", systemImage: "at")
-                    chip("Has a file", systemImage: "paperclip")
-                    chip("Has a link", systemImage: "link")
+                    chip("From me", systemImage: "person") { filter.isFromMe = true }
+                    chip("Mentions me", systemImage: "at") { filter.mentionsMe = true }
+                    chip("Has a file", systemImage: "paperclip") { filter.hasFile = true }
+                    chip("Has a link", systemImage: "link") { filter.hasLink = true }
                 }
             }
             heading("Unread")
@@ -69,12 +70,12 @@ struct VerbaSearchView: View {
                 chatRow(chat)
             }
             heading("Filters")
-            filterRow("From a specific person", syntax: "from: person", systemImage: "person")
-            filterRow("In a chat, V-Ops chat or V-Desk", syntax: "in: chat", systemImage: "number")
-            filterRow("Has a file or a link", syntax: "has: file or link", systemImage: "paperclip")
-            filterRow("Mentions a specific person", syntax: "mentions: person", systemImage: "at")
-            filterRow("Before a date", syntax: "before: date", systemImage: "calendar")
-            filterRow("After a date", syntax: "after: date", systemImage: "calendar")
+            filterRow("From a specific person", systemImage: "person")
+            filterRow("In a chat, V-Ops chat or V-Desk", systemImage: "number")
+            filterRow("Has a file or a link", systemImage: "paperclip")
+            filterRow("Mentions a specific person", systemImage: "at")
+            filterRow("Before a date", systemImage: "calendar")
+            filterRow("After a date", systemImage: "calendar")
         }
     }
 
@@ -215,6 +216,12 @@ struct VerbaSearchView: View {
                 toggleChip("Has a file", isOn: filter.hasFile) {
                     filter.hasFile.toggle()
                 }
+                toggleChip("Has a link", isOn: filter.hasLink) {
+                    filter.hasLink.toggle()
+                }
+                toggleChip("Mentions me", isOn: filter.mentionsMe) {
+                    filter.mentionsMe.toggle()
+                }
             }
         }
     }
@@ -260,13 +267,17 @@ struct VerbaSearchView: View {
         return attributed
     }
 
-    private func chip(_ title: String, systemImage: String) -> some View {
-        Label(L10n.text(title), systemImage: systemImage)
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(VerbaColor.textSoft)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 30)
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+    private func chip(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(L10n.text(title), systemImage: systemImage)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(VerbaColor.textSoft)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 30)
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(VerbaColor.lineStrong))
+                .contentShape(RoundedRectangle(cornerRadius: 6))
+        }
+        .buttonStyle(.plain)
     }
 
     private func heading(_ title: String) -> some View {
@@ -301,15 +312,14 @@ struct VerbaSearchView: View {
         .buttonStyle(.plain)
     }
 
-    private func filterRow(_ title: String, syntax: String, systemImage: String) -> some View {
+    private func filterRow(_ title: String, systemImage: String) -> some View {
         Button {
-            query = syntax.components(separatedBy: " ").first.map { "\($0) " } ?? ""
+            showsFilters = true
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: systemImage).foregroundStyle(VerbaColor.muted).frame(width: 24)
                 Text(L10n.text(title)).font(.system(size: 14)).foregroundStyle(VerbaColor.text)
                 Spacer()
-                Text(verbatim: syntax).font(.system(size: 12, design: .monospaced)).foregroundStyle(VerbaColor.muted)
             }
             .frame(minHeight: 40)
             .contentShape(Rectangle())

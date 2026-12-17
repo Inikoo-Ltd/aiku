@@ -1337,8 +1337,8 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/watch"), method: .post, body: json(["is_watching": isWatching])))
     }
 
-    func toggleMute(ulid: String) async throws {
-        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/mute"), method: .post))
+    func setMuted(ulid: String, isMuted: Bool) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/mute"), method: .post, body: json(["is_muted": isMuted])))
     }
 
     func react(messageID: Int, emoji: String) async throws {

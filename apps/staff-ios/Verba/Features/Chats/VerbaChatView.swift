@@ -649,6 +649,9 @@ struct VerbaChatView: View {
                     return
                 }
                 pendingFiles.append(attachment)
+                if VerbaSettings.shared.sendsFilesOnDrop {
+                    sendDraft()
+                }
             }
         case .raiseTicket(let message):
             VerbaRaiseTicketSheet(message: message, chatID: chatID, authorName: authorName(message.authorID), onRaised: { reference in

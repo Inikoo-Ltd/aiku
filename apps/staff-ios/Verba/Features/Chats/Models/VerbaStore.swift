@@ -721,6 +721,8 @@ final class VerbaStore {
         if filter.isFromMe { items.append(URLQueryItem(name: "from_me", value: "1")) }
         if let personID = filter.personID { items.append(URLQueryItem(name: "from", value: String(identity.remote(personID)))) }
         if filter.hasFile { items.append(URLQueryItem(name: "has_file", value: "1")) }
+        if filter.hasLink { items.append(URLQueryItem(name: "has_link", value: "1")) }
+        if filter.mentionsMe { items.append(URLQueryItem(name: "mentions", value: String(identity.myUserID))) }
         if let ulid = filter.chatID.flatMap(chat)?.ulid { items.append(URLQueryItem(name: "conversation", value: ulid)) }
         if let days = filter.after.maxDaysAgo { items.append(URLQueryItem(name: "after", value: Self.isoDay(daysAgo: days))) }
         if let days = filter.before.minDaysAgo { items.append(URLQueryItem(name: "before", value: Self.isoDay(daysAgo: days - 1))) }
@@ -730,9 +732,9 @@ final class VerbaStore {
         if let personID = filter.personID {
             personSlackID = await slackID(of: identity.remote(personID))
         }
-        let searchesSlack = words.count >= 2 && !filter.isFromMe && (filter.personID == nil || personSlackID != nil) && (filter.chatID == nil || deskChannelID != nil)
+        let searchesSlack = words.count >= 2 && !filter.isFromMe && !filter.hasLink && !filter.mentionsMe && (filter.personID == nil || personSlackID != nil) && (filter.chatID == nil || deskChannelID != nil)
         let chatULID = filter.chatID.flatMap(chat).flatMap { $0.isSlack ? nil : $0.ulid }
-        let searchesInChat = words.count >= 2 && chatULID != nil && !filter.isFromMe && filter.personID == nil && !filter.hasFile && filter.after.maxDaysAgo == nil && filter.before.minDaysAgo == nil
+        let searchesInChat = words.count >= 2 && chatULID != nil && !filter.isFromMe && filter.personID == nil && !filter.hasFile && !filter.hasLink && !filter.mentionsMe && filter.after.maxDaysAgo == nil && filter.before.minDaysAgo == nil
         var slackItems: [URLQueryItem] = []
         if let deskChannelID { slackItems.append(URLQueryItem(name: "channel", value: String(deskChannelID))) }
         if let personSlackID { slackItems.append(URLQueryItem(name: "person", value: personSlackID)) }
@@ -1201,9 +1203,10 @@ final class VerbaStore {
 
     func toggleMute(_ chatID: String) {
         guard let chat = chat(chatID) else { return }
-        update(chatID) { $0.isMuted.toggle() }
+        let isMuted = !chat.isMuted
+        update(chatID) { $0.isMuted = isMuted }
         guard let ulid = chat.ulid else { return }
-        run({ try await $0.toggleMute(ulid: ulid) }, failure: { [weak self] in self?.update(chatID) { $0.isMuted = chat.isMuted } })
+        run({ try await $0.setMuted(ulid: ulid, isMuted: isMuted) }, failure: { [weak self] in self?.update(chatID) { $0.isMuted = chat.isMuted } })
     }
 
     func toggleWatching(_ chatID: String) {

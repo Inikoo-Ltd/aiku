@@ -474,7 +474,7 @@ private struct VerbaMessageSettings: View {
                 VerbaChoiceChip(title: mode.title, isOn: settings.composerMode == mode) { store.changeSetting(.composerMode(mode)) }
             }
         }
-        VerbaCheckRow(title: "Send pictures and files on drop", subtitle: "On the phone: when you share files into Verba.", isOn: Binding(get: { settings.sendsFilesOnDrop }, set: { store.changeSetting(.sendsFilesOnDrop($0)) }))
+        VerbaCheckRow(title: "Send pictures and files on drop", subtitle: "On the phone: as soon as you pick them.", isOn: Binding(get: { settings.sendsFilesOnDrop }, set: { store.changeSetting(.sendsFilesOnDrop($0)) }))
         VerbaCheckRow(title: "Translate messages into my language", isOn: Binding(get: { settings.translatesMessages }, set: { store.changeSetting(.translatesMessages($0)) }))
     }
 }

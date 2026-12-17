@@ -307,7 +307,8 @@ enum VerbaRemote {
             isUnread: item.isUnread ?? false,
             chatID: kind == .callSummary ? "" : chatID(fromURL: item.url, ulidToChatID: ulidToChatID),
             who: item.who,
-            readKey: item.readKey
+            readKey: item.readKey,
+            summaryCallUlid: kind == .callSummary ? item.url.flatMap { URLComponents(string: $0) }?.queryItems?.first { $0.name == "summary" }?.value : nil
         )
     }
 

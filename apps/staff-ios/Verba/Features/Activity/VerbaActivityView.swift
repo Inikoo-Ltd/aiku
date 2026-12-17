@@ -3,6 +3,7 @@ import SwiftUI
 struct VerbaActivityView: View {
     @Environment(AppRouter.self) private var router
     @State private var filter: Filter = .all
+    @State private var summaryCall: VerbaCallEntry?
     private let store = VerbaStore.shared
 
     enum Filter: String, CaseIterable {
@@ -87,6 +88,9 @@ struct VerbaActivityView: View {
             .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.activity) { await store.loadActivity() }
         }
         .background(VerbaColor.surface)
+        .verbaSheet(item: $summaryCall) { call in
+            VerbaCallSummarySheet(call: call) { summaryCall = nil }
+        }
         .task {
             if store.identity == nil {
                 await store.refresh()
@@ -110,7 +114,10 @@ struct VerbaActivityView: View {
         let person = store.person(item.personID)
         return Button {
             store.openActivity(item.id)
-            if !item.chatID.isEmpty {
+            if let ulid = item.summaryCallUlid {
+                summaryCall = store.calls.first { $0.callUlid == ulid }
+                    ?? VerbaCallEntry(id: item.id, title: item.who ?? L10n.text("Call summary"), initials: "", colourSeed: 0, isVideo: false, outcome: .noAnswer, time: item.time, callUlid: ulid)
+            } else if !item.chatID.isEmpty {
                 router.open(VerbaRoute.chat(id: item.chatID))
             }
         } label: {

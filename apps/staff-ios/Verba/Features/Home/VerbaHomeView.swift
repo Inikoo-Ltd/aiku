@@ -210,8 +210,13 @@ struct VerbaHomeView: View {
         }
         ForEach(people) { person in
             Button {
-                if let chat = store.chats.first(where: { $0.directPersonID == person.id }) {
-                    router.open(VerbaRoute.chat(id: chat.id))
+                Task {
+                    let answer = await store.startChat(with: [person.id])
+                    if let chatID = answer.chatID {
+                        router.open(VerbaRoute.chat(id: chatID))
+                    } else if let problem = answer.problem {
+                        store.writeProblem = VerbaWriteProblem(text: problem)
+                    }
                 }
             } label: {
                 HStack(spacing: 10) {
