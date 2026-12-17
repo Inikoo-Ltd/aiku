@@ -7522,3 +7522,15 @@ test('a leave request is sent to the approver of the department, and to the appr
 
     expect($leave->approversToAsk()->pluck('user_id'))->toContain($generalApprover->user_id)->not->toContain($manager->id);
 });
+
+test('employee search lists the record someone left after their current one', function () {
+    $search = \App\Actions\Search\SearchHr::partialMock();
+    $search->shouldAllowMockingProtectedMethods()->shouldReceive('rawDocuments')->andReturn([
+        ['id' => '664', 'contact_name' => 'Rehired Worker', 'state' => EmployeeStateEnum::LEFT->value],
+        ['id' => '676', 'contact_name' => 'Rehired Worker', 'state' => EmployeeStateEnum::WORKING->value],
+    ]);
+
+    $employees = $search->handle('rehired', [])['results']['employees'];
+
+    expect(array_column($employees, 'id'))->toBe([676, 664]);
+});

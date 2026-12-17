@@ -8,6 +8,7 @@
 
 namespace App\Actions\Search;
 
+use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Models\HumanResources\Employee;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -35,10 +36,18 @@ class SearchHr
                     'email'        => $document['email'] ?? null,
                     'phone'        => $document['phone'] ?? null,
                     'state'        => $document['state'] ?? null,
-                ], $this->rawDocuments($employeesQuery)),
+                ], $this->currentEmployeesFirst($this->rawDocuments($employeesQuery))),
             ],
         ];
     }
 
+    /**
+     * Someone rehired as a new employee has two records with the same name: the one they left goes last.
+     */
+    private function currentEmployeesFirst(array $documents): array
+    {
+        usort($documents, static fn (array $a, array $b) => (($a['state'] ?? null) === EmployeeStateEnum::LEFT->value) <=> (($b['state'] ?? null) === EmployeeStateEnum::LEFT->value));
 
+        return $documents;
+    }
 }
