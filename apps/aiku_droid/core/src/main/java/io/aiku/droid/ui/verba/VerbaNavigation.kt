@@ -1,6 +1,27 @@
 package io.aiku.droid.ui.verba
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -28,10 +49,12 @@ import androidx.navigation.toRoute
 import io.aiku.droid.AppContainer
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
+import io.aiku.droid.data.api.startConversation
 import io.aiku.droid.data.api.startDirect
 import io.aiku.droid.data.api.openContext
 import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.data.live.LiveEventNames
+import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
 import io.aiku.droid.ui.components.EmptyState
@@ -41,6 +64,7 @@ import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.rememberFileOpener
 import io.aiku.droid.ui.navigation.LocalAppNavigator
+import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.ui.navigation.VerbaNewChatRoute
@@ -62,8 +86,10 @@ const val LIVE_STAFF_ARCHIVED = "staff-conversation-archived"
 const val LIVE_SLACK_MESSAGE = "slack-message"
 const val LIVE_SLACK_READ = "slack-channel-read"
 const val LIVE_STAFF_CALL = "staff-call"
+const val LIVE_CALL_SUMMARIES = "call-summaries-update"
 
 val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_READ, LIVE_STAFF_ARCHIVED, LIVE_STAFF_DELETED, LIVE_SLACK_READ)
+val LIVE_VERBA_COUNT_EVENTS = setOf(LIVE_STAFF_CALL, LIVE_CALL_SUMMARIES)
 val LIVE_VERBA_CHAT_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED, LIVE_STAFF_DELETED, LIVE_STAFF_READ, LIVE_STAFF_DELIVERED)
 
 fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
@@ -82,7 +108,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
             key = "verba-slack-${route.channelId}",
             factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, route.channelId) } },
         )
-        WithVerbaLinks { VerbaSlackChatScreen(chat = chat, fallbackTitle = route.title) }
+        WithVerbaLinks { VerbaSlackChatScreen(chat = chat, fallbackTitle = route.title, focusTs = route.focusTs) }
     }
     composable<VerbaSlackThreadRoute> { entry ->
         val route = entry.toRoute<VerbaSlackThreadRoute>()
@@ -121,10 +147,7 @@ fun rememberDirectOpener(): (userId: Long, name: String) -> Unit {
     val scope = rememberCoroutineScope()
     return remember(navigator, hub, client, toasts, resources, scope) {
         { userId, name ->
-            val myId = hub.state.value.settings?.userId
-            val existing = hub.state.value.conversations.firstOrNull { conversation ->
-                conversation.isDirect && conversation.participants.any { it.id == userId } && conversation.participants.all { it.id == userId || it.id == myId }
-            }
+            val existing = VerbaPeopleRules.existingDirect(hub.state.value.conversations, userId, hub.state.value.settings?.userId)
             if (existing != null) {
                 navigator.open(VerbaChatRoute(ulid = existing.ulid, title = name))
             } else {
@@ -142,39 +165,145 @@ fun rememberDirectOpener(): (userId: Long, name: String) -> Unit {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VerbaNewChatScreen() {
-    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val hubController = LocalVerbaHub.current
+    val hub by hubController.state.collectAsStateWithLifecycle()
+    val client = LocalVerbaClient.current
+    val navigator = LocalAppNavigator.current
+    val staff = LocalStaff.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     val opener = rememberDirectOpener()
+    val colors = LocalAikuColors.current
     var query by rememberSaveable { mutableStateOf("") }
+    var picked by rememberSaveable { mutableStateOf(listOf<Long>()) }
+    var isStarting by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
     val now = remember { Instant.now().epochSecond }
-    val people = hub.coworkers.filter { query.isBlank() || hub.nameOf(it.id, it.name).contains(query, ignoreCase = true) }
+    val myId = hub.settings?.userId?.takeIf { it > 0 } ?: staff.userId
+    val people = hub.coworkers.filter { it.id != myId && (query.isBlank() || hub.nameOf(it.id, it.name).contains(query, ignoreCase = true)) }
+    val nameOf = { userId: Long -> hub.coworker(userId)?.let { hub.nameOf(it.id, it.name) }.orEmpty() }
+    val start: () -> Unit = {
+        problem = null
+        val single = picked.singleOrNull()
+        if (single != null) {
+            opener(single, nameOf(single))
+        } else {
+            val title = VerbaPeopleRules.groupTitle(picked.map(nameOf))
+            val existing = VerbaPeopleRules.existingGroup(hub.conversations, picked.toSet(), myId)
+            if (existing != null) {
+                navigator.open(VerbaChatRoute(ulid = existing.ulid, title = title))
+            } else {
+                isStarting = true
+                scope.launch {
+                    when (val result = client.startConversation(picked)) {
+                        is GoodsOutResult.Loaded -> {
+                            hubController.replaceConversation(result.value)
+                            navigator.open(VerbaChatRoute(ulid = result.value.ulid, title = title))
+                        }
+                        else -> problem = (VerbaChatViewModel.changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason
+                            ?: resources.getString(R.string.verba_new_chat_failed)
+                    }
+                    isStarting = false
+                }
+            }
+        }
+    }
 
     AppScreen(
         header = { AppHeader(title = stringResource(R.string.verba_new_verb_title)) },
         activeTab = MainTab.Verba,
         spacing = 12.dp,
         contentPadding = PaddingValues(top = 12.dp, bottom = 16.dp),
+        footer = if (picked.isEmpty()) {
+            null
+        } else {
+            {
+                problem?.let { Text(text = it, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.danger) }
+                AikuButton(
+                    text = stringResource(if (picked.size > 1) R.string.verba_new_chat_start_group else R.string.verba_new_chat_start),
+                    onClick = start,
+                    isLoading = isStarting,
+                    enabled = !isStarting,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
     ) {
         SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_new_verb_search), modifier = Modifier.padding(horizontal = 16.dp))
-        Column(modifier = Modifier.fillMaxWidth().background(LocalAikuColors.current.surface)) {
+        if (picked.isNotEmpty()) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            ) {
+                picked.forEach { userId ->
+                    VerbaPickedPerson(name = nameOf(userId), avatarUrl = hub.coworker(userId)?.avatar?.url, onRemove = {
+                        problem = null
+                        picked = VerbaPeopleRules.picked(picked, userId)
+                    })
+                }
+            }
+        }
+        Column(modifier = Modifier.fillMaxWidth().background(colors.surface)) {
             people.forEachIndexed { index, person ->
                 if (index > 0) {
                     RowDivider()
                 }
                 val name = hub.nameOf(person.id, person.name)
+                val isPicked = person.id in picked
                 VerbaChatRow(
                     title = name,
                     preview = person.status?.let { listOfNotNull(it.emoji, it.text).joinToString(" ") }.orEmpty(),
                     time = "",
                     unread = 0,
                     isStarred = false,
-                    onClick = { opener(person.id, name) },
+                    onClick = {
+                        problem = null
+                        picked = VerbaPeopleRules.picked(picked, person.id)
+                    },
                     onToggleStar = null,
-                    leading = { VerbaAvatar(name = name, url = person.avatar?.url, isOnline = person.isOnline(now)) },
+                    modifier = Modifier.semantics { selected = isPicked },
+                    leading = {
+                        Box {
+                            VerbaAvatar(name = name, url = person.avatar?.url, isOnline = person.isOnline(now))
+                            if (isPicked) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.align(Alignment.BottomEnd).size(18.dp).clip(CircleShape).background(colors.primary),
+                                ) {
+                                    Icon(painter = painterResource(R.drawable.ic_ui_check), contentDescription = null, tint = colors.onPrimary, modifier = Modifier.size(12.dp))
+                                }
+                            }
+                        }
+                    },
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun VerbaPickedPerson(name: String, avatarUrl: String?, onRemove: () -> Unit) {
+    val colors = LocalAikuColors.current
+    val pill = RoundedCornerShape(999.dp)
+    val removeLabel = stringResource(R.string.verba_new_chat_remove)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .heightIn(min = 36.dp)
+            .clip(pill)
+            .background(colors.soft)
+            .border(1.dp, colors.softBorder, pill)
+            .clickable(role = Role.Button, onClickLabel = removeLabel, onClick = onRemove)
+            .padding(start = 4.dp, end = 10.dp),
+    ) {
+        VerbaAvatar(name = name, url = avatarUrl, size = 26.dp)
+        Text(text = name, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.softInk, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Icon(painter = painterResource(R.drawable.ic_ui_close), contentDescription = removeLabel, tint = colors.softInk, modifier = Modifier.size(14.dp))
     }
 }
 

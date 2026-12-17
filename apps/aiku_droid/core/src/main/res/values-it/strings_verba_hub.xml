@@ -128,7 +128,7 @@
     <string name="verba_search_hint">Cerchi messaggi, chat e persone</string>
     <string name="verba_search_chats">Chat</string>
     <string name="verba_search_people">Persone</string>
-    <string name="verba_search_messages">Messaggi nei V·Desk</string>
+    <string name="verba_search_messages">Messaggi</string>
     <string name="verba_search_too_short">Scriva almeno 3 lettere</string>
     <string name="verba_search_nothing">Nessun risultato</string>
     <string name="verba_search_failed">La ricerca non ha funzionato</string>

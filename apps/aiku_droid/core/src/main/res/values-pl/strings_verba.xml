@@ -257,10 +257,6 @@
     <string name="verba_forwarded_toast">Przekazano</string>
     <string name="verba_forward_failed">Wiadomość nie została przekazana</string>
     <string name="verba_search_in_chat">Szukaj w czacie</string>
-    <string name="verba_search_close">Zamknij wyszukiwanie</string>
-    <string name="verba_search_position">%1$d z %2$d</string>
-    <string name="verba_search_older">Starszy wynik</string>
-    <string name="verba_search_newer">Nowszy wynik</string>
 
     <string name="verba_join_title">Dołącz do Verba</string>
     <string name="verba_join_body">Połącz swój Slack z Verba, aby pisać w wiadomościach bezpośrednich i czatach roboczych.</string>

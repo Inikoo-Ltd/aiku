@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Proslijeđeno</string>
     <string name="verba_forward_failed">Poruka nije proslijeđena</string>
     <string name="verba_search_in_chat">Pretraži u razgovoru</string>
-    <string name="verba_search_close">Zatvori pretraživanje</string>
-    <string name="verba_search_position">%1$d od %2$d</string>
-    <string name="verba_search_older">Stariji rezultat</string>
-    <string name="verba_search_newer">Noviji rezultat</string>
 
     <string name="verba_join_title">Pridružite se Verbi</string>
     <string name="verba_join_body">Povežite svoj Slack s Verbom da biste pisali u izravnim porukama i radnim razgovorima.</string>

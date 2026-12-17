@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Inoltrato</string>
     <string name="verba_forward_failed">Il messaggio non è stato inoltrato</string>
     <string name="verba_search_in_chat">Cerca nella chat</string>
-    <string name="verba_search_close">Chiudi ricerca</string>
-    <string name="verba_search_position">%1$d di %2$d</string>
-    <string name="verba_search_older">Risultato precedente</string>
-    <string name="verba_search_newer">Risultato successivo</string>
 
     <string name="verba_join_title">Unisciti a Verba</string>
     <string name="verba_join_body">Colleghi il suo Slack a Verba per scrivere nei messaggi diretti e nelle chat di lavoro.</string>

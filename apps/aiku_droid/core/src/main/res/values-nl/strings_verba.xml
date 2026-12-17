@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">Doorgestuurd</string>
     <string name="verba_forward_failed">Het bericht is niet doorgestuurd</string>
     <string name="verba_search_in_chat">Zoeken in chat</string>
-    <string name="verba_search_close">Zoeken sluiten</string>
-    <string name="verba_search_position">%1$d van %2$d</string>
-    <string name="verba_search_older">Oudere treffer</string>
-    <string name="verba_search_newer">Nieuwere treffer</string>
 
     <string name="verba_join_title">Lid worden van Verba</string>
     <string name="verba_join_body">Koppel je Slack aan Verba om te schrijven in directe berichten en werkchats.</string>

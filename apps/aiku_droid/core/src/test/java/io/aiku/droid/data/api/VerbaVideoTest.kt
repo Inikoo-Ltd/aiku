@@ -14,9 +14,11 @@ class VerbaVideoTest {
     private fun upload(name: String, mimeType: String, sizeBytes: Long?) = VerbaUpload(name = name, mimeType = mimeType, sizeBytes = sizeBytes) { ByteArrayInputStream(ByteArray(0)) }
 
     @Test
-    fun `a video may be up to 100 MB and any other file up to 25 MB, as aiku allows`() {
-        assertFalse(upload("pallet.mp4", "video/mp4", VerbaUpload.VIDEO_MAX_BYTES).isTooBig)
-        assertTrue(upload("pallet.mp4", "video/mp4", VerbaUpload.VIDEO_MAX_BYTES + 1).isTooBig)
+    fun `a video goes in parts up to 1 GB, one aiku cannot take in parts up to 100 MB and any other file up to 25 MB`() {
+        assertFalse(upload("pallet.mp4", "video/mp4", VerbaChunks.CHUNKED_VIDEO_MAX_BYTES).isTooBig)
+        assertTrue(upload("pallet.mp4", "video/mp4", VerbaChunks.CHUNKED_VIDEO_MAX_BYTES + 1).isTooBig)
+        assertFalse(upload("pallet", "video/mp4", VerbaUpload.VIDEO_MAX_BYTES).isTooBig)
+        assertTrue(upload("pallet", "video/mp4", VerbaUpload.VIDEO_MAX_BYTES + 1).isTooBig)
         assertTrue(upload("bay.mov", "application/octet-stream", 60L * 1024 * 1024).isVideo)
         assertTrue(upload("quote.pdf", "application/pdf", 26L * 1024 * 1024).isTooBig)
         assertFalse(upload("quote.pdf", "application/pdf", null).isTooBig)

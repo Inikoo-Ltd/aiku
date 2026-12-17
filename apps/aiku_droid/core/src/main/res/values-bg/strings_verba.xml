@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">Препратено</string>
     <string name="verba_forward_failed">Съобщението не беше препратено</string>
     <string name="verba_search_in_chat">Търсене в чата</string>
-    <string name="verba_search_close">Затвори търсенето</string>
-    <string name="verba_search_position">%1$d от %2$d</string>
-    <string name="verba_search_older">По-старо съвпадение</string>
-    <string name="verba_search_newer">По-ново съвпадение</string>
 
     <string name="verba_join_title">Присъединете се към Verba</string>
     <string name="verba_join_body">Свържете своя Slack с Verba, за да пишете в лични съобщения и работни чатове.</string>

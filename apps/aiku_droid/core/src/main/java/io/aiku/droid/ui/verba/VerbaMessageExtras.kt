@@ -26,6 +26,7 @@ import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaMessage
+import io.aiku.droid.data.api.VerbaRecordSource
 import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.api.VerbaVoice
 import io.aiku.droid.ui.components.AikuBottomSheet
@@ -50,7 +51,9 @@ data class VerbaReminderAnswer(@SerialName("remind_at") val remindAt: String = "
 data class VerbaTicketDraft(
     val subject: String = "",
     val description: String = "",
+    val author: String = "",
     @SerialName("is_private") val isPrivate: Boolean = false,
+    @SerialName("has_thread") val hasThread: Boolean = false,
 )
 
 object VerbaReminders {
@@ -67,10 +70,10 @@ object VerbaReminders {
 suspend fun VerbaClient.remind(messageId: Long, moment: LocalDateTime): GoodsOutResult<VerbaReminderAnswer> =
     postAs("messages/$messageId/reminders", buildJsonObject { put("remind_at", VerbaReminders.wireOf(moment)) })
 
-suspend fun VerbaClient.ticketDraft(messageId: Long): GoodsOutResult<VerbaTicketDraft> = getAs("message-records/verba/$messageId/draft")
+suspend fun VerbaClient.ticketDraft(source: String, messageId: Long): GoodsOutResult<VerbaTicketDraft> = getAs("message-records/$source/$messageId/draft")
 
-suspend fun VerbaClient.raiseTicket(messageId: Long, subject: String, description: String, isPrivate: Boolean): GoodsOutResult<Unit> =
-    send("message-records/verba/$messageId/ticket", buildJsonObject {
+suspend fun VerbaClient.raiseTicket(source: String, messageId: Long, subject: String, description: String, isPrivate: Boolean): GoodsOutResult<Unit> =
+    send("message-records/$source/$messageId/ticket", buildJsonObject {
         put("subject", subject)
         put("description", description)
         if (isPrivate) {
@@ -83,13 +86,11 @@ suspend fun VerbaClient.markVoiceListened(messageId: Long): GoodsOutResult<Unit>
 @Composable
 fun VerbaMessageExtraActions(message: VerbaMessage, onDone: () -> Unit) {
     val client = LocalVerbaClient.current
-    var isTicketOpen by remember { mutableStateOf(false) }
 
-    VerbaRemindActions(remind = { moment -> client.remind(message.id, moment) }, onDone = onDone)
-    VerbaSheetAction(icon = R.drawable.ic_verba_ticket, label = stringResource(R.string.verba_ticket_action), onClick = { isTicketOpen = true })
-    if (isTicketOpen) {
-        VerbaTicketSheet(message = message, onDismiss = { isTicketOpen = false }, onDone = onDone)
+    if (!message.isCallEntry) {
+        VerbaMessageWorkActions(origin = VerbaMessageOrigin(VerbaRecordSource.VERBA, message.id, message.body.orEmpty()), onDone = onDone)
     }
+    VerbaRemindActions(remind = { moment -> client.remind(message.id, moment) }, onDone = onDone)
 }
 
 @Composable
@@ -133,7 +134,7 @@ fun VerbaRemindActions(remind: suspend (LocalDateTime) -> GoodsOutResult<VerbaRe
 }
 
 @Composable
-private fun VerbaTicketSheet(message: VerbaMessage, onDismiss: () -> Unit, onDone: () -> Unit) {
+fun VerbaTicketSheet(origin: VerbaMessageOrigin, onDismiss: () -> Unit, onDone: () -> Unit) {
     val client = LocalVerbaClient.current
     val toasts = LocalToasts.current
     val resources = LocalResources.current
@@ -145,15 +146,15 @@ private fun VerbaTicketSheet(message: VerbaMessage, onDismiss: () -> Unit, onDon
     var isSaving by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(message.id) {
-        when (val result = client.ticketDraft(message.id)) {
+    LaunchedEffect(origin) {
+        when (val result = client.ticketDraft(origin.source, origin.messageId)) {
             is GoodsOutResult.Loaded -> {
                 draft = result.value
                 subject = result.value.subject
                 description = result.value.description
             }
             else -> {
-                draft = VerbaTicketDraft(subject = message.body.orEmpty().lineSequence().firstOrNull().orEmpty().take(SUBJECT_MAX), description = message.body.orEmpty())
+                draft = VerbaTicketDraft(subject = origin.text.lineSequence().firstOrNull().orEmpty().take(SUBJECT_MAX), description = origin.text)
                 subject = draft?.subject.orEmpty()
                 description = draft?.description.orEmpty()
             }
@@ -172,7 +173,7 @@ private fun VerbaTicketSheet(message: VerbaMessage, onDismiss: () -> Unit, onDon
                 onClick = {
                     isSaving = true
                     scope.launch {
-                        when (val result = client.raiseTicket(message.id, subject.trim(), description, draft?.isPrivate == true)) {
+                        when (val result = client.raiseTicket(origin.source, origin.messageId, subject.trim(), description, draft?.isPrivate == true)) {
                             is GoodsOutResult.Loaded -> {
                                 toasts.show(resources.getString(R.string.verba_ticket_created), ToastKind.Success)
                                 onDismiss()

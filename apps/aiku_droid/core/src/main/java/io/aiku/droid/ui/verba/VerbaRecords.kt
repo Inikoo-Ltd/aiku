@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -15,6 +16,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,7 +32,13 @@ import androidx.compose.ui.unit.sp
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
+import io.aiku.droid.data.api.VerbaRecordAsk
 import io.aiku.droid.data.api.VerbaRecordCard
+import io.aiku.droid.data.api.openContext
+import io.aiku.droid.ui.components.LocalToasts
+import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.navigation.LocalAppNavigator
+import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.data.api.VerbaRecordChip
 import io.aiku.droid.data.api.recordCards
 import io.aiku.droid.data.api.recordLinks
@@ -114,7 +125,8 @@ fun VerbaRecordChips(chips: List<VerbaRecordChip>) {
 }
 
 @Composable
-fun VerbaRecordCards(cards: List<VerbaRecordCard>) {
+@OptIn(ExperimentalLayoutApi::class)
+fun VerbaRecordCards(cards: List<VerbaRecordCard>, onAsk: ((VerbaRecordAsk) -> Unit)? = null) {
     if (cards.isEmpty()) {
         return
     }
@@ -123,6 +135,7 @@ fun VerbaRecordCards(cards: List<VerbaRecordCard>) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         cards.forEach { card ->
             val shape = RoundedCornerShape(10.dp)
+            val asks = card.asks
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier
@@ -156,6 +169,56 @@ fun VerbaRecordCards(cards: List<VerbaRecordCard>) {
                     if (details.isNotEmpty()) {
                         Text(text = details.joinToString(" · "), fontSize = 12.sp, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
+                }
+            }
+            if (onAsk != null && asks.isNotEmpty()) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    asks.forEach { ask ->
+                        val askShape = RoundedCornerShape(6.dp)
+                        Text(
+                            text = stringResource(if (ask.isWarehouse) R.string.verba_record_ask_warehouse else R.string.verba_record_ask_crm),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.link,
+                            modifier = Modifier
+                                .heightIn(min = 32.dp)
+                                .clip(askShape)
+                                .background(colors.surface)
+                                .border(1.dp, colors.border, askShape)
+                                .clickable(role = Role.Button) { onAsk(ask) }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun rememberVerbaRecordAsk(currentUlid: String?): (VerbaRecordAsk) -> Unit {
+    val client = LocalVerbaClient.current
+    val hub = LocalVerbaHub.current
+    val navigator = LocalAppNavigator.current
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val asking = remember { mutableSetOf<VerbaRecordAsk>() }
+    return remember(client, hub, navigator, currentUlid) {
+        { ask ->
+            if (asking.add(ask)) {
+                scope.launch {
+                    when (val result = client.openContext(ask.contextType, ask.contextId, ask.audience)) {
+                        is GoodsOutResult.Loaded -> {
+                            val conversation = result.value
+                            hub.replaceConversation(conversation)
+                            if (conversation.ulid != currentUlid) {
+                                navigator.open(VerbaChatRoute(ulid = conversation.ulid, title = conversation.contextLabel ?: conversation.name.orEmpty()))
+                            }
+                        }
+                        else -> toasts.show((VerbaChatViewModel.changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason ?: resources.getString(R.string.verba_chat_failed), ToastKind.Error)
+                    }
+                    asking.remove(ask)
                 }
             }
         }

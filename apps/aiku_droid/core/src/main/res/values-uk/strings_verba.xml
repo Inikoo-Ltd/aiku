@@ -257,10 +257,6 @@
     <string name="verba_forwarded_toast">Переслано</string>
     <string name="verba_forward_failed">Повідомлення не переслано</string>
     <string name="verba_search_in_chat">Пошук у чаті</string>
-    <string name="verba_search_close">Закрити пошук</string>
-    <string name="verba_search_position">%1$d з %2$d</string>
-    <string name="verba_search_older">Старіший збіг</string>
-    <string name="verba_search_newer">Новіший збіг</string>
 
     <string name="verba_join_title">Приєднатися до Verba</string>
     <string name="verba_join_body">Підключіть свій Slack до Verba, щоб писати в особистих повідомленнях і робочих чатах.</string>

@@ -42,7 +42,7 @@ fun VerbaPinnedSheet(
     hasProblem: Boolean,
     hub: VerbaHubState,
     onOpen: (VerbaMessage) -> Unit,
-    onUnpin: (VerbaMessage) -> Unit,
+    onUnpin: ((VerbaMessage) -> Unit)?,
     onDismiss: () -> Unit,
 ) {
     val colors = LocalAikuColors.current
@@ -81,13 +81,15 @@ fun VerbaPinnedSheet(
                         }
                         Text(text = message.body?.takeIf { it.isNotBlank() } ?: stringResource(R.string.verba_attachment), fontSize = 15.sp, color = colors.text, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }
-                    Text(
-                        text = stringResource(R.string.verba_action_unpin),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colors.link,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { onUnpin(message) }.padding(6.dp),
-                    )
+                    onUnpin?.let { unpin ->
+                        Text(
+                            text = stringResource(R.string.verba_action_unpin),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.link,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { unpin(message) }.padding(6.dp),
+                        )
+                    }
                 }
             }
         }

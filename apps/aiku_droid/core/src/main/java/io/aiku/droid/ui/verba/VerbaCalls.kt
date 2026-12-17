@@ -123,6 +123,13 @@ fun rememberMeetingOpener(): (code: String, invite: List<Long>) -> Unit {
 
 @Composable
 fun VerbaCallButtons(conversation: VerbaConversation, title: String) {
+    val startCall = rememberCallStarter()
+    HeaderIconButton(icon = R.drawable.ic_ui_phone, description = stringResource(R.string.verba_call_voice), onClick = { startCall(title, false) { conversation.ulid } })
+    HeaderIconButton(icon = R.drawable.ic_verba_video, description = stringResource(R.string.verba_call_video), onClick = { startCall(title, true) { conversation.ulid } })
+}
+
+@Composable
+fun rememberCallStarter(): (title: String, isVideo: Boolean, conversationUlid: suspend () -> String?) -> Unit {
     val client = LocalVerbaClient.current
     val navigator = LocalAppNavigator.current
     val toasts = LocalToasts.current
@@ -130,17 +137,18 @@ fun VerbaCallButtons(conversation: VerbaConversation, title: String) {
     val scope = rememberCoroutineScope()
     val permissions = rememberCallPermissions()
     var isStarting by remember { mutableStateOf(false) }
-    val startNow = { isVideo: Boolean ->
+    val startNow = { title: String, isVideo: Boolean, conversationUlid: suspend () -> String? ->
         if (!isStarting) {
             isStarting = true
             scope.launch {
-                when (val result = client.startCall(conversation.ulid, isVideo)) {
+                val ulid = conversationUlid()
+                when (val result = if (ulid != null) client.startCall(ulid, isVideo) else GoodsOutResult.Unreachable) {
                     is GoodsOutResult.Loaded -> {
                         VerbaCallHandoff.hand(result.value)
                         navigator.open(
                             VerbaCallRoute(
                                 callId = 0,
-                                conversationUlid = conversation.ulid,
+                                conversationUlid = ulid.orEmpty(),
                                 title = title,
                                 isVideo = isVideo,
                                 isIncoming = false,
@@ -156,9 +164,7 @@ fun VerbaCallButtons(conversation: VerbaConversation, title: String) {
             }
         }
     }
-    val start = { isVideo: Boolean -> permissions.withMicrophone { startNow(isVideo) } }
-    HeaderIconButton(icon = R.drawable.ic_ui_phone, description = stringResource(R.string.verba_call_voice), onClick = { start(false) })
-    HeaderIconButton(icon = R.drawable.ic_verba_video, description = stringResource(R.string.verba_call_video), onClick = { start(true) })
+    return { title, isVideo, conversationUlid -> permissions.withMicrophone { startNow(title, isVideo, conversationUlid) } }
 }
 
 @Composable
@@ -177,7 +183,10 @@ fun NewMeetingSheet(onDismiss: () -> Unit) {
     var meeting by remember { mutableStateOf<VerbaNewMeeting?>(null) }
     var busy by remember { mutableStateOf<NewMeetingStep?>(null) }
     val ensureMeeting: suspend () -> VerbaNewMeeting? = {
-        meeting ?: (client.createMeeting(name.take(MEETING_NAME_LENGTH)) as? GoodsOutResult.Loaded)?.value?.takeIf { it.code.isNotBlank() }?.also { meeting = it }
+        meeting ?: (client.createMeeting(name.take(MEETING_NAME_LENGTH)) as? GoodsOutResult.Loaded)?.value?.takeIf { it.code.isNotBlank() }?.also { created ->
+            VerbaMeetingCodes.madeHere.rememberCode(created.code)
+            meeting = created
+        }
     }
     val run = { step: NewMeetingStep, action: suspend (VerbaNewMeeting) -> Unit ->
         if (busy == null) {

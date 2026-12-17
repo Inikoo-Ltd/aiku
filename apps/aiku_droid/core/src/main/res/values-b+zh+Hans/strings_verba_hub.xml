@@ -126,7 +126,7 @@
     <string name="verba_search_hint">搜索消息、聊天和人员</string>
     <string name="verba_search_chats">聊天</string>
     <string name="verba_search_people">人员</string>
-    <string name="verba_search_messages">V·Desk 中的消息</string>
+    <string name="verba_search_messages">消息</string>
     <string name="verba_search_too_short">请至少输入 3 个字</string>
     <string name="verba_search_nothing">未找到任何内容</string>
     <string name="verba_search_failed">搜索失败</string>

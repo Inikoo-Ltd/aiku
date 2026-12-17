@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">Forwarded</string>
     <string name="verba_forward_failed">The message was not forwarded</string>
     <string name="verba_search_in_chat">Search in chat</string>
-    <string name="verba_search_close">Close search</string>
-    <string name="verba_search_position">%1$d of %2$d</string>
-    <string name="verba_search_older">Older match</string>
-    <string name="verba_search_newer">Newer match</string>
 
     <string name="verba_join_title">Join Verba</string>
     <string name="verba_join_body">Connect your Slack to Verba to write in direct messages and work chats.</string>

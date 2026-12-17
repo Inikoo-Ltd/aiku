@@ -32,6 +32,7 @@ import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaOpenChannel
+import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.data.api.VerbaSlackDirectoryDesk
 import io.aiku.droid.data.api.addMembers
 import io.aiku.droid.data.api.archive
@@ -39,6 +40,10 @@ import io.aiku.droid.data.api.askToJoinSlackDesk
 import io.aiku.droid.data.api.joinOpenChannel
 import io.aiku.droid.data.api.joinSlackDesk
 import io.aiku.droid.data.api.leaveGroup
+import io.aiku.droid.data.api.markRead
+import io.aiku.droid.data.api.markSlackChannelRead
+import io.aiku.droid.data.api.markSlackUnread
+import io.aiku.droid.data.api.markUnread
 import io.aiku.droid.data.api.openChannels
 import io.aiku.droid.data.api.setMuted
 import io.aiku.droid.data.api.setOpenToEveryone
@@ -166,6 +171,58 @@ class VerbaConversationControls(
         }
     }
 
+    fun markRead(conversation: VerbaConversation) {
+        hub.replaceConversation(conversation.copy(unreadCount = 0, hasMention = false))
+        scope.launch {
+            val result = client.markRead(conversation.ulid)
+            if (result is GoodsOutResult.Loaded) {
+                hub.refreshCounts()
+            } else {
+                hub.replaceConversation(conversation)
+                refuse(result, R.string.verba_change_failed)
+            }
+        }
+    }
+
+    fun markUnread(conversation: VerbaConversation) {
+        hub.replaceConversation(conversation.copy(unreadCount = maxOf(1, conversation.unreadCount)))
+        scope.launch {
+            when (val result = client.markUnread(conversation.ulid)) {
+                is GoodsOutResult.Loaded -> hub.replaceConversation(conversation.copy(unreadCount = result.value.unreadCount, hasMention = result.value.isMentioned))
+                else -> {
+                    hub.replaceConversation(conversation)
+                    refuse(result, R.string.verba_change_failed)
+                }
+            }
+        }
+    }
+
+    fun markRead(channel: VerbaSlackChannel) {
+        hub.updateSlackChannel(channel.id) { it.copy(unread = 0, mentions = 0) }
+        scope.launch {
+            val result = client.markSlackChannelRead(channel.id)
+            if (result is GoodsOutResult.Loaded) {
+                hub.refreshCounts()
+            } else {
+                hub.updateSlackChannel(channel.id) { it.copy(unread = channel.unread, mentions = channel.mentions) }
+                refuse(result, R.string.verba_change_failed)
+            }
+        }
+    }
+
+    fun markUnread(channel: VerbaSlackChannel) {
+        hub.updateSlackChannel(channel.id) { it.copy(unread = maxOf(1, channel.unread)) }
+        scope.launch {
+            when (val result = client.markSlackUnread(channel.id)) {
+                is GoodsOutResult.Loaded -> hub.updateSlackChannel(channel.id) { it.copy(unread = result.value.unreadCount, mentions = result.value.unreadMentions) }
+                else -> {
+                    hub.updateSlackChannel(channel.id) { it.copy(unread = channel.unread, mentions = channel.mentions) }
+                    refuse(result, R.string.verba_change_failed)
+                }
+            }
+        }
+    }
+
     private fun refuse(result: GoodsOutResult<*>, fallback: Int) {
         val reason = (VerbaChatViewModel.changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason
         toasts.show(reason ?: resources.getString(fallback), ToastKind.Error)
@@ -183,9 +240,15 @@ fun rememberConversationControls(): VerbaConversationControls {
 }
 
 @Composable
-fun VerbaConversationRowSheet(conversation: VerbaConversation, title: String, controls: VerbaConversationControls, onDismiss: () -> Unit) {
+fun VerbaConversationRowSheet(conversation: VerbaConversation, title: String, controls: VerbaConversationControls, onDismiss: () -> Unit, onMoveToCategory: (() -> Unit)? = null) {
     val close = { action: () -> Unit -> { action(); onDismiss() } }
     AikuBottomSheet(title = title, onDismiss = onDismiss) {
+        VerbaReadStateAction(
+            isUnread = conversation.unreadCount > 0 || conversation.hasMention,
+            onMarkRead = close { controls.markRead(conversation) },
+            onMarkUnread = close { controls.markUnread(conversation) },
+        )
+        onMoveToCategory?.let { move -> VerbaSheetAction(icon = R.drawable.ic_verba_folder, label = stringResource(R.string.verba_chat_category_move), onClick = close(move)) }
         VerbaMuteAction(isMuted = conversation.isMuted, onClick = close { controls.toggleMute(conversation) })
         if (VerbaGroupRules.canWatch(conversation)) {
             VerbaSheetAction(
@@ -196,6 +259,29 @@ fun VerbaConversationRowSheet(conversation: VerbaConversation, title: String, co
         }
         VerbaSheetAction(icon = R.drawable.ic_verba_archive, label = stringResource(R.string.verba_archive), onClick = close { controls.archive(conversation) })
         Spacer(modifier = Modifier.padding(bottom = 8.dp))
+    }
+}
+
+@Composable
+fun VerbaSlackChannelRowSheet(channel: VerbaSlackChannel, title: String, controls: VerbaConversationControls, onDismiss: () -> Unit, onMoveToCategory: (() -> Unit)? = null) {
+    val close = { action: () -> Unit -> { action(); onDismiss() } }
+    AikuBottomSheet(title = title, onDismiss = onDismiss) {
+        VerbaReadStateAction(
+            isUnread = channel.unread > 0 || channel.mentions > 0,
+            onMarkRead = close { controls.markRead(channel) },
+            onMarkUnread = close { controls.markUnread(channel) },
+        )
+        onMoveToCategory?.let { move -> VerbaSheetAction(icon = R.drawable.ic_verba_folder, label = stringResource(R.string.verba_chat_category_move), onClick = close(move)) }
+        Spacer(modifier = Modifier.padding(bottom = 8.dp))
+    }
+}
+
+@Composable
+fun VerbaReadStateAction(isUnread: Boolean, onMarkRead: () -> Unit, onMarkUnread: () -> Unit) {
+    if (isUnread) {
+        VerbaSheetAction(icon = R.drawable.ic_verba_mail_open, label = stringResource(R.string.verba_mark_read), onClick = onMarkRead)
+    } else {
+        VerbaSheetAction(icon = R.drawable.ic_ui_mail, label = stringResource(R.string.verba_mark_unread), onClick = onMarkUnread)
     }
 }
 

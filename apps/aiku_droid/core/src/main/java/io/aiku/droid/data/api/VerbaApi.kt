@@ -28,6 +28,8 @@ interface VerbaApi {
 
     suspend fun download(token: String, url: String, target: File): AttachmentDownload
 
+    suspend fun putPart(token: String, url: String, part: VerbaUpload): String?
+
     fun readRange(token: String, url: String, start: Long, length: Int): VerbaRange?
 
     fun urlOf(path: String): String
@@ -56,6 +58,7 @@ class VerbaUploadBody(private val upload: VerbaUpload) : RequestBody() {
 
 private const val HTTP_OK = 200
 private const val HTTP_PARTIAL = 206
+private const val STORAGE_TIMEOUT_SECONDS = 600L
 
 class OkHttpVerbaApi(private val http: OkHttpMobileApi) : VerbaApi {
 
@@ -86,6 +89,25 @@ class OkHttpVerbaApi(private val http: OkHttpMobileApi) : VerbaApi {
             .build()
         val request = Request.Builder().url(urlOf(path)).post(body).header("Authorization", "Bearer $token").build()
         return answer(http.execute(request, http.uploadClient))
+    }
+
+    private val storageClient by lazy {
+        http.uploadClient.newBuilder()
+            .apply { interceptors().clear() }
+            .readTimeout(STORAGE_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+            .writeTimeout(STORAGE_TIMEOUT_SECONDS, java.util.concurrent.TimeUnit.SECONDS)
+            .build()
+    }
+
+    override suspend fun putPart(token: String, url: String, part: VerbaUpload): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val request = Request.Builder().url(url).put(VerbaUploadBody(part.copy(mimeType = ""))).build()
+        try {
+            storageClient.newCall(request).execute().use { response -> response.header("ETag")?.takeIf { response.isSuccessful } }
+        } catch (exception: IOException) {
+            null
+        } catch (exception: IllegalArgumentException) {
+            null
+        }
     }
 
     override fun readRange(token: String, url: String, start: Long, length: Int): VerbaRange? {
@@ -192,14 +214,29 @@ suspend fun VerbaClient.coworkers(query: String? = null): GoodsOutResult<List<Ve
 suspend fun VerbaClient.messages(ulid: String, beforeId: Long? = null): GoodsOutResult<List<VerbaMessage>> =
     getAs<VerbaMessages>("conversations/$ulid/messages", listOfNotNull(beforeId?.let { "before_id" to it.toString() })).map { it.data }
 
-suspend fun VerbaClient.sendMessage(ulid: String, outgoing: VerbaOutgoing): GoodsOutResult<VerbaMessage> {
+suspend fun VerbaClient.sendMessage(ulid: String, outgoing: VerbaOutgoing, onProgress: (Float) -> Unit = {}): GoodsOutResult<VerbaMessage> {
+    val (chunked, direct) = outgoing.attachments.partition { it.isChunkedVideo }
+    val chunkedBytes = chunked.sumOf { it.sizeBytes ?: 0L }
+    var sentBefore = 0L
+    val uploaded = mutableListOf<Pair<String, String>>()
+    for (video in chunked) {
+        when (val result = uploadVideoInChunks(ulid, video) { sent -> onProgress(VerbaChunks.progress(sentBefore + sent, chunkedBytes)) }) {
+            is GoodsOutResult.Loaded -> uploaded += result.value to video.name
+            else -> return result.map { error("unreachable") }
+        }
+        sentBefore += video.sizeBytes ?: 0L
+    }
     val fields = buildList {
         outgoing.body?.takeIf { it.isNotBlank() }?.let { add("body" to it) }
         outgoing.parentId?.let { add("parent_id" to it.toString()) }
         outgoing.voiceSeconds?.let { add("voice_duration" to it.toString()) }
+        uploaded.forEachIndexed { index, (uploadId, name) ->
+            add("uploaded_videos[$index][upload_id]" to uploadId)
+            add("uploaded_videos[$index][name]" to name)
+        }
     }
     val files = buildList {
-        outgoing.attachments.forEach { add("attachments[]" to it) }
+        direct.forEach { add("attachments[]" to it) }
         outgoing.voice?.let { add("voice" to it) }
     }
     return postPartsAs<VerbaMessageEnvelope>("conversations/$ulid/messages", fields, files).map { it.data }
@@ -222,23 +259,31 @@ suspend fun VerbaClient.deleteMessage(messageId: Long): GoodsOutResult<Unit> = r
 suspend fun VerbaClient.forward(messageId: Long, conversationUlid: String): GoodsOutResult<Unit> =
     send("messages/$messageId/forward", buildJsonObject { put("conversation", conversationUlid) })
 
-suspend fun VerbaClient.startDirect(userId: Long): GoodsOutResult<VerbaConversation> =
-    postAs<VerbaConversationEnvelope>("conversations", buildJsonObject { put("user_ids", kotlinx.serialization.json.JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(userId)))) }).map { it.data }
+suspend fun VerbaClient.startDirect(userId: Long): GoodsOutResult<VerbaConversation> = startConversation(listOf(userId))
 
-suspend fun VerbaClient.openContext(contextType: String, contextId: Long): GoodsOutResult<VerbaConversation> =
+suspend fun VerbaClient.startConversation(userIds: List<Long>): GoodsOutResult<VerbaConversation> =
+    postAs<VerbaConversationEnvelope>("conversations", buildJsonObject { put("user_ids", kotlinx.serialization.json.JsonArray(userIds.map { kotlinx.serialization.json.JsonPrimitive(it) })) }).map { it.data }
+
+suspend fun VerbaClient.toggleTeam(userId: Long): GoodsOutResult<Boolean> =
+    postAs<VerbaTeamToggle>("team/toggle", buildJsonObject { put("user_id", userId) }).map { it.isInTeam }
+
+suspend fun VerbaClient.openContext(contextType: String, contextId: Long, audience: String = VerbaAudience.CRM): GoodsOutResult<VerbaConversation> =
     postAs<VerbaConversationEnvelope>("context", buildJsonObject {
         put("context_type", contextType)
         put("context_id", contextId)
-        put("audience", "crm")
+        put("audience", audience)
     }).map { it.data }
 
 suspend fun VerbaClient.slackMessages(channelId: Long, cursor: String? = null): GoodsOutResult<VerbaSlackMessages> =
     getAs("slack/$channelId/messages", listOfNotNull(cursor?.let { "cursor" to it }))
 
-suspend fun VerbaClient.sendSlackMessage(channelId: Long, text: String, threadTs: String? = null, isAlsoToChannel: Boolean = false): GoodsOutResult<Unit> =
+suspend fun VerbaClient.sendSlackMessage(channelId: Long, text: String, threadTs: String? = null, isAlsoToChannel: Boolean = false, isNotifyingEveryone: Boolean = false): GoodsOutResult<Unit> =
     send("slack/$channelId/messages", buildJsonObject {
         put("text", text)
         put("idempotency_key", java.util.UUID.randomUUID().toString())
+        if (isNotifyingEveryone) {
+            put("notify_everyone", true)
+        }
         threadTs?.let {
             put("thread_ts", it)
             put("also_to_channel", isAlsoToChannel)
@@ -255,5 +300,8 @@ suspend fun VerbaClient.toggleStar(settings: VerbaSettings, key: String): GoodsO
 
 @kotlinx.serialization.Serializable
 data class VerbaConversationEnvelope(val data: VerbaConversation)
+
+@kotlinx.serialization.Serializable
+data class VerbaTeamToggle(@kotlinx.serialization.SerialName("in_team") val isInTeam: Boolean = false)
 
 const val DECODE_FAILED = 200
