@@ -1312,6 +1312,20 @@ test('a note shipped from another company\'s warehouse leaves one charge with th
         ->and([(float) $charge->lines[0]['unit_cost'], (float) $charge->lines[0]['amount'], $charge->lines[0]['cost_source'], (float) $charge->goods_amount])->toBe([3.0, 30.0, 'picked_stock', 30.0])
         ->and($charge->costed_at)->not->toBeNull();
 
+    $costedAt = $charge->costed_at;
+    $card     = \App\Models\Dispatching\CarrierRateCard::create([
+        'group_id' => $dispatcher->group_id, 'organisation_id' => $dispatcher->id, 'carrier' => 'HELP5316', 'service' => 'Test',
+        'valid_from' => now()->subDay(), 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 10,
+        'zones' => [['name' => 'All', 'match' => [['country' => $deliveryNote->deliveryAddress->country_code]], 'bands' => ['1' => 4.2, '5' => 9], 'extra_kg' => null]],
+    ]);
+    \App\Actions\Dispatching\CrossDispatch\CostCrossDispatchCharge::run($charge);
+    $charge = $charge->fresh();
+    expect([(float) $charge->shipping_amount, $charge->shipping_cost_source, (float) $charge->goods_amount, $charge->costed_at->eq($costedAt)])->toBe([4.62, 'rate_card', 30.0, true]);
+    $card->update(['surcharge_percent' => 50]);
+    \App\Actions\Dispatching\CrossDispatch\CostCrossDispatchCharge::run($charge);
+    expect((float) $charge->fresh()->shipping_amount)->toBe(4.62);
+    $card->delete();
+
     $pickingId = $deliveryNote->pickings()->value('id');
     DB::table('pickings')->where('id', $pickingId)->update(['org_stock_movement_id' => null]);
     $charge->update(['costed_at' => null]);

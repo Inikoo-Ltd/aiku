@@ -226,7 +226,7 @@ class ResolveCrossDispatch
      * The cheapest rate there for the goods as one parcel, or split evenly into as few parcels as a rate card takes,
      * since a heavy wholesale order goes out in several boxes. Null when no card prices it.
      */
-    private function cheapestShipping(Organisation $dispatcher, ?string $countryCode, ?string $postcode, float $weightKg): ?float
+    public function cheapestShipping(Organisation $dispatcher, ?string $countryCode, ?string $postcode, float $weightKg, ?string $date = null): ?float
     {
         if (!$countryCode || $weightKg <= 0) {
             return null;
@@ -234,7 +234,7 @@ class ResolveCrossDispatch
 
         // ponytail: equal parcels at the dispatcher's card rates, real boxes come from the packer
         for ($parcels = 1; $parcels <= 20; $parcels++) {
-            $quotes = GetCarrierQuotes::run($dispatcher, $countryCode, $postcode, $weightKg / $parcels);
+            $quotes = GetCarrierQuotes::run($dispatcher, $countryCode, $postcode, $weightKg / $parcels, null, $date);
             if ($quote = Arr::first($quotes['quotes'])) {
                 return (float) $quote['total'] * $parcels;
             }

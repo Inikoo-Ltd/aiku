@@ -3928,6 +3928,23 @@ describe('carrier quote tool', function () {
         ]);
     });
 
+    test('a full UK postcode is matched on its outward code, so a district is never read as another one', function () {
+        App\Models\Dispatching\CarrierRateCard::create([
+            'group_id' => $this->organisation->group_id, 'organisation_id' => $this->organisation->id, 'carrier' => 'TestUk', 'service' => 'Next day',
+            'valid_from' => '2026-01-01', 'valid_to' => '2026-12-31', 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 0,
+            'zones' => [
+                ['name' => 'North', 'match' => [['country' => 'GB', 'postcodes' => ['FK10', 'AB']]], 'bands' => ['20' => 15], 'extra_kg' => null],
+                ['name' => 'Scotland', 'match' => [['country' => 'GB', 'postcodes' => ['FK', 'G']]], 'bands' => ['20' => 8], 'extra_kg' => null],
+                ['name' => 'London', 'match' => [['country' => 'GB', 'postcodes' => ['W1', 'E1']]], 'bands' => ['20' => 7], 'extra_kg' => null],
+                ['name' => 'Mainland', 'match' => [['country' => 'GB']], 'bands' => ['20' => 5], 'extra_kg' => null],
+            ],
+        ]);
+        $zone = fn (string $postcode) => mcpTestCarrierQuotes($this->organisation, 'GB', $postcode, 3)['quotes'][0]['zone'];
+
+        expect(array_map($zone, ['FK1 1AA', 'FK10 1AA', 'AB11 5HS', 'G12 8QQ', 'GL1 1AA', 'W1K 1AA', 'W10 5AA', 'E1 6AN', 'E17 4BW', 'EH1 1AA']))
+            ->toBe(['Scotland', 'North', 'North', 'Scotland', 'Mainland', 'London', 'Mainland', 'London', 'Mainland', 'Mainland']);
+    });
+
     test('prices a parcel with every valid card, cheapest first, by band, extra kg and surcharge', function () {
         $quotes = mcpTestCarrierQuotes($this->organisation, 'ES', '28-001', 3);
         expect(array_column($quotes['quotes'], 'carrier'))->toBe(['TestSlow', 'TestFast'])
