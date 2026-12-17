@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, reactive, watch, onMounted, onUnmounted, inject, computed, nextTick, defineAsyncComponent, getCurrentInstance } from "vue"
-import { useElementSize, useMediaQuery, useNow } from "@vueuse/core"
+import { useElementSize, useMediaQuery } from "@vueuse/core"
 import axios from "axios"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { chatAutoTranslate, readsLanguage } from "@/Composables/useChatTranslation"
@@ -268,17 +268,8 @@ const releaseChat = async () => {
     }
 }
 
-const now = useNow({ interval: 30_000 })
-const auraBakingMinutes = computed(() => {
-    const at = (props.session as any)?.aura_draft_at
-    if (!at || !isEmailChat.value || isClosed.value || isTrashed.value || !(props.session as any)?.is_unanswered
-        || aiDraftBox.value?.checkedFor !== props.session?.ulid || aiDraftBox.value?.draft
-        || auraNoteBeside.value || auraFollowUpNote.value || newMessage.value.trim()) return null
-    return Math.max(0, Math.ceil((new Date(at).getTime() - now.value.getTime()) / 60_000))
-})
-const auraBakingLabel = computed(() => auraBakingMinutes.value === null ? null
-    : auraBakingMinutes.value <= 1 ? ctrans("Aura's suggestion is baking, any minute now")
-    : ctrans("Aura's suggestion is baking, ready in about :minutes min", { minutes: auraBakingMinutes.value }))
+const auraBakingLabel = computed(() => isClosed.value || isTrashed.value || !customerWaitingSince.value
+    || auraNoteBeside.value || auraFollowUpNote.value || newMessage.value.trim() ? null : aiDraftBox.value?.bakingLabel ?? null)
 
 const isForwardModalOpen = ref(false)
 const openForwardModal = () => {
@@ -2654,6 +2645,10 @@ const handleClickOutside = (e: MouseEvent) => {
             </div>
             <p v-if="aiDraftInEditor" class="mt-1 px-1 text-[11px] text-pink-700">
                 {{ aiDraftEdited ? ctrans("Your reply, based on the Aura AI draft") : ctrans("Aura AI draft: read it, change what you need, then send") }}
+            </p>
+            <p v-else-if="auraBakingLabel && !showAuraRow" class="mt-1 px-1 text-[11px] text-gray-500">
+                <FontAwesomeIcon :icon="faBirthdayCake" class="text-pink-400" fixed-width aria-hidden="true" />
+                {{ auraBakingLabel }}
             </p>
             </div>
             <div v-if="!readOnly && !isTrashed && !isClosed" data-aura-box class="flex min-w-0 flex-col gap-1.5"

@@ -35,7 +35,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import ChatAiDraftBox from "@/Components/Chat/Agent/ChatAiDraftBox.vue"
 import Image from "@common/Components/Image.vue"
 import { faUser, faSpinner } from "@far"
-import { faUserCheck } from "@fal"
+import { faUserCheck, faBirthdayCake } from "@fal"
 import BubbleChat from "@/Components/Chat/BubbleChat.vue"
 import ChatFormattingToolbar from "@/Components/Chat/ChatFormattingToolbar.vue"
 import ChatMessageEditor from "@/Components/Chat/ChatMessageEditor.vue"
@@ -1541,6 +1541,10 @@ onUnmounted(() => {
                 </p>
                 <button v-else-if="aiDraftBox?.draft?.text && !templateOnly && !hasTemplate" type="button" class="mx-4 text-[11px] text-pink-700 underline hover:text-pink-900"
                     @click="useAiDraftNow">{{ ctrans("Use Aura draft instead") }}</button>
+                <p v-else-if="aiDraftBox?.bakingLabel && unansweredMessageId && !newMessage.trim() && !templateOnly && !hasTemplate" class="px-4 text-[11px] text-gray-500">
+                    <FontAwesomeIcon :icon="faBirthdayCake" class="text-pink-400" fixed-width aria-hidden="true" />
+                    {{ aiDraftBox.bakingLabel }}
+                </p>
 
                 <div class="flex items-center justify-between px-2 pb-2 pt-1">
                     <div class="flex items-center gap-1">

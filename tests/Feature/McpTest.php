@@ -4843,7 +4843,7 @@ describe('customer service tools', function () {
         $colleague = guestWithoutPositions($this->organisation->group)->getUser();
         $agent     = App\Models\Chat\ChatAgent::firstOrCreate(['user_id' => $colleague->id], ['max_concurrent_chats' => 5, 'is_online' => false, 'current_chat_count' => 0]);
         App\Models\Chat\MetaChatAssignment::create(['meta_channel_id' => $whatsapp->meta_channel_id, 'meta_chat_session_id' => $whatsapp->id, 'chat_agent_id' => $agent->id, 'status' => App\Enums\CRM\Livechat\ChatAssignmentStatusEnum::ACTIVE->value, 'assigned_by' => App\Enums\CRM\Livechat\ChatAssignmentAssignedByEnum::AGENT->value, 'assigned_at' => now()]);
-        mcpTestWhatsappWroteAt($whatsapp, now()->subMinute());
+        mcpTestWhatsappWroteAt($whatsapp, now()->subSeconds(20));
         expect($listed([]))->toBeNull()
             ->and($listed(['held_unanswered_only' => true]))->toBeNull();
 
@@ -5667,7 +5667,7 @@ describe('customer service tools', function () {
             return collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['limit' => 300, 'held_unanswered_only' => true]))->content(), true)['waiting'] ?? [])->contains('chat_id', $this->chat->ulid);
         };
 
-        $this->chat->update(['last_visitor_message_at' => now()->subMinute(), 'last_agent_message_at' => null]);
+        $this->chat->update(['last_visitor_message_at' => now()->subSeconds(20), 'last_agent_message_at' => null]);
         expect($listed())->toBeFalse();
 
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
@@ -5698,7 +5698,7 @@ describe('customer service tools', function () {
         $recordOpened()->assertHasErrors(['not a chat a colleague opened']);
 
         $this->chat->messages()->whereIn('sender_type', ['guest', 'user'])->update(['is_read' => true]);
-        $this->chat->update(['last_visitor_message_at' => now()->subMinute()]);
+        $this->chat->update(['last_visitor_message_at' => now()->subSeconds(20)]);
         expect($listed())->toBeFalse();
 
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);

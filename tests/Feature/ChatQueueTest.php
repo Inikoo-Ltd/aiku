@@ -2400,3 +2400,73 @@ test('an opened email says when Aura\'s draft is due, and she drafts it after 5 
     $this->travelTo(now()->setTime(15, 58));
     expect($makeEmail()->auraDraftExpectedAt())->toBeNull();
 });
+
+test('an opened live chat says when Aura\'s draft is due: from fast chat, or from Aura CS once fast chat left it (HELP-5336)', function () {
+    $this->travelTo(now()->utc()->next('Wednesday')->setTime(10, 0));
+    $this->shop->update(['send_chat_ai_suggestions' => true]);
+    actingAs($this->user);
+
+    $website = ChatSession::create([
+        'ulid'                    => (string) Str::ulid(),
+        'status'                  => ChatSessionStatusEnum::ACTIVE,
+        'channel'                 => ChatChannelEnum::WEBSITE,
+        'guest_identifier'        => 'guest_'.Str::random(5),
+        'language_id'             => 68,
+        'priority'                => ChatPriorityEnum::NORMAL,
+        'shop_id'                 => $this->shop->id,
+        'last_visitor_message_at' => now(),
+    ]);
+    ChatMessage::create([
+        'chat_session_id' => $website->id,
+        'message_type'    => ChatMessageTypeEnum::TEXT->value,
+        'sender_type'     => ChatSenderTypeEnum::GUEST->value,
+        'message_text'    => 'Which batteries does it take?',
+        'is_read'         => true,
+        'read_at'         => now(),
+    ]);
+    $whatsapp = noiseTestWhatsappSession($this->shop, '+421900'.random_int(100000, 999999), 'Which batteries does it take?');
+    $whatsapp->update(['last_visitor_message_at' => now()]);
+
+    $fast = now()->addMinutes(1 + 1 + ChatSession::FAST_CHAT_DRAFTING_MINUTES);
+    $slow = fn () => now()->addSeconds(150)->addMinutes(ChatSession::AURA_DRAFTING_MINUTES);
+
+    expect(ChatSession::whereKey($website->id)->openedUnansweredForAiku()->exists())->toBeFalse();
+    foreach (['sessions' => $website, 'meta.sessions' => $whatsapp] as $route => $chat) {
+        $show = fn () => $this->getJson(route("grp.api.chats.$route.ai_draft.show", [$chat->ulid]))->assertOk()->assertJsonPath('data', null)->json('expected_at');
+        expect(\Illuminate\Support\Carbon::parse($show())->equalTo($fast))->toBeTrue();
+    }
+
+    $this->travel(1)->minutes();
+    expect(ChatSession::whereKey($website->id)->openedUnansweredForAiku()->exists())->toBeTrue();
+
+    $run = \App\Models\Chat\ChatAiRun::factory()->create(['group_id' => $this->shop->group_id, 'started_at' => now(), 'finished_at' => null, 'last_activity_at' => now()]);
+    foreach ([$website, $whatsapp] as $chat) {
+        $chat->update(['ai_claim_run_id' => $run->id, 'ai_claimed_at' => now()->subSeconds(30)]);
+        expect($chat->fresh()->auraDraftExpectedAt()->equalTo($chat->fresh()->ai_claimed_at->addMinutes(ChatSession::FAST_CHAT_DRAFTING_MINUTES)))->toBeTrue();
+
+        $chat->update(['ai_claimed_at' => now()->subMinutes(3), 'last_visitor_message_at' => now()->subMinutes(4)]);
+        $shopType = $this->shop->type;
+        foreach ([[\App\Enums\Catalogue\Shop\ShopTypeEnum::B2B, ChatSession::FAST_CHAT_DRAFTING_MINUTES], [\App\Enums\Catalogue\Shop\ShopTypeEnum::DROPSHIPPING, ChatSession::FAST_CHAT_RESEARCH_MINUTES]] as [$type, $minutes]) {
+            $this->shop->update(['type' => $type]);
+            expect($chat->fresh()->auraDraftExpectedAt()->equalTo($chat->fresh()->ai_claimed_at->addMinutes($minutes)))->toBeTrue();
+        }
+        $this->shop->update(['type' => $shopType]);
+
+        $chat->update(['ai_claim_run_id' => null, 'ai_claimed_at' => null, 'ai_fast_chat_seen_at' => now()]);
+        expect($chat->fresh()->auraDraftExpectedAt()->equalTo($slow()))->toBeTrue();
+
+        $chat->update(['last_agent_message_at' => now()->addSecond()]);
+        expect($chat->fresh()->auraDraftExpectedAt())->toBeNull();
+
+        $chat->update(['last_agent_message_at' => null, 'ai_fast_chat_seen_at' => null, 'last_visitor_message_at' => now()->subMinutes(11)]);
+        expect($chat->fresh()->auraDraftExpectedAt()->equalTo($slow()))->toBeTrue();
+    }
+
+    $this->shop->update(['send_chat_ai_suggestions' => false]);
+    expect($website->fresh()->auraDraftExpectedAt())->toBeNull();
+    $this->shop->update(['send_chat_ai_suggestions' => true]);
+
+    $this->travelTo(now()->setTime(20, 0));
+    $website->update(['last_visitor_message_at' => now()]);
+    expect($website->fresh()->auraDraftExpectedAt())->toBeNull();
+});

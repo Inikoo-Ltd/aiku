@@ -48,6 +48,9 @@ enum ClaudeRoutineJobEnum: string
      * On Mondays it also starts during the 02:00 UTC hour, for the weekend's backlog. From 07:00 UTC, when
      * staff are reading, every 5 minutes, so an email they opened gets its draft while they wait (INI-646).
      *
+     * Fast chat has a customer still on the page, and staff answer half of them within minutes: every 2
+     * minutes (HELP-5336; it was 5, and the wait to start was most of the time a draft took).
+     *
      * The competitor check has thousands of matches waiting and nobody waits for it: at most 2 starts a
      * day, when normal CS does not start. 61, as a gap is due 30 seconds early: 60 would fit a third in
      * its 2 hours.
@@ -73,7 +76,7 @@ enum ClaudeRoutineJobEnum: string
                 $at->isMonday() && $hour === 2         => 15,
                 default                                => null,
             },
-            self::CHAT_FAST            => !$weekend && $hour >= 7 && $hour <= 15 ? 5 : null,
+            self::CHAT_FAST            => !$weekend && $hour >= 7 && $hour <= 15 ? 2 : null,
             self::WHATSAPP_AFTER_HOURS => $weekend || $hour <= 8 || $hour >= 15 ? 15 : null,
             self::COMPETITOR_MATCHES   => $hour === 3 || $hour === 4 ? 61 : null,
             self::AIKU_CHAT            => 10,

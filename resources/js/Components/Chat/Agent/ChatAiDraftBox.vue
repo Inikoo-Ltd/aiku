@@ -8,6 +8,7 @@
 import { chatAutoTranslate } from "@/Composables/useChatTranslation"
 import { ref, computed, watch, onBeforeUnmount } from "vue"
 import axios from "axios"
+import { useNow } from "@vueuse/core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown, faChevronUp, faChevronRight, faExclamationTriangle, faCheck, faClipboardCheck, faLanguage, faTimes, faArrowDown, faArrowUp, faTrashAlt, faCommentsAlt, faLink, faBoxFragile } from "@fal"
 import { ctrans } from "@/Composables/useTrans"
@@ -63,6 +64,7 @@ interface Draft {
 
 const draft = ref<Draft | null>(null)
 const checkedFor = ref<string | null>(null)
+const expectedAt = ref<number | null>(null)
 const noteOpen = ref(false)
 const staffTranslation = ref<{ language: string, language_id?: number, editable?: boolean, text?: string | null, staff_note: string | null, checked: string[], labels: Record<number, string>, questions?: string[] } | null>(null)
 const showTranslation = ref(false)
@@ -129,6 +131,7 @@ const load = async () => {
         if (thisLoad !== latestLoad) return
 
         draft.value = data?.data ?? null
+        expectedAt.value = data?.expected_at ? new Date(data.expected_at).getTime() : null
         // A new customer message reloads the same draft: its translation is kept, not asked for again.
         if (draft.value && draft.value.id === kept.id && kept.translation) {
             staffTranslation.value = kept.translation
@@ -138,9 +141,24 @@ const load = async () => {
         if (draft.value) emit("loaded")
         translateForMe()
     } catch {
-        if (thisLoad === latestLoad) clear()
+        if (thisLoad !== latestLoad) return
+        clear()
+        expectedAt.value = null
     }
 }
+
+// When Aura's draft is due, while there is none. Nothing tells this box that a run looked at the chat and
+// left it, so once the time has passed it asks again.
+const now = useNow({ interval: 30_000 })
+const bakingLabel = computed(() => {
+    if (expectedAt.value === null || draft.value || checkedFor.value !== props.sessionUlid) return null
+    const minutes = Math.ceil((expectedAt.value - now.value.getTime()) / 60_000)
+    return minutes <= 1 ? ctrans("Aura's suggestion is baking, any minute now")
+        : ctrans("Aura's suggestion is baking, ready in about :minutes min", { minutes })
+})
+watch(now, (time) => {
+    if (props.inline && bakingLabel.value && expectedAt.value !== null && expectedAt.value < time.getTime()) load()
+})
 
 const usedKey = ref<string | null>(null)
 const suggestionsKey = computed(() => [props.sessionUlid ?? "", draft.value?.id ?? ""].join("|"))
@@ -372,7 +390,7 @@ const replaceText = (draftId: number, text: string) => {
     showTranslation.value = false
 }
 
-defineExpose({ hasNotes, take, draft, checkedFor, busy, offerToEditor, replaceText, discard: () => decide("discard"), translating, showTranslation, toggleTranslation, savingEditLanguage, setEditInMyLanguage, editSwitchPt })
+defineExpose({ hasNotes, take, draft, bakingLabel, busy, offerToEditor, replaceText, discard: () => decide("discard"), translating, showTranslation, toggleTranslation, savingEditLanguage, setEditInMyLanguage, editSwitchPt })
 </script>
 
 <template>
