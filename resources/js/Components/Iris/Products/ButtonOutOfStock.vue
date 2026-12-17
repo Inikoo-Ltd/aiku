@@ -9,9 +9,15 @@ const props = defineProps<{
         expected_back_in_stock_is_estimate?: boolean
     }
     label?: string | null
+    customerData?: {
+        expected_back_in_stock_at?: string | null
+        expected_back_in_stock_is_estimate?: boolean
+    } | null
 }>()
 
-const expectedBackLabel = computed(() => useExpectedBackInStockLabel(props.product))
+const expectedBackLabel = computed(() => useExpectedBackInStockLabel(
+    props.customerData && "expected_back_in_stock_at" in props.customerData ? props.customerData : props.product
+))
 </script>
 
 <template>

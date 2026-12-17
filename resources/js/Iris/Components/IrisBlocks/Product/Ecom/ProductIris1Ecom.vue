@@ -507,7 +507,7 @@ onMounted(async () => {
                             :key="keyCustomer" :holdQuantity="showPriceLadder" :sizeLabel="currentSizeLabel" :buttonStyle="getStyles(fieldValue?.button?.properties, screenType)" />
 
                         <div v-else>
-                            <ButtonOutOfStock :product="product" :label="product.status_label" />
+                            <ButtonOutOfStock :customerData="customerData" :product="product" :label="product.status_label" />
                         </div>
                     </div>
 
@@ -829,7 +829,7 @@ onMounted(async () => {
                 :buttonStyle="getStyles(fieldValue?.button?.properties, screenType)"
             />
 
-            <ButtonOutOfStock
+            <ButtonOutOfStock :customerData="customerData"
                 v-else-if="layout?.iris?.is_logged_in"
                 :product="product"
                 :label="product.status_label" />
