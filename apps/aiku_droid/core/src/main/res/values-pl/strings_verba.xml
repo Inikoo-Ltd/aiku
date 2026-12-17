@@ -273,4 +273,24 @@
     <string name="verba_settings_translate_body">Wiadomości innych są wyświetlane w Twoim języku. Stuknij Pokaż oryginał pod wiadomością, aby przeczytać, co napisano.</string>
     <string name="verba_action_show_original">Pokaż oryginał</string>
     <string name="verba_personal_notes">Notatki osobiste</string>
+
+    <string name="verba_section_alerts">Alerty</string>
+    <string name="verba_alerts_needs_look">Alerty: coś wymaga uwagi</string>
+    <string name="verba_alerts_only_aiku">Nowe wiadomości w Alertach publikuje tylko Aiku. Naciśnij Odpowiedz przy alercie, aby o nim porozmawiać.</string>
+    <string name="verba_alert_needs_someone">Potrzebuje osoby</string>
+    <string name="verba_alert_on_it">%1$s się tym zajmuje</string>
+    <string name="verba_alert_someone_on_it">Ktoś się tym zajmuje</string>
+    <string name="verba_alert_resolved_by">Rozwiązane przez: %1$s</string>
+    <string name="verba_alert_resolved">Rozwiązane</string>
+    <string name="verba_alert_last_seen">Ostatnio widziany: %1$s</string>
+    <string name="verba_alert_just_now">przed chwilą</string>
+    <string name="verba_alert_take">Zajmuję się tym</string>
+    <string name="verba_alert_resolve">Rozwiąż</string>
+    <string name="verba_alert_failed">Nie udało się zmienić alertu. Spróbuj ponownie.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Uruchomiono %1$d razy</item>
+        <item quantity="few">Uruchomiono %1$d razy</item>
+        <item quantity="many">Uruchomiono %1$d razy</item>
+        <item quantity="other">Uruchomiono %1$d razy</item>
+    </plurals>
 </resources>

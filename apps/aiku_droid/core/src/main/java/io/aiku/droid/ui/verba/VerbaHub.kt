@@ -50,7 +50,11 @@ data class VerbaHubState(
 
     val verbConversations: List<VerbaConversation> get() = conversations.filter { !it.isOps && it.myLeftAt == null && (it.isDirect || it.team != null) }
 
-    val deskConversations: List<VerbaConversation> get() = conversations.filter { !it.isOps && !it.isDirect && it.team == null && it.myLeftAt == null }
+    val deskConversations: List<VerbaConversation> get() = conversations.filter { !it.isOps && !it.isDirect && it.team == null && !it.isAlertsFeed && it.myLeftAt == null }
+
+    val alertsFeed: VerbaConversation? get() = conversations.firstOrNull { it.isAlertsFeed && it.myLeftAt == null }
+
+    val hasUnreadAlerts: Boolean get() = (alertsFeed?.unreadCount ?: 0) > 0
 
     val deskChannels: List<VerbaSlackChannel> get() = desks.everyChannel.filter { it.isInList || it.starKey in starred || it.unread > 0 }
 

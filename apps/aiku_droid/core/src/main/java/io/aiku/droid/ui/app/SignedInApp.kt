@@ -1091,6 +1091,7 @@ fun verbaTabOf(section: String): MainTab = when (section) {
     VerbaSections.DESKS -> MainTab.VerbaDesks
     VerbaSections.ACTIVITY -> MainTab.VerbaActivity
     VerbaSections.CALLS -> MainTab.VerbaCalls
+    VerbaSections.ALERTS -> MainTab.VerbaAlerts
     else -> MainTab.Home
 }
 
@@ -1201,6 +1202,7 @@ private class NavControllerNavigator(
             MainTab.VerbaDesks -> VerbaRoute(VerbaSections.DESKS)
             MainTab.VerbaActivity -> VerbaRoute(VerbaSections.ACTIVITY)
             MainTab.VerbaCalls -> VerbaRoute(VerbaSections.CALLS)
+            MainTab.VerbaAlerts -> VerbaRoute(VerbaSections.ALERTS)
         }
         val owner = RouteOwners.ownerOf(route)
         if (owner != null && owner != app) {

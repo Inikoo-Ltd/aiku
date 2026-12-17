@@ -267,4 +267,21 @@
     <string name="verba_settings_translate_body">他の人のメッセージがあなたの言語で表示されます。元の文を読むには、メッセージの下の「原文を表示」をタップしてください。</string>
     <string name="verba_action_show_original">原文を表示</string>
     <string name="verba_personal_notes">個人メモ</string>
+
+    <string name="verba_section_alerts">アラート</string>
+    <string name="verba_alerts_needs_look">アラート:確認が必要なものがあります</string>
+    <string name="verba_alerts_only_aiku">アラートに新しいメッセージを投稿できるのはAikuだけです。アラートの話をするには、アラートの「返信」を押してください。</string>
+    <string name="verba_alert_needs_someone">担当者が必要</string>
+    <string name="verba_alert_on_it">%1$sが対応中です</string>
+    <string name="verba_alert_someone_on_it">誰かが対応中です</string>
+    <string name="verba_alert_resolved_by">%1$sが解決</string>
+    <string name="verba_alert_resolved">解決済み</string>
+    <string name="verba_alert_last_seen">最終ログイン %1$s</string>
+    <string name="verba_alert_just_now">たった今</string>
+    <string name="verba_alert_take">対応します</string>
+    <string name="verba_alert_resolve">解決</string>
+    <string name="verba_alert_failed">アラートを変更できませんでした。もう一度お試しください。</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="other">%1$d回発動</item>
+    </plurals>
 </resources>

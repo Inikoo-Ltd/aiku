@@ -269,4 +269,22 @@
     <string name="verba_settings_translate_body">Başkalarının mesajları sizin dilinizde görünür. Ne yazıldığını okumak için bir mesajın altındaki Orijinali göster seçeneğine dokunun.</string>
     <string name="verba_action_show_original">Orijinali göster</string>
     <string name="verba_personal_notes">Kişisel notlar</string>
+
+    <string name="verba_section_alerts">Uyarılar</string>
+    <string name="verba_alerts_needs_look">Uyarılar: bir şeye göz atılmalı</string>
+    <string name="verba_alerts_only_aiku">Uyarılar\'a yalnızca Aiku yeni mesaj gönderir. Bir uyarı hakkında konuşmak için Yanıtla\'ya basın.</string>
+    <string name="verba_alert_needs_someone">Birine ihtiyaç var</string>
+    <string name="verba_alert_on_it">%1$s ilgileniyor</string>
+    <string name="verba_alert_someone_on_it">Birisi ilgileniyor</string>
+    <string name="verba_alert_resolved_by">%1$s tarafından çözüldü</string>
+    <string name="verba_alert_resolved">Çözüldü</string>
+    <string name="verba_alert_last_seen">Son görülme: %1$s</string>
+    <string name="verba_alert_just_now">az önce</string>
+    <string name="verba_alert_take">Ben ilgileniyorum</string>
+    <string name="verba_alert_resolve">Çöz</string>
+    <string name="verba_alert_failed">Uyarı değiştirilemedi. Yeniden deneyin.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">%1$d kez tetiklendi</item>
+        <item quantity="other">%1$d kez tetiklendi</item>
+    </plurals>
 </resources>

@@ -137,6 +137,7 @@ data class VerbaMessage(
     val call: JsonObject? = null,
     val question: JsonElement? = null,
     @SerialName("is_alert_note") val isAlertNote: Boolean = false,
+    val alert: VerbaAlert? = null,
     @SerialName("created_at") val createdAt: String? = null,
 ) {
     val hasQuestion: Boolean get() = question != null && question !is JsonNull
@@ -144,6 +145,27 @@ data class VerbaMessage(
     val translationsByLanguage: Map<String, String> get() = VerbaJson.stringsOf(translations)
     fun translationFor(languageId: Long?): String? = languageId?.let { translationsByLanguage[it.toString()] }?.takeIf { it != body }
     val isCallEntry: Boolean get() = call != null
+}
+
+@Serializable
+data class VerbaAlert(
+    val id: Long,
+    val status: String = OPEN,
+    val occurrences: Int = 1,
+    @SerialName("last_seen_at") val lastSeenAt: String? = null,
+    @SerialName("acknowledged_by") val acknowledgedBy: String? = null,
+    @SerialName("acknowledged_at") val acknowledgedAt: String? = null,
+    @SerialName("resolved_by") val resolvedBy: String? = null,
+    @SerialName("resolved_at") val resolvedAt: String? = null,
+) {
+    val isOpen: Boolean get() = status == OPEN
+    val isResolved: Boolean get() = status == RESOLVED
+
+    companion object {
+        const val OPEN = "open"
+        const val ACKNOWLEDGED = "acknowledged"
+        const val RESOLVED = "resolved"
+    }
 }
 
 @Serializable
@@ -381,6 +403,7 @@ object VerbaSections {
     const val DESKS = "desks"
     const val ACTIVITY = "activity"
     const val CALLS = "calls"
+    const val ALERTS = "alerts"
 
-    val all = listOf(HOME, OPS, VERBS, DESKS, ACTIVITY, CALLS)
+    val all = listOf(HOME, OPS, VERBS, DESKS, ACTIVITY, CALLS, ALERTS)
 }

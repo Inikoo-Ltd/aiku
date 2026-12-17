@@ -271,4 +271,23 @@
     <string name="verba_settings_translate_body">Les messages des autres s’affichent dans votre langue. Touchez Afficher l’original sous un message pour lire ce qui a été écrit.</string>
     <string name="verba_action_show_original">Afficher l’original</string>
     <string name="verba_personal_notes">Notes personnelles</string>
+
+    <string name="verba_section_alerts">Alertes</string>
+    <string name="verba_alerts_needs_look">Alertes : quelque chose demande votre attention</string>
+    <string name="verba_alerts_only_aiku">Seul Aiku publie de nouveaux messages dans Alertes. Appuyez sur Répondre sous une alerte pour en discuter.</string>
+    <string name="verba_alert_needs_someone">Cherche quelqu\'un</string>
+    <string name="verba_alert_on_it">%1$s s\'en occupe</string>
+    <string name="verba_alert_someone_on_it">Quelqu\'un s\'en occupe</string>
+    <string name="verba_alert_resolved_by">Résolu par %1$s</string>
+    <string name="verba_alert_resolved">Résolu</string>
+    <string name="verba_alert_last_seen">Vu pour la dernière fois %1$s</string>
+    <string name="verba_alert_just_now">à l\'instant</string>
+    <string name="verba_alert_take">Je m\'en occupe</string>
+    <string name="verba_alert_resolve">Résoudre</string>
+    <string name="verba_alert_failed">Impossible de modifier l’alerte. Réessayez.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Déclenchée %1$d fois</item>
+        <item quantity="many">Déclenchée %1$d fois</item>
+        <item quantity="other">Déclenchée %1$d fois</item>
+    </plurals>
 </resources>

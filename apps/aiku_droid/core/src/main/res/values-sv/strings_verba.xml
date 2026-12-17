@@ -269,4 +269,22 @@
     <string name="verba_settings_translate_body">Andras meddelanden visas på ditt språk. Tryck på Visa original under ett meddelande för att läsa vad som skrevs.</string>
     <string name="verba_action_show_original">Visa original</string>
     <string name="verba_personal_notes">Personliga anteckningar</string>
+
+    <string name="verba_section_alerts">Varningar</string>
+    <string name="verba_alerts_needs_look">Varningar: något behöver ses över</string>
+    <string name="verba_alerts_only_aiku">Bara Aiku postar nya meddelanden i Varningar. Tryck på Svara på en varning för att prata om den.</string>
+    <string name="verba_alert_needs_someone">Behöver någon</string>
+    <string name="verba_alert_on_it">%1$s tar hand om det</string>
+    <string name="verba_alert_someone_on_it">Någon tar hand om det</string>
+    <string name="verba_alert_resolved_by">Löst av %1$s</string>
+    <string name="verba_alert_resolved">Löst</string>
+    <string name="verba_alert_last_seen">Senast sedd %1$s</string>
+    <string name="verba_alert_just_now">nyss</string>
+    <string name="verba_alert_take">Jag fixar det</string>
+    <string name="verba_alert_resolve">Lös</string>
+    <string name="verba_alert_failed">Larmet kunde inte ändras. Försök igen.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Utlöst %1$d gånger</item>
+        <item quantity="other">Utlöst %1$d gånger</item>
+    </plurals>
 </resources>

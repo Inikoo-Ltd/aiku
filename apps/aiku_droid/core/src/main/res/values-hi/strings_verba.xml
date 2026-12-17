@@ -269,4 +269,22 @@
     <string name="verba_settings_translate_body">दूसरों के संदेश आपकी भाषा में दिखते हैं। जो लिखा गया था उसे पढ़ने के लिए किसी संदेश के नीचे मूल दिखाएँ पर टैप करें।</string>
     <string name="verba_action_show_original">मूल दिखाएँ</string>
     <string name="verba_personal_notes">व्यक्तिगत नोट्स</string>
+
+    <string name="verba_section_alerts">अलर्ट</string>
+    <string name="verba_alerts_needs_look">अलर्ट: कुछ देखने की ज़रूरत है</string>
+    <string name="verba_alerts_only_aiku">अलर्ट में केवल Aiku नए संदेश पोस्ट करता है। किसी अलर्ट पर बात करने के लिए उस पर जवाब दें दबाएं।</string>
+    <string name="verba_alert_needs_someone">किसी की ज़रूरत है</string>
+    <string name="verba_alert_on_it">%1$s इस पर काम कर रहे हैं</string>
+    <string name="verba_alert_someone_on_it">कोई इस पर काम कर रहा है</string>
+    <string name="verba_alert_resolved_by">%1$s ने हल किया</string>
+    <string name="verba_alert_resolved">हल हो गया</string>
+    <string name="verba_alert_last_seen">आखिरी बार %1$s देखा गया</string>
+    <string name="verba_alert_just_now">अभी-अभी</string>
+    <string name="verba_alert_take">मैं देख रहा हूं</string>
+    <string name="verba_alert_resolve">हल करें</string>
+    <string name="verba_alert_failed">अलर्ट बदला नहीं जा सका। फिर से कोशिश करें।</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">%1$d बार ट्रिगर हुआ</item>
+        <item quantity="other">%1$d बार ट्रिगर हुआ</item>
+    </plurals>
 </resources>

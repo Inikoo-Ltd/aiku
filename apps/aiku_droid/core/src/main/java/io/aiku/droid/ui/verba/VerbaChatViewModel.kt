@@ -11,7 +11,10 @@ import io.aiku.droid.data.api.VerbaOutgoing
 import io.aiku.droid.data.api.VerbaRecordSource
 import io.aiku.droid.data.api.VerbaSchedulePlace
 import io.aiku.droid.data.api.VerbaUpload
+import io.aiku.droid.data.api.VerbaAlert
+import io.aiku.droid.data.api.acknowledgeAlert
 import io.aiku.droid.data.api.pinMessage
+import io.aiku.droid.data.api.resolveAlert
 import io.aiku.droid.data.api.pins
 import io.aiku.droid.data.api.polish
 import io.aiku.droid.data.api.schedule
@@ -63,6 +66,7 @@ data class VerbaChatUiState(
     val isPolishing: Boolean = false,
     val pinned: List<VerbaMessage>? = null,
     val hasPinnedProblem: Boolean = false,
+    val busyAlertIds: Set<Long> = emptySet(),
 ) {
     fun isShowingTranslation(messageId: Long, isAutoTranslate: Boolean): Boolean = (messageId in flippedTranslationIds) != isAutoTranslate
 
@@ -280,6 +284,31 @@ class VerbaChatViewModel(
             }
             onDone(changeOutcomeOf(result))
         }
+    }
+
+    fun changeAlert(message: VerbaMessage, isResolving: Boolean, myName: String, onDone: (VerbaChangeOutcome) -> Unit) {
+        val alert = message.alert ?: return
+        if (alert.isResolved || alert.id in mutableState.value.busyAlertIds) {
+            return
+        }
+        val at = java.time.Instant.ofEpochMilli(now()).toString()
+        val hoped = if (isResolving) {
+            alert.copy(status = VerbaAlert.RESOLVED, resolvedBy = myName, resolvedAt = at)
+        } else {
+            alert.copy(status = VerbaAlert.ACKNOWLEDGED, acknowledgedBy = myName, acknowledgedAt = at)
+        }
+        mutableState.update { it.copy(busyAlertIds = it.busyAlertIds + alert.id) }
+        replaceAlert(message.id, hoped)
+        viewModelScope.launch {
+            val result = if (isResolving) client.resolveAlert(alert.id) else client.acknowledgeAlert(alert.id)
+            replaceAlert(message.id, (result as? GoodsOutResult.Loaded)?.value ?: alert)
+            mutableState.update { it.copy(busyAlertIds = it.busyAlertIds - alert.id, isSessionExpired = it.isSessionExpired || result is GoodsOutResult.SessionExpired) }
+            onDone(changeOutcomeOf(result))
+        }
+    }
+
+    private fun replaceAlert(messageId: Long, alert: VerbaAlert) {
+        mutableState.update { state -> state.copy(messages = state.messages.map { if (it.id == messageId) it.copy(alert = alert) else it }) }
     }
 
     fun loadPins() {

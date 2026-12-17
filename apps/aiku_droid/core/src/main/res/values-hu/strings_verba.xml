@@ -269,4 +269,22 @@
     <string name="verba_settings_translate_body">Mások üzenetei az Ön nyelvén jelennek meg. Koppintson alatta az Eredeti megjelenítése elemre, hogy elolvassa, mit írtak.</string>
     <string name="verba_action_show_original">Eredeti megjelenítése</string>
     <string name="verba_personal_notes">Személyes jegyzetek</string>
+
+    <string name="verba_section_alerts">Riasztások</string>
+    <string name="verba_alerts_needs_look">Riasztások: valamit meg kell nézni</string>
+    <string name="verba_alerts_only_aiku">A Riasztásokban csak az Aiku tesz közzé új üzeneteket. Egy riasztásról a Válasz gombbal beszélhet.</string>
+    <string name="verba_alert_needs_someone">Gazdát keres</string>
+    <string name="verba_alert_on_it">%1$s foglalkozik vele</string>
+    <string name="verba_alert_someone_on_it">Valaki foglalkozik vele</string>
+    <string name="verba_alert_resolved_by">Lezárta: %1$s</string>
+    <string name="verba_alert_resolved">Lezárva</string>
+    <string name="verba_alert_last_seen">Utoljára látta: %1$s</string>
+    <string name="verba_alert_just_now">éppen most</string>
+    <string name="verba_alert_take">Foglalkozom vele</string>
+    <string name="verba_alert_resolve">Lezárás</string>
+    <string name="verba_alert_failed">A riasztást nem sikerült módosítani. Próbálja újra.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">%1$d alkalommal aktiválódott</item>
+        <item quantity="other">%1$d alkalommal aktiválódott</item>
+    </plurals>
 </resources>

@@ -269,4 +269,22 @@
     <string name="verba_settings_translate_body">Messages from others show in your language. Tap Show original under one to read what was written.</string>
     <string name="verba_action_show_original">Show original</string>
     <string name="verba_personal_notes">Personal notes</string>
+
+    <string name="verba_section_alerts">Alerts</string>
+    <string name="verba_alerts_needs_look">Alerts: something needs a look</string>
+    <string name="verba_alerts_only_aiku">Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.</string>
+    <string name="verba_alert_needs_someone">Needs someone</string>
+    <string name="verba_alert_on_it">%1$s is on it</string>
+    <string name="verba_alert_someone_on_it">Someone is on it</string>
+    <string name="verba_alert_resolved_by">Resolved by %1$s</string>
+    <string name="verba_alert_resolved">Resolved</string>
+    <string name="verba_alert_last_seen">Last seen %1$s</string>
+    <string name="verba_alert_just_now">just now</string>
+    <string name="verba_alert_take">I\'m on it</string>
+    <string name="verba_alert_resolve">Resolve</string>
+    <string name="verba_alert_failed">The alert could not be changed. Try again.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Fired %1$d time</item>
+        <item quantity="other">Fired %1$d times</item>
+    </plurals>
 </resources>

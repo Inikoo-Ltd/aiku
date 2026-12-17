@@ -273,4 +273,24 @@
     <string name="verba_settings_translate_body">Zprávy ostatních se zobrazují ve vašem jazyce. Klepnutím na Zobrazit originál pod zprávou si přečtete, co bylo napsáno.</string>
     <string name="verba_action_show_original">Zobrazit originál</string>
     <string name="verba_personal_notes">Osobní poznámky</string>
+
+    <string name="verba_section_alerts">Upozornění</string>
+    <string name="verba_alerts_needs_look">Upozornění: něco vyžaduje pozornost</string>
+    <string name="verba_alerts_only_aiku">Nové zprávy v Upozorněních přidává jen Aiku. Chcete-li o upozornění diskutovat, klikněte na Odpovědět.</string>
+    <string name="verba_alert_needs_someone">Potřebuje někoho</string>
+    <string name="verba_alert_on_it">%1$s se na tom pracuje</string>
+    <string name="verba_alert_someone_on_it">Někdo na tom pracuje</string>
+    <string name="verba_alert_resolved_by">Vyřešil(a): %1$s</string>
+    <string name="verba_alert_resolved">Vyřešeno</string>
+    <string name="verba_alert_last_seen">Naposledy online: %1$s</string>
+    <string name="verba_alert_just_now">právě teď</string>
+    <string name="verba_alert_take">Pracuji na tom</string>
+    <string name="verba_alert_resolve">Vyřešit</string>
+    <string name="verba_alert_failed">Upozornění se nepodařilo změnit. Zkuste to znovu.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Spuštěno %1$d krát</item>
+        <item quantity="few">Spuštěno %1$d krát</item>
+        <item quantity="many">Spuštěno %1$d krát</item>
+        <item quantity="other">Spuštěno %1$d krát</item>
+    </plurals>
 </resources>

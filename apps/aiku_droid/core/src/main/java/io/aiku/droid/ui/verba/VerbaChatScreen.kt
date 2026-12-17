@@ -127,7 +127,7 @@ val VERBA_QUICK_REACTIONS = listOf("👍", "❤️", "😂", "😮", "🙏", "�
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessageId: Long? = null) {
+fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessageId: Long? = null, tab: MainTab? = null) {
     val state by chat.state.collectAsStateWithLifecycle()
     val hubController = LocalVerbaHub.current
     val hub by hubController.state.collectAsStateWithLifecycle()
@@ -139,6 +139,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val conversationControls = rememberConversationControls()
     val title = conversation?.let { conversationTitle(it, myId, hub) } ?: fallbackTitle
     val other = conversation?.takeIf { it.isDirect }?.participants?.firstOrNull { it.id != myId }
+    val isAlertsFeed = conversation?.isAlertsFeed == true
     var actionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var forwardFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var editFor by remember { mutableStateOf<VerbaMessage?>(null) }
@@ -204,6 +205,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
         AppHeader(
             title = title,
+            showBack = tab == null,
             kicker = headerKicker(conversation, other?.id, hub),
             leading = conversation?.let { shown -> { VerbaConversationAvatar(conversation = shown, myId = myId, hub = hub, size = 38.dp) } },
             actions = {
@@ -290,6 +292,19 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                                 onReply = { chat.startReply(message) },
                                 onForward = { forwardFor = message },
                                 onLongPress = { actionsFor = message },
+                                alertActions = message.alert?.takeIf { isAlertsFeed }?.let { alert ->
+                                    val myName = hub.settings?.chatName?.takeIf { it.isNotBlank() } ?: staff.displayName
+                                    val onAlertDone = { outcome: VerbaChangeOutcome ->
+                                        if (outcome is VerbaChangeOutcome.Refused) {
+                                            toasts.show(outcome.reason ?: resources.getString(R.string.verba_alert_failed), ToastKind.Error)
+                                        }
+                                    }
+                                    VerbaAlertActions(
+                                        isBusy = alert.id in state.busyAlertIds,
+                                        onTake = { chat.changeAlert(message, isResolving = false, myName = myName, onDone = onAlertDone) },
+                                        onResolve = { chat.changeAlert(message, isResolving = true, myName = myName, onDone = onAlertDone) },
+                                    )
+                                },
                                 onReact = { emoji -> chat.react(message, emoji, myId) },
                                 onToggleTranslation = { chat.toggleTranslation(message.id) },
                                 onOpenQuote = { quoteId ->
@@ -314,7 +329,9 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             )
         }
         val polishButton = hub.settings?.polishButton
-        VerbaComposer(
+        if (isAlertsFeed && state.replyTo == null) {
+            VerbaAlertsNote()
+        } else VerbaComposer(
             state = state,
             placeholder = stringResource(R.string.verba_chat_placeholder, title.substringBefore(' ')),
             hub = hub,
@@ -346,7 +363,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             modifier = Modifier.imePadding(),
         )
         if (!WindowInsets.isImeVisible) {
-            MainBar(active = MainTab.Verba)
+            MainBar(active = tab ?: MainTab.Verba)
         } else {
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
@@ -574,6 +591,7 @@ fun VerbaMessageItem(
     onToggleTranslation: () -> Unit,
     onOpenQuote: (Long) -> Unit,
     records: VerbaRecordState = VerbaRecordState(),
+    alertActions: VerbaAlertActions? = null,
 ) {
     val settings = hub.settings
     val isMine = message.userId == myId
@@ -587,7 +605,7 @@ fun VerbaMessageItem(
         toLeft = VerbaSwipeAction(R.drawable.ic_verba_forward, stringResource(R.string.verba_action_forward), onForward),
         background = Color.Transparent,
     ) {
-        val content: @Composable () -> Unit = {
+        val body: @Composable () -> Unit = {
             MessageContent(
                 message = message,
                 myId = myId,
@@ -603,6 +621,9 @@ fun VerbaMessageItem(
                 participants = conversation?.participants.orEmpty(),
             )
         }
+        val content: @Composable () -> Unit = message.alert?.let { alert ->
+            { VerbaAlertCard(alert = alert, actions = alertActions, onReply = onReply, content = body) }
+        } ?: body
         val openProfile = { if (!isMine) navigator.open(VerbaProfileRoute(userId = message.userId, conversationUlid = conversation?.ulid)) }
         Column(modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.verba_message_actions))) {
             if (isBubbles) {
@@ -1331,7 +1352,7 @@ fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     var query by remember { mutableStateOf("") }
-    val targets = hub.conversations.filter { it.myLeftAt == null }
+    val targets = hub.conversations.filter { it.myLeftAt == null && !it.isAlertsFeed }
     AikuBottomSheet(title = stringResource(R.string.verba_forward_title), onDismiss = onDismiss) {
         io.aiku.droid.ui.components.SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_forward_search))
         Spacer(modifier = Modifier.padding(top = 8.dp))

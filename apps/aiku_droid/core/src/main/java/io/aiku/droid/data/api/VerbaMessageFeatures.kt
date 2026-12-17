@@ -117,6 +117,10 @@ object VerbaRecordSource {
 suspend fun VerbaClient.pinMessage(messageId: Long, isPinned: Boolean): GoodsOutResult<VerbaPinAnswer> =
     postAs("messages/$messageId/pin", buildJsonObject { put("pinned", isPinned) })
 
+suspend fun VerbaClient.acknowledgeAlert(alertId: Long): GoodsOutResult<VerbaAlert> = postAs("alerts/$alertId/acknowledge")
+
+suspend fun VerbaClient.resolveAlert(alertId: Long): GoodsOutResult<VerbaAlert> = postAs("alerts/$alertId/resolve")
+
 suspend fun VerbaClient.pins(ulid: String): GoodsOutResult<List<VerbaMessage>> =
     getAs<VerbaMessages>("conversations/$ulid/pins").map { it.data }
 

@@ -271,4 +271,23 @@
     <string name="verba_settings_translate_body">Mesajele celorlalți apar în limba dvs. Atingeți Arată originalul sub un mesaj pentru a citi ce s-a scris.</string>
     <string name="verba_action_show_original">Arată originalul</string>
     <string name="verba_personal_notes">Note personale</string>
+
+    <string name="verba_section_alerts">Alerte</string>
+    <string name="verba_alerts_needs_look">Alerte: ceva necesită atenție</string>
+    <string name="verba_alerts_only_aiku">Doar Aiku postează mesaje noi în Alerte. Apăsați Răspunde la o alertă pentru a discuta despre ea.</string>
+    <string name="verba_alert_needs_someone">Are nevoie de cineva</string>
+    <string name="verba_alert_on_it">%1$s se ocupă de asta</string>
+    <string name="verba_alert_someone_on_it">Cineva se ocupă de asta</string>
+    <string name="verba_alert_resolved_by">Rezolvat de %1$s</string>
+    <string name="verba_alert_resolved">Rezolvat</string>
+    <string name="verba_alert_last_seen">Văzut ultima dată %1$s</string>
+    <string name="verba_alert_just_now">chiar acum</string>
+    <string name="verba_alert_take">Mă ocup eu</string>
+    <string name="verba_alert_resolve">Rezolvă</string>
+    <string name="verba_alert_failed">Alerta nu a putut fi modificată. Încercați din nou.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Declanșat de %1$d ori</item>
+        <item quantity="few">Declanșat de %1$d ori</item>
+        <item quantity="other">Declanșat de %1$d ori</item>
+    </plurals>
 </resources>

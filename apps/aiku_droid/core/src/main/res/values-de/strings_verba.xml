@@ -269,4 +269,22 @@
     <string name="verba_settings_translate_body">Nachrichten anderer erscheinen in Ihrer Sprache. Tippen Sie darunter auf Original anzeigen, um zu lesen, was geschrieben wurde.</string>
     <string name="verba_action_show_original">Original anzeigen</string>
     <string name="verba_personal_notes">Persönliche Notizen</string>
+
+    <string name="verba_section_alerts">Warnungen</string>
+    <string name="verba_alerts_needs_look">Warnungen: Etwas braucht Ihre Aufmerksamkeit</string>
+    <string name="verba_alerts_only_aiku">In Warnungen postet nur Aiku neue Nachrichten. Klicken Sie bei einer Warnung auf Antworten, um darüber zu sprechen.</string>
+    <string name="verba_alert_needs_someone">Braucht jemanden</string>
+    <string name="verba_alert_on_it">%1$s kümmert sich darum</string>
+    <string name="verba_alert_someone_on_it">Jemand kümmert sich darum</string>
+    <string name="verba_alert_resolved_by">Erledigt von %1$s</string>
+    <string name="verba_alert_resolved">Erledigt</string>
+    <string name="verba_alert_last_seen">Zuletzt gesehen %1$s</string>
+    <string name="verba_alert_just_now">gerade eben</string>
+    <string name="verba_alert_take">Ich kümmere mich darum</string>
+    <string name="verba_alert_resolve">Erledigen</string>
+    <string name="verba_alert_failed">Die Warnung konnte nicht geändert werden. Versuchen Sie es erneut.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">%1$d Mal ausgelöst</item>
+        <item quantity="other">%1$d Mal ausgelöst</item>
+    </plurals>
 </resources>

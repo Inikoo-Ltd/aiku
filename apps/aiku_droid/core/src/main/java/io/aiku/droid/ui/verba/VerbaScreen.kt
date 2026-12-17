@@ -74,13 +74,19 @@ fun VerbaScreen(section: String) {
     val navigator = LocalAppNavigator.current
     val hubController = LocalVerbaHub.current
     val hub by hubController.state.collectAsStateWithLifecycle()
-    val current = section.takeIf { it in VerbaSections.all && (it != VerbaSections.CALLS || hub.settings?.isCallsEnabled == true) } ?: VerbaSections.HOME
-    val sections = VerbaSections.all.filter { it != VerbaSections.CALLS || hub.settings?.isCallsEnabled == true }
+    val current = section.takeIf { it in VerbaSections.all && isSectionShown(it, hub) } ?: VerbaSections.HOME
+    val sections = VerbaSections.all.filter { isSectionShown(it, hub) && (it != VerbaSections.ALERTS || hub.alertsFeed != null) }
+    val alertsFeed = hub.alertsFeed
+    if (current == VerbaSections.ALERTS && alertsFeed != null) {
+        VerbaAlertsSection(feed = alertsFeed)
+        return
+    }
     val tabs = sections.map { key ->
         val count = when (key) {
             VerbaSections.OPS -> hub.unreadOps
             VerbaSections.VERBS -> hub.unreadVerbs
             VerbaSections.DESKS -> hub.unreadDesks
+            VerbaSections.ALERTS -> hub.alertsFeed?.unreadCount ?: 0
             else -> 0
         }
         val label = stringResource(sectionLabelOf(key))
@@ -134,12 +140,19 @@ fun VerbaScreen(section: String) {
     }
 }
 
+private fun isSectionShown(section: String, hub: VerbaHubState): Boolean = when (section) {
+    VerbaSections.CALLS -> hub.settings?.isCallsEnabled == true
+    VerbaSections.ALERTS -> hub.alertsFeed != null || !hub.hasLoaded
+    else -> true
+}
+
 fun sectionLabelOf(section: String): Int = when (section) {
     VerbaSections.OPS -> R.string.verba_section_ops
     VerbaSections.VERBS -> R.string.verba_section_verbs
     VerbaSections.DESKS -> R.string.verba_section_desks
     VerbaSections.ACTIVITY -> R.string.verba_section_activity
     VerbaSections.CALLS -> R.string.verba_section_calls
+    VerbaSections.ALERTS -> R.string.verba_section_alerts
     else -> R.string.verba_section_home
 }
 

@@ -267,4 +267,21 @@
     <string name="verba_settings_translate_body">他人的消息会以您的语言显示。点按消息下方的“显示原文”即可阅读原文。</string>
     <string name="verba_action_show_original">显示原文</string>
     <string name="verba_personal_notes">个人笔记</string>
+
+    <string name="verba_section_alerts">警报</string>
+    <string name="verba_alerts_needs_look">警报：有事项需要查看</string>
+    <string name="verba_alerts_only_aiku">只有 Aiku 会在警报中发布新消息。如需讨论某条警报，请点击该警报的“回复”。</string>
+    <string name="verba_alert_needs_someone">需要负责人</string>
+    <string name="verba_alert_on_it">%1$s 正在处理</string>
+    <string name="verba_alert_someone_on_it">已有人在处理</string>
+    <string name="verba_alert_resolved_by">由 %1$s 解决</string>
+    <string name="verba_alert_resolved">已解决</string>
+    <string name="verba_alert_last_seen">最后在线 %1$s</string>
+    <string name="verba_alert_just_now">刚刚</string>
+    <string name="verba_alert_take">我来处理</string>
+    <string name="verba_alert_resolve">标为已解决</string>
+    <string name="verba_alert_failed">无法更改此警报。请重试。</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="other">触发 %1$d 次</item>
+    </plurals>
 </resources>

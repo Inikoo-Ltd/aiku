@@ -99,7 +99,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
 }
 
 @Composable
-private fun WithVerbaLinks(content: @Composable () -> Unit) {
+internal fun WithVerbaLinks(content: @Composable () -> Unit) {
     val opener = rememberVerbaLinkOpener()
     val openLink = remember(opener) { { url: String -> opener(url, "") } }
     CompositionLocalProvider(LocalVerbaLinkOpener provides openLink, content = content)

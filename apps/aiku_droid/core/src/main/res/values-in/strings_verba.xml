@@ -267,4 +267,21 @@
     <string name="verba_settings_translate_body">Pesan dari orang lain tampil dalam bahasa Anda. Ketuk Tampilkan asli di bawah pesan untuk membaca apa yang ditulis.</string>
     <string name="verba_action_show_original">Tampilkan asli</string>
     <string name="verba_personal_notes">Catatan pribadi</string>
+
+    <string name="verba_section_alerts">Peringatan</string>
+    <string name="verba_alerts_needs_look">Peringatan: ada yang perlu dicek</string>
+    <string name="verba_alerts_only_aiku">Hanya Aiku yang memposting pesan baru di Peringatan. Tekan Balas pada peringatan untuk membahasnya.</string>
+    <string name="verba_alert_needs_someone">Butuh penanggung jawab</string>
+    <string name="verba_alert_on_it">%1$s sedang menanganinya</string>
+    <string name="verba_alert_someone_on_it">Seseorang sedang menanganinya</string>
+    <string name="verba_alert_resolved_by">Diselesaikan oleh %1$s</string>
+    <string name="verba_alert_resolved">Selesai</string>
+    <string name="verba_alert_last_seen">Terakhir terlihat %1$s</string>
+    <string name="verba_alert_just_now">baru saja</string>
+    <string name="verba_alert_take">Saya tangani</string>
+    <string name="verba_alert_resolve">Selesaikan</string>
+    <string name="verba_alert_failed">Peringatan tidak dapat diubah. Coba lagi.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="other">Terpicu %1$d kali</item>
+    </plurals>
 </resources>

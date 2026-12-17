@@ -3,6 +3,12 @@ package io.aiku.droid.ui.components
 import android.os.SystemClock
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -50,6 +56,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
@@ -467,7 +474,7 @@ fun ScanSquareButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: D
     }
 }
 
-private data class BarItem(val tab: MainTab, @StringRes val label: Int, @DrawableRes val icon: Int, val badge: Int? = null, val hasVerbaUnread: Boolean? = null)
+private data class BarItem(val tab: MainTab, @StringRes val label: Int, @DrawableRes val icon: Int, val badge: Int? = null, val hasVerbaUnread: Boolean? = null, @StringRes val pulse: Int? = null)
 
 @Composable
 fun MainBar(active: MainTab?, modifier: Modifier = Modifier) {
@@ -530,6 +537,7 @@ private fun RowScope.VerbaBarTabs(active: MainTab?) {
         BarItem(MainTab.VerbaDesks, R.string.verba_section_desks, R.drawable.ic_verba_hashtag, visibleBadgeCount(hub.unreadDesks)),
         BarItem(MainTab.VerbaActivity, R.string.verba_section_activity, R.drawable.ic_ui_bell),
         BarItem(MainTab.VerbaCalls, R.string.verba_section_calls, R.drawable.ic_ui_phone).takeIf { hub.settings?.isCallsEnabled == true },
+        BarItem(MainTab.VerbaAlerts, R.string.verba_section_alerts, R.drawable.ic_verba_siren, pulse = R.string.verba_alerts_needs_look.takeIf { hub.hasUnreadAlerts }).takeIf { hub.alertsFeed != null },
     )
     items.forEach { item ->
         BarTab(item, isActive = active == item.tab, onClick = { navigator.openTab(item.tab) })
@@ -583,8 +591,40 @@ private fun RowScope.BarTab(item: BarItem, isActive: Boolean, onClick: () -> Uni
                 modifier = Modifier.align(Alignment.TopCenter).offset(x = 15.dp, y = (-1).dp).padding(3.dp),
             )
         }
+        if (item.pulse != null) {
+            PulsingDot(description = stringResource(item.pulse), modifier = Modifier.align(Alignment.TopCenter).offset(x = 12.dp, y = 6.dp))
+        }
     }
 }
+
+@Composable
+private fun PulsingDot(description: String, modifier: Modifier = Modifier) {
+    val colors = LocalAikuColors.current
+    val transition = rememberInfiniteTransition(label = "pulse")
+    val halo by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = PULSE_HALO_SCALE,
+        animationSpec = infiniteRepeatable(tween(PULSE_DURATION_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+        label = "pulseHalo",
+    )
+    Box(contentAlignment = Alignment.Center, modifier = modifier.size(18.dp).semantics { contentDescription = description }) {
+        Box(
+            modifier = Modifier
+                .size(9.dp)
+                .graphicsLayer {
+                    scaleX = halo
+                    scaleY = halo
+                    alpha = (PULSE_HALO_SCALE - halo) / (PULSE_HALO_SCALE - 1f)
+                }
+                .clip(CircleShape)
+                .background(colors.danger),
+        )
+        Box(modifier = Modifier.size(9.dp).clip(CircleShape).background(colors.danger).border(1.5.dp, colors.nav, CircleShape))
+    }
+}
+
+private const val PULSE_HALO_SCALE = 2.2f
+private const val PULSE_DURATION_MILLIS = 1600
 
 @Composable
 private fun ScanTabButton(onClick: () -> Unit) {

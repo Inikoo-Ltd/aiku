@@ -271,4 +271,23 @@
     <string name="verba_settings_translate_body">Poruke drugih prikazuju se na vašem jeziku. Dodirnite Prikaži izvornik ispod poruke da biste pročitali što je napisano.</string>
     <string name="verba_action_show_original">Prikaži izvornik</string>
     <string name="verba_personal_notes">Osobne bilješke</string>
+
+    <string name="verba_section_alerts">Upozorenja</string>
+    <string name="verba_alerts_needs_look">Upozorenja: nešto treba provjeriti</string>
+    <string name="verba_alerts_only_aiku">Samo Aiku objavljuje nove poruke u Upozorenjima. Pritisnite Odgovori na upozorenju da biste razgovarali o njemu.</string>
+    <string name="verba_alert_needs_someone">Treba nekoga</string>
+    <string name="verba_alert_on_it">%1$s to rješava</string>
+    <string name="verba_alert_someone_on_it">Netko to rješava</string>
+    <string name="verba_alert_resolved_by">Riješio %1$s</string>
+    <string name="verba_alert_resolved">Riješeno</string>
+    <string name="verba_alert_last_seen">Zadnji put viđen %1$s</string>
+    <string name="verba_alert_just_now">upravo sada</string>
+    <string name="verba_alert_take">Preuzimam</string>
+    <string name="verba_alert_resolve">Riješi</string>
+    <string name="verba_alert_failed">Upozorenje nije moguće promijeniti. Pokušajte ponovno.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Aktivirano %1$d puta</item>
+        <item quantity="few">Aktivirano %1$d puta</item>
+        <item quantity="other">Aktivirano %1$d puta</item>
+    </plurals>
 </resources>

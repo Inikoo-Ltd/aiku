@@ -273,4 +273,24 @@
     <string name="verba_settings_translate_body">Správy ostatných sa zobrazujú vo vašom jazyku. Ťuknutím na Zobraziť originál pod správou si prečítate, čo bolo napísané.</string>
     <string name="verba_action_show_original">Zobraziť originál</string>
     <string name="verba_personal_notes">Osobné poznámky</string>
+
+    <string name="verba_section_alerts">Upozornenia</string>
+    <string name="verba_alerts_needs_look">Upozornenia: niečo vyžaduje pozornosť</string>
+    <string name="verba_alerts_only_aiku">Nové správy v Upozorneniach pridáva iba Aiku. Ak chcete o upozornení diskutovať, kliknite na Odpovedať.</string>
+    <string name="verba_alert_needs_someone">Potrebuje niekoho</string>
+    <string name="verba_alert_on_it">%1$s sa tomu venuje</string>
+    <string name="verba_alert_someone_on_it">Niekto sa tomu venuje</string>
+    <string name="verba_alert_resolved_by">Vyriešil(a): %1$s</string>
+    <string name="verba_alert_resolved">Vyriešené</string>
+    <string name="verba_alert_last_seen">Naposledy online: %1$s</string>
+    <string name="verba_alert_just_now">práve teraz</string>
+    <string name="verba_alert_take">Venujem sa tomu</string>
+    <string name="verba_alert_resolve">Vyriešiť</string>
+    <string name="verba_alert_failed">Upozornenie sa nepodarilo zmeniť. Skúste to znova.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Spustené %1$d-krát</item>
+        <item quantity="few">Spustené %1$d-krát</item>
+        <item quantity="many">Spustené %1$d-krát</item>
+        <item quantity="other">Spustené %1$d-krát</item>
+    </plurals>
 </resources>

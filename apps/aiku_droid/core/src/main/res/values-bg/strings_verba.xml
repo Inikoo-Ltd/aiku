@@ -269,4 +269,22 @@
     <string name="verba_settings_translate_body">Съобщенията на другите се показват на вашия език. Докоснете Покажи оригинала под съобщение, за да прочетете какво е написано.</string>
     <string name="verba_action_show_original">Покажи оригинала</string>
     <string name="verba_personal_notes">Лични бележки</string>
+
+    <string name="verba_section_alerts">Сигнали</string>
+    <string name="verba_alerts_needs_look">Сигнали: нещо изисква внимание</string>
+    <string name="verba_alerts_only_aiku">Само Aiku публикува нови съобщения в Сигнали. Натиснете Отговор при сигнал, за да го обсъдите.</string>
+    <string name="verba_alert_needs_someone">Нужен е човек</string>
+    <string name="verba_alert_on_it">%1$s се занимава с това</string>
+    <string name="verba_alert_someone_on_it">Някой се занимава с това</string>
+    <string name="verba_alert_resolved_by">Решено от %1$s</string>
+    <string name="verba_alert_resolved">Решено</string>
+    <string name="verba_alert_last_seen">Последно видян: %1$s</string>
+    <string name="verba_alert_just_now">току-що</string>
+    <string name="verba_alert_take">Заемам се</string>
+    <string name="verba_alert_resolve">Реши</string>
+    <string name="verba_alert_failed">Сигналът не можа да бъде променен. Опитайте отново.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Задействано %1$d пъти</item>
+        <item quantity="other">Задействано %1$d пъти</item>
+    </plurals>
 </resources>

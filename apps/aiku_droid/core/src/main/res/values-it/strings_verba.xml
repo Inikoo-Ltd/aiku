@@ -271,4 +271,23 @@
     <string name="verba_settings_translate_body">I messaggi degli altri appaiono nella sua lingua. Tocchi Mostra originale sotto un messaggio per leggere cosa è stato scritto.</string>
     <string name="verba_action_show_original">Mostra originale</string>
     <string name="verba_personal_notes">Note personali</string>
+
+    <string name="verba_section_alerts">Avvisi</string>
+    <string name="verba_alerts_needs_look">Avvisi: qualcosa richiede attenzione</string>
+    <string name="verba_alerts_only_aiku">Solo Aiku pubblica nuovi messaggi in Avvisi. Prema Rispondi su un avviso per parlarne.</string>
+    <string name="verba_alert_needs_someone">Serve qualcuno</string>
+    <string name="verba_alert_on_it">%1$s se ne sta occupando</string>
+    <string name="verba_alert_someone_on_it">Qualcuno se ne sta occupando</string>
+    <string name="verba_alert_resolved_by">Risolto da %1$s</string>
+    <string name="verba_alert_resolved">Risolto</string>
+    <string name="verba_alert_last_seen">Ultimo accesso %1$s</string>
+    <string name="verba_alert_just_now">adesso</string>
+    <string name="verba_alert_take">Ci penso io</string>
+    <string name="verba_alert_resolve">Risolvi</string>
+    <string name="verba_alert_failed">Non è stato possibile modificare l’avviso. Riprova.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Scattato %1$d volte</item>
+        <item quantity="many">Scattato %1$d volte</item>
+        <item quantity="other">Scattato %1$d volte</item>
+    </plurals>
 </resources>

@@ -271,4 +271,23 @@
     <string name="verba_settings_translate_body">Citu ziņas tiek rādītas jūsu valodā. Pieskarieties Rādīt oriģinālu zem ziņas, lai izlasītu, kas tika uzrakstīts.</string>
     <string name="verba_action_show_original">Rādīt oriģinālu</string>
     <string name="verba_personal_notes">Personīgās piezīmes</string>
+
+    <string name="verba_section_alerts">Brīdinājumi</string>
+    <string name="verba_alerts_needs_look">Brīdinājumi: kaut kas jāpārbauda</string>
+    <string name="verba_alerts_only_aiku">Brīdinājumos jaunus ziņojumus publicē tikai Aiku. Nospiediet Atbildēt pie brīdinājuma, lai to apspriestu.</string>
+    <string name="verba_alert_needs_someone">Vajag kādu</string>
+    <string name="verba_alert_on_it">%1$s par to rūpējas</string>
+    <string name="verba_alert_someone_on_it">Kāds par to rūpējas</string>
+    <string name="verba_alert_resolved_by">Atrisināja %1$s</string>
+    <string name="verba_alert_resolved">Atrisināts</string>
+    <string name="verba_alert_last_seen">Pēdējo reizi redzēts %1$s</string>
+    <string name="verba_alert_just_now">tikko</string>
+    <string name="verba_alert_take">Es par to rūpējos</string>
+    <string name="verba_alert_resolve">Atrisināt</string>
+    <string name="verba_alert_failed">Brīdinājumu neizdevās mainīt. Mēģiniet vēlreiz.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="zero">Aktivizējās %1$d reizes</item>
+        <item quantity="one">Aktivizējās %1$d reizes</item>
+        <item quantity="other">Aktivizējās %1$d reizes</item>
+    </plurals>
 </resources>

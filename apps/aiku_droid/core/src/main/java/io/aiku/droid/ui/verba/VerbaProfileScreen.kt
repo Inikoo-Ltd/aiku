@@ -180,7 +180,7 @@ private fun ProfileHead(card: io.aiku.droid.ui.verba.VerbaProfileCard, nickname:
 }
 
 @Composable
-private fun lastSeenText(seconds: Long): String = when {
+internal fun lastSeenText(seconds: Long): String = when {
     seconds < SECONDS_IN_HOUR -> stringResource(R.string.verba_profile_minutes_ago, (seconds / SECONDS_IN_MINUTE).coerceAtLeast(1))
     seconds < SECONDS_IN_DAY -> stringResource(R.string.verba_profile_hours_ago, seconds / SECONDS_IN_HOUR)
     else -> pluralStringResource(R.plurals.verba_profile_days_ago, (seconds / SECONDS_IN_DAY).toInt(), seconds / SECONDS_IN_DAY)

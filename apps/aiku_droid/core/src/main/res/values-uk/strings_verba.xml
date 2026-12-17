@@ -273,4 +273,24 @@
     <string name="verba_settings_translate_body">Повідомлення інших показуються вашою мовою. Торкніться Показати оригінал під повідомленням, щоб прочитати, що було написано.</string>
     <string name="verba_action_show_original">Показати оригінал</string>
     <string name="verba_personal_notes">Особисті нотатки</string>
+
+    <string name="verba_section_alerts">Сповіщення про події</string>
+    <string name="verba_alerts_needs_look">Сповіщення про події: дещо потребує уваги</string>
+    <string name="verba_alerts_only_aiku">Нові повідомлення в «Сповіщеннях про події» публікує лише Aiku. Натисніть «Відповісти» під сповіщенням, щоб обговорити його.</string>
+    <string name="verba_alert_needs_someone">Потрібна людина</string>
+    <string name="verba_alert_on_it">%1$s цим займається</string>
+    <string name="verba_alert_someone_on_it">Хтось цим займається</string>
+    <string name="verba_alert_resolved_by">Вирішив(-ла) %1$s</string>
+    <string name="verba_alert_resolved">Вирішено</string>
+    <string name="verba_alert_last_seen">Був(-ла) в мережі: %1$s</string>
+    <string name="verba_alert_just_now">щойно</string>
+    <string name="verba_alert_take">Беруся за це</string>
+    <string name="verba_alert_resolve">Вирішити</string>
+    <string name="verba_alert_failed">Не вдалося змінити сповіщення. Спробуйте ще раз.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Спрацювало разів: %1$d</item>
+        <item quantity="few">Спрацювало разів: %1$d</item>
+        <item quantity="many">Спрацювало разів: %1$d</item>
+        <item quantity="other">Спрацювало разів: %1$d</item>
+    </plurals>
 </resources>

@@ -269,4 +269,22 @@
     <string name="verba_settings_translate_body">Berichten van anderen verschijnen in jouw taal. Tik eronder op Origineel tonen om te lezen wat er geschreven is.</string>
     <string name="verba_action_show_original">Origineel tonen</string>
     <string name="verba_personal_notes">Persoonlijke notities</string>
+
+    <string name="verba_section_alerts">Waarschuwingen</string>
+    <string name="verba_alerts_needs_look">Waarschuwingen: er moet iets bekeken worden</string>
+    <string name="verba_alerts_only_aiku">Alleen Aiku plaatst nieuwe berichten in Waarschuwingen. Kies Antwoorden bij een waarschuwing om erover te praten.</string>
+    <string name="verba_alert_needs_someone">Heeft iemand nodig</string>
+    <string name="verba_alert_on_it">%1$s is ermee bezig</string>
+    <string name="verba_alert_someone_on_it">Iemand is ermee bezig</string>
+    <string name="verba_alert_resolved_by">Opgelost door %1$s</string>
+    <string name="verba_alert_resolved">Opgelost</string>
+    <string name="verba_alert_last_seen">Laatst gezien %1$s</string>
+    <string name="verba_alert_just_now">zojuist</string>
+    <string name="verba_alert_take">Ik ben ermee bezig</string>
+    <string name="verba_alert_resolve">Oplossen</string>
+    <string name="verba_alert_failed">De melding kon niet worden gewijzigd. Probeer het opnieuw.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">%1$d keer afgegaan</item>
+        <item quantity="other">%1$d keer afgegaan</item>
+    </plurals>
 </resources>

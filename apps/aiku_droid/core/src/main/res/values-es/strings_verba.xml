@@ -271,4 +271,23 @@
     <string name="verba_settings_translate_body">Los mensajes de otros se muestran en su idioma. Toque Mostrar original debajo de uno para leer lo que se escribió.</string>
     <string name="verba_action_show_original">Mostrar original</string>
     <string name="verba_personal_notes">Notas personales</string>
+
+    <string name="verba_section_alerts">Alertas</string>
+    <string name="verba_alerts_needs_look">Alertas: algo necesita su atención</string>
+    <string name="verba_alerts_only_aiku">Solo Aiku publica mensajes nuevos en Alertas. Pulse Responder en una alerta para hablar de ella.</string>
+    <string name="verba_alert_needs_someone">Necesita a alguien</string>
+    <string name="verba_alert_on_it">%1$s se está encargando</string>
+    <string name="verba_alert_someone_on_it">Alguien se está encargando</string>
+    <string name="verba_alert_resolved_by">Resuelto por %1$s</string>
+    <string name="verba_alert_resolved">Resuelto</string>
+    <string name="verba_alert_last_seen">Última vez %1$s</string>
+    <string name="verba_alert_just_now">ahora mismo</string>
+    <string name="verba_alert_take">Me encargo yo</string>
+    <string name="verba_alert_resolve">Resolver</string>
+    <string name="verba_alert_failed">No se pudo cambiar la alerta. Inténtalo de nuevo.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Se activó %1$d veces</item>
+        <item quantity="many">Se activó %1$d veces</item>
+        <item quantity="other">Se activó %1$d veces</item>
+    </plurals>
 </resources>
