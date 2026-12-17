@@ -353,6 +353,7 @@ struct VerbaActivityItem: Identifiable, Hashable, Sendable {
     var who: String?
     var readKey: String?
     var summaryCallUlid: String?
+    var messageID: Int?
 }
 
 enum VerbaCallOutcome: Hashable, Sendable {

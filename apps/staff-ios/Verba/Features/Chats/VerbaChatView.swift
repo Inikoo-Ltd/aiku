@@ -13,6 +13,7 @@ struct VerbaChatView: View {
     @State private var hasOpened = false
     @State private var olderPageAnchor: Int?
     @State private var isNearNewest = true
+    @State private var highlightedID: Int?
     @State private var draft = ""
     @State private var pendingFiles: [VerbaPendingFile] = []
     @State private var replyingTo: VerbaQuote?
@@ -138,6 +139,9 @@ struct VerbaChatView: View {
             if store.chat(chatID) == nil {
                 await store.refresh()
             }
+            if draft.isEmpty {
+                draft = store.deskDraft(in: chatID)
+            }
             await store.loadMessages(chatID)
         }
         .refreshable {
@@ -158,6 +162,7 @@ struct VerbaChatView: View {
             await listenForTyping()
         }
         .onChange(of: draft) { _, text in
+            store.keepDeskDraft(text, in: chatID)
             if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 store.sendTyping(in: chatID)
             }
@@ -429,6 +434,9 @@ struct VerbaChatView: View {
                         if previous?.day != message.day {
                             daySeparator(message.day)
                         }
+                        if store.firstNewMessageIDs[chatID] == message.id {
+                            newMessagesLine
+                        }
                         VerbaMessageRow(
                             message: message,
                             author: store.person(message.authorID),
@@ -455,6 +463,7 @@ struct VerbaChatView: View {
                             onAsk: { ask in openAsk(ask) },
                             onShareAnswer: { store.shareAnswer(of: message.id, in: chatID) }
                         )
+                        .background(highlightedID == message.id ? VerbaColor.mentionSoft : Color.clear)
                         .id(message.id)
                     }
                     Color.clear
@@ -467,6 +476,24 @@ struct VerbaChatView: View {
             .defaultScrollAnchor(.bottom)
             .scrollDismissesKeyboard(.interactively)
             .background(VerbaWallpaper(pattern: chat?.wallpaper?.pattern ?? settings.wallpaperPattern, colourHex: chat?.wallpaper?.colourHex ?? settings.wallpaperHex))
+            .task(id: store.jumpTargets[chatID]) {
+                guard let target = store.jumpTargets[chatID] else { return }
+                let found = await store.reveal(target, in: chatID)
+                guard !Task.isCancelled else { return }
+                store.jumpTargets[chatID] = nil
+                guard found else {
+                    toasts.show(L10n.text("That message is too far back to show here"))
+                    return
+                }
+                olderPageAnchor = nil
+                try? await Task.sleep(for: .milliseconds(150))
+                proxy.scrollTo(target, anchor: .center)
+                highlightedID = target
+                try? await Task.sleep(for: .milliseconds(2500))
+                if highlightedID == target {
+                    highlightedID = nil
+                }
+            }
             .onChange(of: list.first?.id) { previousFirstID, _ in
                 guard let anchor = olderPageAnchor, anchor == previousFirstID, list.contains(where: { $0.id == anchor }) else { return }
                 olderPageAnchor = nil
@@ -500,6 +527,19 @@ struct VerbaChatView: View {
         Task {
             await store.loadOlderMessages(chatID)
         }
+    }
+
+    private var newMessagesLine: some View {
+        HStack(spacing: 6) {
+            Rectangle().fill(VerbaColor.badge).frame(height: 1)
+            Text("New")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(VerbaColor.badge)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("New messages"))
     }
 
     private func daySeparator(_ day: String) -> some View {
@@ -614,7 +654,11 @@ struct VerbaChatView: View {
                 renameDesk(to: name)
             }, onClose: closeDeskEdit)
         case .pinned:
-            VerbaPinnedSheet(chatID: chatID, onOpen: { _ in sheet = nil }, onUnpin: { messageID in
+            VerbaPinnedSheet(chatID: chatID, onOpen: { messageID in
+                sheet = nil
+                tab = .messages
+                store.jumpTargets[chatID] = messageID
+            }, onUnpin: { messageID in
                 store.togglePin(messageID, in: chatID)
             }, onClose: { sheet = nil })
         case .editMessage(let message):

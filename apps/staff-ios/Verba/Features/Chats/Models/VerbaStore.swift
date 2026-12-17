@@ -28,6 +28,8 @@ final class VerbaStore {
     var workingCards: Set<Int> = []
     var pinnedMessages: [String: [VerbaMessage]] = [:]
     var pinnedProblems: [String: String] = [:]
+    var jumpTargets: [String: Int] = [:]
+    var firstNewMessageIDs: [String: Int] = [:]
     var activity: [VerbaActivityItem] = []
     var calls: [VerbaCallEntry] = []
     var searchResults: [(chatID: String, message: VerbaMessage)] = []
@@ -296,6 +298,7 @@ final class VerbaStore {
                 var history = VerbaHistory(cursor: answer.nextCursor, hasOlder: answer.nextCursor != nil, isSlackChat: true)
                 history.oldestDate = (answer.data ?? []).compactMap { VerbaHistory.slackDate($0.ts) }.min()
                 show(list, history: history, in: chatID)
+                markFirstNew(in: chatID, after: answer.channel?.lastReadTs)
                 deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
                 slackFileLimits[chatID] = answer.channel?.write?.maxFileBytes
                 deskListed[chatID] = answer.channel?.isListed
@@ -378,6 +381,53 @@ final class VerbaStore {
 
     func startFromNewestPage(_ chatID: String) {
         histories[chatID]?.isExtended = false
+        firstNewMessageIDs[chatID] = nil
+    }
+
+    func reveal(_ messageID: Int, in chatID: String) async -> Bool {
+        for _ in 0..<50 where messages[chatID] == nil {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        var pages = 0
+        while message(messageID, in: chatID) == nil, histories[chatID]?.canLoadOlder == true, pages < Self.pagesToFind {
+            let loaded = messages[chatID]?.count ?? 0
+            await loadOlderMessages(chatID)
+            if (messages[chatID]?.count ?? 0) == loaded { break }
+            pages += 1
+        }
+        return message(messageID, in: chatID) != nil
+    }
+
+    private static let pagesToFind = 40
+
+    private func markFirstNew(in chatID: String, after lastReadTS: String?) {
+        guard firstNewMessageIDs[chatID] == nil else { return }
+        guard let lastReadTS, !lastReadTS.isEmpty else {
+            firstNewMessageIDs[chatID] = 0
+            return
+        }
+        let first = (messages[chatID] ?? []).first { row in
+            row.authorID != Self.meID && (slackTSByMessageID[row.id] ?? "") > lastReadTS
+        }
+        firstNewMessageIDs[chatID] = first?.id ?? 0
+    }
+
+    func deskDraft(in chatID: String) -> String {
+        deskDraftKey(chatID).flatMap { UserDefaults.standard.string(forKey: $0) } ?? ""
+    }
+
+    func keepDeskDraft(_ text: String, in chatID: String) {
+        guard let key = deskDraftKey(chatID) else { return }
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            UserDefaults.standard.removeObject(forKey: key)
+        } else {
+            UserDefaults.standard.set(text, forKey: key)
+        }
+    }
+
+    private func deskDraftKey(_ chatID: String) -> String? {
+        guard let channelID = chat(chatID)?.slackChannelID, let userID = identity?.myUserID, userID > 0 else { return nil }
+        return "verba.desk-draft.\(userID).\(channelID)"
     }
 
     func loadOlderMessages(_ chatID: String) async {

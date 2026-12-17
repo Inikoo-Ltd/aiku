@@ -707,6 +707,7 @@ struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
     var topic: String?
     var purpose: String?
     var memberCount: Int?
+    var lastReadTs: String?
     var write: VerbaAPISlackWrite?
     var bookmarks: [VerbaAPISlackBookmark]?
     var wallpaper: VerbaAPIWallpaper?

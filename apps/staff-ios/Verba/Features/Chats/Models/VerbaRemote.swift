@@ -311,7 +311,8 @@ enum VerbaRemote {
             chatID: kind == .callSummary ? "" : chatID(fromURL: item.url, ulidToChatID: ulidToChatID),
             who: item.who,
             readKey: item.readKey,
-            summaryCallUlid: kind == .callSummary ? item.url.flatMap { URLComponents(string: $0) }?.queryItems?.first { $0.name == "summary" }?.value : nil
+            summaryCallUlid: kind == .callSummary ? item.url.flatMap { URLComponents(string: $0) }?.queryItems?.first { $0.name == "summary" }?.value : nil,
+            messageID: item.url.flatMap { URLComponents(string: $0) }?.queryItems?.first { $0.name == "message" }?.value.flatMap(Int.init)
         )
     }
 

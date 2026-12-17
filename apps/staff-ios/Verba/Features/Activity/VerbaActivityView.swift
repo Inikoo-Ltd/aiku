@@ -118,6 +118,7 @@ struct VerbaActivityView: View {
                 summaryCall = store.calls.first { $0.callUlid == ulid }
                     ?? VerbaCallEntry(id: item.id, title: item.who ?? L10n.text("Call summary"), initials: "", colourSeed: 0, isVideo: false, outcome: .noAnswer, time: item.time, callUlid: ulid)
             } else if !item.chatID.isEmpty {
+                store.jumpTargets[item.chatID] = item.messageID
                 router.open(VerbaRoute.chat(id: item.chatID))
             }
         } label: {

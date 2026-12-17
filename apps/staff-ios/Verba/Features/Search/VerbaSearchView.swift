@@ -126,6 +126,7 @@ struct VerbaSearchView: View {
 
     private func resultRow(chatID: String, message: VerbaMessage) -> some View {
         Button {
+            store.jumpTargets[chatID] = message.id
             router.replace(with: VerbaRoute.chat(id: chatID))
         } label: {
             HStack(alignment: .top, spacing: 10) {
