@@ -38599,5 +38599,14 @@
     ":supplier offered on :date another price or MOQ with :count proposed line for :organisation, and no buyer has accepted or rejected it yet.|:supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.": ":supplier ofreció el :date otro precio o MOQ con :count línea propuesta para :organisation, y ningún comprador la ha aceptado ni rechazado todavía.|:supplier ofreció el :date otro precio o MOQ con :count líneas propuestas para :organisation, y ningún comprador las ha aceptado ni rechazado todavía.",
     ":supplier proposes :count line to order|:supplier proposes :count lines to order": ":supplier propone :count línea para pedir|:supplier propone :count líneas para pedir",
     ":supplier proposes :count line worth :amount for :organisation: a product that will run short before a new order can arrive or within the months it chose. Accept it onto the draft purchase order or reject it.|:supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.": ":supplier propone :count línea por valor de :amount para :organisation: un producto que escaseará antes de que pueda llegar un nuevo pedido o dentro de los meses que eligió. Acéptela en la orden de compra en borrador o rechácela.|:supplier propone :count líneas por valor de :amount para :organisation: productos que escasearán antes de que pueda llegar un nuevo pedido o dentro de los meses que eligió. Acéptelas en la orden de compra en borrador o rechácelas.",
-    "Only group admins can change the CHO penalty.": "Solo los administradores del grupo pueden cambiar la penalización CHO."
+    "Only group admins can change the CHO penalty.": "Solo los administradores del grupo pueden cambiar la penalización CHO.",
+    "Invoice commission": "Comisión de facturas",
+    "Click one month, or two months for a range": "Haga clic en un mes, o en dos meses para un rango",
+    ":count invoices, :percentage of :goods goods": ":count facturas, :percentage de :goods en mercancía",
+    "No invoices in :period": "No hay facturas en :period",
+    "Quick period": "Periodo rápido",
+    "Next period": "Periodo siguiente",
+    "Last 6 months": "Últimos 6 meses",
+    "Month or range of months": "Mes o rango de meses",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Aquí se muestra la comisión cobrada en cada factura de contenedor con fecha en el mes o meses elegidos, frente a la mercancía de la factura."
 }

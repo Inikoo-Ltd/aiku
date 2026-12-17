@@ -10205,5 +10205,19 @@
     "days in transit": "dana u tranzitu",
     "Late from this supplier": "Kasni od ovog dobavljača",
     "days late": "dana kašnjenja",
-    "no delivery date given": "datum dostave nije naveden"
+    "no delivery date given": "datum dostave nije naveden",
+    "Invoice commission": "Provizija na račune",
+    "Click one month, or two months for a range": "Kliknite jedan mjesec, ili dva mjeseca za raspon",
+    ":count invoices, :percentage of :goods goods": ":count računa, :percentage od robe :goods",
+    "No invoices in :period": "Nema računa u razdoblju :period",
+    "Quick period": "Brzo razdoblje",
+    "Next period": "Sljedeće razdoblje",
+    "Last 6 months": "Zadnjih 6 mjeseci",
+    "Month or range of months": "Mjesec ili raspon mjeseci",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Ovdje se prikazuje provizija naplaćena na svakom računu za kontejner s datumom u odabranom mjesecu ili mjesecima, u odnosu na robu na računu.",
+    "This month": "Ovaj mjesec",
+    "Last 3 months": "Zadnja 3 mjeseca",
+    "This year": "Ova godina",
+    "Previous period": "Prethodno razdoblje",
+    "Container": "Kontejner"
 }

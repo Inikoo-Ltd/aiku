@@ -10323,5 +10323,19 @@
     "days in transit": "nap szállítás",
     "Late from this supplier": "Késésben ettől a szállítótól",
     "days late": "nap késés",
-    "no delivery date given": "nincs megadva szállítási dátum"
+    "no delivery date given": "nincs megadva szállítási dátum",
+    "Invoice commission": "Számlajutalék",
+    "Click one month, or two months for a range": "Kattintson egy hónapra, vagy két hónapra egy időszakhoz",
+    ":count invoices, :percentage of :goods goods": ":count számla, a(z) :goods áru :percentage-a",
+    "No invoices in :period": "Nincs számla ebben az időszakban: :period",
+    "Quick period": "Gyors időszak",
+    "Next period": "Következő időszak",
+    "Last 6 months": "Elmúlt 6 hónap",
+    "Month or range of months": "Hónap vagy hónapok tartománya",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Itt látható a kiválasztott hónap(ok)ban kelt minden konténerszámlán felszámított jutalék, a számlán szereplő áruhoz viszonyítva.",
+    "This month": "Ez a hónap",
+    "Last 3 months": "Elmúlt 3 hónap",
+    "This year": "Ez az év",
+    "Previous period": "Előző időszak",
+    "Container": "Konténer"
 }

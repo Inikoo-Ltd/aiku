@@ -37837,5 +37837,14 @@
     ":supplier offered on :date another price or MOQ with :count proposed line for :organisation, and no buyer has accepted or rejected it yet.|:supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.": "Pe :date, :supplier a oferit alt preț sau alt MOQ pentru :count linie propusă pentru :organisation și niciun cumpărător nu a acceptat-o sau respins-o încă.|Pe :date, :supplier a oferit alt preț sau alt MOQ pentru :count linii propuse pentru :organisation și niciun cumpărător nu le-a acceptat sau respins încă.|Pe :date, :supplier a oferit alt preț sau alt MOQ pentru :count de linii propuse pentru :organisation și niciun cumpărător nu le-a acceptat sau respins încă.",
     ":supplier proposes :count line to order|:supplier proposes :count lines to order": ":supplier propune :count linie de comandat|:supplier propune :count linii de comandat|:supplier propune :count de linii de comandat",
     ":supplier proposes :count line worth :amount for :organisation: a product that will run short before a new order can arrive or within the months it chose. Accept it onto the draft purchase order or reject it.|:supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.": ":supplier propune :count linie în valoare de :amount pentru :organisation: un produs care se va termina înainte să poată sosi o nouă comandă sau în lunile alese. Acceptați-o în comanda de achiziție ciornă sau respingeți-o.|:supplier propune :count linii în valoare de :amount pentru :organisation: produse care se vor termina înainte să poată sosi o nouă comandă sau în lunile alese. Acceptați-le în comanda de achiziție ciornă sau respingeți-le.|:supplier propune :count de linii în valoare de :amount pentru :organisation: produse care se vor termina înainte să poată sosi o nouă comandă sau în lunile alese. Acceptați-le în comanda de achiziție ciornă sau respingeți-le.",
-    "Only group admins can change the CHO penalty.": "Doar administratorii grupului pot modifica penalizarea CHO."
+    "Only group admins can change the CHO penalty.": "Doar administratorii grupului pot modifica penalizarea CHO.",
+    "Invoice commission": "Comision facturi",
+    "Click one month, or two months for a range": "Faceți clic pe o lună, sau pe două luni pentru un interval",
+    ":count invoices, :percentage of :goods goods": ":count facturi, :percentage din mărfuri de :goods",
+    "No invoices in :period": "Nicio factură în :period",
+    "Quick period": "Perioadă rapidă",
+    "Next period": "Perioada următoare",
+    "Last 6 months": "Ultimele 6 luni",
+    "Month or range of months": "Lună sau interval de luni",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Aici apare comisionul perceput pe fiecare factură de container datată în luna sau lunile alese, raportat la mărfurile de pe factură."
 }

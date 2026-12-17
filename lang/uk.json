@@ -8269,5 +8269,21 @@
     "days in transit": "днів у дорозі",
     "Late from this supplier": "Запізнення від цього постачальника",
     "days late": "днів запізнення",
-    "no delivery date given": "дату доставки не вказано"
+    "no delivery date given": "дату доставки не вказано",
+    "Invoice commission": "Комісія з рахунків",
+    "Click one month, or two months for a range": "Натисніть один місяць або два місяці для періоду",
+    ":count invoices, :percentage of :goods goods": ":count рахунків, :percentage від товарів на :goods",
+    "No invoices in :period": "Немає рахунків за :period",
+    "Quick period": "Швидкий період",
+    "Next period": "Наступний період",
+    "Last 6 months": "Останні 6 місяців",
+    "Month or range of months": "Місяць або діапазон місяців",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Тут показано комісію, нараховану в кожному рахунку за контейнер із датою в обраному місяці чи місяцях, відносно товарів у рахунку.",
+    "This month": "Цей місяць",
+    "Last 3 months": "Останні 3 місяці",
+    "This year": "Цей рік",
+    "Previous period": "Попередній період",
+    "Container": "Контейнер",
+    "Last month": "Минулий місяць",
+    "Last year": "Минулий рік"
 }

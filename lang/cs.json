@@ -28276,5 +28276,15 @@
     "Nothing out of stock, doomed or critical needs ordering": "Nic vyprodaného, odepsaného ani kritického není třeba objednat",
     "Lines go on the draft purchase order, where you can change them before submitting": "Řádky se přidají do konceptu nákupní objednávky, kde je můžete před odesláním upravit",
     ":count to order": "K objednání: :count",
-    "nothing to order": "nic k objednání"
+    "nothing to order": "nic k objednání",
+    "Invoice commission": "Provize z faktur",
+    "Click one month, or two months for a range": "Klikněte na jeden měsíc, nebo na dva měsíce pro rozsah",
+    ":count invoices, :percentage of :goods goods": ":count faktur, :percentage ze zboží :goods",
+    "No invoices in :period": "Žádné faktury v období :period",
+    "Quick period": "Rychlé období",
+    "Next period": "Následující období",
+    "Last 6 months": "Posledních 6 měsíců",
+    "Month or range of months": "Měsíc nebo rozsah měsíců",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Zde se zobrazuje provize účtovaná na každé faktuře za kontejner s datem ve zvoleném měsíci nebo měsících, v porovnání se zbožím na faktuře.",
+    "Last 3 months": "Poslední 3 měsíce"
 }

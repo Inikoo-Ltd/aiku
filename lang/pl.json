@@ -37883,5 +37883,14 @@
     ":supplier offered on :date another price or MOQ with :count proposed line for :organisation, and no buyer has accepted or rejected it yet.|:supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.": "Oferta :supplier z :date: inna cena lub MOQ dla :count proponowanej pozycji dla :organisation; żaden kupujący jeszcze jej nie zaakceptował ani nie odrzucił.|Oferta :supplier z :date: inna cena lub MOQ dla :count proponowanych pozycji dla :organisation; żaden kupujący jeszcze ich nie zaakceptował ani nie odrzucił.|Oferta :supplier z :date: inna cena lub MOQ dla :count proponowanych pozycji dla :organisation; żaden kupujący jeszcze ich nie zaakceptował ani nie odrzucił.",
     ":supplier proposes :count line to order|:supplier proposes :count lines to order": ":supplier proponuje :count pozycję do zamówienia|:supplier proponuje :count pozycje do zamówienia|:supplier proponuje :count pozycji do zamówienia",
     ":supplier proposes :count line worth :amount for :organisation: a product that will run short before a new order can arrive or within the months it chose. Accept it onto the draft purchase order or reject it.|:supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.": ":supplier proponuje :count pozycję o wartości :amount dla :organisation: produkt, którego zabraknie, zanim dotrze nowe zamówienie, lub w ciągu wybranych miesięcy. Zaakceptuj go do roboczego zamówienia zakupu lub odrzuć.|:supplier proponuje :count pozycje o wartości :amount dla :organisation: produkty, których zabraknie, zanim dotrze nowe zamówienie, lub w ciągu wybranych miesięcy. Zaakceptuj je do roboczego zamówienia zakupu lub je odrzuć.|:supplier proponuje :count pozycji o wartości :amount dla :organisation: produkty, których zabraknie, zanim dotrze nowe zamówienie, lub w ciągu wybranych miesięcy. Zaakceptuj je do roboczego zamówienia zakupu lub je odrzuć.",
-    "Only group admins can change the CHO penalty.": "Tylko administratorzy grupy mogą zmienić karę CHO."
+    "Only group admins can change the CHO penalty.": "Tylko administratorzy grupy mogą zmienić karę CHO.",
+    "Invoice commission": "Prowizja od faktur",
+    "Click one month, or two months for a range": "Kliknij jeden miesiąc lub dwa miesiące, aby wybrać zakres",
+    ":count invoices, :percentage of :goods goods": ":count faktur, :percentage z towarów :goods",
+    "No invoices in :period": "Brak faktur w okresie :period",
+    "Quick period": "Szybki okres",
+    "Next period": "Następny okres",
+    "Last 6 months": "Ostatnie 6 miesięcy",
+    "Month or range of months": "Miesiąc lub zakres miesięcy",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Tutaj widać prowizję naliczoną na każdej fakturze za kontener z datą w wybranym miesiącu lub miesiącach, w odniesieniu do towarów na fakturze."
 }

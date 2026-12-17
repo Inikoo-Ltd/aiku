@@ -3154,5 +3154,21 @@
     "days in transit": "dienas ceļā",
     "Late from this supplier": "Kavējas no šī piegādātāja",
     "days late": "dienas kavējas",
-    "no delivery date given": "piegādes datums nav norādīts"
+    "no delivery date given": "piegādes datums nav norādīts",
+    "Invoice commission": "Rēķinu komisija",
+    "Click one month, or two months for a range": "Noklikšķiniet uz viena mēneša vai uz diviem mēnešiem diapazonam",
+    ":count invoices, :percentage of :goods goods": ":count rēķini, :percentage no precēm par :goods",
+    "No invoices in :period": "Nav rēķinu periodā :period",
+    "Quick period": "Ātrais periods",
+    "Next period": "Nākamais periods",
+    "Last 6 months": "Pēdējie 6 mēneši",
+    "Month or range of months": "Mēnesis vai mēnešu diapazons",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Šeit redzama komisija, kas iekasēta katrā konteinera rēķinā ar datumu izvēlētajā mēnesī vai mēnešos, salīdzinot ar rēķina precēm.",
+    "Last 3 months": "Pēdējie 3 mēneši",
+    "This year": "Šis gads",
+    "Previous period": "Iepriekšējais periods",
+    "Container": "Konteiners",
+    "Last month": "Pagājušais mēnesis",
+    "Last year": "Pagājušais gads",
+    "Commission": "Komisija"
 }

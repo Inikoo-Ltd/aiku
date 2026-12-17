@@ -10599,5 +10599,19 @@
     "days in transit": "дни в транзит",
     "Late from this supplier": "Закъснели от този доставчик",
     "days late": "дни закъснение",
-    "no delivery date given": "няма зададена дата на доставка"
+    "no delivery date given": "няма зададена дата на доставка",
+    "Invoice commission": "Комисиона по фактури",
+    "Click one month, or two months for a range": "Щракнете един месец или два месеца за период",
+    ":count invoices, :percentage of :goods goods": ":count фактури, :percentage от стоки за :goods",
+    "No invoices in :period": "Няма фактури за :period",
+    "Quick period": "Бърз период",
+    "Next period": "Следващ период",
+    "Last 6 months": "Последните 6 месеца",
+    "Month or range of months": "Месец или период от месеци",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Тук се показва комисионата, начислена по всяка фактура за контейнер с дата в избрания месец или месеци, спрямо стоките във фактурата.",
+    "This month": "Този месец",
+    "Last 3 months": "Последните 3 месеца",
+    "This year": "Тази година",
+    "Previous period": "Предишен период",
+    "Container": "Контейнер"
 }

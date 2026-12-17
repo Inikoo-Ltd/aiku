@@ -38616,5 +38616,14 @@
     ":supplier offered on :date another price or MOQ with :count proposed line for :organisation, and no buyer has accepted or rejected it yet.|:supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.": ":supplier dňa :date ponúkol inú cenu alebo MOQ k :count navrhnutej položke pre :organisation a žiadny nákupca ju zatiaľ neprijal ani neodmietol.|:supplier dňa :date ponúkol inú cenu alebo MOQ k :count navrhnutým položkám pre :organisation a žiadny nákupca ich zatiaľ neprijal ani neodmietol.|:supplier dňa :date ponúkol inú cenu alebo MOQ k :count navrhnutým položkám pre :organisation a žiadny nákupca ich zatiaľ neprijal ani neodmietol.",
     ":supplier proposes :count line to order|:supplier proposes :count lines to order": ":supplier navrhuje :count položku na objednanie|:supplier navrhuje :count položky na objednanie|:supplier navrhuje :count položiek na objednanie",
     ":supplier proposes :count line worth :amount for :organisation: a product that will run short before a new order can arrive or within the months it chose. Accept it onto the draft purchase order or reject it.|:supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.": ":supplier navrhuje :count položku v hodnote :amount pre :organisation: produkt, ktorý dôjde skôr, než môže prísť nová objednávka, alebo v zvolených mesiacoch. Prijmite ju do konceptu nákupnej objednávky alebo ju odmietnite.|:supplier navrhuje :count položky v hodnote :amount pre :organisation: produkty, ktoré dôjdu skôr, než môže prísť nová objednávka, alebo v zvolených mesiacoch. Prijmite ich do konceptu nákupnej objednávky alebo ich odmietnite.|:supplier navrhuje :count položiek v hodnote :amount pre :organisation: produkty, ktoré dôjdu skôr, než môže prísť nová objednávka, alebo v zvolených mesiacoch. Prijmite ich do konceptu nákupnej objednávky alebo ich odmietnite.",
-    "Only group admins can change the CHO penalty.": "Penalizáciu CHO môžu meniť iba skupinoví administrátori."
+    "Only group admins can change the CHO penalty.": "Penalizáciu CHO môžu meniť iba skupinoví administrátori.",
+    "Invoice commission": "Provízia z faktúr",
+    "Click one month, or two months for a range": "Kliknite na jeden mesiac alebo na dva mesiace pre rozsah",
+    ":count invoices, :percentage of :goods goods": ":count faktúr, :percentage z tovaru :goods",
+    "No invoices in :period": "Žiadne faktúry v období :period",
+    "Quick period": "Rýchle obdobie",
+    "Next period": "Nasledujúce obdobie",
+    "Last 6 months": "Posledných 6 mesiacov",
+    "Month or range of months": "Mesiac alebo rozsah mesiacov",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Tu sa zobrazuje provízia účtovaná na každej faktúre za kontajner s dátumom vo vybranom mesiaci alebo mesiacoch, v porovnaní s tovarom na faktúre."
 }

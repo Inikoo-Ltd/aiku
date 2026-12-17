@@ -11067,5 +11067,18 @@
     "days in transit": "dagar under transport",
     "Late from this supplier": "Försenat från denna leverantör",
     "days late": "dagar sen",
-    "no delivery date given": "inget leveransdatum angivet"
+    "no delivery date given": "inget leveransdatum angivet",
+    "Invoice commission": "Fakturaprovision",
+    "Click one month, or two months for a range": "Klicka på en månad, eller på två månader för ett intervall",
+    ":count invoices, :percentage of :goods goods": ":count fakturor, :percentage av :goods i varor",
+    "No invoices in :period": "Inga fakturor under :period",
+    "Quick period": "Snabbval av period",
+    "Next period": "Nästa period",
+    "Last 6 months": "Senaste 6 månaderna",
+    "Month or range of months": "Månad eller månadsintervall",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Här visas provisionen som debiterats på varje containerfaktura daterad i den valda månaden eller månaderna, mot varorna på fakturan.",
+    "This month": "Denna månad",
+    "Last 3 months": "Senaste 3 månaderna",
+    "This year": "I år",
+    "Previous period": "Föregående period"
 }

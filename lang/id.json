@@ -24672,5 +24672,15 @@
     "Nothing out of stock, doomed or critical needs ordering": "Tidak ada stok habis, akan habis atau kritis yang perlu dipesan",
     "Lines go on the draft purchase order, where you can change them before submitting": "Baris masuk ke draf pesanan pembelian, tempat Anda dapat mengubahnya sebelum dikirim",
     ":count to order": ":count untuk dipesan",
-    "nothing to order": "tidak ada yang perlu dipesan"
+    "nothing to order": "tidak ada yang perlu dipesan",
+    "Invoice commission": "Komisi faktur",
+    "Click one month, or two months for a range": "Klik satu bulan, atau dua bulan untuk rentang",
+    ":count invoices, :percentage of :goods goods": ":count faktur, :percentage dari barang :goods",
+    "No invoices in :period": "Tidak ada faktur pada :period",
+    "Quick period": "Periode cepat",
+    "Next period": "Periode berikutnya",
+    "Last 6 months": "6 bulan terakhir",
+    "Month or range of months": "Bulan atau rentang bulan",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Komisi yang dikenakan pada setiap faktur kontainer bertanggal di bulan yang dipilih tampil di sini, dibandingkan dengan barang pada faktur tersebut.",
+    "Last 3 months": "3 bulan terakhir"
 }

@@ -28079,5 +28079,15 @@
     "Nothing out of stock, doomed or critical needs ordering": "Nichts Ausverkauftes, Auslaufendes oder Kritisches muss bestellt werden",
     "Lines go on the draft purchase order, where you can change them before submitting": "Die Zeilen kommen in den Entwurf der Einkaufsbestellung, wo Sie sie vor dem Absenden ändern können",
     ":count to order": ":count zu bestellen",
-    "nothing to order": "nichts zu bestellen"
+    "nothing to order": "nichts zu bestellen",
+    "Invoice commission": "Rechnungsprovision",
+    "Click one month, or two months for a range": "Einen Monat anklicken, oder zwei Monate für einen Zeitraum",
+    ":count invoices, :percentage of :goods goods": ":count Rechnungen, :percentage von :goods Waren",
+    "No invoices in :period": "Keine Rechnungen in :period",
+    "Quick period": "Schnellauswahl",
+    "Next period": "Nächster Zeitraum",
+    "Last 6 months": "Letzte 6 Monate",
+    "Month or range of months": "Monat oder Monatszeitraum",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Hier steht die Provision, die auf jeder Containerrechnung mit Datum im gewählten Monat oder in den gewählten Monaten berechnet wurde, gemessen an den Waren der Rechnung.",
+    "Last 3 months": "Letzte 3 Monate"
 }

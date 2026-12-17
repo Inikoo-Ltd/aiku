@@ -11052,5 +11052,19 @@
     "days in transit": "dagen onderweg",
     "Late from this supplier": "Te laat van deze leverancier",
     "days late": "dagen te laat",
-    "no delivery date given": "geen leverdatum opgegeven"
+    "no delivery date given": "geen leverdatum opgegeven",
+    "Invoice commission": "Factuurcommissie",
+    "Click one month, or two months for a range": "Klik op één maand, of op twee maanden voor een periode",
+    ":count invoices, :percentage of :goods goods": ":count facturen, :percentage van :goods aan goederen",
+    "No invoices in :period": "Geen facturen in :period",
+    "Quick period": "Snelle periode",
+    "Next period": "Volgende periode",
+    "Last 6 months": "Laatste 6 maanden",
+    "Month or range of months": "Maand of reeks maanden",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Hier staat de commissie die op elke containerfactuur met een datum in de gekozen maand of maanden is berekend, afgezet tegen de goederen op de factuur.",
+    "This month": "Deze maand",
+    "Last 3 months": "Laatste 3 maanden",
+    "This year": "Dit jaar",
+    "Previous period": "Vorige periode",
+    "Container": "Container"
 }

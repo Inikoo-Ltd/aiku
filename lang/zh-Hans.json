@@ -38643,5 +38643,14 @@
     ":supplier offered on :date another price or MOQ with :count proposed line for :organisation, and no buyer has accepted or rejected it yet.|:supplier offered on :date another price or MOQ with :count proposed lines for :organisation, and no buyer has accepted or rejected them yet.": ":supplier 于 :date 为 :organisation 的 :count 条建议行提出了其他价格或最低起订量，尚无采购员接受或拒绝。",
     ":supplier proposes :count line to order|:supplier proposes :count lines to order": ":supplier 建议订购 :count 行",
     ":supplier proposes :count line worth :amount for :organisation: a product that will run short before a new order can arrive or within the months it chose. Accept it onto the draft purchase order or reject it.|:supplier proposes :count lines worth :amount for :organisation: products that will run short before a new order can arrive or within the months it chose. Accept them onto the draft purchase order or reject them.": ":supplier 为 :organisation 建议 :count 行，总值 :amount：所列产品将在新订单到货前或在其所选月份内缺货。请将其接受到采购订单草稿中，或予以拒绝。",
-    "Only group admins can change the CHO penalty.": "只有集团管理员可以更改 CHO 罚扣。"
+    "Only group admins can change the CHO penalty.": "只有集团管理员可以更改 CHO 罚扣。",
+    "Invoice commission": "发票佣金",
+    "Click one month, or two months for a range": "点击一个月份，或点击两个月份选择范围",
+    ":count invoices, :percentage of :goods goods": ":count 张发票，占 :goods 商品的 :percentage",
+    "No invoices in :period": ":period 没有发票",
+    "Quick period": "快速期间",
+    "Next period": "下一期间",
+    "Last 6 months": "最近 6 个月",
+    "Month or range of months": "月份或月份范围",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "此处显示所选月份内每张集装箱发票收取的佣金，并与发票中的商品金额对比。"
 }

@@ -17507,5 +17507,16 @@
     "Nothing out of stock, doomed or critical needs ordering": "Sipariş edilmesi gereken stokta olmayan, tükenmek üzere olan veya kritik ürün yok",
     "Lines go on the draft purchase order, where you can change them before submitting": "Satırlar taslak satın alma siparişine eklenir; göndermeden önce bunları değiştirebilirsiniz",
     ":count to order": ":count sipariş edilecek",
-    "nothing to order": "sipariş edilecek bir şey yok"
+    "nothing to order": "sipariş edilecek bir şey yok",
+    "Invoice commission": "Fatura komisyonu",
+    "Click one month, or two months for a range": "Bir aya, ya da aralık için iki aya tıklayın",
+    ":count invoices, :percentage of :goods goods": ":count fatura, :goods malın :percentage kadarı",
+    "No invoices in :period": ":period döneminde fatura yok",
+    "Quick period": "Hızlı dönem",
+    "Next period": "Sonraki dönem",
+    "Last 6 months": "Son 6 ay",
+    "Month or range of months": "Ay veya ay aralığı",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "Seçilen ay veya aylarda tarihli her konteyner faturasında alınan komisyon, faturadaki mallara göre burada gösterilir.",
+    "Last 3 months": "Son 3 ay",
+    "Previous period": "Önceki dönem"
 }

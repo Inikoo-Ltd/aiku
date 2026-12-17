@@ -23639,5 +23639,15 @@
     "Nothing out of stock, doomed or critical needs ordering": "स्टॉक से बाहर, बंद होने वाला या गंभीर कुछ भी ऑर्डर करने की ज़रूरत नहीं है",
     "Lines go on the draft purchase order, where you can change them before submitting": "लाइनें ड्राफ़्ट खरीद ऑर्डर में जाती हैं, जहाँ आप सबमिट करने से पहले उन्हें बदल सकते हैं",
     ":count to order": ":count ऑर्डर करने हैं",
-    "nothing to order": "ऑर्डर करने को कुछ नहीं"
+    "nothing to order": "ऑर्डर करने को कुछ नहीं",
+    "Invoice commission": "इनवॉइस कमीशन",
+    "Click one month, or two months for a range": "एक महीने पर क्लिक करें, या रेंज के लिए दो महीनों पर",
+    ":count invoices, :percentage of :goods goods": ":count इनवॉइस, :goods के सामान का :percentage",
+    "No invoices in :period": ":period में कोई इनवॉइस नहीं",
+    "Quick period": "त्वरित अवधि",
+    "Next period": "अगली अवधि",
+    "Last 6 months": "पिछले 6 महीने",
+    "Month or range of months": "महीना या महीनों की रेंज",
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "चुने गए महीने या महीनों की तारीख वाले हर कंटेनर इनवॉइस पर लिया गया कमीशन, इनवॉइस के सामान के मुकाबले, यहाँ दिखता है।",
+    "Last 3 months": "पिछले 3 महीने"
 }
