@@ -7330,6 +7330,10 @@ test('a customer return waits as expected until the warehouse receives it, HELP-
         ->and($form['lines'][0]['transaction_id'])->toBe($item->transaction_id)
         ->and($form['lines'][0]['returnable'])->toBe(5);
 
+    $item->update(['quantity_returned' => 4.0004]);
+    expect(\App\Actions\GoodsIn\ReturnDeliveryNote\GetCustomerReturnForm::forOrder($order->refresh())['lines'][0]['returnable'])->toBe(3);
+    $item->update(['quantity_returned' => 0]);
+
     expect(fn () => \App\Actions\GoodsIn\ReturnDeliveryNote\StoreCustomerReturnDeliveryNotes::make()->action($order, ['quantities' => [$item->transaction_id => 6], 'reason' => 'Too many']))
         ->toThrow(\Illuminate\Validation\ValidationException::class);
 
@@ -7373,7 +7377,7 @@ test('a customer return waits as expected until the warehouse receives it, HELP-
 
     get(route('grp.org.warehouses.show.incoming.return_delivery_notes.show', [$this->organisation->slug, $this->warehouse->slug, $return->slug]))
         ->assertOk()
-        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->has('timelines.expected')->etc());
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->has('timelines.expected')->where('notes.note_list.1.note', 'Customers did not like the scent')->etc());
     get(route('grp.org.shops.show.settings.edit', [$this->organisation->slug, $shop->slug]))->assertOk();
 
     patch(route('grp.models.return_delivery_note.state.received', [$return->id]))->assertSessionHasNoErrors()->assertRedirect();
