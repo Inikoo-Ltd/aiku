@@ -1225,7 +1225,20 @@ async function savePackedInside(item: any, outerItemId: number | null) {
         </template>
 
         <template #cell(checked_quantity)="{ item }">
+            <div class="grid justify-items-start gap-y-1">
             <span class="text-gray-500">{{ checkedQuantityBreakdown(item) }}</span>
+            <Button
+                v-if="item.receivedAfterAllRoute"
+                :label="ctrans('Received after all')"
+                :tooltip="ctrans('Check the delivered quantity and take the delivery back to booking in')"
+                icon="fal fa-check"
+                type="secondary"
+                size="xs"
+                :loading="changingId === item.id"
+                :disabled="changingId === item.id"
+                @click="confirmChangeState($event, item, item.receivedAfterAllRoute, ctrans('Check :code as received? The delivery goes back to booking in so it can be placed.', { code: item.code }), ctrans('Received'))"
+            />
+            </div>
         </template>
 
         <template #cell(placed_quantity)="{ item }">
@@ -1342,6 +1355,17 @@ async function savePackedInside(item: any, outerItemId: number | null) {
             </div>
             <div v-else class="grid justify-items-end gap-y-1">
                 <span>{{ formatQuantity(Number(item.sko_quantity_checked)) }}</span>
+                <Button
+                    v-if="item.receivedAfterAllRoute"
+                    :label="ctrans('Received after all')"
+                    :tooltip="ctrans('Check the delivered quantity and take the delivery back to booking in')"
+                    icon="fal fa-check"
+                    type="secondary"
+                    size="xs"
+                    :loading="changingId === item.id"
+                    :disabled="changingId === item.id"
+                    @click="confirmChangeState($event, item, item.receivedAfterAllRoute, ctrans('Check :code as received? The delivery goes back to booking in so it can be placed.', { code: item.code }), ctrans('Received'))"
+                />
                 <StockDeliveryItemBatches
                     v-if="item.batches?.length"
                     :batches="item.batches"
