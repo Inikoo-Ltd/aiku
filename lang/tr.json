@@ -8344,7 +8344,7 @@
     "Number of days to wait after the prospect was register as subscriber": "Potansiyel müşteri abone olarak kaydedildikten sonra beklenecek gün sayısı",
     "Number of emails": "E-posta sayısı",
     "Number of hours after an order is dispatched before the review menu appears to the customer.": "Bir sipariş sevk edildikten sonra değerlendirme menüsünün müşteriye görünmesine kadar geçecek saat sayısı.",
-    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them.": "Bu hatırlatıcıyı göndermeden önce müşterinin sepeti son değiştirmesinden sonra beklenecek saat sayısı. 2. ve 3. hatırlatıcılar yalnızca bir öncekinden sonra gönderilir.",
+    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.": "Bu hatırlatıcıyı göndermeden önce müşterinin sepeti son değiştirmesinden sonra beklenecek saat sayısı. 2. ve 3. hatırlatıcılar yalnızca bir öncekinden sonra gönderilir. Bir müşteri 2 günde en fazla bir hatırlatıcı alır.",
     "Number of hours to wait after the first item was added to the cart before sending this reminder.": "Bu hatırlatıcıyı göndermeden önce sepete ilk ürün eklendikten sonra beklenecek saat sayısı.",
     "Number of pallets in warehouse": "Depodaki palet sayısı",
     "Number of picking": "Toplama sayısı",

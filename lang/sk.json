@@ -22784,7 +22784,7 @@
     "Number of days to wait after the prospect was register as subscriber": "Počet dní čakania po registrácii potenciálneho zákazníka ako odberateľa",
     "Number of emails": "Počet e-mailov",
     "Number of hours after an order is dispatched before the review menu appears to the customer.": "Počet hodín po odoslaní objednávky, kým sa zákazníkovi zobrazí ponuka recenzie.",
-    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them.": "Počet hodín čakania od poslednej zmeny košíka zákazníkom pred odoslaním tejto pripomienky. 2. a 3. pripomienka sa odošle až po tej predchádzajúcej.",
+    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.": "Počet hodín čakania od poslednej zmeny košíka zákazníkom pred odoslaním tejto pripomienky. 2. a 3. pripomienka sa odošle až po tej predchádzajúcej. Zákazník dostane najviac jednu pripomienku za 2 dni.",
     "Number of hours to wait after the first item was added to the cart before sending this reminder.": "Počet hodín čakania po pridaní prvej položky do košíka pred odoslaním tejto pripomienky.",
     "Number of pallets in warehouse": "Počet paliet v sklade",
     "Number of picking": "Počet vychystávaní",

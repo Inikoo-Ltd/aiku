@@ -12047,7 +12047,7 @@
     "Number of days to wait after the prospect was register as subscriber": "Jumlah hari menunggu setelah prospek terdaftar sebagai subscriber",
     "Number of emails": "Jumlah email",
     "Number of hours after an order is dispatched before the review menu appears to the customer.": "Jumlah jam setelah pesanan dikirim sebelum menu ulasan muncul bagi pelanggan.",
-    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them.": "Jumlah jam menunggu setelah pelanggan terakhir mengubah keranjang sebelum pengingat ini dikirim. Pengingat ke-2 dan ke-3 hanya dikirim setelah pengingat sebelumnya.",
+    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.": "Jumlah jam menunggu setelah pelanggan terakhir mengubah keranjang sebelum pengingat ini dikirim. Pengingat ke-2 dan ke-3 hanya dikirim setelah pengingat sebelumnya. Pelanggan menerima paling banyak satu pengingat setiap 2 hari.",
     "Number of hours to wait after the first item was added to the cart before sending this reminder.": "Jumlah jam menunggu setelah item pertama ditambahkan ke keranjang sebelum pengingat ini dikirim.",
     "Number of pallets in warehouse": "Jumlah palet di gudang",
     "Number of picking": "Jumlah picking",

@@ -6128,7 +6128,7 @@
     "Number of days to wait after the prospect was register as subscriber": "Numero di giorni da attendere dopo che il potenziale cliente è stato registrato come iscritto",
     "Number of emails": "Numero di email",
     "Number of hours after an order is dispatched before the review menu appears to the customer.": "Numero di ore che devono trascorrere dalla spedizione dell'ordine prima che il cliente possa lasciare una recensione.",
-    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them.": "Numero di ore da attendere dall'ultima modifica del carrello da parte del cliente prima di inviare questo promemoria. Il 2° e il 3° promemoria vengono inviati solo dopo quello precedente.",
+    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.": "Numero di ore da attendere dall'ultima modifica del carrello da parte del cliente prima di inviare questo promemoria. Il 2° e il 3° promemoria vengono inviati solo dopo quello precedente. Un cliente riceve al massimo un promemoria ogni 2 giorni.",
     "Number of hours to wait after the first item was added to the cart before sending this reminder.": "Numero di ore da attendere dopo l’aggiunta del primo articolo al carrello prima di inviare questo promemoria.",
     "Number of pallets in warehouse": "Numero di pallet in magazzino",
     "Number of picking": "Numero di prelievo",

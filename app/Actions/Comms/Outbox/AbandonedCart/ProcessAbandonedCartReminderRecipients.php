@@ -68,7 +68,7 @@ class ProcessAbandonedCartReminderRecipients
 
         foreach ($abandonedOrderIds as $customerId => $orderId) {
             $customerModel = Customer::find($customerId);
-            if (!$customerModel || !Cache::add("abandoned-cart-reminder:$outbox->id:$customerId", true, now()->addHour())) {
+            if (!$customerModel || !Cache::add("abandoned-cart-reminder:$customerId", true, now()->addHour())) {
                 continue;
             }
 

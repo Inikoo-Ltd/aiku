@@ -11908,7 +11908,7 @@
     "Number of days to wait after the prospect was register as subscriber": "सम्भावित ग्राहक सदस्यका रूपमा दर्ता भएपछि पर्खनुपर्ने दिनहरूको संख्या",
     "Number of emails": "इमेलहरूको संख्या",
     "Number of hours after an order is dispatched before the review menu appears to the customer.": "अर्डर पठाइएपछि ग्राहकलाई समीक्षा मेनु देखिनुअघिको घण्टाहरूको संख्या।",
-    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them.": "ग्राहकले कार्टमा अन्तिम पटक परिवर्तन गरेपछि यो रिमाइन्डर पठाउनुअघि पर्खनुपर्ने घण्टाहरूको संख्या। दोस्रो र तेस्रो रिमाइन्डर अघिल्लो रिमाइन्डर पछि मात्र पठाइन्छ।",
+    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.": "ग्राहकले कार्टमा अन्तिम पटक परिवर्तन गरेपछि यो रिमाइन्डर पठाउनुअघि पर्खनुपर्ने घण्टाहरूको संख्या। दोस्रो र तेस्रो रिमाइन्डर अघिल्लो रिमाइन्डर पछि मात्र पठाइन्छ। ग्राहकले प्रत्येक २ दिनमा बढीमा एउटा रिमाइन्डर पाउँछन्।",
     "Number of hours to wait after the first item was added to the cart before sending this reminder.": "यो रिमाइन्डर पठाउनुअघि कार्टमा पहिलो सामान थपिएपछि पर्खनुपर्ने घण्टाहरूको संख्या।",
     "Number of pallets in warehouse": "गोदाममा प्यालेटहरूको संख्या",
     "Number of picking": "पिकिङको संख्या",

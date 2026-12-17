@@ -13619,7 +13619,7 @@
     "Number of days to wait after the prospect was register as subscriber": "Number of days to wait after the prospect was register as subscriber",
     "Number of emails": "Number of emails",
     "Number of hours after an order is dispatched before the review menu appears to the customer.": "Number of hours after an order is dispatched before the review menu appears to the customer.",
-    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them.": "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them.",
+    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.": "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.",
     "Number of hours to wait after the first item was added to the cart before sending this reminder.": "Number of hours to wait after the first item was added to the cart before sending this reminder.",
     "Number of pallets in warehouse": "Number of pallets in warehouse",
     "Number of picking": "Number of picking",

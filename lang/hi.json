@@ -11497,7 +11497,7 @@
     "Number of days to wait after the prospect was register as subscriber": "संभावित ग्राहक के सब्सक्राइबर के रूप में पंजीकृत होने के बाद प्रतीक्षा के दिनों की संख्या",
     "Number of emails": "ईमेल की संख्या",
     "Number of hours after an order is dispatched before the review menu appears to the customer.": "ऑर्डर डिस्पैच होने के कितने घंटे बाद ग्राहक को समीक्षा मेनू दिखेगा।",
-    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them.": "ग्राहक द्वारा कार्ट में आखिरी बदलाव के बाद यह रिमाइंडर भेजने से पहले प्रतीक्षा के घंटे। दूसरा और तीसरा रिमाइंडर पिछले रिमाइंडर के बाद ही भेजा जाता है।",
+    "Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.": "ग्राहक द्वारा कार्ट में आखिरी बदलाव के बाद यह रिमाइंडर भेजने से पहले प्रतीक्षा के घंटे। दूसरा और तीसरा रिमाइंडर पिछले रिमाइंडर के बाद ही भेजा जाता है। ग्राहक को हर 2 दिन में अधिकतम एक रिमाइंडर मिलता है।",
     "Number of hours to wait after the first item was added to the cart before sending this reminder.": "कार्ट में पहला आइटम जोड़े जाने के बाद यह रिमाइंडर भेजने से पहले प्रतीक्षा के घंटे।",
     "Number of pallets in warehouse": "गोदाम में पैलेट की संख्या",
     "Number of picking": "पिकिंग की संख्या",

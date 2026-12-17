@@ -3971,7 +3971,7 @@ test('abandoned cart reminders follow the last change of the basket, in order an
         ->with($order->id)
         ->andReturn('basket lines');
 
-    $start = now()->startOfSecond();
+    $start = \Illuminate\Support\Carbon::parse(ProcessAbandonedCartReminderPerOutbox::FRESH_START);
     DB::table('customers')->where('id', $customer->id)->update(['current_order_in_basket_id' => $order->id]);
     DB::table('orders')->where('id', $order->id)->update(['created_at' => $start->copy()->subYear(), 'updated_by_customer_at' => $start]);
     DB::table('transactions')->where('id', $transaction->id)->update(['created_at' => $start->copy()->subYear()]);
@@ -3998,6 +3998,9 @@ test('abandoned cart reminders follow the last change of the basket, in order an
     expect($due())->toBe([]);
 
     $this->travelTo($start->copy()->addDays(5));
+    DB::table('orders')->where('id', $order->id)->update(['updated_by_customer_at' => $start->copy()->subSecond()]);
+    expect($due())->toBe([]);
+    DB::table('orders')->where('id', $order->id)->update(['updated_by_customer_at' => $start]);
     expect($due())->toBe([1]);
     $send(1);
     expect($sent(1))->toBe(1)->and($due())->toBe([]);
@@ -4014,21 +4017,29 @@ test('abandoned cart reminders follow the last change of the basket, in order an
     expect($due())->toBe([]);
 
     $this->travelTo($start->copy()->addDays(5)->addHours(22));
-    expect($due())->toBe([2]);
+    expect($due())->toBe([]);
 
     $changedAt = now();
     DB::table('orders')->where('id', $order->id)->update(['updated_by_customer_at' => $changedAt]);
     $this->travelTo($changedAt->copy()->addHours(25));
+    expect($due())->toBe([]);
+    $this->travelTo($changedAt->copy()->addHours(27));
     expect($due())->toBe([2]);
     $send(2);
     expect($sent(2))->toBe(1);
 
     $this->travelTo($changedAt->copy()->addHours(74));
+    expect($due())->toBe([]);
+    $this->travelTo($changedAt->copy()->addHours(76));
+    expect($due())->toBe([3]);
+    DB::table('dispatched_emails')->where('id', $firstReminder->id)->update(['created_at' => $start->copy()->subDays(30)]);
     expect($due())->toBe([3]);
     $send(3);
     expect($sent(3))->toBe(1)->and($due())->toBe([]);
 
-    $this->travelTo($start->copy()->addDays(12)->addHour());
+    $this->travelTo($start->copy()->addDays(17));
+    expect($due())->toBe([]);
+    DB::table('orders')->where('id', $order->id)->update(['updated_by_customer_at' => now()->subDay()]);
     expect($due())->toBe([1]);
 
     DB::table('transactions')->where('id', $transaction->id)->update(['deleted_at' => now()]);

@@ -23,7 +23,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * A basket is abandoned when the customer has not changed it for the interval of the reminder. Each
  * basket gets the reminders in order, 1st, 2nd and 3rd, whatever was sent to other baskets. A basket
- * changed again carries on with the next reminder, and may get the same one again after REPEAT_DAYS.
+ * changed again carries on with the next reminder, and starts again REPEAT_DAYS after the last one.
+ * A customer never gets two reminders, whichever they are, less than DAYS_BETWEEN_REMINDERS apart.
+ * Baskets last changed before FRESH_START were missed by the old reminders and are left alone.
  * Baskets left for longer than the interval plus CATCH_UP_DAYS are too old to be reminded.
  */
 class ProcessAbandonedCartReminderPerOutbox
@@ -31,6 +33,13 @@ class ProcessAbandonedCartReminderPerOutbox
     use WithGenerateEmailBulkRuns;
     use AsAction;
 
+    public const array REMINDER_CODES = [
+        OutboxCodeEnum::ABANDONED_CART_REMINDER_1,
+        OutboxCodeEnum::ABANDONED_CART_REMINDER_2,
+        OutboxCodeEnum::ABANDONED_CART_REMINDER_3,
+    ];
+    public const string FRESH_START = '2026-12-16 00:00:00';
+    public const int DAYS_BETWEEN_REMINDERS = 2;
     public const int REPEAT_DAYS = 7;
     public const int CATCH_UP_DAYS = 14;
     public const int CHUNK_SIZE = 50;
@@ -79,6 +88,14 @@ class ProcessAbandonedCartReminderPerOutbox
     {
         $abandonedAt = now()->subHours($outbox->interval);
 
+        $reminders                = Outbox::where('shop_id', $outbox->shop_id)->whereIn('code', self::REMINDER_CODES)->orderBy('code')->get();
+        $thisAndLaterReminderIds  = $reminders->where('code.value', '>=', $outbox->code->value)->pluck('id')->all();
+        $previousReminder         = $reminders->where('code.value', '<', $outbox->code->value)
+            ->where('state', OutboxStateEnum::ACTIVE)
+            ->where('is_applicable', true)
+            ->whereNotNull('interval')
+            ->last();
+
         $query = DB::table('customers')
             ->join('customer_comms', 'customer_comms.customer_id', '=', 'customers.id')
             ->join('orders', 'orders.id', '=', 'customers.current_order_in_basket_id')
@@ -93,6 +110,7 @@ class ProcessAbandonedCartReminderPerOutbox
             ->whereNull('orders.deleted_at')
             ->where('orders.updated_by_customer_at', '<=', $abandonedAt)
             ->where('orders.updated_by_customer_at', '>', $abandonedAt->copy()->subDays(self::CATCH_UP_DAYS))
+            ->where('orders.updated_by_customer_at', '>=', self::FRESH_START)
             ->whereExists(function (Builder $query) {
                 $query->select(DB::raw(1))
                     ->from('transactions')
@@ -100,15 +118,18 @@ class ProcessAbandonedCartReminderPerOutbox
                     ->where('transactions.model_type', class_basename(Product::class))
                     ->whereNull('transactions.deleted_at');
             })
-            ->whereNotExists(fn (Builder $query) => $this->reminderSentToBasket($query, $outbox))
+            ->whereNotExists(fn (Builder $query) => $this->reminderSentToBasket($query, $thisAndLaterReminderIds))
+            ->whereNotExists(
+                fn (Builder $query) => $this->reminderSentToCustomer($query, $reminders->pluck('id')->all())
+                    ->where('dispatched_emails.created_at', '>', now()->subDays(self::DAYS_BETWEEN_REMINDERS))
+            )
             ->select('customers.id', 'customers.email', 'orders.id as order_id');
 
-        $previousReminder = $this->previousReminder($outbox);
         if ($previousReminder) {
             $hoursBetweenReminders = max(0, $outbox->interval - $previousReminder->interval);
 
             $query->whereExists(
-                fn (Builder $query) => $this->reminderSentToBasket($query, $previousReminder)
+                fn (Builder $query) => $this->reminderSentToBasket($query, [$previousReminder->id])
                     ->where('dispatched_emails.created_at', '<=', now()->subHours($hoursBetweenReminders))
             );
         }
@@ -116,30 +137,18 @@ class ProcessAbandonedCartReminderPerOutbox
         return $query;
     }
 
-    private function previousReminder(Outbox $outbox): ?Outbox
-    {
-        $previousCodes = match ($outbox->code) {
-            OutboxCodeEnum::ABANDONED_CART_REMINDER_2 => [OutboxCodeEnum::ABANDONED_CART_REMINDER_1],
-            OutboxCodeEnum::ABANDONED_CART_REMINDER_3 => [OutboxCodeEnum::ABANDONED_CART_REMINDER_1, OutboxCodeEnum::ABANDONED_CART_REMINDER_2],
-            default => [],
-        };
-
-        return Outbox::where('shop_id', $outbox->shop_id)
-            ->whereIn('code', $previousCodes)
-            ->where('state', OutboxStateEnum::ACTIVE)
-            ->where('is_applicable', true)
-            ->whereNotNull('interval')
-            ->orderByDesc('code')
-            ->first();
-    }
-
-    private function reminderSentToBasket(Builder $query, Outbox $reminder): Builder
+    private function reminderSentToCustomer(Builder $query, array $reminderIds): Builder
     {
         return $query->select(DB::raw(1))
             ->from('customer_has_dispatched_emails')
             ->join('dispatched_emails', 'dispatched_emails.id', '=', 'customer_has_dispatched_emails.dispatched_email_id')
             ->whereColumn('customer_has_dispatched_emails.customer_id', 'customers.id')
-            ->where('dispatched_emails.outbox_id', $reminder->id)
+            ->whereIn('dispatched_emails.outbox_id', $reminderIds);
+    }
+
+    private function reminderSentToBasket(Builder $query, array $reminderIds): Builder
+    {
+        return $this->reminderSentToCustomer($query, $reminderIds)
             ->whereColumn('dispatched_emails.created_at', '>=', 'orders.created_at')
             ->whereRaw('dispatched_emails.created_at >= least(orders.updated_by_customer_at, ?::timestamptz)', [now()->subDays(self::REPEAT_DAYS)->toIso8601String()]);
     }
