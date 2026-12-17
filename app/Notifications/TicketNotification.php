@@ -22,7 +22,7 @@ class TicketNotification extends Notification implements ShouldQueue
     /**
      * @param array<int, string> $lines
      */
-    public function __construct(public Ticket $ticket, public string $subject, public array $lines, public string $actionLabel, public bool $byEmail = true, public string $reason = 'update')
+    public function __construct(public Ticket $ticket, public string $subject, public array $lines, public string $actionLabel, public bool $byEmail = true, public string $reason = 'update', public ?string $url = null)
     {
     }
 
@@ -63,6 +63,10 @@ class TicketNotification extends Notification implements ShouldQueue
 
     private function ticketUrl($notifiable): string
     {
+        if ($this->url) {
+            return $this->url;
+        }
+
         return $notifiable instanceof WebUser
             ? route('retina.dropshipping.tickets.show', $this->ticket->reference, false)
             : route('grp.tickets.show', $this->ticket->reference);

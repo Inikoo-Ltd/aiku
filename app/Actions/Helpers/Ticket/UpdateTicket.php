@@ -179,6 +179,7 @@ class UpdateTicket extends OrgAction
 
         if ($ticket->wasChanged('status') && $ticket->status === TicketStatusEnum::RESOLVED) {
             NotifyTicketUsers::make()->done($ticket, $asker instanceof User ? $asker : null);
+            NotifyTicketUsers::make()->premonitionFixed($ticket, $asker instanceof User ? $asker : null);
         }
 
         // Settled, and the reporter asked for the customer to be told: the closing note goes to

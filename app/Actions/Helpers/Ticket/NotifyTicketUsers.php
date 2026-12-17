@@ -12,7 +12,13 @@ use App\Events\BroadcastRetinaTicketBadgeUpdate;
 use App\Models\CRM\WebUser;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Enums\Helpers\Ticket\TicketQaStatusEnum;
+use App\Actions\Chat\WithChatAgentAuthorisation;
+use App\Enums\CRM\Livechat\ChatAssignmentStatusEnum;
 use App\Enums\Helpers\Ticket\TicketStatusEnum;
+use App\Enums\Helpers\Ticket\TicketTypeEnum;
+use App\Models\Chat\ChatAiDraft;
+use App\Models\Chat\ChatSession;
+use App\Models\Chat\MetaChatSession;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Events\BroadcastTicketChanged;
 use App\Models\Helpers\Ticket;
@@ -24,6 +30,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 class NotifyTicketUsers
 {
     use AsAction;
+    use WithChatAgentAuthorisation;
 
     public function asked(Ticket $ticket, User $asker, string $question): void
     {
@@ -62,6 +69,82 @@ class NotifyTicketUsers
             UserNotificationEnum::TICKET_RESOLVED,
             reason: 'resolved'
         );
+    }
+
+    /**
+     * A PRE ticket was resolved: the staff on each chat whose Aura draft named it (who holds the
+     * chat, or held it last, and who used the draft) hear it is fixed, with a link to the chat,
+     * as telling the customer is theirs to do (CUS-1856). Only those who can still open the chat.
+     */
+    public function premonitionFixed(Ticket $ticket, ?User $actor): void
+    {
+        if ($ticket->type !== TicketTypeEnum::PREMONITION) {
+            return;
+        }
+
+        $drafts = ChatAiDraft::where('group_id', $ticket->group_id)
+            ->whereRaw("jsonb_exists(facts->'premonitions', ?)", [$ticket->reference])
+            ->with(['chatSession.shop.organisation', 'chatSession.webUser.customer', 'metaChatSession.shop.organisation', 'metaChatSession.customer'])
+            ->get();
+
+        $sent = [];
+        foreach ($drafts->groupBy(fn (ChatAiDraft $draft) => $draft->chat_session_id ? 'c'.$draft->chat_session_id : 'm'.$draft->meta_chat_session_id) as $chatDrafts) {
+            $session = $chatDrafts->first()->chatSession ?? $chatDrafts->first()->metaChatSession;
+            if (!$session) {
+                continue;
+            }
+
+            $assignments = $session->assignments()->with('chatAgent.user')->orderByDesc('id')->get();
+            $holder      = $assignments->firstWhere('status', ChatAssignmentStatusEnum::ACTIVE) ?? $assignments->first();
+
+            $recipients = collect([$holder?->chatAgent?->user])
+                ->merge(User::whereIn('id', $chatDrafts->pluck('decided_by_user_id')->filter())->get())
+                ->filter(fn ($user) => $user instanceof User && $this->userCanViewChatSession($user, $session))
+                ->unique('id');
+
+            $url      = $this->chatUrl($session);
+            $customerModel = $session instanceof MetaChatSession ? $session->customer : $session->webUser?->customer;
+            $customer      = $customerModel ? trim(($customerModel->name ?: $customerModel->contact_name).' ('.$customerModel->reference.')') : null;
+
+            foreach ($recipients as $recipient) {
+                $key = $recipient->id.'|'.$url;
+                if (isset($sent[$key])) {
+                    continue;
+                }
+                $sent[$key] = true;
+
+                $this->handle(
+                    $ticket,
+                    $actor,
+                    $recipient,
+                    __(':reference is fixed: you can tell the customer', ['reference' => $ticket->reference]),
+                    [
+                        $customer
+                            ? __(':reference (:subject) is fixed. It was found in your chat with :customer.', ['reference' => $ticket->reference, 'subject' => $ticket->subject, 'customer' => $customer])
+                            : __(':reference (:subject) is fixed. It was found in a chat you handled.', ['reference' => $ticket->reference, 'subject' => $ticket->subject]),
+                        __('Let the customer know it works now.'),
+                    ],
+                    __('Open the chat'),
+                    UserNotificationEnum::PREMONITION_FIXED,
+                    reason: 'premonition_fixed',
+                    url: $url
+                );
+            }
+        }
+    }
+
+    private function chatUrl(ChatSession|MetaChatSession $session): ?string
+    {
+        $organisationSlug = $session->shop?->organisation?->slug;
+        if (!$organisationSlug) {
+            return null;
+        }
+
+        if ($session instanceof MetaChatSession) {
+            return route('grp.org.chat.inbox', ['organisation' => $organisationSlug]).'?channel=whatsapp&session='.$session->ulid;
+        }
+
+        return route('grp.org.chat.inbox.conversation', ['organisation' => $organisationSlug, 'chatSession' => $session->ulid]);
     }
 
     public function commented(Ticket $ticket, User $author, string $body): void
@@ -354,7 +437,7 @@ class NotifyTicketUsers
     /**
      * @param array<int, string> $lines
      */
-    public function handle(Ticket $ticket, ?User $actor, mixed $recipient, string $subject, array $lines, string $actionLabel, ?UserNotificationEnum $event = null, string $reason = 'update'): void
+    public function handle(Ticket $ticket, ?User $actor, mixed $recipient, string $subject, array $lines, string $actionLabel, ?UserNotificationEnum $event = null, string $reason = 'update', ?string $url = null): void
     {
         if ($recipient instanceof WebUser) {
             $this->notifyCustomer($ticket, $subject, $lines, $actionLabel);
@@ -372,12 +455,12 @@ class NotifyTicketUsers
 
         $channels = $event?->deliverTo($recipient) ?? [];
 
-        $recipient->notify(new TicketNotification($ticket, $subject, $lines, $actionLabel, in_array('email', $channels, true) && (bool) $recipient->notificationEmail(), $reason));
+        $recipient->notify(new TicketNotification($ticket, $subject, $lines, $actionLabel, in_array('email', $channels, true) && (bool) $recipient->notificationEmail(), $reason, $url));
 
         SendTicketBadgeUpdateToUsers::run([$recipient->id], [
             'title'  => $subject,
             'body'   => $lines[0] ?? '',
-            'route'  => route('grp.tickets.show', $ticket->reference),
+            'route'  => $url ?? route('grp.tickets.show', $ticket->reference),
             'reason' => $reason,
         ]);
 
@@ -385,7 +468,7 @@ class NotifyTicketUsers
             SendUserPushNotification::dispatch($recipient, [
                 'title' => $subject,
                 'body'  => Str::limit($lines[0] ?? '', 200),
-                'url'   => route('grp.tickets.show', $ticket->reference),
+                'url'   => $url ?? route('grp.tickets.show', $ticket->reference),
                 'tag'   => $ticket->reference,
             ]);
         }
