@@ -123,6 +123,16 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var team: VerbaAPITeam?
     var wallpaper: VerbaAPIWallpaper?
     var wallpaperIsSet: Bool?
+    var memberEvents: [VerbaAPIMemberEvent]?
+}
+
+struct VerbaAPIMemberEvent: Decodable, Hashable, Sendable {
+    var userId: Int?
+    var name: String?
+    var kind: String?
+    var at: String?
+    var subjectId: Int?
+    var subjectName: String?
 }
 
 struct VerbaAPIWallpaper: Decodable, Hashable, Sendable {
@@ -449,6 +459,7 @@ struct VerbaAPISettingsEnvelope: Decodable, Sendable {
 struct VerbaAPIPresenceStatus: Decodable, Hashable, Sendable {
     var emoji: String?
     var text: String?
+    var until: String?
 }
 
 struct VerbaAPICoworker: Decodable, Hashable, Sendable {
@@ -458,6 +469,8 @@ struct VerbaAPICoworker: Decodable, Hashable, Sendable {
     var lastActiveAt: Double?
     var slackActive: Bool?
     var status: VerbaAPIPresenceStatus?
+    var quietUntil: String?
+    var leaveUntil: String?
     var inTeam: Bool?
 
     func isOnline(now: Date) -> Bool {
@@ -1011,6 +1024,10 @@ struct VerbaAPIChatStats: Decodable, Sendable {
     var bestStreak: Int?
     var longestBurst: Burst?
     var topPeople: [Person]?
+    var from: String?
+    var to: String?
+    var days: [Day]?
+    var hours: [[Int]]?
 }
 
 struct VerbaAPI: Sendable {

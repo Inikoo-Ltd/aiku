@@ -95,6 +95,8 @@ struct VerbaChatView: View {
                 VerbaChatStatsView(chatID: chatID)
             case .team:
                 VerbaTeamVotesView(chatID: chatID)
+            case .history:
+                VerbaChatHistoryView(chat: chat)
             case .people:
                 VerbaChatPeopleView(chatID: chatID, people: (chat?.memberIDs ?? []).compactMap(store.person)) { person in
                     tabs.showProfile(person.id)
@@ -289,8 +291,8 @@ struct VerbaChatView: View {
             case .direct(let personID):
                 if let person = store.person(personID) {
                     HStack(spacing: 4) {
-                        Circle().fill(person.isOnline ? VerbaColor.online : VerbaColor.faint).frame(width: 7, height: 7)
-                        Text(verbatim: [L10n.text(person.isOnline ? "Online" : "Away"), person.status].compactMap { $0 }.joined(separator: " · "))
+                        Circle().fill(person.isQuiet ? VerbaColor.quiet : person.isOnline ? VerbaColor.online : VerbaColor.faint).frame(width: 7, height: 7)
+                        Text(verbatim: [person.presenceLabel, person.shownStatus].compactMap { $0 }.joined(separator: " · "))
                             .truncationMode(.tail)
                     }
                     .font(.system(size: 12))
@@ -368,6 +370,7 @@ struct VerbaChatView: View {
         let shown = VerbaChatTab.allCases.filter { item in
             switch item {
             case .people: true
+            case .history: chat?.hasHistory == true
             case .team: chat?.kind == .team
             default: true
             }
@@ -999,11 +1002,13 @@ enum VerbaChatTab: CaseIterable, Hashable {
     case files
     case stats
     case people
+    case history
     case team
 
     var title: String {
         switch self {
         case .team: "V·Team"
+        case .history: "History"
         case .messages: "Messages"
         case .files: "Files & links"
         case .stats: "Stats"
@@ -1017,6 +1022,7 @@ enum VerbaChatTab: CaseIterable, Hashable {
         case .files: "folder"
         case .stats: "chart.bar"
         case .people: "person.2"
+        case .history: "clock.arrow.circlepath"
         case .team: "person.3"
         }
     }

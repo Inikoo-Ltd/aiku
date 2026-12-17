@@ -95,7 +95,10 @@ enum VerbaRemote {
             statusEmoji: coworker.status?.emoji,
             statusText: coworker.status?.text,
             isOnline: coworker.isOnline(now: now),
-            isApp: coworker.isBot == true
+            isApp: coworker.isBot == true,
+            statusUntil: date(coworker.status?.until),
+            quietUntil: date(coworker.quietUntil),
+            leaveUntil: coworker.leaveUntil
         )
     }
 
@@ -145,7 +148,9 @@ enum VerbaRemote {
             canInvite: conversation.canInvite ?? false,
             canAttachSlack: conversation.canAttachSlack ?? false,
             isOpenChannel: conversation.isOpen ?? false,
-            wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet)
+            wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet),
+            hasHistory: conversation.type == "group" && conversation.name?.isEmpty == false && conversation.team == nil && conversation.contextType == nil && conversation.isAlertsFeed != true,
+            memberEvents: (conversation.memberEvents ?? []).reversed().map { VerbaMemberEvent(who: $0.name, kind: $0.kind ?? "", at: date($0.at), subject: $0.subjectName) }
         )
     }
 

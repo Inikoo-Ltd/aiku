@@ -5,6 +5,7 @@ struct VerbaAvatar: View {
     let colour: Color
     var size: CGFloat = 36
     var isOnline: Bool?
+    var isQuiet = false
     var ringColour: Color = VerbaColor.surface
 
     init(_ person: VerbaPerson, size: CGFloat = 36, showsPresence: Bool = true, ringColour: Color = VerbaColor.surface) {
@@ -12,6 +13,7 @@ struct VerbaAvatar: View {
         colour = VerbaColor.avatarColour(for: person.id)
         self.size = size
         isOnline = showsPresence ? person.isOnline : nil
+        isQuiet = showsPresence && person.isQuiet
         self.ringColour = ringColour
     }
 
@@ -32,7 +34,7 @@ struct VerbaAvatar: View {
             .overlay(alignment: .bottomTrailing) {
                 if let isOnline {
                     Circle()
-                        .fill(isOnline ? VerbaColor.online : VerbaColor.faint)
+                        .fill(isQuiet ? VerbaColor.quiet : isOnline ? VerbaColor.online : VerbaColor.faint)
                         .frame(width: max(8, size * 0.26), height: max(8, size * 0.26))
                         .overlay(Circle().strokeBorder(ringColour, lineWidth: 2))
                         .offset(x: 3, y: 3)

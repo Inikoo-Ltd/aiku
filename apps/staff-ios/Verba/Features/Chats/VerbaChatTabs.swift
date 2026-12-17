@@ -349,6 +349,7 @@ struct VerbaChatStatsView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 32)
             } else {
+                VerbaStatsCalendar(stats: stats)
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                     statCard("Messages", value: Self.number(stats.messages))
                     statCard("Words", value: Self.number(stats.words))
@@ -361,6 +362,9 @@ struct VerbaChatStatsView: View {
                     if let burst = stats.longestBurst, let messages = burst.messages {
                         statCard("Longest burst", value: Self.number(messages), note: burst.minutes.map { $0 < 1 ? L10n.text("in under a minute") : L10n.format("in %lld min", $0) })
                     }
+                }
+                if let hours = stats.hours, !hours.isEmpty {
+                    VerbaStatsHours(hours: hours)
                 }
                 let people = stats.topPeople ?? []
                 if !people.isEmpty {
@@ -590,7 +594,7 @@ struct VerbaChatPeopleView: View {
                 Text(verbatim: "@\(person.handle)")
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)
-                if let status = person.status {
+                if let status = person.shownStatus {
                     Text(verbatim: status).font(.system(size: 12)).foregroundStyle(VerbaColor.textSoft)
                 }
             }
