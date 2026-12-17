@@ -4877,6 +4877,16 @@ test('carrier api ctt-es success', function () {
     expect($shipment)->toBeInstanceOf(Shipment::class)
         ->and($shipment->tracking_urls)->toBe(['https://www.cttexpress.com/localizador-de-envios/?sc=CTT1']);
 
+    $shipment->update(['tracking_urls' => []]);
+    $shipment = $shipment->fresh();
+    expect($shipment->getRawOriginal('tracking_urls'))->toBe('[]')
+        ->and(\App\Http\Resources\Dispatching\RetinaShipmentsResource::make($shipment)->resolve()['formatted_tracking_urls'])
+        ->toBe([['url' => 'https://www.cttexpress.com/localizador-de-envios/?sc=CTT1', 'tracking' => 'CTT1']]);
+
+    $shipper->update(['api_shipper' => null]);
+    expect($shipment->fresh()->tracking_urls)->toBe([]);
+    $shipper->update(['api_shipper' => 'ctt-es']);
+
     \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), '/manifest/v2.0/shippings')
         && $request['shipping_type_code'] === (in_array($request['recipient_country_code'], ['ES', 'PT'], true) ? 'C24' : 'CIES'));
 });
