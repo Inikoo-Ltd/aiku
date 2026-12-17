@@ -4440,6 +4440,8 @@ test('fulfilment orders take stock from pallets in fulfilment picking locations 
         ->and($quantityFrom($return, $pickingPallet))->toBe(0.0)
         ->and($importRow(['reference' => 'pick-face-5153', 'quantity' => 506]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
         ->and($importRow(['reference' => 'no-such-sko-5264', 'quantity' => 1]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
+        ->and($quantityFrom($return, $bulkPallet))->toBe(1.0)
+        ->and($importRow(['reference' => 'pick-face-5153', 'quantity' => null]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::COMPLETE->value)
         ->and($quantityFrom($return, $bulkPallet))->toBe(1.0);
     $return->items()->delete();
 

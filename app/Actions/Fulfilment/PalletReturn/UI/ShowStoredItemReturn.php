@@ -14,6 +14,7 @@ use App\Actions\Fulfilment\Fulfilment\UI\ShowFulfilment;
 use App\Actions\Fulfilment\FulfilmentCustomer\ShowFulfilmentCustomer;
 use App\Actions\Fulfilment\GetNotesData;
 use App\Actions\Fulfilment\PalletReturn\ImportPalletReturnFromAiOrderEmail;
+use App\Actions\Fulfilment\PalletReturn\UI\Traits\WithShowPalletReturnHelpers;
 use App\Actions\Fulfilment\StoredItem\UI\IndexStoredItemsInReturn;
 use App\Actions\Fulfilment\WithFulfilmentCustomerPlatformSubNavigation;
 use App\Actions\Fulfilment\WithFulfilmentCustomerSubNavigation;
@@ -43,6 +44,7 @@ use Lorisleiva\Actions\ActionRequest;
 class ShowStoredItemReturn extends OrgAction
 {
     use WithFulfilmentShopAuthorisation;
+    use WithShowPalletReturnHelpers;
     use WithFulfilmentCustomerSubNavigation;
     use WithFulfilmentCustomerPlatformSubNavigation;
 
@@ -185,6 +187,8 @@ class ShowStoredItemReturn extends OrgAction
                         'palletReturn' => $palletReturn->id
                     ]
                 ],
+                'upload_spreadsheet' => $this->canEdit ? $this->buildUploadSpreadsheetConfig($palletReturn, 'grp.org.fulfilments.show.crm.customers.show.pallet_returns.pallets.stored-items.export') : null,
+
                 'attachmentRoutes' => [
                     'attachRoute' => [
                         'name'       => 'grp.models.pallet-return.attachment.attach',

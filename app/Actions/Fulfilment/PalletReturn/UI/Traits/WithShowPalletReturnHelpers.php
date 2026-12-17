@@ -85,7 +85,7 @@ trait WithShowPalletReturnHelpers
             ],
             'route'           => [
                 'upload'   => [
-                    'name'       => 'grp.models.pallet-return.pallet-return-item.upload.upload',
+                    'name'       => 'grp.models.pallet-return.pallet-return-item.upload',
                     'parameters' => [
                         'palletReturn' => $palletReturn->id
                     ]
