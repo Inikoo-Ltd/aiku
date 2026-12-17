@@ -1714,6 +1714,37 @@ test('rebuilding stock histories since a day writes each past day and today', fu
     expect(OrganisationStockHistory::where('organisation_id', $this->organisation->id)->where('date', now()->subDay()->toDateString())->exists())->toBeTrue();
 });
 
+test('rebuilding stock histories after a change of cost keeps the quantity each past day was recorded with (INI-751)', function () {
+    $this->orgStocks[0]->update(['packed_in' => 1]);
+    $stockDelivery = createStockDeliveryWithItems($this, 'REBUILD-KEEPS', [10]);
+    $stockDelivery = UpdateStockDeliveryStateToReceived::make()->action(DispatchStockDelivery::make()->action($stockDelivery));
+    $item          = SetStockDeliveryItemCheckedQuantity::make()->action($stockDelivery->items()->first(), ['unit_quantity_checked' => 10]);
+    $item          = SetStockDeliveryItemAsPlaced::make()->action($item, ['location_org_stock_id' => createLocationOrgStockFor($this, $item)->id]);
+    $purchase      = $item->sowings()->first()->orgStockMovement;
+    $orgStock      = $purchase->orgStock;
+
+    $purchase->update(['date' => now()->subDays(5)]);
+    $days = [3 => now()->subDays(3)->toDateString(), 2 => now()->subDays(2)->toDateString()];
+    foreach ($days as $date) {
+        \App\Actions\Inventory\OrgStock\Stock\CalculateOrgStockHistoricStockHistories::run($orgStock, \Illuminate\Support\Carbon::parse($date)->endOfDay());
+    }
+    $history = fn (string $date) => \App\Models\Inventory\OrgStockHistory::where('org_stock_id', $orgStock->id)->where('date', $date)->sole();
+    $history($days[3])->update(['quantity_in_locations' => 777]);
+
+    OrgStockMovement::where('org_stock_id', $orgStock->id)->where('type', OrgStockMovementTypeEnum::PURCHASE)->update(['cost_per_sku' => 9]);
+    $notRecorded = now()->subDay()->toDateString();
+    \App\Models\Inventory\OrgStockHistory::where('org_stock_id', $orgStock->id)->where('date', $notRecorded)->delete();
+
+    RebuildOrgStockHistoriesSince::run($orgStock->id, $days[3]);
+
+    expect((float) $history($days[3])->quantity_in_locations)->toBe(777.0)
+        ->and((float) $history($days[3])->lpp_per_sku)->toBe(9.0)
+        ->and((float) $history($days[3])->org_stock_lpp_value)->toBe(6993.0)
+        ->and((float) $history($days[2])->lpp_per_sku)->toBe(9.0)
+        ->and((float) $history($days[2])->org_stock_lpp_value)->toBe(round(9 * (float) $history($days[2])->quantity_in_locations, 2))
+        ->and((float) $history($notRecorded)->lpp_per_sku)->toBe(9.0);
+});
+
 test('undoing a put away from a delivery takes the stock out at the value it went in at', function () {
     $this->orgStocks[0]->update(['packed_in' => 1]);
 
