@@ -9,6 +9,7 @@
 namespace App\Actions\Inventory\OrgStock\UI;
 
 use App\Actions\Catalogue\SalesAnalysis\GetSalesAnalysis;
+use App\Actions\CRM\CustomerClaim\UI\IndexCustomerClaimLinesInStock;
 use App\Actions\Catalogue\SalesAnalysis\SalesAnalysisScope;
 use App\Actions\Goods\StockFamily\UI\ShowStockFamily;
 use App\Actions\Goods\TradeUnit\UI\IndexTradeUnitsInOrgStock;
@@ -30,6 +31,7 @@ use App\Actions\Production\Artefact\UI\IndexArtefactBatches;
 use App\Actions\Production\Artefact\UI\ShowArtefact;
 use App\Http\Resources\Production\ArtefactBatchesResource;
 use App\Models\Production\Artefact;
+use App\Http\Resources\CRM\CustomerClaimLinesInStockResource;
 use App\Http\Resources\Goods\TradeUnitsResource;
 use App\Http\Resources\History\HistoryResource;
 use App\Http\Resources\Inventory\OrgStockResource;
@@ -261,6 +263,10 @@ class ShowOrgStock extends OrgAction
                     fn () => HistoryResource::collection(IndexHistory::run($orgStock, OrgStockTabsEnum::HISTORY->value))
                     : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($orgStock, OrgStockTabsEnum::HISTORY->value))),
 
+                OrgStockTabsEnum::FEEDBACKS->value => $this->tab == OrgStockTabsEnum::FEEDBACKS->value ?
+                    fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($orgStock, OrgStockTabsEnum::FEEDBACKS->value))
+                    : Inertia::optional(fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($orgStock, OrgStockTabsEnum::FEEDBACKS->value))),
+
                 OrgStockTabsEnum::PURCHASE_ORDERS->value => $this->tab == OrgStockTabsEnum::PURCHASE_ORDERS->value ?
                     fn () => PurchaseOrdersResource::collection(IndexPurchaseOrders::make()->inOrgStock($this->organisation, $orgStock, $request, OrgStockTabsEnum::PURCHASE_ORDERS->value))
                     : Inertia::optional(fn () => PurchaseOrdersResource::collection(IndexPurchaseOrders::make()->inOrgStock($this->organisation, $orgStock, $request, OrgStockTabsEnum::PURCHASE_ORDERS->value))),
@@ -278,6 +284,7 @@ class ShowOrgStock extends OrgAction
         )
         ->table(IndexTradeUnitsInOrgStock::make()->tableStructure(prefix: OrgStockTabsEnum::TRADE_UNITS->value))
         ->table(IndexHistory::make()->tableStructure(prefix: OrgStockTabsEnum::HISTORY->value, model: $orgStock))
+        ->table(IndexCustomerClaimLinesInStock::make()->tableStructure(prefix: OrgStockTabsEnum::FEEDBACKS->value))
         ->table(IndexPurchaseOrders::make()->tableStructure(parent: $orgStock, prefix: OrgStockTabsEnum::PURCHASE_ORDERS->value))
         ->table(IndexOrgStockSupplierProducts::make()->tableStructure(prefix: OrgStockTabsEnum::SUPPLIER_PRODUCTS->value))
         ->table(IndexArtefactBatches::make()->tableStructure(prefix: OrgStockTabsEnum::ARTEFACT_CURRENT_ORDERS->value, open: true))

@@ -29,6 +29,7 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import TableTradeUnits from "@/Components/Tables/Grp/Goods/TableTradeUnits.vue"
 import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
+import TableStockCustomerClaims from "@/Components/Tables/Grp/Org/CRM/TableStockCustomerClaims.vue"
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue"
 library.add(
     faInventory,
@@ -57,6 +58,7 @@ const props = defineProps<{
     trade_units?: object
     sales?: object
     history?: object
+    feedbacks?: object
     supplier_products?: object
     can_set_preferred_supplier?: boolean
 
@@ -76,6 +78,7 @@ const component = computed(() => {
         org_stocks: TableOrgStocks,
         trade_units: TableTradeUnits,
         history: TableHistories,
+        feedbacks: TableStockCustomerClaims,
     };
     return components[currentTab.value];
 
