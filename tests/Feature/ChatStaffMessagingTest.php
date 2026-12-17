@@ -4546,6 +4546,9 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and($answer->parent_id)->toBe($question->staff_message_id)
             ->and($answer->body)->toBe('We have 5 in stock.')
             ->and((new \App\Http\Resources\Chat\StaffMessageResource($answer))->resolve()['assistant'])->toBe(['of' => null, 'agent' => 'Stock helper', 'share' => null])
+            ->and((new \App\Http\Resources\Chat\StaffMessageResource($answer))->resolve())->toMatchArray(['user_name' => 'Stock helper', 'author_key' => 'agent:'.$agent->id])
+            ->and($answer->authorName())->toBe('Stock helper')
+            ->and(\App\Models\Chat\StaffMessage::where('user_id', $answer->user_id)->whereNull('verba_question_id')->first()?->authorName())->not->toBe('Stock helper')
             ->and($other->fresh()->status)->toBe('waiting')
             ->and($other->fresh()->opened_at)->toBeNull();
 
@@ -4594,7 +4597,8 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and($this->desk->messages()->where('body', 'Only for the asker.')->exists())->toBeFalse();
         actingAs($this->connected)->postJson(route('grp.chat.staff.questions.share', $open->ulid))->assertForbidden();
         actingAs($this->nobody)->postJson(route('grp.chat.staff.questions.share', $open->ulid))->assertSuccessful()->assertJson(['shared' => true]);
-        expect($this->desk->messages()->where('body', 'Only for the asker.')->exists())->toBeTrue();
+        expect($this->desk->messages()->where('body', 'Only for the asker.')->exists())->toBeTrue()
+            ->and($this->desk->messages()->where('body', 'Only for the asker.')->first()->authorName())->toBe('Stock helper');
 
         expect(fn () => \App\Models\Chat\VerbaAgent::create(['group_id' => $group->id, 'handle' => 'Aiku2', 'name' => 'x']))->toThrow(InvalidArgumentException::class)
             ->and(fn () => \App\Models\Chat\VerbaAgent::create(['group_id' => $group->id, 'handle' => $this->nobody->username, 'name' => 'x']))->toThrow(InvalidArgumentException::class);
