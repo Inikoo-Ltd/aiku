@@ -143,99 +143,94 @@ function send(row: Row, confirmed: boolean, note: string | null) {
             </span>
         </p>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[64rem] text-sm">
+            <table class="w-full min-w-[36rem] text-sm">
                 <thead class="whitespace-nowrap bg-gray-50 text-left text-xs font-medium text-gray-500">
                     <tr>
                         <th class="px-4 py-2">{{ ctrans("Component") }}</th>
                         <th class="px-2 py-2 text-right">{{ ctrans("Needed") }}</th>
                         <th class="px-2 py-2 text-right">{{ ctrans("In stock") }}</th>
-                        <th class="px-2 py-2 text-right">{{ ctrans("Available") }}</th>
+                        <th class="px-2 py-2 text-right">{{ ctrans("Available stock") }}</th>
                         <th class="px-2 py-2 text-right">{{ ctrans("On order") }}</th>
-                        <th class="px-2 py-2 text-right">{{ ctrans("Outstanding") }}</th>
-                        <th class="px-2 py-2">{{ ctrans("Status") }}</th>
-                        <th class="px-2 py-2">{{ ctrans("Purchase orders") }}</th>
-                        <th class="px-4 py-2" />
+                        <th class="px-4 py-2 text-right">{{ ctrans("Still to order") }}</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-gray-100">
-                    <tr v-for="row in data.rows" :key="row.trade_unit_id" class="align-top">
-                        <td class="px-4 py-2.5">
-                            <div class="max-w-[16rem]">
-                                <a :href="route(row.route.name, row.route.parameters)" class="whitespace-nowrap font-medium text-gray-900 hover:text-[var(--app-accent)]">{{ row.code }}</a>
-                                <div class="text-xs text-gray-500">{{ row.name }}</div>
-                                <div class="mt-0.5 text-xs text-gray-500">
-                                    {{ ctrans("For") }}:
-                                    <span v-for="(sku, index) in row.skus" :key="sku" class="whitespace-nowrap text-gray-700">{{ sku }}<template v-if="index < row.skus.length - 1">, </template></span>
-                                </div>
+                <tbody v-for="row in data.rows" :key="row.trade_unit_id" class="border-t border-gray-100">
+                    <tr class="align-top">
+                        <td class="px-4 pb-1.5 pt-2.5">
+                            <a :href="route(row.route.name, row.route.parameters)" class="whitespace-nowrap font-medium text-gray-900 hover:text-[var(--app-accent)]">{{ row.code }}</a>
+                            <div class="text-xs text-gray-500">{{ row.name }}</div>
+                            <div class="mt-0.5 text-xs text-gray-500">
+                                {{ ctrans("For") }}:
+                                <template v-for="(sku, index) in row.skus" :key="sku"><span class="whitespace-nowrap text-gray-700">{{ sku }}</span><template v-if="index < row.skus.length - 1">, </template></template>
                             </div>
+                            <div class="mt-1 flex flex-wrap items-center gap-x-2 text-xs">
+                                <span class="inline-flex items-center gap-1 whitespace-nowrap" :class="row.approved ? 'text-green-700' : 'text-amber-700'">
+                                    <FontAwesomeIcon :icon="row.approved ? 'fal fa-check-circle' : 'fal fa-clock'" fixed-width aria-hidden="true" />
+                                    {{ row.status }}
+                                </span>
+                                <template v-if="row.purchase">
+                                    <span><span class="font-medium text-green-700">{{ ctrans("Bought") }}</span><span class="text-gray-500"> · {{ ctrans(":name, :date", { name: row.purchase.confirmed_by ?? "", date: formatDate(row.purchase.confirmed_at) }) }}</span></span>
+                                </template>
+                                <span v-else-if="row.approved" class="text-gray-400">{{ ctrans("Not confirmed bought yet") }}</span>
+                            </div>
+                            <div v-if="row.purchase?.note" class="text-xs text-gray-700">{{ row.purchase.note }}</div>
                         </td>
-                        <td class="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">{{ formatQuantity(row.required) }}</td>
-                        <td class="whitespace-nowrap px-2 py-2.5 text-right tabular-nums text-gray-600">{{ formatQuantity(row.in_stock) }}</td>
-                        <td class="whitespace-nowrap px-2 py-2.5 text-right tabular-nums text-gray-600">{{ formatQuantity(row.available) }}</td>
-                        <td class="whitespace-nowrap px-2 py-2.5 text-right tabular-nums text-gray-600">{{ formatQuantity(row.on_order) }}</td>
-                        <td class="whitespace-nowrap px-2 py-2.5 text-right tabular-nums">
+                        <td class="whitespace-nowrap px-2 pb-1.5 pt-2.5 text-right tabular-nums">{{ formatQuantity(row.required) }}</td>
+                        <td class="whitespace-nowrap px-2 pb-1.5 pt-2.5 text-right tabular-nums text-gray-600">{{ formatQuantity(row.in_stock) }}</td>
+                        <td class="whitespace-nowrap px-2 pb-1.5 pt-2.5 text-right tabular-nums text-gray-600">{{ formatQuantity(row.available) }}</td>
+                        <td class="whitespace-nowrap px-2 pb-1.5 pt-2.5 text-right tabular-nums text-gray-600">{{ formatQuantity(row.on_order) }}</td>
+                        <td class="whitespace-nowrap px-4 pb-1.5 pt-2.5 text-right tabular-nums">
                             <span v-if="row.outstanding > 0" class="font-semibold text-amber-700">{{ formatQuantity(row.outstanding) }}</span>
                             <span v-else class="inline-flex items-center gap-1 text-xs font-medium text-green-700">
                                 <FontAwesomeIcon icon="fal fa-check-circle" fixed-width aria-hidden="true" />
                                 {{ ctrans("Covered") }}
                             </span>
                         </td>
-                        <td class="px-2 py-2.5 text-xs">
-                            <span class="inline-flex items-center gap-1 whitespace-nowrap" :class="row.approved ? 'text-green-700' : 'text-amber-700'">
-                                <FontAwesomeIcon :icon="row.approved ? 'fal fa-check-circle' : 'fal fa-clock'" fixed-width aria-hidden="true" />
-                                {{ row.status }}
-                            </span>
-                            <div class="mt-1">
-                                <template v-if="row.purchase">
-                                    <span class="font-medium text-green-700">{{ ctrans("Bought") }}</span>
-                                    <span class="text-gray-500"> · {{ ctrans(":name, :date", { name: row.purchase.confirmed_by ?? "", date: formatDate(row.purchase.confirmed_at) }) }}</span>
-                                    <div v-if="row.purchase.note" class="text-gray-700">{{ row.purchase.note }}</div>
-                                </template>
-                                <span v-else-if="row.approved" class="text-gray-400">{{ ctrans("Not confirmed bought yet") }}</span>
-                            </div>
-                        </td>
-                        <td class="px-2 py-2.5 text-xs">
-                            <ul v-if="row.purchase_orders.length" class="space-y-1.5">
-                                <li v-for="purchaseOrder in row.purchase_orders" :key="purchaseOrder.id" class="group flex items-start gap-1.5">
+                    </tr>
+                    <tr>
+                        <td colspan="6" class="px-4 pb-3 pt-1 text-xs">
+                            <div class="flex flex-wrap items-start gap-2">
+                                <div v-for="purchaseOrder in row.purchase_orders" :key="purchaseOrder.id" class="group flex items-start gap-1.5 rounded border border-gray-200 px-2 py-1 leading-5">
                                     <FontAwesomeIcon icon="fal fa-clipboard-list" class="mt-0.5 shrink-0 text-gray-400" fixed-width aria-hidden="true" />
-                                    <span class="min-w-0 flex-1 whitespace-nowrap leading-5">
+                                    <span class="whitespace-nowrap">
                                         <span class="flex items-center gap-1">
                                             <Link :href="route(purchaseOrder.route.name, purchaseOrder.route.parameters)" class="font-medium text-gray-800 hover:text-[var(--app-accent)]">{{ purchaseOrder.reference }}</Link>
                                             <FontAwesomeIcon v-if="purchaseOrder.linked === 'auto'" icon="fal fa-magic" class="text-gray-400" fixed-width v-tooltip="ctrans('Found by itself: it orders this component')" :aria-label="ctrans('Found by itself')" />
+                                            <span v-if="purchaseOrder.is_draft" class="inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 font-medium text-amber-700" v-tooltip="ctrans('Not counted as on order until it is sent to the supplier')">
+                                                <FontAwesomeIcon icon="fal fa-clock" fixed-width aria-hidden="true" />
+                                                {{ ctrans("Draft – not sent yet") }}
+                                            </span>
                                         </span>
                                         <span class="block text-gray-500">{{ purchaseOrder.organisation }} · {{ purchaseOrder.state }}</span>
                                         <span class="block text-gray-500">
-                                            {{ purchaseOrder.ordered !== null ? ctrans(":ordered ordered · :received received", { ordered: formatQuantity(purchaseOrder.ordered), received: formatQuantity(purchaseOrder.received ?? 0) }) : ctrans("not on this PO yet") }}
-                                        </span>
-                                        <span v-if="purchaseOrder.estimated_delivery" class="block text-gray-500">{{ ctrans("Expected :date", { date: formatDate(purchaseOrder.estimated_delivery) }) }}</span>
-                                        <span v-if="purchaseOrder.is_draft" class="mt-0.5 inline-flex items-center gap-1 rounded bg-amber-50 px-1.5 font-medium text-amber-700" v-tooltip="ctrans('Not counted as on order until it is sent to the supplier')">
-                                            <FontAwesomeIcon icon="fal fa-clock" fixed-width aria-hidden="true" />
-                                            {{ ctrans("Draft – not sent yet") }}
+                                            {{ purchaseOrder.ordered !== null ? ctrans(":ordered ordered · :received received", { ordered: formatQuantity(purchaseOrder.ordered), received: formatQuantity(purchaseOrder.received ?? 0) }) : ctrans("not on this PO yet") }}<template v-if="purchaseOrder.estimated_delivery"> · {{ ctrans("Expected :date", { date: formatDate(purchaseOrder.estimated_delivery) }) }}</template>
                                         </span>
                                     </span>
                                     <button v-if="data.link && purchaseOrder.linked === 'manual'" type="button" class="shrink-0 rounded p-1 text-gray-400 opacity-0 transition hover:bg-red-50 hover:text-red-600 focus:opacity-100 group-hover:opacity-100" v-tooltip="ctrans('Unlink')" :aria-label="ctrans('Unlink :reference', { reference: purchaseOrder.reference })" :disabled="linking === `${row.trade_unit_id}-${purchaseOrder.id}`" @click="linkPurchaseOrder(row, purchaseOrder.id, 'unlink')">
                                         <FontAwesomeIcon icon="fal fa-unlink" fixed-width aria-hidden="true" />
                                     </button>
-                                </li>
-                            </ul>
-                            <span v-else class="text-gray-400">{{ ctrans("No purchase orders") }}</span>
-                            <button v-if="data.link" type="button" class="mt-1.5 flex items-center gap-1 whitespace-nowrap text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]" @click="(event) => openLink(row, event)">
-                                <FontAwesomeIcon icon="fal fa-link" fixed-width aria-hidden="true" />
-                                {{ ctrans("Link purchase order") }}
-                            </button>
-                            <p v-if="linkErrors[row.trade_unit_id]" class="mt-1 text-xs text-red-600">{{ linkErrors[row.trade_unit_id] }}</p>
-                        </td>
-                        <td class="whitespace-nowrap px-4 py-2.5 text-right">
-                            <Button v-if="row.can_undo" type="tertiary" size="xs" :label="ctrans('Undo')" :loading="working === row.trade_unit_id" @click="send(row, false, null)">
-                                <template #icon><FontAwesomeIcon icon="fal fa-undo" class="text-orange-500" fixed-width aria-hidden="true" /></template>
-                            </Button>
-                            <Button v-else-if="row.can_confirm" type="tertiary" size="xs" :label="ctrans('Confirm bought')" @click="confirmDialog = { row, note: '' }">
-                                <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
-                            </Button>
+                                </div>
+                                <span v-if="!row.purchase_orders.length" class="py-1 text-gray-400">{{ ctrans("No purchase orders") }}</span>
+                                <button v-if="data.link" type="button" class="flex items-center gap-1 whitespace-nowrap py-1 text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]" @click="(event) => openLink(row, event)">
+                                    <FontAwesomeIcon icon="fal fa-link" fixed-width aria-hidden="true" />
+                                    {{ ctrans("Link purchase order") }}
+                                </button>
+                                <span class="ml-auto whitespace-nowrap">
+                                    <Button v-if="row.can_undo" type="tertiary" size="xs" :label="ctrans('Undo')" :loading="working === row.trade_unit_id" @click="send(row, false, null)">
+                                        <template #icon><FontAwesomeIcon icon="fal fa-undo" class="text-orange-500" fixed-width aria-hidden="true" /></template>
+                                    </Button>
+                                    <Button v-else-if="row.can_confirm" type="tertiary" size="xs" :label="ctrans('Confirm bought')" @click="confirmDialog = { row, note: '' }">
+                                        <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                                    </Button>
+                                </span>
+                            </div>
+                            <p v-if="linkErrors[row.trade_unit_id]" class="mt-1 text-red-600">{{ linkErrors[row.trade_unit_id] }}</p>
                         </td>
                     </tr>
-                    <tr v-if="!data.rows.length">
-                        <td colspan="9" class="px-4 py-6 text-center text-sm text-gray-400">{{ ctrans("No components yet. Add them per SKU in Formulation & trial runs.") }}</td>
+                </tbody>
+                <tbody v-if="!data.rows.length">
+                    <tr>
+                        <td colspan="6" class="px-4 py-6 text-center text-sm text-gray-400">{{ ctrans("No components yet. Add them per SKU in Formulation & trial runs.") }}</td>
                     </tr>
                 </tbody>
             </table>
