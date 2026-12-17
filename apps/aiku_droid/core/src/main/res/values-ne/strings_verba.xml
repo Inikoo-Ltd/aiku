@@ -287,4 +287,22 @@
         <item quantity="one">%1$d पटक ट्रिगर भयो</item>
         <item quantity="other">%1$d पटक ट्रिगर भयो</item>
     </plurals>
+
+    <string name="verba_me_you">तपाईं: %1$s</string>
+    <string name="verba_me_active">सक्रिय</string>
+    <string name="verba_me_paused_until">सूचनाहरू %1$s सम्म रोकिएका छन्</string>
+    <string name="verba_me_paused_until_back_on">तपाईंले फेरि नखोले सम्म सूचनाहरू रोकिएका छन्</string>
+    <string name="verba_me_status_until">%1$s सम्म</string>
+    <string name="verba_me_status_until_cleared">तपाईंले नहटाउन्जेल सम्म</string>
+    <string name="verba_me_set_status">स्थिति सेट गर्नुहोस्</string>
+    <string name="verba_me_pause">सूचनाहरू रोक्नुहोस्</string>
+    <string name="verba_me_resume">सूचनाहरू फेरि सुरु गर्नुहोस्</string>
+    <string name="verba_me_pause_30">३० मिनेटका लागि</string>
+    <string name="verba_me_pause_60">१ घण्टाका लागि</string>
+    <string name="verba_me_pause_240">४ घण्टाका लागि</string>
+    <string name="verba_me_pause_480">८ घण्टाका लागि</string>
+    <string name="verba_me_pause_until_back_on">मैले फेरि नखोले सम्म</string>
+    <string name="verba_me_dark_mode">डार्क मोड</string>
+    <string name="verba_me_settings">सेटिङ</string>
+    <string name="verba_me_sign_out">साइन आउट गर्नुहोस्</string>
 </resources>

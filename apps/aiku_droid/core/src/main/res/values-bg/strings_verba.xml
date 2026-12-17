@@ -287,4 +287,22 @@
         <item quantity="one">Задействано %1$d пъти</item>
         <item quantity="other">Задействано %1$d пъти</item>
     </plurals>
+
+    <string name="verba_me_you">Вие: %1$s</string>
+    <string name="verba_me_active">Активни</string>
+    <string name="verba_me_paused_until">Известията са спрени до %1$s</string>
+    <string name="verba_me_paused_until_back_on">Известията са спрени, докато не ги включите отново</string>
+    <string name="verba_me_status_until">до %1$s</string>
+    <string name="verba_me_status_until_cleared">докато не го изчистите</string>
+    <string name="verba_me_set_status">Задай статус</string>
+    <string name="verba_me_pause">Спри известията</string>
+    <string name="verba_me_resume">Възобнови известията</string>
+    <string name="verba_me_pause_30">За 30 минути</string>
+    <string name="verba_me_pause_60">За 1 час</string>
+    <string name="verba_me_pause_240">За 4 часа</string>
+    <string name="verba_me_pause_480">За 8 часа</string>
+    <string name="verba_me_pause_until_back_on">Докато не го включа отново</string>
+    <string name="verba_me_dark_mode">Тъмен режим</string>
+    <string name="verba_me_settings">Настройки</string>
+    <string name="verba_me_sign_out">Изход</string>
 </resources>

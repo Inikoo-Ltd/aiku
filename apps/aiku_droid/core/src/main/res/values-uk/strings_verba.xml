@@ -293,4 +293,22 @@
         <item quantity="many">Спрацювало разів: %1$d</item>
         <item quantity="other">Спрацювало разів: %1$d</item>
     </plurals>
+
+    <string name="verba_me_you">Ви: %1$s</string>
+    <string name="verba_me_active">Активні</string>
+    <string name="verba_me_paused_until">Сповіщення призупинено до %1$s</string>
+    <string name="verba_me_paused_until_back_on">Сповіщення призупинено, доки ви їх не ввімкнете</string>
+    <string name="verba_me_status_until">до %1$s</string>
+    <string name="verba_me_status_until_cleared">доки ви не очистите</string>
+    <string name="verba_me_set_status">Встановити статус</string>
+    <string name="verba_me_pause">Призупинити сповіщення</string>
+    <string name="verba_me_resume">Відновити сповіщення</string>
+    <string name="verba_me_pause_30">На 30 хвилин</string>
+    <string name="verba_me_pause_60">На 1 годину</string>
+    <string name="verba_me_pause_240">На 4 години</string>
+    <string name="verba_me_pause_480">На 8 годин</string>
+    <string name="verba_me_pause_until_back_on">Доки я не ввімкну знову</string>
+    <string name="verba_me_dark_mode">Темний режим</string>
+    <string name="verba_me_settings">Налаштування</string>
+    <string name="verba_me_sign_out">Вийти</string>
 </resources>

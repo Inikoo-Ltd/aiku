@@ -36,7 +36,6 @@ import io.aiku.droid.AikuApp
 import io.aiku.droid.R
 import io.aiku.droid.ui.app.verbaTabOf
 import io.aiku.droid.ui.navigation.LocalAikuApp
-import io.aiku.droid.ui.navigation.ProfileRoute
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaCoworker
 import io.aiku.droid.data.api.VerbaSections
@@ -101,12 +100,12 @@ fun VerbaScreen(section: String) {
                 title = stringResource(if (isVerbaApp) sectionLabelOf(current) else R.string.verba_title),
                 showBack = false,
                 tabs = if (isVerbaApp) emptyList() else tabs,
+                leading = if (isVerbaApp) ({ VerbaMe() }) else null,
                 actions = {
                     HeaderIconButton(icon = R.drawable.ic_ui_search, description = stringResource(R.string.verba_search), onClick = { navigator.open(VerbaSearchRoute) })
                     HeaderIconButton(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_new_verb), onClick = { navigator.open(VerbaNewChatRoute) })
-                    HeaderIconButton(icon = R.drawable.ic_verba_gear, description = stringResource(R.string.verba_settings), onClick = { navigator.open(VerbaSettingsRoute) })
-                    if (isVerbaApp) {
-                        HeaderIconButton(icon = R.drawable.ic_ui_person, description = stringResource(R.string.profile_title), onClick = { navigator.open(ProfileRoute) })
+                    if (!isVerbaApp) {
+                        HeaderIconButton(icon = R.drawable.ic_verba_gear, description = stringResource(R.string.verba_settings), onClick = { navigator.open(VerbaSettingsRoute()) })
                     }
                 },
             )

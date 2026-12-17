@@ -287,4 +287,22 @@
         <item quantity="one">Utlöst %1$d gånger</item>
         <item quantity="other">Utlöst %1$d gånger</item>
     </plurals>
+
+    <string name="verba_me_you">Du: %1$s</string>
+    <string name="verba_me_active">Aktiv</string>
+    <string name="verba_me_paused_until">Aviseringar pausade till %1$s</string>
+    <string name="verba_me_paused_until_back_on">Aviseringar pausade tills du slår på dem igen</string>
+    <string name="verba_me_status_until">till %1$s</string>
+    <string name="verba_me_status_until_cleared">tills du rensar den</string>
+    <string name="verba_me_set_status">Ange en status</string>
+    <string name="verba_me_pause">Pausa aviseringar</string>
+    <string name="verba_me_resume">Återuppta aviseringar</string>
+    <string name="verba_me_pause_30">I 30 minuter</string>
+    <string name="verba_me_pause_60">I 1 timme</string>
+    <string name="verba_me_pause_240">I 4 timmar</string>
+    <string name="verba_me_pause_480">I 8 timmar</string>
+    <string name="verba_me_pause_until_back_on">Tills jag slår på det igen</string>
+    <string name="verba_me_dark_mode">Mörkt läge</string>
+    <string name="verba_me_settings">Inställningar</string>
+    <string name="verba_me_sign_out">Logga ut</string>
 </resources>

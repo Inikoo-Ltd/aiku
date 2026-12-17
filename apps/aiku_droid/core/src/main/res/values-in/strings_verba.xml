@@ -284,4 +284,22 @@
     <plurals name="verba_alert_fired">
         <item quantity="other">Terpicu %1$d kali</item>
     </plurals>
+
+    <string name="verba_me_you">Anda: %1$s</string>
+    <string name="verba_me_active">Aktif</string>
+    <string name="verba_me_paused_until">Notifikasi dijeda sampai %1$s</string>
+    <string name="verba_me_paused_until_back_on">Notifikasi dijeda sampai Anda mengaktifkannya lagi</string>
+    <string name="verba_me_status_until">sampai %1$s</string>
+    <string name="verba_me_status_until_cleared">sampai Anda menghapusnya</string>
+    <string name="verba_me_set_status">Atur status</string>
+    <string name="verba_me_pause">Jeda notifikasi</string>
+    <string name="verba_me_resume">Lanjutkan notifikasi</string>
+    <string name="verba_me_pause_30">Selama 30 menit</string>
+    <string name="verba_me_pause_60">Selama 1 jam</string>
+    <string name="verba_me_pause_240">Selama 4 jam</string>
+    <string name="verba_me_pause_480">Selama 8 jam</string>
+    <string name="verba_me_pause_until_back_on">Sampai saya mengaktifkannya lagi</string>
+    <string name="verba_me_dark_mode">Mode gelap</string>
+    <string name="verba_me_settings">Pengaturan</string>
+    <string name="verba_me_sign_out">Keluar</string>
 </resources>

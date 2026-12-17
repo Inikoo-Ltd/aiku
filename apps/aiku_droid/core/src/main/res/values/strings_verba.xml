@@ -287,4 +287,22 @@
         <item quantity="one">Fired %1$d time</item>
         <item quantity="other">Fired %1$d times</item>
     </plurals>
+
+    <string name="verba_me_you">You: %1$s</string>
+    <string name="verba_me_active">Active</string>
+    <string name="verba_me_paused_until">Notifications paused until %1$s</string>
+    <string name="verba_me_paused_until_back_on">Notifications paused until you turn them back on</string>
+    <string name="verba_me_status_until">until %1$s</string>
+    <string name="verba_me_status_until_cleared">until you clear it</string>
+    <string name="verba_me_set_status">Set a status</string>
+    <string name="verba_me_pause">Pause notifications</string>
+    <string name="verba_me_resume">Resume notifications</string>
+    <string name="verba_me_pause_30">For 30 minutes</string>
+    <string name="verba_me_pause_60">For 1 hour</string>
+    <string name="verba_me_pause_240">For 4 hours</string>
+    <string name="verba_me_pause_480">For 8 hours</string>
+    <string name="verba_me_pause_until_back_on">Until I turn it back on</string>
+    <string name="verba_me_dark_mode">Dark mode</string>
+    <string name="verba_me_settings">Settings</string>
+    <string name="verba_me_sign_out">Sign out</string>
 </resources>

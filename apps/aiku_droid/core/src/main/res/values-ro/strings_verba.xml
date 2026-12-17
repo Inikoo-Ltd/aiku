@@ -290,4 +290,22 @@
         <item quantity="few">Declanșat de %1$d ori</item>
         <item quantity="other">Declanșat de %1$d ori</item>
     </plurals>
+
+    <string name="verba_me_you">Dvs.: %1$s</string>
+    <string name="verba_me_active">Activ</string>
+    <string name="verba_me_paused_until">Notificări întrerupte până la %1$s</string>
+    <string name="verba_me_paused_until_back_on">Notificări întrerupte până le reactivați</string>
+    <string name="verba_me_status_until">până la %1$s</string>
+    <string name="verba_me_status_until_cleared">până îl ștergeți</string>
+    <string name="verba_me_set_status">Setează o stare</string>
+    <string name="verba_me_pause">Întrerupe notificările</string>
+    <string name="verba_me_resume">Reia notificările</string>
+    <string name="verba_me_pause_30">Pentru 30 de minute</string>
+    <string name="verba_me_pause_60">Pentru 1 oră</string>
+    <string name="verba_me_pause_240">Pentru 4 ore</string>
+    <string name="verba_me_pause_480">Pentru 8 ore</string>
+    <string name="verba_me_pause_until_back_on">Până îl reactivez</string>
+    <string name="verba_me_dark_mode">Mod întunecat</string>
+    <string name="verba_me_settings">Setări</string>
+    <string name="verba_me_sign_out">Deconectează-te</string>
 </resources>

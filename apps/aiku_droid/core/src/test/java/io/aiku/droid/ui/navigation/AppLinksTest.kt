@@ -14,7 +14,7 @@ class AppLinksTest {
     fun verbaScreensAndRecordChatsBelongToVerba() {
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaRoute("ops")))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaChatRoute(ulid = "01J", title = "Sarah")))
-        assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSettingsRoute))
+        assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSettingsRoute()))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaCallSummaryUlidRoute(callUlid = "01K", title = "Call")))
     }
 

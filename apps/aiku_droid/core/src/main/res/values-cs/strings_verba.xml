@@ -293,4 +293,22 @@
         <item quantity="many">Spuštěno %1$d krát</item>
         <item quantity="other">Spuštěno %1$d krát</item>
     </plurals>
+
+    <string name="verba_me_you">Vy: %1$s</string>
+    <string name="verba_me_active">Aktivní</string>
+    <string name="verba_me_paused_until">Oznámení pozastavena do %1$s</string>
+    <string name="verba_me_paused_until_back_on">Oznámení pozastavena, dokud je znovu nezapnete</string>
+    <string name="verba_me_status_until">do %1$s</string>
+    <string name="verba_me_status_until_cleared">dokud ho nevymažete</string>
+    <string name="verba_me_set_status">Nastavit stav</string>
+    <string name="verba_me_pause">Pozastavit oznámení</string>
+    <string name="verba_me_resume">Obnovit oznámení</string>
+    <string name="verba_me_pause_30">Na 30 minut</string>
+    <string name="verba_me_pause_60">Na 1 hodinu</string>
+    <string name="verba_me_pause_240">Na 4 hodiny</string>
+    <string name="verba_me_pause_480">Na 8 hodin</string>
+    <string name="verba_me_pause_until_back_on">Dokud to znovu nezapnu</string>
+    <string name="verba_me_dark_mode">Tmavý režim</string>
+    <string name="verba_me_settings">Nastavení</string>
+    <string name="verba_me_sign_out">Odhlásit se</string>
 </resources>

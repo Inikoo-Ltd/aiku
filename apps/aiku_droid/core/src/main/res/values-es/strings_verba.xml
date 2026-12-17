@@ -290,4 +290,22 @@
         <item quantity="many">Se activó %1$d veces</item>
         <item quantity="other">Se activó %1$d veces</item>
     </plurals>
+
+    <string name="verba_me_you">Usted: %1$s</string>
+    <string name="verba_me_active">Activo</string>
+    <string name="verba_me_paused_until">Notificaciones en pausa hasta las %1$s</string>
+    <string name="verba_me_paused_until_back_on">Notificaciones en pausa hasta que las reactive</string>
+    <string name="verba_me_status_until">hasta las %1$s</string>
+    <string name="verba_me_status_until_cleared">hasta que lo borre</string>
+    <string name="verba_me_set_status">Definir un estado</string>
+    <string name="verba_me_pause">Pausar notificaciones</string>
+    <string name="verba_me_resume">Reactivar notificaciones</string>
+    <string name="verba_me_pause_30">Durante 30 minutos</string>
+    <string name="verba_me_pause_60">Durante 1 hora</string>
+    <string name="verba_me_pause_240">Durante 4 horas</string>
+    <string name="verba_me_pause_480">Durante 8 horas</string>
+    <string name="verba_me_pause_until_back_on">Hasta que lo reactive</string>
+    <string name="verba_me_dark_mode">Modo oscuro</string>
+    <string name="verba_me_settings">Ajustes</string>
+    <string name="verba_me_sign_out">Cerrar sesión</string>
 </resources>

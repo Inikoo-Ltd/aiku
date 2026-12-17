@@ -284,4 +284,22 @@
     <plurals name="verba_alert_fired">
         <item quantity="other">%1$d回発動</item>
     </plurals>
+
+    <string name="verba_me_you">あなた: %1$s</string>
+    <string name="verba_me_active">アクティブ</string>
+    <string name="verba_me_paused_until">%1$sまで通知を一時停止中</string>
+    <string name="verba_me_paused_until_back_on">再開するまで通知を一時停止中</string>
+    <string name="verba_me_status_until">%1$sまで</string>
+    <string name="verba_me_status_until_cleared">クリアするまで</string>
+    <string name="verba_me_set_status">ステータスを設定</string>
+    <string name="verba_me_pause">通知を一時停止</string>
+    <string name="verba_me_resume">通知を再開</string>
+    <string name="verba_me_pause_30">30分</string>
+    <string name="verba_me_pause_60">1時間</string>
+    <string name="verba_me_pause_240">4時間</string>
+    <string name="verba_me_pause_480">8時間</string>
+    <string name="verba_me_pause_until_back_on">再びオンにするまで</string>
+    <string name="verba_me_dark_mode">ダークモード</string>
+    <string name="verba_me_settings">設定</string>
+    <string name="verba_me_sign_out">サインアウト</string>
 </resources>

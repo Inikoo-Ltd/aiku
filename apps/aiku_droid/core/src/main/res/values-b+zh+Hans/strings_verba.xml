@@ -284,4 +284,22 @@
     <plurals name="verba_alert_fired">
         <item quantity="other">触发 %1$d 次</item>
     </plurals>
+
+    <string name="verba_me_you">您：%1$s</string>
+    <string name="verba_me_active">活跃</string>
+    <string name="verba_me_paused_until">通知已暂停，至 %1$s</string>
+    <string name="verba_me_paused_until_back_on">通知已暂停，直到您重新开启</string>
+    <string name="verba_me_status_until">至 %1$s</string>
+    <string name="verba_me_status_until_cleared">直到您清除</string>
+    <string name="verba_me_set_status">设置状态</string>
+    <string name="verba_me_pause">暂停通知</string>
+    <string name="verba_me_resume">恢复通知</string>
+    <string name="verba_me_pause_30">30 分钟</string>
+    <string name="verba_me_pause_60">1 小时</string>
+    <string name="verba_me_pause_240">4 小时</string>
+    <string name="verba_me_pause_480">8 小时</string>
+    <string name="verba_me_pause_until_back_on">直到我重新开启</string>
+    <string name="verba_me_dark_mode">深色模式</string>
+    <string name="verba_me_settings">设置</string>
+    <string name="verba_me_sign_out">退出登录</string>
 </resources>

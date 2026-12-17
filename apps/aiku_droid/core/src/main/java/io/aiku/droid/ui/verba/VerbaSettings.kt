@@ -57,13 +57,20 @@ import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.serialization.json.JsonObject
 
+object VerbaSettingsTabs {
+    const val LOOK = "look"
+    const val NOTIFICATIONS = "notifications"
+    const val STATUS = "status"
+    val all = listOf(LOOK, NOTIFICATIONS, STATUS)
+}
+
 @Composable
-fun VerbaSettingsScreen() {
+fun VerbaSettingsScreen(initialTab: String = VerbaSettingsTabs.LOOK) {
     val hubController = LocalVerbaHub.current
     val hub by hubController.state.collectAsStateWithLifecycle()
     val toasts = LocalToasts.current
     val resources = LocalResources.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(VerbaSettingsTabs.all.indexOf(initialTab).coerceAtLeast(0)) }
     val settings = hub.settings
     val save: (JsonObject, VerbaSettings?) -> Unit = { changes, optimistic ->
         val before = hub.settings
