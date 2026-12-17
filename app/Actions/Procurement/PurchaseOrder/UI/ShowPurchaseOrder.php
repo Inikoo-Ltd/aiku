@@ -1046,7 +1046,7 @@ class ShowPurchaseOrder extends OrgAction
         };
 
         return [
-            'stages'       => GetPurchaseOrderStages::make()->forUi($purchaseOrder, $markableFields, $skippableKeys),
+            'stages'       => GetPurchaseOrderStages::make()->forUi($purchaseOrder, $markableFields, $skippableKeys, $purchaseOrder->organisation_id === $this->organisation->id),
             'skip_route'   => $skippableKeys ? [
                 'name'       => 'grp.models.purchase-order.skip_stage',
                 'parameters' => ['purchaseOrder' => $purchaseOrder->id],
@@ -1066,7 +1066,7 @@ class ShowPurchaseOrder extends OrgAction
             ] : null,
             'sample'       => $this->getSampleChoice($purchaseOrder, $buyerCanEdit),
             'cho'          => $this->getCleanHandover($purchaseOrder),
-            'shipping'     => $this->getChoShipping($purchaseOrder, $buyerCanEdit),
+            'shipping'     => $purchaseOrder->organisation_id === $this->organisation->id ? $this->getChoShipping($purchaseOrder, $buyerCanEdit) : null,
             'close_old'    => $this->getCloseOld($purchaseOrder),
             'view'         => 'full',
         ];

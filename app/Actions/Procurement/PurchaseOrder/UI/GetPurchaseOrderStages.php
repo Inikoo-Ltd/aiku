@@ -356,13 +356,13 @@ class GetPurchaseOrderStages
 
     /**
      * The documents uploaded at a stage. The shipping quote of an order whose shipping the buyer books is uploaded at
-     * Clean Hand Over.
+     * Clean Hand Over, and only the buyer sees it.
      *
      * @return list<PurchaseOrderAttachmentScopeEnum>
      */
-    public function stageEvidence(PurchaseOrder $purchaseOrder, Stage $stage): array
+    public function stageEvidence(PurchaseOrder $purchaseOrder, Stage $stage, bool $buyerView = true): array
     {
-        if ($stage === Stage::HANDED_OVER && $purchaseOrder->buyerBooksShipping()) {
+        if ($stage === Stage::HANDED_OVER && $buyerView && $purchaseOrder->buyerBooksShipping()) {
             return [PurchaseOrderAttachmentScopeEnum::SHIPPING_QUOTE];
         }
 
@@ -381,7 +381,7 @@ class GetPurchaseOrderStages
      * @param string[] $markableFields
      * @param string[] $skippableKeys
      */
-    public function forUi(PurchaseOrder $purchaseOrder, array $markableFields, array $skippableKeys = []): array
+    public function forUi(PurchaseOrder $purchaseOrder, array $markableFields, array $skippableKeys = [], bool $buyerView = true): array
     {
         $stages     = $this->handle($purchaseOrder);
         $deliveries = $this->liveDeliveries($purchaseOrder);
@@ -461,7 +461,7 @@ class GetPurchaseOrderStages
                 'expected_note' => $step['key'] === 'approved_ready_at' && $step['date'] === null ? ($expected[Stage::HANDED_OVER->value]['note'] ?? null) : null,
                 'days_to_cho' => $step['key'] === 'approved_ready_at' ? $this->daysToHandOver($step['date'] ?? ($expected[Stage::HANDED_OVER->value]['date'] ?? null), $stages, $today) : null,
             ])->all(),
-            'evidence'    => collect($this->stageEvidence($purchaseOrder, $stage))->map(fn (PurchaseOrderAttachmentScopeEnum $scope) => [
+            'evidence'    => collect($this->stageEvidence($purchaseOrder, $stage, $buyerView))->map(fn (PurchaseOrderAttachmentScopeEnum $scope) => [
                 'scope' => $scope->value,
                 'label' => PurchaseOrderAttachmentScopeEnum::labels()[$scope->value],
                 'count' => $this->evidenceCount($purchaseOrder, $scope),
