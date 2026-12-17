@@ -11,6 +11,7 @@ struct VerbaThreadView: View {
     @State private var alsoSendToChannel = false
     @State private var actionsMessage: VerbaMessage?
     @State private var showsOriginal: Set<Int> = []
+    @State private var isLoadingMore = false
     @FocusState private var isComposing: Bool
     private let store = VerbaStore.shared
 
@@ -68,7 +69,9 @@ struct VerbaThreadView: View {
                     toggleOriginal(message.id)
                     actionsMessage = nil
                 },
-                onDismiss: { actionsMessage = nil }
+                onDismiss: { actionsMessage = nil },
+                onRemind: { date in remind(about: message, at: date) },
+                isThreadReply: true
             )
         }
     }
@@ -113,6 +116,11 @@ struct VerbaThreadView: View {
                         let previous = index > 0 ? replies[index - 1] : nil
                         row(reply, startsRun: previous?.authorID != reply.authorID, isParent: false)
                             .id(reply.id)
+                    }
+                    if store.threadCursors[messageID] != nil {
+                        VerbaLoadMoreRow(title: "Show more replies", isLoading: isLoadingMore) {
+                            loadMoreReplies()
+                        }
                     }
                 }
                 .padding(.bottom, 10)
@@ -230,6 +238,26 @@ struct VerbaThreadView: View {
         .padding(.bottom, 8)
         .overlay(alignment: .top) {
             Rectangle().fill(VerbaColor.line).frame(height: 1)
+        }
+    }
+
+    private func loadMoreReplies() {
+        guard !isLoadingMore else { return }
+        isLoadingMore = true
+        Task {
+            await store.loadThread(of: messageID, in: chatID, more: true)
+            isLoadingMore = false
+        }
+    }
+
+    private func remind(about message: VerbaMessage, at date: Date) {
+        actionsMessage = nil
+        Task {
+            if let problem = await store.remind(about: message.id, in: chatID, at: date) {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show(L10n.format("I'll remind you %@.", VerbaSchedule.label(date)))
+            }
         }
     }
 

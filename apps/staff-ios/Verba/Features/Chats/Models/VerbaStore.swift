@@ -24,6 +24,7 @@ final class VerbaStore {
     var messages: [String: [VerbaMessage]] = [:]
     var threadReplies: [Int: [VerbaMessage]] = [:]
     var threadProblems: [Int: String] = [:]
+    var threadCursors: [Int: String] = [:]
     var writeProblem: VerbaWriteProblem?
     var workingCards: Set<Int> = []
     var pinnedMessages: [String: [VerbaMessage]] = [:]
@@ -2188,10 +2189,12 @@ final class VerbaStore {
         }
     }
 
-    func loadThread(of messageID: Int, in chatID: String) async {
+    func loadThread(of messageID: Int, in chatID: String, more: Bool = false) async {
         guard let identity, let target = slackTarget(messageID, in: chatID) else { return }
+        let cursor = more ? threadCursors[messageID] : nil
+        if more, cursor == nil { return }
         do {
-            let answer = try await api.slackThread(channelID: target.channelID, ts: target.ts)
+            let answer = try await api.slackThread(channelID: target.channelID, ts: target.ts, cursor: cursor)
             var guests: [Int: VerbaPerson] = [:]
             let rows = answer.replies ?? []
             let replies = rows.compactMap { VerbaRemote.slackMessage($0, identity: identity, people: &guests) }
@@ -2203,10 +2206,16 @@ final class VerbaStore {
                     slackTSByMessageID[row.id] = ts
                 }
             }
-            threadReplies[messageID] = replies
+            if more {
+                let known = Set((threadReplies[messageID] ?? []).map(\.id))
+                threadReplies[messageID, default: []].append(contentsOf: replies.filter { !known.contains($0.id) })
+            } else {
+                threadReplies[messageID] = replies
+            }
+            threadCursors[messageID] = answer.nextCursor
             threadProblems[messageID] = nil
-            if let at = messages[chatID]?.firstIndex(where: { $0.id == messageID }) {
-                messages[chatID]?[at].replyCount = replies.count
+            if answer.nextCursor == nil, let at = messages[chatID]?.firstIndex(where: { $0.id == messageID }) {
+                messages[chatID]?[at].replyCount = threadReplies[messageID]?.count ?? 0
             }
         } catch where error.isCancellation {
             return

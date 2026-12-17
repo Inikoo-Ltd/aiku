@@ -1642,8 +1642,9 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("slack/\(channelID)/pins")), as: [VerbaAPISlackMessage].self)
     }
 
-    func slackThread(channelID: Int, ts: String) async throws -> VerbaAPISlackThread {
-        try await client.send(Endpoint(path: path("slack/\(channelID)/thread"), queryItems: [URLQueryItem(name: "ts", value: ts)]), as: VerbaAPISlackThread.self)
+    func slackThread(channelID: Int, ts: String, cursor: String? = nil) async throws -> VerbaAPISlackThread {
+        let query = [URLQueryItem(name: "ts", value: ts)] + (cursor.map { [URLQueryItem(name: "cursor", value: $0)] } ?? [])
+        return try await client.send(Endpoint(path: path("slack/\(channelID)/thread"), queryItems: query), as: VerbaAPISlackThread.self)
     }
 
     func reactSlack(channelID: Int, ts: String, name: String?, emoji: String, add: Bool) async throws {

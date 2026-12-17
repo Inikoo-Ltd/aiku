@@ -45,8 +45,54 @@ struct VerbaComposer: View {
         }.prefix(5))
     }
 
+    private var emojiQuery: String? {
+        let token = draft.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? ""
+        guard token.hasPrefix(":"), token.count > 2 else { return nil }
+        return String(token.dropFirst())
+    }
+
+    private var emojiList: some View {
+        let matches = VerbaEmojiNames.matching(emojiQuery ?? "")
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(L10n.format("Emoji matching %@", ":" + (emojiQuery ?? "")))
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.muted)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+            ForEach(matches, id: \.name) { match in
+                Button {
+                    insertEmoji(match.emoji)
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(verbatim: match.emoji).font(.system(size: 18))
+                        Text(verbatim: ":\(match.name):")
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.text)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: "\(match.emoji) \(match.name)"))
+            }
+        }
+        .padding(4)
+        .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(VerbaColor.lineStrong))
+    }
+
+    private func insertEmoji(_ emoji: String) {
+        guard emojiQuery != nil, let colon = draft.lastIndex(of: ":") else { return }
+        draft = String(draft[..<colon]) + emoji + " "
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if !VerbaEmojiNames.matching(emojiQuery ?? "").isEmpty {
+                emojiList
+            }
             if !mentionMatches.isEmpty {
                 mentionList
             } else if draft.isEmpty, files.isEmpty, replyingTo == nil, !quickReplies.isEmpty, !isRecording {
@@ -433,6 +479,7 @@ struct VerbaMessageActions: View {
     var onRemind: ((Date) -> Void)?
     var onRemindAtTime: (() -> Void)?
     var isDesk = false
+    var isThreadReply = false
     var onTogglePin: (() -> Void)?
     var onEditedVersions: (() -> Void)?
     var onEdit: (() -> Void)?
@@ -477,11 +524,27 @@ struct VerbaMessageActions: View {
                 .accessibilityLabel("More reactions")
             }
             VerbaSheetDivider()
-            if isDesk {
+            if isThreadReply {
+                threadRows
+            } else if isDesk {
                 deskRows
             } else {
                 chatRows
             }
+        }
+    }
+
+    @ViewBuilder
+    private var threadRows: some View {
+        VerbaSheetRow(systemImage: "bubble.left", title: "Reply", action: onReply)
+        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        if hasTranslation {
+            VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
+        }
+        if onRemind != nil, message.delivery != .failed {
+            VerbaSheetDivider()
+            VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
+            VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }
         }
     }
 
