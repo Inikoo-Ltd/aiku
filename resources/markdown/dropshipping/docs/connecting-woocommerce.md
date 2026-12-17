@@ -67,7 +67,7 @@ You can still connect by pasting the keys yourself:
 
 Your store now appears on the <b>Sales Channels</b> page. Click its name to open the channel dashboard. There you see <b>Orders</b>, <b>Clients</b> and <b>Products</b>. Press <b>View all</b> under <b>Products</b> to add products. See [Managing products on WooCommerce](managing-products-on-woocommerce).
 
-When you connect, we also add two webhooks to your store: one for new orders and one for deleted products. Do not delete them in WooCommerce, <b>Settings</b>, <b>Advanced</b>, <b>Webhooks</b>. Without them new orders do not reach us straight away.
+When you connect, we also add two webhooks to your store: one for new orders and one for deleted products. Do not delete them in WooCommerce, <b>Settings</b>, <b>Advanced</b>, <b>Webhooks</b>. Without them new orders do not reach us straight away. When you delete the channel, we remove both.
 
 We import orders that are paid, have the status <b>Processing</b> in WooCommerce and have a shipping country. If an order is missing, press <b>Fetch orders</b> on the channel dashboard. It checks your store for orders from the last 14 days that have not reached us yet.
 

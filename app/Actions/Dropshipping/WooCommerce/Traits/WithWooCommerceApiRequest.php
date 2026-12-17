@@ -556,42 +556,36 @@ trait WithWooCommerceApiRequest
     }
 
     /**
-     * Register WooCommerce webhooks for order creation and product deletion
-     *
-     * @return array The created webhook IDs
+     * @return array<string, array{name: string, topic: string, delivery_url: string}>
      */
-
-    public function registerWooCommerceWebhooks(): array
+    public function ownWooCommerceWebhooks(): array
     {
-        $createdWebhooks = [];
+        return [
+            'order_created'   => [
+                'name'         => 'Order created',
+                'topic'        => 'order.created',
+                'delivery_url' => route('webhooks.woo.orders.catch', [
+                    'wooCommerceUser' => $this->id
+                ]),
+            ],
+            'product_deleted' => [
+                'name'         => 'Product deleted',
+                'topic'        => 'product.deleted',
+                'delivery_url' => route('webhooks.woo.products.delete', [
+                    'wooCommerceUser' => $this->id
+                ]),
+            ],
+        ];
+    }
 
-        // Create a webhook for new orders
-        $orderWebhook = $this->createWooCommerceWebhook([
-            'name'         => 'Order created',
-            'topic'        => 'order.created',
-            'delivery_url' => route('webhooks.woo.orders.catch', [
-                'wooCommerceUser' => $this->id
-            ]),
-        ]);
-
-        if (!empty($orderWebhook) && isset($orderWebhook['id'])) {
-            $createdWebhooks['order_created'] = $orderWebhook['id'];
-        }
-
-        // Create a webhook for product deletion
-        $productDeleteWebhook = $this->createWooCommerceWebhook([
-            'name'         => 'Product deleted',
-            'topic'        => 'product.deleted',
-            'delivery_url' => route('webhooks.woo.products.delete', [
-                'wooCommerceUser' => $this->id
-            ]),
-        ]);
-
-        if (!empty($productDeleteWebhook) && isset($productDeleteWebhook['id'])) {
-            $createdWebhooks['product_deleted'] = $productDeleteWebhook['id'];
-        }
-
-        return $createdWebhooks;
+    /**
+     * Register one webhook, named by its key in ownWooCommerceWebhooks()
+     *
+     * @return int|null The webhook ID, or null when the store did not confirm it: it may exist all the same
+     */
+    public function registerWooCommerceWebhook(string $key): ?int
+    {
+        return Arr::get($this->createWooCommerceWebhook($this->ownWooCommerceWebhooks()[$key]) ?? [], 'id');
     }
 
     /**
@@ -607,27 +601,49 @@ trait WithWooCommerceApiRequest
     }
 
     /**
-     * Delete a WooCommerce webhook by ID
+     * @param  array<int, int>  $webhookIds  At most 100, the limit WooCommerce sets on a batch
      *
-     * @param  int  $webhookId  The webhook ID to delete
-     *
-     * @return array Success status
+     * @return int How many the store confirmed: it answers a refused one with an error in its place
      */
-    public function deleteWooCommerceWebhook(int $webhookId): array
+    public function deleteWooCommerceWebhooks(array $webhookIds): int
     {
-        return $this->makeWooCommerceRequest('DELETE', "webhooks/$webhookId", [
-            'force' => true
-        ]);
+        $replies = Arr::get($this->makeWooCommerceRequest('POST', 'webhooks/batch', ['delete' => $webhookIds]) ?? [], 'delete') ?? [];
+
+        return count(Arr::reject($replies, fn ($reply) => Arr::has($reply, 'error')));
     }
 
     /**
-     * List all registered WooCommerce webhooks
+     * The store's webhooks that deliver to this channel, newest first.
      *
-     * @return array List of webhooks
+     * @return array<string, array<int, array{id: int, status: string}>>|null By key of ownWooCommerceWebhooks(), null when the store could not be read
      */
-    public function listWooCommerceWebhooks(): array
+    public function listOwnWooCommerceWebhooks(string $status = 'all', bool $stopOnceAllFound = false): ?array
     {
-        return $this->makeWooCommerceRequest('GET', 'webhooks');
+        $ownWebhooks = $this->ownWooCommerceWebhooks();
+        $found       = array_fill_keys(array_keys($ownWebhooks), []);
+        $page        = 1;
+
+        do {
+            $webhooks = $this->makeWooCommerceRequest('GET', 'webhooks', [
+                'status'   => $status,
+                'per_page' => 100,
+                'page'     => $page++,
+            ]);
+
+            if (!$this->isOrderList($webhooks)) {
+                return null;
+            }
+
+            foreach ($webhooks as $webhook) {
+                foreach ($ownWebhooks as $key => $ownWebhook) {
+                    if (Arr::get($webhook, 'topic') === $ownWebhook['topic'] && Arr::get($webhook, 'delivery_url') === $ownWebhook['delivery_url']) {
+                        $found[$key][] = ['id' => (int) $webhook['id'], 'status' => Arr::get($webhook, 'status')];
+                    }
+                }
+            }
+        } while (count($webhooks) === 100 && $page <= 100 && !($stopOnceAllFound && !in_array([], $found, true)));
+
+        return $found;
     }
 
     /**
