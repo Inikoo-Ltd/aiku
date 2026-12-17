@@ -1626,13 +1626,14 @@ final class VerbaStore {
         let title = Self.deskName(name)
         let trimmedTopic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
-            let created: VerbaAPICreatedDesk
             if isPrivate {
                 let identity = identity
-                created = try await api.createPrivateDesk(name: title, userIDs: personIDs.map { identity?.remote($0) ?? $0 })
-            } else {
-                created = try await api.createPublicDesk(name: title, description: trimmedTopic.isEmpty ? nil : trimmedTopic)
+                let typed = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(80))
+                let conversation = try await api.createPrivateDesk(name: typed, purpose: trimmedTopic.isEmpty ? nil : String(trimmedTopic.prefix(500)), userIDs: personIDs.map { identity?.remote($0) ?? $0 })
+                await refresh()
+                return VerbaDeskCreation(chatID: chatID(forULID: conversation.ulid), problem: nil, warning: nil)
             }
+            let created = try await api.createPublicDesk(name: title, description: trimmedTopic.isEmpty ? nil : trimmedTopic)
             await refresh()
             return VerbaDeskCreation(chatID: "slack-\(created.id)", problem: nil, warning: created.warning)
         } catch {

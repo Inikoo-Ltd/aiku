@@ -1253,10 +1253,6 @@ struct VerbaAPI: Sendable {
         return try await client.send(Endpoint(path: path("slack-channels"), method: .post, body: json(body)), as: VerbaAPICreatedDesk.self)
     }
 
-    func createPrivateDesk(name: String, userIDs: [Int]) async throws -> VerbaAPICreatedDesk {
-        try await client.send(Endpoint(path: path("groups/slack"), method: .post, body: json(["name": name, "user_ids": userIDs])), as: VerbaAPICreatedDesk.self)
-    }
-
     func messages(ulid: String, beforeID: Int? = nil, afterID: Int? = nil) async throws -> [VerbaAPIMessage] {
         var query = beforeID.map { [URLQueryItem(name: "before_id", value: String($0))] } ?? []
         if let afterID {
@@ -1388,6 +1384,10 @@ struct VerbaAPI: Sendable {
 
     func pin(messageID: Int, pinned: Bool) async throws -> Int? {
         try await client.send(Endpoint(path: path("messages/\(messageID)/pin"), method: .post, body: json(["pinned": pinned])), as: VerbaAPIPinAnswer.self).pinnedCount
+    }
+
+    func createPrivateDesk(name: String, purpose: String?, userIDs: [Int]) async throws -> VerbaAPIConversation {
+        try await client.send(Endpoint(path: path("conversations"), method: .post, body: json(["name": name, "purpose": purpose ?? NSNull(), "user_ids": userIDs])), as: VerbaAPIConversationEnvelope.self).data
     }
 
     func startConversation(userIDs: [Int]) async throws -> VerbaAPIConversation {

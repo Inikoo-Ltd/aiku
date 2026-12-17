@@ -145,13 +145,15 @@ struct VerbaBrowseDesksSheet: View {
 
     private var newDesk: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.text(mode == .newPrivate ? "Only the people you add can see a private V·Desk." : "Everyone in your organisation can find and join a public V·Desk."))
+            Text(L10n.text(mode == .newPrivate ? "Only the people invited can see it. Anyone in it can invite more people." : "Everyone in your organisation can find and join a public V·Desk."))
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.muted)
             VerbaFieldLabel(title: "Name")
             HStack(spacing: 4) {
-                Text(verbatim: "#").foregroundStyle(VerbaColor.muted)
-                TextField(L10n.text("e.g. returns-team"), text: $name)
+                if mode != .newPrivate {
+                    Text(verbatim: "#").foregroundStyle(VerbaColor.muted)
+                }
+                TextField(L10n.text(mode == .newPrivate ? "e.g. buying-team" : "e.g. returns-team"), text: $name)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
@@ -163,6 +165,12 @@ struct VerbaBrowseDesksSheet: View {
                 Text(L10n.text(error)).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
             }
             if mode == .newPrivate {
+                VerbaFieldLabel(title: "Purpose")
+                TextField(L10n.text("What is it for?"), text: $topic)
+                    .font(.system(size: 15))
+                    .padding(.horizontal, 12)
+                    .frame(height: 42)
+                    .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
                 VerbaFieldLabel(title: "People")
                 peopleField
                 ForEach(personSuggestions) { person in
@@ -298,7 +306,7 @@ struct VerbaBrowseDesksSheet: View {
     }
 
     private func create() {
-        guard !VerbaStore.deskName(name).isEmpty else {
+        guard !(mode == .newPrivate ? name.trimmingCharacters(in: .whitespacesAndNewlines) : VerbaStore.deskName(name)).isEmpty else {
             error = "Give the V·Desk a name."
             return
         }
@@ -315,7 +323,7 @@ struct VerbaBrowseDesksSheet: View {
                 error = problem
                 return
             }
-            toasts.show(result.warning ?? L10n.format("#%@ created", VerbaStore.deskName(name)), tone: result.warning == nil ? .success : .warn)
+            toasts.show(result.warning ?? L10n.format("#%@ created", mode == .newPrivate ? name.trimmingCharacters(in: .whitespacesAndNewlines) : VerbaStore.deskName(name)), tone: result.warning == nil ? .success : .warn)
             if let chatID = result.chatID {
                 onOpen(chatID)
             }
