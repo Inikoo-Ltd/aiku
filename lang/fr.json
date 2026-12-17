@@ -28201,5 +28201,7 @@
     "Not linked yet": "Pas encore relié",
     "not linked": "non relié",
     "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "Déjà acheté sous :code à :cost, :units par carton. L'enregistrement le relie à cette maquette ; ne changez le coût que s'il a changé.",
-    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Les SKU cochés ont aujourd'hui des coûts différents. Le coût saisi remplace chacun d'eux."
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Les SKU cochés ont aujourd'hui des coûts différents. Le coût saisi remplace chacun d'eux.",
+    "Found on, not linked yet": "Trouvé sur, pas encore lié",
+    "Link :reference to :code": "Lier :reference à :code"
 }

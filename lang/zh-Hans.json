@@ -38634,5 +38634,7 @@
     "Already set up as :code, not linked to this artwork yet": "已建为 :code，尚未关联到此设计稿",
     "Not linked yet": "尚未关联",
     "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "已按 :code 采购，单价 :cost，每箱 :units 个。保存后将其关联到此设计稿；仅在价格变动时修改成本。",
-    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "勾选的 SKU 目前成本各不相同。您输入的成本将替换每一个。"
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "勾选的 SKU 目前成本各不相同。您输入的成本将替换每一个。",
+    "Found on, not linked yet": "已在以下采购单中找到，尚未关联",
+    "Link :reference to :code": "将 :reference 关联到 :code"
 }

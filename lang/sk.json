@@ -38607,5 +38607,7 @@
     "Already set up as :code, not linked to this artwork yet": "Už je založené ako :code, s týmto podkladom zatiaľ neprepojené",
     "Not linked yet": "Zatiaľ neprepojené",
     "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "Už sa nakupuje ako :code za :cost, :units ks v kartóne. Uložením sa prepojí s týmto podkladom; cenu meňte, len ak sa zmenila.",
-    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Zaškrtnuté SKU dnes stoja rôzne. Cena, ktorú zadáte, nahradí každú z nich."
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Zaškrtnuté SKU dnes stoja rôzne. Cena, ktorú zadáte, nahradí každú z nich.",
+    "Found on, not linked yet": "Nájdené na, zatiaľ neprepojené",
+    "Link :reference to :code": "Prepojiť :reference s :code"
 }

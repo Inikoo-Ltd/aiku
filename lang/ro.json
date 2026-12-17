@@ -37828,5 +37828,7 @@
     "Already set up as :code, not linked to this artwork yet": "Deja creat ca :code, încă nelegat de această machetă",
     "Not linked yet": "Încă nelegat",
     "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "Se cumpără deja ca :code la :cost, :units pe bax. Salvarea îl leagă de această machetă; schimbați costul doar dacă s-a modificat.",
-    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "SKU-urile bifate au astăzi costuri diferite. Costul introdus îl înlocuiește pe fiecare."
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "SKU-urile bifate au astăzi costuri diferite. Costul introdus îl înlocuiește pe fiecare.",
+    "Found on, not linked yet": "Găsit pe, încă nelegat",
+    "Link :reference to :code": "Leagă :reference de :code"
 }

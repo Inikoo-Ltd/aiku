@@ -2968,6 +2968,38 @@ test('purchasing links one or more purchase orders to a component on the buyer\'
         ->and($productDevelopment->purchaseOrders()->count())->toBe(0);
 });
 
+test('the buyer\'s list suggests the purchase orders already ordering a component, for purchasing to link', function () {
+    [$productDevelopment] = inHouseDevelopment($this);
+    $item                 = $productDevelopment->items()->orderBy('id')->firstOrFail();
+    $tag                  = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'TAG-'.Str::upper(Str::random(5)), 'name' => 'Tag made by hand']);
+    \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($item, ['trade_unit_id' => $tag->id, 'quantity' => 500]);
+
+    $sourced = developmentWithSupplier($this);
+    LinkProductDevelopmentSupplierProduct::make()->action($sourced->items->first(), $this->user, ['code' => 'SP-'.Str::upper(Str::random(6)), 'cost' => 1.25, 'units_per_pack' => 1, 'units_per_carton' => 12]);
+    $historicSupplierProduct = $sourced->items->first()->fresh()->supplierProduct->historicSupplierProduct;
+    $orderingTag             = function () use ($sourced, $historicSupplierProduct, $tag) {
+        $purchaseOrder = purchaseOrderFor($this, $sourced->supplier, $historicSupplierProduct);
+        $purchaseOrder->purchaseOrderTransactions()->firstOrFail()->orgStock->tradeUnits()->attach($tag->id, ['quantity' => 1]);
+
+        return $purchaseOrder;
+    };
+    $ordering  = $orderingTag();
+    $cancelled = $orderingTag();
+    $cancelled->updateQuietly(['state' => \App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::CANCELLED]);
+    $before = $orderingTag();
+    $before->updateQuietly(['created_at' => $productDevelopment->created_at->copy()->subMonth()]);
+
+    $row = fn () => collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentBuyersList::run($productDevelopment->fresh(), $this->user)['rows'])->firstWhere('trade_unit_id', $tag->id);
+    expect($row()['purchase_orders'])->toBe([])
+        ->and(collect($row()['suggested_purchase_orders'])->pluck('reference')->all())->toBe([$ordering->reference])
+        ->and($row()['suggested_purchase_orders'][0]['ordered'])->toEqual((float) $ordering->purchaseOrderTransactions()->firstOrFail()->quantity_ordered);
+
+    patch(route('grp.models.product_development.component_purchase_order', ['productDevelopment' => $productDevelopment->id]), ['trade_unit_id' => $tag->id, 'purchase_order_ids' => [$ordering->id], 'operation' => 'link'])->assertRedirect();
+
+    expect(collect($row()['purchase_orders'])->pluck('reference')->all())->toBe([$ordering->reference])
+        ->and($row()['suggested_purchase_orders'])->toBe([]);
+});
+
 test('an in-house concept is approved without the agent print limits check, which a sourced concept still needs', function () {
     [$productDevelopment] = inHouseDevelopment($this, 1);
     $version              = StoreProductDevelopmentDesignVersion::make()->action($productDevelopment, $this->user, ['round' => 'concept']);

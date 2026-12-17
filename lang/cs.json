@@ -28266,5 +28266,7 @@
     "Not linked yet": "Zatím nepropojeno",
     "not linked": "nepropojeno",
     "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "Už se nakupuje jako :code za :cost, :units ks v kartonu. Uložením se propojí s tímto podkladem; cenu měňte, jen pokud se změnila.",
-    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Zaškrtnuté SKU dnes stojí různě. Cena, kterou zadáte, nahradí každou z nich."
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Zaškrtnuté SKU dnes stojí různě. Cena, kterou zadáte, nahradí každou z nich.",
+    "Found on, not linked yet": "Nalezeno na, zatím nepropojeno",
+    "Link :reference to :code": "Propojit :reference s :code"
 }

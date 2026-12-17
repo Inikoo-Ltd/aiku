@@ -38450,5 +38450,7 @@
     "Already set up as :code, not linked to this artwork yet": "Já criado como :code, ainda não ligado a esta arte",
     "Not linked yet": "Ainda não ligado",
     "Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.": "Já é comprado como :code a :cost, :units por caixa. Guardar liga-o a esta arte; altere o custo apenas se tiver mudado.",
-    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Os SKU assinalados custam hoje valores diferentes. O custo que introduzir substitui cada um deles."
+    "The ticked SKUs cost different amounts today. The cost you enter replaces each of them.": "Os SKU assinalados custam hoje valores diferentes. O custo que introduzir substitui cada um deles.",
+    "Found on, not linked yet": "Encontrado em, ainda não vinculado",
+    "Link :reference to :code": "Vincular :reference a :code"
 }
