@@ -13,6 +13,8 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\Ordering\WithOrderingEditAuthorisation;
 use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\Ordering\Order\OrderChargesEngineEnum;
+use App\Enums\Ordering\Order\OrderShippingEngineEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\Order\OrderStatusEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
@@ -43,6 +45,7 @@ class SendOrderBackToBasket extends OrgAction
             'state'  => OrderStateEnum::CREATING,
             'status' => OrderStatusEnum::CREATING
         ]);
+        $this->releaseSplitPinnedShippingAndCharges($order);
         SendOrderToWarehouse::forgetOtherWarehouseHold($order);
 
         if ($order->shop?->type == ShopTypeEnum::B2B) {
@@ -60,6 +63,22 @@ class SendOrderBackToBasket extends OrgAction
         $this->orderHandlingHydrators($order, OrderStateEnum::CREATING);
 
         return $order;
+    }
+
+    /**
+     * The pre-order split pins shipping and charges at the paid basket's (HELP-5321); back in the basket
+     * they price again with the next change of lines, and stay as paid when nothing changes.
+     */
+    private function releaseSplitPinnedShippingAndCharges(Order $order): void
+    {
+        if (!$order->splitPreOrder()->exists()) {
+            return;
+        }
+
+        $order->update([
+            'shipping_engine' => OrderShippingEngineEnum::AUTO,
+            'charges_engine'  => OrderChargesEngineEnum::AUTO,
+        ]);
     }
 
 
