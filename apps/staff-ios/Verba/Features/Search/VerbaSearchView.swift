@@ -157,7 +157,7 @@ struct VerbaSearchView: View {
     private func metaLine(chatID: String, message: VerbaMessage) -> some View {
         Text(verbatim: store.person(message.authorID)?.name ?? "").font(.system(size: 14, weight: .black))
         Text(verbatim: place(chatID)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
-        Text(L10n.format("%@ at %@", L10n.text(message.day), message.time)).font(.system(size: 12)).foregroundStyle(VerbaColor.faint)
+        Text(L10n.format("%@ at %@", VerbaRemote.dayTitle(message.day), message.time)).font(.system(size: 12)).foregroundStyle(VerbaColor.faint)
     }
 
     private func place(_ chatID: String) -> String {

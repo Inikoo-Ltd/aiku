@@ -732,7 +732,7 @@ struct VerbaPinnedSheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             HStack(spacing: 6) {
                                 Text(verbatim: store.person(message.authorID)?.name ?? "").font(.system(size: 14, weight: .bold))
-                                Text(verbatim: message.day == "Today" ? message.time : message.day).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
+                                Text(verbatim: message.day == "Today" ? message.time : VerbaRemote.dayTitle(message.day)).font(.system(size: 12)).foregroundStyle(VerbaColor.muted)
                             }
                             .foregroundStyle(VerbaColor.text)
                             Text(verbatim: message.body).font(.system(size: 15)).foregroundStyle(VerbaColor.text).multilineTextAlignment(.leading)

@@ -37,10 +37,29 @@ enum VerbaRemote {
         return formatter.string(from: date)
     }
 
+    static func dayTitle(_ day: String) -> String {
+        if day == "Today" || day == "Yesterday" { return L10n.formatInSavedLanguage(day) }
+        let locale = L10n.formatLocale
+        guard locale.language.languageCode?.identifier != "en" else { return day }
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_GB")
+        parser.dateFormat = "EEEE d MMMM"
+        parser.defaultDate = Date()
+        guard let date = parser.date(from: day) else { return day }
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        formatter.dateFormat = L10n.datePattern("EEEE d MMMM", locale: locale)
+        return formatter.string(from: date)
+    }
+
+    static func dayText(_ date: Date?, now: Date = Date()) -> String {
+        dayTitle(dayLabel(date, now: now))
+    }
+
     static func time(_ date: Date?) -> String {
         guard let date else { return "" }
         let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_GB")
+        formatter.locale = L10n.formatLocale
         formatter.dateFormat = "HH:mm"
         return formatter.string(from: date)
     }
@@ -242,10 +261,10 @@ enum VerbaRemote {
     static func relativeTime(_ date: Date?, now: Date = Date()) -> String {
         guard let date else { return "" }
         let minutes = Int(now.timeIntervalSince(date) / 60)
-        if minutes < 1 { return "now" }
-        if minutes < 60 { return "\(minutes) min" }
+        if minutes < 1 { return L10n.formatInSavedLanguage("now") }
+        if minutes < 60 { return L10n.formatInSavedLanguage("%lld min", minutes) }
         if Calendar.current.isDate(date, inSameDayAs: now) { return time(date) }
-        return "\(dayLabel(date, now: now)) \(time(date))"
+        return "\(dayText(date, now: now)) \(time(date))"
     }
 
     static func activity(_ item: VerbaAPIActivityItem, index: Int, identity: VerbaRemoteIdentity, ulidToChatID: [String: String]) -> VerbaActivityItem {
@@ -287,7 +306,7 @@ enum VerbaRemote {
             colourSeed: row.otherUserId ?? abs(row.ulid.hashValue % 8),
             isVideo: row.kind != nil && row.kind != "voice",
             outcome: outcome,
-            time: "\(dayLabel(started)) \(time(started))",
+            time: "\(dayText(started)) \(time(started))",
             people: others.count > 1 ? others.joined(separator: ", ") : nil,
             summary: row.summaryPreview,
             isSummaryPending: row.summary == "pending",
@@ -384,7 +403,7 @@ enum VerbaRemote {
         guard let key = item["key"]?.string, let kind = item["kind"]?.string else { return nil }
         let sent = date(item["sent_at"]?.string)
         let by = item["shared_by"]?.string ?? ""
-        let when = dayLabel(sent)
+        let when = dayText(sent)
         switch kind {
         case "link":
             guard let url = item["link"]?["url"]?.string else { return nil }

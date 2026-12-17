@@ -144,7 +144,7 @@ struct VerbaHomeView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .padding(.bottom, 4)
             }
-            Text(verbatim: "\(L10n.text(story.category)) · \(story.day)")
+            Text(verbatim: "\(L10n.text(story.category)) · \(VerbaRemote.dayTitle(story.day))")
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
             Text(verbatim: story.headline)

@@ -503,7 +503,7 @@ struct VerbaChatView: View {
     private func daySeparator(_ day: String) -> some View {
         ZStack {
             Rectangle().fill(VerbaColor.line).frame(height: 1)
-            Text(L10n.text(day))
+            Text(verbatim: VerbaRemote.dayTitle(day))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(VerbaColor.text)
                 .padding(.horizontal, 12)

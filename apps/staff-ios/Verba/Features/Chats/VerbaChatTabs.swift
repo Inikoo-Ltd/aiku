@@ -397,7 +397,7 @@ struct VerbaChatStatsView: View {
     }
 
     private static func number(_ value: Int?) -> String {
-        (value ?? 0).formatted(.number.locale(Locale(identifier: "en_GB")))
+        (value ?? 0).formatted(.number.locale(L10n.formatLocale))
     }
 
     private static func dayLabel(_ day: String?) -> String? {
