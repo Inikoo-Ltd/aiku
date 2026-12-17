@@ -4073,7 +4073,7 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and($this->desk->messages()->where('body', 'It left today')->exists())->toBeFalse();
 
         $shown = fn (\App\Models\Chat\StaffMessage $message) => (new \App\Http\Resources\Chat\StaffMessageResource($message))->resolve()['assistant'];
-        expect($shown($question->answer))->toBe(['of' => $this->connected->chatName(), 'share' => $question->ulid]);
+        expect($shown($question->answer))->toBe(['of' => $this->connected->chatName(), 'agent' => null, 'share' => $question->ulid]);
 
         actingAs($this->apiPerson)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertForbidden();
         actingAs($this->connected)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertOk()->assertJson(['shared' => true]);
@@ -4081,7 +4081,7 @@ describe('@Aiku in Verba, INI-460', function () {
 
         $shared = $this->desk->messages()->where('body', 'It left today')->sole();
         expect($shared->parent_id)->toBe($question->staff_message_id)
-            ->and($shown($shared))->toBe(['of' => $this->connected->chatName(), 'share' => null]);
+            ->and($shown($shared))->toBe(['of' => $this->connected->chatName(), 'agent' => null, 'share' => null]);
     });
 
     test('the API answers once in the thread, asks for zero retention, and counts its cost', function () {
@@ -4124,7 +4124,7 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and($question->tools)->toBe(['stock-levels-tool' => 1])
             ->and($question->answer->staff_conversation_id)->toBe(($this->directOf)($this->apiPerson)->id)
             ->and($this->desk->messages()->where('body', 'Plenty in stock')->exists())->toBeFalse()
-            ->and((new \App\Http\Resources\Chat\StaffMessageResource($question->answer))->resolve()['assistant'])->toBe(['of' => null, 'share' => null])
+            ->and((new \App\Http\Resources\Chat\StaffMessageResource($question->answer))->resolve()['assistant'])->toBe(['of' => null, 'agent' => null, 'share' => null])
             ->and($question->answer->language_id)->toBe($this->apiPerson->language_id);
         actingAs($this->apiPerson)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertOk()->assertJson(['shared' => false]);
         expect($this->desk->messages()->where('body', 'Plenty in stock')->exists())->toBeFalse();
@@ -4408,6 +4408,137 @@ describe('@Aiku in Verba, INI-460', function () {
         $this->user->refresh();
         actingAs($this->user)->patchJson(route('grp.models.user.update', $this->nobody->id), ['can_use_verba_ai' => true])->assertSuccessful();
         expect($this->nobody->fresh()->can_use_verba_ai)->toBeTrue();
+    });
+
+    test('a mentioned Verba agent is answered by the agents routine: look-ups run as the asker, capped, and its account reaches nothing else', function () {
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\Assistant\ExpireVerbaAgentQuestion::class);
+        $group  = $this->user->group;
+        $job    = \App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::VERBA_AGENTS;
+        $handle = 'agent'.Str::lower(Str::random(8));
+        $agent  = \App\Models\Chat\VerbaAgent::create(['group_id' => $group->id, 'handle' => $handle, 'name' => 'Stock helper', 'instructions' => 'Answer stock questions only.', 'is_on' => true]);
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->delete();
+        \App\Models\Chat\VerbaQuestion::waitingForAgents($group->id)->update(['status' => 'skipped']);
+
+        expect(($this->ask)($this->nobody, 'How many do we have, @'.$handle.'?'))->toBeNull();
+
+        \App\Models\Chat\ClaudeRoutine::create(['group_id' => $group->id, 'job' => $job, 'account' => 'agents '.$handle, 'trigger_id' => 'trig_'.$handle, 'api_key' => 'sk-ant-test', 'api_key_set_at' => now(), 'is_on' => true]);
+        $hasWork = fn () => \App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($group, $job);
+        expect($hasWork())->toBeFalse()
+            ->and(($this->ask)($this->nobody, 'not for @'.$handle.'x'))->toBeNull();
+
+        $question = ($this->ask)($this->nobody, 'How many do we have, @'.$handle.'?');
+        expect($question->route)->toBe('agent')
+            ->and($question->verba_agent_id)->toBe($agent->id)
+            ->and($hasWork())->toBeTrue();
+
+        $routine = User::where('username', \App\Models\Chat\VerbaAgent::ROUTINE_USERNAME)->first()
+            ?? User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id, 'username' => \App\Models\Chat\VerbaAgent::ROUTINE_USERNAME, 'is_bot' => true, 'status' => true, 'can_use_mcp' => true]);
+        $tool = fn (User $as, array $arguments = []) => \App\Mcp\Servers\VerbaAgentServer::actingAs($as)->tool(\App\Mcp\Tools\VerbaAgentTool::class, $arguments);
+
+        $refused = false;
+        Http::fake(['api.anthropic.com/*' => function () use (&$refused) {
+            return Http::response(['claude_code_session_url' => 'https://claude.ai/code/session_test'], $refused ? 429 : 200);
+        }]);
+        $fired = fn () => collect(Http::recorded(fn (HttpRequest $request) => str_contains($request->url(), 'trig_'.$handle)))->map(fn (array $pair) => (string) $pair[0]['text']);
+        \App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::run();
+        $code = $fired()->sole();
+        expect(strlen($code))->toBe(\App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion::CODE_LENGTH)
+            ->and($question->fresh()->agent_run_hash)->toBe(hash('sha256', $code))
+            ->and($question->fresh()->toArray())->not->toHaveKey('agent_run_hash')
+            ->and($hasWork())->toBeFalse();
+
+        $tool($this->connected, ['run' => $code])->assertHasErrors(['Only the Verba agents routine']);
+        $tool($this->connected, ['run' => $code, 'lookup' => 'my-access-tool'])->assertHasErrors(['Only the Verba agents routine']);
+        $tool($routine)->assertHasErrors(['run']);
+        $tool($routine, ['run' => Str::random(48)])->assertHasErrors(['no waiting question']);
+        $tool($routine, ['run' => $code])->assertOk()->assertSee(['Stock helper', 'Answer stock questions only.', 'How many do we have', 'my-access-tool', 'stock-levels-tool'])->assertDontSee('sql-query-tool');
+
+        $other = ($this->ask)($this->connected, 'What about mine, @'.$handle.'?');
+        $tool($routine, ['run' => $code])->assertOk()->assertDontSee('What about mine');
+
+        actingAs($this->user);
+        $tool($routine, ['run' => $code, 'lookup' => 'my-access-tool'])->assertOk()->assertSee($this->nobody->contact_name ?? $this->nobody->username);
+        $tool($routine, ['run' => $code, 'lookup' => 'sql-query-tool', 'arguments' => ['sql' => 'select 1']])->assertHasErrors(['cannot use that look-up']);
+        expect($question->fresh()->tools)->toBe(['my-access-tool' => 1])
+            ->and($other->fresh()->tools)->toBe([]);
+
+        $question->update(['tools' => ['my-access-tool' => \App\Mcp\Tools\VerbaAgentTool::MAX_LOOKUPS]]);
+        $tool($routine, ['run' => $code, 'lookup' => 'my-access-tool'])->assertHasErrors(['No more look-ups']);
+
+        $tool($routine, ['run' => $code, 'answer' => 'We have 5 in stock.'])->assertOk();
+        $tool($routine, ['run' => $code, 'answer' => 'Again.'])->assertHasErrors(['no waiting question']);
+        $tool($routine, ['run' => $code])->assertHasErrors(['no waiting question']);
+        $tool($routine, ['run' => $code, 'lookup' => 'my-access-tool'])->assertHasErrors(['no waiting question']);
+        $answer = $question->fresh()->answer;
+        expect($question->fresh()->status)->toBe('answered')
+            ->and($question->fresh()->is_private_answer)->toBeFalse()
+            ->and($answer->staff_conversation_id)->toBe($this->desk->id)
+            ->and($answer->parent_id)->toBe($question->staff_message_id)
+            ->and($answer->body)->toBe('We have 5 in stock.')
+            ->and((new \App\Http\Resources\Chat\StaffMessageResource($answer))->resolve()['assistant'])->toBe(['of' => null, 'agent' => 'Stock helper', 'share' => null])
+            ->and($other->fresh()->status)->toBe('waiting')
+            ->and($other->fresh()->opened_at)->toBeNull();
+
+        actingAs($this->nobody)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertSuccessful()->assertJson(['shared' => false]);
+
+        $gone = ($this->ask)($this->nobody, 'Deleted before it was read, @'.$handle);
+        $gone->message->delete();
+        $left = ($this->ask)($this->apiPerson, 'Asked and then left, @'.$handle);
+        $this->desk->participants()->updateExistingPivot($this->apiPerson->id, ['left_at' => now()]);
+        $claim = fn () => \App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion::run($group->id);
+        $otherCode = $claim();
+        expect($other->fresh()->agent_run_hash)->toBe(hash('sha256', $otherCode))
+            ->and($claim())->toBeNull()
+            ->and($gone->fresh()->status)->toBe('failed')
+            ->and($left->fresh()->failure)->toBe('unreadable')
+            ->and(\App\Http\Middleware\LogMcpRequest::loggedArguments('verba-agent-tool', ['run' => $otherCode, 'lookup' => 'my-access-tool', 'arguments' => ['a' => 1], 'answer' => 'x']))->toBe([]);
+
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['retry_after_at' => now()->addMinutes(5)]);
+        expect(($this->ask)($this->nobody, 'While Claude refuses, @'.$handle))->toBeNull();
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['retry_after_at' => null]);
+        $tool($routine, ['run' => $otherCode])->assertOk()->assertSee('What about mine')->assertDontSee('We have 5 in stock.');
+
+        \App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion::make()->release($otherCode);
+        $tool($routine, ['run' => $otherCode])->assertHasErrors(['no waiting question']);
+        expect($hasWork())->toBeTrue();
+
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['last_started_at' => null]);
+        $refused = true;
+        \App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::run();
+        expect($other->fresh()->agent_run_hash)->toBeNull()
+            ->and($hasWork())->toBeTrue();
+
+        \App\Actions\Chat\Staff\Assistant\ExpireVerbaAgentQuestion::run($other);
+        expect($other->fresh()->status)->toBe('failed')
+            ->and($other->fresh()->failure)->toBe('timeout')
+            ->and($hasWork())->toBeFalse();
+
+        expect(($this->ask)($this->nobody, 'After Claude refused the start, @'.$handle))->toBeNull();
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['retry_after_at' => null]);
+        $this->desk->update(['is_open' => true]);
+        $open     = ($this->ask)($this->nobody, 'Asked where anyone may join, @'.$handle);
+        $openCode = $claim();
+        $tool($routine, ['run' => $openCode, 'answer' => 'Only for the asker.'])->assertOk();
+        expect($open->fresh()->is_private_answer)->toBeTrue()
+            ->and($open->fresh()->answer->staff_conversation_id)->toBe(($this->directOf)($this->nobody)->id)
+            ->and($this->desk->messages()->where('body', 'Only for the asker.')->exists())->toBeFalse();
+        actingAs($this->connected)->postJson(route('grp.chat.staff.questions.share', $open->ulid))->assertForbidden();
+        actingAs($this->nobody)->postJson(route('grp.chat.staff.questions.share', $open->ulid))->assertSuccessful()->assertJson(['shared' => true]);
+        expect($this->desk->messages()->where('body', 'Only for the asker.')->exists())->toBeTrue();
+
+        expect(fn () => \App\Models\Chat\VerbaAgent::create(['group_id' => $group->id, 'handle' => 'Aiku2', 'name' => 'x']))->toThrow(InvalidArgumentException::class)
+            ->and(fn () => \App\Models\Chat\VerbaAgent::create(['group_id' => $group->id, 'handle' => $this->nobody->username, 'name' => 'x']))->toThrow(InvalidArgumentException::class);
+
+        $gate = fn (User $as, string $path) => rescue(
+            fn () => (new \App\Http\Middleware\EnsureCanUseMcp())->handle(\Illuminate\Http\Request::create($path)->setUserResolver(fn () => $as), fn () => response('ok'))->getStatusCode(),
+            fn (\Throwable $exception) => $exception instanceof \Symfony\Component\HttpKernel\Exception\HttpException ? $exception->getStatusCode() : 500,
+            false
+        );
+        expect($gate($routine, '/mcp/verba-agents'))->toBe(200)
+            ->and($gate($routine, '/mcp/aiku'))->toBe(403)
+            ->and($gate($routine, '/mcp/verba-routine'))->toBe(403)
+            ->and($gate($this->connected, '/mcp/verba-agents'))->toBe(403)
+            ->and($gate($this->connected, '/mcp/aiku'))->toBe(200);
     });
 });
 
