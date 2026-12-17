@@ -6,6 +6,7 @@ const LABELLED_LINK = /\[([^[\]\n]+)\]\((https?:\/\/[^\s()<>"]+)\)/gi
 const BARE_LINK = /(?:https?:\/\/|\bwww\.)[^\s<>"'\u0001]+/gi
 const TRAILING_PUNCTUATION = /[.,;:!?)\]]+$/
 const PLACEHOLDER = /\u0001(\d+)\u0001/g
+const CUSTOM_EMOJI = /:((?=[a-z0-9_+'-]*[a-z])[a-z0-9][a-z0-9_+'-]*):/g
 
 const EMPHASIS_END = "(?=[\\s).,!?:;]|$)"
 
@@ -28,9 +29,9 @@ const MAX_LIST_LEVEL = 6
  * Renders a staff message the way Verba Desktop does (renderMrkdwn): **bold**, __bold__, *bold*, _italic_,
  * ~~strike~~, ~strike~, `code`, ``` blocks, [label](url) and bare links, - bullets, 1. numbered lists, > quotes, # headings and ---
  * lines. Code and links are taken out before anything else, so nothing inside them is read as formatting, and
- * every other character is escaped before a tag is added. decorate adds mentions and references to escaped text.
+ * every other character is escaped before a tag is added. A custom emoji (":name:") that customEmojiUrl knows becomes its image. decorate adds mentions and references to escaped text.
  */
-export const renderStaffMarkdown = (text: string, style: StaffMarkdownStyle, decorate: (html: string) => string = (html) => html): string => {
+export const renderStaffMarkdown = (text: string, style: StaffMarkdownStyle, decorate: (html: string) => string = (html) => html, customEmojiUrl: (name: string) => string | null = () => null): string => {
     const kept: string[] = []
     const keep = (html: string) => `\u0001${kept.push(html) - 1}\u0001`
     const anchor = (url: string, label: string, titled: boolean) => {
@@ -48,6 +49,10 @@ export const renderStaffMarkdown = (text: string, style: StaffMarkdownStyle, dec
             const trailing = found.match(TRAILING_PUNCTUATION)?.[0] ?? ""
             const url = trailing ? found.slice(0, -trailing.length) : found
             return keep(anchor(/^www\./i.test(url) ? `https://${url}` : url, url, false)) + trailing
+        })
+        .replace(CUSTOM_EMOJI, (found: string, name: string) => {
+            const url = customEmojiUrl(name)
+            return url ? keep(`<img src="${escapeHtml(url)}" alt="${escapeHtml(found)}" title="${escapeHtml(found)}" class="inline-block h-[1.35em] w-[1.35em] object-contain align-text-bottom">`) : found
         })
 
     const inline = (escaped: string) => decorate(EMPHASIS_RULES.reduce((result, [pattern, tag]) => result.replace(pattern, `$1<${tag}>$2</${tag}>`), escaped))

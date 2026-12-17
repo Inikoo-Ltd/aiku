@@ -67,3 +67,12 @@ test("numbered lines are list items that keep the numbers typed, nested ones ind
             + "\nafter\n2026 was good",
     )
 })
+
+test("a known custom emoji becomes its image, an unknown name, a time and code stay as typed (HELP-5340)", () => {
+    const urls: Record<string, string> = { party_parrot: "https://app.test/media/1?inline=1&x=2", my_emoji: "https://app.test/media/2", 30: "https://app.test/media/3" }
+    const image = (name: string, url: string) => `<img src="${url}" alt=":${name}:" title=":${name}:" class="inline-block h-[1.35em] w-[1.35em] object-contain align-text-bottom">`
+    assert.equal(
+        renderStaffMarkdown("well done :party_parrot: and :nope: at 10:30:45 `:my_emoji:` :my_emoji:", style, undefined, (name) => urls[name] ?? null),
+        `well done ${image("party_parrot", "https://app.test/media/1?inline=1&amp;x=2")} and :nope: at 10:30:45 <code class="c">:my_emoji:</code> ${image("my_emoji", "https://app.test/media/2")}`,
+    )
+})

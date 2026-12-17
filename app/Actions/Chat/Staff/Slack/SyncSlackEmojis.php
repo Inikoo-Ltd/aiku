@@ -40,8 +40,8 @@ class SyncSlackEmojis
 
         return [
             'emojis'       => count($listed),
-            'removed'      => StoreSlackEmoji::make()->markRemoved(SlackEmoji::whereNotIn('name', array_map('strval', array_keys($listed)))->pluck('name')->all()),
-            'without_copy' => SlackEmoji::whereNull('alias_for')->whereNull('media_id')->whereNull('removed_in_slack_at')->count(),
+            'removed'      => StoreSlackEmoji::make()->markRemoved(SlackEmoji::fromSlack()->whereNotIn('name', array_map('strval', array_keys($listed)))->pluck('name')->all()),
+            'without_copy' => SlackEmoji::fromSlack()->whereNull('alias_for')->whereNull('media_id')->whereNull('removed_in_slack_at')->count(),
         ];
     }
 

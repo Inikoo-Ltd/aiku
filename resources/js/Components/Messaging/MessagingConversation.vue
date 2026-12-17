@@ -7,6 +7,8 @@
 <script setup lang="ts">
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
+import EmojiGlyph from "@/Components/Messaging/EmojiGlyph.vue"
+import { customEmojiUrl, loadCustomEmoji } from "@/Composables/useCustomEmoji"
 import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNotice.vue"
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { OPS_CONTEXTS, opsNotNow, recordVerbaJoin, useVerbaOpsJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
@@ -637,7 +639,8 @@ const renderBody = (message: StaffMessage, text: string) => {
                 item: "flex gap-1.5",
                 marker: "shrink-0 tabular-nums opacity-70",
             },
-        withMentions
+        withMentions,
+        customEmojiUrl
     )
 }
 const ATTACHABLE_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "odt", "ods", "odp", "rtf", "txt", "zip"]
@@ -899,6 +902,7 @@ const markSlackReadOnReturn = () => {
     if (document.visibilityState === "visible" && stick.isPinned()) markSlackRead()
 }
 onMounted(() => document.addEventListener("visibilitychange", markSlackReadOnReturn))
+onMounted(() => void loadCustomEmoji())
 onUnmounted(() => document.removeEventListener("visibilitychange", markSlackReadOnReturn))
 watch(() => slack.newestTs.value, async (ts) => {
     if (!ts) return
@@ -1936,7 +1940,7 @@ const onReactionPick = (emoji: string) => {
                         :title="hasMyReaction(message, emoji) ? ctrans('Remove reaction') : ctrans('React with :emoji', { emoji })"
                         @click="toggleReaction(message, emoji)"
                     >
-                        {{ emoji }} {{ (userIds as number[]).length }}
+                        <EmojiGlyph :emoji="emoji" /> {{ (userIds as number[]).length }}
                     </button>
                 </TransitionGroup>
 
@@ -2013,7 +2017,7 @@ const onReactionPick = (emoji: string) => {
         </div>
 
         <Popover v-if="isDesk" ref="reactionPicker" @show="keepPopoverInPanel(reactionPicker)" @hide="reactionPickerFor = null">
-            <EmojiPicker @pick="onReactionPick" />
+            <EmojiPicker with-custom @pick="onReactionPick" />
         </Popover>
 
         <Popover ref="readInfoPopover" @hide="readInfoMessage = null">
@@ -2176,7 +2180,7 @@ const onReactionPick = (emoji: string) => {
                     <GifPicker class="w-full" @pick="pickGif" @close="showGifPicker = false" />
                 </div>
                 <div v-if="showEmojiPicker" ref="emojiPickerContainer" class="absolute bottom-full left-0 mb-1 z-20">
-                    <EmojiPicker @pick="pickEmoji" />
+                    <EmojiPicker with-custom @pick="pickEmoji" />
                 </div>
                 <DeskMessageEditor
                     v-if="isDesk && directRoute === 'aiku'"

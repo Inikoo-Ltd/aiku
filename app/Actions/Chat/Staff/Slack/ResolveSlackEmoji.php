@@ -339,7 +339,7 @@ class ResolveSlackEmoji
         $targets = [];
         $pending = array_values(array_unique(array_column(array_filter($parsed), 'base')));
         for ($hops = 0; $hops <= self::MAX_ALIAS_HOPS && $pending !== []; $hops++) {
-            $found = SlackEmoji::whereIn('name', $pending)->with('copy')->get()->keyBy('name');
+            $found = SlackEmoji::fromSlack()->whereIn('name', $pending)->with('copy')->get()->keyBy('name');
             $next  = [];
             foreach ($pending as $base) {
                 $emoji = $found[$base] ?? null;

@@ -2646,6 +2646,76 @@ test('Slack emoji names beyond the common list resolve, and any standard emoji o
         ->and($nameOf('not an emoji'))->toBeNull();
 });
 
+test('staff add a custom emoji in Verba that Slack does not know: it is listed for Verba only, its maker or a Verba admin removes it, old messages keep its image, the Slack sync leaves it alone and a Slack emoji of the same name takes it over, HELP-5340', function () {
+    \Illuminate\Support\Facades\Storage::fake('media');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    $group = $this->organisation->group;
+    app()->instance('group', $group);
+    setPermissionsTeamId($group->id);
+    $s      = Str::lower(Str::random(6));
+    $png    = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+    $image  = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('Party Time.png', $png);
+    $maker  = \App\Models\SysAdmin\User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id]);
+    $other  = \App\Models\SysAdmin\User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id]);
+    $admin  = \App\Models\SysAdmin\User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id]);
+    $admin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $group));
+    \App\Models\Chat\SlackEmoji::create(['name' => "slackone-$s", 'url' => "https://emoji.slack-edge.com/T1/slackone-$s/a.png"]);
+
+    actingAs($maker)->post(route('grp.chat.staff.custom_emojis.store'), ['name' => " :Party-$s: ", 'image' => $image()], ['Accept' => 'application/json'])
+        ->assertOk()->assertJsonPath('name', "party-$s");
+    $made = \App\Models\Chat\SlackEmoji::where('name', "party-$s")->sole();
+    expect($made->is_from_slack)->toBeFalse()
+        ->and($made->created_by_user_id)->toBe($maker->id)
+        ->and(file_get_contents($made->copy->getPath()))->toBe($png);
+
+    $store = fn (array $data) => actingAs($other)->post(route('grp.chat.staff.custom_emojis.store'), $data, ['Accept' => 'application/json']);
+    $store(['name' => "party-$s", 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => "slackone-$s", 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => 'thumbsup', 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => 'has space', 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => '30', 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => "doc-$s", 'image' => \Illuminate\Http\UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')])->assertJsonValidationErrors('image');
+
+    $listing = actingAs($other)->getJson(route('grp.chat.staff.custom_emojis.index'))->assertOk();
+    $listed  = collect($listing->json('data'))->keyBy('name');
+    expect($listed["party-$s"])->toMatchArray(['slack' => false, 'by' => $maker->id, 'url' => $made->copy->fullResolutionUrls()['original_url']])
+        ->and($listing->json('can_add'))->toBeTrue()
+        ->and($listing->json('can_remove_any'))->toBeFalse();
+
+    actingAs($other)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "party-$s"))->assertForbidden();
+    actingAs($maker)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "slackone-$s"))->assertForbidden();
+    actingAs($maker)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "party-$s"))->assertOk();
+    $listing = actingAs($other)->getJson(route('grp.chat.staff.custom_emojis.index'))->assertOk();
+    expect(collect($listing->json('data'))->pluck('name'))->not->toContain("party-$s")
+        ->and($listing->json("removed.party-$s"))->toBe($made->copy->fullResolutionUrls()['original_url'])
+        ->and($made->refresh()->removed_at)->not->toBeNull();
+
+    actingAs($other)->post(route('grp.chat.staff.custom_emojis.store'), ['name' => "party-$s", 'image' => $image()], ['Accept' => 'application/json'])->assertOk();
+    expect($made->refresh()->created_by_user_id)->toBe($other->id)->and($made->removed_at)->toBeNull();
+    actingAs($admin)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "party-$s"))->assertOk();
+    actingAs($other)->post(route('grp.chat.staff.custom_emojis.store'), ['name' => "party-$s", 'image' => $image()], ['Accept' => 'application/json'])->assertOk();
+
+    Http::fake([
+        'slack.com/api/emoji.list*' => Http::response(['ok' => true, 'emoji' => ["slackone-$s" => "https://emoji.slack-edge.com/T1/slackone-$s/a.png"]]),
+        'emoji.slack-edge.com/*'    => Http::response($png, 200, ['Content-Type' => 'image/png']),
+    ]);
+    \App\Actions\Chat\Staff\Slack\SyncSlackEmojis::run();
+    expect($made->refresh()->removed_in_slack_at)->toBeNull()
+        ->and($made->removed_at)->toBeNull()
+        ->and(\App\Actions\Chat\Staff\Slack\ResolveSlackEmoji::run("party-$s"))->toBeNull();
+
+    $verbaImage = $made->refresh()->media_id;
+    \App\Actions\Chat\Staff\Slack\StoreSlackEmoji::run("party-$s", "https://emoji.slack-edge.com/T1/party-$s/b.png");
+    expect($made->refresh()->is_from_slack)->toBeTrue()
+        ->and($made->media_id)->not->toBeNull()->not->toBe($verbaImage)
+        ->and(\App\Actions\Chat\Staff\Slack\ResolveSlackEmoji::run("party-$s")['name'])->toBe("party-$s");
+    actingAs($other)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "party-$s"))->assertForbidden();
+
+    $inactive = \App\Models\SysAdmin\User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id, 'status' => false]);
+    expect(\App\Actions\Chat\Staff\Emoji\StoreStaffCustomEmoji::mayAdd($inactive))->toBeFalse()
+        ->and(\App\Actions\Chat\Staff\Emoji\StoreStaffCustomEmoji::mayAdd($other))->toBeTrue();
+});
+
 test('pins and bookmarks of public Slack channels are kept from Slack lists and pin events, a pin of something not kept is skipped and a missing scope fails loudly, INI-424', function () {
     Config::set('services.slack.signing_secret', 'shh');
     Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
