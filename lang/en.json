@@ -27887,5 +27887,6 @@
     "Matched by code, saved when you save": "Matched by code, saved when you save",
     "No SKO in this organisation has this code.": "No SKO in this organisation has this code.",
     ":name removed :person, who no longer works here": ":name removed :person, who no longer works here",
-    "Removed, no longer works here": "Removed, no longer works here"
+    "Removed, no longer works here": "Removed, no longer works here",
+    "The line is shipped, its quantity can only be lowered": "The line is shipped, its quantity can only be lowered"
 }

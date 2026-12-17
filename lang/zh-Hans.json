@@ -38679,5 +38679,6 @@
     "Next period": "下一期间",
     "Last 6 months": "最近 6 个月",
     "Month or range of months": "月份或月份范围",
-    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "此处显示所选月份内每张集装箱发票收取的佣金，并与发票中的商品金额对比。"
+    "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "此处显示所选月份内每张集装箱发票收取的佣金，并与发票中的商品金额对比。",
+    "The line is shipped, its quantity can only be lowered": "该行已发货，其数量只能减少"
 }

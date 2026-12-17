@@ -28238,5 +28238,6 @@
     "Last 6 months": "6 derniers mois",
     "Month or range of months": "Mois ou plage de mois",
     "The commission charged on each container invoice dated in the chosen month or months shows here, against the goods of the invoice.": "La commission facturée sur chaque facture de conteneur datée du ou des mois choisis s'affiche ici, rapportée aux marchandises de la facture.",
-    "Last 3 months": "3 derniers mois"
+    "Last 3 months": "3 derniers mois",
+    "The line is shipped, its quantity can only be lowered": "La ligne est expédiée, sa quantité ne peut être que diminuée"
 }
