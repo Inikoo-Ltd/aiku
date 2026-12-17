@@ -2470,3 +2470,60 @@ test('an opened live chat says when Aura\'s draft is due: from fast chat, or fro
     $website->update(['last_visitor_message_at' => now()]);
     expect($website->fresh()->auraDraftExpectedAt())->toBeNull();
 });
+
+test('telling the customer we are checking keeps Aura drafting, takes the chat and is said once until staff reply (HELP-5336)', function () {
+    $this->travelTo(now()->utc()->next('Wednesday')->setTime(10, 0));
+    $this->shop->update(['send_chat_ai_suggestions' => true]);
+    actingAs($this->user);
+
+    $slovak  = \App\Models\Helpers\Language::where('code', 'sk')->firstOrFail();
+    $session = ChatSession::create([
+        'ulid'                    => (string) Str::ulid(),
+        'status'                  => ChatSessionStatusEnum::WAITING,
+        'channel'                 => ChatChannelEnum::WEBSITE,
+        'guest_identifier'        => 'guest_'.Str::random(5),
+        'language_id'             => 68,
+        'priority'                => ChatPriorityEnum::NORMAL,
+        'shop_id'                 => $this->shop->id,
+        'last_visitor_message_at' => now(),
+    ]);
+    ChatMessage::create([
+        'chat_session_id'      => $session->id,
+        'message_type'         => ChatMessageTypeEnum::TEXT->value,
+        'sender_type'          => ChatSenderTypeEnum::GUEST->value,
+        'message_text'         => 'Aké batérie potrebuje?',
+        'original_language_id' => $slovak->id,
+    ]);
+    $show   = fn () => $this->getJson(route('grp.api.chats.sessions.ai_draft.show', [$session->ulid]))->assertOk();
+    $say    = fn () => $this->postJson(route('grp.api.chats.sessions.checking_message.store', [$session->ulid]));
+    $system = fn () => $session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM->value);
+
+    $show()->assertJsonPath('can_say_checking', true);
+    $this->travel(5)->seconds();
+    $say()->assertOk();
+
+    expect($system()->pluck('message_text')->all())->toBe(['Moment, prosím, overujeme to pre vás.'])
+        ->and($session->fresh()->last_agent_message_at)->toBeNull()
+        ->and($session->assignments()->where('status', 'active')->count())->toBe(1);
+    expect($show()->assertJsonPath('can_say_checking', false)->json('expected_at'))->not->toBeNull();
+
+    $this->travel(5)->seconds();
+    $say()->assertOk();
+    expect($system()->count())->toBe(1);
+
+    $session->update(['last_agent_message_at' => now()->addSecond(), 'last_visitor_message_at' => now()->addSeconds(2)]);
+    $show()->assertJsonPath('can_say_checking', true);
+
+    $session->assignments()->update(['chat_agent_id' => \App\Models\Chat\ChatAgent::create(['user_id' => \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($this->organisation->group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser()->id, 'max_concurrent_chats' => 5, 'is_online' => false, 'current_chat_count' => 0])->id]);
+    $say()->assertForbidden();
+
+    $session->update(['channel' => ChatChannelEnum::EMAIL]);
+    $show()->assertJsonPath('can_say_checking', false);
+    expect($system()->count())->toBe(1);
+
+    $whatsapp = noiseTestWhatsappSession($this->shop, '+421900'.random_int(100000, 999999), 'Which batteries does it take?');
+    $whatsapp->update(['last_visitor_message_at' => now()]);
+    $this->getJson(route('grp.api.chats.meta.sessions.ai_draft.show', [$whatsapp->ulid]))->assertOk()->assertJsonPath('can_say_checking', true);
+    $this->postJson(route('grp.api.chats.meta.sessions.checking_message.store', [$whatsapp->ulid]))->assertUnprocessable();
+    expect(data_get($whatsapp->fresh()->metadata, \App\Actions\Chat\ChatSession\SendChatCheckingMessage::SENT_KEY))->toBeNull();
+});

@@ -1,4 +1,7 @@
 {
+    "One moment please, we are checking this for you.": "Ett ögonblick, vi kontrollerar detta åt dig.",
+    "Tell the customer you are checking": "Säg till kunden att du kontrollerar",
+    "The message could not be sent to the customer.": "Meddelandet kunde inte skickas till kunden.",
     "Their messages in this chat are already in Verba.": "Personens meddelanden i den här chatten finns redan i Verba.",
     ":name would like to read your messages from :workspace in Verba 👋": ":name vill läsa dina meddelanden från :workspace i Verba 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": "Din sida av din Slack-chatt med :name i :workspace visas som en lucka i Verba. För att hämta den öppnar du din profil, går till Slack och säger ja för :workspace. Valet är helt ditt.",

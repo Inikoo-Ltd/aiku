@@ -1,4 +1,7 @@
 {
+    "One moment please, we are checking this for you.": "कृपया एक क्षण रुकें, हम आपके लिए इसकी जाँच कर रहे हैं।",
+    "Tell the customer you are checking": "ग्राहक को बताएँ कि आप जाँच कर रहे हैं",
+    "The message could not be sent to the customer.": "संदेश ग्राहक को नहीं भेजा जा सका।",
     "Their messages in this chat are already in Verba.": "इस चैट में इनके संदेश पहले से Verba में हैं।",
     ":name would like to read your messages from :workspace in Verba 👋": ":name Verba में :workspace से आपके संदेश पढ़ना चाहते हैं 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": ":workspace में :name के साथ आपकी Slack चैट का आपका हिस्सा Verba में खाली जगह के रूप में दिखता है। इसे लाने के लिए अपनी प्रोफ़ाइल खोलें, Slack पर जाएँ और :workspace के लिए हाँ कहें। यह पूरी तरह आपकी मर्ज़ी है।",

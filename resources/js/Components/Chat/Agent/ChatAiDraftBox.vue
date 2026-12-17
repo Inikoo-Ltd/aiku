@@ -65,6 +65,9 @@ interface Draft {
 const draft = ref<Draft | null>(null)
 const checkedFor = ref<string | null>(null)
 const expectedAt = ref<number | null>(null)
+const canSayChecking = ref(false)
+const isSayingChecking = ref(false)
+const checkingError = ref<string | null>(null)
 const noteOpen = ref(false)
 const staffTranslation = ref<{ language: string, language_id?: number, editable?: boolean, text?: string | null, staff_note: string | null, checked: string[], labels: Record<number, string>, questions?: string[] } | null>(null)
 const showTranslation = ref(false)
@@ -132,6 +135,8 @@ const load = async () => {
 
         draft.value = data?.data ?? null
         expectedAt.value = data?.expected_at ? new Date(data.expected_at).getTime() : null
+        canSayChecking.value = !!data?.can_say_checking
+        if (!canSayChecking.value) checkingError.value = null
         // A new customer message reloads the same draft: its translation is kept, not asked for again.
         if (draft.value && draft.value.id === kept.id && kept.translation) {
             staffTranslation.value = kept.translation
@@ -144,6 +149,7 @@ const load = async () => {
         if (thisLoad !== latestLoad) return
         clear()
         expectedAt.value = null
+        canSayChecking.value = false
     }
 }
 
@@ -159,6 +165,24 @@ const bakingLabel = computed(() => {
 watch(now, (time) => {
     if (props.inline && bakingLabel.value && expectedAt.value !== null && expectedAt.value < time.getTime()) load()
 })
+
+// Sent as the system, so the customer still counts as waiting and Aura's draft still comes.
+const sayChecking = async () => {
+    const sessionUlid = props.sessionUlid
+    if (!sessionUlid || isSayingChecking.value) return
+    isSayingChecking.value = true
+    checkingError.value = null
+
+    try {
+        await axios.post(route(props.whatsapp ? "grp.api.chats.meta.sessions.checking_message.store" : "grp.api.chats.sessions.checking_message.store", [sessionUlid]))
+        if (props.sessionUlid === sessionUlid) await load()
+    } catch (error: any) {
+        if (props.sessionUlid === sessionUlid) checkingError.value = error?.response?.data?.message ?? ctrans("The message could not be sent to the customer.")
+    } finally {
+        isSayingChecking.value = false
+    }
+}
+watch(() => props.sessionUlid, () => { checkingError.value = null })
 
 const usedKey = ref<string | null>(null)
 const suggestionsKey = computed(() => [props.sessionUlid ?? "", draft.value?.id ?? ""].join("|"))
@@ -390,7 +414,7 @@ const replaceText = (draftId: number, text: string) => {
     showTranslation.value = false
 }
 
-defineExpose({ hasNotes, take, draft, bakingLabel, busy, offerToEditor, replaceText, discard: () => decide("discard"), translating, showTranslation, toggleTranslation, savingEditLanguage, setEditInMyLanguage, editSwitchPt })
+defineExpose({ hasNotes, take, draft, bakingLabel, canSayChecking, isSayingChecking, checkingError, sayChecking, busy, offerToEditor, replaceText, discard: () => decide("discard"), translating, showTranslation, toggleTranslation, savingEditLanguage, setEditInMyLanguage, editSwitchPt })
 </script>
 
 <template>

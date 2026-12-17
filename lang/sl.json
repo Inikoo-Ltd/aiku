@@ -1,4 +1,7 @@
 {
+    "One moment please, we are checking this for you.": "Trenutek, prosimo, to preverjamo za vas.",
+    "Tell the customer you are checking": "Sporoči stranki, da preverjaš",
+    "The message could not be sent to the customer.": "Sporočila ni bilo mogoče poslati stranki.",
     "Their messages in this chat are already in Verba.": "Sporočila te osebe v tem klepetu so že v Verbi.",
     ":name would like to read your messages from :workspace in Verba 👋": ":name bi rad(a) v Verbi bral(a) vaša sporočila iz :workspace 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": "Vaša stran klepeta v Slacku z :name v :workspace je v Verbi prikazana kot vrzel. Če jo želite prenesti, odprite svoj profil, pojdite na Slack in potrdite za :workspace. Izbira je povsem vaša.",

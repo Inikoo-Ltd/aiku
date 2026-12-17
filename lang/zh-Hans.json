@@ -1,4 +1,7 @@
 {
+    "One moment please, we are checking this for you.": "请稍等，我们正在为您核实。",
+    "Tell the customer you are checking": "告诉客户您正在核实",
+    "The message could not be sent to the customer.": "消息未能发送给客户。",
     "Custom emoji from Slack": "来自 Slack 的自定义表情",
     "Made in Verba, not shown in Slack": "在 Verba 中创建，Slack 中不显示",
     "Could not remove it. Try again.": "无法移除。请重试。",

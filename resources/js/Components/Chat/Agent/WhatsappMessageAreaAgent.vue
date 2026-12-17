@@ -1544,6 +1544,9 @@ onUnmounted(() => {
                 <p v-else-if="aiDraftBox?.bakingLabel && unansweredMessageId && !newMessage.trim() && !templateOnly && !hasTemplate" class="px-4 text-[11px] text-gray-500">
                     <FontAwesomeIcon :icon="faBirthdayCake" class="text-pink-400" fixed-width aria-hidden="true" />
                     {{ aiDraftBox.bakingLabel }}
+                    <button v-if="aiDraftBox?.canSayChecking" type="button" class="ml-1 text-gray-600 underline hover:text-gray-900 disabled:opacity-50"
+                        :disabled="aiDraftBox.isSayingChecking" @click="aiDraftBox.sayChecking()">{{ ctrans("Tell the customer you are checking") }}</button>
+                    <span v-if="aiDraftBox?.checkingError" role="alert" class="ml-1 text-red-600">{{ aiDraftBox.checkingError }}</span>
                 </p>
 
                 <div class="flex items-center justify-between px-2 pb-2 pt-1">

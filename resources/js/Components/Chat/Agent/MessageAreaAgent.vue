@@ -2649,6 +2649,9 @@ const handleClickOutside = (e: MouseEvent) => {
             <p v-else-if="auraBakingLabel && !showAuraRow" class="mt-1 px-1 text-[11px] text-gray-500">
                 <FontAwesomeIcon :icon="faBirthdayCake" class="text-pink-400" fixed-width aria-hidden="true" />
                 {{ auraBakingLabel }}
+                <button v-if="aiDraftBox?.canSayChecking" type="button" class="ml-1 text-gray-600 underline hover:text-gray-900 disabled:opacity-50"
+                    :disabled="aiDraftBox.isSayingChecking" @click="aiDraftBox.sayChecking()">{{ ctrans("Tell the customer you are checking") }}</button>
+                <span v-if="aiDraftBox?.checkingError" role="alert" class="ml-1 text-red-600">{{ aiDraftBox.checkingError }}</span>
             </p>
             </div>
             <div v-if="!readOnly && !isTrashed && !isClosed" data-aura-box class="flex min-w-0 flex-col gap-1.5"
