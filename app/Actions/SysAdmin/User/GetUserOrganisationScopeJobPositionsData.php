@@ -20,14 +20,9 @@ class GetUserOrganisationScopeJobPositionsData
     public function handle(User $user, Organisation $organisation): array
     {
 
-        $organisationsWhereUserIsEmployee = $user->employees()->pluck('employees.organisation_id')->toArray();
+        $employee = $user->employeeInOrganisation($organisation->id);
 
-
-
-        if (in_array($organisation->id, $organisationsWhereUserIsEmployee)) {
-            // get job positions data from the employee
-            $employee = $user->employees()->where('employees.organisation_id', $organisation->id)->first();
-
+        if ($employee) {
             return GetEmployeeJobPositionsData::run($employee);
         } else {
             return $user->pseudoJobPositions()->wherePivot('user_has_pseudo_job_positions.organisation_id', $organisation->id)->get()->map(function ($jobPosition) use ($organisation) {

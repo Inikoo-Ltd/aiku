@@ -1,4 +1,9 @@
 {
+    ":name left :organisation, so job positions there give no access and cannot be changed": ":name 已离开 :organisation，因此那里的职位不提供任何权限，也无法更改",
+    "Left :date": "已于 :date 离职",
+    "Left this company": "已离开本公司",
+    "This person is no longer an employee here, so job positions in this company give no access and cannot be changed.": "此人已不再是这里的员工，因此本公司的职位不提供任何权限，也无法更改。",
+    "See the employee record": "查看员工档案",
     "Their messages in this chat are already in Verba.": "此人在此聊天中的消息已在 Verba 中。",
     ":name would like to read your messages from :workspace in Verba 👋": ":name 想在 Verba 中阅读您在 :workspace 的消息 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": "您与 :name 在 :workspace 的 Slack 聊天中，您这一方在 Verba 中显示为空缺。如需导入，请打开您的个人资料，进入 Slack，并为 :workspace 选择同意。完全由您决定。",

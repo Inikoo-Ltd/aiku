@@ -1,4 +1,9 @@
 {
+    ":name left :organisation, so job positions there give no access and cannot be changed": ":name dejó :organisation, así que los puestos de trabajo allí no dan acceso y no se pueden cambiar",
+    "Left :date": "Baja :date",
+    "Left this company": "Ya no trabaja en esta empresa",
+    "This person is no longer an employee here, so job positions in this company give no access and cannot be changed.": "Esta persona ya no es empleada aquí, así que los puestos de trabajo en esta empresa no dan acceso y no se pueden cambiar.",
+    "See the employee record": "Ver la ficha del empleado",
     "Their messages in this chat are already in Verba.": "Los mensajes de esta persona en este chat ya están en Verba.",
     ":name would like to read your messages from :workspace in Verba 👋": ":name quiere leer sus mensajes de :workspace en Verba 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": "Su parte del chat de Slack con :name en :workspace aparece como un hueco en Verba. Para traerla, abra su perfil, vaya a Slack y diga que sí para :workspace. La decisión es totalmente suya.",

@@ -1,4 +1,9 @@
 {
+    ":name left :organisation, so job positions there give no access and cannot be changed": ":name a plecat de la :organisation, deci posturile de acolo nu oferă acces și nu pot fi modificate",
+    "Left :date": "Plecare :date",
+    "Left this company": "Nu mai lucrează în această companie",
+    "This person is no longer an employee here, so job positions in this company give no access and cannot be changed.": "Această persoană nu mai este angajată aici, deci posturile din această companie nu oferă acces și nu pot fi modificate.",
+    "See the employee record": "Vezi fișa angajatului",
     "Their messages in this chat are already in Verba.": "Mesajele acestei persoane din acest chat sunt deja în Verba.",
     ":name would like to read your messages from :workspace in Verba 👋": ":name ar dori să vă citească mesajele din :workspace în Verba 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": "Partea dumneavoastră din chatul Slack cu :name în :workspace apare ca un gol în Verba. Pentru a o aduce, deschideți profilul, mergeți la Slack și spuneți da pentru :workspace. Alegerea vă aparține în întregime.",

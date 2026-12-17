@@ -1,4 +1,9 @@
 {
+    ":name left :organisation, so job positions there give no access and cannot be changed": ":name už nepracuje v :organisation, takže pracovné pozície tam nedávajú prístup a nedajú sa zmeniť",
+    "Left :date": "Odchod :date",
+    "Left this company": "Už v tejto firme nepracuje",
+    "This person is no longer an employee here, so job positions in this company give no access and cannot be changed.": "Táto osoba tu už nie je zamestnancom, takže pracovné pozície v tejto firme nedávajú prístup a nedajú sa zmeniť.",
+    "See the employee record": "Zobraziť kartu zamestnanca",
     "Their messages in this chat are already in Verba.": "Správy tohto kolegu v tomto chate už vo Verbe sú.",
     ":name would like to read your messages from :workspace in Verba 👋": ":name si chce vo Verbe prečítať vaše správy z :workspace 👋",
     "Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.": "Vaša strana chatu v Slacku s :name v :workspace sa vo Verbe zobrazuje ako medzera. Ak ju chcete preniesť, otvorte svoj profil, prejdite do Slacku a potvrďte súhlas pre :workspace. Je to úplne na vás.",

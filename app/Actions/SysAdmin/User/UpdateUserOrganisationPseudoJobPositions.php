@@ -21,7 +21,9 @@ use App\Http\Resources\SysAdmin\User\UserResource;
 use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
+use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 class UpdateUserOrganisationPseudoJobPositions extends OrgAction
@@ -38,7 +40,12 @@ class UpdateUserOrganisationPseudoJobPositions extends OrgAction
         $jobPositions = Arr::pull($modelData, 'job_positions', []);
         $jobPositions = $this->reorganisePositionsSlugsToIds($jobPositions, $organisation);
 
-        $employee = $user->employees()->where('employees.organisation_id', $organisation->id)->first();
+        $employee = $user->employeeInOrganisation($organisation->id);
+        if ($employee?->state === EmployeeStateEnum::LEFT) {
+            throw ValidationException::withMessages([
+                'job_positions' => __(':name left :organisation, so job positions there give no access and cannot be changed', ['name' => $employee->contact_name, 'organisation' => $organisation->name]),
+            ]);
+        }
         if ($employee) {
             if (!$this->asAction && !request()->user()->authTo('sysadmin.edit')) {
                 $jobPositions = $this->keepWithheldJobPositionsAsTheyWere($jobPositions, $organisation, request()->user(), $employee);
