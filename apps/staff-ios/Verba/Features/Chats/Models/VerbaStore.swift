@@ -257,7 +257,7 @@ final class VerbaStore {
         let peopleWithVerbaDM = Set(conversationChats.compactMap(\.directPersonID))
         let slackDirectChats = (desks?.slackDirectChannels ?? [])
             .filter { $0.isClosed != true && ($0.otherUserId.map { !peopleWithVerbaDM.contains(identity.local($0)) } ?? true) }
-            .map { VerbaRemote.directChat($0, starred: starred) }
+            .map { VerbaRemote.directChat($0, identity: identity, starred: starred) }
         var seen = Set<String>()
         let earlier = Dictionary(chats.filter(\.isSlack).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         chats = (conversationChats + deskChats + slackDirectChats)

@@ -67,6 +67,11 @@ struct VerbaChatView: View {
                 if let gaps = store.directGaps[chatID] {
                     VerbaDirectGapsNotice(chatID: chatID, gaps: gaps)
                 }
+                if let chat, chat.kind == .slackDirect, chat.isArchived == false, let personID = chat.otherPersonID {
+                    VerbaOutsideHoursNotice(personID: personID, name: chat.title)
+                } else if let chat, let personID = chat.directPersonID {
+                    VerbaOutsideHoursNotice(personID: personID, name: store.title(of: chat), showsLeave: false)
+                }
                 if chat?.kind == .alerts {
                     alertsFooter
                 } else if chat?.isArchived == true, chat?.isSlack == true {

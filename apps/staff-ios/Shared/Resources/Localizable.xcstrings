@@ -230739,6 +230739,142 @@
         }
       }
     },
+    "It is %1$@ for %2$@, outside their working hours.": {
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "За %2$@ е %1$@, извън работното време."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "U %2$@ je %1$@, mimo pracovní dobu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bei %2$@ ist es %1$@, außerhalb der Arbeitszeit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hora de %2$@: %1$@, fuera de su horario laboral."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Il est %1$@ pour %2$@, en dehors de ses heures de travail."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$@ के यहाँ %1$@ बजे हैं, उनके कार्य समय के बाहर।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kod %2$@ je %1$@, izvan radnog vremena."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$@ számára most %1$@ van, munkaidőn kívül."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Sekarang pukul %1$@ bagi %2$@, di luar jam kerjanya."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Per %2$@ sono le %1$@, fuori dal suo orario di lavoro."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$@ さんの現地時刻は %1$@ で、勤務時間外です。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$@ tagad ir %1$@, ārpus darba laika."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$@ को समय %1$@ हो, उहाँको काम गर्ने समयबाहिर।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Bij %2$@ is het %1$@, buiten werktijd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "U osoby %2$@ jest %1$@, poza jej godzinami pracy."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "São %1$@ para %2$@, fora do respetivo horário de trabalho."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pentru %2$@ este ora %1$@, în afara programului său de lucru."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ má teraz %1$@, čo je mimo pracovnej doby."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Hos %2$@ är klockan %1$@, utanför arbetstid."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "%2$@ için saat %1$@, mesai saatleri dışında."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "У %2$@ зараз %1$@, поза робочим часом."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ 当地时间为 %1$@，不在其工作时间内。"
+          }
+        }
+      }
+    },
     "It is removed from the V·Desk in Slack too.": {
       "extractionState": "manual",
       "localizations": {

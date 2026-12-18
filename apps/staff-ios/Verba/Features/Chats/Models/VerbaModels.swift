@@ -23,18 +23,24 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
     }
 
     @MainActor
+    var leaveLabel: String? {
+        guard let leaveEnd else { return nil }
+        let isPartOfDay = leaveUntil?.count != 10 && Calendar.current.component(.second, from: leaveEnd) == 0
+        let formatter = DateFormatter()
+        formatter.locale = L10n.formatLocale
+        if isPartOfDay {
+            formatter.dateFormat = "HH:mm"
+        } else {
+            formatter.timeZone = leaveUntil?.count == 10 ? TimeZone(identifier: "UTC") : .current
+            formatter.setLocalizedDateFormatFromTemplate("EEE d MMM")
+        }
+        return L10n.format("On leave until %@", formatter.string(from: leaveEnd))
+    }
+
+    @MainActor
     var shownStatus: String? {
-        if let leaveEnd {
-            let isPartOfDay = leaveUntil?.count != 10 && Calendar.current.component(.second, from: leaveEnd) == 0
-            let formatter = DateFormatter()
-            formatter.locale = L10n.formatLocale
-            if isPartOfDay {
-                formatter.dateFormat = "HH:mm"
-            } else {
-                formatter.timeZone = leaveUntil?.count == 10 ? TimeZone(identifier: "UTC") : .current
-                formatter.setLocalizedDateFormatFromTemplate("EEE d MMM")
-            }
-            return "🌴 " + L10n.format("On leave until %@", formatter.string(from: leaveEnd))
+        if let leaveLabel {
+            return "🌴 " + leaveLabel
         }
         if let statusUntil, statusUntil <= .now { return nil }
         guard statusEmoji != nil || statusText != nil else { return nil }
@@ -151,6 +157,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var memberEvents: [VerbaMemberEvent] = []
     var contextURL: URL?
     var task: VerbaChatTask?
+    var otherPersonID: Int?
 
     var isSlack: Bool {
         slackChannelID != nil
