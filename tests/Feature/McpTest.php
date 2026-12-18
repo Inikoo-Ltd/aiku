@@ -3751,6 +3751,30 @@ describe('sql tiers', function () {
         expect($sales->select('SELECT id FROM invoices LIMIT 1'))->toBeArray();
     });
 
+    test('chat settings are readable without the keys kept beside them', function () {
+        $shopSettings  = $this->shop->settings;
+        $groupSettings = $this->group->settings;
+        $this->shop->update(['settings' => array_merge($shopSettings ?? [], [
+            'chat'  => ['email_split_new_threads' => true, 'slack_token' => 'xoxb-secret', 'widget_key' => 'wk-secret'],
+            'gmail' => ['email' => 'help@example.com', 'blocked_senders' => ['spam@example.com'], 'refresh_token' => 'gmail-secret'],
+        ])]);
+        $this->group->update(['settings' => array_merge($groupSettings ?? [], ['chat' => ['carrier_domains' => ['basware.com']]])]);
+
+        try {
+            SyncMcpSqlRoles::run();
+            $feedback = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'feedback']));
+            $shopRow  = $feedback->selectOne("SELECT chat::text AS chat, gmail::text AS gmail FROM chat_settings WHERE scope = 'shop' AND shop_id = ?", [$this->shop->id]);
+            $groupRow = $feedback->selectOne("SELECT chat->'carrier_domains' AS domains FROM chat_settings WHERE scope = 'group' AND group_id = ?", [$this->group->id]);
+
+            expect($groupRow->domains)->toBe('["basware.com"]')
+                ->and($shopRow->chat)->toContain('email_split_new_threads')->not->toContain('secret')
+                ->and($shopRow->gmail)->toContain('spam@example.com')->not->toContain('secret');
+        } finally {
+            $this->shop->update(['settings' => $shopSettings]);
+            $this->group->update(['settings' => $groupSettings]);
+        }
+    });
+
     test('pay columns are readable through payroll only', function () {
         SyncMcpSqlRoles::run();
         $hr      = DB::connection(GetMcpSqlConnection::make()->forTiers(['base', 'hr']));
