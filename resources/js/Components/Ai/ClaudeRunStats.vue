@@ -180,7 +180,7 @@ const workersShare = (totals: ClaudeRunTotals) => (totals.cost ? Math.round((100
                     </tr>
                 </thead>
                 <tbody>
-                    <tr v-for="group in groups" :key="group.name" class="border-b border-gray-100 text-right text-gray-600">
+                    <tr v-for="group in groups" :key="group.name" class="border-b border-gray-100 text-right text-gray-600 last:border-b-0">
                         <td class="whitespace-nowrap py-2 pr-4 text-gray-800" :class="nameAlign">
                             <Link v-if="groupUrl(group.name)" :href="groupUrl(group.name)!" class="text-gray-800 hover:underline">{{ group.label }}</Link>
                             <template v-else>{{ group.label }}</template>
@@ -202,7 +202,7 @@ const workersShare = (totals: ClaudeRunTotals) => (totals.cost ? Math.round((100
                     </tr>
                 </tbody>
                 <tfoot v-if="groups.length > 1">
-                    <tr class="text-right font-medium text-gray-900">
+                    <tr class="border-t border-gray-400 text-right font-medium text-gray-900">
                         <td class="py-2 pr-4" :class="nameAlign">{{ ctrans("Total") }}</td>
                         <td class="px-3 py-2">{{ total.runs.toLocaleString() }}</td>
                         <td class="px-3 py-2">{{ total.no_result.toLocaleString() }}</td>
