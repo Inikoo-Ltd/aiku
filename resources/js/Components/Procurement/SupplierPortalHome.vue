@@ -11,6 +11,7 @@ import { computed } from "vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import SupplierPortalStatCard from "@/Components/Procurement/SupplierPortalStatCard.vue"
 import InformationIcon from "@/Components/Utils/InformationIcon.vue"
+import type { FeedbackCard } from "@/Components/Procurement/StockDeliveryFeedbackCards.vue"
 import type { JourneyRibbon } from "@/Components/SupplyChain/PurchaseOrderJourneyRibbon.vue"
 import ZoomableImage from "@/Components/Utils/ZoomableImage.vue"
 import type { Image as ImageProxy } from "@/types/Image"
@@ -19,9 +20,9 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faArrowUp, faArrowDown, faBox, faBuilding, faChevronRight, faClipboard, faEnvelope, faEnvelopeOpenText, faExclamationTriangle, faCheckCircle, faClock, faMapMarkerAlt, faPhone, faStar, faStopwatch, faTrophy, faUsers, faUserTie } from "@fal"
+import { faArrowUp, faArrowDown, faBuilding, faChevronRight, faClipboard, faEnvelope, faEnvelopeOpenText, faExclamationTriangle, faCheckCircle, faClock, faMapMarkerAlt, faPhone, faStar, faTachometerAltFast, faTrophy, faUsers, faUserTie } from "@fal"
 
-library.add(faArrowUp, faArrowDown, faBox, faBuilding, faChevronRight, faClipboard, faEnvelope, faEnvelopeOpenText, faExclamationTriangle, faCheckCircle, faClock, faMapMarkerAlt, faPhone, faStar, faStopwatch, faTrophy, faUsers, faUserTie)
+library.add(faArrowUp, faArrowDown, faBuilding, faChevronRight, faClipboard, faEnvelope, faEnvelopeOpenText, faExclamationTriangle, faCheckCircle, faClock, faMapMarkerAlt, faPhone, faStar, faTachometerAltFast, faTrophy, faUsers, faUserTie)
 
 interface Person {
 	contact_name: string | null
@@ -62,8 +63,8 @@ const props = defineProps<{
 	buyers?: { organisations: string[]; country_code: string | null; name: string | null; email: string | null; is_main?: boolean }[]
 	contactsLoading?: boolean
 	summary?: PortalSummary
-	sales?: { products: number; selling: number }
 	feedback?: { customers: { rating: number | null; reviews: number; refund_percent: number | null; recent: { code: string; rating: number; message: string; date: string }[] } }
+	deliveryFeedback?: FeedbackCard[]
 	openOrders: number
 	orders?: { ribbons: JourneyRibbon[] }
 	theme: PortalTheme
@@ -71,7 +72,7 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-	go: [tab: "products" | "purchase_orders" | "sales"]
+	go: [tab: "purchase_orders" | "sales"]
 	open: [purchaseOrderId: number]
 }>()
 
@@ -124,6 +125,26 @@ const statusPill = (ribbon: JourneyRibbon): { label: string; class: string; icon
 }
 
 const orderAmount = (ribbon: JourneyRibbon): string => (ribbon.amount !== null && ribbon.currency_code ? String(locale.currencyFormat(ribbon.currency_code, ribbon.amount)) : "")
+
+const deliveryRatings = computed(() => (props.deliveryFeedback ?? []).flatMap((card) => (card.rating === null ? [] : [card.rating])))
+const feedbackRatings = computed(() => [
+	{
+		key: "customers",
+		label: ctrans("Customer feedback"),
+		loading: !props.feedback,
+		rating: props.feedback?.customers.rating ?? null,
+		count: props.feedback?.customers.reviews ?? 0,
+		empty: ctrans("No public reviews yet"),
+	},
+	{
+		key: "deliveries",
+		label: ctrans("Delivery feedback"),
+		loading: !props.deliveryFeedback,
+		rating: deliveryRatings.value.length ? deliveryRatings.value.reduce((total, rating) => total + rating, 0) / deliveryRatings.value.length : null,
+		count: deliveryRatings.value.length,
+		empty: ctrans("No delivery feedback yet"),
+	},
+])
 
 const productionGap = (production: NonNullable<PortalSummary["production"]>, average: number) => String(Math.round(Math.abs(average - production.target) * 10) / 10)
 </script>
@@ -232,43 +253,46 @@ const productionGap = (production: NonNullable<PortalSummary["production"]>, ave
 			</SupplierPortalStatCard>
 
 			<SupplierPortalStatCard
-				:label="summary?.country ? ctrans('Production time to CHO in :country', { country: summary.country.name }) : ctrans('Production time to CHO')"
-				icon="fal fa-stopwatch"
-				:accent="accent"
-				:loading="!summary?.production">
-				<template v-if="summary?.production">
-					<template v-if="summary.production.average !== null">
-						<p class="text-2xl font-semibold tabular-nums text-gray-900">{{ ctrans(":days days", { days: String(summary.production.average) }) }}</p>
-						<p
-							class="mt-1.5 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium"
-							:class="summary.production.average > summary.production.target ? 'bg-amber-50 text-amber-700' : 'bg-green-50 text-green-700'">
-							{{
-								summary.production.average > summary.production.target
-									? ctrans("+:days days above the :target day target", { days: productionGap(summary.production, summary.production.average), target: String(summary.production.target) })
-									: ctrans(":days days below the :target day target", { days: productionGap(summary.production, summary.production.average), target: String(summary.production.target) })
-							}}
-						</p>
-						<p v-if="summary.production.position" class="mt-1.5 text-xs text-gray-600">{{ ctrans("#:position of :count suppliers in :country", { position: String(summary.production.position), count: String(summary.production.of), country: summary.country?.name ?? "" }) }}</p>
-						<p v-else class="mt-1.5 text-xs text-gray-500">{{ ctrans("Not enough data to rank") }}</p>
-					</template>
-					<p v-else class="text-sm text-gray-500">{{ ctrans("Not enough data to rank") }}</p>
+				:label="ctrans('Performance rating')"
+				icon="fal fa-star"
+				:accent="accent">
+				<dl class="divide-y divide-gray-100 text-xs">
+					<div v-for="row in feedbackRatings" :key="row.key" class="flex items-baseline justify-between gap-3 py-2 first:pt-0">
+						<dt class="text-gray-600">{{ row.label }}</dt>
+						<dd v-if="row.loading" class="skeleton h-5 w-16 rounded" />
+						<dd v-else-if="row.rating !== null" class="whitespace-nowrap tabular-nums">
+							<span class="text-amber-500" aria-hidden="true">★</span>
+							<span class="text-lg font-semibold text-gray-900">{{ row.rating.toFixed(2) }}</span>
+							<span class="text-gray-500"> / 5 ({{ row.count }})</span>
+						</dd>
+						<dd v-else class="text-right text-gray-500">{{ row.empty }}</dd>
+					</div>
+				</dl>
+			</SupplierPortalStatCard>
+
+			<SupplierPortalStatCard :label="ctrans('Speed rating')" icon="fal fa-tachometer-alt-fast" :accent="accent" :loading="!summary">
+				<template v-if="summary?.production && summary.production.average !== null">
+					<p class="text-xs text-gray-600">{{ ctrans("Production time to CHO") }}</p>
+					<p class="mt-0.5 text-2xl font-semibold tabular-nums text-gray-900">{{ ctrans(":days days", { days: String(summary.production.average) }) }}</p>
+					<p
+						class="mt-1.5 inline-block rounded-full px-2 py-0.5 text-xs font-medium"
+						:class="summary.production.average > summary.production.target ? 'bg-amber-50 text-amber-700' : 'bg-green-50 text-green-700'">
+						{{
+							summary.production.average > summary.production.target
+								? ctrans("+:days days above the :target day target", { days: productionGap(summary.production, summary.production.average), target: String(summary.production.target) })
+								: ctrans(":days days below the :target day target", { days: productionGap(summary.production, summary.production.average), target: String(summary.production.target) })
+						}}
+					</p>
+					<p v-if="summary.production.position" class="mt-1.5 text-xs text-gray-600">{{ ctrans("#:position of :count suppliers in :country", { position: String(summary.production.position), count: String(summary.production.of), country: summary.country?.name ?? "" }) }}</p>
+					<p v-else class="mt-1.5 text-xs text-gray-500">{{ ctrans("Not enough data to rank") }}</p>
 				</template>
+				<p v-else class="text-sm text-gray-500">{{ ctrans("Not enough data to rank") }}</p>
 				<template v-if="summary?.production" #note>
 					{{
 						summary.production.orders
 							? ctrans("CHO = Clean Hand Over. Average days from :start to CHO of your :count orders handed over in the last 12 months; ranked from :minimum orders.", { start: summary.production.start, count: String(summary.production.orders), minimum: String(summary.production.minimum) })
 							: ctrans("CHO = Clean Hand Over. Days from :start to CHO, once your agent or our team records both dates on your orders; ranked from :minimum orders.", { start: summary.production.start, minimum: String(summary.production.minimum) })
 					}}
-				</template>
-			</SupplierPortalStatCard>
-
-			<SupplierPortalStatCard :label="ctrans('Products listed')" icon="fal fa-box" :accent="accent" :loading="!sales" clickable @click="emit('go', 'products')">
-				<template v-if="sales">
-					<p class="text-2xl font-semibold tabular-nums text-gray-900">{{ sales.products }}</p>
-					<p class="mt-1.5 text-xs text-gray-600">{{ ctrans(":count sold in the last 12 months", { count: String(sales.selling) }) }}</p>
-					<div v-if="sales.products" class="mt-3 h-1.5 overflow-hidden rounded-full bg-gray-100">
-						<div class="h-full rounded-full" :style="{ width: `${Math.min(100, Math.round((sales.selling / sales.products) * 100))}%`, backgroundColor: accent.colour }" />
-					</div>
 				</template>
 			</SupplierPortalStatCard>
 		</section>
