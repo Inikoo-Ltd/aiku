@@ -182,6 +182,7 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
     {
         $customerWrote = $chatSession->messages()
             ->whereIn('sender_type', [ChatSenderTypeEnum::USER, ChatSenderTypeEnum::GUEST])
+            ->latest('created_at')
             ->latest('id')
             ->value('message_text');
 
@@ -297,6 +298,7 @@ class CustomerServiceChatTool extends AikuCustomerServiceTool
     {
         return $chatSession->messages()
             ->with('originalLanguage:id,code')
+            ->latest('created_at')
             ->latest('id')
             ->limit(30)
             ->get()

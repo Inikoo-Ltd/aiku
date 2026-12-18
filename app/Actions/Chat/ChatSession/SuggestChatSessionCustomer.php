@@ -250,6 +250,7 @@ class SuggestChatSessionCustomer
     {
         $text = $chatSession->messages()
             ->where('sender_type', ChatSenderTypeEnum::GUEST)
+            ->latest('created_at')
             ->latest('id')
             ->limit(10)
             ->pluck('message_text')

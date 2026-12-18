@@ -100,7 +100,7 @@ class RememberVerifiedChatFact
             return 'Tax rates and who is charged VAT are never stored as facts: they change and depend on the delivery address. Read the tax category of the customer\'s order instead.';
         }
 
-        $customerWrote = $chatSession->messages()->whereIn('sender_type', [ChatSenderTypeEnum::GUEST, ChatSenderTypeEnum::USER])->latest('id')->limit(50)
+        $customerWrote = $chatSession->messages()->whereIn('sender_type', [ChatSenderTypeEnum::GUEST, ChatSenderTypeEnum::USER])->latest('created_at')->latest('id')->limit(50)
             ->get(['message_text', 'original_text'])
             ->map(fn ($message) => $message->message_text.' '.$message->original_text)
             ->implode(' ');

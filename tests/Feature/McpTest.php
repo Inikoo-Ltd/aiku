@@ -4129,6 +4129,18 @@ describe('customer service tools', function () {
             'is_read'              => true,
         ]);
         $openedWhatsapp = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $whatsapp->ulid]))->content(), true);
+        $importedHistory = App\Models\Chat\MetaChatMessage::create([
+            'meta_chat_session_id' => $whatsapp->id,
+            'meta_channel_id'      => $whatsapp->meta_channel_id,
+            'message_type'         => App\Enums\CRM\Livechat\ChatMessageTypeEnum::TEXT,
+            'sender_type'          => App\Enums\CRM\Livechat\ChatSenderTypeEnum::USER,
+            'message_text'         => 'Imported from the WhatsApp Business app history',
+            'is_read'              => true,
+        ]);
+        App\Models\Chat\MetaChatMessage::whereKey($importedHistory->id)->update(['created_at' => now()->subDays(30)]);
+        $afterImport = json_decode((string) app(App\Mcp\Tools\CustomerServiceChatTool::class)->handle(new Laravel\Mcp\Request(['chat_id' => $whatsapp->ulid]))->content(), true);
+        expect($afterImport['messages'][0]['text'])->toBe('Imported from the WhatsApp Business app history')
+            ->and(end($afterImport['messages'])['text'])->toBe(str_repeat('b', 80));
         $this->shop->update(['type' => $shopType]);
         expect($openedWhatsapp['house_rules']['typical_staff_reply_chars'])->toBe(80)
             ->and($openedWhatsapp['how_to_answer'])->toContain('at most 160 characters')->toContain('one or two lines')->toContain('never promise a resend, replacement, credit or refund')->toContain('never ask for photos they already sent')->toContain('Photos do not choose the remedy either')->toContain('a free or prepaid return label');
