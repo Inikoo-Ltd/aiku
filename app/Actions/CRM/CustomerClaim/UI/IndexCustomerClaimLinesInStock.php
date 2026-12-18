@@ -39,19 +39,16 @@ class IndexCustomerClaimLinesInStock extends OrgAction
             });
         });
 
-        $stockColumn = match (true) {
-            $parent instanceof OrgStock    => 'org_stock_id',
-            $parent instanceof StockFamily => 'stock_family_id',
-            default                        => 'stock_id',
-        };
+        $stockColumn = $parent instanceof OrgStock ? 'org_stock_id' : 'stock_id';
+        $stockIds    = $parent instanceof StockFamily ? $parent->stocks()->select('stocks.id') : [$parent->id];
 
         $query = QueryBuilder::for(CustomerClaimLine::class)
             ->join('customer_claims', 'customer_claims.id', '=', 'customer_claim_lines.customer_claim_id')
-            ->whereExists(function ($query) use ($stockColumn, $parent) {
+            ->whereExists(function ($query) use ($stockColumn, $stockIds) {
                 $query->selectRaw('1')
                     ->from('delivery_note_items')
                     ->whereColumn('delivery_note_items.transaction_id', 'customer_claim_lines.transaction_id')
-                    ->where("delivery_note_items.$stockColumn", $parent->id);
+                    ->whereIn("delivery_note_items.$stockColumn", $stockIds);
             })
             ->leftJoin('customers', 'customers.id', '=', 'customer_claims.customer_id')
             ->leftJoin('orders', 'orders.id', '=', 'customer_claims.order_id')
@@ -84,7 +81,7 @@ class IndexCustomerClaimLinesInStock extends OrgAction
                     ->from('delivery_note_items')
                     ->join('stocks', 'stocks.id', '=', 'delivery_note_items.stock_id')
                     ->whereColumn('delivery_note_items.transaction_id', 'customer_claim_lines.transaction_id')
-                    ->where('delivery_note_items.stock_family_id', $parent->id);
+                    ->whereIn('delivery_note_items.stock_id', $parent->stocks()->select('stocks.id'));
             }, 'sko_codes');
             $allowedSorts[] = 'sko_codes';
         }

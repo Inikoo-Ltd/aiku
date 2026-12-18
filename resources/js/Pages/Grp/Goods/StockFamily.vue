@@ -36,7 +36,7 @@ import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
 import StockFamilyShowcase from "@/Components/Showcases/Grp/StockFamilyShowcase.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue"
-import TableStockCustomerClaims from "@/Components/Tables/Grp/Org/CRM/TableStockCustomerClaims.vue"
+import StockFamilyIssues from "@/Components/Goods/StockFamilyIssues.vue"
 
 library.add(
     faInventory,
@@ -64,6 +64,7 @@ const props = defineProps<{
     sales?: object
     history?: object
     feedbacks?: object
+    feedbacks_by_sko?: object
     sales_analysis?: object
     sales_analysis_teaser?: object
     createStockRoute: {
@@ -75,7 +76,7 @@ const props = defineProps<{
 }>()
 
 let currentTab = ref(props.tabs.current);
-const deferredPropsOfTab: Record<string, string[]> = { showcase: ["sales_analysis_teaser"], sales_analysis: ["sales_analysis"] }
+const deferredPropsOfTab: Record<string, string[]> = { showcase: ["sales_analysis_teaser"], sales_analysis: ["sales_analysis"], feedbacks: ["feedbacks", "feedbacks_by_sko"] }
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab, deferredPropsOfTab[tabSlug] ?? []);
 
 const breakdownRoute = (row: { slug: string | null }) => {
@@ -91,7 +92,7 @@ const component = computed(() => {
         sales: ProductCategoryTimeSeriesTable,
         details: ModelDetails,
         history: TableHistories,
-        feedbacks: TableStockCustomerClaims,
+        feedbacks: StockFamilyIssues,
     };
     return components[currentTab.value];
 
@@ -110,5 +111,5 @@ const component = computed(() => {
         </template>
     </PageHeading>
     <Tabs :current="currentTab" :navigation="tabs['navigation']" @update:tab="handleTabUpdate"/>
-    <component :is="component" :data="props[currentTab]" :tab="currentTab" :breakdownRoute="breakdownRoute" :salesAnalysisTeaser="sales_analysis_teaser"></component>
+    <component :is="component" :data="props[currentTab]" :tab="currentTab" :breakdownRoute="breakdownRoute" :salesAnalysisTeaser="sales_analysis_teaser" :bySko="feedbacks_by_sko"></component>
 </template>

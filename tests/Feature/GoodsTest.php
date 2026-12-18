@@ -372,14 +372,21 @@ test("UI Show Stock Family issues tab lists the claims on every SKO of the famil
         ]);
     };
     $claimOn($stockA, 'CLA-1');
+    $claimOn($stockA, 'CLA-2');
     $claimOn($stockB, 'CLB-1');
     $claimOn($other, 'CLO-1');
 
     get(route('grp.goods.stock-families.show', ['stockFamily' => $stockFamily->slug, 'tab' => \App\Enums\UI\SupplyChain\StockFamilyTabsEnum::FEEDBACKS->value]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Goods/StockFamily')
-            ->has('feedbacks.data', 2)
-            ->where('feedbacks.data', fn ($rows) => collect($rows)->pluck('sko_codes', 'reference')->sortKeys()->all() === ['CLA-1' => 'GSISSUE-1', 'CLB-1' => 'GSISSUE-2']));
+            ->has('feedbacks.data', 3)
+            ->where('feedbacks.data', fn ($rows) => collect($rows)->pluck('sko_codes', 'reference')->sortKeys()->all() === ['CLA-1' => 'GSISSUE-1', 'CLA-2' => 'GSISSUE-1', 'CLB-1' => 'GSISSUE-2'])
+            ->has('feedbacks_by_sko.data', 2)
+            ->where('feedbacks_by_sko.meta.total', 2)
+            ->where('feedbacks_by_sko.data.0.code', 'GSISSUE-1')
+            ->where('feedbacks_by_sko.data.0.claims', 2)
+            ->where('feedbacks_by_sko.data.1.code', 'GSISSUE-2')
+            ->where('feedbacks_by_sko.data.1.claims', 1));
 });
 
 test("stock family sales split by organisation", function () {

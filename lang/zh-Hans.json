@@ -1,4 +1,6 @@
 {
+    "By SKO": "按 SKO",
+    "Last claim": "最近索赔",
     "Approve :name's :type (:from – :to)?": "批准 :name 的 :type（:from – :to）？",
     "The leave could not be approved.": "无法批准该请假。",
     "Done early": "已提前完成",

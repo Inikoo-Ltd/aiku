@@ -11,6 +11,7 @@ namespace App\Actions\Goods\StockFamily\UI;
 use App\Actions\Catalogue\SalesAnalysis\GetSalesAnalysis;
 use App\Actions\Catalogue\SalesAnalysis\SalesAnalysisScope;
 use App\Actions\CRM\CustomerClaim\UI\IndexCustomerClaimLinesInStock;
+use App\Actions\CRM\CustomerClaim\UI\IndexCustomerClaimsPerStockInStockFamily;
 use App\Actions\Goods\Stock\UI\IndexStocks;
 use App\Actions\Goods\UI\ShowGoodsDashboard;
 use App\Actions\Helpers\History\UI\IndexHistory;
@@ -18,6 +19,7 @@ use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithGoodsAuthorisation;
 use App\Enums\UI\SupplyChain\StockFamilyTabsEnum;
 use App\Http\Resources\CRM\CustomerClaimLinesInStockResource;
+use App\Http\Resources\CRM\CustomerClaimsPerStockResource;
 use App\Http\Resources\Goods\StockFamilyResource;
 use App\Http\Resources\Goods\StocksResource;
 use App\Http\Resources\Goods\StockTimeSeriesResource;
@@ -121,7 +123,10 @@ class ShowStockFamily extends OrgAction
                     : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($stockFamily, StockFamilyTabsEnum::HISTORY->value))),
                 StockFamilyTabsEnum::FEEDBACKS->value => $this->tab == StockFamilyTabsEnum::FEEDBACKS->value ?
                     fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($stockFamily, StockFamilyTabsEnum::FEEDBACKS->value))
-                    : Inertia::optional(fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($stockFamily, StockFamilyTabsEnum::FEEDBACKS->value)))
+                    : Inertia::optional(fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($stockFamily, StockFamilyTabsEnum::FEEDBACKS->value))),
+                'feedbacks_by_sko' => $this->tab == StockFamilyTabsEnum::FEEDBACKS->value ?
+                    fn () => CustomerClaimsPerStockResource::collection(IndexCustomerClaimsPerStockInStockFamily::run($stockFamily, 'feedbacks_by_sko'))
+                    : Inertia::optional(fn () => CustomerClaimsPerStockResource::collection(IndexCustomerClaimsPerStockInStockFamily::run($stockFamily, 'feedbacks_by_sko')))
             ]
         )->table(
             IndexStocks::make()->tableStructure(
@@ -130,7 +135,8 @@ class ShowStockFamily extends OrgAction
             )
         )->table(IndexStockFamilyTimeSeries::make()->tableStructure(prefix: StockFamilyTabsEnum::SALES->value))
             ->table(IndexHistory::make()->tableStructure(prefix: StockFamilyTabsEnum::HISTORY->value, model: $stockFamily))
-            ->table(IndexCustomerClaimLinesInStock::make()->tableStructure(prefix: StockFamilyTabsEnum::FEEDBACKS->value, inFamily: true));
+            ->table(IndexCustomerClaimLinesInStock::make()->tableStructure(prefix: StockFamilyTabsEnum::FEEDBACKS->value, inFamily: true))
+            ->table(IndexCustomerClaimsPerStockInStockFamily::make()->tableStructure(prefix: 'feedbacks_by_sko'));
     }
 
 

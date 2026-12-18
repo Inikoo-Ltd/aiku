@@ -1,4 +1,6 @@
 {
+    "By SKO": "Podľa SKO",
+    "Last claim": "Posledná reklamácia",
     "Approve :name's :type (:from – :to)?": "Schváliť :type pre :name (:from – :to)?",
     "The leave could not be approved.": "Dovolenku sa nepodarilo schváliť.",
     "Done early": "Hotové vopred",

@@ -1,4 +1,6 @@
 {
+    "By SKO": "Według SKO",
+    "Last claim": "Ostatnia reklamacja",
     "Approve :name's :type (:from – :to)?": "Zatwierdzić :type dla :name (:from – :to)?",
     "The leave could not be approved.": "Nie udało się zatwierdzić urlopu.",
     "Done early": "Zrobione wcześniej",
