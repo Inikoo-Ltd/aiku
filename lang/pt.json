@@ -1,4 +1,6 @@
 {
+    "Approve :name's :type (:from – :to)?": "Aprovar :type de :name (:from – :to)?",
+    "The leave could not be approved.": "Não foi possível aprovar a ausência.",
     "Done early": "Feito antes",
     "Awaiting approval, overdue": "A aguardar aprovação, em atraso",
     "Ordering opens once the final approval is done": "As encomendas abrem quando a aprovação final estiver feita",

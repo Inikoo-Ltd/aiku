@@ -1,4 +1,6 @@
 {
+    "Approve :name's :type (:from – :to)?": "批准 :name 的 :type（:from – :to）？",
+    "The leave could not be approved.": "无法批准该请假。",
     "Done early": "已提前完成",
     "Awaiting approval, overdue": "待审批，已逾期",
     "Ordering opens once the final approval is done": "最终审批完成后才能下单",

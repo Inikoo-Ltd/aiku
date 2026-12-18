@@ -1,4 +1,6 @@
 {
+    "Approve :name's :type (:from – :to)?": "Schváliť :type pre :name (:from – :to)?",
+    "The leave could not be approved.": "Dovolenku sa nepodarilo schváliť.",
     "Done early": "Hotové vopred",
     "Awaiting approval, overdue": "Čaká na schválenie, po termíne",
     "Ordering opens once the final approval is done": "Objednávanie sa otvorí po finálnom schválení",

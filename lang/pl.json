@@ -1,4 +1,6 @@
 {
+    "Approve :name's :type (:from – :to)?": "Zatwierdzić :type dla :name (:from – :to)?",
+    "The leave could not be approved.": "Nie udało się zatwierdzić urlopu.",
     "Done early": "Zrobione wcześniej",
     "Awaiting approval, overdue": "Czeka na zatwierdzenie, po terminie",
     "Ordering opens once the final approval is done": "Zamawianie będzie możliwe po końcowym zatwierdzeniu",

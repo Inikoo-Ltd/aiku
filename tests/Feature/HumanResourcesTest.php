@@ -7455,6 +7455,42 @@ test('an approver edits or deletes an approved leave from the leave dashboard, a
     expect(Leave::find($leave->id))->toBeNull();
 });
 
+test('an approver approves a pending leave from the leave dashboard, and only leave they may decide offers it', function () {
+    $leave = createPendingLeaveFixture($this->organisation, $this->group);
+    $leave->employee->update(['department' => 'Office']);
+    $leave->update(['start_date' => '2026-07-06', 'end_date' => '2026-07-07', 'duration_days' => 2]);
+
+    setPermissionsTeamId($this->organisation->group_id);
+    $officeApprover = createLeaveApproverFixture($this->organisation, 1);
+    $officeApprover->update(['department' => 'Office']);
+    $officeApprover->user->update(['status' => true]);
+    $officeApprover->user->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $officeApprover->user->forgetWildcardPermissionIndex();
+
+    $warehouseApprover = createLeaveApproverFixture($this->organisation, 1);
+    $warehouseApprover->update(['department' => 'Warehouse']);
+    $warehouseApprover->user->update(['status' => true]);
+    $warehouseApprover->user->assignRole(RolesEnum::getRoleName(RolesEnum::HUMAN_RESOURCES_SUPERVISOR->value, $this->organisation));
+    $warehouseApprover->user->forgetWildcardPermissionIndex();
+
+    $dashboardQuery = ['year' => 2026, 'month' => 7, 'employee_id' => $leave->employee_id];
+    $leaveIsApprovable = fn (bool $canApprove) => fn (AssertableInertia $page) => $page
+        ->where('calendarData', fn ($rows) => collect($rows)->flatMap(fn ($row) => $row['leaves'])->firstWhere('id', $leave->id)['can_approve'] === $canApprove)
+        ->where('monthGrid.rows', fn ($rows) => collect($rows)->flatMap(fn ($row) => $row['cells'])->pluck('leave')->filter()->firstWhere('id', $leave->id)['can_approve'] === $canApprove)
+        ->etc();
+
+    actingAs($warehouseApprover->user);
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))->assertOk()->assertInertia($leaveIsApprovable(false));
+
+    actingAs($officeApprover->user);
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))->assertOk()->assertInertia($leaveIsApprovable(true));
+
+    $this->post(route('grp.org.hr.leaves.approve', [$this->organisation->slug, $leave->id]))->assertSessionHasNoErrors();
+    expect($leave->refresh()->status)->toBe(LeaveStatusEnum::APPROVED);
+
+    get(route('grp.org.hr.leaves.dashboard', [$this->organisation->slug, ...$dashboardQuery]))->assertOk()->assertInertia($leaveIsApprovable(false));
+});
+
 test('a department approver without human resources access cancels the pending and approved leave of that department only', function () {
     $warehouseLeave = createPendingLeaveFixture($this->organisation, $this->group);
     $warehouseLeave->employee->update(['department' => 'Warehouse']);

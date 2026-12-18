@@ -5,6 +5,7 @@ import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import ExportModalActions from "@/Components/HumanResources/ExportModalActions.vue"
 import HrConfirmDialog from "@/Components/HumanResources/HrConfirmDialog.vue"
+import RejectLeaveModal from "@/Components/HumanResources/RejectLeaveModal.vue"
 import EmployeeAvatar from "@/Components/HumanResources/EmployeeAvatar.vue"
 import LeaveMonthGrid from "@/Components/HumanResources/LeaveMonthGrid.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
@@ -25,7 +26,7 @@ import IconField from "primevue/iconfield"
 import InputIcon from "primevue/inputicon"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faChevronLeft, faChevronRight, faDownload, faFileExcel, faFileCsv, faFilter, faSearch, faTimes, faEdit, faTrash } from "@fal"
+import { faChevronLeft, faChevronRight, faDownload, faFileExcel, faFileCsv, faFilter, faSearch, faTimes, faEdit, faTrash, faCheck, faBan } from "@fal"
 
 library.add(faChevronLeft, faChevronRight, faDownload, faFileExcel, faFileCsv, faFilter, faSearch, faTimes, faEdit, faTrash)
 
@@ -43,6 +44,7 @@ type LeaveItem = {
 	status: string
 	can_edit: boolean
 	can_delete?: boolean
+	can_approve?: boolean
 }
 
 type EmployeeCalendarRow = {
@@ -478,6 +480,43 @@ const confirmDeleteLeave = (leave: LeaveItem) => {
 			})
 		},
 	})
+}
+
+const approvingLeaveId = ref<number | null>(null)
+const leaveToReject = ref<LeaveItem | null>(null)
+
+const confirmApproveLeave = (leave: LeaveItem) => {
+	deleteError.value = ""
+	confirm.require({
+		group: "leave-dashboard",
+		header: ctrans("Approve leave"),
+		message: ctrans("Approve :name's :type (:from – :to)?", {
+			name: leave.employee_name,
+			type: formatTypeLabel(leave.type_label),
+			from: leave.start_date,
+			to: leave.end_date,
+		}),
+		rejectProps: { label: ctrans("Cancel") },
+		acceptProps: { label: ctrans("Yes, approve") },
+		accept: () => {
+			router.post(
+				route("grp.org.hr.leaves.approve", { organisation: route().params.organisation, leave: leave.id }),
+				{},
+				{
+					preserveScroll: true,
+					onStart: () => (approvingLeaveId.value = leave.id),
+					onSuccess: closeModal,
+					onError: (errors) => (deleteError.value = Object.values(errors)[0] ?? ctrans("The leave could not be approved.")),
+					onFinish: () => (approvingLeaveId.value = null),
+				}
+			)
+		},
+	})
+}
+
+const openRejectLeave = (leave: LeaveItem) => {
+	leaveToReject.value = { ...leave, type_label: formatTypeLabel(leave.type_label) }
+	closeModal()
 }
 
 const formatTypeLabel = (typeLabel: string | Record<string, any> | undefined | null): string => {
@@ -1116,7 +1155,7 @@ const submitExport = () => {
 		modal
 		:draggable="false"
 		:header="ctrans('Leave Details')"
-		:style="{ width: '36rem', maxWidth: 'calc(100vw - 2rem)' }"
+		:style="{ width: '42rem', maxWidth: 'calc(100vw - 2rem)' }"
 		@hide="() => { selectedLeave = null; deleteError = '' }">
 		<div v-if="selectedLeave" class="space-y-4">
 			<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1187,6 +1226,21 @@ const submitExport = () => {
 					<FontAwesomeIcon :icon="faTrash" class="text-red-500" fixed-width aria-hidden="true" />
 				</template>
 			</Button>
+			<Button v-if="selectedLeave?.can_approve" type="tertiary" :label="ctrans('Reject')" @click="() => selectedLeave && openRejectLeave(selectedLeave)">
+				<template #icon>
+					<FontAwesomeIcon :icon="faBan" class="text-red-500" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
+			<Button
+				v-if="selectedLeave?.can_approve"
+				type="tertiary"
+				:label="ctrans('Approve')"
+				:loading="approvingLeaveId === selectedLeave.id"
+				@click="() => selectedLeave && confirmApproveLeave(selectedLeave)">
+				<template #icon>
+					<FontAwesomeIcon :icon="faCheck" class="text-green-600" fixed-width aria-hidden="true" />
+				</template>
+			</Button>
 			<Button v-if="selectedLeave?.can_edit" type="tertiary" :label="ctrans('Edit')" @click="() => selectedLeave && editLeave(selectedLeave)">
 				<template #icon>
 					<FontAwesomeIcon :icon="faEdit" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
@@ -1201,6 +1255,15 @@ const submitExport = () => {
 	</Dialog>
 
 	<HrConfirmDialog group="leave-dashboard" />
+
+	<RejectLeaveModal
+		:isOpen="!!leaveToReject"
+		:leave="leaveToReject"
+		:route="{
+			name: 'grp.org.hr.leaves.reject',
+			parameters: { organisation: route().params.organisation, leave: leaveToReject?.id },
+		}"
+		@close="leaveToReject = null" />
 
 	<Modal :isOpen="isExportModalOpen" @onClose="closeExportModal" width="w-full max-w-lg">
 		<div class="p-6">

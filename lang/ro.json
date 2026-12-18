@@ -1,4 +1,6 @@
 {
+    "Approve :name's :type (:from – :to)?": "Aprobați :type pentru :name (:from – :to)?",
+    "The leave could not be approved.": "Concediul nu a putut fi aprobat.",
     "Done early": "Făcut mai devreme",
     "Awaiting approval, overdue": "Așteaptă aprobarea, întârziat",
     "Ordering opens once the final approval is done": "Comenzile se deschid după aprobarea finală",

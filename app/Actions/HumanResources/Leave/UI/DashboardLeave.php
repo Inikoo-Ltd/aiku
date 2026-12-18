@@ -14,6 +14,7 @@ use App\Models\SysAdmin\Organisation;
 use App\Services\HumanResources\LeaveTypeResolver;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -151,6 +152,7 @@ class DashboardLeave extends OrgAction
                         'status' => $leave->status?->value,
                         'can_edit' => $this->canEditLeave($leave),
                         'can_delete' => $this->canDeleteLeaves || $this->canEditLeave($leave),
+                        'can_approve' => $this->canApproveLeave($leave),
                     ];
                 }),
             ];
@@ -442,7 +444,15 @@ class DashboardLeave extends OrgAction
             'status' => $leave->status?->value,
             'can_edit' => $this->canEditLeave($leave),
             'can_delete' => $this->canDeleteLeaves || $this->canEditLeave($leave),
+            'can_approve' => $this->canApproveLeave($leave),
         ];
+    }
+
+    private function canApproveLeave(Leave $leave): bool
+    {
+        $user = Auth::user();
+
+        return $user !== null && $leave->canBeApprovedBy($user);
     }
 
     private function canEditLeave(Leave $leave): bool

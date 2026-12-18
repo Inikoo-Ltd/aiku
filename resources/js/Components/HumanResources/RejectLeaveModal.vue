@@ -38,13 +38,15 @@ watch(
 	}
 )
 
+const localDay = (date: string): string => (date.length === 10 ? `${date}T00:00:00` : date)
+
 const leavePeriod = computed(() => {
 	if (!props.leave?.start_date) {
 		return ""
 	}
 
-	const start = useFormatTime(props.leave.start_date)
-	const end = props.leave.end_date && props.leave.end_date !== props.leave.start_date ? useFormatTime(props.leave.end_date) : null
+	const start = useFormatTime(localDay(props.leave.start_date))
+	const end = props.leave.end_date && props.leave.end_date !== props.leave.start_date ? useFormatTime(localDay(props.leave.end_date)) : null
 
 	return end ? `${start} – ${end}` : start
 })
