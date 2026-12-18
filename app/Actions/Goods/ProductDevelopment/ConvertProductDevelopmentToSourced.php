@@ -66,7 +66,7 @@ class ConvertProductDevelopmentToSourced extends OrgAction
 
     private function replaceFormulationWithCommercialTerms(ProductDevelopment $productDevelopment): void
     {
-        $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::FORMULATION->value)->delete();
+        $productDevelopment->stages()->whereIn('stage', [ProductDevelopmentStageEnum::FORMULATION->value, ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION->value])->delete();
         $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::PRODUCT_SPECS->value)
             ->update(['role' => ProductDevelopmentStageEnum::PRODUCT_SPECS->roleFor(ProductDevelopmentKindEnum::PRODUCT)->value]);
 

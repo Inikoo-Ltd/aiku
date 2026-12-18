@@ -40,6 +40,7 @@ class CreateProductDevelopmentTask
     public const string DESIGN_ARTWORK   = 'design_artwork';
     public const string SIGN_OFF_BUYER   = 'sign_off_buyer';
     public const string SIGN_OFF_COMPLIANCE = 'sign_off_compliance';
+    public const string PLAN_PRODUCTION  = 'plan_first_production_run';
 
     public const array SIGN_OFF_TASKS = [
         'buyer'      => self::SIGN_OFF_BUYER,
@@ -358,6 +359,12 @@ class CreateProductDevelopmentTask
                 'subject'     => __('Sign off the final artwork of :family', ['family' => $family]),
                 'description' => __('Check the approved concept and artwork of :code and sign them off on the development page. Once the buyer and compliance have both signed, the artwork is locked.', ['code' => $code]),
                 'due_at'      => $stageDue(ProductDevelopmentStageEnum::FINAL_APPROVAL),
+            ],
+            self::PLAN_PRODUCTION => [
+                'role'        => ProductDevelopmentMemberRoleEnum::PRODUCTION,
+                'subject'     => __('Plan the first production run of :family', ['family' => $family]),
+                'description' => __('Every component of :code has arrived. Plan the first production run, then complete the release checklist on the development page.', ['code' => $code]),
+                'due_at'      => Carbon::today()->addDays(3),
             ],
             self::CONFIRM_ARTWORK => [
                 'role'        => ProductDevelopmentMemberRoleEnum::AGENT,

@@ -38,9 +38,9 @@ class GetProductDevelopmentBuyersList
     /**
      * @return array<string, mixed>
      */
-    public function handle(ProductDevelopment $productDevelopment, User $viewer): array
+    public function handle(ProductDevelopment $productDevelopment, ?User $viewer): array
     {
-        $canConfirm   = $this->productDevelopmentAccess()->canApproveComponents($viewer, $productDevelopment);
+        $canConfirm   = $viewer !== null && $this->productDevelopmentAccess()->canApproveComponents($viewer, $productDevelopment);
         $components   = $productDevelopment->components()->with(['tradeUnit', 'item.tradeUnit', 'purchaseConfirmedBy'])->get();
         $tradeUnitIds = $components->pluck('trade_unit_id')->unique()->values()->all();
         $linkedOrders = $productDevelopment->componentPurchaseOrders()->with('organisation')->get();
@@ -186,6 +186,7 @@ class GetProductDevelopmentBuyersList
         return [
             ...ProductDevelopmentPurchaseOrders::row($purchaseOrder, $linkedByHand ? ProductDevelopmentPurchaseOrders::MANUAL : ProductDevelopmentPurchaseOrders::AUTO),
             'organisation'       => $purchaseOrder->organisation->name,
+            'supplier'           => $purchaseOrder->parent_name,
             'estimated_delivery' => $purchaseOrder->estimated_received_at?->toDateString(),
             'is_draft'           => $purchaseOrder->state === PurchaseOrderStateEnum::IN_PROCESS,
         ];

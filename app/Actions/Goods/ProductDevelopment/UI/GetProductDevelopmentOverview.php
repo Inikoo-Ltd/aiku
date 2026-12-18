@@ -13,6 +13,7 @@ use App\Enums\Goods\ProductDevelopment\ProductDevelopmentArtworkStatusEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentDesignRoundEnum;
 use App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentDesignRounds;
+use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentComponentArrival;
 use App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentRecipes;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentWaitingOn;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentChecklistItemStateEnum;
@@ -154,6 +155,9 @@ class GetProductDevelopmentOverview
                 'is_late'   => !$isStopped && $stage->state === ProductDevelopmentStageStateEnum::IN_PROGRESS && $stage->due_at?->isPast() && !$stage->due_at->isToday(),
                 'due_at'    => $isStopped ? null : $stage->due_at?->toDateString(),
                 'progress'  => $isStopped ? null : $tally,
+                'components' => !$isStopped && $stage->stage === ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION && $stage->state === ProductDevelopmentStageStateEnum::PENDING
+                    ? ProductDevelopmentComponentArrival::of($productDevelopment)
+                    : null,
             ];
         }
 

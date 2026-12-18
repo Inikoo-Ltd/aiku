@@ -212,6 +212,9 @@ class StoreProductDevelopment extends OrgAction
 
         foreach (range(1, ProductDevelopmentStageEnum::lastPosition()) as $position) {
             $stagesAtPosition = array_filter(ProductDevelopmentStageEnum::forKind($productDevelopment->kind), fn (ProductDevelopmentStageEnum $stage) => $stage->position() === $position);
+            if ($stagesAtPosition === []) {
+                continue;
+            }
             $longest          = max(array_map(fn (ProductDevelopmentStageEnum $stage) => $stage->defaultDurationDays(), $stagesAtPosition));
             $cursor           = $cursor->copy()->addDays($longest);
             $positionDueDates[$position] = $cursor;

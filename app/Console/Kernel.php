@@ -158,6 +158,7 @@ class Kernel extends ConsoleKernel
         $schedule->command('checkout:financial-actions')->hourlyAt(35)->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('staff-tasks:remind-due')->hourly()->onOneServer();
         $schedule->command('product-developments:remind')->dailyAt('08:00')->timezone('Europe/London')->onOneServer();
+        $schedule->command('product-developments:components')->hourly()->withoutOverlapping()->onOneServer();
         $schedule->command('stock-deliveries:auto-close-booking-in')->dailyAt('06:00')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
         $schedule->command('appointments:close-past')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('appointments:remind')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();

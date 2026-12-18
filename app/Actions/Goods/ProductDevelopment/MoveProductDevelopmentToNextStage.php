@@ -49,9 +49,9 @@ class MoveProductDevelopmentToNextStage extends OrgAction
             throw ValidationException::withMessages(['stage' => $gate['reason']]);
         }
 
-        return DB::transaction(function () use ($productDevelopment, $user) {
+        $productDevelopment = DB::transaction(function () use ($productDevelopment, $user) {
             $currentPosition = $productDevelopment->current_position;
-            $nextPosition    = $currentPosition + 1;
+            $nextPosition    = ProductDevelopmentStageEnum::nextPosition($currentPosition, $productDevelopment->kind);
 
             $productDevelopment->stages()
                 ->where('position', $currentPosition)
@@ -64,6 +64,7 @@ class MoveProductDevelopmentToNextStage extends OrgAction
 
             $productDevelopment->stages()
                 ->where('position', $nextPosition)
+                ->where('stage', '!=', ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION->value)
                 ->where('state', ProductDevelopmentStageStateEnum::PENDING->value)
                 ->update([
                     'state'      => ProductDevelopmentStageStateEnum::IN_PROGRESS->value,
@@ -71,7 +72,7 @@ class MoveProductDevelopmentToNextStage extends OrgAction
                 ]);
 
             $modelData = ['current_position' => $nextPosition];
-            if ($nextPosition > ProductDevelopmentStageEnum::lastPosition()) {
+            if ($nextPosition === ProductDevelopmentStageEnum::donePosition()) {
                 $modelData['status'] = ProductDevelopmentStatusEnum::COMPLETED;
             }
 
@@ -88,6 +89,12 @@ class MoveProductDevelopmentToNextStage extends OrgAction
 
             return $productDevelopment;
         });
+
+        if ($productDevelopment->current_position === ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION->position()) {
+            SyncProductDevelopmentComponentArrival::run($productDevelopment->refresh());
+        }
+
+        return $productDevelopment;
     }
 
     /**

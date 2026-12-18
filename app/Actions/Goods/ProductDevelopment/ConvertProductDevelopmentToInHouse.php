@@ -89,6 +89,8 @@ class ConvertProductDevelopmentToInHouse extends OrgAction
             'started_at'   => $isCurrent ? now() : null,
             'due_at'       => $sibling?->due_at,
         ]);
+
+        SyncProductDevelopmentComponentArrival::ensureReleaseStage($productDevelopment);
     }
 
     /**

@@ -24,6 +24,7 @@ enum ProductDevelopmentStageEnum: string
     case ARTWORK             = 'artwork';
     case FINAL_APPROVAL      = 'final_approval';
     case ARTWORK_TO_SUPPLIER = 'artwork_to_supplier';
+    case RELEASE_TO_PRODUCTION = 'release_to_production';
 
     public static function labels(): array
     {
@@ -37,6 +38,7 @@ enum ProductDevelopmentStageEnum: string
             'artwork'             => __('Artwork'),
             'final_approval'      => __('Final approval'),
             'artwork_to_supplier' => __('Artwork to supplier'),
+            'release_to_production' => __('Release to production'),
         ];
     }
 
@@ -49,6 +51,7 @@ enum ProductDevelopmentStageEnum: string
             self::ARTWORK => 4,
             self::FINAL_APPROVAL => 5,
             self::ARTWORK_TO_SUPPLIER => 6,
+            self::RELEASE_TO_PRODUCTION => 7,
         };
     }
 
@@ -71,7 +74,7 @@ enum ProductDevelopmentStageEnum: string
             self::COMMERCIAL_TERMS, self::ARTWORK_TO_SUPPLIER => ProductDevelopmentMemberRoleEnum::PURCHASING,
             self::PACK_CONTENT => ProductDevelopmentMemberRoleEnum::COMPLIANCE,
             self::CONCEPT, self::ARTWORK => ProductDevelopmentMemberRoleEnum::DESIGNER,
-            self::FORMULATION => ProductDevelopmentMemberRoleEnum::PRODUCTION,
+            self::FORMULATION, self::RELEASE_TO_PRODUCTION => ProductDevelopmentMemberRoleEnum::PRODUCTION,
         };
     }
 
@@ -85,15 +88,16 @@ enum ProductDevelopmentStageEnum: string
      */
     public static function positionLabels(?ProductDevelopmentKindEnum $kind = null): array
     {
-        return [
+        return array_filter([
             1 => __('Brief'),
             2 => __('Concept'),
             3 => $kind === ProductDevelopmentKindEnum::RECIPE ? __('Specs and pack content') : __('Specs, terms and pack content'),
             4 => __('Artwork'),
             5 => __('Final approval'),
             6 => __('Artwork to supplier'),
-            7 => __('Done'),
-        ];
+            7 => $kind === ProductDevelopmentKindEnum::PRODUCT ? null : __('Release to production'),
+            8 => __('Done'),
+        ]);
     }
 
     public static function positionLabel(int $position, ?ProductDevelopmentKindEnum $kind = null): string
@@ -119,7 +123,7 @@ enum ProductDevelopmentStageEnum: string
     {
         return array_values(array_filter(self::cases(), fn (self $stage) => $kind === ProductDevelopmentKindEnum::RECIPE
             ? $stage !== self::COMMERCIAL_TERMS
-            : $stage !== self::FORMULATION));
+            : !in_array($stage, [self::FORMULATION, self::RELEASE_TO_PRODUCTION], true)));
     }
 
     /**
@@ -133,6 +137,23 @@ enum ProductDevelopmentStageEnum: string
 
     public static function lastPosition(): int
     {
-        return self::ARTWORK_TO_SUPPLIER->position();
+        return self::RELEASE_TO_PRODUCTION->position();
+    }
+
+    public static function donePosition(): int
+    {
+        return self::lastPosition() + 1;
+    }
+
+    /**
+     * Where a development goes from a position: the next one its kind has, so a bought-in development, which has
+     * no Release to production, goes from Artwork to supplier straight to Done.
+     */
+    public static function nextPosition(int $position, ProductDevelopmentKindEnum $kind): int
+    {
+        return collect(self::forKind($kind))
+            ->map(fn (self $stage) => $stage->position())
+            ->filter(fn (int $stagePosition) => $stagePosition > $position)
+            ->min() ?? self::donePosition();
     }
 }

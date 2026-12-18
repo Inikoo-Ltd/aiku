@@ -18,7 +18,10 @@ return [
         'artwork'             => 12,
         'final_approval'      => 3,
         'artwork_to_supplier' => 3,
+        'release_to_production' => 14,
     ],
+
+    'components_warning_days' => 7,
 
     'approver_roles' => ['approver'],
 ];

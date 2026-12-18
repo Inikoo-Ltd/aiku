@@ -24,6 +24,7 @@ import ProductDevelopmentHeaderMeta from "@/Components/Goods/ProductDevelopment/
 import ProductDevelopmentStageStrip from "@/Components/Goods/ProductDevelopment/ProductDevelopmentStageStrip.vue"
 import ProductDevelopmentRoleCards from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRoleCards.vue"
 import ProductDevelopmentFinalApproval from "@/Components/Goods/ProductDevelopment/ProductDevelopmentFinalApproval.vue"
+import ProductDevelopmentRelease from "@/Components/Goods/ProductDevelopment/ProductDevelopmentRelease.vue"
 import ProductDevelopmentWaitingOn from "@/Components/Goods/ProductDevelopment/ProductDevelopmentWaitingOn.vue"
 import ProductDevelopmentPushPrompt from "@/Components/Goods/ProductDevelopment/ProductDevelopmentPushPrompt.vue"
 import ProductDevelopmentBrief from "@/Components/Goods/ProductDevelopment/ProductDevelopmentBrief.vue"
@@ -76,6 +77,7 @@ const props = defineProps<{
     push?: { public_key: string, profile_route: routeType } | null
     reminders: { route: routeType, last_sent: { at: string, by: string, roles: string[] } | null } | null
     finalApproval: InstanceType<typeof ProductDevelopmentFinalApproval>["$props"]["data"] | null
+    release: InstanceType<typeof ProductDevelopmentRelease>["$props"]["data"] | null
     editor: any
     canEditStageDates: boolean
 }>()
@@ -200,6 +202,7 @@ function moveToNextStage() {
 
         <aside class="space-y-4">
             <ProductDevelopmentPushPrompt v-if="push" :push="push" />
+            <ProductDevelopmentRelease v-if="release" :data="release" />
             <ProductDevelopmentFinalApproval v-if="finalApproval" :data="finalApproval" />
             <ProductDevelopmentWaitingOn v-if="header.status?.value !== 'cancelled'" :rows="overview.waiting_on" :reminders="reminders" @jump="jumpTo" />
             <ProductDevelopmentSidePanel :title="ctrans('Comments')">

@@ -41,6 +41,7 @@ use App\Actions\Goods\ProductDevelopment\SetProductDevelopmentComplianceTemplate
 use App\Actions\Goods\ProductDevelopment\LinkProductDevelopmentSupplierProduct;
 use App\Actions\Goods\ProductDevelopment\UpdateProductDevelopmentCommentStatus;
 use App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment;
+use App\Actions\Goods\ProductDevelopment\TickProductDevelopmentReleaseCheck;
 use App\Actions\Goods\ProductDevelopment\CancelProductDevelopment;
 use App\Actions\Goods\ProductDevelopment\ChangeProductDevelopmentKind;
 use App\Actions\Goods\ProductDevelopment\UploadProductDevelopmentFactoryPhoto;
@@ -2628,6 +2629,7 @@ Route::name('product_development.')->prefix('product-development')->group(functi
     Route::post('{productDevelopment:id}/purchase-order', StoreProductDevelopmentPurchaseOrder::class)->name('purchase_order.store')->withoutScopedBindings();
     Route::post('{productDevelopment:id}/remind', RemindProductDevelopmentMembers::class)->name('remind')->withoutScopedBindings();
     Route::patch('{productDevelopment:id}/sign-off', SignOffProductDevelopment::class)->name('sign_off')->withoutScopedBindings();
+    Route::patch('{productDevelopment:id}/release-check', TickProductDevelopmentReleaseCheck::class)->name('release_check')->withoutScopedBindings();
     Route::patch('comment/{productDevelopmentComment:id}/status', UpdateProductDevelopmentCommentStatus::class)->name('comment.status')->withoutScopedBindings();
     Route::post('{productDevelopment:id}/design', StoreProductDevelopmentDesignVersion::class)->name('design.store')->withoutScopedBindings();
     Route::patch('design/{productDevelopmentDesignRound:id}', UpdateProductDevelopmentDesignVersion::class)->name('design.update')->withoutScopedBindings();

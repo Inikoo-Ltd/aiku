@@ -54,6 +54,18 @@ class GetProductDevelopmentStageGate
             return ['can_move' => false, 'reason' => __('Waiting for sign-off: :roles', ['roles' => $waiting->implode(', ')]), 'missing' => []];
         }
 
+        if ($productDevelopment->current_position === ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION->position()) {
+            if (!ProductDevelopmentReleaseChecklist::isStarted($productDevelopment)) {
+                return ['can_move' => false, 'reason' => __('Waiting for every component on the buyer\'s list to arrive'), 'missing' => []];
+            }
+
+            $checks = collect(ProductDevelopmentReleaseChecklist::rows($productDevelopment));
+            $done   = $checks->where('done', true)->count();
+            if ($done < $checks->count()) {
+                return ['can_move' => false, 'reason' => __('Complete the release checklist first (:done of :total)', ['done' => $done, 'total' => $checks->count()]), 'missing' => []];
+            }
+        }
+
         $gatedRoles = $this->rolesDueBy($productDevelopment->current_position);
 
         $missing = $productDevelopment->checklistItems()

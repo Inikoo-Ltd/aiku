@@ -12,6 +12,7 @@ namespace App\Actions\Goods\ProductDevelopment\UI;
 use App\Actions\Goods\ProductDevelopment\GetProductDevelopmentStageGate;
 use App\Actions\Goods\ProductDevelopment\ProductDevelopmentPurchaseOrders;
 use App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder;
+use App\Actions\Goods\ProductDevelopment\ProductDevelopmentReleaseChecklist;
 use App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment;
 use App\Actions\Goods\ProductDevelopment\UI\Traits\WithProductDevelopmentsIndex;
 use App\Actions\OrgAction;
@@ -165,6 +166,11 @@ class ShowProductDevelopment extends OrgAction
                 ],
                 'overview'    => $overview,
                 'finalApproval' => $this->finalApproval($productDevelopment, $request->user()),
+                'release'       => ProductDevelopmentReleaseChecklist::isStarted($productDevelopment) ? [
+                    'rows'     => ProductDevelopmentReleaseChecklist::rows($productDevelopment),
+                    'can_tick' => $productDevelopment->status === ProductDevelopmentStatusEnum::ACTIVE && $this->canMoveProductDevelopmentStage($request->user(), $productDevelopment),
+                    'route'    => ['name' => 'grp.models.product_development.release_check', 'parameters' => ['productDevelopment' => $productDevelopment->id]],
+                ] : null,
                 'push'          => config('services.webpush.public_key') && in_array('browser', UserNotificationEnum::PRODUCT_DEVELOPMENT_TASK->channelsFor($request->user()), true)
                     ? ['public_key' => config('services.webpush.public_key'), 'profile_route' => ['name' => 'grp.profile.show', 'parameters' => []]]
                     : null,
@@ -179,7 +185,7 @@ class ShowProductDevelopment extends OrgAction
                     'reason'     => $gate['reason'],
                     'is_allowed' => $this->canMoveProductDevelopmentStage($request->user(), $productDevelopment),
                     'is_done'    => $productDevelopment->status === ProductDevelopmentStatusEnum::COMPLETED,
-                    'next_label' => ProductDevelopmentStageEnum::positionLabel($productDevelopment->current_position + 1, $productDevelopment->kind),
+                    'next_label' => ProductDevelopmentStageEnum::positionLabel(ProductDevelopmentStageEnum::nextPosition($productDevelopment->current_position, $productDevelopment->kind), $productDevelopment->kind),
                     'route'      => [
                         'method'     => 'patch',
                         'name'       => 'grp.models.product_development.next_stage',

@@ -237,7 +237,7 @@ test('the board shows the same development in its stage column with the same mis
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Goods/ProductDevelopmentsBoard')
-            ->has('columns', 7)
+            ->has('columns', 8)
             ->where('columns.0.position', 1)
             ->where('columns.0.cards', fn ($cards) => collect($cards)->contains(fn ($card) => $card['code'] === $productDevelopment->code && $card['number_required_missing'] === $missing))
             ->where('columns.0.cards', function ($cards) use ($productDevelopment, $missing) {
@@ -4255,4 +4255,102 @@ test('HELP-5253 packaging can go on the step where it is used and stays out of t
 
     $productDevelopment->update(['status' => \App\Enums\Goods\ProductDevelopment\ProductDevelopmentStatusEnum::COMPLETED]);
     expect(collect($recipes::recipe($artefact->fresh())['ingredients'])->pluck('code')->all())->toBe(['OIL'.$suffix]);
+});
+
+test('HELP-5355 the all components in date is the latest expected delivery on the buyer\'s list, with the item setting it, or incomplete while an item has no date', function () {
+    $row = fn (string $code, float $available, array $orders, float $onOrder = 0) => [
+        'code' => $code, 'name' => $code.' name', 'required' => 100, 'available' => $available, 'on_order' => $onOrder, 'purchase_orders' => $orders,
+    ];
+    $order = fn (?string $date, float $onOrder = 100, string $supplier = 'Box Co') => ['estimated_delivery' => $date, 'on_order' => $onOrder, 'is_draft' => false, 'ordered' => 100, 'received' => 100 - $onOrder, 'supplier' => $supplier];
+    $later = now()->addDays(20)->toDateString();
+    $arrival = \App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentComponentArrival::fromRows([
+        $row('BTL', 100, []),
+        $row('BOX', 0, [$order(now()->addDays(5)->toDateString())], 100),
+        $row('TAG', 0, [$order($later, 100, 'Label Co')], 100),
+    ]);
+    expect($arrival['all_in'])->toBeFalse()
+        ->and($arrival['date'])->toBe($later)
+        ->and($arrival['set_by'])->toBe(['code' => 'TAG', 'name' => 'TAG name', 'supplier' => 'Label Co'])
+        ->and($arrival['undated'])->toBe([])
+        ->and($arrival['is_late'])->toBeFalse();
+
+    $incomplete = \App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentComponentArrival::fromRows([
+        $row('BOX', 0, [$order(now()->subDay()->toDateString())], 100),
+        $row('TAG', 0, [$order(null)], 100),
+        $row('CAP', 40, []),
+    ]);
+    expect($incomplete['date'])->toBeNull()
+        ->and($incomplete['undated'])->toBe(['TAG', 'CAP']);
+
+    $late = \App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentComponentArrival::fromRows([$row('BOX', 0, [$order(now()->subDay()->toDateString())], 100)]);
+    expect($late['is_late'])->toBeTrue();
+
+    $allIn = \App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentComponentArrival::fromRows([$row('BOX', 100, [$order(now()->subDay()->toDateString(), 0)])]);
+    expect($allIn['all_in'])->toBeTrue();
+
+    $receivedNotEnough = \App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentComponentArrival::fromRows([$row('BOX', 50, [$order(now()->subDay()->toDateString(), 0)])]);
+    expect(\App\Actions\Goods\ProductDevelopment\Recipe\ProductDevelopmentComponentArrival::fromRows([])['all_in'])->toBeFalse()
+        ->and($receivedNotEnough['all_in'])->toBeFalse()
+        ->and($receivedNotEnough['undated'])->toBe(['BOX']);
+});
+
+test('HELP-5355 release to production starts once every component is in, gives production a task, tells the members, and closes the development only after its checklist', function () {
+    [$productDevelopment, $production] = inHouseDevelopment($this, 1);
+    $item  = $productDevelopment->items()->firstOrFail();
+    $box   = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'BOX-'.Str::upper(Str::random(5)), 'name' => 'Gift box']);
+    \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($item, ['trade_unit_id' => $box->id, 'quantity' => 50]);
+    $maker = newGuestUser($this);
+    $productDevelopment->members()->create(['user_id' => $maker->id, 'role' => ProductDevelopmentMemberRoleEnum::PRODUCTION->value]);
+    $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION->value)->delete();
+
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentComponentArrival::run($productDevelopment->fresh());
+    $release = $productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION->value)->firstOrFail();
+    expect($release->position)->toBe(7)
+        ->and($release->state)->toBe(ProductDevelopmentStageStateEnum::PENDING)
+        ->and(collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentOverview::run($productDevelopment->fresh())['strip'])->firstWhere('key', 'release_to_production')['components']['undated'])->toBe([$box->code])
+        ->and(ProductDevelopmentStageEnum::nextPosition(6, \App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum::PRODUCT))->toBe(8)
+        ->and(ProductDevelopmentStageEnum::nextPosition(6, \App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum::RECIPE))->toBe(7);
+
+    $stock    = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, [...\App\Models\Goods\Stock::factory()->definition(), 'state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]);
+    $orgStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($production->organisation, $stock);
+    $orgStock->tradeUnits()->attach($box->id, ['quantity' => 1]);
+    $orgStock->updateQuietly(['packed_in' => 1, 'quantity_in_locations' => 50, 'quantity_available' => 50]);
+
+    $productDevelopment->stages()->where('position', '<', 7)->update(['state' => ProductDevelopmentStageStateEnum::COMPLETED->value]);
+    $productDevelopment->updateQuietly(['current_position' => 7]);
+    $notificationsBefore = $maker->notifications()->count();
+
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentComponentArrival::run($productDevelopment->fresh());
+    expect($release->fresh()->state)->toBe(ProductDevelopmentStageStateEnum::IN_PROGRESS)
+        ->and($release->fresh()->due_at->toDateString())->toBe(now()->addDays(14)->toDateString())
+        ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::PLAN_PRODUCTION)?->assignee_id)->toBe($maker->id)
+        ->and($maker->notifications()->count())->toBeGreaterThan($notificationsBefore);
+
+    $gate = GetProductDevelopmentStageGate::run($productDevelopment->fresh());
+    expect($gate['can_move'])->toBeFalse()
+        ->and($gate['reason'])->toBe('Complete the release checklist first (0 of 5)');
+
+    actingAs($this->user);
+    patch(route('grp.models.product_development.release_check', ['productDevelopment' => $productDevelopment->id]), ['key' => 'recipe_locked', 'done' => true])->assertRedirect();
+    $rows = collect(\App\Actions\Goods\ProductDevelopment\ProductDevelopmentReleaseChecklist::rows($productDevelopment->fresh()))->keyBy('key');
+    expect($rows['recipe_locked']['done'])->toBeTrue()
+        ->and($rows['raw_materials']['done'])->toBeFalse()
+        ->and($rows['first_job_order']['missing'])->toBe([$item->tradeUnit->code]);
+
+    expect(fn () => MoveProductDevelopmentToNextStage::make()->action($productDevelopment->fresh(), $this->user))->toThrow(ValidationException::class);
+
+    $artefact = $item->fresh()->artefact;
+    $artefact->updateQuietly(['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE, 'org_stock_id' => $orgStock->id]);
+    $orgStock->updateQuietly(['is_made_in_house' => true]);
+    $jobOrder = \App\Actions\Production\JobOrder\StoreJobOrder::make()->action($production, []);
+    \App\Actions\Production\JobOrderItem\StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $artefact->id, 'quantity' => 10]);
+    patch(route('grp.models.product_development.release_check', ['productDevelopment' => $productDevelopment->id]), ['key' => 'raw_materials', 'done' => true])->assertRedirect();
+
+    completeChecklist($productDevelopment->fresh());
+    MoveProductDevelopmentToNextStage::make()->action($productDevelopment->fresh(), $this->user);
+    $productDevelopment->refresh();
+    expect($productDevelopment->status)->toBe(ProductDevelopmentStatusEnum::COMPLETED)
+        ->and($productDevelopment->current_position)->toBe(ProductDevelopmentStageEnum::donePosition())
+        ->and($release->fresh()->state)->toBe(ProductDevelopmentStageStateEnum::COMPLETED)
+        ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::PLAN_PRODUCTION)->status->isOpen())->toBeFalse();
 });

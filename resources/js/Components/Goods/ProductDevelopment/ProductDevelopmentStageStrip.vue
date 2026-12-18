@@ -30,12 +30,23 @@ interface Segment {
     is_late: boolean
     due_at: string | null
     progress: { done: number, total: number, missing: number } | null
+    components?: {
+        components: number
+        all_in: boolean
+        date: string | null
+        set_by: { code: string, name: string | null, supplier: string | null } | null
+        undated: string[]
+        is_late: boolean
+    } | null
 }
 
 const props = defineProps<{
     segments: Segment[]
     canEditDates?: boolean
 }>()
+
+const localDate = (date: string) => new Date(`${date}T00:00:00`)
+const day = (date: string | null) => date ? useFormatTime(localDate(date), { formatTime: "d MMM" }) : ""
 
 const datePopover = ref()
 const editing = ref<Segment | null>(null)
@@ -44,7 +55,7 @@ const savingDate = ref(false)
 
 function openDateEditor(event: Event, segment: Segment) {
     editing.value = segment
-    editDate.value = segment.due_at ? new Date(segment.due_at) : null
+    editDate.value = segment.due_at ? localDate(segment.due_at) : null
     datePopover.value.toggle(event)
 }
 
@@ -68,6 +79,9 @@ const { canScrollLeft, canScrollRight, scrollBy } = useScrollArrows(scroller)
 const isReady = (segment: Segment) => segment.state === "in_progress" && !!segment.progress?.total && segment.progress.missing === 0
 
 const barClass = (segment: Segment) => {
+    if (segment.components?.is_late) {
+        return "bg-red-500"
+    }
     if (segment.state === "completed" || segment.state === "skipped" || isReady(segment)) {
         return "bg-green-500"
     }
@@ -79,6 +93,48 @@ const barClass = (segment: Segment) => {
     }
 
     return "bg-gray-200"
+}
+
+const componentsLine = (segment: Segment) => {
+    const components = segment.components
+    if (!components?.components) {
+        return ctrans("No components yet")
+    }
+    if (components.all_in) {
+        return ctrans("All components in")
+    }
+    if (components.undated.length) {
+        return ctrans("Date incomplete")
+    }
+    const date = day(components.date)
+
+    return components.is_late ? ctrans("Late: due :date", { date }) : ctrans("All in :date", { date })
+}
+
+const componentsDetail = (segment: Segment) => {
+    const components = segment.components
+    if (components?.undated.length) {
+        return ctrans("No date: :items", { items: components.undated.join(", ") })
+    }
+    const setBy = components?.set_by
+    if (!setBy) {
+        return ""
+    }
+    const item = setBy.name || setBy.code
+
+    return setBy.supplier ? ctrans(":item, from :supplier", { item, supplier: setBy.supplier }) : item
+}
+
+const componentsClass = (segment: Segment) => {
+    const components = segment.components
+    if (components?.all_in) {
+        return "text-green-700"
+    }
+    if (components?.is_late) {
+        return "text-red-600"
+    }
+
+    return components?.undated.length ? "text-amber-700" : "text-gray-500"
 }
 
 const statusLine = (segment: Segment) => {
@@ -98,7 +154,7 @@ const statusLine = (segment: Segment) => {
         return ctrans(":done of :total", { done: String(segment.progress.done), total: String(segment.progress.total) })
     }
     if (segment.due_at && !(props.canEditDates && segment.id)) {
-        return useFormatTime(segment.due_at, { formatTime: "d MMM" })
+        return day(segment.due_at)
     }
     if (segment.state === "in_progress") {
         return ctrans("In progress")
@@ -132,15 +188,19 @@ const statusClass = (segment: Segment) => {
                 <div class="truncate text-sm" :class="['pending', 'stopped'].includes(segment.state) ? 'text-gray-500' : 'font-medium text-gray-900'" v-tooltip="segment.label">
                     {{ segment.label }}
                 </div>
-                <div v-if="!(canEditDates && segment.id && segment.state === 'pending')" class="text-xs tabular-nums" :class="statusClass(segment)">{{ statusLine(segment) }}</div>
+                <template v-if="segment.components">
+                    <div class="text-xs tabular-nums" :class="componentsClass(segment)">{{ componentsLine(segment) }}</div>
+                    <div v-if="componentsDetail(segment)" class="truncate text-xs text-gray-500" v-tooltip="componentsDetail(segment)">{{ componentsDetail(segment) }}</div>
+                </template>
+                <div v-else-if="!(canEditDates && segment.id && segment.state === 'pending')" class="text-xs tabular-nums" :class="statusClass(segment)">{{ statusLine(segment) }}</div>
                 <button
-                    v-if="canEditDates && segment.id && segment.state !== 'completed' && segment.state !== 'skipped'"
+                    v-if="canEditDates && segment.id && !segment.components && segment.state !== 'completed' && segment.state !== 'skipped'"
                     type="button"
                     class="mt-0.5 flex items-center gap-1 rounded text-xs tabular-nums text-[var(--app-accent)] hover:text-[var(--app-accent-strong)]"
                     @click="openDateEditor($event, segment)"
                 >
                     <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
-                    {{ segment.due_at ? ctrans("Due :date", { date: useFormatTime(segment.due_at, { formatTime: "d MMM" }) }) : ctrans("Set due date") }}
+                    {{ segment.due_at ? ctrans("Due :date", { date: day(segment.due_at) }) : ctrans("Set due date") }}
                 </button>
             </li>
         </ol>
