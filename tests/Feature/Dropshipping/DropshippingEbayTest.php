@@ -82,6 +82,7 @@ use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use App\Actions\Catalogue\Shop\Seeders\SeedShopOutboxes;
 use App\Actions\Comms\Email\RemindChannelOrdersOnHold;
 use App\Actions\Comms\Email\SendChannelOrderOnHoldEmail;
@@ -2645,6 +2646,26 @@ test('a return policy eBay refuses is reported and the channel keeps its previou
         ->toThrow(ValidationException::class, 'Invalid return period.');
 
     expect(Arr::get($ebayUser->customerSalesChannel->refresh()->settings, 'return.accepted'))->toBeFalse();
+});
+
+test('a return policy eBay refuses to create is logged with what we sent and eBay\'s answer', function () {
+    $ebayUser = ebayChannel($this);
+    $refusal  = ['errors' => [['errorId' => 20403, 'message' => 'Invalid.', 'longMessage' => 'Return method in request is not supported on this site.', 'parameters' => [['name' => 'domainErrorId', 'value' => '200002']]]]];
+
+    fakeEbay($this, ebayAccountRoutes([
+        '/sell/account/v1/return_policy' => fn (Request $request) => $request->method() === 'POST'
+            ? Http::response($refusal, 400)
+            : Http::response(['returnPolicies' => [], 'total' => 0]),
+    ]));
+    Log::spy();
+
+    expect(fn () => UpdateReturnPolicyEbayUser::run($ebayUser->refresh(), ['settings' => ['return' => ['accepted' => true, 'payer' => 'SELLER', 'within' => 30]]]))
+        ->toThrow(ValidationException::class, 'Return method in request is not supported on this site.');
+
+    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $message === 'eBay refused return policy create'
+        && $context['customer_sales_channel_id'] === $ebayUser->customer_sales_channel_id
+        && $context['sent']['refundMethod'] === 'MONEY_BACK'
+        && $context['response'] === $refusal)->once();
 });
 
 test('an eBay refusal shows the customer eBay\'s full reason, not just its one-word message', function () {

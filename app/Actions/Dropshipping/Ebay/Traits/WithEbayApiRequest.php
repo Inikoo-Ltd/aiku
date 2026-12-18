@@ -2400,9 +2400,7 @@ trait WithEbayApiRequest
         ];
 
         try {
-            $endpoint = "/sell/account/v1/return_policy";
-
-            return $this->makeEbayRequest('post', $endpoint, $data);
+            return $this->logReturnPolicyRefusal('create', $data, $this->makeEbayRequest('post', '/sell/account/v1/return_policy', $data));
         } catch (Exception $e) {
             Log::error('Create Return Policy Error: '.$e->getMessage());
 
@@ -2438,14 +2436,26 @@ trait WithEbayApiRequest
         ];
 
         try {
-            $endpoint = "/sell/account/v1/return_policy/$returnId";
-
-            return $this->makeEbayRequest('put', $endpoint, $data);
+            return $this->logReturnPolicyRefusal('update '.$returnId, $data, $this->makeEbayRequest('put', "/sell/account/v1/return_policy/$returnId", $data));
         } catch (Exception $e) {
             Log::error('Update Return Policy Error: '.$e->getMessage());
 
             return ['error' => $e->getMessage()];
         }
+    }
+
+    private function logReturnPolicyRefusal(string $action, array $sent, mixed $response): mixed
+    {
+        if (static::ebayResponseError($response)) {
+            Log::warning('eBay refused return policy '.$action, [
+                'customer_sales_channel_id' => $this->customer_sales_channel_id,
+                'marketplace_id'            => Arr::get($sent, 'marketplaceId'),
+                'sent'                      => $sent,
+                'response'                  => $response,
+            ]);
+        }
+
+        return $response;
     }
 
     /**
