@@ -42,6 +42,8 @@ use Spatie\MediaLibrary\HasMedia;
  * @property bool $team_is_project
  * @property bool $is_alerts_feed
  * @property int|null $slack_channel_id
+ * @property int|null $created_by_user_id
+ * @property bool $members_can_invite
  */
 class StaffConversation extends Model implements HasMedia
 {
@@ -69,6 +71,7 @@ class StaffConversation extends Model implements HasMedia
         'team_is_project'         => 'boolean',
         'is_open'                 => 'boolean',
         'is_alerts_feed'          => 'boolean',
+        'members_can_invite'      => 'boolean',
     ];
 
     protected static function booted(): void
@@ -255,6 +258,36 @@ class StaffConversation extends Model implements HasMedia
     public function isTeam(): bool
     {
         return $this->team_job_position_codes !== null;
+    }
+
+    /**
+     * A private V·Desk that lives in aiku (INI-703): its members are invited here, not taken from positions or from a
+     * Slack channel.
+     */
+    public function isAikuDesk(): bool
+    {
+        return $this->isVerbration() && !$this->isTeam() && !$this->isAlertsFeed() && $this->slack_channel_id === null;
+    }
+
+    public function isCreatedBy(User $user): bool
+    {
+        return $this->created_by_user_id !== null && $this->created_by_user_id === $user->id;
+    }
+
+    /**
+     * The creator of an aiku V·Desk always invites; the other members only while the creator lets them (INI-761).
+     */
+    public function mayInvite(User $user): bool
+    {
+        return $this->isAikuDesk() && $this->isActiveParticipant($user) && ($this->isCreatedBy($user) || $this->members_can_invite !== false);
+    }
+
+    /**
+     * Only the creator of an aiku V·Desk removes people, changes who may invite and sets its photo (INI-761).
+     */
+    public function isManagedBy(User $user): bool
+    {
+        return $this->isAikuDesk() && $this->isCreatedBy($user) && $this->isActiveParticipant($user);
     }
 
     /**

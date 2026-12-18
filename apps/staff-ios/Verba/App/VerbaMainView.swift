@@ -152,7 +152,9 @@ struct VerbaMainView: View {
             calls.isShowingCallScreen
         } set: { isShown in
             guard !isShown else { return }
-            if calls.incoming != nil {
+            if calls.cameraCheck != nil {
+                calls.finishCameraCheck(withCamera: nil)
+            } else if calls.incoming != nil {
                 calls.decline()
             } else if calls.active != nil {
                 calls.minimise()

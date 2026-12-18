@@ -127,7 +127,7 @@
     <string name="verba_search_hint">Search messages, chats and people</string>
     <string name="verba_search_chats">Chats</string>
     <string name="verba_search_people">People</string>
-    <string name="verba_search_messages">Messages in V·Desks</string>
+    <string name="verba_search_messages">Messages</string>
     <string name="verba_search_too_short">Type at least 3 letters</string>
     <string name="verba_search_nothing">Nothing found</string>
     <string name="verba_search_failed">Search did not work</string>

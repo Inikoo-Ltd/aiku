@@ -132,6 +132,7 @@ fun VerbaHomeContent() {
         else -> {
             VerbaHighlights(home = loaded)
             VerbaCelebrations(home = loaded, hub = hub)
+            VerbaMyTeam(hub = hub)
             VerbaStarredAndRecent(home = loaded, hub = hub)
         }
     }
@@ -326,6 +327,38 @@ private fun VerbaCelebrations(home: VerbaHome, hub: VerbaHubState) {
                     }
                 },
             )
+        }
+    }
+}
+
+@Composable
+private fun VerbaMyTeam(hub: VerbaHubState) {
+    val team = hub.myTeam
+    if (team.isEmpty()) {
+        return
+    }
+    val opener = rememberDirectOpener()
+    val colors = LocalAikuColors.current
+    val now = remember { Instant.now().epochSecond }
+    GroupLabel(text = stringResource(R.string.verba_home_my_team), modifier = Modifier.padding(horizontal = 16.dp))
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+    ) {
+        team.forEach { person ->
+            val name = hub.nameOf(person.id, person.name)
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .width(64.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(role = Role.Button, onClickLabel = name) { opener(person.id, name) }
+                    .padding(vertical = 4.dp),
+            ) {
+                VerbaAvatar(name = name, url = person.avatar?.url, size = 48.dp, isOnline = person.isOnline(now))
+                Text(text = name.substringBefore(' '), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.textSecondary)
+            }
         }
     }
 }

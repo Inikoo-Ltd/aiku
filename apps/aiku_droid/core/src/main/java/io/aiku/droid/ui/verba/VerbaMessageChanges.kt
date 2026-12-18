@@ -59,7 +59,16 @@ fun VerbaEditMessageSheet(message: VerbaMessage, onSave: (String, (VerbaChangeOu
 }
 
 @Composable
-fun VerbaEditTextSheet(original: String, key: Any, onSave: (String, (VerbaChangeOutcome) -> Unit) -> Unit, onDismiss: () -> Unit, maxLength: Int = VerbaChatViewModel.MESSAGE_MAX_LENGTH) {
+fun VerbaEditTextSheet(
+    original: String,
+    key: Any,
+    onSave: (String, (VerbaChangeOutcome) -> Unit) -> Unit,
+    onDismiss: () -> Unit,
+    maxLength: Int = VerbaChatViewModel.MESSAGE_MAX_LENGTH,
+    title: String = stringResource(R.string.verba_action_edit),
+    savedMessage: String? = null,
+    allowsBlank: Boolean = false,
+) {
     val colors = LocalAikuColors.current
     val toasts = LocalToasts.current
     val resources = LocalResources.current
@@ -68,12 +77,12 @@ fun VerbaEditTextSheet(original: String, key: Any, onSave: (String, (VerbaChange
     var problem by remember { mutableStateOf<String?>(null) }
 
     AikuBottomSheet(
-        title = stringResource(R.string.verba_action_edit),
+        title = title,
         onDismiss = onDismiss,
         footer = {
             AikuButton(
                 text = stringResource(R.string.verba_edit_save),
-                enabled = draft.isNotBlank() && draft.trim() != original.trim(),
+                enabled = (allowsBlank || draft.isNotBlank()) && draft.trim() != original.trim(),
                 isLoading = isSaving,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -83,7 +92,7 @@ fun VerbaEditTextSheet(original: String, key: Any, onSave: (String, (VerbaChange
                         isSaving = false
                         when (outcome) {
                             VerbaChangeOutcome.Done -> {
-                                toasts.show(resources.getString(R.string.verba_edit_saved), ToastKind.Success)
+                                toasts.show(savedMessage ?: resources.getString(R.string.verba_edit_saved), ToastKind.Success)
                                 onDismiss()
                             }
                             is VerbaChangeOutcome.Refused -> problem = outcome.reason ?: resources.getString(R.string.verba_edit_failed)

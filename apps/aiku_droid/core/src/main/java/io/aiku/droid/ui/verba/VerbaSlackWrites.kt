@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.sp
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
+import io.aiku.droid.data.api.VerbaRecordSource
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaSlackReaction
 import io.aiku.droid.data.api.VerbaSlackReactionChoice
@@ -66,6 +67,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import io.aiku.droid.data.api.VerbaMessage
+import io.aiku.droid.data.api.VerbaVoice
 
 object VerbaSlackRules {
     const val FILE_MAX_BYTES = 95L * 1024L * 1024L
@@ -79,11 +82,17 @@ object VerbaSlackRules {
 
     fun canPin(message: VerbaSlackMessage, canWrite: Boolean): Boolean = canWrite && !message.isDeleted && !message.isSystem
 
+    fun canTurnIntoWork(message: VerbaSlackMessage): Boolean = message.id > 0 && !message.isDeleted && !message.isSystem
+
     fun isAdding(message: VerbaSlackMessage, reaction: VerbaSlackReaction): Boolean = reaction.name !in message.myReactions
 
     fun fileLimit(maxFileBytes: Long?): Long = maxFileBytes?.takeIf { it > 0 } ?: FILE_MAX_BYTES
 
-    fun isTooBig(upload: VerbaUpload, maxFileBytes: Long?): Boolean = (upload.sizeBytes ?: 0L) > fileLimit(maxFileBytes)
+    fun sendLimit(maxFileBytes: Long?, maxLargeFileBytes: Long?): Long = maxLargeFileBytes?.takeIf { it > 0 } ?: fileLimit(maxFileBytes)
+
+    fun isTooBig(upload: VerbaUpload, maxFileBytes: Long?, maxLargeFileBytes: Long? = null): Boolean = (upload.sizeBytes ?: 0L) > sendLimit(maxFileBytes, maxLargeFileBytes)
+
+    fun largeAbove(maxFileBytes: Long?, maxLargeFileBytes: Long?): Long? = maxLargeFileBytes?.takeIf { it > 0 }?.let { fileLimit(maxFileBytes) }
 
     fun voiceNoteOf(recording: VerbaUpload, now: LocalDateTime): VerbaUpload =
         recording.copy(name = "voice-note-${now.format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss"))}.m4a", mimeType = VerbaVoiceFormat.MIME_TYPE)
@@ -122,6 +131,7 @@ data class VerbaSlackOutboxState(
     val isSendingFiles: Boolean = false,
     val isSendingVoice: Boolean = false,
     val problem: String? = null,
+    val progress: Float? = null,
 ) {
     val isBusy: Boolean get() = isSendingFiles || isSendingVoice
 }
@@ -136,9 +146,10 @@ class VerbaSlackOutbox(
     private val mutableState = MutableStateFlow(VerbaSlackOutboxState())
     val state: StateFlow<VerbaSlackOutboxState> = mutableState.asStateFlow()
     var maxFileBytes: Long? = null
+    var maxLargeFileBytes: Long? = null
 
     fun attach(drafts: List<VerbaAttachmentDraft>) {
-        val (fitting, tooBig) = drafts.partition { !VerbaSlackRules.isTooBig(it.upload, maxFileBytes) }
+        val (fitting, tooBig) = drafts.partition { !VerbaSlackRules.isTooBig(it.upload, maxFileBytes, maxLargeFileBytes) }
         mutableState.update {
             it.copy(
                 attachments = (it.attachments + fitting).distinctBy { file -> file.key }.take(VerbaSlackRules.MAX_FILES),
@@ -152,20 +163,28 @@ class VerbaSlackOutbox(
         mutableState.update { it.copy(attachments = it.attachments.filterNot { file -> file.key == key }, tooBig = null) }
     }
 
-    fun sendFiles(text: String, isAlsoClearing: () -> Unit) {
+    fun sendFiles(text: String, isNotifyingEveryone: Boolean = false, isAlsoClearing: () -> Unit) {
         val current = mutableState.value
         if (current.attachments.isEmpty() || current.isBusy) {
             return
         }
-        mutableState.update { it.copy(isSendingFiles = true, problem = null, tooBig = null) }
+        mutableState.update { it.copy(isSendingFiles = true, problem = null, tooBig = null, progress = null) }
         scope.launch {
-            val result = client.sendSlackFiles(channelId, current.attachments.map { it.upload }, text.trim(), threadTs)
+            val result = client.sendSlackFiles(
+                channelId,
+                current.attachments.map { it.upload },
+                text.trim(),
+                threadTs,
+                largeAbove = VerbaSlackRules.largeAbove(maxFileBytes, maxLargeFileBytes),
+                isNotifyingEveryone = isNotifyingEveryone,
+                onProgress = { fraction -> mutableState.update { it.copy(progress = fraction) } },
+            )
             if (result is GoodsOutResult.Loaded) {
-                mutableState.update { it.copy(isSendingFiles = false, attachments = emptyList()) }
+                mutableState.update { it.copy(isSendingFiles = false, attachments = emptyList(), progress = null) }
                 isAlsoClearing()
                 onSent()
             } else {
-                mutableState.update { it.copy(isSendingFiles = false, problem = problemOf(result)) }
+                mutableState.update { it.copy(isSendingFiles = false, problem = problemOf(result), progress = null) }
             }
         }
     }
@@ -205,7 +224,7 @@ fun rememberVerbaFilePicker(onPicked: (List<VerbaAttachmentDraft>) -> Unit): () 
 }
 
 @Composable
-fun VerbaSlackOutboxNotes(outbox: VerbaSlackOutboxState, maxFileBytes: Long?, onRemove: (String) -> Unit) {
+fun VerbaSlackOutboxNotes(outbox: VerbaSlackOutboxState, maxFileBytes: Long?, onRemove: (String) -> Unit, maxLargeFileBytes: Long? = null) {
     val colors = LocalAikuColors.current
     if (outbox.attachments.isNotEmpty()) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {
@@ -219,7 +238,7 @@ fun VerbaSlackOutboxNotes(outbox: VerbaSlackOutboxState, maxFileBytes: Long?, on
     }
     outbox.tooBig?.let { upload ->
         Text(
-            text = stringResource(R.string.verba_attachment_too_big, upload.name, VerbaSlackRules.fileLimit(maxFileBytes) / (1024L * 1024L)),
+            text = stringResource(R.string.verba_attachment_too_big, upload.name, VerbaSlackRules.sendLimit(maxFileBytes, maxLargeFileBytes) / (1024L * 1024L)),
             fontSize = 12.sp,
             color = colors.danger,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -230,7 +249,7 @@ fun VerbaSlackOutboxNotes(outbox: VerbaSlackOutboxState, maxFileBytes: Long?, on
     }
     when {
         outbox.isSendingVoice -> Text(text = stringResource(R.string.verba_slack_voice_sending), fontSize = 12.sp, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        outbox.isSendingFiles -> Text(text = stringResource(R.string.verba_attachment_sending), fontSize = 12.sp, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        outbox.isSendingFiles -> VerbaSendingLine(progress = outbox.progress)
     }
 }
 
@@ -243,7 +262,14 @@ class VerbaSlackSheets {
 }
 
 @Composable
-fun VerbaSlackMessageSheets(sheets: VerbaSlackSheets, writer: VerbaSlackWriter, myId: Long, canWrite: Boolean, onReplyInThread: ((VerbaSlackMessage) -> Unit)?) {
+fun VerbaSlackMessageSheets(
+    sheets: VerbaSlackSheets,
+    writer: VerbaSlackWriter,
+    myId: Long,
+    canWrite: Boolean,
+    onReplyInThread: ((VerbaSlackMessage) -> Unit)?,
+    onMarkUnread: ((VerbaSlackMessage) -> Unit)? = null,
+) {
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     val showOutcome = { done: Int, failed: Int ->
@@ -272,6 +298,7 @@ fun VerbaSlackMessageSheets(sheets: VerbaSlackSheets, writer: VerbaSlackWriter, 
             onDelete = if (VerbaSlackRules.canDelete(message, myId)) { { sheets.deleteFor = message } } else null,
             remind = { moment -> writer.remind(message, moment) },
             onDismiss = { sheets.actionsFor = null },
+            onMarkUnread = onMarkUnread?.takeIf { VerbaUnreadRules.canMarkUnread(message, myId) }?.let { mark -> { mark(message) } },
         )
     }
     sheets.versionsFor?.let { message ->
@@ -296,6 +323,7 @@ fun VerbaSlackMessageActionsSheet(
     onDelete: (() -> Unit)?,
     remind: suspend (LocalDateTime) -> GoodsOutResult<VerbaReminderAnswer>,
     onDismiss: () -> Unit,
+    onMarkUnread: (() -> Unit)? = null,
 ) {
     val colors = LocalAikuColors.current
     val clipboard = LocalClipboard.current
@@ -339,7 +367,11 @@ fun VerbaSlackMessageActionsSheet(
                 },
             )
         }
+        onMarkUnread?.let { VerbaSheetAction(icon = R.drawable.ic_ui_mail, label = stringResource(R.string.verba_mark_unread), onClick = close(it)) }
         onTogglePin?.let { VerbaSheetAction(icon = R.drawable.ic_verba_pin, label = stringResource(if (message.isPinned) R.string.verba_action_unpin else R.string.verba_action_pin), onClick = close(it)) }
+        if (VerbaSlackRules.canTurnIntoWork(message)) {
+            VerbaMessageWorkActions(origin = VerbaMessageOrigin(VerbaRecordSource.SLACK, message.id, message.text), onDone = onDismiss)
+        }
         VerbaRemindActions(remind = remind, onDone = onDismiss)
         onEditedVersions?.let { VerbaSheetAction(icon = R.drawable.ic_fa_history, label = stringResource(R.string.verba_versions_title), onClick = close(it)) }
         onEdit?.let { VerbaSheetAction(icon = R.drawable.ic_ui_edit, label = stringResource(R.string.verba_action_edit), onClick = close(it)) }
@@ -350,13 +382,31 @@ fun VerbaSlackMessageActionsSheet(
 
 @Composable
 fun VerbaSlackFiles(message: VerbaSlackMessage) {
-    val files = message.fileList.mapNotNull { it.asFile() }
-    if (files.isEmpty()) {
+    val listed = message.fileList
+    val voiceFile = listed.firstOrNull { it.audioType != null && it.url != null }
+    val files = listed.filterNot { it === voiceFile }.mapNotNull { it.asFile() }
+    if (files.isEmpty() && voiceFile == null) {
         return
     }
     val colors = LocalAikuColors.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(top = 2.dp)) {
+        voiceFile?.url?.let { url ->
+            VerbaVoicePlayer(
+                message = VerbaMessage(id = VerbaDirectSlackRules.localIdOf(message.id), userId = message.author.userId ?: 0L),
+                voice = VerbaVoice(url = url, listenedBy = message.voiceListenedBy),
+                textColour = colors.text,
+            )
+        }
         files.filter { it.isImage }.takeIf { it.isNotEmpty() }?.let { VerbaAttachmentImages(files = it) }
         files.filterNot { it.isImage }.forEach { VerbaFileChip(file = it, textColour = colors.text) }
     }
 }
+
+@Composable
+fun VerbaSendingLine(progress: Float?) {
+    val text = progress?.takeIf { it > 0f }?.let { stringResource(R.string.verba_attachment_sending_progress, (it * PERCENT).toInt()) }
+        ?: stringResource(R.string.verba_attachment_sending)
+    Text(text = text, fontSize = 12.sp, color = LocalAikuColors.current.textSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+}
+
+private const val PERCENT = 100

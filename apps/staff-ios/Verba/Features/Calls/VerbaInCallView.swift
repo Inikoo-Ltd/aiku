@@ -35,6 +35,9 @@ struct VerbaInCallView: View {
                         .padding(.bottom, 8)
                         .transition(.opacity)
                 }
+                if let problem = calls.cameraProblem {
+                    cameraProblem(problem)
+                }
                 controls(call)
             }
             .background(VerbaColor.callStage.ignoresSafeArea())
@@ -404,6 +407,28 @@ struct VerbaInCallView: View {
         .buttonStyle(.plain)
     }
 
+    private func cameraProblem(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(L10n.text(text))
+                .font(.system(size: 13, weight: .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                calls.cameraProblem = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(width: 44, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(L10n.text("Close")))
+        }
+        .foregroundStyle(VerbaColor.callRecording)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
     private func showNote(_ text: String) {
         withAnimation { note = text }
         Task {
@@ -659,6 +684,8 @@ struct VerbaCallSettingsPanel: View {
                     .foregroundStyle(VerbaColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            sectionTitle("BACKGROUND")
+            VerbaCallBackgroundPicker()
         }
         .foregroundStyle(VerbaColor.text)
     }
@@ -790,7 +817,10 @@ struct VerbaCallScreen: View {
 
     var body: some View {
         Group {
-            if let incoming = calls.incoming {
+            if let check = calls.cameraCheck {
+                VerbaCameraCheckView(check: check)
+                    .id(check.id)
+            } else if let incoming = calls.incoming {
                 VerbaIncomingCallView(call: incoming)
             } else if calls.active != nil {
                 VerbaInCallView()

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,11 +26,17 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
+import io.aiku.droid.data.api.VerbaCoworker
+import io.aiku.droid.data.api.createPrivateDesk
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.CheckboxRow
+import io.aiku.droid.ui.components.SearchField
+import io.aiku.droid.ui.components.SegmentedControl
 import io.aiku.droid.ui.goodsout.extra.PlainTextField
 import io.aiku.droid.ui.navigation.LocalAppNavigator
+import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
@@ -73,10 +80,16 @@ fun VerbaNewDeskSheet(onDismiss: () -> Unit) {
     val colors = LocalAikuColors.current
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
+    var isPrivate by remember { mutableStateOf(false) }
+    var personQuery by remember { mutableStateOf("") }
+    val chosen = remember { mutableStateListOf<Long>() }
     var isSaving by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     var needsWeb by remember { mutableStateOf(false) }
     val failed = stringResource(R.string.verba_new_desk_failed)
+    val needsPeople = stringResource(R.string.verba_new_desk_need_people)
+    val myId = hub.settings?.userId?.takeIf { it > 0 } ?: LocalStaff.current.userId
+    val canChooseKind = hub.desks.isVerbaAdmin
 
     AikuBottomSheet(
         title = stringResource(R.string.verba_new_desk_title),
@@ -93,20 +106,32 @@ fun VerbaNewDeskSheet(onDismiss: () -> Unit) {
                 AikuButton(
                     text = stringResource(R.string.verba_new_desk_create),
                     onClick = {
-                        isSaving = true
-                        problem = null
-                        scope.launch {
-                            when (val result = client.createPublicDesk(name.trim(), description.trim())) {
-                                is GoodsOutResult.Loaded -> {
-                                    hubController.refresh()
-                                    onDismiss()
-                                    navigator.open(VerbaSlackChatRoute(channelId = result.value.id, title = "#${name.trim()}"))
+                        if (isPrivate && chosen.isEmpty()) {
+                            problem = needsPeople
+                        } else {
+                            isSaving = true
+                            problem = null
+                            scope.launch {
+                                val deskName = if (isPrivate) VerbaDeskOptionRules.deskName(name) else name.trim()
+                                val result = with(client) {
+                                    if (isPrivate) {
+                                        createPrivateDesk(deskName, chosen.toList()).map { it.id }
+                                    } else {
+                                        createPublicDesk(deskName, description.trim()).map { it.id }
+                                    }
                                 }
-                                is GoodsOutResult.Forbidden -> needsWeb = true
-                                is GoodsOutResult.Invalid -> problem = result.errors.values.flatten().firstOrNull() ?: result.message.ifBlank { failed }
-                                else -> problem = failed
+                                when (result) {
+                                    is GoodsOutResult.Loaded -> {
+                                        hubController.refresh()
+                                        onDismiss()
+                                        navigator.open(VerbaSlackChatRoute(channelId = result.value, title = if (isPrivate) deskName else "#$deskName"))
+                                    }
+                                    is GoodsOutResult.Forbidden -> needsWeb = true
+                                    is GoodsOutResult.Invalid -> problem = result.errors.values.flatten().firstOrNull() ?: result.message.ifBlank { failed }
+                                    else -> problem = failed
+                                }
+                                isSaving = false
                             }
-                            isSaving = false
                         }
                     },
                     enabled = name.isNotBlank() && !isSaving,
@@ -117,8 +142,42 @@ fun VerbaNewDeskSheet(onDismiss: () -> Unit) {
         },
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+            if (canChooseKind) {
+                SegmentedControl(
+                    options = listOf(stringResource(R.string.verba_desk_public), stringResource(R.string.verba_desks_private_tag)),
+                    selectedIndex = if (isPrivate) 1 else 0,
+                    onSelect = { index ->
+                        isPrivate = index == 1
+                        problem = null
+                    },
+                )
+                Text(
+                    text = stringResource(if (isPrivate) R.string.verba_new_desk_private_note else R.string.verba_new_desk_public_note),
+                    fontSize = 13.sp,
+                    color = colors.textSecondary,
+                )
+            }
             PlainTextField(value = name, onValueChange = { name = it.take(MAX_NAME) }, placeholder = stringResource(R.string.verba_new_desk_name))
-            PlainTextField(value = description, onValueChange = { description = it.take(MAX_DESCRIPTION) }, placeholder = stringResource(R.string.verba_new_desk_description), isMultiLine = true, minHeight = 80.dp)
+            if (isPrivate) {
+                Text(text = stringResource(R.string.verba_new_desk_people), fontSize = 13.sp, color = colors.text)
+                SearchField(value = personQuery, onValueChange = { personQuery = it }, placeholder = stringResource(R.string.verba_find_coworker))
+                hub.coworkers
+                    .filter { it.id != myId && (it.id in chosen || personQuery.isBlank() || hub.nameOf(it.id, it.name).contains(personQuery, ignoreCase = true)) }
+                    .sortedWith(compareByDescending<VerbaCoworker> { it.id in chosen }.thenBy { hub.nameOf(it.id, it.name) })
+                    .take(MAX_PEOPLE_SHOWN)
+                    .forEach { person ->
+                        CheckboxRow(
+                            label = hub.nameOf(person.id, person.name),
+                            checked = person.id in chosen,
+                            onCheckedChange = { isChecked ->
+                                if (isChecked) chosen.add(person.id) else chosen.remove(person.id)
+                                problem = null
+                            },
+                        )
+                    }
+            } else {
+                PlainTextField(value = description, onValueChange = { description = it.take(MAX_DESCRIPTION) }, placeholder = stringResource(R.string.verba_new_desk_description), isMultiLine = true, minHeight = 80.dp)
+            }
             if (needsWeb) {
                 Text(text = stringResource(R.string.verba_new_desk_on_web), fontSize = 14.sp, color = colors.textSecondary)
             }
@@ -129,3 +188,4 @@ fun VerbaNewDeskSheet(onDismiss: () -> Unit) {
 
 private const val MAX_NAME = 80
 private const val MAX_DESCRIPTION = 250
+private const val MAX_PEOPLE_SHOWN = 40

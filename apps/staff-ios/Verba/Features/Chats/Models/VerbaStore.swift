@@ -1744,6 +1744,7 @@ final class VerbaStore {
         list[index].earlierVersions.insert(list[index].body, at: 0)
         list[index].body = body
         list[index].slackText = nil
+        list[index].slackNodes = nil
         list[index].isEdited = true
         list[index].translation = nil
         let before = messages[chatID]

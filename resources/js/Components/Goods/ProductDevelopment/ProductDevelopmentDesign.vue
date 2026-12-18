@@ -200,7 +200,8 @@ const pricesSection = computed(() => purchasingSection(pricesFor.value))
 const canPriceAll = (section: Section) => !!section.purchasing?.can_price && section.rows.filter((row) => row.artwork?.set_price).length > 1
 const supplierSection = computed(() => supplierFor.value?.purchasing ? { name: supplierFor.value.name, packaging_supplier: supplierFor.value.packaging_supplier, packaging_supplier_id: supplierFor.value.packaging_supplier_id, purchasing: supplierFor.value.purchasing } : null)
 const canOrder = (section: Section) => !!section.purchasing?.can_order && section.rows.some((row) => row.artwork?.price)
-const ordersTooltip = (row: Row) => row.artwork?.price?.orders.map((order) => `${order.reference} · ${order.state} · ${locale.number(order.quantity)}`).join("\n") || undefined
+const shownPrice = (row: Row) => row.artwork?.price ?? row.artwork?.existing_price ?? null
+const ordersTooltip = (row: Row) => shownPrice(row)?.orders.map((order) => `${order.reference} · ${order.state} · ${locale.number(order.quantity)}`).join("\n") || undefined
 
 /* Row actions menu */
 
@@ -609,13 +610,26 @@ function startReview(section: Section, row: Row) {
                                         <span class="block whitespace-nowrap font-medium tabular-nums text-gray-900">{{ locale.currencyFormatUnitCost(row.artwork.price.currency, row.artwork.price.cost) }}</span>
                                         <span class="block whitespace-nowrap text-xs text-gray-500">{{ row.artwork.price.code }}</span>
                                     </button>
+                                    <button
+                                        v-else-if="row.artwork?.existing_price"
+                                        type="button"
+                                        class="text-left disabled:cursor-default"
+                                        :disabled="!row.artwork.set_price"
+                                        v-tooltip="row.artwork.set_price ? ctrans('Already set up as :code. Set price links it to this artwork.', { code: row.artwork.existing_price.code }) : ctrans('Already set up as :code, not linked to this artwork yet', { code: row.artwork.existing_price.code })"
+                                        data-track="action:design_artwork_link_existing_price"
+                                        @click="priceFor = { sectionId: section.id, itemId: row.item_id }"
+                                    >
+                                        <span class="block whitespace-nowrap font-medium tabular-nums text-gray-900">{{ locale.currencyFormatUnitCost(row.artwork.existing_price.currency, row.artwork.existing_price.cost) }}</span>
+                                        <span class="block whitespace-nowrap text-xs text-gray-500">{{ row.artwork.existing_price.code }}</span>
+                                        <span class="block whitespace-nowrap text-xs text-amber-700">{{ ctrans("Not linked yet") }}</span>
+                                    </button>
                                     <Button v-else-if="row.artwork?.set_price" type="tertiary" size="xs" class="whitespace-nowrap" :label="ctrans('Set price')" data-track="action:design_artwork_set_price" @click="priceFor = { sectionId: section.id, itemId: row.item_id }">
                                         <template #icon><FontAwesomeIcon icon="fal fa-plus" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                                     </Button>
                                     <span v-else class="text-xs text-gray-400" v-tooltip="section.packaging_supplier_id ? ctrans('Priced once the design is approved') : ctrans('Choose the packaging supplier first')">—</span>
-                                    <p v-if="row.artwork?.price?.orders.length" class="mt-0.5 whitespace-nowrap text-xs text-green-700" v-tooltip="ordersTooltip(row)">
-                                        <Link :href="route(row.artwork.price.orders[0].route.name, row.artwork.price.orders[0].route.parameters)" class="hover:underline">{{ row.artwork.price.orders[0].reference }}</Link>
-                                        <span v-if="row.artwork.price.orders.length > 1"> +{{ row.artwork.price.orders.length - 1 }}</span>
+                                    <p v-if="shownPrice(row)?.orders.length" class="mt-0.5 whitespace-nowrap text-xs text-green-700" v-tooltip="ordersTooltip(row)">
+                                        <Link :href="route(shownPrice(row)!.orders[0].route.name, shownPrice(row)!.orders[0].route.parameters)" class="hover:underline">{{ shownPrice(row)!.orders[0].reference }}</Link>
+                                        <span v-if="shownPrice(row)!.orders.length > 1"> +{{ shownPrice(row)!.orders.length - 1 }}</span>
                                     </p>
                                 </td>
                                 <td class="px-4 py-2">

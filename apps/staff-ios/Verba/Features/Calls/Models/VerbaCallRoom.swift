@@ -47,6 +47,7 @@ struct VerbaCallRoomEvents: Sendable {
     let disconnected: @MainActor @Sendable () -> Void
     let chat: @MainActor @Sendable (_ identity: String, _ name: String, _ text: String) -> Void
     let mark: @MainActor @Sendable (_ identity: String, _ name: String, _ mark: VerbaCallMark) -> Void
+    let backgroundFailed: @MainActor @Sendable () -> Void
 }
 
 @MainActor
@@ -56,9 +57,13 @@ final class VerbaCallRoom {
 
     let room: Room
     private let listener: VerbaCallRoomListener
+    private let events: VerbaCallRoomEvents
     private var appliedQuality: [String: VideoQuality] = [:]
+    private var backgroundProcessor: VerbaCallBackgroundProcessor?
+    private var cameraWork: Task<Void, Never>?
 
     init(events: VerbaCallRoomEvents) {
+        self.events = events
         listener = VerbaCallRoomListener(events: events)
         room = Room(delegate: listener)
     }
@@ -80,8 +85,38 @@ final class VerbaCallRoom {
     }
 
     func setCamera(isOn: Bool, dataMode: VerbaCallDataMode = .auto) async {
+        let previous = cameraWork
+        let work = Task {
+            await previous?.value
+            await applyCamera(isOn: isOn, dataMode: dataMode)
+        }
+        cameraWork = work
+        await work.value
+    }
+
+    private func applyCamera(isOn: Bool, dataMode: VerbaCallDataMode) async {
+        let participant = room.localParticipant
+        guard isOn, dataMode != .audio, participant.firstCameraPublication == nil else {
+            _ = try? await participant.setCamera(enabled: isOn && dataMode != .audio)
+            return
+        }
         let options = dataMode == .low ? CameraCaptureOptions(dimensions: .h360_169, fps: 15) : nil
-        _ = try? await room.localParticipant.setCamera(enabled: isOn && dataMode != .audio, captureOptions: options)
+        let track = await LocalVideoTrack.createCameraTrack(options: options, processor: backgroundProcessor)
+        _ = try? await participant.publish(videoTrack: track)
+    }
+
+    func setBackground(_ effect: VerbaCallBackgroundEffect?) {
+        if let effect, let backgroundProcessor {
+            backgroundProcessor.show(effect)
+            return
+        }
+        backgroundProcessor = effect.map { effect in
+            let failed = events.backgroundFailed
+            return VerbaCallBackgroundProcessor(effect: effect) {
+                Task { @MainActor in failed() }
+            }
+        }
+        (room.localParticipant.firstCameraPublication?.track as? LocalVideoTrack)?.capturer.processor = backgroundProcessor
     }
 
     func switchCamera() async {

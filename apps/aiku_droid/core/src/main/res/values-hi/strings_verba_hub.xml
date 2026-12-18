@@ -127,7 +127,7 @@
     <string name="verba_search_hint">संदेश, चैट और लोग खोजें</string>
     <string name="verba_search_chats">चैट</string>
     <string name="verba_search_people">लोग</string>
-    <string name="verba_search_messages">V·Desks में संदेश</string>
+    <string name="verba_search_messages">संदेश</string>
     <string name="verba_search_too_short">कम से कम 3 अक्षर लिखें</string>
     <string name="verba_search_nothing">कुछ नहीं मिला</string>
     <string name="verba_search_failed">खोज काम नहीं की</string>

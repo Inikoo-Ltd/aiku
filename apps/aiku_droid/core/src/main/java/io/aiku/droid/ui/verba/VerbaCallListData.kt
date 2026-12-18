@@ -3,9 +3,14 @@ package io.aiku.droid.ui.verba
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaAvatar
 import io.aiku.droid.data.api.VerbaClient
+import io.aiku.droid.data.api.VerbaJson
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import io.aiku.droid.data.settings.AppLanguage
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
 
 @Serializable
 data class VerbaCallPerson(val id: Long? = null, val name: String = "", val avatar: VerbaAvatar? = null, @SerialName("is_guest") val isGuest: Boolean = false)
@@ -86,6 +91,46 @@ data class VerbaSummaryCall(val ulid: String, val title: String = "", val kind: 
 @Serializable
 data class VerbaCallSummary(val call: VerbaSummaryCall, val recordings: List<VerbaRecording> = emptyList())
 
+data class VerbaRecordingTranslation(
+    val summary: String?,
+    val decisions: List<String>,
+    val actionItems: List<String>,
+    val transcript: List<VerbaTranscriptLine>,
+)
+
+object VerbaRecordingTranslations {
+    const val SUMMARY = "summary"
+    const val DECISIONS = "decisions"
+    const val ACTION_ITEMS = "action_items"
+    const val TRANSCRIPT = "transcript"
+    private const val DONE = "done"
+
+    fun languageFor(appLanguageTag: String?): AppLanguage? =
+        AppLanguage.ofTag(appLanguageTag)?.takeIf { it != AppLanguage.English }
+
+    fun canTranslate(recording: VerbaRecording, language: AppLanguage?): Boolean = language != null && recording.status == DONE
+
+    fun textOf(answer: JsonObject): String? = (answer[CONTENT] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
+    fun itemsOf(answer: JsonObject): List<String> =
+        (answer[CONTENT] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content }.orEmpty()
+
+    fun linesOf(answer: JsonObject): List<VerbaTranscriptLine> =
+        (answer[CONTENT] as? JsonArray)?.mapNotNull { line ->
+            runCatching { VerbaJson.json.decodeFromJsonElement<VerbaTranscriptLine>(line) }.getOrNull()
+        }.orEmpty()
+
+    fun of(summary: JsonObject, decisions: JsonObject, actionItems: JsonObject, transcript: JsonObject): VerbaRecordingTranslation =
+        VerbaRecordingTranslation(
+            summary = textOf(summary),
+            decisions = itemsOf(decisions),
+            actionItems = itemsOf(actionItems),
+            transcript = linesOf(transcript),
+        )
+
+    private const val CONTENT = "content"
+}
+
 enum class VerbaCallFilter { All, Missed }
 
 suspend fun VerbaClient.calls(filter: VerbaCallFilter, page: Int = 1): GoodsOutResult<VerbaCallPage> =
@@ -96,6 +141,9 @@ suspend fun VerbaClient.liveCalls(): GoodsOutResult<VerbaLiveCalls> = getAs("cal
 suspend fun VerbaClient.markCallsSeen(): GoodsOutResult<Unit> = send("calls/seen")
 
 suspend fun VerbaClient.callSummary(callUlid: String): GoodsOutResult<VerbaCallSummary> = getAs("calls/$callUlid/summary")
+
+suspend fun VerbaClient.translateRecording(recordingUlid: String, part: String, language: String): GoodsOutResult<JsonObject> =
+    postPartsAs("call-recordings/$recordingUlid/translate", listOf("part" to part, "language" to language), emptyList())
 
 fun formatClockSeconds(seconds: Long): String = "%d:%02d".format(seconds / SECONDS_IN_MINUTE, seconds % SECONDS_IN_MINUTE)
 

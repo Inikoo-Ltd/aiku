@@ -72,7 +72,7 @@ export interface StaffMessage {
 export interface StaffMemberEvent {
     user_id: number | null
     name: string | null
-    kind: "created" | "invited" | "joined" | "left" | "removed" | "opened" | "made_private"
+    kind: "created" | "invited" | "joined" | "left" | "removed" | "kicked" | "opened" | "made_private" | "members_invite" | "creator_invites" | "photo_changed" | "photo_removed"
     at: string
     subject_id?: number | null
     subject_name?: string | null
@@ -88,6 +88,11 @@ export const memberEventText = (event: StaffMemberEvent, nameOf: (userId: number
         case "removed": return ctrans(":name removed :person, who no longer works here", { name, person: nameOf(event.subject_id ?? null, event.subject_name ?? null) })
         case "opened": return ctrans(":name made this V·Desk open: anyone in aiku can join", { name })
         case "made_private": return ctrans(":name made this V·Desk private", { name })
+        case "kicked": return ctrans(":name removed :person", { name, person: nameOf(event.subject_id ?? null, event.subject_name ?? null) })
+        case "members_invite": return ctrans(":name let every member invite people", { name })
+        case "creator_invites": return ctrans(":name let only the creator invite people", { name })
+        case "photo_changed": return ctrans(":name changed the photo of this V·Desk", { name })
+        case "photo_removed": return ctrans(":name removed the photo of this V·Desk", { name })
     }
 }
 
@@ -168,6 +173,10 @@ export interface StaffConversation {
     member_events?: StaffMemberEvent[]
     can_attach_slack?: boolean
     can_invite?: boolean
+    can_manage?: boolean
+    creator_id?: number | null
+    members_can_invite?: boolean | null
+    image?: object | null
     is_muted?: boolean
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
@@ -568,12 +577,26 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             this.forgetCachedChat(ulid)
         },
 
-        handleMembers(e: { conversation_ulid: string; is_open: boolean; participants: StaffParticipant[]; member_events: StaffMemberEvent[] }) {
+        handleMembers(e: { conversation_ulid: string; is_open: boolean; participants: StaffParticipant[]; member_events: StaffMemberEvent[]; creator_id?: number | null; members_can_invite?: boolean | null; image?: object | null }) {
             const conversation = this.conversations.find((candidate) => candidate.ulid === e.conversation_ulid)
             if (!conversation) return
+            const myId = usePage().props?.auth?.user?.id
+            const wasIn = conversation.participants.some((participant) => participant.id === myId)
+            const isIn = e.participants.some((participant) => participant.id === myId)
             conversation.is_open = e.is_open
             conversation.participants = e.participants
             conversation.member_events = e.member_events
+            if (e.members_can_invite !== undefined) {
+                conversation.creator_id = e.creator_id ?? null
+                conversation.members_can_invite = e.members_can_invite
+                conversation.image = e.image ?? null
+                const isCreator = !!myId && e.creator_id === myId
+                conversation.can_manage = isIn && isCreator
+                conversation.can_invite = isIn && e.members_can_invite !== null && (isCreator || !!e.members_can_invite)
+            }
+            if (wasIn && !isIn && !conversation.my_left_at) {
+                conversation.my_left_at = new Date().toISOString()
+            }
         },
 
         handleArchived(e: { conversation_ulid: string; user_id: number }) {

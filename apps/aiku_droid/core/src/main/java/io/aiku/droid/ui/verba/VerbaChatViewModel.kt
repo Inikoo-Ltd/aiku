@@ -9,10 +9,17 @@ import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaOutgoing
 import io.aiku.droid.data.api.VerbaRecordSource
+import io.aiku.droid.data.api.VerbaSlackMessage
+import io.aiku.droid.data.api.markSlackRead
+import io.aiku.droid.data.api.sendSlackFiles
+import io.aiku.droid.data.api.sendSlackMessage
+import io.aiku.droid.data.api.transcribeVoice
 import io.aiku.droid.data.api.VerbaSchedulePlace
 import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.api.VerbaAlert
 import io.aiku.droid.data.api.acknowledgeAlert
+import io.aiku.droid.data.api.decideApproval
+import io.aiku.droid.data.api.shareAnswer
 import io.aiku.droid.data.api.pinMessage
 import io.aiku.droid.data.api.resolveAlert
 import io.aiku.droid.data.api.pins
@@ -23,6 +30,8 @@ import io.aiku.droid.data.api.deleteMessage
 import io.aiku.droid.data.api.editMessage
 import io.aiku.droid.data.api.forward
 import io.aiku.droid.data.api.markRead
+import io.aiku.droid.data.api.markUnread
+import io.aiku.droid.data.api.VerbaMarkedUnread
 import io.aiku.droid.data.api.messages
 import io.aiku.droid.data.api.react
 import io.aiku.droid.data.api.sendMessage
@@ -67,7 +76,11 @@ data class VerbaChatUiState(
     val pinned: List<VerbaMessage>? = null,
     val hasPinnedProblem: Boolean = false,
     val busyAlertIds: Set<Long> = emptySet(),
+    val busyAikuMessageIds: Set<Long> = emptySet(),
+    val slack: VerbaDirectSlack? = null,
+    val sendProgress: Float? = null,
 ) {
+
     fun isShowingTranslation(messageId: Long, isAutoTranslate: Boolean): Boolean = (messageId in flippedTranslationIds) != isAutoTranslate
 
     fun absorbing(incoming: List<VerbaMessage>): VerbaChatUiState =
@@ -98,6 +111,9 @@ class VerbaChatViewModel(
 
     private var lastTypingSentAt = 0L
     private var refreshJob: Job? = null
+    private var keptUnreadFrom: Long? = null
+    private var slackMessages: List<VerbaSlackMessage> = emptyList()
+    private var myId = 0L
 
     init {
         load()
@@ -108,10 +124,70 @@ class VerbaChatViewModel(
             mutableState.update { it.copy(isLoading = true, problem = null) }
             loadConversation()
             when (val result = client.messages(ulid)) {
-                is GoodsOutResult.Loaded -> absorb(result.value) { it.copy(hasOlder = result.value.size >= PAGE_SIZE, isLoading = false) }
+                is GoodsOutResult.Loaded -> {
+                    absorb(result.value) { it.copy(hasOlder = result.value.size >= PAGE_SIZE, isLoading = false) }
+                    keepUnread()
+                }
                 else -> mutableState.update { it.copy(isLoading = false, problem = result.problem(), isSessionExpired = result is GoodsOutResult.SessionExpired) }
             }
+            loadSlack()
         }
+    }
+
+    fun knowMe(id: Long) {
+        if (id <= 0L || id == myId) {
+            return
+        }
+        myId = id
+        showSlackHalf()
+    }
+
+    fun refreshSlack() {
+        viewModelScope.launch { loadSlack() }
+    }
+
+    private suspend fun loadSlack(beforeTs: String? = null) {
+        val conversation = mutableState.value.conversation ?: return
+        if (!VerbaDirectSlackRules.wantsSlack(conversation.isDirect, conversation.isSlackAttached, conversation.isOps)) {
+            return
+        }
+        val result = client.directSlackPage(ulid, beforeTs)
+        if (result is GoodsOutResult.Loaded) {
+            absorbSlack(result.value, isOlderPage = beforeTs != null)
+        }
+    }
+
+    private suspend fun absorbSlack(page: VerbaDirectSlackPage, isOlderPage: Boolean) {
+        slackMessages = VerbaDirectSlackRules.merge(slackMessages, page.messages)
+        mutableState.update { it.copy(slack = VerbaDirectSlackRules.stateOf(page, it.slack, isOlderPage)) }
+        showSlackHalf()
+        val slack = mutableState.value.slack
+        val channelId = slack?.channelId ?: return
+        if (keptUnreadFrom == null && !isOlderPage) {
+            VerbaDirectSlackRules.newestUnreadTs(slack, slackMessages)?.let { ts ->
+                if (client.markSlackRead(channelId, ts) is GoodsOutResult.Loaded) {
+                    mutableState.update { state -> state.copy(slack = state.slack?.copy(lastReadTs = ts)) }
+                }
+            }
+        }
+    }
+
+    private fun showSlackHalf() {
+        val slackHalf = slackMessages.mapNotNull { VerbaDirectSlackRules.asMessage(it, ulid, myId) }
+        mutableState.update { state ->
+            state.copy(messages = VerbaDirectSlackRules.ordered(state.messages.filterNot { VerbaDirectSlackRules.isSlackHalf(it.id) } + slackHalf))
+        }
+    }
+
+    private suspend fun slackRoute(): Long? {
+        val slack = mutableState.value.slack ?: return null
+        if (slack.needsOpening) {
+            val opened = client.openSlackDirect(ulid)
+            if (opened is GoodsOutResult.Loaded) {
+                absorbSlack(opened.value, isOlderPage = false)
+            }
+        }
+        return mutableState.value.slack?.slackRoute
     }
 
     fun refreshNewest() {
@@ -120,22 +196,41 @@ class VerbaChatViewModel(
         }
         refreshJob = viewModelScope.launch {
             when (val result = client.messages(ulid)) {
-                is GoodsOutResult.Loaded -> absorb(result.value) { it.copy(problem = null) }
+                is GoodsOutResult.Loaded -> {
+                    absorb(result.value) { it.copy(problem = null) }
+                    keepUnread()
+                }
                 else -> Unit
             }
+            loadSlack()
         }
     }
 
     fun loadOlder() {
         val current = mutableState.value
-        val oldestId = current.messages.firstOrNull()?.id ?: return
-        if (current.isLoadingOlder || !current.hasOlder) {
+        if (current.isLoadingOlder) {
+            return
+        }
+        val oldestVerba = current.messages.firstOrNull { !VerbaDirectSlackRules.isSlackHalf(it.id) }
+        if (VerbaDirectSlackRules.loadsSlackNext(current.slack, slackMessages, current.hasOlder && oldestVerba != null, oldestVerba?.createdAt)) {
+            viewModelScope.launch {
+                mutableState.update { it.copy(isLoadingOlder = true) }
+                loadSlack(beforeTs = VerbaDirectSlackRules.oldestTs(slackMessages))
+                mutableState.update { it.copy(isLoadingOlder = false) }
+            }
+            return
+        }
+        val oldestId = oldestVerba?.id ?: return
+        if (!current.hasOlder) {
             return
         }
         viewModelScope.launch {
             mutableState.update { it.copy(isLoadingOlder = true) }
             when (val result = client.messages(ulid, beforeId = oldestId)) {
-                is GoodsOutResult.Loaded -> absorb(result.value) { it.copy(hasOlder = result.value.size >= PAGE_SIZE, isLoadingOlder = false) }
+                is GoodsOutResult.Loaded -> {
+                    absorb(result.value) { it.copy(hasOlder = result.value.size >= PAGE_SIZE, isLoadingOlder = false) }
+                    keepUnread()
+                }
                 else -> mutableState.update { it.copy(isLoadingOlder = false) }
             }
         }
@@ -193,9 +288,16 @@ class VerbaChatViewModel(
     }
 
     private fun sendOutgoing(outgoing: VerbaOutgoing, clearsDraft: Boolean) {
-        mutableState.update { it.copy(isSending = true, sendProblem = null, tooBig = null) }
+        mutableState.update { it.copy(isSending = true, sendProblem = null, tooBig = null, sendProgress = null) }
         viewModelScope.launch {
-            when (val result = client.sendMessage(ulid, outgoing)) {
+            val slackChannelId = if (outgoing.parentId == null) slackRoute() else null
+            if (slackChannelId != null) {
+                sendThroughSlack(slackChannelId, outgoing, clearsDraft)
+                return@launch
+            }
+            val result = client.sendMessage(ulid, outgoing) { fraction -> mutableState.update { it.copy(sendProgress = fraction) } }
+            mutableState.update { it.copy(sendProgress = null) }
+            when (result) {
                 is GoodsOutResult.Loaded -> absorb(listOf(result.value)) {
                     it.copy(
                         isSending = false,
@@ -212,6 +314,41 @@ class VerbaChatViewModel(
                     mutableState.update { it.copy(isSending = false, sendProblem = "", isSessionExpired = result is GoodsOutResult.SessionExpired) }
                 }
             }
+        }
+    }
+
+    private suspend fun sendThroughSlack(channelId: Long, outgoing: VerbaOutgoing, clearsDraft: Boolean) {
+        val slack = mutableState.value.slack
+        val onProgress: (Float) -> Unit = { fraction -> mutableState.update { it.copy(sendProgress = fraction) } }
+        val result = when {
+            outgoing.voice != null -> {
+                val voice = VerbaSlackRules.voiceNoteOf(outgoing.voice, java.time.LocalDateTime.now())
+                val transcript = (client.transcribeVoice(voice) as? GoodsOutResult.Loaded)?.value.orEmpty()
+                client.sendSlackFiles(channelId, listOf(voice), transcript)
+            }
+            outgoing.attachments.isNotEmpty() -> client.sendSlackFiles(
+                channelId,
+                outgoing.attachments,
+                outgoing.body,
+                largeAbove = VerbaSlackRules.largeAbove(slack?.maxFileBytes, slack?.maxLargeFileBytes),
+                onProgress = onProgress,
+            )
+            else -> client.sendSlackMessage(channelId, outgoing.body.orEmpty())
+        }
+        if (result is GoodsOutResult.Loaded) {
+            mutableState.update {
+                it.copy(
+                    isSending = false,
+                    sendProgress = null,
+                    draft = if (clearsDraft) "" else it.draft,
+                    attachments = if (outgoing.attachments.isNotEmpty()) emptyList() else it.attachments,
+                    replyTo = null,
+                )
+            }
+            loadSlack()
+        } else {
+            val reason = (changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason.orEmpty()
+            mutableState.update { it.copy(isSending = false, sendProgress = null, sendProblem = reason, isSessionExpired = result is GoodsOutResult.SessionExpired) }
         }
     }
 
@@ -307,6 +444,48 @@ class VerbaChatViewModel(
         }
     }
 
+    fun decideApproval(message: VerbaMessage, isApproved: Boolean, onDone: (VerbaChangeOutcome) -> Unit) {
+        val approval = message.approval ?: return
+        if (!approval.isPending || message.id in mutableState.value.busyAikuMessageIds) {
+            return
+        }
+        mutableState.update { it.copy(busyAikuMessageIds = it.busyAikuMessageIds + message.id) }
+        replaceInMessage(message.id) { it.copy(approval = VerbaAikuNotes.decided(approval, isApproved)) }
+        viewModelScope.launch {
+            val result = client.decideApproval(approval.ulid, isApproved)
+            val decided = (result as? GoodsOutResult.Loaded)?.let { approval.copy(status = it.value, details = null) } ?: approval
+            replaceInMessage(message.id) { it.copy(approval = decided) }
+            mutableState.update { it.copy(busyAikuMessageIds = it.busyAikuMessageIds - message.id, isSessionExpired = it.isSessionExpired || result is GoodsOutResult.SessionExpired) }
+            onDone(changeOutcomeOf(result))
+        }
+    }
+
+    fun shareAnswer(message: VerbaMessage, onDone: (VerbaChangeOutcome) -> Unit) {
+        val assistant = message.assistant ?: return
+        val questionUlid = assistant.share?.takeIf { it.isNotBlank() } ?: return
+        if (message.id in mutableState.value.busyAikuMessageIds) {
+            return
+        }
+        mutableState.update { it.copy(busyAikuMessageIds = it.busyAikuMessageIds + message.id) }
+        replaceInMessage(message.id) { it.copy(assistant = assistant.copy(share = null)) }
+        viewModelScope.launch {
+            val result = client.shareAnswer(questionUlid)
+            val isShared = (result as? GoodsOutResult.Loaded)?.value == true
+            if (!isShared) {
+                replaceInMessage(message.id) { it.copy(assistant = assistant) }
+            }
+            mutableState.update { it.copy(busyAikuMessageIds = it.busyAikuMessageIds - message.id, isSessionExpired = it.isSessionExpired || result is GoodsOutResult.SessionExpired) }
+            if (isShared) {
+                refreshNewest()
+            }
+            onDone(if (isShared) VerbaChangeOutcome.Done else VerbaChangeOutcome.Refused(null))
+        }
+    }
+
+    private fun replaceInMessage(messageId: Long, change: (VerbaMessage) -> VerbaMessage) {
+        mutableState.update { state -> state.copy(messages = state.messages.map { if (it.id == messageId) change(it) else it }) }
+    }
+
     private fun replaceAlert(messageId: Long, alert: VerbaAlert) {
         mutableState.update { state -> state.copy(messages = state.messages.map { if (it.id == messageId) it.copy(alert = alert) else it }) }
     }
@@ -399,11 +578,29 @@ class VerbaChatViewModel(
                     return
                 }
                 absorb(listOf(message)) { state -> state.copy(typists = state.typists.filterNot { it.userId == message.userId }) }
-                if (event.event == LiveEventNames.STAFF_MESSAGE && message.userId != myId) {
+                if (event.event == LiveEventNames.STAFF_MESSAGE && message.userId != myId && keptUnreadFrom == null) {
                     viewModelScope.launch { client.markRead(ulid) }
                 }
             }
         }
+    }
+
+    fun markUnreadFrom(message: VerbaMessage, onDone: (GoodsOutResult<VerbaMarkedUnread>) -> Unit) {
+        viewModelScope.launch {
+            val result = client.markUnread(ulid, message.id)
+            if (result is GoodsOutResult.Loaded) {
+                keptUnreadFrom = message.id
+            }
+            onDone(result)
+        }
+    }
+
+    fun releaseKeptUnread() {
+        keptUnreadFrom = null
+    }
+
+    private suspend fun keepUnread() {
+        keptUnreadFrom?.let { messageId -> client.markUnread(ulid, messageId) }
     }
 
     private suspend fun loadConversation() {
@@ -426,7 +623,7 @@ class VerbaChatViewModel(
     private fun absorb(incoming: List<VerbaMessage>, change: (VerbaChatUiState) -> VerbaChatUiState = { it }) {
         val kept = incoming.filterNot { it.id in deletedIds }
         mutableState.update { change(it.absorbing(kept)) }
-        records.load(kept.map { it.id to it.body })
+        records.load(kept.filterNot { VerbaDirectSlackRules.isSlackHalf(it.id) }.map { it.id to it.body })
     }
 
     companion object {
@@ -438,7 +635,7 @@ class VerbaChatViewModel(
         const val TYPING_SHOWN_MILLIS = 6_000L
 
         fun merge(current: List<VerbaMessage>, incoming: List<VerbaMessage>): List<VerbaMessage> =
-            (current.associateBy { it.id } + incoming.associateBy { it.id }).values.sortedBy { it.id }
+            VerbaDirectSlackRules.ordered((current.associateBy { it.id } + incoming.associateBy { it.id }).values.toList())
 
         fun changeOutcomeOf(result: GoodsOutResult<*>, field: String): VerbaChangeOutcome = when (result) {
             is GoodsOutResult.Loaded -> VerbaChangeOutcome.Done

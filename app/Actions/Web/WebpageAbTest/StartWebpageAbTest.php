@@ -30,6 +30,8 @@ class StartWebpageAbTest extends OrgAction
             throw ValidationException::withMessages(['state' => __('Only a draft test can be started.')]);
         }
 
+        SyncWebpageAbTestEdgeRules::ensureCanSplitVisitorsHere();
+
         $unpublished = $test->variants()->with('sourceWebpage')->get()
             ->filter(fn ($variant) => !$variant->is_control && !Arr::get($variant->sourceWebpage?->published_layout ?? [], 'web_blocks'))
             ->pluck('label');

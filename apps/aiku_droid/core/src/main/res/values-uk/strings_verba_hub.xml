@@ -129,7 +129,7 @@
     <string name="verba_search_hint">Пошук повідомлень, чатів і людей</string>
     <string name="verba_search_chats">Чати</string>
     <string name="verba_search_people">Люди</string>
-    <string name="verba_search_messages">Повідомлення у V·Desks</string>
+    <string name="verba_search_messages">Повідомлення</string>
     <string name="verba_search_too_short">Введіть щонайменше 3 літери</string>
     <string name="verba_search_nothing">Нічого не знайдено</string>
     <string name="verba_search_failed">Пошук не спрацював</string>

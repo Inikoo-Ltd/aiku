@@ -363,7 +363,7 @@ const conversationTitle = (conversation: any) =>
     conversation.name || conversation.participants.filter((p: any) => p.id !== myId.value).map((p: any) => nameFor(p.id, p.name)).join(", ")
 const channelLabel = (channel: { name?: string | null; other_user_id?: number | null }) => (channel.other_user_id ? nameFor(channel.other_user_id, channel.name) : channel.name ?? "")
 const conversationAvatar = (conversation: any) =>
-    conversation.type === "group" ? null : conversation.participants.find((p: any) => p.id !== myId.value)?.avatar ?? null
+    conversation.type === "group" ? conversation.image ?? null : conversation.participants.find((p: any) => p.id !== myId.value)?.avatar ?? null
 
 const avatarOfUser = (userId?: number | null) => {
     if (!userId) {
@@ -840,7 +840,7 @@ const conversationRow = (conversation: StaffConversation): CategoryRow => ({
     isActive: selectedUlid.value === conversation.ulid,
     canStar: true,
     nav: { ulid: conversation.ulid },
-    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), isActive: selectedUlid.value === conversation.ulid },
+    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" && !conversation.image ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), isActive: selectedUlid.value === conversation.ulid },
     select: () => selectConversation(conversation.ulid),
 })
 const opsRow = (conversation: StaffConversation): CategoryRow => ({
@@ -1263,7 +1263,7 @@ onUnmounted(() => {
                             :label="conversationTitle(conversation)"
                             :swatch="listSwatch(conversation)"
                             :avatar="conversationAvatar(conversation)"
-                            :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
+                            :group-size="conversation.type === 'group' && !conversation.image ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
@@ -1357,7 +1357,7 @@ onUnmounted(() => {
                             :label="conversationTitle(conversation)"
                             :swatch="listSwatch(conversation)"
                             :avatar="conversationAvatar(conversation)"
-                            :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
+                            :group-size="conversation.type === 'group' && !conversation.image ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
@@ -1535,7 +1535,7 @@ onUnmounted(() => {
                             :label="conversationTitle(conversation)"
                             :swatch="listSwatch(conversation)"
                             :avatar="conversationAvatar(conversation)"
-                            :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
+                            :group-size="conversation.type === 'group' && !conversation.image ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="unreadOfConversation(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
@@ -1606,7 +1606,7 @@ onUnmounted(() => {
                         :label="conversationTitle(conversation)"
                         :swatch="listSwatch(conversation)"
                         :avatar="conversationAvatar(conversation)"
-                        :group-size="conversation.type === 'group' ? conversation.participants.length - 1 : undefined"
+                        :group-size="conversation.type === 'group' && !conversation.image ? conversation.participants.length - 1 : undefined"
                         :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                         :unread="unreadOfConversation(conversation)"
                         :last-at="lastActivityOf(conversation) ? new Date(lastActivityOf(conversation)).toISOString() : null"

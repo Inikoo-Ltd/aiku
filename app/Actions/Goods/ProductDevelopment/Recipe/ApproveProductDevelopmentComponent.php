@@ -43,7 +43,8 @@ class ApproveProductDevelopmentComponent extends OrgAction
 
     public function handle(ProductDevelopmentComponent $component, User $user, array $modelData): ProductDevelopmentComponent
     {
-        $approved = (bool) $modelData['approved'];
+        $approved    = (bool) $modelData['approved'];
+        $wasApproved = $component->status === ProductDevelopmentComponentStatusEnum::APPROVED;
 
         $component->update([
             'status'         => $approved ? ProductDevelopmentComponentStatusEnum::APPROVED : ProductDevelopmentComponentStatusEnum::PENDING,
@@ -55,6 +56,10 @@ class ApproveProductDevelopmentComponent extends OrgAction
             'component' => $component->tradeUnit->code,
             'approved'  => $approved,
         ]);
+
+        if ($approved && !$wasApproved) {
+            NotifyProductDevelopmentBuyersListReady::run($component->productDevelopment, $user);
+        }
 
         return $component;
     }

@@ -52,6 +52,8 @@ fun NavGraphBuilder.verbaChatExtrasDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaDeskDetailsRoute>()
         VerbaDeskDetailsScreen(title = route.title, conversationUlid = route.conversationUlid, slackChannelId = route.slackChannelId)
     }
+    composable<VerbaStatsRoute> { entry -> VerbaStatsScreen(route = entry.toRoute<VerbaStatsRoute>()) }
+    composable<VerbaTeamVotesRoute> { entry -> VerbaTeamVotesScreen(route = entry.toRoute<VerbaTeamVotesRoute>()) }
 }
 
 @Composable
@@ -65,13 +67,17 @@ fun VerbaChatMenuSheet(
     onScheduled: (() -> Unit)? = null,
     isMuted: Boolean = false,
     onToggleMute: (() -> Unit)? = null,
+    onStats: (() -> Unit)? = null,
+    onTeamVotes: (() -> Unit)? = null,
+    pinnedCount: Int? = null,
+    onConnectSlack: (() -> Unit)? = null,
 ) {
     var page by remember { mutableStateOf(MenuPage.Menu) }
     val canNickname = otherUserId != null && (conversation == null || conversation.isDirect)
     when (page) {
         MenuPage.Menu -> AikuBottomSheet(title = title, onDismiss = onDismiss) {
             onPinned?.let { open ->
-                val count = conversation?.pinnedCount
+                val count = conversation?.pinnedCount ?: pinnedCount
                 VerbaSheetAction(
                     icon = R.drawable.ic_verba_pin,
                     label = if (count != null) stringResource(R.string.verba_pinned_title, count) else stringResource(R.string.verba_pinned_menu),
@@ -92,6 +98,9 @@ fun VerbaChatMenuSheet(
                 VerbaSheetAction(icon = R.drawable.ic_verba_wallpaper, label = stringResource(R.string.verba_menu_wallpaper), onClick = { page = MenuPage.Wallpaper })
             }
             VerbaSheetAction(icon = R.drawable.ic_ui_search, label = stringResource(R.string.verba_search_in_chat), onClick = onSearch)
+            onStats?.let { open -> VerbaSheetAction(icon = R.drawable.ic_fa_chart_network, label = stringResource(R.string.verba_stats_title), onClick = open) }
+            onTeamVotes?.let { open -> VerbaSheetAction(icon = R.drawable.ic_verba_group_line, label = stringResource(R.string.verba_team_votes_title), onClick = open) }
+            onConnectSlack?.let { open -> VerbaSheetAction(icon = R.drawable.ic_verba_link, label = stringResource(R.string.verba_connect_slack), onClick = open) }
         }
         MenuPage.Nickname -> VerbaNicknameSheet(userId = otherUserId ?: 0, onDismiss = onDismiss)
         MenuPage.Wallpaper -> VerbaChatWallpaperSheet(conversationUlid = conversation?.ulid, current = conversation?.wallpaper, isSet = conversation?.isWallpaperSet == true, onDismiss = onDismiss)

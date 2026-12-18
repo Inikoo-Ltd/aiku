@@ -25,6 +25,7 @@ object VerbaSettingsChanges {
 
     fun look(key: String, value: String): JsonObject = buildJsonObject { putJsonObject("chat_wallpaper") { put(key, value) } }
 
+    fun sidebarTheme(key: String): JsonObject = buildJsonObject { put("chat_theme", key) }
 
     fun push(kind: String, isOn: Boolean): JsonObject = buildJsonObject { putJsonObject("chat_push") { put(kind, isOn) } }
 

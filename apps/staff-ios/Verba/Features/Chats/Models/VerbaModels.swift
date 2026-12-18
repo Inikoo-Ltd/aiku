@@ -370,6 +370,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var isCallEntry = false
     var isSlack = false
     var slackText: String?
+    var slackNodes: VerbaJSON?
     var moreFiles: [VerbaExtraFile] = []
 
     var editText: String {

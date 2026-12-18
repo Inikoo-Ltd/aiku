@@ -8,6 +8,7 @@ use App\Models\Web\WebpageAbTest;
 use App\Models\Web\Website;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use RuntimeException;
 
@@ -35,9 +36,21 @@ class SyncWebpageAbTestEdgeRules
 
     private string $apiToken;
 
+    public static function canSplitVisitorsHere(): bool
+    {
+        return app()->isProduction() || app()->runningUnitTests();
+    }
+
+    public static function ensureCanSplitVisitorsHere(): void
+    {
+        if (!self::canSplitVisitorsHere()) {
+            throw ValidationException::withMessages(['state' => __('Visitors are split only on the live websites, never from a local or staging copy.')]);
+        }
+    }
+
     public function handle(Website $website): array
     {
-        if (!app()->isProduction() && !app()->runningUnitTests()) {
+        if (!self::canSplitVisitorsHere()) {
             throw new RuntimeException(__('Visitors are split only on the live websites, never from a local or staging copy.'));
         }
 

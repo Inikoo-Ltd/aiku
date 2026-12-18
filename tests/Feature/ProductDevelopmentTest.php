@@ -2979,6 +2979,117 @@ test('purchasing links one or more purchase orders to a component on the buyer\'
         ->and($productDevelopment->purchaseOrders()->count())->toBe(0);
 });
 
+test('the buyer\'s list suggests the purchase orders of other organisations already ordering a component, for purchasing to link', function () {
+    [$productDevelopment] = inHouseDevelopment($this);
+    $item                 = $productDevelopment->items()->orderBy('id')->firstOrFail();
+    $tag                  = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'TAG-'.Str::upper(Str::random(5)), 'name' => 'Tag made by hand']);
+    \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($item, ['trade_unit_id' => $tag->id, 'quantity' => 500]);
+
+    $sourced = developmentWithSupplier($this);
+    LinkProductDevelopmentSupplierProduct::make()->action($sourced->items->first(), $this->user, ['code' => 'SP-'.Str::upper(Str::random(6)), 'cost' => 1.25, 'units_per_pack' => 1, 'units_per_carton' => 12]);
+    $historicSupplierProduct = $sourced->items->first()->fresh()->supplierProduct->historicSupplierProduct;
+    $otherOrganisation       = \App\Models\SysAdmin\Organisation::where('code', 'pdo2')->first()
+        ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [...\App\Models\SysAdmin\Organisation::factory()->definition(), 'code' => 'pdo2', 'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP]);
+    $orderingTag             = function () use ($sourced, $historicSupplierProduct, $tag, $otherOrganisation) {
+        $purchaseOrder = purchaseOrderFor($this, $sourced->supplier, $historicSupplierProduct);
+        $line          = $purchaseOrder->purchaseOrderTransactions()->firstOrFail();
+        $line->orgStock->tradeUnits()->attach($tag->id, ['quantity' => 1]);
+        $line->orgStock->updateQuietly(['packed_in' => 1]);
+        $purchaseOrder->updateQuietly(['organisation_id' => $otherOrganisation->id]);
+
+        return $purchaseOrder;
+    };
+    $ordering  = $orderingTag();
+    $cancelled = $orderingTag();
+    $cancelled->updateQuietly(['state' => \App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::CANCELLED]);
+    $before = $orderingTag();
+    $before->updateQuietly(['created_at' => $productDevelopment->created_at->copy()->subMonth()]);
+
+    $row = fn () => collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentBuyersList::run($productDevelopment->fresh(), $this->user)['rows'])->firstWhere('trade_unit_id', $tag->id);
+    expect($row()['purchase_orders'])->toBe([])
+        ->and(collect($row()['suggested_purchase_orders'])->pluck('reference')->all())->toBe([$ordering->reference])
+        ->and($row()['suggested_purchase_orders'][0]['ordered'])->toEqual((float) $ordering->purchaseOrderTransactions()->firstOrFail()->quantity_ordered);
+
+    patch(route('grp.models.product_development.component_purchase_order', ['productDevelopment' => $productDevelopment->id]), ['trade_unit_id' => $tag->id, 'purchase_order_ids' => [$ordering->id], 'operation' => 'link'])->assertRedirect();
+
+    expect(collect($row()['purchase_orders'])->pluck('reference')->all())->toBe([$ordering->reference])
+        ->and($row()['suggested_purchase_orders'])->toBe([]);
+});
+
+test('the buyer\'s list finds the making organisation\'s stock and purchase orders of each component, works out what is outstanding and tells purchasing once every component is approved, HELP-5294', function () {
+    [$productDevelopment, $production] = inHouseDevelopment($this, 1);
+    $item                              = $productDevelopment->items()->firstOrFail();
+    $organisation                      = $production->organisation;
+    $suffix                            = Str::upper(Str::random(5));
+    $bottle                            = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'BTL-'.$suffix, 'name' => 'Spray bottle 120ml']);
+    $cap                               = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'CAP-'.$suffix, 'name' => 'Spray top']);
+    $store                             = \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make();
+    $bottleComponent                   = $store->action($item, ['trade_unit_id' => $bottle->id, 'quantity' => 600]);
+    $capComponent                      = $store->action($item->fresh(), ['trade_unit_id' => $cap->id, 'quantity' => 600]);
+
+    $stock         = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, [...\App\Models\Goods\Stock::factory()->definition(), 'state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE]);
+    $bottlesInBoxes = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($organisation, $stock);
+    $bottlesInBoxes->tradeUnits()->attach($bottle->id, ['quantity' => 10]);
+    $bottlesInBoxes->updateQuietly(['packed_in' => 10, 'quantity_in_locations' => 100, 'quantity_available' => 25]);
+
+    $sourced = developmentWithSupplier($this);
+    LinkProductDevelopmentSupplierProduct::make()->action($sourced->items->first(), $this->user, ['code' => 'SP-'.Str::upper(Str::random(6)), 'cost' => 0.4, 'units_per_pack' => 1, 'units_per_carton' => 100]);
+    $historic   = $sourced->items->first()->fresh()->supplierProduct->historicSupplierProduct;
+    $orderBottles = function (string $state, \Carbon\Carbon $createdAt) use ($sourced, $historic, $organisation, $bottle) {
+        $purchaseOrder = purchaseOrderFor($this, $sourced->supplier, $historic);
+        $line          = $purchaseOrder->purchaseOrderTransactions()->firstOrFail();
+        $line->orgStock->tradeUnits()->attach($bottle->id, ['quantity' => 1]);
+        $line->orgStock->updateQuietly(['packed_in' => 1]);
+        $line->updateQuietly(['quantity_ordered' => 100]);
+        $purchaseOrder->updateQuietly(['organisation_id' => $organisation->id, 'state' => $state, 'created_at' => $createdAt, 'estimated_received_at' => now()->addWeeks(3)]);
+
+        return $purchaseOrder->fresh();
+    };
+    $submitted = $orderBottles(\App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::SUBMITTED->value, now());
+    $draft     = $orderBottles(\App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::IN_PROCESS->value, now());
+    $oldOrder  = $orderBottles(\App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::SETTLED->value, $productDevelopment->created_at->copy()->subMonth());
+
+    $purchaser = newGuestUser($this);
+    $productDevelopment->members()->create(['user_id' => $purchaser->id, 'role' => ProductDevelopmentMemberRoleEnum::PURCHASING->value]);
+    $notificationsBefore = $purchaser->notifications()->count();
+
+    $approve = \App\Actions\Goods\ProductDevelopment\Recipe\ApproveProductDevelopmentComponent::make();
+    $approve->action($bottleComponent, $this->user, ['approved' => true]);
+    expect($purchaser->notifications()->count())->toBe($notificationsBefore);
+
+    $approve->action($capComponent, $this->user, ['approved' => true]);
+    expect($purchaser->notifications()->count())->toBe($notificationsBefore + 1)
+        ->and($purchaser->notifications()->latest()->first()->data['route'])->toContain('tab=buyers_list');
+
+    $approve->action($capComponent->fresh(), $this->user, ['approved' => true]);
+    expect($purchaser->notifications()->count())->toBe($notificationsBefore + 1);
+
+    $list   = \App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentBuyersList::run($productDevelopment->fresh(), $this->user);
+    $row    = collect($list['rows'])->firstWhere('trade_unit_id', $bottle->id);
+    $orders = collect($row['purchase_orders'])->keyBy('reference');
+    expect($list['organisation'])->toBe($organisation->name)
+        ->and($row['required'])->toEqual(600)
+        ->and($row['in_stock'])->toEqual(1000)
+        ->and($row['available'])->toEqual(250)
+        ->and($row['on_order'])->toEqual(100)
+        ->and($row['outstanding'])->toEqual(250)
+        ->and($orders->keys()->sort()->values()->all())->toBe(collect([$submitted->reference, $draft->reference])->sort()->values()->all())
+        ->and($orders[$submitted->reference]['linked'])->toBe('auto')
+        ->and($orders[$submitted->reference]['ordered'])->toEqual(100)
+        ->and($orders[$submitted->reference]['received'])->toEqual(0)
+        ->and($orders[$submitted->reference]['estimated_delivery'])->toBe(now()->addWeeks(3)->toDateString())
+        ->and($orders[$draft->reference]['on_order'])->toEqual(0)
+        ->and($orders[$draft->reference]['is_draft'])->toBeTrue()
+        ->and($orders[$submitted->reference]['is_draft'])->toBeFalse()
+        ->and(collect($list['rows'])->firstWhere('trade_unit_id', $cap->id)['outstanding'])->toEqual(600)
+        ->and($list['totals']['covered'])->toBe(0);
+
+    patch(route('grp.models.product_development.component_purchase_order', ['productDevelopment' => $productDevelopment->id]), ['trade_unit_id' => $bottle->id, 'purchase_order_ids' => [$oldOrder->id], 'operation' => 'link'])->assertRedirect();
+    $linked = collect(collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentBuyersList::run($productDevelopment->fresh(), $this->user)['rows'])->firstWhere('trade_unit_id', $bottle->id)['purchase_orders'])->keyBy('reference');
+    expect($linked[$oldOrder->reference]['linked'])->toBe('manual')
+        ->and($linked[$oldOrder->reference]['on_order'])->toEqual(0);
+});
+
 test('an in-house concept is approved without the agent print limits check, which a sourced concept still needs', function () {
     [$productDevelopment] = inHouseDevelopment($this, 1);
     $version              = StoreProductDevelopmentDesignVersion::make()->action($productDevelopment, $this->user, ['round' => 'concept']);
@@ -3295,7 +3406,15 @@ test('a label made and ordered by hand before the Design tab priced it is taken 
         ->and($rows[0]['artwork']['set_price']['existing_code'])->toBe($byHand[0]['trade_unit']->code)
         ->and($rows[0]['artwork']['set_price']['needs_quantity'])->toBeFalse()
         ->and($rows[0]['artwork']['create_trade_unit']['existing_code'])->toBe($byHand[0]['trade_unit']->code)
-        ->and($rows[1]['artwork']['set_price']['needs_quantity'])->toBeTrue();
+        ->and($rows[1]['artwork']['set_price']['needs_quantity'])->toBeTrue()
+        ->and($rows[0]['artwork']['price'])->toBeNull()
+        ->and($rows[0]['artwork']['existing_price']['code'])->toBe($byHand[0]['supplier_product']->code)
+        ->and($rows[0]['artwork']['existing_price']['cost'])->toBe(0.75)
+        ->and($rows[0]['artwork']['existing_price']['units_per_carton'])->toBe(100);
+
+    $approverRow = collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $approver)['sections'])->firstWhere('name', 'Box')['rows'][0]['artwork'];
+    expect($approverRow['set_price'])->toBeNull()
+        ->and($approverRow['existing_price']['cost'])->toBe(0.75);
 
     $price = ['cost' => 0.8, 'units_per_carton' => 100, 'org_supplier_ids' => [$orgSupplier->id]];
     patch(route('grp.models.product_development.artwork.price', ['productDevelopmentArtwork' => $artworks[0]->id]), $price)->assertSessionHasNoErrors()->assertRedirect();
@@ -3307,6 +3426,11 @@ test('a label made and ordered by hand before the Design tab priced it is taken 
         ->and(\App\Models\Goods\TradeUnit::whereRaw('lower(code) = ?', [$byHand[0]['trade_unit']->code])->count())->toBe(1)
         ->and($first->components()->where('trade_unit_id', $byHand[0]['trade_unit']->id)->count())->toBe(1);
 
+    $rows = collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $this->user)['sections'])->firstWhere('name', 'Box')['rows'];
+    expect($rows[0]['artwork']['price']['cost'])->toBe(0.8)
+        ->and($rows[0]['artwork']['existing_price'])->toBeNull()
+        ->and($rows[1]['artwork']['existing_price']['code'])->toBe($byHand[1]['supplier_product']->code);
+
     $secondRoute = route('grp.models.product_development.artwork.price', ['productDevelopmentArtwork' => $artworks[1]->id]);
     patch($secondRoute, $price)->assertSessionHasErrors('quantity');
     patch($secondRoute, [...$price, 'quantity' => 2])->assertSessionHasNoErrors();
@@ -3316,6 +3440,177 @@ test('a label made and ordered by hand before the Design tab priced it is taken 
         ->and((float) $component->quantity)->toBe(2.0)
         ->and($component->status->value)->toBe('approved')
         ->and(collect(GetProductDevelopmentActivity::make()->handle($productDevelopment->fresh()))->pluck('sentence')->implode(' '))->toContain('Linked the existing trade unit '.$byHand[0]['trade_unit']->code);
+});
+
+/**
+ * An in-house development whose approved Box artworks were each set up and bought by hand before the Design tab priced them,
+ * one SKU per cost, as the ACRS tags and labels were.
+ *
+ * @param array<int, float> $costs
+ *
+ * @return array{0: ProductDevelopment, 1: \App\Models\Goods\ProductDevelopmentDesignSection, 2: \Illuminate\Support\Collection, 3: \Illuminate\Support\Collection, 4: \App\Models\SysAdmin\Organisation, 5: \App\Models\Procurement\OrgSupplier}
+ */
+function handMadePackagingDevelopment(object $test, array $costs): array
+{
+    [$productDevelopment] = inHouseDevelopment($test, count($costs));
+    $box                  = $productDevelopment->designSections()->where('name', 'Box')->firstOrFail();
+    $approver             = newGuestUser($test);
+    SyncProductDevelopmentMembers::make()->action($productDevelopment, ['members' => [
+        ['user_id' => $test->user->id, 'role' => ProductDevelopmentMemberRoleEnum::BUYER->value],
+        ['user_id' => $approver->id, 'role' => ProductDevelopmentMemberRoleEnum::APPROVER->value],
+    ]]);
+    $artworks = $productDevelopment->items()->orderBy('id')->get()->map(function ($item) use ($test, $box, $approver) {
+        $artwork = \App\Actions\Goods\ProductDevelopment\Design\UploadProductDevelopmentArtwork::make()->action($box, $test->user, [
+            'product_development_item_id' => $item->id,
+            'file'                        => UploadedFile::fake()->createWithContent('box-'.Str::random(6).'.pdf', "%PDF-1.4\n%".Str::random(32)."\n%%EOF"),
+        ]);
+        $artwork->update(['compliance_ok_at' => now()]);
+        \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make()->action($artwork->fresh(), $approver, ['operation' => 'approve']);
+
+        return $artwork->fresh();
+    })->values();
+
+    $agent        = \App\Actions\SupplyChain\Agent\StoreAgent::make()->action($test->group, \App\Models\SupplyChain\Agent::factory()->definition());
+    $printer      = \App\Actions\SupplyChain\Supplier\StoreSupplier::make()->action($agent, \App\Models\SupplyChain\Supplier::factory()->definition());
+    $organisation = createOrganisation();
+    $orgSupplier  = \App\Models\Procurement\OrgSupplier::where('organisation_id', $organisation->id)->where('supplier_id', $printer->id)->first()
+        ?? \App\Actions\Procurement\OrgSupplier\StoreOrgSupplier::make()->action($organisation, $printer);
+    \App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionSupplier::make()->action($box, ['packaging_supplier_id' => $printer->id]);
+
+    $byHand = $artworks->map(function ($artwork, $index) use ($test, $costs, $organisation, $orgSupplier) {
+        $code      = Str::lower(\App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit::suggestedCode($artwork->fresh()));
+        $tradeUnit = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($test->group, ['code' => $code, 'name' => 'Made by hand']);
+        $stock     = \App\Actions\Goods\Stock\StoreStock::make()->action($test->group, ['code' => $code, 'name' => 'Made by hand'], strict: false);
+        \App\Actions\Goods\Stock\SyncStockTradeUnits::run($stock, [$tradeUnit->id => ['quantity' => 1]]);
+        $orgStock  = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($organisation, $stock);
+        $product   = \App\Actions\Inventory\OrgStockHasOrgSupplierProduct\StoreSupplierProductForOrgStock::make()->action($orgStock, [
+            'org_supplier_id'  => $orgSupplier->id,
+            'code'             => $code,
+            'name'             => 'Made by hand',
+            'cost'             => $costs[$index],
+            'units_per_pack'   => 1,
+            'units_per_carton' => 3000,
+        ])->supplierProduct;
+
+        return ['trade_unit' => $tradeUnit, 'stock' => $stock, 'supplier_product' => $product];
+    });
+
+    return [$productDevelopment, $box, $artworks, $byHand, $organisation, $orgSupplier];
+}
+
+function boxRows(ProductDevelopment $productDevelopment, \App\Models\SysAdmin\User $viewer): array
+{
+    return collect(GetProductDevelopmentDesignOverview::run($productDevelopment->fresh(), $viewer)['sections'])->firstWhere('name', 'Box')['rows'];
+}
+
+test('HELP-5292 hand-made tags show their own price, and Set prices on the section links each to its own trade unit and supplier product without making new ones', function () {
+    [$productDevelopment, $box, $artworks, $byHand, , $orgSupplier] = handMadePackagingDevelopment($this, [0.75, 0.8, 0.75]);
+
+    $rows = boxRows($productDevelopment, $this->user);
+    expect(collect($rows)->map(fn ($row) => $row['artwork']['price'])->filter()->all())->toBe([])
+        ->and(collect($rows)->map(fn ($row) => $row['artwork']['existing_price']['code'])->all())->toBe($byHand->map(fn ($made) => $made['supplier_product']->code)->all())
+        ->and(collect($rows)->map(fn ($row) => $row['artwork']['existing_price']['cost'])->all())->toBe([0.75, 0.8, 0.75])
+        ->and(collect($rows)->map(fn ($row) => $row['artwork']['existing_price']['units_per_carton'])->unique()->values()->all())->toBe([3000]);
+
+    $counts = fn () => [
+        \App\Models\Goods\TradeUnit::count(),
+        \App\Models\Goods\Stock::count(),
+        \App\Models\SupplyChain\SupplierProduct::count(),
+    ];
+    $before = $counts();
+
+    patch(route('grp.models.product_development.design_section.prices', ['productDevelopmentDesignSection' => $box->id]), [
+        'artwork_ids'      => $artworks->pluck('id')->all(),
+        'cost'             => 0.75,
+        'units_per_carton' => 3000,
+        'org_supplier_ids' => [$orgSupplier->id],
+        'quantity'         => 1,
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    $linked = $artworks->map(fn ($artwork) => $artwork->fresh());
+    expect($counts())->toBe($before)
+        ->and($linked->pluck('trade_unit_id')->all())->toBe($byHand->map(fn ($made) => $made['trade_unit']->id)->all())
+        ->and($linked->pluck('supplier_product_id')->all())->toBe($byHand->map(fn ($made) => $made['supplier_product']->id)->all())
+        ->and($byHand->map(fn ($made) => (float) $made['supplier_product']->fresh()->cost)->all())->toBe([0.75, 0.75, 0.75]);
+
+    $rows = boxRows($productDevelopment, $this->user);
+    expect(collect($rows)->map(fn ($row) => $row['artwork']['existing_price'])->filter()->all())->toBe([])
+        ->and(collect($rows)->map(fn ($row) => $row['artwork']['price']['cost'])->all())->toBe([0.75, 0.75, 0.75]);
+});
+
+test('HELP-5292 an existing price comes only from the section\'s supplier and from the live stock Set price then updates', function () {
+    [$productDevelopment, $box, $artworks, $byHand, $organisation, $orgSupplier] = handMadePackagingDevelopment($this, [0.75]);
+    $existingPrice = fn () => boxRows($productDevelopment, $this->user)[0]['artwork']['existing_price'];
+    $setSupplier   = fn ($supplierId) => \App\Actions\Goods\ProductDevelopment\Design\SetProductDevelopmentDesignSectionSupplier::make()->action($box->fresh(), ['packaging_supplier_id' => $supplierId]);
+    $printerId     = $box->fresh()->packaging_supplier_id;
+
+    $agent = \App\Actions\SupplyChain\Agent\StoreAgent::make()->action($this->group, \App\Models\SupplyChain\Agent::factory()->definition());
+    $setSupplier(\App\Actions\SupplyChain\Supplier\StoreSupplier::make()->action($agent, \App\Models\SupplyChain\Supplier::factory()->definition())->id);
+    expect($existingPrice())->toBeNull();
+
+    $setSupplier($printerId);
+    expect($existingPrice()['cost'])->toBe(0.75);
+
+    $byHand[0]['stock']->update(['state' => \App\Enums\Goods\Stock\StockStateEnum::DISCONTINUED]);
+    $code      = $byHand[0]['trade_unit']->code.'-b';
+    $liveStock = \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, ['code' => $code, 'name' => 'Bought again by hand'], strict: false);
+    \App\Actions\Goods\Stock\SyncStockTradeUnits::run($liveStock, [$byHand[0]['trade_unit']->id => ['quantity' => 1]]);
+    $liveProduct = \App\Actions\Inventory\OrgStockHasOrgSupplierProduct\StoreSupplierProductForOrgStock::make()->action(
+        \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($organisation, $liveStock),
+        ['org_supplier_id' => $orgSupplier->id, 'code' => $code, 'name' => 'Bought again by hand', 'cost' => 0.9, 'units_per_pack' => 1, 'units_per_carton' => 3000]
+    )->supplierProduct;
+
+    expect($existingPrice()['code'])->toBe($liveProduct->code)
+        ->and($existingPrice()['cost'])->toBe(0.9);
+
+    patch(route('grp.models.product_development.artwork.price', ['productDevelopmentArtwork' => $artworks[0]->id]), [
+        'cost'             => 0.95,
+        'units_per_carton' => 3000,
+        'org_supplier_ids' => [$orgSupplier->id],
+        'quantity'         => 1,
+    ])->assertSessionHasNoErrors()->assertRedirect();
+
+    expect($artworks[0]->fresh()->supplier_product_id)->toBe($liveProduct->id)
+        ->and((float) $liveProduct->fresh()->cost)->toBe(0.95)
+        ->and((float) $byHand[0]['supplier_product']->fresh()->cost)->toBe(0.75);
+});
+
+test('HELP-5292 the buyer\'s list leaves out orders not received, suggests the newest five to purchasing only, and an unlinked order comes back as a suggestion', function () {
+    [$productDevelopment] = inHouseDevelopment($this);
+    $item                 = $productDevelopment->items()->orderBy('id')->firstOrFail();
+    $tag                  = \App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, ['code' => 'TAG-'.Str::upper(Str::random(5)), 'name' => 'Tag made by hand']);
+    \App\Actions\Goods\ProductDevelopment\Recipe\StoreProductDevelopmentComponent::make()->action($item, ['trade_unit_id' => $tag->id, 'quantity' => 500]);
+
+    $sourced = developmentWithSupplier($this);
+    LinkProductDevelopmentSupplierProduct::make()->action($sourced->items->first(), $this->user, ['code' => 'SP-'.Str::upper(Str::random(6)), 'cost' => 1.25, 'units_per_pack' => 1, 'units_per_carton' => 12]);
+    $historicSupplierProduct = $sourced->items->first()->fresh()->supplierProduct->historicSupplierProduct;
+    $orderingTag             = function (int $minutesAfterStart) use ($sourced, $historicSupplierProduct, $tag, $productDevelopment) {
+        $purchaseOrder = purchaseOrderFor($this, $sourced->supplier, $historicSupplierProduct);
+        $purchaseOrder->purchaseOrderTransactions()->firstOrFail()->orgStock->tradeUnits()->attach($tag->id, ['quantity' => 1]);
+        $purchaseOrder->updateQuietly(['created_at' => $productDevelopment->created_at->copy()->addMinutes($minutesAfterStart)]);
+
+        return $purchaseOrder;
+    };
+    $orders = collect(range(1, 6))->map(fn ($minutes) => $orderingTag($minutes));
+    $orderingTag(10)->updateQuietly(['state' => \App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum::NOT_RECEIVED]);
+
+    $row        = fn ($viewer) => collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentBuyersList::run($productDevelopment->fresh(), $viewer)['rows'])->firstWhere('trade_unit_id', $tag->id);
+    $suggested  = fn () => collect($row($this->user)['suggested_purchase_orders'])->pluck('reference')->all();
+    $newestFive = $orders->reverse()->take(5)->pluck('reference')->values()->all();
+
+    expect($suggested())->toBe($newestFive)
+        ->and($row(newGuestUser($this))['suggested_purchase_orders'])->toBe([]);
+
+    $linkRoute = route('grp.models.product_development.component_purchase_order', ['productDevelopment' => $productDevelopment->id]);
+    patch($linkRoute, ['trade_unit_id' => $tag->id, 'purchase_order_ids' => [$orders[5]->id], 'operation' => 'link'])->assertRedirect();
+
+    expect(collect($row($this->user)['purchase_orders'])->pluck('reference')->all())->toBe([$orders[5]->reference])
+        ->and($suggested())->toBe($orders->take(5)->reverse()->pluck('reference')->values()->all());
+
+    patch($linkRoute, ['trade_unit_id' => $tag->id, 'purchase_order_ids' => [$orders[5]->id], 'operation' => 'unlink'])->assertRedirect();
+
+    expect($row($this->user)['purchase_orders'])->toBe([])
+        ->and($suggested())->toBe($newestFive);
 });
 
 test('a design round inside a sentence keeps the capital a language gives its nouns', function () {

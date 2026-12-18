@@ -127,7 +127,7 @@
     <string name="verba_search_hint">Mesaj, sohbet ve kişi ara</string>
     <string name="verba_search_chats">Sohbetler</string>
     <string name="verba_search_people">Kişiler</string>
-    <string name="verba_search_messages">V·Desk\'lerdeki mesajlar</string>
+    <string name="verba_search_messages">Mesajlar</string>
     <string name="verba_search_too_short">En az 3 harf yazın</string>
     <string name="verba_search_nothing">Hiçbir şey bulunamadı</string>
     <string name="verba_search_failed">Arama çalışmadı</string>

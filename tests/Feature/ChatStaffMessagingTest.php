@@ -3095,6 +3095,66 @@ test('a new V·Desk is private and lives in aiku, anyone in it invites more peop
         ->and($lines[1]['subject_name'])->toBe($noSlack->chatName());
 });
 
+test('the creator of a private V·Desk is marked, removes people, decides whether members may invite and sets its photo; nobody else does, INI-761', function () {
+    Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationMembersChanged::class]);
+    $member   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $other    = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $newcomer = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $outsider = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+
+    $created = actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$member->id, $other->id], 'name' => 'Desk '.Str::random(8)])->assertSuccessful();
+    $desk    = \App\Models\Chat\StaffConversation::where('ulid', $created->json('data.ulid'))->firstOrFail();
+    expect($created->json('data.creator_id'))->toBe($this->user->id)
+        ->and($created->json('data.can_manage'))->toBeTrue()
+        ->and($created->json('data.members_can_invite'))->toBeTrue()
+        ->and($created->json('data.image'))->toBeNull();
+
+    actingAs($member)->patchJson(route('grp.chat.staff.conversations.settings.update', $desk->ulid), ['members_can_invite' => false])->assertForbidden();
+    actingAs($this->user)->patchJson(route('grp.chat.staff.conversations.settings.update', $desk->ulid), ['members_can_invite' => false])
+        ->assertSuccessful()->assertJsonPath('data.members_can_invite', false)->assertJsonPath('data.can_invite', true);
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$newcomer->id]])->assertForbidden();
+    actingAs($member)->patchJson(route('grp.chat.staff.conversations.access.update', $desk->ulid), ['is_open' => true])->assertForbidden();
+    actingAs($this->user)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$newcomer->id]])->assertSuccessful();
+    expect($desk->isActiveParticipant($newcomer))->toBeTrue();
+
+    actingAs($this->user)->patchJson(route('grp.chat.staff.conversations.settings.update', $desk->ulid), ['members_can_invite' => true])->assertSuccessful();
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$outsider->id]])->assertSuccessful();
+
+    actingAs($member)->deleteJson(route('grp.chat.staff.conversations.members.destroy', [$desk->ulid, $other->id]))->assertForbidden();
+    actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.members.destroy', [$desk->ulid, $this->user->id]))->assertUnprocessable();
+    $removed = actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.members.destroy', [$desk->ulid, $other->id]))->assertSuccessful();
+    expect($desk->isActiveParticipant($other))->toBeFalse()
+        ->and(collect($removed->json('data.participants'))->pluck('id')->all())->not->toContain($other->id);
+    actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.members.destroy', [$desk->ulid, $other->id]))->assertUnprocessable();
+    actingAs($other)->postJson(route('grp.chat.staff.conversations.messages.store', $desk->ulid), ['body' => 'still here?'])->assertForbidden();
+    Event::assertDispatched(\App\Events\StaffConversationMembersChanged::class, fn ($event) => $event->user->is($other));
+
+    actingAs($member)->post(route('grp.chat.staff.conversations.image.update', $desk->ulid), ['image' => \Illuminate\Http\UploadedFile::fake()->image('desk.png', 96, 96)], ['Accept' => 'application/json'])->assertForbidden();
+    $photo = actingAs($this->user)->post(route('grp.chat.staff.conversations.image.update', $desk->ulid), ['image' => \Illuminate\Http\UploadedFile::fake()->image('desk.png', 96, 96)], ['Accept' => 'application/json'])->assertSuccessful();
+    expect($photo->json('data.image'))->not->toBeNull()
+        ->and($desk->refresh()->image_id)->not->toBeNull();
+    actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.image.destroy', $desk->ulid))->assertSuccessful()->assertJsonPath('data.image', null);
+    expect($desk->refresh()->image_id)->toBeNull();
+
+    $memberView = collect(actingAs($member)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $desk->ulid);
+    expect($memberView['creator_id'])->toBe($this->user->id)
+        ->and($memberView['can_manage'])->toBeFalse()
+        ->and($memberView['can_invite'])->toBeTrue();
+
+    $log = \App\Models\Chat\StaffConversationEvent::where('staff_conversation_id', $desk->id)->orderBy('id')->get()
+        ->map(fn ($event) => [$event->kind, $event->actor_user_id, $event->subject_user_id])->all();
+    expect($log)->toBe([
+        ['created', $this->user->id, null],
+        ['creator_invites', $this->user->id, null],
+        ['invited', $this->user->id, $newcomer->id],
+        ['members_invite', $this->user->id, null],
+        ['invited', $member->id, $outsider->id],
+        ['kicked', $this->user->id, $other->id],
+        ['photo_changed', $this->user->id, null],
+        ['photo_removed', $this->user->id, null],
+    ]);
+});
+
 test('Verba Home: Jev picks the news, Haiku writes it within seconds as a quick story, the 30-minute editor gets only what Jev passed and rewrites or drops quick stories; DMs never go to the AI and a story is shown only to members, INI-570', function () {
     Event::fake([\App\Events\StaffMessageSent::class]);
     Config::set('services.openrouter.api_key', 'test-key');

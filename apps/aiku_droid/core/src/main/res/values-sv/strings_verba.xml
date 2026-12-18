@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">Vidarebefordrat</string>
     <string name="verba_forward_failed">Meddelandet vidarebefordrades inte</string>
     <string name="verba_search_in_chat">Sök i chatten</string>
-    <string name="verba_search_close">Stäng sökning</string>
-    <string name="verba_search_position">%1$d av %2$d</string>
-    <string name="verba_search_older">Äldre träff</string>
-    <string name="verba_search_newer">Nyare träff</string>
 
     <string name="verba_join_title">Gå med i Verba</string>
     <string name="verba_join_body">Koppla ditt Slack till Verba för att skriva i direktmeddelanden och arbetschattar.</string>
