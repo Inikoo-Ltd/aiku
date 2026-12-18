@@ -813,6 +813,27 @@ describe('staff messaging context shortcuts', function () {
             ->and(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($packer, $both, $order), 'key'))->toBe(['crm'])
             ->and(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($bystander, $both, $order), 'key'))->toBe(['warehouse', 'crm']);
     });
+
+    test('V·Ops offers someone on both sides either side, except a side that is only them, HELP-5238', function () {
+        $product  = Product::where('shop_id', $this->shop->id)->first() ?? createProduct($this->shop)[1];
+        $order    = createOrder($this->customer, $product);
+        $both     = [['key' => 'warehouse', 'label' => 'Ask warehouse'], ['key' => 'crm', 'label' => 'Ask CRM']];
+        $crmUser  = User::factory()->create(['group_id' => $this->user->group_id]);
+        $packer   = User::factory()->create(['group_id' => $this->user->group_id]);
+        $twoHats  = User::factory()->create(['group_id' => $this->user->group_id]);
+        setPermissionsTeamId($this->user->group_id);
+        $crmRole = \App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::CUSTOMER_SERVICE_CLERK->value, $this->shop);
+        $crmUser->assignRole($crmRole);
+        $twoHats->assignRole($crmRole);
+        $settings = $this->organisation->settings ?? [];
+
+        $this->organisation->update(['settings' => array_merge($settings, ['staff_chat' => ['warehouse_user_ids' => [$packer->id, $twoHats->id]]])]);
+        expect(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($twoHats, $both, $order), 'key'))->toBe(['warehouse', 'crm']);
+
+        $this->organisation->update(['settings' => array_merge($settings, ['staff_chat' => ['warehouse_user_ids' => [$twoHats->id]]])]);
+        expect(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($twoHats, $both, $order), 'key'))->toBe(['crm'])
+            ->and(array_column(\App\Actions\Chat\Staff\GetStaffAudience::offeredTo($crmUser, $both, $order), 'key'))->toBe(['warehouse']);
+    });
 });
 
 describe('staff messaging audience mapping', function () {

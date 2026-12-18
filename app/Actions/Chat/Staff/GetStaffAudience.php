@@ -124,12 +124,27 @@ class GetStaffAudience
     }
 
     /**
+     * Someone who answers both sides (a customer service clerk who also works in the warehouse, HELP-5238) asks either
+     * side, unless they would be asking only themselves.
+     *
      * @param  list<array{key: string, label: string}>  $audiences
      * @return list<array{key: string, label: string}>
      */
     public static function offeredTo(User $user, array $audiences, DeliveryNote|Order|PickingSession|ReturnDeliveryNote $context): array
     {
-        return array_values(array_filter($audiences, fn (array $audience) => !self::answersFor($user, $audience['key'], $context)));
+        $answers = collect(self::AUDIENCES)->mapWithKeys(fn (string $audience) => [$audience => self::answersFor($user, $audience, $context)]);
+
+        return array_values(array_filter($audiences, function (array $audience) use ($user, $context, $answers) {
+            if (!$answers[$audience['key']]) {
+                return true;
+            }
+
+            if ($answers->except($audience['key'])->contains(false)) {
+                return false;
+            }
+
+            return self::run($audience['key'], $context)->pluck('id')->all() !== [$user->id];
+        }));
     }
 
     /**
