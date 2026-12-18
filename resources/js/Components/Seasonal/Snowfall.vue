@@ -56,7 +56,7 @@ const flakes = Array.from({ length: props.count }, () => ({
 .snow-pile {
     transform-origin: bottom;
     filter: drop-shadow(0 -1px 2px rgba(60, 80, 110, 0.35));
-    animation: snow-pile-grow 180s ease-out forwards;
+    animation: snow-pile-grow 30s ease-out forwards;
 }
 
 @keyframes snow-pile-grow {
