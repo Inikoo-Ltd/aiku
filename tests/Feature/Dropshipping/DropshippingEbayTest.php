@@ -2584,18 +2584,17 @@ test('saving postage with only the customer\'s own eBay policies on the account 
         ->and($ebayUser->refresh()->fulfillment_policy_id)->toBe('fp-9');
 });
 
-test('saving returns while the customer\'s own eBay return policy is linked creates our own, writes the settings to it and links it', function () {
+test('saving returns while the customer\'s own eBay return policy is linked creates our own with the settings and links it', function () {
     $ebayUser = ebayChannel($this, ['return_policy_id' => 'rp-list']);
     $ebayUser->customerSalesChannel->update(['settings' => ['return' => ['accepted' => false]]]);
 
     $created = false;
     fakeEbay($this, ebayAccountRoutes([
-        '/sell/account/v1/return_policy/rp-9' => ['returnPolicyId' => 'rp-9', 'returnsAccepted' => true],
-        '/sell/account/v1/return_policy'      => function (Request $request) use (&$created, $ebayUser) {
+        '/sell/account/v1/return_policy' => function (Request $request) use (&$created, $ebayUser) {
             if ($request->method() === 'POST') {
                 $created = true;
 
-                return Http::response(['returnPolicyId' => 'rp-9'], 201);
+                return Http::response(['returnPolicyId' => 'rp-9', 'returnsAccepted' => true], 201);
             }
 
             return Http::response(['returnPolicies' => array_values(array_filter([
@@ -2607,12 +2606,33 @@ test('saving returns while the customer\'s own eBay return policy is linked crea
 
     UpdateEbayCustomerSalesChannel::run($ebayUser->customerSalesChannel, ['return_accepted' => true, 'return_payer' => 'SELLER', 'return_within' => 60]);
 
-    Http::assertNotSent(fn (Request $request) => $request->method() !== 'GET' && str_contains($request->url(), 'rp-list'));
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'PUT');
 
-    $body = sentEbayRequest('PUT', '/sell/account/v1/return_policy/rp-9')->data();
+    $body = sentEbayRequest('POST', '/sell/account/v1/return_policy')->data();
     expect($body['name'])->toBe($ebayUser->ownReturnPolicyName())
         ->and($body['returnShippingCostPayer'])->toBe('SELLER')
+        ->and($body['returnPeriod'])->toBe(['value' => 60, 'unit' => 'DAY'])
+        ->and($body)->not->toHaveKey('refundMethod')
         ->and($ebayUser->refresh()->return_policy_id)->toBe('rp-9');
+});
+
+test('saving returns that match a policy the eBay account already holds links that policy instead of failing', function () {
+    $ebayUser = ebayChannel($this, ['return_policy_id' => null]);
+
+    fakeEbay($this, ebayAccountRoutes([
+        '/sell/account/v1/return_policy/rp-other' => ['returnPolicyId' => 'rp-other', 'name' => 'Return Policy-another-channel', 'returnsAccepted' => true],
+        '/sell/account/v1/return_policy'          => fn (Request $request) => $request->method() === 'POST'
+            ? Http::response(['errors' => [['errorId' => 20400, 'message' => 'Invalid request.', 'longMessage' => 'Duplicate Policy', 'parameters' => [['name' => 'duplicatePolicyId', 'value' => 'rp-other']]]]], 400)
+            : Http::response(['returnPolicies' => [['returnPolicyId' => 'rp-other', 'name' => 'Return Policy-another-channel']]]),
+    ]));
+
+    UpdateEbayCustomerSalesChannel::run($ebayUser->customerSalesChannel, ['return_accepted' => true, 'return_payer' => 'SELLER', 'return_within' => 30]);
+
+    Http::assertNotSent(fn (Request $request) => $request->method() === 'PUT');
+
+    expect($ebayUser->refresh()->return_policy_id)->toBe('rp-other')
+        ->and(Arr::get($ebayUser->data, 'return_policy.name'))->toBe('Return Policy-another-channel')
+        ->and(Arr::get($ebayUser->customerSalesChannel->refresh()->settings, 'return'))->toMatchArray(['accepted' => true, 'payer' => 'SELLER', 'within' => 30]);
 });
 
 test('turning returns on by itself sends eBay a complete return policy', function () {
@@ -2664,7 +2684,7 @@ test('a return policy eBay refuses to create is logged with what we sent and eBa
 
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => $message === 'eBay refused return policy create'
         && $context['customer_sales_channel_id'] === $ebayUser->customer_sales_channel_id
-        && $context['sent']['refundMethod'] === 'MONEY_BACK'
+        && ! array_key_exists('refundMethod', $context['sent'])
         && $context['response'] === $refusal)->once();
 });
 

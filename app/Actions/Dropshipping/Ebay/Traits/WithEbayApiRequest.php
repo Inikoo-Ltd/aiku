@@ -2374,33 +2374,19 @@ trait WithEbayApiRequest
     }
 
     /**
-     * Create a user's eBay return policy
+     * Create a user's eBay return policy, with the channel's return settings when given.
+     * eBay refuses a policy with the same terms as one the account already holds; that one is used instead.
      *
      * @throws \Exception
      */
-    public function createReturnPolicy()
+    public function createReturnPolicy(?array $returnData = null)
     {
-        $marketplaceId = Arr::get($this->getEbayConfig(), 'marketplace_id');
-
-        $data = [
-            "name"                    => $this->ownReturnPolicyName(),
-            "categoryTypes"           => [
-                [
-                    "name" => "ALL_EXCLUDING_MOTORS_VEHICLES"
-                ]
-            ],
-            "marketplaceId"           => $marketplaceId,
-            "refundMethod"            => "MONEY_BACK",
-            "returnsAccepted"         => true,
-            "returnShippingCostPayer" => "SELLER",
-            "returnPeriod"            => [
-                "value" => 30,
-                "unit"  => "DAY"
-            ]
-        ];
+        $data = $returnData === null
+            ? $this->returnPolicyBody(['accepted' => true, 'payer' => 'SELLER', 'within' => 30])
+            : $this->returnPolicyBody(Arr::get($returnData, 'settings.return', []));
 
         try {
-            return $this->logReturnPolicyRefusal('create', $data, $this->makeEbayRequest('post', '/sell/account/v1/return_policy', $data));
+            return $this->returnPolicyAnswer('create', $data, $this->makeEbayRequest('post', '/sell/account/v1/return_policy', $data));
         } catch (Exception $e) {
             Log::error('Create Return Policy Error: '.$e->getMessage());
 
@@ -2413,35 +2399,51 @@ trait WithEbayApiRequest
      */
     public function updateReturnPolicy($returnId, $returnData)
     {
-        $marketplaceId = Arr::get($this->getEbayConfig(), 'marketplace_id');
-
-        $defaults   = Arr::get($this->settings, 'return');
-        $attributes = Arr::get($returnData, 'settings.return');
-
-        $data = [
-            "name"                    => $this->ownReturnPolicyName(),
-            "categoryTypes"           => [
-                [
-                    "name" => "ALL_EXCLUDING_MOTORS_VEHICLES"
-                ]
-            ],
-            "marketplaceId"           => $marketplaceId,
-            "description"             => Arr::get($attributes, 'description', Arr::get($defaults, 'description')),
-            "returnsAccepted"         => Arr::get($attributes, 'accepted', Arr::get($defaults, 'accepted')),
-            "returnShippingCostPayer" => Arr::get($attributes, 'payer', Arr::get($defaults, 'payer')),
-            "returnPeriod"            => [
-                "value" => Arr::get($attributes, 'within', Arr::get($defaults, 'within')),
-                "unit"  => "DAY"
-            ]
-        ];
+        $data = $this->returnPolicyBody(Arr::get($returnData, 'settings.return', []));
 
         try {
-            return $this->logReturnPolicyRefusal('update '.$returnId, $data, $this->makeEbayRequest('put', "/sell/account/v1/return_policy/$returnId", $data));
+            return $this->returnPolicyAnswer('update '.$returnId, $data, $this->makeEbayRequest('put', "/sell/account/v1/return_policy/$returnId", $data));
         } catch (Exception $e) {
             Log::error('Update Return Policy Error: '.$e->getMessage());
 
             return ['error' => $e->getMessage()];
         }
+    }
+
+    /**
+     * No refundMethod: eBay refuses it on some UK accounts (200002 "Return method in request is not supported on this site", PRE-216) and money back is its default.
+     */
+    private function returnPolicyBody(array $attributes): array
+    {
+        $defaults = Arr::get($this->settings, 'return');
+
+        return array_filter([
+            'name'                    => $this->ownReturnPolicyName(),
+            'categoryTypes'           => [['name' => 'ALL_EXCLUDING_MOTORS_VEHICLES']],
+            'marketplaceId'           => Arr::get($this->getEbayConfig(), 'marketplace_id'),
+            'description'             => Arr::get($attributes, 'description', Arr::get($defaults, 'description')),
+            'returnsAccepted'         => Arr::get($attributes, 'accepted', Arr::get($defaults, 'accepted')),
+            'returnShippingCostPayer' => Arr::get($attributes, 'payer', Arr::get($defaults, 'payer')),
+            'returnPeriod'            => [
+                'value' => Arr::get($attributes, 'within', Arr::get($defaults, 'within')),
+                'unit'  => 'DAY',
+            ],
+        ], fn ($value) => $value !== null);
+    }
+
+    private function returnPolicyAnswer(string $action, array $sent, mixed $response): mixed
+    {
+        $duplicateOf = collect(is_array($response) ? Arr::get($response, 'errors', []) : [])
+            ->flatMap(fn ($error) => Arr::get($error, 'parameters', []))
+            ->firstWhere('name', 'duplicatePolicyId')['value'] ?? null;
+
+        if ($duplicateOf) {
+            $policy = $this->makeEbayRequest('get', "/sell/account/v1/return_policy/$duplicateOf");
+
+            return Arr::get($policy, 'returnPolicyId') ? $policy : ['returnPolicyId' => $duplicateOf];
+        }
+
+        return $this->logReturnPolicyRefusal($action, $sent, $response);
     }
 
     private function logReturnPolicyRefusal(string $action, array $sent, mixed $response): mixed

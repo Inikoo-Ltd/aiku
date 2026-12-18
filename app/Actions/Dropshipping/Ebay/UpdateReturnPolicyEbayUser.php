@@ -42,11 +42,9 @@ class UpdateReturnPolicyEbayUser extends OrgAction
         $returnPolicyId = collect(Arr::get($policies, 'returnPolicies', []))
             ->firstWhere('name', $ebayUser->ownReturnPolicyName())['returnPolicyId'] ?? null;
 
-        $returnPolicy = $returnPolicyId ? null : $ebayUser->createReturnPolicy();
-
-        if (! $ebayUser::ebayResponseError($returnPolicy)) {
-            $returnPolicy = $ebayUser->updateReturnPolicy($returnPolicyId ?? Arr::get($returnPolicy, 'returnPolicyId'), $modelData);
-        }
+        $returnPolicy = $returnPolicyId
+            ? $ebayUser->updateReturnPolicy($returnPolicyId, $modelData)
+            : $ebayUser->createReturnPolicy($modelData);
 
         if ($error = $ebayUser::ebayResponseError($returnPolicy)) {
             throw ValidationException::withMessages([
