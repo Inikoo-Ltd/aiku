@@ -13,7 +13,7 @@ import { ctrans } from "@/Composables/useTrans"
 
 library.add(faPencil, faBullseyeArrow, faChartPie, faChevronDown, faExternalLink, faLightbulb)
 
-const COLORS = { invoiced: "#1f845a", pipeline: "#f59e0b", needed: "#e5e7eb", lastYear: "#0ea5e9", target: "#334155", thisYear: "#1f845a", forecastBand: "rgba(31, 132, 90, 0.15)" }
+const COLORS = { invoiced: "#1f845a", pipeline: "#f59e0b", needed: "#e5e7eb", lastYear: "#0ea5e9", target: "#334155", thisYear: "#1f845a", forecastBand: "rgba(31, 132, 90, 0.15)", yearToDate: "#334155", yearToDateBand: "rgba(51, 65, 85, 0.12)" }
 
 interface PeriodTarget {
     month: string
@@ -181,6 +181,8 @@ const dayLabel = (unit: number) => {
         : new Date(year, month - 1, unit).toLocaleDateString(undefined, { day: "numeric", month: "short" })
 }
 
+const monthMiddleTicks = Array.from({ length: 12 }, (_, index) => ({ value: index + 0.5 }))
+
 const forecast = computed(() => periodData.value.chart.forecast ?? null)
 
 const isYear = computed(() => periodData.value.granularity === "year")
@@ -242,23 +244,35 @@ const aheadBehindForecast = computed(() => forecast.value
 const aheadBehindData = computed(() => ({
     datasets: [
         ...(aheadBehindForecast.value ? [
-            { key: "forecast", label: ctrans("Forecast"), data: aheadBehindForecast.value.expected, borderColor: COLORS.thisYear, borderDash: [4, 3], tension: 0, borderWidth: 1.5, pointRadius: 0 },
-            { key: "band", label: "", data: aheadBehindForecast.value.high, borderColor: "transparent", backgroundColor: COLORS.forecastBand, fill: "+1", tension: 0, borderWidth: 0, pointRadius: 0 },
+            { key: "forecast", label: ctrans("Forecast"), data: aheadBehindForecast.value.expected, borderColor: COLORS.yearToDate, borderDash: [4, 3], tension: 0, borderWidth: 1.5, pointRadius: 0 },
+            { key: "band", label: "", data: aheadBehindForecast.value.high, borderColor: "transparent", backgroundColor: COLORS.yearToDateBand, fill: "+1", tension: 0, borderWidth: 0, pointRadius: 0 },
             { key: "band_low", label: "", data: aheadBehindForecast.value.low, borderColor: "transparent", tension: 0, borderWidth: 0, pointRadius: 0 },
         ] : []),
         {
-            label: ctrans("vs :last_year", { last_year: periodData.value.last_year_label }),
+            label: ctrans("Year to date"),
             data: periodData.value.chart.weekly_versus_last_year ?? aheadBehindLine.value,
-            borderColor: COLORS.thisYear,
+            borderColor: COLORS.yearToDate,
+            backgroundColor: COLORS.yearToDate,
             tension: 0,
             borderWidth: 1.5,
             pointRadius: periodData.value.chart.weekly_versus_last_year ? 0 : 2,
-            fill: { target: { value: 0 }, above: "rgba(31, 132, 90, 0.15)", below: "rgba(220, 38, 38, 0.15)" },
-            segment: { borderColor: (context: any) => context.p1.parsed.y < 0 ? "#dc2626" : COLORS.thisYear },
-            pointBackgroundColor: (context: any) => context.parsed?.y < 0 ? "#dc2626" : COLORS.thisYear,
+        },
+        {
+            type: "bar",
+            key: "month",
+            label: ctrans("Month"),
+            data: monthBars.value,
+            yAxisID: "yMonth",
+            barThickness: 2,
+            order: 10,
+            backgroundColor: monthBars.value.map((bar) => (bar.y < 0 ? "rgba(220, 38, 38, " : "rgba(31, 132, 90, ") + (bar.isPartial ? "0.35)" : "0.8)")),
         },
     ],
 }))
+
+const monthBars = computed(() => monthRows.value
+    .filter((row) => (row.kind === "actual" || row.kind === "partial") && row.change !== null)
+    .map((row) => ({ x: row.month - 0.5, y: Math.round(row.change! * 10) / 10, isPartial: row.kind === "partial" })))
 
 const monthRows = computed(() => {
     const thisYear = periodData.value.chart.this_year
@@ -272,19 +286,26 @@ const monthRows = computed(() => {
         const sales = index < thisYear.length - 1 ? inMonth(thisYear, index)
             : isPartial ? periodData.value.sales_so_far - (thisYear[index - 1] ?? 0)
             : isForecast ? inMonth(expected, index) : null
+        const salesToDate = index < thisYear.length - 1 ? thisYear[index]
+            : isPartial ? periodData.value.sales_so_far
+            : isForecast ? expected[index] : null
+        const lastYearToDate = isPartial ? periodData.value.last_year_so_far : lastYear[index]
         return {
             month: index + 1,
             kind: isPartial ? "partial" : isForecast ? "forecast" : index < thisYear.length ? "actual" : "future",
             sales,
             lastYear: lastYearInMonth,
             change: sales !== null && lastYearInMonth > 0 ? ((sales / lastYearInMonth) - 1) * 100 : null,
+            yearToDateChange: salesToDate != null && lastYearToDate > 0 ? ((salesToDate / lastYearToDate) - 1) * 100 : null,
         }
     })
 })
 
 const aheadBehindOptions = computed(() => {
-    const values = [periodData.value.chart.weekly_versus_last_year ?? aheadBehindLine.value, ...Object.values(aheadBehindForecast.value ?? {})].flat().map((point: any) => Math.abs(point.y ?? 0))
-    const reach = Math.max(2, 2 * Math.ceil(Math.max(...values) * 0.6))
+    const reachOf = (points: any[]) => Math.max(2, 2 * Math.ceil(Math.max(0, ...points.map((point: any) => Math.abs(point.y ?? 0))) * 0.6))
+    const reach = reachOf([periodData.value.chart.weekly_versus_last_year ?? aheadBehindLine.value, ...Object.values(aheadBehindForecast.value ?? {})].flat())
+    const monthReach = reachOf(monthBars.value.filter((bar) => !bar.isPartial))
+    const percentTick = (value: number) => `${value > 0 ? "+" : ""}${Math.round(value * 10) / 10}%`
     return {
         responsive: true,
         maintainAspectRatio: false,
@@ -293,14 +314,15 @@ const aheadBehindOptions = computed(() => {
             tooltip: {
                 filter: (item: any) => item.parsed.y !== null && !String(item.dataset.key ?? "").startsWith("band"),
                 callbacks: {
-                    title: (items: any[]) => items.length ? weekLabel(items[0].parsed.x) : "",
+                    title: (items: any[]) => !items.length ? "" : items[0].dataset.key === "month" ? dayLabel(Math.ceil(items[0].parsed.x)) : weekLabel(items[0].parsed.x),
                     label: (item: any) => `${item.dataset.label}: ${item.parsed.y > 0 ? "+" : ""}${item.parsed.y}%`,
                 },
             },
         },
         scales: {
-            x: { type: "linear", min: 0, max: 12, grid: { display: false }, ticks: { stepSize: 1, maxRotation: 0, callback: (value: number) => value < 12 ? dayLabel(value + 1) : "" } },
-            y: { min: -reach, max: reach, afterFit: (axis: any) => { axis.width = 56 }, grid: { color: (context: any) => context.tick.value === 0 ? "#64748b" : "#f1f5f9" }, ticks: { count: 5, callback: (value: number) => `${value > 0 ? "+" : ""}${Math.round(value * 10) / 10}%` } },
+            x: { type: "linear", min: 0, max: 12, grid: { display: false }, afterBuildTicks: (axis: any) => { axis.ticks = monthMiddleTicks }, ticks: { maxRotation: 0, callback: (value: number) => dayLabel(Math.floor(value) + 1) } },
+            y: { min: -reach, max: reach, afterFit: (axis: any) => { axis.width = 56 }, grid: { color: (context: any) => context.tick.value === 0 ? "#64748b" : "#f1f5f9" }, ticks: { count: 5, color: COLORS.yearToDate, callback: percentTick } },
+            yMonth: { position: "right", min: -monthReach, max: monthReach, afterFit: (axis: any) => { axis.width = 48 }, grid: { display: false }, ticks: { count: 5, color: "#9ca3af", callback: percentTick } },
         },
     }
 })
@@ -308,6 +330,7 @@ const aheadBehindOptions = computed(() => {
 const chartOptions = computed(() => ({
     responsive: true,
     maintainAspectRatio: false,
+    layout: { padding: { right: isYear.value ? 48 : 0 } },
     interaction: { mode: "index", intersect: false },
     plugins: {
         legend: { display: false },
@@ -323,7 +346,7 @@ const chartOptions = computed(() => ({
     },
     scales: {
         x: isYear.value
-            ? { type: "linear", min: 0, max: 12, grid: { display: false }, ticks: { stepSize: 1, maxRotation: 0, callback: (value: number) => value < 12 ? dayLabel(value + 1) : "" } }
+            ? { type: "linear", min: 0, max: 12, grid: { display: false }, afterBuildTicks: (axis: any) => { axis.ticks = monthMiddleTicks }, ticks: { maxRotation: 0, callback: (value: number) => dayLabel(Math.floor(value) + 1) } }
             : { grid: { display: false }, ticks: { autoSkip: true, maxTicksLimit: 12, maxRotation: 0 } },
         y: { beginAtZero: true, afterFit: (axis: any) => { axis.width = 56 }, ticks: { callback: (value: number) => shortMoney(value) } },
     },
@@ -413,7 +436,7 @@ const donutOptions = {
                     <Chart type="line" :data="chartData" :options="chartOptions" class="h-full" />
                 </div>
                 <div v-if="isYear && aheadBehindLine.length" class="mt-4 flex flex-1 flex-col">
-                    <div class="mb-1 text-xs text-gray-500">{{ ctrans("Ahead or behind :last_year", { last_year: periodData.last_year_label }) }}</div>
+                    <div class="mb-1 text-xs text-gray-500">{{ ctrans("Year to date vs :last_year", { last_year: periodData.last_year_label }) }}</div>
                     <div class="relative min-h-32 flex-1">
                         <Chart type="line" :data="aheadBehindData" :options="aheadBehindOptions" class="!absolute inset-0" />
                     </div>
@@ -488,20 +511,22 @@ const donutOptions = {
                 </p>
 
                 <table v-if="isYear" class="mt-4 w-full text-xs tabular-nums">
-                    <thead class="text-gray-400">
+                    <thead class="whitespace-nowrap text-gray-400">
                         <tr>
                             <th class="py-0.5 text-left font-normal">{{ ctrans("Month") }}</th>
-                            <th class="py-0.5 text-right font-normal">{{ periodData.month.slice(0, 4) }}</th>
                             <th class="py-0.5 text-right font-normal">{{ periodData.last_year_label }}</th>
+                            <th class="py-0.5 text-right font-normal">{{ periodData.month.slice(0, 4) }}</th>
                             <th class="py-0.5 text-right font-normal">{{ ctrans("Change") }}</th>
+                            <th class="py-0.5 pl-3 text-right font-normal">{{ ctrans("Year to date") }}</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-for="row in monthRows" :key="row.month" :class="row.kind === 'forecast' ? 'italic text-gray-400' : 'text-gray-700'">
                             <td class="py-0.5">{{ dayLabel(row.month) }}<span v-if="row.kind === 'partial'" class="text-gray-400"> · {{ ctrans("so far") }}</span><span v-if="row.kind === 'forecast'"> · {{ ctrans("forecast") }}</span></td>
-                            <td class="py-0.5 text-right">{{ row.sales === null ? "—" : money(row.sales) }}</td>
                             <td class="py-0.5 text-right text-gray-500">{{ money(row.lastYear) }}</td>
+                            <td class="py-0.5 text-right">{{ row.sales === null ? "—" : money(row.sales) }}</td>
                             <td class="py-0.5 text-right" :class="row.change === null ? '' : row.change < 0 ? 'text-red-600' : 'text-green-600'">{{ row.change === null ? "" : (row.change > 0 ? "+" : "") + row.change.toFixed(1) + "%" }}</td>
+                            <td class="py-0.5 pl-3 text-right" :class="row.yearToDateChange === null ? '' : row.yearToDateChange < 0 ? 'text-red-600' : 'text-green-600'">{{ row.yearToDateChange === null ? "" : (row.yearToDateChange > 0 ? "+" : "") + row.yearToDateChange.toFixed(1) + "%" }}</td>
                         </tr>
                     </tbody>
                 </table>

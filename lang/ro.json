@@ -27070,6 +27070,7 @@
     ":percent% above target": ":percent% peste țintă",
     ":percent% of target": ":percent% din țintă",
     "Ahead or behind :last_year": "Avans sau întârziere față de :last_year",
+    "Year to date vs :last_year": "De la începutul anului față de :last_year",
     "Edit target": "Editați ținta",
     "Expected by month end": "Estimat până la sfârșitul lunii",
     "Expected by year end": "Estimat până la sfârșitul anului",
