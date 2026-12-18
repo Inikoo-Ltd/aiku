@@ -93,7 +93,21 @@ class StoreSupplierAgreedTerm extends OrgAction
             return true;
         }
 
-        return $this->canWriteProcurementNotes($request->user(), $this->group, $request->integer('organisation_id') ?: null);
+        foreach ($this->requestedOrganisationIds($request->input('organisation_ids'), $request->input('organisation_id')) as $organisationId) {
+            if (!$this->canWriteProcurementNotes($request->user(), $this->group, $organisationId === null ? null : (int) $organisationId)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    private function requestedOrganisationIds(mixed $organisationIds, mixed $organisationId): array
+    {
+        return array_values(array_filter(is_array($organisationIds) ? $organisationIds : [])) ?: [$organisationId ?: null];
     }
 
     public function prepareForValidation(ActionRequest $request): void
@@ -109,6 +123,8 @@ class StoreSupplierAgreedTerm extends OrgAction
     {
         return [
             'organisation_id'     => ['sometimes', 'nullable', 'integer', Rule::exists('organisations', 'id')->where('group_id', $this->group->id)],
+            'organisation_ids'    => ['sometimes', 'array'],
+            'organisation_ids.*'  => ['integer', 'distinct', Rule::exists('organisations', 'id')->where('group_id', $this->group->id)],
             'term_type'           => ['required', Rule::enum(SupplierAgreedTermTypeEnum::class)],
             'value_type'          => ['required', Rule::enum(SupplierAgreedTermValueTypeEnum::class)],
             'amount'              => ['sometimes', 'nullable', 'numeric', 'min:0'],
@@ -156,19 +172,25 @@ class StoreSupplierAgreedTerm extends OrgAction
             $validator->errors()->add('evidence_message_id', __('A charge with an amount needs evidence: attach the email, chat or document'));
         }
 
-        $superseded = $this->termToSupersede($this->subject, [
-            'supersedes_id'   => $this->get('supersedes_id'),
-            'term_type'       => $termType->value,
-            'organisation_id' => $this->get('organisation_id'),
-        ]);
-        if ($this->get('supersedes_id') && !$superseded) {
-            $validator->errors()->add('supersedes_id', __('The term to replace is no longer active'));
+        if ($validator->errors()->isNotEmpty()) {
+            return;
         }
 
-        if ($superseded && !$this->asAction
-            && $superseded->agreed_by_user_id !== $request->user()->id
-            && !$this->isProcurementSupervisor($request->user(), $this->group)) {
-            $validator->errors()->add('term_type', __('Only the procurement supervisor or :name can change this term', ['name' => $superseded->agreedBy?->contact_name ?? __('whoever agreed it')]));
+        foreach ($this->requestedOrganisationIds($this->get('organisation_ids'), $this->get('organisation_id')) as $organisationId) {
+            $superseded = $this->termToSupersede($this->subject, [
+                'supersedes_id'   => $this->get('supersedes_id'),
+                'term_type'       => $termType->value,
+                'organisation_id' => $organisationId,
+            ]);
+            if ($this->get('supersedes_id') && !$superseded) {
+                $validator->errors()->add('supersedes_id', __('The term to replace is no longer active'));
+            }
+
+            if ($superseded && !$this->asAction
+                && $superseded->agreed_by_user_id !== $request->user()->id
+                && !$this->isProcurementSupervisor($request->user(), $this->group)) {
+                $validator->errors()->add('term_type', __('Only the procurement supervisor or :name can change this term', ['name' => $superseded->agreedBy?->contact_name ?? __('whoever agreed it')]));
+            }
         }
     }
 
@@ -201,6 +223,12 @@ class StoreSupplierAgreedTerm extends OrgAction
         $this->subject = $subject;
         $this->group   = $subject->group;
         $this->initialisationFromGroup($subject->group, $request);
-        $this->handle($subject, $this->validatedData);
+
+        $organisationIds = $this->requestedOrganisationIds(Arr::pull($this->validatedData, 'organisation_ids'), Arr::get($this->validatedData, 'organisation_id'));
+        DB::transaction(function () use ($subject, $organisationIds) {
+            foreach ($organisationIds as $organisationId) {
+                $this->handle($subject, array_merge($this->validatedData, ['organisation_id' => $organisationId]));
+            }
+        });
     }
 }

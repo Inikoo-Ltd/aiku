@@ -7,6 +7,7 @@ import { computed, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import Dialog from 'primevue/dialog'
 import Select from 'primevue/select'
+import MultiSelect from 'primevue/multiselect'
 import InputText from 'primevue/inputtext'
 import InputNumber from 'primevue/inputnumber'
 import DatePicker from 'primevue/datepicker'
@@ -91,6 +92,7 @@ const blankTerm = () => ({
     visibility: 'internal',
     show_on_po: false,
     organisation_id: null,
+    organisation_ids: [],
     supersedes_id: null,
     attachments: [],
 })
@@ -157,7 +159,8 @@ function save() {
             amount: hasAmount.value ? data.amount : null,
             currency_id: hasAmount.value && data.value_type !== 'percentage' ? data.currency_id : null,
             agreed_on: isoDate(agreedOn.value),
-            organisation_id: onlyThisOrganisation.value ? (replaced.value?.organisation_id ?? props.agreement?.options?.organisation_id ?? data.organisation_id) : null,
+            organisation_id: onlyThisOrganisation.value ? (replaced.value?.organisation_id ?? props.agreement?.options?.organisation_id) : null,
+            organisation_ids: replaced.value ? [] : data.organisation_ids,
         }))
         .post(route(storeRoute.name, storeRoute.parameters), {
             preserveScroll: true,
@@ -335,7 +338,7 @@ function withdraw(term: Term) {
                 </p>
                 <label v-if="!agreement.options.organisation_id && !replaced" class="flex flex-col gap-1">
                     <span class="font-medium text-gray-700">{{ ctrans('Applies to') }}</span>
-                    <Select v-model="form.organisation_id" :options="agreement.options.organisations" optionLabel="label" optionValue="value" showClear :placeholder="ctrans('Every organisation')" @update:modelValue="(value) => onlyThisOrganisation = !!value" />
+                    <MultiSelect v-model="form.organisation_ids" :options="agreement.options.organisations" optionLabel="label" optionValue="value" showClear :placeholder="ctrans('Every organisation')" :invalid="!!form.errors.organisation_ids" />
                 </label>
             </div>
 

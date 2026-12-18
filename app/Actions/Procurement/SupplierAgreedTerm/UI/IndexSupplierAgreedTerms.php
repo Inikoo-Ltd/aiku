@@ -41,7 +41,7 @@ class IndexSupplierAgreedTerms
         $supplier = $subject instanceof SupplierProduct ? $subject->supplier : ($subject instanceof Supplier ? $subject : null);
         $agent    = $subject instanceof Agent ? $subject : $supplier?->agent;
 
-        $inForce = GetEffectiveSupplierAgreedTerms::run($subject, $organisation)->pluck('id')->all();
+        $inForce = $this->inForceTermIds($subject, $organisation);
 
         $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
             $query->where(fn ($query) => $query
@@ -62,7 +62,7 @@ class IndexSupplierAgreedTerms
                     $query->orWhere(fn ($query) => $query->where('supplier_agreed_terms.subject_type', 'SupplierProduct')->where('supplier_products.supplier_id', $subject->id));
                 }
             })
-            ->forOrganisation($organisation)
+            ->when($organisation || $forAgent, fn ($query) => $query->forOrganisation($organisation))
             ->when($forAgent, fn ($query) => $query->where('supplier_agreed_terms.visibility', ProcurementNoteVisibilityEnum::AGENT->value))
             ->select(['supplier_agreed_terms.*', 'supplier_products.code as product_code'])
             ->selectRaw(
@@ -77,6 +77,26 @@ class IndexSupplierAgreedTerms
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()?->getName())
             ->withQueryString();
+    }
+
+    /**
+     * On a group page, with no organisation, a term agreed only for some organisations is in force
+     * when it is the effective one for its organisation.
+     *
+     * @return array<int, int>
+     */
+    private function inForceTermIds(Supplier|SupplierProduct|Agent $subject, ?Organisation $organisation): array
+    {
+        if ($organisation) {
+            return GetEffectiveSupplierAgreedTerms::run($subject, $organisation)->pluck('id')->all();
+        }
+
+        $organisationIds = SupplierAgreedTerm::active()->whereNotNull('organisation_id')->where('group_id', $subject->group_id)->distinct()->pluck('organisation_id');
+
+        return Organisation::whereIn('id', $organisationIds)->get()
+            ->prepend(null)
+            ->flatMap(fn (?Organisation $organisation) => GetEffectiveSupplierAgreedTerms::run($subject, $organisation)->pluck('id'))
+            ->unique()->values()->all();
     }
 
     public function tableStructure(?string $prefix = null): Closure

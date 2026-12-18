@@ -4886,6 +4886,33 @@ test('a changed term supersedes the old one, and a product or organisation term 
         ->and(App\Models\Procurement\SupplierAgreedTerm::where('subject_type', 'Supplier')->where('subject_id', $supplier->id)->count())->toBe(4);
 });
 
+test('a term agreed for several organisations is stored for each and listed on the group supplier page (HELP-5358)', function () {
+    $supplier          = StoreSupplier::make()->action($this->agent, Supplier::factory()->definition());
+    $otherOrganisation = Organisation::where('code', 'prc2')->first()
+        ?? StoreOrganisation::make()->action($this->group, array_merge(Organisation::factory()->definition(), ['code' => 'prc2', 'type' => OrganisationTypeEnum::SHOP]));
+
+    $this->post(route('grp.models.supplier.agreed_term.store', $supplier->id), [
+        'term_type'        => 'other_charge',
+        'value_type'       => 'percentage',
+        'amount'           => 12.5,
+        'value_text'       => 'EUDR surcharge',
+        'agreed_on'        => today()->toDateString(),
+        'organisation_ids' => [$this->organisation->id, $otherOrganisation->id],
+        'attachments'      => [Illuminate\Http\UploadedFile::fake()->create('chat.png', 20, 'image/png')],
+    ])->assertSessionHasNoErrors();
+
+    $terms = App\Models\Procurement\SupplierAgreedTerm::where('subject_type', 'Supplier')->where('subject_id', $supplier->id)->get();
+    expect($terms->pluck('organisation_id')->sort()->values()->all())->toBe(collect([$this->organisation->id, $otherOrganisation->id])->sort()->values()->all())
+        ->and($terms->every(fn ($term) => $term->attachments()->count() === 1))->toBeTrue();
+
+    $this->post(route('grp.models.supplier.agreed_term.store', $supplier->id), ['term_type' => 'incoterm', 'value_type' => 'text', 'value_text' => 'FOB', 'agreed_on' => today()->toDateString(), 'organisation_ids' => (string) $otherOrganisation->id])
+        ->assertSessionHasErrors('organisation_ids');
+
+    $listed = App\Actions\Procurement\SupplierAgreedTerm\UI\IndexSupplierAgreedTerms::run($supplier);
+    expect($listed->total())->toBe(2)
+        ->and(collect($listed->items())->every(fn ($term) => (bool) $term->in_force))->toBeTrue();
+});
+
 test('notes on a supplier are categorised, can be pinned and resolved, and internal ones never reach the agent (HELP-3953)', function () {
     $supplier = StoreSupplier::make()->action($this->agent, Supplier::factory()->definition());
     $product  = StoreSupplierProduct::make()->action($supplier, array_merge(SupplierProduct::factory()->definition(), ['stock_id' => $this->stock->id]));
