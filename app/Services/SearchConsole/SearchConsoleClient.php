@@ -13,6 +13,8 @@ use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use Google\Client;
 use Google\Service\Exception as GoogleServiceException;
+use Google\Service\SearchConsole;
+use Google\Service\SearchConsole\InspectUrlIndexRequest;
 use Google\Service\Webmasters;
 use Google\Service\Webmasters\ApiDataRow;
 use Google\Service\Webmasters\SearchAnalyticsQueryRequest;
@@ -99,6 +101,53 @@ class SearchConsoleClient
     public function siteUrl(): string
     {
         return $this->siteUrl;
+    }
+
+    /**
+     * The sitemaps submitted to the property, with when Google last read each one (HELP-5325).
+     *
+     * @return array<int, array{path: string, is_sitemaps_index: bool, is_pending: bool, last_submitted_at: ?string, last_downloaded_at: ?string, submitted_pages: int, errors: int, warnings: int}>
+     */
+    public function sitemaps(): array
+    {
+        $sitemaps = self::logged($this->subject, $this->account, 'sitemaps.list', fn () => $this->service->sitemaps->listSitemaps($this->siteUrl)->getSitemap() ?? []);
+
+        return array_map(fn (Webmasters\WmxSitemap $sitemap) => [
+            'path'               => $sitemap->getPath(),
+            'is_sitemaps_index'  => (bool) $sitemap->getIsSitemapsIndex(),
+            'is_pending'         => (bool) $sitemap->getIsPending(),
+            'last_submitted_at'  => $sitemap->getLastSubmitted(),
+            'last_downloaded_at' => $sitemap->getLastDownloaded(),
+            'submitted_pages'    => (int) collect($sitemap->getContents() ?? [])->where('type', 'web')->sum('submitted'),
+            'errors'             => (int) $sitemap->getErrors(),
+            'warnings'           => (int) $sitemap->getWarnings(),
+        ], $sitemaps);
+    }
+
+    /**
+     * What Google's URL Inspection knows of one page: whether it is indexed and why, and the canonical Google
+     * chose against the one the page declares. Google allows 2,000 inspections a day per property (HELP-5325).
+     *
+     * @return array{verdict: ?string, coverage_state: ?string, indexing_state: ?string, page_fetch_state: ?string, google_canonical: ?string, user_canonical: ?string, last_crawled_at: ?string}
+     */
+    public function inspect(string $url): array
+    {
+        $request = new InspectUrlIndexRequest();
+        $request->setSiteUrl($this->siteUrl);
+        $request->setInspectionUrl($url);
+
+        $service = new SearchConsole($this->service->getClient());
+        [$status] = self::logged($this->subject, $this->account, 'urlInspection.index.inspect', fn () => [$service->urlInspection_index->inspect($request)->getInspectionResult()?->getIndexStatusResult()]);
+
+        return [
+            'verdict'          => $status?->getVerdict(),
+            'coverage_state'   => $status?->getCoverageState(),
+            'indexing_state'   => $status?->getIndexingState(),
+            'page_fetch_state' => $status?->getPageFetchState(),
+            'google_canonical' => $status?->getGoogleCanonical(),
+            'user_canonical'   => $status?->getUserCanonical(),
+            'last_crawled_at'  => $status?->getLastCrawlTime(),
+        ];
     }
 
     /**

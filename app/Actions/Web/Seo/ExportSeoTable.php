@@ -257,7 +257,7 @@ class ExportSeoTable extends OrgAction
         $rows = $this->allRows('webpages', fn () => IndexWebpagesPerformance::make()->handle($website, $fromDate, $toDate, 'webpages'));
 
         return [
-            ['Code', 'Title', 'URL', 'Visitors', 'Previous visitors', 'Page views', 'Previous page views', 'Avg. time on page (s)', 'Conversion %', 'Search clicks', 'Previous search clicks', 'Impressions', 'Previous impressions', 'Position', 'Previous position', 'Queries', 'Referring domains', 'Backlinks', 'AI prompts citing (28 days)'],
+            ['Code', 'Title', 'URL', 'Visitors', 'Previous visitors', 'Page views', 'Previous page views', 'Avg. time on page (s)', 'Conversion %', 'Search clicks', 'Previous search clicks', 'Impressions', 'Previous impressions', 'Position', 'Previous position', 'Queries', 'Referring domains', 'Backlinks', 'AI prompts citing (28 days)', 'Google index', 'Google canonical', 'Declared canonical'],
             $rows->map(fn ($row) => [
                 $row->code,
                 $row->title,
@@ -278,6 +278,9 @@ class ExportSeoTable extends OrgAction
                 (int) $row->referring_domains,
                 (int) $row->backlinks,
                 (int) $row->ai_prompts,
+                $row->google_coverage_state,
+                $row->google_canonical,
+                $row->user_canonical,
             ])->all(),
         ];
     }

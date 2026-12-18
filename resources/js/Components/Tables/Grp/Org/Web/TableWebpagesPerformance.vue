@@ -41,6 +41,13 @@ type WebpagePerformanceRow = {
     backlinks: number
     referring_domains: number
     ai_prompts: number
+    google: {
+        coverage_state: string | null
+        google_canonical: string | null
+        user_canonical: string | null
+        is_other_canonical: boolean
+        inspected_at: string
+    } | null
     previous: {
         visitors: number | null
         page_views: number | null
@@ -267,6 +274,20 @@ const formatDuration = (totalSeconds: number) => {
 
         <template #cell(referring_domains)="{ item: webpage }: { item: WebpagePerformanceRow }">
             <span class="tabular-nums" :class="webpage.referring_domains ? '' : 'text-gray-400'" v-tooltip="webpage.backlinks ? ctrans(':count links in our list', { count: locale.number(webpage.backlinks) }) : undefined">{{ locale.number(webpage.referring_domains) }}</span>
+        </template>
+
+        <template #cell(google_coverage_state)="{ item: webpage }: { item: WebpagePerformanceRow }">
+            <span v-if="!webpage.google" class="text-gray-400">-</span>
+            <span
+                v-else
+                class="block w-48 text-xs"
+                :class="webpage.google.is_other_canonical ? 'text-red-700' : 'text-gray-700'"
+                v-tooltip="webpage.google.is_other_canonical
+                    ? ctrans('Google chose :google as the original instead of :page (checked :date)', { google: webpage.google.google_canonical, page: webpage.google.user_canonical, date: useFormatTime(webpage.google.inspected_at) })
+                    : ctrans('Checked :date', { date: useFormatTime(webpage.google.inspected_at) })">
+                {{ webpage.google.coverage_state ?? ctrans("Google could not inspect it") }}
+                <span v-if="webpage.google.is_other_canonical" class="block truncate">{{ webpage.google.google_canonical }}</span>
+            </span>
         </template>
 
         <template #cell(ai_prompts)="{ item: webpage }: { item: WebpagePerformanceRow }">

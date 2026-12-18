@@ -27,6 +27,7 @@ use App\Models\Web\Website;
 use Closure;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -90,6 +91,11 @@ class ShowSeoSiteSearchConsole extends OrgAction
                     'navigation' => WebsitePerformanceTablesEnum::navigationOnly($site->website ? self::TABS : self::SEO_SITE_TABS),
                 ],
                 'search'    => fn () => GetWebsiteSearchConsoleStats::run($website, $fromDate, $toDate, $this->compare),
+                'sitemaps'  => fn () => $site->website ? DB::table('search_console_sitemaps')
+                    ->where('website_id', $site->website->id)
+                    ->orderByDesc('is_sitemaps_index')
+                    ->orderBy('path')
+                    ->get(['path', 'is_sitemaps_index', 'is_pending', 'last_submitted_at', 'last_downloaded_at', 'submitted_pages', 'errors', 'warnings', 'updated_at']) : [],
 
                 WebsitePerformanceTablesEnum::SEARCH_QUERIES->value => $this->tabProp(
                     WebsitePerformanceTablesEnum::SEARCH_QUERIES,

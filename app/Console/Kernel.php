@@ -1673,6 +1673,17 @@ class Kernel extends ConsoleKernel
             );
 
             $this->logSchedule(
+                $schedule->command('search_console:fetch_index_status')
+                    ->dailyAt('04:00')
+                    ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(
+                        monitorSlug: 'FetchSearchConsoleIndexStatus',
+                    ),
+                name: 'FetchSearchConsoleIndexStatus',
+                type: 'command',
+                scheduledAt: now()->format('H:i')
+            );
+
+            $this->logSchedule(
                 $schedule->command('seo:fetch_ga4')
                     ->dailyAt('02:45')
                     ->timezone('UTC')->onOneServer()->withoutOverlapping()->sentryMonitor(

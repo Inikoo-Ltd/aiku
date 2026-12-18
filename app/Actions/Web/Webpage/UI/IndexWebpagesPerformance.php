@@ -9,6 +9,7 @@
 namespace App\Actions\Web\Webpage\UI;
 
 use App\Actions\OrgAction;
+use App\Actions\Web\SearchConsole\FetchSearchConsoleIndexStatus;
 use App\Actions\Web\Seo\GetSeoAiVisibility;
 use App\Actions\Web\Webpage\Traits\WithWebpageUrlSearch;
 use App\Actions\Web\WebsiteConversionEvent\GetVisitorLandingWebpage;
@@ -166,6 +167,7 @@ class IndexWebpagesPerformance extends OrgAction
             ->leftJoinSub($queries, 'queries', 'queries.webpage_id', '=', 'webpages.id')
             ->leftJoinSub($backlinks, 'backlinks', 'backlinks.target_webpage_id', '=', 'webpages.id')
             ->leftJoinSub($aiPrompts, 'ai_prompts', 'ai_prompts.webpage_id', '=', 'webpages.id')
+            ->leftJoin('search_console_webpage_inspections as inspections', 'inspections.webpage_id', '=', 'webpages.id')
             ->when($previousPerformance, fn ($query) => $query->leftJoinSub($previousPerformance, 'previous_performance', 'previous_performance.webpage_id', '=', 'webpages.id'))
             ->when($previousSearch, fn ($query) => $query->leftJoinSub($previousSearch, 'previous_search', 'previous_search.webpage_id', '=', 'webpages.id'))
             ->where(fn ($query) => $query
@@ -207,6 +209,7 @@ class IndexWebpagesPerformance extends OrgAction
             ->selectRaw('COALESCE(backlinks.backlinks, 0) as backlinks')
             ->selectRaw('COALESCE(backlinks.referring_domains, 0) as referring_domains')
             ->selectRaw('COALESCE(ai_prompts.ai_prompts, 0) as ai_prompts')
+            ->addSelect(['inspections.coverage_state as google_coverage_state', 'inspections.google_canonical', 'inspections.user_canonical', 'inspections.inspected_at as google_inspected_at'])
             ->selectRaw($previousPerformance ? 'COALESCE(previous_performance.visitors, 0) as previous_visitors' : 'NULL as previous_visitors')
             ->selectRaw($previousPerformance ? 'COALESCE(previous_performance.page_views, 0) as previous_page_views' : 'NULL as previous_page_views')
             ->selectRaw($previousSearch ? 'COALESCE(previous_search.search_clicks, 0) as previous_search_clicks' : 'NULL as previous_search_clicks')
@@ -214,7 +217,7 @@ class IndexWebpagesPerformance extends OrgAction
             ->selectRaw($previousSearch ? 'CASE WHEN previous_search.search_impressions > 0 THEN ROUND(previous_search.search_weighted_position / previous_search.search_impressions, 1) END as previous_search_position' : 'NULL as previous_search_position')
             ->selectRaw($previousPerformance ? 'COALESCE(performance.visitors, 0) - COALESCE(previous_performance.visitors, 0) as visitors_change' : 'NULL as visitors_change')
             ->selectRaw($previousSearch ? 'COALESCE(search.search_clicks, 0) - COALESCE(previous_search.search_clicks, 0) as search_clicks_change' : 'NULL as search_clicks_change')
-            ->allowedSorts(['code', 'title', 'visitors', 'page_views', 'avg_time_on_page', 'conversion_rate', 'search_clicks', 'search_impressions', 'search_position', 'search_queries', 'referring_domains', 'ai_prompts', 'visitors_change', 'search_clicks_change'])
+            ->allowedSorts(['code', 'title', 'visitors', 'page_views', 'avg_time_on_page', 'conversion_rate', 'search_clicks', 'search_impressions', 'search_position', 'search_queries', 'referring_domains', 'ai_prompts', 'visitors_change', 'search_clicks_change', 'google_coverage_state'])
             ->allowedFilters([
                 $globalSearch,
                 AllowedFilter::callback('trend', function ($query, $value) use ($previousPerformance) {
@@ -266,6 +269,7 @@ class IndexWebpagesPerformance extends OrgAction
                 ->column(key: 'search_position', label: __('Position'), tooltip: __('Average position in Google Search, weighted by impressions. 1 is the top result'), sortable: true, align: 'right', tooltipIcon: true)
                 ->column(key: 'search_queries', label: __('Queries'), tooltip: __('Different Google searches the page appeared for, from Search Console'), sortable: true, align: 'right', tooltipIcon: true)
                 ->column(key: 'referring_domains', label: __('Referring domains'), tooltip: __('Other websites linking to the page, from our monthly backlink list, our own websites left out. The list holds one link per linking domain, so it counts domains better than links'), sortable: true, align: 'right', tooltipIcon: true)
+                ->column(key: 'google_coverage_state', label: __('Google index'), sortable: true, tooltip: __('What Google says about the page in its URL Inspection, up to :count pages checked a night. Red when Google chose another page as the original (canonical) than the one the page declares', ['count' => FetchSearchConsoleIndexStatus::INSPECTIONS_PER_NIGHT]), tooltipIcon: true)
                 ->column(key: 'ai_prompts', label: __('AI prompts'), tooltip: __('Our AI visibility prompts whose ChatGPT answer cited the page in the last :days days, whatever the interval', ['days' => GetSeoAiVisibility::DAYS]), sortable: true, align: 'right', tooltipIcon: true)
                 ->defaultSort('-visitors');
         };

@@ -16,6 +16,7 @@ import { type CompareProp, keepCompareQuery } from "@/Components/DataDisplay/Das
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SeoSiteWorkspace from "@/Components/Seo/SeoSiteWorkspace.vue"
 import SeoSearchConsoleCard from "@/Components/Seo/SeoSearchConsoleCard.vue"
+import SeoSitemapsCard from "@/Components/Seo/SeoSitemapsCard.vue"
 import type { SearchPerformance } from "@/Components/Seo/seoCharts"
 import TableSearchConsoleQueries from "@/Components/Tables/Grp/Org/Web/TableSearchConsoleQueries.vue"
 import TableWebpagesPerformance from "@/Components/Tables/Grp/Org/Web/TableWebpagesPerformance.vue"
@@ -42,6 +43,7 @@ const props = defineProps<{
     connection?: { connect: routeType, disconnect: routeType } | null
     tabs: { current: string, navigation: Navigation }
     search: SearchPerformance | null
+    sitemaps: InstanceType<typeof SeoSitemapsCard>["$props"]["sitemaps"]
     search_queries?: object | null
     search_opportunities?: object | null
     webpages?: object | null
@@ -96,6 +98,7 @@ provide("isLoadingOnTable", isLoadingOnTable)
 
     <div class="mt-4">
         <SeoSearchConsoleCard v-if="search" :search="search" :domain="domain" :connection="connection" />
+        <SeoSitemapsCard v-if="sitemaps.length" :sitemaps="sitemaps" />
     </div>
 
     <section

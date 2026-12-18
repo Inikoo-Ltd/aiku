@@ -1427,3 +1427,44 @@ test('a missing page counts the live backlinks of its SEO site, INI-743', functi
 
     expect(collect($props['missing_pages']['table']['data'])->firstWhere('path', $path)['backlinks'])->toBe(1);
 });
+
+test('the nightly index status stores the sitemaps Google read and the canonical Google chose for each live webpage, HELP-5325', function () {
+    $webpages = $this->website->webpages()->orderBy('id')->take(2)->get();
+    expect($webpages)->toHaveCount(2);
+    $webpages->each(fn ($webpage, $i) => $webpage->update(['state' => App\Enums\Web\Webpage\WebpageStateEnum::LIVE, 'canonical_url' => "https://www.help5325.test/page-$i"]));
+    DB::table('search_console_webpage_inspections')->where('website_id', $this->website->id)->delete();
+    DB::table('search_console_sitemaps')->insert(['website_id' => $this->website->id, 'path' => 'https://www.help5325.test/old.xml', 'created_at' => now(), 'updated_at' => now()]);
+
+    $client = Mockery::mock(App\Services\SearchConsole\SearchConsoleClient::class);
+    $client->shouldReceive('sitemaps')->andReturn([[
+        'path' => 'https://www.help5325.test/sitemap.xml', 'is_sitemaps_index' => true, 'is_pending' => false,
+        'last_submitted_at' => '2026-04-28T08:23:14.934Z', 'last_downloaded_at' => '2026-12-15T09:21:41.888Z',
+        'submitted_pages' => 11707, 'errors' => 0, 'warnings' => 1,
+    ]]);
+    $client->shouldReceive('inspect')->with('https://www.help5325.test/page-0')->andReturn([
+        'verdict' => 'NEUTRAL', 'coverage_state' => 'Duplicate, Google chose different canonical than user', 'indexing_state' => 'INDEXING_ALLOWED', 'page_fetch_state' => 'SUCCESSFUL',
+        'google_canonical' => 'https://www.other.test/page-0', 'user_canonical' => 'https://www.help5325.test/page-0', 'last_crawled_at' => '2026-12-17T23:44:20Z',
+    ]);
+    $client->shouldReceive('inspect')->with('https://www.help5325.test/page-1')->andThrow(new Google\Service\Exception('URL not in property', 403, null, [['reason' => 'forbidden', 'message' => 'URL not in property']]));
+    $client->shouldReceive('inspect')->andReturn(['verdict' => 'PASS', 'coverage_state' => 'Submitted and indexed', 'indexing_state' => null, 'page_fetch_state' => null, 'google_canonical' => null, 'user_canonical' => null, 'last_crawled_at' => null]);
+
+    $result = App\Actions\Web\SearchConsole\FetchSearchConsoleIndexStatus::make()->handle($this->website, $client);
+
+    expect($result['sitemaps'])->toBe(1)
+        ->and($result['inspections'])->toBeGreaterThanOrEqual(2)
+        ->and(DB::table('search_console_sitemaps')->where('website_id', $this->website->id)->pluck('path')->all())->toBe(['https://www.help5325.test/sitemap.xml']);
+
+    $inspections = DB::table('search_console_webpage_inspections')->whereIn('webpage_id', $webpages->pluck('id'))->orderBy('webpage_id')->get();
+    expect($inspections[0]->google_canonical)->toBe('https://www.other.test/page-0')
+        ->and($inspections[0]->coverage_state)->toBe('Duplicate, Google chose different canonical than user')
+        ->and($inspections[1]->error)->toBe('URL not in property')
+        ->and($inspections[1]->coverage_state)->toBeNull();
+
+    Pest\Laravel\actingAs($this->user);
+    DB::table('search_console_page_days')->insert(['website_id' => $this->website->id, 'webpage_id' => $webpages[0]->id, 'date' => now()->subDays(3)->toDateString(), 'page_url' => 'https://www.help5325.test/page-0', 'page_url_hash' => md5('help5325'), 'clicks' => 3, 'impressions' => 40, 'position' => 4, 'created_at' => now(), 'updated_at' => now()]);
+    $site  = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $props = json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.search_console', [$site->id, 'tab' => 'webpages']))->assertOk()->viewData('page')['props']), true);
+
+    expect($props['sitemaps'][0]['path'])->toBe('https://www.help5325.test/sitemap.xml')
+        ->and(collect($props['webpages']['data'])->firstWhere('id', $webpages[0]->id)['google'])->toMatchArray(['google_canonical' => 'https://www.other.test/page-0', 'is_other_canonical' => true]);
+});

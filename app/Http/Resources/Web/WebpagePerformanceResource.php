@@ -43,6 +43,10 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property mixed $previous_search_clicks
  * @property mixed $previous_search_impressions
  * @property mixed $previous_search_position
+ * @property mixed $google_coverage_state
+ * @property mixed $google_canonical
+ * @property mixed $user_canonical
+ * @property mixed $google_inspected_at
  */
 class WebpagePerformanceResource extends JsonResource
 {
@@ -79,6 +83,13 @@ class WebpagePerformanceResource extends JsonResource
             'backlinks'          => (int) $this->backlinks,
             'referring_domains'  => (int) $this->referring_domains,
             'ai_prompts'         => (int) $this->ai_prompts,
+            'google'             => $this->google_inspected_at ? [
+                'coverage_state'       => $this->google_coverage_state,
+                'google_canonical'     => $this->google_canonical,
+                'user_canonical'       => $this->user_canonical,
+                'is_other_canonical'   => $this->google_canonical && $this->user_canonical && rtrim($this->google_canonical, '/') !== rtrim($this->user_canonical, '/'),
+                'inspected_at'         => $this->google_inspected_at,
+            ] : null,
             'previous'           => [
                 'visitors'           => $this->previous_visitors !== null ? (int) $this->previous_visitors : null,
                 'page_views'         => $this->previous_page_views !== null ? (int) $this->previous_page_views : null,
