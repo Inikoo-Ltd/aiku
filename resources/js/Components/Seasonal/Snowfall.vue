@@ -61,7 +61,7 @@ const flakes = Array.from({ length: props.count }, () => ({
 
 @keyframes snow-pile-grow {
     from {
-        transform: scaleY(0.05);
+        transform: scaleY(0.4);
     }
     to {
         transform: scaleY(1);
