@@ -269,6 +269,7 @@ use App\Actions\CRM\Prospect\UpdateProspect;
 use App\Actions\CRM\WebUser\DeleteWebUser;
 use App\Actions\CRM\WebUser\StoreWebUser;
 use App\Actions\CRM\WebUser\UpdateWebUser;
+use App\Actions\Dispatching\Box\DeleteBox;
 use App\Actions\Dispatching\Box\StoreBox;
 use App\Actions\Dispatching\Box\UpdateBox;
 use App\Actions\Dispatching\DeliveryNoteItem\ApplyNewCompositionToDeliveryNoteItem;
@@ -1428,6 +1429,7 @@ Route::name('org.')->prefix('org/{organisation:id}')->group(function () {
     Route::prefix('boxes')->name('boxes.')->group(function () {
         Route::post('/', StoreBox::class)->name('store');
         Route::patch('{box:id}', UpdateBox::class)->name('update')->withoutScopedBindings();
+        Route::delete('{box:id}', DeleteBox::class)->name('delete')->withoutScopedBindings();
     });
 
     Route::prefix('fulfilment/{fulfilment:id}/rentals')->name('fulfilment.rentals.')->group(function () {

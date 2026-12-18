@@ -1,4 +1,12 @@
 {
+    "Edit box": "Editează cutia",
+    "Length (cm)": "Lungime (cm)",
+    "Width (cm)": "Lățime (cm)",
+    "Height (cm)": "Înălțime (cm)",
+    "Packing boxes": "Cutii de ambalare",
+    "Length × width × height": "Lungime × lățime × înălțime",
+    "Delete the box :name?": "Ștergi cutia :name?",
+    "It is taken off the preset sizes of the parcel windows. Parcels already sent keep their sizes.": "Este scoasă din dimensiunile predefinite ale ferestrelor de colete. Coletele deja trimise își păstrează dimensiunile.",
     "Release to production": "Lansare în producție",
     "Components date moved: :code": "Data componentelor s-a schimbat: :code",
     "All components of :name are now expected on :new instead of :old, set by :item.": "Toate componentele pentru :name sunt acum așteptate pe :new în loc de :old, din cauza :item.",

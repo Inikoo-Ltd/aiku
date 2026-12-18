@@ -24,6 +24,7 @@ const props = defineProps<{
     pageHead: PageHeadingTypes
     title: string
     data?: {}
+    canEdit?: boolean
 }>()
 
 </script>
@@ -31,5 +32,5 @@ const props = defineProps<{
 <template>
     <Head :title="capitalize(title)" />
     <PageHeading :data="pageHead"></PageHeading>
-    <TableBoxes :data="data"  />
+    <TableBoxes :data="data" :canEdit="canEdit" />
 </template>

@@ -13,6 +13,7 @@ use App\Actions\Traits\Authorisations\WithOrganisationDispatchingEditAuthorisati
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Dispatching\Box;
+use App\Models\SysAdmin\Organisation;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -27,30 +28,28 @@ class UpdateBox extends OrgAction
 
     public function handle(Box $box, array $modelData): Box
     {
-        if (Arr::exists($modelData, 'height') || Arr::exists($modelData, 'depth') || Arr::exists($modelData, 'width')) {
-            $dimension = Arr::get($modelData, 'height', $box->height) . 'x' . Arr::get($modelData, 'width', $box->width) . 'x' . Arr::get($modelData, 'depth', $box->depth);
-            data_set($modelData, 'dimension', $dimension);
+        if (Arr::hasAny($modelData, ['width', 'depth', 'height'])) {
+            data_set($modelData, 'dimension', Arr::get($modelData, 'width', $box->width).'x'.Arr::get($modelData, 'depth', $box->depth).'x'.Arr::get($modelData, 'height', $box->height));
         }
 
-        $box = $this->update($box, $modelData);
-
-        return $box;
+        return $this->update($box, $modelData);
     }
 
     public function rules(): array
     {
         return [
-            'name'     => ['sometimes', 'string'],
-            'height'     => ['sometimes', 'numeric', 'min:0'],
-            'width'      => ['sometimes', 'numeric', 'min:0'],
-            'depth'      => ['sometimes', 'numeric', 'min:0'],
-            'stock'      => ['sometimes', 'numeric', 'min:0'],
+            'name'   => ['sometimes', 'required', 'string', 'max:255'],
+            'width'  => ['sometimes', 'required', 'integer', 'min:1', 'max:300'],
+            'depth'  => ['sometimes', 'required', 'integer', 'min:1', 'max:300'],
+            'height' => ['sometimes', 'required', 'integer', 'min:1', 'max:300'],
+            'stock'  => ['sometimes', 'integer', 'min:0'],
         ];
     }
 
-    public function asController(Box $box, ActionRequest $request): Box
+    public function asController(Organisation $organisation, Box $box, ActionRequest $request): Box
     {
-        $this->initialisation($box->organisation, $request);
+        abort_unless($box->organisation_id === $organisation->id, 404);
+        $this->initialisation($organisation, $request);
 
         return $this->handle($box, $this->validatedData);
     }

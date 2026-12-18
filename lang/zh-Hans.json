@@ -1,4 +1,12 @@
 {
+    "Edit box": "编辑箱子",
+    "Length (cm)": "长 (cm)",
+    "Width (cm)": "宽 (cm)",
+    "Height (cm)": "高 (cm)",
+    "Packing boxes": "包装箱子",
+    "Length × width × height": "长 × 宽 × 高",
+    "Delete the box :name?": "删除箱子 :name？",
+    "It is taken off the preset sizes of the parcel windows. Parcels already sent keep their sizes.": "它将从包裹窗口的预设尺寸中移除。已发出的包裹保留其尺寸。",
     "Release to production": "投产发布",
     "Components date moved: :code": "组件到货日期变更：:code",
     "All components of :name are now expected on :new instead of :old, set by :item.": ":name 的全部组件现预计 :new 到齐（原为 :old），由 :item 决定。",

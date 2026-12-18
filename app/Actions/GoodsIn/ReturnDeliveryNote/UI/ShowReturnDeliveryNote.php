@@ -9,6 +9,7 @@
 
 namespace App\Actions\GoodsIn\ReturnDeliveryNote\UI;
 
+use App\Actions\Dispatching\Box\GetParcelPresets;
 use App\Actions\Traits\Authorisations\Inventory\WithReturnsAuthorisation;
 use App\Actions\Catalogue\Shop\UI\ShowShop;
 use App\Actions\CRM\Customer\UI\ShowCustomer;
@@ -329,6 +330,7 @@ class ShowReturnDeliveryNote extends OrgAction
             'delivery_address'             => AddressResource::make($deliveryNote->deliveryAddress),
             'picker'                       => $returnDeliveryNote->handlerUser,
             'parcels'                      => $deliveryNote->parcels,
+            'parcel_presets'               => GetParcelPresets::options($returnDeliveryNote->organisation),
             'shop_type'                    => $returnDeliveryNote->shop->type,
             'shipping_fields'              => [
                 'company_name' => $deliveryNote->company_name,

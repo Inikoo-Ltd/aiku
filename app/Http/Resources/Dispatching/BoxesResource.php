@@ -20,10 +20,19 @@ class BoxesResource extends JsonResource
             'slug'                => $this->slug,
             'name'                => $this->name,
             'stock'               => $this->stock,
-            'dimension'           => $this->dimension,
+            'dimension'           => $this->width.' × '.$this->depth.' × '.$this->height.' cm',
             'height'              => $this->height,
             'width'               => $this->width,
             'depth'               => $this->depth,
+            'edit_route'          => [
+                'name'       => 'grp.org.warehouses.show.dispatching.boxes.edit',
+                'parameters' => [...array_values(request()->route()?->originalParameters() ?? []), $this->slug],
+            ],
+            'delete_route'        => [
+                'name'       => 'grp.models.org.boxes.delete',
+                'parameters' => [$this->organisation_id, $this->id],
+                'method'     => 'delete',
+            ],
         ];
     }
 }

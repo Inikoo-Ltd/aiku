@@ -1,4 +1,12 @@
 {
+    "Edit box": "Editar caixa",
+    "Length (cm)": "Comprimento (cm)",
+    "Width (cm)": "Largura (cm)",
+    "Height (cm)": "Altura (cm)",
+    "Packing boxes": "Caixas de embalagem",
+    "Length × width × height": "Comprimento × largura × altura",
+    "Delete the box :name?": "Eliminar a caixa :name?",
+    "It is taken off the preset sizes of the parcel windows. Parcels already sent keep their sizes.": "É retirada dos tamanhos predefinidos das janelas de volumes. Os volumes já enviados mantêm as suas medidas.",
     "Release to production": "Lançamento para produção",
     "Components date moved: :code": "Data dos componentes alterada: :code",
     "All components of :name are now expected on :new instead of :old, set by :item.": "Todos os componentes de :name são agora esperados a :new em vez de :old, definido por :item.",

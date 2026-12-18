@@ -2,7 +2,7 @@
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue"
 import ShipmentSection from "@/Components/Warehouse/DeliveryNotes/ShipmentSection.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { parcelPresets, findParcelPreset, applyParcelPreset } from "@/Composables/useParcelPresets"
+import { parcelPresetsOf, findParcelPreset, applyParcelPreset } from "@/Composables/useParcelPresets"
 import { Address, AddressOptions } from "@/types/PureComponent/Address"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -797,8 +797,8 @@ const replacementRoute = (replacement) => {
 
                                  <div class="col-span-3 sm:col-span-5 pl-1 sm:pl-0">
                                     <Select
-                                        :modelValue="findParcelPreset(parcel.dimensions)"
-                                        :options="parcelPresets"
+                                        :modelValue="findParcelPreset(parcel.dimensions, parcelPresetsOf(boxStats?.parcel_presets))"
+                                        :options="parcelPresetsOf(boxStats?.parcel_presets)"
                                         optionLabel="label"
                                         :placeholder="ctrans('Preset size')"
                                         class="w-20 sm:w-full text-xs sm:text-sm"

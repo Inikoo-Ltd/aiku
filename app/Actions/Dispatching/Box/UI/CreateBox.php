@@ -70,33 +70,7 @@ class CreateBox extends OrgAction
                     'blueprint' => [
                         [
                             'title'  => __('New Box'),
-                            'fields' => [
-                                'name' => [
-                                    'type'     => 'input',
-                                    'label'    => __('Name'),
-                                    'required' => true
-                                ],
-                                'height' => [
-                                    'type'     => 'input',
-                                    'label'    => __('height'),
-                                    'required' => true
-                                ],
-                                'width' => [
-                                    'type'     => 'input',
-                                    'label'    => __('width'),
-                                    'required' => true
-                                ],
-                                'depth' => [
-                                    'type'     => 'input',
-                                    'label'    => __('depth'),
-                                    'required' => true
-                                ],
-                                'stock' => [
-                                    'type'     => 'input',
-                                    'label'    => __('stock'),
-                                    'required' => true
-                                ],
-                            ]
+                            'fields' => BoxFormFields::fields(),
                         ]
                     ],
                     'route' => $route,

@@ -27,7 +27,7 @@ import Skeleton from 'primevue/skeleton';
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { Fieldset, InputNumber, Select } from "primevue"
-import { parcelPresets, findParcelPreset, applyParcelPreset } from "@/Composables/useParcelPresets"
+import { parcelPresetsOf, findParcelPreset, applyParcelPreset } from "@/Composables/useParcelPresets"
 import Icon from "@/Components/Icon.vue"
 import axios from "axios"
 import PageHeading from "./Headings/PageHeading.vue";
@@ -432,8 +432,8 @@ onMounted(() => {
                                 <InputNumber :min="0.001" v-model="parcel.dimensions[2]" class="w-16" size="small"
                                     placeholder="0" fluid />
                                 <Select
-                                    :modelValue="findParcelPreset(parcel.dimensions)"
-                                    :options="parcelPresets"
+                                    :modelValue="findParcelPreset(parcel.dimensions, parcelPresetsOf(shipments?.shipment?.parcel_presets))"
+                                    :options="parcelPresetsOf(shipments?.shipment?.parcel_presets)"
                                     optionLabel="label"
                                     :placeholder="ctrans('Preset size')"
                                     size="small"

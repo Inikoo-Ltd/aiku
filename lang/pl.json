@@ -1,4 +1,12 @@
 {
+    "Edit box": "Edytuj karton",
+    "Length (cm)": "Długość (cm)",
+    "Width (cm)": "Szerokość (cm)",
+    "Height (cm)": "Wysokość (cm)",
+    "Packing boxes": "Kartony do pakowania",
+    "Length × width × height": "Długość × szerokość × wysokość",
+    "Delete the box :name?": "Usunąć karton :name?",
+    "It is taken off the preset sizes of the parcel windows. Parcels already sent keep their sizes.": "Zostanie usunięty z gotowych rozmiarów w oknach paczek. Paczki już wysłane zachowują swoje wymiary.",
     "Release to production": "Przekazanie do produkcji",
     "Components date moved: :code": "Zmiana daty komponentów: :code",
     "All components of :name are now expected on :new instead of :old, set by :item.": "Wszystkie komponenty :name są teraz oczekiwane :new zamiast :old, decyduje :item.",

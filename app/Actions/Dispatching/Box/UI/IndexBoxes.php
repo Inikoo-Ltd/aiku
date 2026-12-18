@@ -47,8 +47,8 @@ class IndexBoxes extends OrgAction
         $query = QueryBuilder::for(Box::class);
         $query->where('organisation_id', $parent->id);
 
-        return $query->defaultSort('id')
-            ->allowedSorts(['id'])
+        return $query->defaultSort('name')
+            ->allowedSorts(['name'])
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
@@ -98,7 +98,8 @@ class IndexBoxes extends OrgAction
                     ]
                 ],
 
-                'data' => BoxesResource::collection($boxes)
+                'canEdit' => $request->user()->authTo(WarehousePermissionsEnum::getDispatchingEditPermissionNames($this->organisation)),
+                'data'    => BoxesResource::collection($boxes)
             ]
         )->table($this->tableStructure());
     }
@@ -122,9 +123,10 @@ class IndexBoxes extends OrgAction
                 ->withModelOperations($modelOperations);
 
 
-            $table->column(key: 'name', label: __('Name'), canBeHidden: false, searchable: true);
-            $table->column(key: 'dimension', label: __('dimension'), canBeHidden: false, searchable: true);
-            $table->column(key: 'stock', label: __('stock'), canBeHidden: false, searchable: true);
+            $table->column(key: 'name', label: __('Name'), canBeHidden: false, sortable: true, searchable: true);
+            $table->column(key: 'dimension', label: __('Length × width × height'), canBeHidden: false);
+            $table->column(key: 'stock', label: __('Stock'), canBeHidden: false, type: 'number');
+            $table->column(key: 'actions', label: '', canBeHidden: false);
         };
     }
 

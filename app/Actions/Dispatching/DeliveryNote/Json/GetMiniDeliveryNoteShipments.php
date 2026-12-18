@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\DeliveryNote\Json;
 
+use App\Actions\Dispatching\Box\GetParcelPresets;
 use App\Actions\Catalogue\PreferredShipping\WithPreferredShipperResolver;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithDispatchingAuthorisation;
@@ -93,6 +94,7 @@ class GetMiniDeliveryNoteShipments extends OrgAction
                     ],
                 ],
                 'shipper_directive' => $this->getShipperDirective($deliveryNote),
+                'parcel_presets'    => GetParcelPresets::options($deliveryNote->organisation),
             ]
         ];
     }

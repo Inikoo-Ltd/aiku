@@ -25,6 +25,7 @@ use App\Actions\Dispatching\BatchCode\DeleteBatchCode;
 use App\Actions\Dispatching\BatchCode\Hydrators\BatchCodeHydrateDeliveryNotes;
 use App\Actions\Dispatching\BatchCode\StoreBatchCode;
 use App\Actions\Dispatching\BatchCode\UpdateBatchCode;
+use App\Actions\Dispatching\Box\GetParcelPresets;
 use App\Actions\Dispatching\Box\StoreBox;
 use App\Actions\Dispatching\Box\UpdateBox;
 use App\Actions\Dispatching\DeliveryNote\CalculateDeliveryNotePercentage;
@@ -193,6 +194,7 @@ use App\Enums\SysAdmin\Authorisation\RolesEnum;
 use Illuminate\Support\Facades\Cache;
 
 use function Pest\Laravel\actingAs;
+use function Pest\Laravel\delete;
 use function Pest\Laravel\get;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\patch;
@@ -1489,13 +1491,36 @@ test('store and update box', function () {
     ]);
     expect($box)->toBeInstanceOf(Box::class);
 
-    $updated = UpdateBox::make()->action($box, ['name' => 'Renamed Box']);
-    expect($updated->name)->toBe('Renamed Box');
+    $updated = UpdateBox::make()->action($box, ['name' => 'Renamed Box '.$box->id, 'height' => 15]);
+    expect($updated->name)->toBe('Renamed Box '.$box->id)
+        ->and($updated->dimension)->toBe('20x30x15')
+        ->and(GetParcelPresets::options($this->organisation))->toContain([
+            'label'      => 'Renamed Box '.$box->id,
+            'weight'     => null,
+            'dimensions' => [20, 30, 15],
+        ]);
 });
 
-test('UI index and create box', function () {
-    get(route('grp.org.warehouses.show.dispatching.boxes.index', [$this->organisation->slug, $this->warehouse->slug]))->assertOk();
+test('UI index, create, edit and delete box', function () {
+    get(route('grp.org.warehouses.show.dispatching.boxes.index', [$this->organisation->slug, $this->warehouse->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('canEdit', true)->etc());
     get(route('grp.org.warehouses.show.dispatching.boxes.create', [$this->organisation->slug, $this->warehouse->slug]))->assertOk();
+
+    $box = StoreBox::make()->action($this->organisation, ['name' => 'Box '.Str::random(6), 'width' => 47, 'depth' => 32, 'height' => 31]);
+    expect($box->refresh()->stock)->toBe(0);
+
+    get(route('grp.org.warehouses.show.dispatching.boxes.edit', [$this->organisation->slug, $this->warehouse->slug, $box->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('EditModel')
+            ->where('formData.blueprint.0.fields.width.value', 47)
+            ->where('formData.args.updateRoute.name', 'grp.models.org.boxes.update')
+            ->etc());
+
+    patch(route('grp.models.org.boxes.update', [$this->organisation->id, $box->id]), ['height' => 30])->assertSessionHasNoErrors();
+    expect($box->refresh()->height)->toBe(30);
+
+    delete(route('grp.models.org.boxes.delete', [$this->organisation->id, $box->id]))->assertRedirect();
+    expect(Box::find($box->id))->toBeNull();
 });
 
 test('trolley crud and json and showcase', function () {

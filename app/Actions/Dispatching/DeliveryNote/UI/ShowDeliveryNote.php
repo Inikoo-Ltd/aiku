@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\DeliveryNote\UI;
 
+use App\Actions\Dispatching\Box\GetParcelPresets;
 use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\Catalogue\Shop\UI\ShowShop;
 use App\Actions\CRM\Customer\UI\ShowCustomer;
@@ -1189,6 +1190,7 @@ class ShowDeliveryNote extends OrgAction
             'packing_bench'                => $deliveryNote->packingBench?->code,
             'trolleys'                     => $trolleys,
             'parcels'                      => $deliveryNote->parcels,
+            'parcel_presets'               => GetParcelPresets::options($deliveryNote->organisation),
             'pallet_types'                 => GetPalletTypes::options($deliveryNote->organisation),
             'box_packing_list'             => $this->getBoxPackingList($deliveryNote),
             'customs_export'               => GetDeliveryNoteCustomsItems::make()->exportProp($deliveryNote, request()->user()),

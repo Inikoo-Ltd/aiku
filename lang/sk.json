@@ -1,4 +1,12 @@
 {
+    "Edit box": "Upraviť krabicu",
+    "Length (cm)": "Dĺžka (cm)",
+    "Width (cm)": "Šírka (cm)",
+    "Height (cm)": "Výška (cm)",
+    "Packing boxes": "Baliace krabice",
+    "Length × width × height": "Dĺžka × šírka × výška",
+    "Delete the box :name?": "Odstrániť krabicu :name?",
+    "It is taken off the preset sizes of the parcel windows. Parcels already sent keep their sizes.": "Odstráni sa z prednastavených veľkostí v oknách balíkov. Už odoslané balíky si ponechajú svoje rozmery.",
     "Release to production": "Uvoľnenie do výroby",
     "Components date moved: :code": "Zmena dátumu komponentov: :code",
     "All components of :name are now expected on :new instead of :old, set by :item.": "Všetky komponenty pre :name sa teraz očakávajú :new namiesto :old, rozhoduje :item.",

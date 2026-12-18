@@ -4,7 +4,7 @@ export interface ParcelPreset {
     dimensions: number[]
 }
 
-export const parcelPresets: ParcelPreset[] = [
+export const defaultParcelPresets: ParcelPreset[] = [
     { label: '39 × 39 × 39 cm', weight: null, dimensions: [39, 39, 39] },
     { label: '40 × 40 × 40 cm', weight: null, dimensions: [40, 40, 40] },
     { label: '47 × 32 × 31 cm', weight: null, dimensions: [47, 32, 31] },
@@ -20,8 +20,11 @@ export const parcelPresets: ParcelPreset[] = [
     { label: '68 × 68 × 44 cm', weight: null, dimensions: [68, 68, 44] },
 ]
 
-export const findParcelPreset = (dimensions: (number | null)[] | undefined): ParcelPreset | undefined =>
-    parcelPresets.find(preset => preset.dimensions.every((dimension, index) => dimension === dimensions?.[index]))
+export const parcelPresetsOf = (organisationPresets: ParcelPreset[] | null | undefined): ParcelPreset[] =>
+    organisationPresets?.length ? organisationPresets : defaultParcelPresets
+
+export const findParcelPreset = (dimensions: (number | null)[] | undefined, presets: ParcelPreset[] = defaultParcelPresets): ParcelPreset | undefined =>
+    presets.find(preset => preset.dimensions.every((dimension, index) => dimension === dimensions?.[index]))
 
 export const applyParcelPreset = (parcel: { dimensions: (number | null)[]; weight: number | null }, preset: ParcelPreset | null) => {
     if (!preset) {
