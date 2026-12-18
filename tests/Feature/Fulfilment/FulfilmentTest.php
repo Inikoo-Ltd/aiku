@@ -5829,7 +5829,9 @@ test('complete standalone invoice', function (Invoice $invoice) {
 
 test('the new invoice email waits for the invoice to be finished and carries it as a PDF, HELP-5086', function () {
     \Illuminate\Support\Facades\Queue::fake();
-    $invoice = StoreStandaloneFulfilmentInvoice::make()->action(FulfilmentCustomer::first(), []);
+    $fulfilmentCustomer = FulfilmentCustomer::oldest('id')->first();
+    $fulfilmentCustomer->customer->update(['email' => $fulfilmentCustomer->customer->email ?: 'help5086@example.com']);
+    $invoice = StoreStandaloneFulfilmentInvoice::make()->action($fulfilmentCustomer, []);
     StoreStandaloneFulfilmentInvoiceTransaction::make()->action($invoice, Service::first()->historicAsset, ['quantity' => 2]);
 
     \App\Actions\Comms\Email\SendInvoiceToFulfilmentCustomerEmail::assertNotPushed();
