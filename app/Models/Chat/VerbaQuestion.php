@@ -30,6 +30,8 @@ use Illuminate\Support\Str;
  * @property string $status
  * @property bool $is_private_answer
  * @property int|null $answer_message_id
+ * @property int|null $verba_agent_id
+ * @property string|null $agent_run_hash
  * @property int|null $shared_message_id
  * @property string|null $failure
  * @property string|null $model
@@ -46,6 +48,7 @@ use Illuminate\Support\Str;
  * @property-read User $user
  * @property-read StaffMessage|null $message
  * @property-read StaffMessage|null $answer
+ * @property-read VerbaAgent|null $agent
  */
 class VerbaQuestion extends Model
 {
@@ -53,6 +56,15 @@ class VerbaQuestion extends Model
     public const string ROUTE_API = 'api';
 
     public const string ROUTE_AIKU_ROUTINE = 'aiku_routine';
+
+    /** A named agent was mentioned: the Verba agents routine answers, and every look-up runs as the asker */
+    public const string ROUTE_AGENT = 'agent';
+
+    /** After this long without an answer the asker is told so, and the routine is no longer started for it */
+    public const int AGENT_WAIT_MINUTES = 10;
+
+    /** A run keeps its question this long after its last call before another run may take it */
+    public const int AGENT_CLAIM_MINUTES = 3;
 
     public const string STATUS_WAITING = 'waiting';
     public const string STATUS_WORKING = 'working';
@@ -69,6 +81,8 @@ class VerbaQuestion extends Model
     public const int CONNECTED_DAYS = 30;
 
     protected $guarded = [];
+
+    protected $hidden = ['agent_run_hash'];
 
     protected $attributes = [
         'tools' => '{}',
@@ -114,6 +128,11 @@ class VerbaQuestion extends Model
         return $this->belongsTo(StaffMessage::class, 'answer_message_id');
     }
 
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(VerbaAgent::class, 'verba_agent_id');
+    }
+
     /**
      * Connected = allowed to use MCP and really using it: an assistant switched on but never connected would leave the
      * question waiting for ever.
@@ -142,6 +161,23 @@ class VerbaQuestion extends Model
     public static function waitingForAikuRoutine(int $groupId): Builder
     {
         return self::where('group_id', $groupId)->where('route', self::ROUTE_AIKU_ROUTINE)->where('status', self::STATUS_WAITING);
+    }
+
+    /**
+     * @return Builder<VerbaQuestion>
+     */
+    public static function waitingForAgents(int $groupId): Builder
+    {
+        return self::where('group_id', $groupId)->where('route', self::ROUTE_AGENT)->where('status', self::STATUS_WAITING)
+            ->where('created_at', '>', now()->subMinutes(self::AGENT_WAIT_MINUTES));
+    }
+
+    /**
+     * @param  Builder<VerbaQuestion>  $query
+     */
+    public function scopeNotClaimedByAgentRun(Builder $query): void
+    {
+        $query->where(fn (Builder $question) => $question->whereNull('opened_at')->orWhere('opened_at', '<=', now()->subMinutes(self::AGENT_CLAIM_MINUTES)));
     }
 
     /**

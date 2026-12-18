@@ -82,7 +82,7 @@
                 </td>
                 <td class="center" style="width: 28%; padding-top: 6px">{{ __('Page :page of :pages', ['page' => '{PAGENO}', 'pages' => '{nbpg}']) }}</td>
                 <td class="small right" style="width: 36%; padding-top: 6px">
-                    @if($document['submittedBy']){{ __('Submitted by :name', ['name' => $document['submittedBy']]) }}<br>@endif
+                    @if($document['submittedBy']){{ __('Submitted by') }}: {{ $document['submittedBy'] }}<br>@endif
                     @if($organisation->phone){{ $organisation->phone }}<br>@endif
                     @if($organisation->email){{ $organisation->email }}@endif
                 </td>
@@ -136,11 +136,11 @@
     <table class="lines">
         <thead>
         <tr>
-            <th style="width: 12%">{{ __('Reference') }}</th>
+            <th style="width: 13%">{{ __('Reference') }}</th>
             <th>{{ __('Unit description') }}</th>
-            <th class="right" style="width: 20%; white-space: nowrap">{{ __('Quantity ordered') }}</th>
+            <th class="right" style="width: 22%; white-space: nowrap">{{ __('Quantity ordered') }}</th>
             <th class="right" style="width: 12%; white-space: nowrap">{{ __('Unit cost') }}</th>
-            <th class="right" style="width: 18%">{{ __('Amount') }}</th>
+            <th class="right" style="width: 15%">{{ __('Amount') }}</th>
         </tr>
         </thead>
         <tbody>

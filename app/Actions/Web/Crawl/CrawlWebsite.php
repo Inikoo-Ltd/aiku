@@ -8,6 +8,8 @@
 
 namespace App\Actions\Web\Crawl;
 
+use App\Actions\Web\WebpageAbTest\ResolveWebpageAbTestVariant;
+use App\Enums\Web\WebpageAbTest\WebpageAbTestStateEnum;
 use App\Enums\Web\Crawl\CrawlStateEnum;
 use App\Enums\Web\Crawl\CrawlTriggerEnum;
 use App\Enums\Web\Crawl\CrawlTypeEnum;
@@ -101,13 +103,42 @@ class CrawlWebsite
     }
 
     /**
+     * @return array<int, string>
+     */
+    protected function getPrioritisedUrls(Crawl $crawl): array
+    {
+        return array_values(array_unique([...$this->getAbTestArmUrls($crawl), ...$this->getVisitedUrls($crawl)]));
+    }
+
+    /**
+     * Each arm of a running A/B test has its own Varnish copy (HELP-5338). Warmed first, so after a
+     * deploy flush no arm loads slower than the others.
+     *
+     * @return array<int, string>
+     */
+    protected function getAbTestArmUrls(Crawl $crawl): array
+    {
+        return DB::connection('aiku_no_sticky')->table('webpage_ab_tests')
+            ->join('webpage_ab_test_variants', 'webpage_ab_test_variants.webpage_ab_test_id', '=', 'webpage_ab_tests.id')
+            ->join('webpages', 'webpages.id', '=', 'webpage_ab_tests.webpage_id')
+            ->where('webpage_ab_tests.website_id', $crawl->website_id)
+            ->where('webpage_ab_tests.state', WebpageAbTestStateEnum::RUNNING->value)
+            ->whereNotNull('webpages.canonical_url')
+            ->orderBy('webpage_ab_tests.id')
+            ->orderBy('webpage_ab_test_variants.code')
+            ->get(['webpages.canonical_url', 'webpage_ab_tests.id', 'webpage_ab_test_variants.code'])
+            ->map(fn ($arm) => $arm->canonical_url.(str_contains($arm->canonical_url, '?') ? '&' : '?').ResolveWebpageAbTestVariant::QUERY.'='.$arm->id.'-'.$arm->code)
+            ->all();
+    }
+
+    /**
      * Most-visited pages first, stopping once TRAFFIC_COVERAGE of the weighted views is
      * covered: half the views land on ~4.4k of the fleet's ~150k viewed pages, and since a
      * cache miss renders in ~0.15s the long tail is cheaper to build on its first visit.
      *
      * @return array<int, string>
      */
-    protected function getPrioritisedUrls(Crawl $crawl): array
+    protected function getVisitedUrls(Crawl $crawl): array
     {
         $pages = DB::connection('aiku_no_sticky')->table('webpages')
             ->join('website_page_views', 'website_page_views.webpage_id', '=', 'webpages.id')

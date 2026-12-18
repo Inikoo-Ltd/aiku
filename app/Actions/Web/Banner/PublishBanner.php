@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\Banner;
 
+use App\Actions\Web\WebsiteFeaturedLine\CheckWebsiteHomepageBanners;
 use App\Actions\Helpers\Deployment\StoreDeployment;
 use App\Actions\Helpers\Snapshot\StoreBannerSnapshot;
 use App\Actions\Helpers\Snapshot\UpdateSnapshot;
@@ -97,6 +98,10 @@ class PublishBanner extends OrgAction
         $unpublishedSnapshot->update(['layout' => $unpublishedSnapshot->compiledLayout()]);
 
         UpdateBannerImage::run($banner);
+
+        if ($banner->website) {
+            CheckWebsiteHomepageBanners::dispatch($banner->website)->delay(5);
+        }
 
 
         Cache::put('banner_compiled_layout_'.$banner->slug, $banner->compiled_layout, 86400);

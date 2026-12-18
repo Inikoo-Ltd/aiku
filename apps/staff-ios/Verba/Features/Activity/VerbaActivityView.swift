@@ -3,6 +3,9 @@ import SwiftUI
 struct VerbaActivityView: View {
     @Environment(AppRouter.self) private var router
     @State private var filter: Filter = .all
+    @State private var summaryCall: VerbaCallEntry?
+    @State private var query = ""
+    @State private var showsOnlyUnread = false
     private let store = VerbaStore.shared
 
     enum Filter: String, CaseIterable {
@@ -32,6 +35,44 @@ struct VerbaActivityView: View {
             }
             .padding(.horizontal, 12)
             .frame(minHeight: 56)
+            HStack(spacing: 8) {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .font(.system(size: 14))
+                    .foregroundStyle(VerbaColor.muted)
+                TextField(L10n.text("Filter activity"), text: $query)
+                    .font(.system(size: 15))
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("verba.activity.filter")
+                if !query.isEmpty {
+                    Button {
+                        query = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundStyle(VerbaColor.faint)
+                            .frame(width: 36, height: 40)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(L10n.text("Clear filter")))
+                }
+                Button {
+                    showsOnlyUnread.toggle()
+                } label: {
+                    Image(systemName: showsOnlyUnread ? "envelope.fill" : "envelope")
+                        .font(.system(size: 15))
+                        .foregroundStyle(showsOnlyUnread ? VerbaColor.accent : VerbaColor.muted)
+                        .frame(width: 44, height: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(L10n.text("Only unread")))
+                .accessibilityAddTraits(showsOnlyUnread ? .isSelected : [])
+            }
+            .padding(.leading, 12)
+            .frame(height: 40)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            .padding(.horizontal, 12)
+            .padding(.bottom, 6)
             HStack(spacing: 18) {
                 ForEach(Filter.allCases, id: \.self) { item in
                     Button {
@@ -87,6 +128,9 @@ struct VerbaActivityView: View {
             .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.activity) { await store.loadActivity() }
         }
         .background(VerbaColor.surface)
+        .verbaSheet(item: $summaryCall) { call in
+            VerbaCallSummarySheet(call: call) { summaryCall = nil }
+        }
         .task {
             if store.identity == nil {
                 await store.refresh()
@@ -97,12 +141,20 @@ struct VerbaActivityView: View {
     }
 
     private func includes(_ item: VerbaActivityItem) -> Bool {
+        if showsOnlyUnread, !item.isUnread {
+            return false
+        }
+        let words = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !words.isEmpty {
+            let name = store.person(item.personID)?.name ?? item.who ?? ""
+            guard "\(name) \(item.place ?? "") \(item.text)".localizedCaseInsensitiveContains(words) else { return false }
+        }
         switch (filter, item.kind) {
-        case (.all, _): true
-        case (.verbs, .direct): true
-        case (.mentions, .mention): true
-        case (.threads, .thread): true
-        default: false
+        case (.all, _): return true
+        case (.verbs, .direct): return true
+        case (.mentions, .mention): return true
+        case (.threads, .thread): return true
+        default: return false
         }
     }
 
@@ -110,7 +162,11 @@ struct VerbaActivityView: View {
         let person = store.person(item.personID)
         return Button {
             store.openActivity(item.id)
-            if !item.chatID.isEmpty {
+            if let ulid = item.summaryCallUlid {
+                summaryCall = store.calls.first { $0.callUlid == ulid }
+                    ?? VerbaCallEntry(id: item.id, title: item.who ?? L10n.text("Call summary"), initials: "", colourSeed: 0, isVideo: false, outcome: .noAnswer, time: item.time, callUlid: ulid)
+            } else if !item.chatID.isEmpty {
+                store.jumpTargets[item.chatID] = item.messageID
                 router.open(VerbaRoute.chat(id: item.chatID))
             }
         } label: {

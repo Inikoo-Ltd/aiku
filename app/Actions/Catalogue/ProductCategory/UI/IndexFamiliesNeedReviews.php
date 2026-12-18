@@ -8,6 +8,7 @@
 
 namespace App\Actions\Catalogue\ProductCategory\UI;
 
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithCatalogueAuthorisation;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
@@ -76,8 +77,13 @@ class IndexFamiliesNeedReviews extends OrgAction
         }
 
 
-        $queryBuilder->where(function ($query) {
-            $query->where(function ($subQuery) {
+        $inEnglish = fn (string $field) => "(shops.language_id <> (SELECT id FROM languages WHERE code = 'en') AND product_categories.$field <> '' AND product_categories.$field IN (mpc.$field, mpc.{$field}_i8n->>'en'))";
+
+        $queryBuilder->where(function ($query) use ($inEnglish) {
+            foreach (SyncTextFromMaster::TEXT_FIELDS as $field) {
+                $query->orWhereRaw($inEnglish($field));
+            }
+            $query->orWhere(function ($subQuery) {
                 $subQuery->where('product_categories.is_name_reviewed', false)
                     ->orWhereNull('product_categories.is_name_reviewed');
             })
@@ -140,6 +146,7 @@ class IndexFamiliesNeedReviews extends OrgAction
                 'mpc.description_updated_at',
                 'mpc.description_title_updated_at',
                 'mpc.extra_description_updated_at',
+                DB::raw('concat_ws(\',\', '.implode(', ', array_map(fn (string $field) => "CASE WHEN {$inEnglish($field)} THEN '$field' END", SyncTextFromMaster::TEXT_FIELDS)).') as in_english_fields'),
             ])
             ->leftJoin('product_category_stats', 'product_categories.id', 'product_category_stats.product_category_id')
             ->where('product_categories.type', ProductCategoryTypeEnum::FAMILY)

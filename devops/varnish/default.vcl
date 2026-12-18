@@ -146,6 +146,20 @@ sub vcl_recv {
 
     unset req.http.X-Stripped-Query;
 
+    # HELP-5338 A/B tests: the Cloudflare edge adds aiku_ab=<test>-<arm> to a tested page's URL, so each
+    # arm has its own edge copy. The arm leaves the URL here (query only, any spelling), so it never
+    # reaches Inertia's page URL, and becomes X-Aiku-Ab further down only for logged-out people
+    # (never bots), the only visitors the edge splits. A client cannot send X-Aiku-Ab itself.
+    unset req.http.X-Aiku-Ab;
+    unset req.http.X-Aiku-Ab-Asked;
+    if (req.url ~ "\?(.*&)?aiku_ab=[0-9]{1,9}-[a-e](&|$)") {
+        set req.http.X-Aiku-Ab-Asked = regsub(req.url, "^[^?]*\?(.*&)?aiku_ab=([0-9]{1,9}-[a-e])(&.*)?$", "\2");
+    }
+    if (req.url ~ "\?.*(?i)aiku(_|%5f)ab") {
+        set req.url = regsuball(req.url, "(?i)([?&])aiku(_|%5f)ab[^&]*&?", "\1");
+        set req.url = regsub(req.url, "[?&]+$", "");
+    }
+
     # Allow BAN from trusted IPs
     if (req.method == "BAN") {
         if (client.ip !~ purge) {
@@ -207,6 +221,11 @@ sub vcl_recv {
         && req.http.User-Agent !~ "(?i)(googlebot|google-|googleother|adsbot|mediapartners|storebot|bingbot|bingpreview|msnbot|adidxbot|yandex|baiduspider|applebot|duckduck|seznam|petalbot|yeti|sogou|qwant|aiku-cache-warmer|aikusiteauditbot|cubot)") {
         set req.http.X-Aiku-Bot = "1";
     }
+
+    if (req.http.X-Aiku-Ab-Asked && req.http.X-Logged-Status == "Out" && !req.http.X-Aiku-Bot) {
+        set req.http.X-Aiku-Ab = req.http.X-Aiku-Ab-Asked;
+    }
+    unset req.http.X-Aiku-Ab-Asked;
 
     # Select backend weights based on the derived login status
     if (req.http.X-Logged-Status == "In") {
@@ -297,6 +316,12 @@ sub vcl_hash {
     # Only bot copies get an extra key, so people's cache keys stay as they were.
     if (req.http.X-Aiku-Bot) {
         hash_data("Bot");
+    }
+
+    # Only A/B test arms get an extra key (HELP-5338), so other cache keys stay as they were.
+    if (req.http.X-Aiku-Ab) {
+        hash_data("Ab");
+        hash_data(req.http.X-Aiku-Ab);
     }
 
     # Categorize requests into two hash buckets based on X-Inertia header.

@@ -153,7 +153,19 @@ class ArtefactManufactureTask extends Pivot
 
     public static function artefactsIn(float|int|string $stepQuantity, float|string|null $unitsPerArtefact): float
     {
-        return floor(round((float) $stepQuantity / self::exactUnits($unitsPerArtefact), 3));
+        return self::wholeArtefacts((float) $stepQuantity, self::exactUnits($unitsPerArtefact));
+    }
+
+    /**
+     * Step quantities are kept to three decimals, so 655 artefacts in trays of 36 are stored as 18.194 trays,
+     * which is 654.98: a quantity that is what a whole number of artefacts is stored as counts as that number.
+     */
+    public static function wholeArtefacts(float $stepQuantity, float $units): float
+    {
+        $artefacts = $stepQuantity / $units;
+        $nearest   = round($artefacts);
+
+        return round($nearest * $units, 3) === round($stepQuantity, 3) ? $nearest : floor(round($artefacts, 3));
     }
 
     /**

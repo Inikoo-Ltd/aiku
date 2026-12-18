@@ -10,6 +10,7 @@ namespace App\Actions\Goods\Stock\UI;
 
 use App\Actions\Catalogue\SalesAnalysis\GetSalesAnalysis;
 use App\Actions\Catalogue\SalesAnalysis\SalesAnalysisScope;
+use App\Actions\CRM\CustomerClaim\UI\IndexCustomerClaimLinesInStock;
 use App\Actions\Goods\StockFamily\UI\ShowStockFamily;
 use App\Actions\Goods\TradeUnit\UI\IndexTradeUnitsInStock;
 use App\Actions\Goods\UI\ShowGoodsDashboard;
@@ -18,6 +19,7 @@ use App\Actions\Inventory\OrgStock\UI\IndexOrgStocksInStock;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithGoodsAuthorisation;
 use App\Enums\UI\SupplyChain\StockTabsEnum;
+use App\Http\Resources\CRM\CustomerClaimLinesInStockResource;
 use App\Http\Resources\Goods\StockSupplierProductsResource;
 use App\Http\Resources\Goods\StockTimeSeriesResource;
 use App\Http\Resources\Goods\TradeUnitsResource;
@@ -166,7 +168,11 @@ class ShowStock extends OrgAction
 
                 StockTabsEnum::HISTORY->value => $this->tab == StockTabsEnum::HISTORY->value ?
                     fn () => HistoryResource::collection(IndexHistory::run($stock, StockTabsEnum::HISTORY->value))
-                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($stock, StockTabsEnum::HISTORY->value)))
+                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($stock, StockTabsEnum::HISTORY->value))),
+
+                StockTabsEnum::FEEDBACKS->value => $this->tab == StockTabsEnum::FEEDBACKS->value ?
+                    fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($stock, StockTabsEnum::FEEDBACKS->value))
+                    : Inertia::optional(fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($stock, StockTabsEnum::FEEDBACKS->value)))
 
 
             ]
@@ -174,7 +180,8 @@ class ShowStock extends OrgAction
             ->table(IndexOrgStocksInStock::make()->tableStructure(prefix: StockTabsEnum::ORG_STOCKS->value))
             ->table(IndexStockSupplierProducts::make()->tableStructure(prefix: StockTabsEnum::SUPPLIER_PRODUCTS->value))
             ->table(IndexStockTimeSeries::make()->tableStructure(prefix: StockTabsEnum::SALES->value))
-            ->table(IndexHistory::make()->tableStructure(prefix: StockTabsEnum::HISTORY->value, model: $stock));
+            ->table(IndexHistory::make()->tableStructure(prefix: StockTabsEnum::HISTORY->value, model: $stock))
+            ->table(IndexCustomerClaimLinesInStock::make()->tableStructure(prefix: StockTabsEnum::FEEDBACKS->value));
     }
 
 

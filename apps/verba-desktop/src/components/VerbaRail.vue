@@ -8,7 +8,7 @@ import { colourMode, setColourMode } from "../theme/colourMode"
 import { session, signOut } from "../session/session"
 import { localeTag, phrase, t } from "../i18n"
 import { dayOf } from "../state/messageText"
-import { alertsFeed, unreadBySection } from "../state/sidebar"
+import { alertsFeed, hasUnreadDesks, unreadBySection } from "../state/sidebar"
 import { avatarUrlOf, isDoNotDisturb, openTarget, saveMyPresence, verba, type Section } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -111,6 +111,7 @@ function choose(action: () => unknown) {
             <span class="rail-icon"><VOpsIcon v-if="item.section === 'ops'" :solid="verba.section === 'ops'" /><Icon v-else :icon="item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) ? item.activeIcon : item.icon" /></span>
             <span>{{ t(item.short) }}</span>
             <span v-if="badgeFor(item)" class="badge">{{ badgeFor(item) }}</span>
+            <span v-else-if="item.section === 'desks' && hasUnreadDesks" class="alert-dot quiet" aria-hidden="true" />
         </button>
         <button
             v-if="alertsFeed"
@@ -251,6 +252,10 @@ function choose(action: () => unknown) {
     background: #e01e5a;
     box-shadow: 0 0 0 2px var(--desk-rail);
     animation: alert-pulse 1.8s ease-in-out infinite;
+}
+
+.alert-dot.quiet {
+    animation: none;
 }
 
 @keyframes alert-pulse {

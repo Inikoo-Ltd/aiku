@@ -111,7 +111,7 @@ const quote = (delivery: ChoShippingDelivery): string => String(locale.currencyF
             <dl v-if="hasShipping(delivery)" class="space-y-0.5">
                 <div v-if="delivery.shipping_agent" class="flex justify-between gap-2">
                     <dt class="whitespace-nowrap text-gray-500">{{ ctrans("Shipping company") }}</dt>
-                    <dd class="text-right text-gray-700">{{ delivery.shipping_agent }}</dd>
+                    <dd class="min-w-0 break-words text-right text-gray-700">{{ delivery.shipping_agent }}</dd>
                 </div>
                 <div v-if="delivery.tracking_number" class="flex justify-between gap-2">
                     <dt class="whitespace-nowrap text-gray-500">{{ ctrans("Tracking") }}</dt>

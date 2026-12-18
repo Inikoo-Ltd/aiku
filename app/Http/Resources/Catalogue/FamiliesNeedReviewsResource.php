@@ -96,6 +96,7 @@ class FamiliesNeedReviewsResource extends JsonResource
             'description_updated_at'        => $this->description_updated_at,
             'description_title_updated_at'  => $this->description_title_updated_at,
             'extra_description_updated_at'  => $this->extra_description_updated_at,
+            'in_english_fields'             => $this->in_english_fields ? explode(',', $this->in_english_fields) : [],
         ];
     }
 

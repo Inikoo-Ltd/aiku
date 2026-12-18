@@ -526,6 +526,7 @@ const editLast = () => {
                 :channels="write.channels ?? []"
                 mention-tokens
                 styled-content
+                slack-only
                 can-edit-last
                 :can-send="readyFileIds.length > 0 && !isUploading && !hasFailed"
                 :attach-disabled="!canAttach || Boolean(write.stand_in)"

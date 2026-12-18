@@ -428,7 +428,9 @@ onUnmounted(() => {
                         @click="openFromPanel(() => openConversationFromList(conversation.ulid))">
                         <div class="relative h-10 w-10 rounded-full overflow-hidden bg-gray-200 shrink-0">
                             <Image v-if="otherAvatar(conversation)" :src="otherAvatar(conversation)" :alt="otherName(conversation)" image-cover />
-                            <FontAwesomeIcon v-else :icon="conversation.type === 'group' ? 'fal fa-comments' : 'fal fa-user'" class="flex items-center justify-center h-full text-gray-500" fixed-width aria-hidden="true" />
+                            <span v-else class="flex h-full w-full items-center justify-center text-gray-500">
+                                <FontAwesomeIcon :icon="conversation.type === 'group' ? 'fal fa-comments' : 'fal fa-user'" fixed-width aria-hidden="true" />
+                            </span>
                             <StaffPresenceDot v-if="conversation.type === 'dm'" class="absolute bottom-0 right-0" size="h-2.5 w-2.5" :user-id="others(conversation)[0]?.id" />
                         </div>
                         <div class="flex-1 min-w-0">
@@ -452,7 +454,9 @@ onUnmounted(() => {
                         @click="openFromPanel(() => openCoworker(coworker.id))">
                         <div class="relative h-10 w-10 rounded-full overflow-hidden bg-gray-200 shrink-0">
                             <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
-                            <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-gray-500" fixed-width aria-hidden="true" />
+                            <span v-else class="flex h-full w-full items-center justify-center text-gray-500">
+                                <FontAwesomeIcon icon="fal fa-user" fixed-width aria-hidden="true" />
+                            </span>
                             <StaffPresenceDot class="absolute bottom-0 right-0" size="h-2.5 w-2.5" :user-id="coworker.id" />
                         </div>
                         <div class="text-base truncate">{{ coworker.name }}</div>
@@ -533,7 +537,10 @@ onUnmounted(() => {
                 :class="bubbleIndex > 0 && '-ml-2'"
             >
                 <div class="flex rounded-full ring-2" :class="unreadOf(w.ulid) ? (isQuietUnread(w.ulid) ? 'ring-gray-400' : 'ring-red-500') : 'ring-white'">
-                    <TicketUserAvatar :name="otherName(store.conversationByUlid(w.ulid))" :avatar="otherAvatar(store.conversationByUlid(w.ulid))" size="xl" />
+                    <span v-if="store.conversationByUlid(w.ulid)?.type === 'group'" class="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]">
+                        <FontAwesomeIcon icon="fal fa-comments" fixed-width aria-hidden="true" />
+                    </span>
+                    <TicketUserAvatar v-else :name="otherName(store.conversationByUlid(w.ulid))" :avatar="otherAvatar(store.conversationByUlid(w.ulid))" size="xl" />
                 </div>
                 <span
                     v-if="unreadOf(w.ulid)"

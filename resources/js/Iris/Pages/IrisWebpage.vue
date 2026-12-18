@@ -15,6 +15,7 @@ import { getEntityImageUrls, toJsonLd } from "@/Iris/Composables/useStructuredDa
 import { buildWebpageStructuredData } from "@/Iris/Composables/useWebpageStructuredData"
 import { resolveProductImages } from "@/Composables/useProductPage"
 import { useRevealBlocks } from "@/Iris/Composables/useRevealBlocks"
+import { rememberAbTestArm, trackAbTestClicks, type IrisAbTest } from "@/Iris/Composables/useIrisAbTest"
 const ReviewsIris = defineAsyncComponent(() => import("@/Iris/Components/IrisBlocks/ReviewsIris.vue"))
 library.add(faCheck, faPlus, faMinus)
 
@@ -44,6 +45,7 @@ const props = defineProps<{
     webpage_slug : string
     show_staff_who_reply : boolean
     webpage_id : number
+    ab_test?: IrisAbTest | null
 }>()
 
 defineOptions({ layout: LayoutIris })
@@ -134,6 +136,10 @@ onMounted(() => {
     checkScreenType()
     window.addEventListener('resize', checkScreenType)
     window.listWebBlocks = props.web_blocks
+    if (props.ab_test) {
+        rememberAbTestArm(props.ab_test)
+        trackAbTestClicks(props.ab_test)
+    }
     layout.recordWebsiteHit()
 })
 
@@ -174,6 +180,7 @@ onBeforeUnmount(() => {
                 v-show="isBlockVisible(web_block_data)"
                 class="w-full"
                 :id="web_block_data.reveal?.key || `v-${web_block_data.type}-${index}`"
+                :data-ab-block="ab_test ? `${index}:${web_block_data.type}` : undefined"
             >
                 <IrisBlockRenderer
                     :type="web_block_data.type"

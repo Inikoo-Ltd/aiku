@@ -96,7 +96,7 @@ class UpdateProductDevelopmentChecklistItem extends OrgAction
                 $checklistItem->update([
                     'state'           => ProductDevelopmentChecklistItemStateEnum::NOT_APPLICABLE,
                     'value'           => null,
-                    'na_reason'       => __('Sold by volume'),
+                    'na_reason'       => 'Sold by volume',
                     'completed_by_id' => $user->id,
                     'completed_at'    => now(),
                 ]);

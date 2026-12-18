@@ -15,6 +15,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
 /**
  * Prices one parcel with every carrier service whose rate card is valid on the date.
  * The zone is the one whose postcode prefix matches longest; a zone with no prefixes covers the whole country.
+ * A full UK postcode is matched on its outward code: letters alone are its area (G is Glasgow, never GL), and a
+ * prefix with a number is that district (FK1 is not FK10; W1 takes W1K).
  * A zone may set its own volumetric_kg_per_m3 and max_kg (islands by sea, small islands by air).
  * A weight between two bands is charged at the higher band; above the top band each extra kg (rounded up) is added.
  */
@@ -87,7 +89,7 @@ class GetCarrierQuotes
                     continue;
                 }
                 $prefixes = $rule['postcodes'] ?? [];
-                $score    = $prefixes ? max(array_map(fn (string $prefix) => str_starts_with($postcode, $prefix) ? strlen($prefix) : -1, $prefixes)) : 0;
+                $score    = $prefixes ? max(array_map(fn (string $prefix) => $this->matches($country, $postcode, $prefix) ? strlen($prefix) : -1, $prefixes)) : 0;
                 if ($score > $bestScore) {
                     $best      = $zone;
                     $bestScore = $score;
@@ -96,6 +98,20 @@ class GetCarrierQuotes
         }
 
         return $best;
+    }
+
+    private function matches(string $country, string $postcode, string $prefix): bool
+    {
+        if ($country !== 'GB' || strlen($postcode) < 5) {
+            return str_starts_with($postcode, $prefix);
+        }
+
+        $outward = substr($postcode, 0, -3);
+        if (ctype_alpha($prefix)) {
+            return preg_replace('/\d.*$/', '', $outward) === $prefix;
+        }
+
+        return $outward === $prefix || (str_starts_with($outward, $prefix) && ctype_alpha(substr($outward, strlen($prefix), 1)));
     }
 
     /**

@@ -15,6 +15,7 @@
         'ai_overview_keywords' => __('AI Overview citations'), 'ai_overview_traffic' => __('AI Overview traffic'),
         'chatgpt_mention_rate' => __('Named by ChatGPT (%)'), 'chatgpt_citation_rate' => __('Cited by ChatGPT (%)'),
         'cannibalised_keywords' => __('Keywords lost to our other domains'), 'cannibalised_traffic' => __('Traffic at stake to our other domains'),
+        'ga4_organic_sessions' => __('Organic sessions, last 28 days (GA4)'), 'ga4_organic_conversions' => __('Organic conversions, last 28 days (GA4)'),
     ];
     $componentLabels = [
         'O1' => __('Non-brand traffic'), 'O2' => __('Keywords in the top 10'), 'O3' => __('Share of voice, tracked keywords'),
@@ -227,6 +228,11 @@
                 </td>
             </tr>
         </table>
+    @endif
+
+    @if (($site['ga4_organic_sessions'] ?? null) !== null)
+        <h2>{{ __('Google Analytics 4') }}</h2>
+        <p>{{ __('Last 28 days: :sessions organic sessions and :conversions organic conversions. Source: Google Analytics 4.', ['sessions' => $n($site['ga4_organic_sessions']), 'conversions' => $n($site['ga4_organic_conversions'] ?? null)]) }}</p>
     @endif
 
     @if (($site['cannibalised_keywords'] ?? null) !== null)

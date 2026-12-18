@@ -1287,7 +1287,7 @@ it('starts the Claude routine of a job only when it is on, in hours and has work
         && $request->hasHeader('anthropic-version')
         && $request->body() === '');
 
-    $later(4);
+    $later(1);
     expect($start())->toBe([]);
     $later(1);
     expect($start())->toBe(['chat_fast on second']);

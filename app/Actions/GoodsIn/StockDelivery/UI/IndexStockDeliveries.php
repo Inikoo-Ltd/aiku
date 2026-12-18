@@ -367,6 +367,7 @@ class IndexStockDeliveries extends OrgAction
             $query->whereAnyWordStartWith('stock_deliveries.reference', $value)
                 ->orWhereAnyWordStartWith('stock_deliveries.agent_reference', $value)
                 ->orWhereAnyWordStartWith('stock_deliveries.parent_name', $value)
+                ->orWhereAnyWordStartWith("(stock_deliveries.data->>'shipper_reference')", $value)
                 ->orWhereAnyWordStartWith(self::SUPPLIER_COMPANY_NAME_SQL, $value);
         });
     }

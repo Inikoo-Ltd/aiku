@@ -1560,9 +1560,20 @@ test('an order the buyer ships from abroad takes its shipping at Clean Hand Over
         ->and(collect(GetStockDeliveryData::run($stockDelivery)['blueprint'])->pluck('fields.shipping_note.value')->filter()->first())->toBe('Pallet pickup Monday');
 
     $handedOver = fn (PurchaseOrder $order) => collect(GetPurchaseOrderStages::make()->forUi($order->refresh(), []))->firstWhere('key', 'handed_over');
-    expect(collect($handedOver($purchaseOrder)['evidence'])->pluck('scope')->all())->toBe(['Shipping quote'])
-        ->and($handedOver($agentPurchaseOrder)['evidence'])->toBe([])
-        ->and($agentPurchaseOrder->buyerBooksShipping())->toBeFalse();
+    expect(collect($handedOver($purchaseOrder)['evidence'])->pluck('scope')->all())->toBe(['Shipping quote']);
+
+    $agent           = $agentPurchaseOrder->agent;
+    $agentSettings   = $agent->settings ?? [];
+    $withChoMode     = fn (string $mode) => array_replace_recursive($agentSettings, ['po_journey' => ['cho_mode' => $mode]]);
+    $agent->updateQuietly(['settings' => $withChoMode('forwarder')]);
+    $handedOverStage = \App\Enums\Procurement\PurchaseOrder\PurchaseOrderStageEnum::HANDED_OVER;
+    expect($agentPurchaseOrder->refresh()->buyerBooksShipping())->toBeTrue()
+        ->and(collect($handedOver($agentPurchaseOrder)['evidence'])->pluck('scope')->all())->toBe(['Shipping quote'])
+        ->and(GetPurchaseOrderStages::make()->stageEvidence($agentPurchaseOrder, $handedOverStage, false))->toBe([]);
+    $agent->updateQuietly(['settings' => $withChoMode('next_container')]);
+    expect($agentPurchaseOrder->refresh()->buyerBooksShipping())->toBeFalse()
+        ->and($handedOver($agentPurchaseOrder)['evidence'])->toBe([]);
+    $agent->updateQuietly(['settings' => $agentSettings]);
 
     $supplier->address->update(['country_id' => $this->organisation->country_id]);
     expect($purchaseOrder->refresh()->buyerBooksShipping())->toBeFalse()

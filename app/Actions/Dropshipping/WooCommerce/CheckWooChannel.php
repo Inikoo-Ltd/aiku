@@ -36,17 +36,7 @@ class CheckWooChannel
             $canConnectToPlatform = true;
             $existInPlatform      = true;
 
-            $webhooks = Arr::get($wooCommerceUser->settings, 'webhooks', []);
-            if (blank($webhooks)) {
-                $webhooks = $wooCommerceUser->registerWooCommerceWebhooks();
-
-                $this->update($wooCommerceUser, [
-                    'settings' => array_merge($wooCommerceUser->settings, [
-                        'webhooks' => $webhooks
-                    ])
-                ]);
-            }
-
+            $this->refreshWebhooks($wooCommerceUser);
             $this->refreshWeightUnit($wooCommerceUser);
 
             if (blank(Arr::get($wooCommerceUser->settings, 'currency')) && $currency = $wooCommerceUser->getStoreCurrencySetting()) {
@@ -91,6 +81,34 @@ class CheckWooChannel
         }
 
         return $customerSalesChannel;
+    }
+
+    /**
+     * A create can time out after the store saved the webhook, so what the store already has is read
+     * before creating: adding one whenever we hold no id left stores with thousands of copies.
+     */
+    private function refreshWebhooks(WooCommerceUser $wooCommerceUser): void
+    {
+        $inStore = $wooCommerceUser->listOwnWooCommerceWebhooks('active', stopOnceAllFound: true);
+
+        if ($inStore === null) {
+            return;
+        }
+
+        $stored   = Arr::get($wooCommerceUser->settings, 'webhooks') ?? [];
+        $webhooks = [];
+        foreach ($inStore as $key => $copies) {
+            $webhooks[$key] = $stored[$key] ?? $copies[0]['id'] ?? $wooCommerceUser->registerWooCommerceWebhook($key);
+        }
+        $webhooks = array_filter($webhooks);
+
+        if ($webhooks !== $stored) {
+            $this->update($wooCommerceUser, [
+                'settings' => array_merge($wooCommerceUser->settings ?? [], [
+                    'webhooks' => $webhooks
+                ])
+            ]);
+        }
     }
 
     /**

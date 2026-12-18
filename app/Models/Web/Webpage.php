@@ -365,6 +365,11 @@ class Webpage extends Model implements Auditable, HasMedia
         return $this->morphMany(Snapshot::class, 'parent');
     }
 
+    public function abTests(): HasMany
+    {
+        return $this->hasMany(WebpageAbTest::class);
+    }
+
     public function liveSnapshot(): BelongsTo
     {
         return $this->belongsTo(Snapshot::class, 'live_snapshot_id');

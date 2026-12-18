@@ -1183,18 +1183,25 @@ test('a faire item reissued under a new id keeps its line and its invoice line',
     SubmitOrder::make()->action($order->refresh());
     $invoice = GenerateInvoiceFromOrder::make()->handle($order->refresh());
 
+    $currency   = $this->shop->currency->code;
     $reissuedId = 'oi_help5320b_'.uniqid();
-    Http::fake(['*faire.com/*' => Http::response([
-        'state'        => 'DELIVERED',
-        'items'        => [['id' => $reissuedId, 'variant_id' => $variantId, 'quantity' => 1, 'price' => ['amount_minor' => 1000, 'currency' => $this->shop->currency->code]]],
-        'payout_costs' => [],
-    ])]);
+    $faireItems = [['id' => $reissuedId, 'variant_id' => $variantId, 'quantity' => 1, 'state' => 'DELIVERED', 'price' => ['amount_minor' => 1000, 'currency' => $currency]]];
+    Http::fake(['*faire.com/*' => function () use (&$faireItems) {
+        return Http::response(['state' => 'DELIVERED', 'items' => $faireItems, 'payout_costs' => []]);
+    }]);
     UpdateFaireOrder::make()->handle($order->refresh());
 
     expect($order->transactions()->where('model_type', 'Product')->pluck('id')->all())->toBe([$line->id])
         ->and($line->refresh()->marketplace_id)->toBe($reissuedId)
         ->and($invoice->invoiceTransactions()->where('model_type', 'Product')->value('marketplace_id'))->toBe($reissuedId)
         ->and((float)$invoice->refresh()->net_amount)->toBe(10.0);
+
+    $order->updateQuietly(['state' => OrderStateEnum::DISPATCHED]);
+    $faireItems[] = ['id' => 'oi_help5320c_'.uniqid(), 'variant_id' => $variantId, 'quantity' => 1, 'state' => 'DAMAGED_OR_MISSING', 'price' => ['amount_minor' => 1000, 'currency' => $currency]];
+    UpdateFaireOrder::make()->handle($order->refresh());
+
+    expect($invoice->invoiceTransactions()->where('model_type', 'Product')->count())->toBe(2)
+        ->and((float)$invoice->refresh()->net_amount)->toBe(20.0);
 
     $invoice->delete();
     $product->updateQuietly(['marketplace_id' => $originalMid]);

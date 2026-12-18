@@ -577,7 +577,7 @@ onMounted(async () => {
                         <EcomAddToBasketv2 v-if="product.stock > 0 || product.pre_order" ref="_desktopAddToBasket" v-model:product="product"
                             :customerData="customerData" :specialOfferPercentageOff="specialOfferPercentageOff" :key="keyCustomer"
                             :buttonStyle="getStyles(fieldValue?.button?.properties, screenType)" class="button-basket" />
-                        <ButtonOutOfStock v-else :product="product" />
+                        <ButtonOutOfStock :customerData="customerData" v-else :product="product" />
                     </div>
 
                     <LinkIris v-else :href="urlLoginWithRedirect()"
@@ -831,7 +831,7 @@ onMounted(async () => {
                 <EcomAddToBasketv2 v-if="product.stock > 0 || product.pre_order" ref="_mobileAddToBasket" v-model:product="product"
                     :customerData="customerData" :specialOfferPercentageOff="specialOfferPercentageOff" :key="keyCustomer"
                     :buttonStyle="getStyles(fieldValue?.button?.properties, screenType)" class="button-basket w-full" />
-                <ButtonOutOfStock v-else :product="product" />
+                <ButtonOutOfStock :customerData="customerData" v-else :product="product" />
             </template>
 
             <LinkIris v-else :href="urlLoginWithRedirect()"

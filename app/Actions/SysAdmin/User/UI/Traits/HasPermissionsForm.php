@@ -12,6 +12,7 @@ use App\Actions\SysAdmin\User\GetUserGroupScopeJobPositionsData;
 use App\Actions\SysAdmin\User\GetUserOrganisationScopeJobPositionsData;
 use App\Actions\Traits\WithWithheldJobPositions;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
+use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Http\Resources\Catalogue\ShopResource;
 use App\Http\Resources\HumanResources\JobPositionResource;
 use App\Http\Resources\Inventory\WarehouseResource;
@@ -28,8 +29,17 @@ trait HasPermissionsForm
     protected function getPermissionsFormData(User $user): array
     {
         $jobPositionsOrganisationsData = [];
+        $leftEmployments               = [];
         foreach ($this->group->organisations as $organisation) {
             $jobPositionsOrganisationsData[$organisation->slug] = GetUserOrganisationScopeJobPositionsData::run($user, $organisation);
+
+            $employee = $user->employeeInOrganisation($organisation->id);
+            if ($employee?->state === EmployeeStateEnum::LEFT) {
+                $leftEmployments[$organisation->slug] = [
+                    'left_at' => $employee->employment_end_at?->toDateString(),
+                    'url'     => route('grp.org.hr.employees.show', [$organisation->slug, $employee->slug]),
+                ];
+            }
         }
 
         $permissionsGroupData = GetUserGroupScopeJobPositionsData::run($user);
@@ -60,6 +70,7 @@ trait HasPermissionsForm
             'organisationList'              => OrganisationsResource::collection($organisations),
             'jobPositionsOrganisationsData' => $jobPositionsOrganisationsData,
             'permissionsGroupData'          => $permissionsGroupData,
+            'leftEmployments'               => $leftEmployments,
         ];
     }
 
@@ -74,6 +85,7 @@ trait HasPermissionsForm
             'review'                        => $permissionsData['reviewData'],
             'organisation_list'             => $permissionsData['organisationList'],
             'current_organisation'          => $user->getOrganisation(),
+            'left_employments'              => (object) ($permissionsData['leftEmployments'] ?? []),
             'updatePseudoJobPositionsRoute' => [
                 'method'     => 'patch',
                 'name'       => 'grp.models.user.group_permissions.update',

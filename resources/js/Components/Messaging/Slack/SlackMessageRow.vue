@@ -22,6 +22,7 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeskMessageToolbar, { type DeskToolbarMenuItem } from "@/Components/Messaging/DeskMessageToolbar.vue"
 import EmojiPicker from "@/Components/Messaging/EmojiPicker.vue"
+import { customEmojiName, customEmojiUrl } from "@/Composables/useCustomEmoji"
 import DeskMessageEditor, { type DeskPerson } from "@/Components/Messaging/DeskMessageEditor.vue"
 import { useOwnOnRight } from "@/Components/Messaging/chatWallpaper"
 import { slackTextToBox } from "@/Components/Messaging/deskMarkup"
@@ -164,7 +165,7 @@ const withReaction = (message: SlackStreamMessage, key: string, unicode: string 
     const reactions: Reaction[] = message.reactions
         .map((reaction) => (reaction.name === key ? { ...reaction, count: reaction.count + (add ? 1 : -1) } : reaction))
         .filter((reaction) => reaction.count > 0)
-    if (add && !reactions.some((reaction) => reaction.name === key)) reactions.push({ name: key, unicode, url: null, count: 1, people: [] })
+    if (add && !reactions.some((reaction) => reaction.name === key)) reactions.push({ name: key, unicode, url: unicode ? null : customEmojiUrl(key), count: 1, people: [] })
     const mine = message.my_reactions.filter((name) => name !== key)
     return { ...message, reactions, my_reactions: add ? [...mine, key] : mine }
 }
@@ -279,6 +280,11 @@ const toolbarMenu = computed<DeskToolbarMenuItem[]>(() => [
 
 const onPick = (emoji: string) => {
     picker.value?.hide()
+    const custom = customEmojiName(emoji)
+    if (custom !== null) {
+        if (!isMine(custom)) react(custom, { name: custom }, true)
+        return
+    }
     const held = shown.value.reactions.find((reaction) => reaction.unicode === emoji)
     if (held) {
         if (!isMine(held.name)) react(held.name, { name: held.name }, true)
@@ -418,6 +424,7 @@ const confirmDelete = async () => {
                 <div v-if="editing" class="mt-0.5">
                     <DeskMessageEditor
                         ref="editBox"
+                        slack-only
                         v-model="draft"
                         :sending="busy"
                         :disabled="busy"
@@ -529,7 +536,7 @@ const confirmDelete = async () => {
         <MessageRecordDialogs ref="recordDialogs" source="slack" />
 
         <Popover v-if="canReact" ref="picker" @show="keepPopoverInPanel(picker)">
-            <EmojiPicker @pick="onPick" />
+            <EmojiPicker with-custom slack-only @pick="onPick" />
         </Popover>
 
         <Dialog v-if="isOwn" v-model:visible="confirmingDelete" modal :header="ctrans('Delete message')" :style="{ width: '28rem' }" :breakpoints="{ '640px': '92vw' }">

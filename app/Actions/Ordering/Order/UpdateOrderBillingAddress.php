@@ -40,8 +40,12 @@ class UpdateOrderBillingAddress extends OrgAction
 
         $order = UpdateOrderFixedAddress::make()->action($order, $modelData);
 
-        $order = UpdateCustomerOrderTaxCategory::run($order);
-        CalculateOrderTotalAmounts::run($order, true);
+        if ($order->awaitsReissuedInvoice()) {
+            UpdateOrderReCalculateVAT::make()->handle($order);
+        } else {
+            $order = UpdateCustomerOrderTaxCategory::run($order);
+            CalculateOrderTotalAmounts::run($order, true);
+        }
 
         $order->refresh();
 

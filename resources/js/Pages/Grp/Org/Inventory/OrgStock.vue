@@ -53,7 +53,7 @@ import { Tabs as TSTabs } from "@/types/Tabs"
 import TableTradeUnits from "@/Components/Tables/Grp/Goods/TableTradeUnits.vue"
 import { faWarning } from "@fortawesome/free-solid-svg-icons"
 import { Message } from "primevue"
-import StockIssues from "@/Components/Warehouse/Inventory/StockIssues.vue"
+import TableStockCustomerClaims from "@/Components/Tables/Grp/Org/CRM/TableStockCustomerClaims.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import TableArtefactBatches from "@/Components/Tables/Grp/Org/Production/TableArtefactBatches.vue"
 import TableArtefactRecipe from "@/Components/Tables/Grp/Org/Production/TableArtefactRecipe.vue"
@@ -112,6 +112,7 @@ const props = defineProps<{
     master: {}
     masterRoute: routeType | null
     history?: {}
+    feedbacks?: {}
     artefact_current_orders?: {}
     artefact_batches?: {}
     artefact_manufacture_tasks?: {}
@@ -148,7 +149,7 @@ const component = computed(() => {
 
     const components = {
         showcase: StockShowcase,
-        feedbacks: StockIssues,
+        feedbacks: TableStockCustomerClaims,
         locations: TableLocations,
         supplier_products: TableOrgStockSupplierProducts,
         products: TableProducts,

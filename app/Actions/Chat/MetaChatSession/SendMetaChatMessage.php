@@ -422,10 +422,12 @@ class SendMetaChatMessage
     /**
      * @return array{ok: bool, message: string, code: int}|null  a refusal, or null once claimed
      */
-    private function claimUnheldChat(MetaChatSession $metaChatSession, User $user, ChatAgent $agent): ?array
+    public function claimUnheldChat(MetaChatSession $metaChatSession, User $user, ChatAgent $agent): ?array
     {
-        if ($metaChatSession->assignments()->where('status', ChatAssignmentStatusEnum::ACTIVE->value)->exists()) {
-            return $this->heldByAnotherAgent($metaChatSession);
+        $holderId = $metaChatSession->assignments()->where('status', ChatAssignmentStatusEnum::ACTIVE->value)->value('chat_agent_id');
+
+        if ($holderId) {
+            return $holderId === $agent->id ? null : $this->heldByAnotherAgent($metaChatSession);
         }
 
         $shop = $metaChatSession->shop;

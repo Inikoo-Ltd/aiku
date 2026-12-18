@@ -547,6 +547,26 @@ class GetShopNavigation
                                 ],
                             ],
                             [
+                                "label"   => __("Homepage lines"),
+                                "tooltip" => __("Homepage lines"),
+                                "icon"    => ["fal", "fa-magic"],
+                                'root'    => 'grp.org.shops.show.web.featured_lines.',
+                                "route"   => [
+                                    "name"       => "grp.org.shops.show.web.featured_lines.index",
+                                    "parameters" => [$shop->organisation->slug, $shop->slug, $shop->website->slug],
+                                ],
+                            ],
+                            [
+                                "label"   => __("A/B tests"),
+                                "tooltip" => __("A/B tests"),
+                                "icon"    => ["fal", "fa-flask"],
+                                'root'    => 'grp.org.shops.show.web.ab_tests.',
+                                "route"   => [
+                                    "name"       => "grp.org.shops.show.web.ab_tests.index",
+                                    "parameters" => [$shop->organisation->slug, $shop->slug, $shop->website->slug],
+                                ],
+                            ],
+                            [
                                 "label"   => __("Analytics"),
                                 "tooltip" => __("Analytics"),
                                 "icon"    => ["fal", "fa-analytics"],

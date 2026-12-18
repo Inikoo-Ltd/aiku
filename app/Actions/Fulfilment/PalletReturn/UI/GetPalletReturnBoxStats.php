@@ -50,6 +50,7 @@ class GetPalletReturnBoxStats
                 'name' => $palletReturn->platform->name
             ] : null,
             'parcels'   => $palletReturn->parcels,
+            'usual_parcel_dimensions' => $palletReturn->fulfilmentCustomer->usualParcelDimensions(),
             'pallet_types' => GetPalletTypes::options($palletReturn->organisation),
             'shipments' => $palletReturn?->shipments ? ShipmentsResource::collection($palletReturn->shipments()->with('shipper')->get())->toArray(request()) : null,
             'platform_customer' => Arr::get($palletReturn->data, 'destination'),

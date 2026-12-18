@@ -164,7 +164,7 @@ class ShowSlackSyncHealth extends OrgAction
             'files_size'        => (int) $files->sum('size'),
             'files_in_bucket'   => (int) $files->sum('in_bucket'),
             'files_failed'      => (int) $files->firstWhere('state', 'failed')?->files,
-            'emojis'            => SlackEmoji::whereNull('removed_in_slack_at')->count(),
+            'emojis'            => SlackEmoji::fromSlack()->whereNull('removed_in_slack_at')->count(),
             'reactions'         => $stats['reactions'],
             'cached_seconds'    => self::STATS_CACHE_SECONDS,
         ];

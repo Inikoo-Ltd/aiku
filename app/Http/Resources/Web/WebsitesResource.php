@@ -8,12 +8,15 @@
 
 namespace App\Http\Resources\Web;
 
+use App\Actions\Web\WebsiteFeaturedLine\GetWebsiteHomepageBannerState;
+use Illuminate\Support\Carbon;
 use App\Http\Resources\HasSelfCall;
 use App\Models\Catalogue\Shop;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
  * @property mixed $slug
+ * @property string|null $homepage_banners_automatic_since
  * @property mixed $code
  * @property mixed $name
  * @property mixed $domain
@@ -54,7 +57,13 @@ class WebsitesResource extends JsonResource
                 'name' => "grp.json.website.unique-visitors",
                 'parameters' => [$this->resource->slug]
             ],
-            'fulfilment_slug'   => $fulfilment_slug
+            'fulfilment_slug'   => $fulfilment_slug,
+            'homepage_banners'  => $this->homepage_banners_automatic_since
+                ? __('Not changed for :days days, automatic since :date', [
+                    'days' => GetWebsiteHomepageBannerState::STALE_DAYS,
+                    'date' => Carbon::parse($this->homepage_banners_automatic_since)->isoFormat('D MMM'),
+                ])
+                : null,
 
         ];
     }

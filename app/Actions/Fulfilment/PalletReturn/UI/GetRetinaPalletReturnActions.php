@@ -82,21 +82,22 @@ class GetRetinaPalletReturnActions
     public function getPalletReturnInProcessActions(PalletReturn $palletReturn): array
     {
         $actions = [];
+        $uploadButtons = [
+            [
+                'type'    => 'button',
+                'style'   => 'tertiary',
+                'icon'    => 'fal fa-upload',
+                'label'   => __('upload'),
+                'tooltip' => __('Upload file')
+            ],
+        ];
         if ($palletReturn->type == PalletReturnTypeEnum::PALLET) {
-            $actions[] = [
-                [
-                    'type'    => 'button',
-                    'style'   => 'tertiary',
-                    'icon'    => 'fal fa-upload',
-                    'label'   => __('upload'),
-                    'tooltip' => __('Upload file')
-                ],
-                [
-                    'type' => 'button',
-                    'key'  => 'modal-add-pallet',
-                ],
+            $uploadButtons[] = [
+                'type' => 'button',
+                'key'  => 'modal-add-pallet',
             ];
         }
+        $actions[] = $uploadButtons;
 
         if ($palletReturn->pallets()->count() > 0) {
             $actions[] =

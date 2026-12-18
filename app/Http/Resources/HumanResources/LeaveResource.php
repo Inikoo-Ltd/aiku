@@ -95,6 +95,7 @@ class LeaveResource extends JsonResource
                 : [],
             'created_at'        => $this->created_at?->toISOString(),
             'attachments'       => $attachments,
+            'is_editable_by_employee' => $this->resource->isEditableByEmployee(),
         ];
     }
 

@@ -200,7 +200,7 @@ layout.app.webpage_layout = theme
 
 onMounted(() => {
     initialiseIrisVarnish(useIrisLayoutStore)
-    recordWebVitals((usePage().props?.webpage_id as number | undefined) ?? null)
+    recordWebVitals((usePage().props?.webpage_id as number | undefined) ?? null, (usePage().props?.ab_test as { id: number, variant: string } | undefined) ?? null)
     checkScreenType()
     setColorStyleRoot(theme?.color)
     window.addEventListener('resize', checkScreenType)

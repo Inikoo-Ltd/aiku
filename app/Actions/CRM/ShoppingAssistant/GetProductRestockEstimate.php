@@ -8,6 +8,7 @@
 
 namespace App\Actions\CRM\ShoppingAssistant;
 
+use App\Actions\Catalogue\Product\GetProductIncomingStock;
 use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Models\Catalogue\Product;
 use Carbon\CarbonImmutable;
@@ -27,6 +28,11 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * measured lead time can be far off (60 days expected, 270 to 416 measured on some lines in Nov
  * 2026), which put a Nag Champa restock in July 2027. An order date more than MAX_ORDER_DAYS ahead
  * is not reliable either: the product is "on order, no reliable date".
+ *
+ * Goods from a partner organisation have no purchase order: they are a partner request, then a
+ * delivery from the partner. Those are dated as the website dates them (GetProductIncomingStock:
+ * no date for a late or on hold line), under the same MAX_ORDER_DAYS, so the assistant does not say
+ * "no date" under a product page that shows one (HELP-5327).
  *
  * A product made of several stocks is expected when the last of them arrives; if one of them has
  * no reliable date, the product has none.
@@ -54,6 +60,11 @@ class GetProductRestockEstimate
         }
 
         $today    = now()->startOfDay();
+        $latest   = $today->copy()->addDays(self::MAX_ORDER_DAYS);
+        $fromPartners = collect(GetProductIncomingStock::make()->forOrgStocks($orgStockIds->all()))
+            ->where('supplier_type', 'OrgPartner')
+            ->where('type', '!=', 'purchase_order')
+            ->groupBy('org_stock_id');
         $dates    = [];
         $onOrder  = false;
 
@@ -73,11 +84,18 @@ class GetProductRestockEstimate
                 ->where('purchase_orders.submitted_at', '>=', now()->subMonths(self::RECENT_MONTHS))
                 ->whereNull('purchase_orders.deleted_at')
                 ->where(fn ($query) => $query->whereNull('purchase_order_transactions.delivery_state')->orWhereNotIn('purchase_order_transactions.delivery_state', self::FINISHED_LINE_DELIVERY_STATES))
-                ->selectRaw('min(purchase_orders.estimated_received_at::date) filter (where purchase_orders.estimated_received_at >= ? and purchase_orders.estimated_received_at < ?) as expected, count(*) as lines', [$today, $today->copy()->addDays(self::MAX_ORDER_DAYS)])
+                ->selectRaw('min(purchase_orders.estimated_received_at::date) filter (where purchase_orders.estimated_received_at >= ? and purchase_orders.estimated_received_at < ?) as expected, count(*) as lines', [$today, $latest])
                 ->first();
 
-            $onOrder = $onOrder || (int) $delivery->lines > 0 || (int) $order->lines > 0;
-            $expected = collect([$delivery->expected, $order->expected])->filter()->min();
+            $fromPartner     = $fromPartners->get($orgStockId, collect());
+            $partnerExpected = $fromPartner
+                ->reject(fn (array $line) => $line['is_overdue'])
+                ->pluck('eta')
+                ->filter(fn (?string $eta) => $eta && $eta >= $today->toDateString() && $eta < $latest->toDateString())
+                ->min();
+
+            $onOrder  = $onOrder || (int) $delivery->lines > 0 || (int) $order->lines > 0 || $fromPartner->isNotEmpty();
+            $expected = collect([$delivery->expected, $order->expected, $partnerExpected])->filter()->min();
 
             if (!$expected) {
                 return ['status' => $onOrder ? 'on_order_no_date' : 'not_on_order', 'date' => null];

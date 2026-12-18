@@ -1162,6 +1162,27 @@ test('iris variant products list sends the offers and step discount each variant
     expect(collect($productPageSize['step_discount']['steps'])->pluck('min_quantity')->all())->toBe([1, 5]);
 });
 
+test('the product page step discount keeps the pack size of a product sold in half units', function () {
+    [, $product] = createProduct($this->shop);
+    $product->updateQuietly(['is_for_sale' => true, 'price' => 1.6, 'units' => 0.5, 'unit' => 'KG']);
+
+    \App\Actions\Discounts\Offer\StoreProductStepDiscount::make()->action($product, [
+        'steps'    => [
+            ['min_quantity' => 1, 'percentage_off' => 0.1],
+            ['min_quantity' => 5, 'percentage_off' => 0.25],
+        ],
+        'duration' => 'interval',
+        'start_at' => now(),
+        'end_at'   => now()->addDays(14)->toDateTimeString(),
+    ]);
+
+    $productDetail = \App\Actions\Iris\Catalogue\GetProductDetail::make()->jsonResponse($product->refresh(), \Lorisleiva\Actions\ActionRequest::createFrom(request()));
+
+    expect($productDetail['step_discount']['units'])->toEqual(0.5)
+        ->and($productDetail['step_discount']['unit'])->toBe('KG')
+        ->and(collect($productDetail['step_discount']['steps'])->pluck('price_per_unit')->all())->toEqual([2.88, 2.4]);
+});
+
 test('a variant leader is searchable by the codes of its other options', function () {
     [, $leader] = createProduct($this->shop);
     $leader->updateQuietly(['is_for_sale' => true]);

@@ -89,7 +89,13 @@ class PalletReturnItemImport implements ToCollection, WithHeadingRow, SkipsOnFai
     private function allocateStoredItem(array $rowData): void
     {
         $reference  = (string) Arr::get($rowData, 'reference');
-        $quantity   = (float) Arr::get($rowData, 'quantity');
+        $rawQuantity = Arr::get($rowData, 'quantity');
+
+        if ($rawQuantity === null || trim((string) $rawQuantity) === '') {
+            return;
+        }
+
+        $quantity   = (float) $rawQuantity;
         $storedItem = StoredItem::query()
             ->where('fulfilment_customer_id', $this->scope->fulfilment_customer_id)
             ->where('reference', $reference)

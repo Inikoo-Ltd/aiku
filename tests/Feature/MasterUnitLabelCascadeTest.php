@@ -13,6 +13,11 @@ use App\Actions\Catalogue\Shop\StoreShop;
 use App\Models\Catalogue\Shop;
 use App\Actions\Catalogue\Product\AskShopkeeperToUpdateProductUnit;
 use App\Actions\Catalogue\Product\StoreProduct;
+use App\Actions\Catalogue\Product\UI\IndexProductsInCatalogue;
+use App\Actions\Helpers\Translations\SyncShopTextsFromMaster;
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
+use App\Actions\Masters\MasterProductCategory\UpdateMasterProductCategory;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Catalogue\Shop\UpdateShop;
@@ -88,6 +93,7 @@ beforeEach(function () {
     $this->shop->updateQuietly([
         'master_shop_id' => $this->masterShop->id,
         'language_id'   => Language::where('code', 'en')->first()->id,
+        'settings'      => array_merge($this->shop->settings ?? [], ['catalog' => array_merge(data_get($this->shop->settings, 'catalog', []), ['product_follow_master' => false, 'family_follow_master' => false])]),
     ]);
 
     $this->bottle = StoreTradeUnit::make()->action(group(), TradeUnit::factory()->definition())->id;
@@ -218,7 +224,10 @@ test('a master name change is copied to a shop that speaks the master language',
 });
 
 test('a master name change never overwrites a shop that wrote its own translation', function () {
-    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => false]]),
+    ]);
     $ownName = $this->product->name;
 
     UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'lavender soap']);
@@ -227,19 +236,198 @@ test('a master name change never overwrites a shop that wrote its own translatio
         ->and($this->product->is_name_reviewed)->toBeFalse();
 });
 
-test('the review flag is raised whatever the shop follow master setting says', function () {
+test('a shop in another language that follows the master takes the master text translated, still flagged for review, and its shopkeeper is not asked', function () {
     $this->shop->updateQuietly([
         'language_id' => Language::where('code', 'sk')->first()->id,
+        'state'       => ShopStateEnum::OPEN,
         'settings'    => array_merge($this->shop->settings ?? [], [
             'catalog' => ['product_follow_master' => true],
         ]),
     ]);
-    $ownName = $this->product->name;
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
 
     UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'lavender soap']);
 
-    expect($this->product->refresh()->name)->toBe($ownName)
+    expect($this->product->refresh()->name)->toBe('SK lavender soap')
+        ->and($this->product->is_name_reviewed)->toBeFalse()
+        ->and(StaffTask::where('data->kind', AskShopkeeperToReviewMasterText::TASK_KIND)->where('data->shop_id', $this->shop->id)->exists())->toBeFalse();
+});
+
+test('a failed master text translation keeps the old shop text instead of the english and fails the job so it is tried again', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
+    ]);
+    $ownName = $this->product->name;
+    $this->masterAsset->updateQuietly(['name' => 'lavender soap']);
+    Config::set('app.sandbox.translate', true);
+    Cache::flush();
+    $this->product->updateQuietly(['is_name_reviewed' => false]);
+    Translate::partialMock()->shouldReceive('translateWith')->andThrow(new RuntimeException('translator timed out'));
+
+    expect(fn () => SyncTextFromMaster::run($this->product->refresh(), ['name']))->toThrow(HttpException::class)
+        ->and($this->product->refresh()->name)->toBe($ownName);
+});
+
+test('a master family text change reaches the families of shops that follow the master translated, on the queue, and only flags the others', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => false]]),
+    ]);
+    $family = $this->product->family;
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'description' => 'vlastný popis', 'is_description_reviewed' => true]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
+
+    Queue::fake();
+    UpdateMasterProductCategory::make()->action($this->masterFamily, ['description' => 'Soaps of every scent']);
+    SyncTextFromMaster::assertNotPushed();
+    expect($family->refresh()->description)->toBe('vlastný popis')
+        ->and($family->is_description_reviewed)->toBeFalse();
+
+    $this->shop->updateQuietly(['settings' => array_merge($this->shop->settings ?? [], ['catalog' => ['family_follow_master' => true]])]);
+    UpdateMasterProductCategory::make()->action($this->masterFamily, ['description' => 'Soaps of every lovely scent']);
+    SyncTextFromMaster::assertPushed(1);
+
+    SyncTextFromMaster::run($family->refresh(), ['description']);
+    expect($family->refresh()->description)->toBe('SK Soaps of every lovely scent')
+        ->and($family->is_description_reviewed)->toBeFalse();
+});
+
+test('switching follow master on catches up the texts nobody reviewed or still in english, and leaves reviewed text alone', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => false]]),
+    ]);
+    $this->masterAsset->updateQuietly(['name' => 'lavender soap', 'description' => 'Smells of lavender', 'description_title' => 'Our soap', 'description_extra' => 'Handmade']);
+    $this->product->updateQuietly([
+        'name'                          => 'starý názov',
+        'is_name_reviewed'              => false,
+        'description'                   => 'Smells of lavender',
+        'is_description_reviewed'       => true,
+        'description_title'             => 'Naše mydlo',
+        'is_description_title_reviewed' => true,
+        'description_extra'             => 'Ručne vyrobené',
+        'is_description_extra_reviewed' => false,
+    ]);
+    DB::table('audits')->insert([
+        'group_id'       => $this->product->group_id,
+        'user_type'      => 'User',
+        'user_id'        => $this->adminGuest->getUser()->id,
+        'auditable_type' => 'Product',
+        'auditable_id'   => $this->product->id,
+        'event'          => 'updated',
+        'tags'           => '[]',
+        'old_values'     => '{}',
+        'new_values'     => json_encode(['description_extra' => 'Ručne vyrobené']),
+        'url'            => 'https://app.aiku.test/models/product/'.$this->product->id.'/update',
+        'created_at'     => now(),
+        'updated_at'     => now(),
+    ]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
+
+    expect(SyncShopTextsFromMaster::run($this->shop->refresh(), 'product', dryRun: true))->toBeGreaterThanOrEqual(1)
+        ->and($this->product->refresh()->name)->toBe('starý názov');
+
+    UpdateShop::make()->action($this->shop, ['product_follow_master' => true]);
+
+    expect($this->product->refresh()->name)->toBe('SK lavender soap')
+        ->and($this->product->description)->toBe('SK Smells of lavender')
+        ->and($this->product->description_title)->toBe('Naše mydlo')
+        ->and($this->product->description_extra)->toBe('Ručne vyrobené');
+
+    $family = $this->product->family;
+    $this->masterFamily->updateQuietly(['description' => 'Soaps of every scent']);
+    $family->updateQuietly(['master_product_category_id' => $this->masterFamily->id, 'description' => 'Mydlá od človeka', 'is_description_reviewed' => null]);
+
+    UpdateShop::make()->action($this->shop->refresh(), ['family_follow_master' => true]);
+
+    expect($family->refresh()->description)->toBe('Mydlá od človeka');
+});
+
+test('a translation that comes back as the master english keeps the shop text and fails the job so it is tried again, while a short brand name is taken as it is', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
+    ]);
+    $this->product->updateQuietly(['name' => 'levanduľové mydlo', 'description' => 'ručne písaný popis']);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text);
+
+    expect(fn () => UpdateMasterAsset::make()->action($this->masterAsset, ['description' => 'Handmade lavender soap with natural oils']))
+        ->toThrow(RuntimeException::class)
+        ->and($this->product->refresh()->description)->toBe('ručne písaný popis');
+
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'Lavenda']);
+
+    expect($this->product->refresh()->name)->toBe('Lavenda');
+});
+
+test('a translation too long for the shop drops only that field, and a shop that stopped following keeps its text', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
+    ]);
+    $this->masterAsset->updateQuietly(['name' => 'lavender soap', 'description' => 'Smells of lavender']);
+    $this->product->updateQuietly(['name' => 'starý názov', 'description' => 'starý popis', 'is_name_reviewed' => false, 'is_description_reviewed' => false]);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text === 'Smells of lavender' ? str_repeat('dlhý ', 400) : 'SK '.$text);
+
+    SyncTextFromMaster::run($this->product->refresh(), ['name', 'description']);
+
+    expect($this->product->refresh()->name)->toBe('SK lavender soap')
+        ->and($this->product->description)->toBe('starý popis');
+
+    $this->shop->updateQuietly(['settings' => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => false]])]);
+    $this->product->updateQuietly(['name' => 'starý názov']);
+
+    SyncTextFromMaster::run($this->product->refresh(), ['name']);
+
+    expect($this->product->refresh()->name)->toBe('starý názov');
+});
+
+test('a master english typed in the translation form is what reaches the following shops, and a change to another language only flags them', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
+    ]);
+    $this->product->updateQuietly(['name' => 'levanduľové mydlo']);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
+
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name_i8n' => ['de' => 'Lavendelseife']]);
+
+    expect($this->product->refresh()->name)->toBe('levanduľové mydlo')
         ->and($this->product->is_name_reviewed)->toBeFalse();
+
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name_i8n' => ['en' => 'lavender bar soap']]);
+
+    expect($this->product->refresh()->name)->toBe('SK lavender bar soap');
+});
+
+test('the webmaster lists show the texts still in the master english, for families and products', function () {
+    $this->shop->updateQuietly(['language_id' => Language::where('code', 'sk')->first()->id]);
+    $this->masterAsset->updateQuietly(['name' => 'lavender soap']);
+    $this->product->updateQuietly(['name' => 'lavender soap']);
+    $family = $this->product->family;
+    $this->masterFamily->updateQuietly(['description' => 'Soaps of every scent']);
+    $family->updateQuietly([
+        'master_product_category_id'    => $this->masterFamily->id,
+        'description'                   => 'Soaps of every scent',
+        'is_name_reviewed'              => true,
+        'is_description_reviewed'       => true,
+        'is_description_title_reviewed' => true,
+        'is_description_extra_reviewed' => true,
+    ]);
+
+    $inEnglish = Product::query()->where('products.id', $this->product->id);
+    IndexProductsInCatalogue::make()->applyInEnglishConstraints($inEnglish);
+    expect($inEnglish->exists())->toBeTrue();
+
+    $this->product->updateQuietly(['name' => 'levanduľové mydlo']);
+    $inEnglish = Product::query()->where('products.id', $this->product->id);
+    IndexProductsInCatalogue::make()->applyInEnglishConstraints($inEnglish);
+    expect($inEnglish->exists())->toBeFalse();
+
+    get(route('grp.org.shops.show.catalogue.families.index', [$this->organisation->slug, $this->shop->slug, 'tab' => 'need_review', 'need_review_filter' => ['global' => $family->code]]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('need_review.data', fn ($rows) => collect($rows)->firstWhere('id', $family->id)['in_english_fields'] === ['description']));
 });
 
 test('writing the shop text clears the review flag', function () {

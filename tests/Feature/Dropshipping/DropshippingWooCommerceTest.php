@@ -55,6 +55,7 @@ use App\Actions\Dropshipping\WooCommerce\Product\UpdateWooCustomerSalesChannelPo
 use App\Actions\Dropshipping\WooCommerce\Product\UpdateWooProduct;
 use App\Actions\Dropshipping\WooCommerce\ReviveInActiveWooChannel;
 use Illuminate\Http\Client\ConnectionException;
+use App\Actions\Dropshipping\WooCommerce\PruneWooWebhooks;
 use App\Actions\Dropshipping\WooCommerce\ReAuthorizeRetinaWooCommerceUser;
 use App\Actions\Retina\Dropshipping\CustomerSalesChannel\ReconnectRetinaCustomerSalesChannel;
 use App\Actions\Retina\Dropshipping\Portfolio\RetranslateRetinaPortfolios;
@@ -452,24 +453,161 @@ test('reviving a closed channel restores its user and checks the store', functio
     CloseCustomerSalesChannel::make()->handle($channel);
     expect($wooCommerceUser->fresh()->trashed())->toBeTrue();
 
-    wooFake();
+    wooFakeForPing();
     ReviveInActiveWooChannel::make()->handle($channel->refresh());
 
     expect($wooCommerceUser->fresh()->trashed())->toBeFalse()
         ->and($channel->fresh()->status)->toBe(CustomerSalesChannelStatusEnum::OPEN)
-        ->and($channel->fresh()->platform_status)->toBeTrue();
+        ->and($channel->fresh()->platform_status)->toBeTrue()
+        ->and(Arr::get($wooCommerceUser->fresh()->settings, 'webhooks'))->toHaveKeys(['order_created', 'product_deleted'])
+        ->and(wooSent('POST', 'webhooks'))->toHaveCount(2);
+});
+
+test('a webhook the store saved without answering is taken over by the next check instead of created again, PRE-208', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $webhooks        = [];
+    $store           = wooFakeWebhookStore($webhooks);
+
+    wooFake(array_merge($store, [
+        'POST webhooks' => function ($request) use ($store) {
+            $store['POST webhooks']($request);
+
+            throw new \Illuminate\Http\Client\ConnectionException('cURL error 28: Operation timed out');
+        },
+    ]));
+    CheckWooChannel::run($wooCommerceUser);
+
+    expect($webhooks)->toHaveCount(2)
+        ->and(Arr::get($wooCommerceUser->fresh()->settings, 'webhooks'))->toBeEmpty();
+
+    wooFake($store);
+    CheckWooChannel::run($wooCommerceUser->refresh());
+
+    expect($webhooks)->toHaveCount(2)
+        ->and(wooSent('POST', 'webhooks'))->toHaveCount(0)
+        ->and(Arr::get($wooCommerceUser->fresh()->settings, 'webhooks'))->toBe(['order_created' => 1, 'product_deleted' => 2]);
+});
+
+test('no webhook is created while the store does not list the ones it has, PRE-208', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+
+    foreach ([Http::response('<html><head><title>Oops</title></head></html>'), Http::response('Internal Server Error', 500)] as $reply) {
+        wooFake(['GET webhooks' => $reply]);
+        CheckWooChannel::run($wooCommerceUser->refresh());
+
+        expect(wooSent('POST', 'webhooks'))->toHaveCount(0)
+            ->and(Arr::get($wooCommerceUser->fresh()->settings, 'webhooks'))->toBeNull()
+            ->and($wooCommerceUser->customerSalesChannel->fresh()->platform_status)->toBeTrue();
+    }
+});
+
+test('a webhook the store disabled is replaced when a channel without stored webhooks is checked, PRE-208', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $webhooks        = [
+        wooWebhook($wooCommerceUser, 1, 'order_created', ['status' => 'disabled']),
+        wooWebhook($wooCommerceUser, 2, 'product_deleted'),
+    ];
+
+    wooFake(wooFakeWebhookStore($webhooks));
+    CheckWooChannel::run($wooCommerceUser);
+
+    expect(wooSent('POST', 'webhooks'))->toHaveCount(1)
+        ->and(Arr::get($wooCommerceUser->fresh()->settings, 'webhooks'))->toBe(['order_created' => 3, 'product_deleted' => 2]);
+});
+
+test('a store with copies of our webhooks is left with the one of each we hold, and nobody else\'s is touched, PRE-208', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $wooCommerceUser->update(['settings' => ['webhooks' => ['order_created' => 41, 'product_deleted' => 9999], 'weight_option' => 'kg']]);
+
+    $webhooks = [];
+    foreach (range(1, 240, 2) as $id) {
+        $webhooks[] = wooWebhook($wooCommerceUser, $id, 'order_created');
+        $webhooks[] = wooWebhook($wooCommerceUser, $id + 1, 'product_deleted');
+    }
+    $othersOwn = [
+        wooWebhook($wooCommerceUser, 301, 'order_created', ['delivery_url' => 'https://erp.example.test/orders']),
+        wooWebhook($wooCommerceUser, 302, 'order_created', ['delivery_url' => route('webhooks.woo.orders.catch', ['wooCommerceUser' => $wooCommerceUser->id.'9'])]),
+        wooWebhook($wooCommerceUser, 303, 'order_created', ['topic' => 'order.updated']),
+    ];
+    $webhooks = [...$webhooks, ...$othersOwn];
+
+    $slug = $wooCommerceUser->customerSalesChannel->slug;
+    $wooCommerceUser->customerSalesChannel->update(['can_connect_to_platform' => true]);
+
+    wooFake(wooFakeWebhookStore($webhooks));
+    CheckWooChannel::run($wooCommerceUser);
+    $this->artisan('woo:prune-webhooks', ['customerSalesChannel' => $slug])->assertSuccessful();
+    $this->artisan('woo:prune-webhooks', ['--delete' => true])->assertFailed();
+
+    expect($webhooks)->toHaveCount(243)
+        ->and(wooSent('POST', 'webhooks/batch'))->toHaveCount(0);
+
+    $this->artisan('woo:prune-webhooks', ['customerSalesChannel' => $slug, '--delete' => true])->assertSuccessful();
+
+    expect(array_column($webhooks, 'id'))->toEqualCanonicalizing([41, 240, 301, 302, 303])
+        ->and(wooSent('POST', 'webhooks'))->toHaveCount(0)
+        ->and(wooSent('POST', 'webhooks/batch')->every(fn ($request) => count($request->data()['delete']) <= 100))->toBeTrue();
+});
+
+test('closing a channel takes our webhooks out of the store, PRE-208', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $webhooks        = [];
+
+    wooFake(wooFakeWebhookStore($webhooks));
+    CheckWooChannel::run($wooCommerceUser);
+    $webhooks[] = ['id' => 50, 'status' => 'active', 'topic' => 'order.created', 'delivery_url' => 'https://erp.example.test/orders'];
+
+    CloseCustomerSalesChannel::make()->handle($wooCommerceUser->refresh()->customerSalesChannel);
+
+    expect(array_column($webhooks, 'id'))->toBe([50])
+        ->and(Arr::get($wooCommerceUser->fresh()->settings, 'webhooks'))->toBeNull();
+});
+
+test('a channel reconnected while its webhooks are being removed keeps the newest ones, PRE-208', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $webhooks        = [];
+    foreach (range(1, 240, 2) as $id) {
+        $webhooks[] = wooWebhook($wooCommerceUser, $id, 'order_created');
+        $webhooks[] = wooWebhook($wooCommerceUser, $id + 1, 'product_deleted');
+    }
+    $wooCommerceUser->delete();
+
+    $store = wooFakeWebhookStore($webhooks);
+    wooFake(array_merge($store, [
+        'POST webhooks/batch' => function ($request) use ($store, $wooCommerceUser) {
+            $wooCommerceUser->fresh()->restore();
+
+            return $store['POST webhooks/batch']($request);
+        },
+    ]));
+
+    expect(PruneWooWebhooks::run($wooCommerceUser))->toMatchArray(['surplus' => 240, 'deleted' => 100])
+        ->and(array_column($webhooks, 'id'))->toBe(range(101, 240));
 });
 
 test('re-authorisation writes the new keys on the existing user', function () {
     $wooCommerceUser = wooConnect(wooCustomer($this->shop));
     $wooCommerceUser->update(['settings' => ['webhooks' => ['order_created' => 1, 'product_deleted' => 2], 'weight_option' => 'kg']]);
 
-    wooFake();
+    wooFakeForPing();
     CallbackRetinaWooCommerceUser::make()->handleReAuthorization($wooCommerceUser, ['consumer_key' => 'ck_new', 'consumer_secret' => 'cs_new']);
 
     expect($wooCommerceUser->fresh()->consumer_key)->toBe('ck_new')
         ->and($wooCommerceUser->fresh()->consumer_secret)->toBe('cs_new')
         ->and($wooCommerceUser->customerSalesChannel->fresh()->state)->toBe(CustomerSalesChannelStateEnum::AUTHENTICATED);
+});
+
+test('re-authorising a store that lost our webhooks registers one of each again, PRE-208', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $wooCommerceUser->update(['settings' => ['webhooks' => ['order_created' => 501, 'product_deleted' => 502], 'weight_option' => 'kg']]);
+    $webhooks = [wooWebhook($wooCommerceUser, 7, 'order_created')];
+
+    wooFake(wooFakeWebhookStore($webhooks));
+    CallbackRetinaWooCommerceUser::make()->handleReAuthorization($wooCommerceUser, ['consumer_key' => 'ck_new', 'consumer_secret' => 'cs_new']);
+
+    expect($webhooks)->toHaveCount(2)
+        ->and(Arr::get($wooCommerceUser->fresh()->settings, 'webhooks'))->toBe(['order_created' => 7, 'product_deleted' => 8])
+        ->and(Arr::get($wooCommerceUser->fresh()->settings, 'weight_option'))->toBe('kg');
 });
 
 test('re-authorisation answers WooCommerce without waiting for the store', function () {
@@ -1788,7 +1926,7 @@ test('staff get a week-long reconnect link for a dark woo channel and the callba
     $payload = CallbackRetinaWooCommerceUser::make()->getWooAuthorizationTokenPayload($query['user_id']);
     expect(Arr::get($payload, 'woo_commerce_user_id'))->toBe($wooCommerceUser->id);
 
-    wooFake();
+    wooFakeForPing();
     CallbackRetinaWooCommerceUser::make()->handleReAuthorization($wooCommerceUser, ['consumer_key' => 'ck_again', 'consumer_secret' => 'cs_again']);
     Carbon::setTestNow();
 

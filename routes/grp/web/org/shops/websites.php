@@ -21,6 +21,9 @@ use App\Actions\Web\Announcement\UI\EditAnnouncement;
 use App\Actions\Web\Announcement\UI\IndexAnnouncements;
 use App\Actions\Web\Announcement\UI\ShowAnnouncement;
 use App\Actions\Web\Announcement\UI\ShowAnnouncementWorkshop;
+use App\Actions\Web\WebpageAbTest\UI\IndexWebpageAbTests;
+use App\Actions\Web\WebsiteFeaturedLine\UI\IndexWebsiteFeaturedLines;
+use App\Actions\Web\WebpageAbTest\UI\ShowWebpageAbTest;
 use App\Actions\Web\WebsiteDialog\UI\CreateWebsiteDialog;
 use App\Actions\Web\WebsiteDialog\UI\EditWebsiteDialog;
 use App\Actions\Web\WebsiteDialog\UI\IndexWebsiteDialogs;
@@ -202,6 +205,13 @@ Route::prefix('{website}/announcements')->name('announcements.')->group(function
     Route::get('{announcement:ulid}/edit', EditAnnouncement::class)->name('edit')->withoutScopedBindings();
     Route::get('/{announcement:ulid}/workshop', ShowAnnouncementWorkshop::class)->name('workshop');
     Route::get('/{announcement:ulid}', ShowAnnouncement::class)->name('show')->withoutScopedBindings();
+});
+
+Route::get('{website}/homepage-lines', IndexWebsiteFeaturedLines::class)->name('featured_lines.index');
+
+Route::prefix('{website}/ab-tests')->name('ab_tests.')->group(function () {
+    Route::get('', IndexWebpageAbTests::class)->name('index');
+    Route::get('{webpageAbTest}', ShowWebpageAbTest::class)->name('show')->withoutScopedBindings();
 });
 
 Route::prefix('{website}/dialogs')->name('website_dialogs.')->group(function () {
