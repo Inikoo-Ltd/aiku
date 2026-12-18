@@ -38838,5 +38838,6 @@
     "packed in :pack's, :units units per carton, :packs packs per carton": "每包 :pack 件，每箱 :units 件，每箱 :packs 包",
     "u. = Units; pks. = Packs; C. = Cartons;": "u. = 件; pks. = 包; C. = 箱;",
     ":reference +:count more": ":reference 另外 :count 个",
-    "Still in English": "仍为英文"
+    "Still in English": "仍为英文",
+    "Maximum 10 attachments": "最多 10 个附件"
 }

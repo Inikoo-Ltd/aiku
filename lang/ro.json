@@ -38032,5 +38032,6 @@
     "packed in :pack's, :units units per carton, :packs packs per carton": "ambalate câte :pack, unități per cutie: :units, pachete per cutie: :packs",
     "u. = Units; pks. = Packs; C. = Cartons;": "u. = Unități; pks. = Pachete; C. = Cutii;",
     ":reference +:count more": ":reference +:count în plus",
-    "Still in English": "Încă în engleză"
+    "Still in English": "Încă în engleză",
+    "Maximum 10 attachments": "Cel mult 10 atașamente"
 }

@@ -14238,5 +14238,8 @@
     "Aura's suggestion is baking, any minute now": "Il suggerimento di Aura è in preparazione, pronto a momenti",
     "Aura's suggestion is baking, ready in about :minutes min": "Il suggerimento di Aura è in preparazione, pronto tra circa :minutes min",
     "In English": "In inglese",
-    "Still in English": "Ancora in inglese"
+    "Still in English": "Ancora in inglese",
+    "File format not supported": "Formato file non supportato",
+    "Image format not supported": "Formato immagine non supportato",
+    "Maximum 10 attachments": "Massimo 10 allegati"
 }

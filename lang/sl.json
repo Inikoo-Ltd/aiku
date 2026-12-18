@@ -1033,5 +1033,16 @@
     "Reference": "Sklic",
     "Goods": "Blago",
     "In English": "V angleščini",
-    "Still in English": "Še vedno v angleščini"
+    "Still in English": "Še vedno v angleščini",
+    "File format not supported": "Oblika datoteke ni podprta",
+    "Image format not supported": "Oblika slike ni podprta",
+    "Maximum 10 attachments": "Največ 10 prilog",
+    "Maximum file size 10MB": "Največja velikost datoteke 10 MB",
+    "New Chat": "Nov klepet",
+    "Problem with an order": "Težava z naročilom",
+    "Start the conversation": "Začnite pogovor",
+    "Type a message...": "Vnesite sporočilo...",
+    "Upload file": "Naloži datoteko",
+    "Upload image": "Naloži sliko",
+    "is typing...": "tipka..."
 }

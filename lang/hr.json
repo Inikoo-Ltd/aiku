@@ -10246,5 +10246,8 @@
     "Previous period": "Prethodno razdoblje",
     "Container": "Kontejner",
     "In English": "Na engleskom",
-    "Still in English": "Još na engleskom"
+    "Still in English": "Još na engleskom",
+    "File format not supported": "Format datoteke nije podržan",
+    "Image format not supported": "Format slike nije podržan",
+    "Maximum 10 attachments": "Najviše priloga: 10"
 }

@@ -17548,5 +17548,9 @@
     "Preferred port of import": "Tercih edilen ithalat limanı",
     "Aura's suggestion is baking, any minute now": "Aura'nın önerisi hazırlanıyor, birazdan hazır",
     "Aura's suggestion is baking, ready in about :minutes min": "Aura'nın önerisi hazırlanıyor, yaklaşık :minutes dk içinde hazır",
-    "Still in English": "Hâlâ İngilizce"
+    "Still in English": "Hâlâ İngilizce",
+    "File format not supported": "Dosya biçimi desteklenmiyor",
+    "Image format not supported": "Görsel biçimi desteklenmiyor",
+    "Maximum 10 attachments": "En fazla 10 ek",
+    "Maximum file size 10MB": "En büyük dosya boyutu 10 MB"
 }

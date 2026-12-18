@@ -2670,5 +2670,14 @@
     "Commission": "手数料",
     "Organisation": "組織",
     "In English": "英語のまま",
-    "Still in English": "まだ英語のまま"
+    "Still in English": "まだ英語のまま",
+    "File format not supported": "対応していないファイル形式です",
+    "Image format not supported": "対応していない画像形式です",
+    "Maximum 10 attachments": "添付ファイルは最大10件まで",
+    "Maximum file size 10MB": "最大ファイルサイズ 10MB",
+    "New Chat": "新しいチャット",
+    "Start the conversation": "会話を始める",
+    "Type a message...": "メッセージを入力...",
+    "Upload image": "画像をアップロード",
+    "is typing...": "が入力中..."
 }

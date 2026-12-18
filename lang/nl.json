@@ -11093,5 +11093,8 @@
     "Previous period": "Vorige periode",
     "Container": "Container",
     "In English": "In het Engels",
-    "Still in English": "Nog in het Engels"
+    "Still in English": "Nog in het Engels",
+    "File format not supported": "Bestandsformaat wordt niet ondersteund",
+    "Image format not supported": "Afbeeldingsformaat wordt niet ondersteund",
+    "Maximum 10 attachments": "Maximaal 10 bijlagen"
 }

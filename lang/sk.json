@@ -38811,5 +38811,6 @@
     "packed in :pack's, :units units per carton, :packs packs per carton": "balené po :pack, jednotiek v kartóne: :units, balení v kartóne: :packs",
     "u. = Units; pks. = Packs; C. = Cartons;": "u. = Jednotky; pks. = Balenia; C. = Kartóny;",
     ":reference +:count more": ":reference + ďalšie: :count",
-    "Still in English": "Stále v angličtine"
+    "Still in English": "Stále v angličtine",
+    "Maximum 10 attachments": "Najviac príloh: 10"
 }

@@ -24709,5 +24709,7 @@
     "Preferred port of import": "Pelabuhan impor pilihan",
     "Aura's suggestion is baking, any minute now": "Saran Aura sedang disiapkan, sebentar lagi siap",
     "Aura's suggestion is baking, ready in about :minutes min": "Saran Aura sedang disiapkan, siap dalam sekitar :minutes mnt",
-    "Still in English": "Masih dalam bahasa Inggris"
+    "Still in English": "Masih dalam bahasa Inggris",
+    "Image format not supported": "Format gambar tidak didukung",
+    "Maximum 10 attachments": "Maksimum 10 lampiran"
 }

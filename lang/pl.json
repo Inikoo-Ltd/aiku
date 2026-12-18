@@ -38078,5 +38078,6 @@
     "packed in :pack's, :units units per carton, :packs packs per carton": "pakowane po :pack, jednostek w kartonie: :units, opakowań w kartonie: :packs",
     "u. = Units; pks. = Packs; C. = Cartons;": "u. = Jednostki; pks. = Opakowania; C. = Kartony;",
     ":reference +:count more": ":reference +:count więcej",
-    "Still in English": "Nadal po angielsku"
+    "Still in English": "Nadal po angielsku",
+    "Maximum 10 attachments": "Maksymalna liczba załączników: 10"
 }

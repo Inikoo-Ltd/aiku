@@ -10640,5 +10640,8 @@
     "Previous period": "Предишен период",
     "Container": "Контейнер",
     "In English": "На английски",
-    "Still in English": "Все още на английски"
+    "Still in English": "Все още на английски",
+    "File format not supported": "Форматът на файла не се поддържа",
+    "Image format not supported": "Форматът на изображението не се поддържа",
+    "Maximum 10 attachments": "Максимален брой прикачени файлове: 10"
 }

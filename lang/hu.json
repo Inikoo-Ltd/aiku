@@ -10364,5 +10364,8 @@
     "Previous period": "Előző időszak",
     "Container": "Konténer",
     "In English": "Angolul",
-    "Still in English": "Még angolul"
+    "Still in English": "Még angolul",
+    "File format not supported": "A fájlformátum nem támogatott",
+    "Image format not supported": "A képformátum nem támogatott",
+    "Maximum 10 attachments": "Legfeljebb 10 melléklet"
 }

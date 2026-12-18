@@ -8313,5 +8313,8 @@
     "Last month": "Минулий місяць",
     "Last year": "Минулий рік",
     "In English": "Англійською",
-    "Still in English": "Досі англійською"
+    "Still in English": "Досі англійською",
+    "File format not supported": "Формат файлу не підтримується",
+    "Image format not supported": "Формат зображення не підтримується",
+    "Maximum 10 attachments": "Максимум вкладень: 10"
 }

@@ -23676,5 +23676,8 @@
     "Preferred port of import": "आयात का पसंदीदा बंदरगाह",
     "Aura's suggestion is baking, any minute now": "Aura का सुझाव तैयार हो रहा है, बस कुछ ही पल में",
     "Aura's suggestion is baking, ready in about :minutes min": "Aura का सुझाव तैयार हो रहा है, लगभग :minutes मिनट में तैयार",
-    "Still in English": "अभी भी अंग्रेज़ी में"
+    "Still in English": "अभी भी अंग्रेज़ी में",
+    "Image format not supported": "छवि प्रारूप समर्थित नहीं",
+    "Maximum 10 attachments": "अधिकतम 10 संलग्नक",
+    "Maximum file size 10MB": "अधिकतम फ़ाइल आकार 10MB"
 }

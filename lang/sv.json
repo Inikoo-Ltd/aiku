@@ -11110,5 +11110,8 @@
     "Aura's suggestion is baking, any minute now": "Auras förslag förbereds, klart när som helst",
     "Aura's suggestion is baking, ready in about :minutes min": "Auras förslag förbereds, klart om cirka :minutes min",
     "In English": "På engelska",
-    "Still in English": "Fortfarande på engelska"
+    "Still in English": "Fortfarande på engelska",
+    "File format not supported": "Filformatet stöds inte",
+    "Image format not supported": "Bildformatet stöds inte",
+    "Maximum 10 attachments": "Högst 10 bilagor"
 }
