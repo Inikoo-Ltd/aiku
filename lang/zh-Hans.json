@@ -1,4 +1,6 @@
 {
+    "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "所选产品保持其现有的 :platform 价格。即使建议零售价变化，我们也不会更新它们。",
+    ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": "正在后台更新 :count 个产品，大约每秒一个。每个新价格完成后会立即显示在“我的产品”中。",
     "Counted on the :count strongest referring domains we store, not all of them.": "仅基于我们存储的 :count 个最强引荐域名统计，并非全部。",
     "Ref. main domains": "引荐主域名",
     "GA4 properties our account can see": "我们的账号可以看到的 GA4 媒体资源",

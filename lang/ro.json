@@ -1,4 +1,6 @@
 {
+    "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "Produsele selectate își păstrează prețul din :platform neschimbat. Nu le vom actualiza, nici măcar când se modifică prețul de vânzare recomandat.",
+    ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": "Se actualizează în fundal :count produse, cam unul pe secundă. Fiecare preț nou apare în Produsele mele imediat ce este gata.",
     "Counted on the :count strongest referring domains we store, not all of them.": "Calculat pe cele mai puternice :count domenii de referință pe care le salvăm, nu pe toate.",
     "Ref. main domains": "Dom. ref. principale",
     "GA4 properties our account can see": "Proprietăți GA4 pe care le vede contul nostru",

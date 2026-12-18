@@ -1394,6 +1394,100 @@ test('a price shopify refuses is only reported to the customer saving it, never 
     ]))->toThrow(\Illuminate\Validation\ValidationException::class, $portfolio->item_code.': Saved, but Shopify did not accept the price');
 });
 
+test('bulk Save & Publish queues a large selection on shopify-bulk instead of running past the request limit', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-bulk-price-queued');
+    $first       = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $first->update(['sku' => 'crbask-05a', 'customer_price' => 10, 'platform_product_id' => 'gid://shopify/Product/7400']);
+
+    $ids = [$first->id];
+    foreach (range(1, \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel::SYNC_LIMIT) as $offset) {
+        $copy          = $first->replicate(['ulid', 'source_id']);
+        $copy->item_id = 900000000 + $offset;
+        $copy->save();
+        $ids[] = $copy->id;
+    }
+
+    ShopifyFake::fake([]);
+
+    $result = \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel::run($shopifyUser->customer, [
+        'items'         => $ids,
+        'pricing_type'  => 'fixed',
+        'pricing_value' => 5,
+    ]);
+
+    expect($result)->toBe(['updated' => 0, 'queued' => count($ids)])
+        ->and((float) $first->refresh()->customer_price)->toBe(10.0)
+        ->and(ShopifyFake::$requests)->toBeEmpty();
+    Queue::assertPushedOn('shopify-bulk', \Lorisleiva\Actions\Decorators\JobDecorator::class);
+    Queue::assertPushed(\Lorisleiva\Actions\Decorators\JobDecorator::class, count($ids));
+});
+
+function myProductsRowOf(Portfolio $portfolio): array
+{
+    request()->setRouteResolver(fn () => (new \Illuminate\Routing\Route('GET', 'portfolios', []))->name('retina.dropshipping.customer_sales_channels.portfolios.index'));
+
+    $rows = \App\Http\Resources\Dropshipping\DropshippingPortfoliosResource::collection(
+        \App\Actions\Retina\Dropshipping\Portfolio\IndexRetinaPortfolios::make()->handle($portfolio->customerSalesChannel)
+    )->resolve();
+
+    return collect($rows)->firstWhere('id', $portfolio->id);
+}
+
+function shopifyPriceAnswer(bool $accepted): array
+{
+    return [
+        'ProductVariantsList'       => ShopifyFake::graphql(['productVariants' => ['edges' => [['node' => ['id' => 'gid://shopify/ProductVariant/8402', 'title' => 'Default', 'price' => '9.00', 'updatedAt' => 'x', 'inventoryQuantity' => 1, 'product' => ['id' => 'gid://shopify/Product/7400', 'title' => 'Juego de 3 cestas']]]]]]),
+        'ProductVariantsBulkUpdate' => ShopifyFake::graphql(['productVariantsBulkUpdate' => $accepted
+            ? ['productVariants' => [['id' => 'gid://shopify/ProductVariant/8402', 'price' => '12.00', 'compareAtPrice' => '12.00']], 'userErrors' => []]
+            : ['productVariants' => [], 'userErrors' => [['field' => ['price'], 'message' => 'Price is too high']]]]),
+        'getProduct'                => ShopifyFake::graphql(['product' => shopifyProductNode('gid://shopify/Product/7400', 'gid://shopify/ProductVariant/8402', 'crbask-05a', '12.00')]),
+    ];
+}
+
+test('a queued bulk price shopify refuses shows on the connected product in My Products instead of failing the job', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-bulk-price-background-refused');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'crbask-05a', 'customer_price' => 10, 'platform_product_id' => 'gid://shopify/Product/7400', 'platform_status' => true, 'status' => true]);
+
+    ShopifyFake::fake(shopifyPriceAnswer(accepted: false));
+
+    \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioPriceInBackground::run($portfolio->refresh(), [
+        'pricing_type'  => 'fixed',
+        'pricing_value' => 5,
+    ]);
+
+    $portfolio->refresh();
+    expect(ShopifyFake::calls('ProductVariantsBulkUpdate'))->toHaveCount(1)
+        ->and((float) $portfolio->customer_price)->toBe(round($this->product->refresh()->dropshippingBasePrice() + 5, 2))
+        ->and($portfolio->platform_status)->toBeTrue()
+        ->and(myProductsRowOf($portfolio)['message'])->toStartWith('Saved, but Shopify did not accept the price')->toContain('Price is too high');
+});
+
+test('a price refusal is cleared from the product once a later price is accepted', function () {
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-bulk-price-refusal-cleared');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->update(['sku' => 'crbask-05a', 'customer_price' => 10, 'platform_product_id' => 'gid://shopify/Product/7400', 'platform_status' => true, 'status' => true]);
+
+    ShopifyFake::fake(shopifyPriceAnswer(accepted: false));
+    \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioPriceInBackground::run($portfolio->refresh(), ['pricing_type' => 'percent', 'pricing_value' => 20]);
+    expect($portfolio->refresh()->data['price_refusal'] ?? null)->toContain('Price is too high');
+
+    ShopifyFake::fake(shopifyPriceAnswer(accepted: true));
+    $result = \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaBulkPortfolioPriceToCurrentChannel::run($shopifyUser->customer, [
+        'items'         => [$portfolio->id],
+        'pricing_type'  => 'percent',
+        'pricing_value' => 10,
+    ]);
+
+    $portfolio->refresh();
+    expect($result)->toBe(['updated' => 1, 'queued' => 0])
+        ->and($portfolio->data)->not->toHaveKey('price_refusal')
+        ->and(myProductsRowOf($portfolio)['message'])->toBe('OK');
+});
+
 test('an order line never falls back by product id onto a portfolio linked to a sibling variant, and unlinking it switches its variant off', function () {
     Queue::fake();
     $shopifyUser = shopifyProductChannel($this, 'product-adopted-orders');

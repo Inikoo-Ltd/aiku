@@ -208,14 +208,71 @@ class UpdateAndUploadRetinaPortfolioToCurrentChannel extends RetinaAction
         $this->enableSanitize();
         $this->initialisation($request);
         $isUnlistedOnEbay = $portfolio->platform->type === PlatformTypeEnum::EBAY && !UpdateEbayOffer::isOnEbay($portfolio);
-        $this->handle($portfolio, $this->validatedData);
-        $this->throwIfShopifyRefusedPrice();
+        $setsPrice = Arr::has($this->validatedData, 'customer_price') || Arr::has($this->validatedData, 'pricing_type');
+
+        try {
+            $this->handle($portfolio, $this->validatedData);
+            $this->throwIfShopifyRefusedPrice();
+        } catch (ValidationException $e) {
+            if ($setsPrice) {
+                self::recordPriceRefusal($portfolio, collect($e->errors())->flatten()->first());
+            }
+
+            throw $e;
+        }
+
+        if ($setsPrice) {
+            self::recordPriceRefusal($portfolio, null);
+        }
 
         if ($isUnlistedOnEbay) {
             throw ValidationException::withMessages([
                 'title' => __('Saved, but not published: this product is not on eBay yet. Press Create new product to list it.')
             ]);
         }
+    }
+
+    /**
+     * Prices the portfolio and sends it to the store, keeping the store's refusal on the portfolio (data.price_refusal),
+     * where My Products shows it even on connected products, and clearing it once a later price is accepted.
+     */
+    public function updatePrice(Portfolio $portfolio, array $modelData, bool $isDraft = false): ?string
+    {
+        try {
+            $this->handle($portfolio, $modelData, $isDraft);
+            $this->throwIfShopifyRefusedPrice();
+            $refusal = null;
+        } catch (ValidationException $e) {
+            $refusal = collect($e->errors())->flatten()->first();
+        }
+
+        if (!$isDraft) {
+            self::recordPriceRefusal($portfolio, $refusal);
+        }
+
+        return $refusal;
+    }
+
+    /**
+     * Kept apart from errors_response, which My Products hides on connected products because most of them still carry
+     * an old upload error.
+     */
+    public static function recordPriceRefusal(Portfolio $portfolio, ?string $refusal): void
+    {
+        $portfolio->refresh();
+
+        if (Arr::get($portfolio->data, 'price_refusal') === $refusal) {
+            return;
+        }
+
+        $data = $portfolio->data ?? [];
+        if ($refusal === null) {
+            Arr::forget($data, 'price_refusal');
+        } else {
+            $data['price_refusal'] = $refusal;
+        }
+
+        $portfolio->update(['data' => $data]);
     }
 
     public function throwIfShopifyRefusedPrice(): void

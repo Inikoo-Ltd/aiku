@@ -1,4 +1,6 @@
 {
+    "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "Vybrané produkty si ponechajú svoju cenu na :platform tak, ako je. Nebudeme ich aktualizovať, ani keď sa zmení OPC.",
+    ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": "Počet produktov aktualizovaných na pozadí: :count, približne jeden za sekundu. Každá nová cena sa zobrazí v Moje produkty hneď, ako je hotová.",
     "Counted on the :count strongest referring domains we store, not all of them.": "Počítané z :count najsilnejších odkazujúcich domén, ktoré ukladáme, nie zo všetkých.",
     "Ref. main domains": "Hl. odkaz. domény",
     "GA4 properties our account can see": "Vlastníctva GA4, ktoré vidí náš účet",
