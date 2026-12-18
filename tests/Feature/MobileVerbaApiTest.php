@@ -719,3 +719,36 @@ test('the chat list preview, search results and Activity show a Verba message as
         ->and(getJson(route('grp.api.mobile.verba.staff.search', ['q' => 'Bay 4']), $this->headers)->assertOk()->json('items.0.text'))->toBe($plain)
         ->and(collect(getJson(route('grp.api.mobile.verba.staff.activity.items'), $this->headers)->assertOk()->json('items'))->pluck('text')->all())->toContain($plain);
 });
+
+test('Verba saves v1: @handles become ids, code and @aiku stay as typed, installed apps get their @handles back and editors the source (.ai/rules/verba-text.md)', function () {
+    $outsider     = createMobileAppUser($this->group, ['language_id' => $this->user->language_id]);
+    $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    $mine         = \App\Actions\Chat\Staff\Text\WriteVerbaText::handleOf($this->me);
+    $theirs       = \App\Actions\Chat\Staff\Text\WriteVerbaText::handleOf($outsider);
+    $typed        = "Ask @{$mine}. and @{$theirs}, not `@{$mine}` or @aiku or ops@{$mine}.example";
+
+    $sent = SendStaffMessage::run($conversation, $this->other, ['body' => $typed]);
+    expect($sent->format)->toBe(1)
+        ->and($sent->body)->toBe("Ask <@{$this->me->id}>. and <@{$outsider->id}>, not `@{$mine}` or @aiku or ops@{$mine}.example")
+        ->and($sent->mentions)->toBe([$this->me->id]);
+
+    Sanctum::actingAs($this->me, ['mobile']);
+    $shown = getJson(route('grp.api.mobile.verba.staff.conversations.messages.index', $conversation->ulid), $this->headers)->assertOk()->json('data.0');
+    expect($shown['body'])->toBe($typed)
+        ->and($shown['source'])->toBe($sent->body)
+        ->and($shown['format'])->toBe(1)
+        ->and($shown['nodes'][0]['children'][1])->toBe(['type' => 'user', 'id' => null, 'user_id' => $this->me->id, 'name' => $this->me->chatName()]);
+
+    Sanctum::actingAs($this->other, ['mobile']);
+    patchJson(route('grp.api.mobile.verba.staff.messages.update', $sent->id), ['body' => $typed.' please'], $this->headers)->assertSuccessful();
+    expect($sent->refresh()->body)->toBe("Ask <@{$this->me->id}>. and <@{$outsider->id}>, not `@{$mine}` or @aiku or ops@{$mine}.example please")
+        ->and($sent->mentions)->toBe([$this->me->id])
+        ->and($sent->previous_bodies[0]['body'])->toBe("Ask <@{$this->me->id}>. and <@{$outsider->id}>, not `@{$mine}` or @aiku or ops@{$mine}.example");
+
+    $old = SendStaffMessage::run($conversation, $this->other, ['body' => '**written before v1**']);
+    $old->update(['format' => null]);
+    $forwarded = SendStaffMessage::run($conversation, $this->me, ['forward_of' => $old->refresh()]);
+    expect($forwarded->body)->toBe('**written before v1**')
+        ->and($forwarded->format)->toBeNull()
+        ->and(\App\Actions\Chat\Staff\Text\WriteVerbaText::fromMarkdown("**Bold** and __this__\n## Steps ##\n`**code**` stays"))->toBe("*Bold* and *this*\n*Steps*\n`**code**` stays");
+});

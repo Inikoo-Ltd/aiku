@@ -40,9 +40,10 @@ class TranslateStaffMessage
             return;
         }
 
+        $words = \App\Actions\Chat\Staff\Text\StaffMessageText::forOldApps($message);
         foreach ($targetLanguageIds as $languageId) {
-            $translated = Translate::run($message->body, $from, Language::find($languageId));
-            if ($translated === $message->body) {
+            $translated = Translate::run($words, $from, Language::find($languageId));
+            if ($translated === $words) {
                 continue;
             }
             if (StaffMessage::whereKey($message->id)->value('body') !== $message->body) {

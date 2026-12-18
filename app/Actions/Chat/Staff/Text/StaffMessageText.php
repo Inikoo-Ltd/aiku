@@ -80,12 +80,12 @@ class StaffMessageText
 
         $nodes = ParseVerbaText::make()->many($items, $viewer ?? $request?->user());
         if ($request) {
-            $request->attributes->set(self::REQUEST_KEY, array_replace($request->attributes->get(self::REQUEST_KEY, []), self::byMessage($ids, $nodes)));
+            $request->attributes->set(self::REQUEST_KEY, array_replace($request->attributes->get(self::REQUEST_KEY, []), self::byMessage($ids, $nodes, self::oldAppBodies($messages))));
         }
     }
 
     /**
-     * @return array{nodes: list<array<string, mixed>>, plain: string, translations: array<int, list<array<string, mixed>>>, parent_plain: string|null}
+     * @return array{nodes: list<array<string, mixed>>, plain: string, translations: array<int, list<array<string, mixed>>>, parent_plain: string|null, body_for_old_apps: string}
      */
     public static function of(StaffMessage $message, ?Request $request = null): array
     {
@@ -96,12 +96,35 @@ class StaffMessageText
 
         $nodes = ParseVerbaText::make()->many(self::itemsOf($message), $request?->user());
 
-        return self::byMessage([$message->id], $nodes)[$message->id];
+        return self::byMessage([$message->id], $nodes, self::oldAppBodies([$message]))[$message->id];
     }
 
     public static function shownBody(StaffMessage $message): string
     {
         return $message->staff_call_id ? (string) StaffCall::entryText($message->body) : (string) $message->body;
+    }
+
+    /**
+     * The words an app installed before v1 shows and edits: body with every <@id> as that person's @handle again.
+     */
+    public static function forOldApps(StaffMessage $message): string
+    {
+        return self::oldAppBodies([$message])[$message->id];
+    }
+
+    /**
+     * @param  iterable<StaffMessage>  $messages
+     * @return array<int, string>
+     */
+    private static function oldAppBodies(iterable $messages): array
+    {
+        $bodies = [];
+        foreach ($messages as $message) {
+            $bodies[$message->id] = self::shownBody($message);
+        }
+        $v1 = array_filter($bodies, fn (string $body, int $id) => str_contains($body, '<@'), ARRAY_FILTER_USE_BOTH);
+
+        return array_replace($bodies, WriteVerbaText::forOldApps($v1));
     }
 
     public static function quotedParent(StaffMessage $message): ?StaffMessage
@@ -119,7 +142,7 @@ class StaffMessageText
         $items = ['b'.$message->id => ParseVerbaText::itemOf($message, self::shownBody($message))];
         if ($message->relationLoaded('translations')) {
             foreach ($message->translations as $translation) {
-                $items['t'.$message->id.'-'.$translation->language_id] = ParseVerbaText::itemOf($message, (string) $translation->body);
+                $items['t'.$message->id.'-'.$translation->language_id] = [...ParseVerbaText::itemOf($message, (string) $translation->body), 'is_old' => true];
             }
         }
         $parent = self::quotedParent($message);
@@ -133,9 +156,10 @@ class StaffMessageText
     /**
      * @param  list<int>  $ids
      * @param  array<int|string, list<array<string, mixed>>>  $nodes
-     * @return array<int, array{nodes: list<array<string, mixed>>, plain: string, translations: array<int, list<array<string, mixed>>>, parent_plain: string|null}>
+     * @param  array<int, string>  $oldAppBodies
+     * @return array<int, array{nodes: list<array<string, mixed>>, plain: string, translations: array<int, list<array<string, mixed>>>, parent_plain: string|null, body_for_old_apps: string}>
      */
-    private static function byMessage(array $ids, array $nodes): array
+    private static function byMessage(array $ids, array $nodes, array $oldAppBodies): array
     {
         $translations = [];
         foreach ($nodes as $key => $translationNodes) {
@@ -152,6 +176,7 @@ class StaffMessageText
                 'plain'        => ParseVerbaText::plainText($body),
                 'translations' => $translations[$id] ?? [],
                 'parent_plain' => isset($nodes['p'.$id]) ? ParseVerbaText::plainText($nodes['p'.$id]) : null,
+                'body_for_old_apps' => $oldAppBodies[$id] ?? '',
             ];
         }
 

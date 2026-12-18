@@ -35,14 +35,16 @@ class EditStaffMessage
         if ($body === '') {
             throw ValidationException::withMessages(['body' => __('Write something before saving')]);
         }
-        if ($body === $message->body) {
+        $written = \App\Actions\Chat\Staff\Text\WriteVerbaText::fromTyped($message->conversation, $body);
+        if ($written['body'] === $message->body) {
             return $message;
         }
 
         $message->update([
             'previous_bodies' => [...($message->previous_bodies ?? []), ['body' => $message->body, 'until' => now()->toIso8601String()]],
-            'body'            => $body,
-            'mentions'        => SendStaffMessage::resolveMentions($message->conversation, $body),
+            'body'            => $written['body'],
+            'format'          => \App\Actions\Chat\Staff\Text\WriteVerbaText::FORMAT,
+            'mentions'        => $written['mentions'],
             'edited_at'       => now(),
         ]);
         $message->translations()->delete();

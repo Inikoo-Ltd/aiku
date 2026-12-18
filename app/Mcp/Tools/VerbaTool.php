@@ -204,7 +204,7 @@ class VerbaTool extends Tool
                 'name'      => $message->authorName(),
                 'at'        => $message->created_at?->toIso8601String(),
                 'reply_to'  => $message->parent_id,
-                'body'      => $message->body,
+                'body'      => \App\Actions\Chat\Staff\Text\StaffMessageText::forOldApps($message),
                 'has_image' => $message->hasImage() ? true : null,
                 'file'      => $message->isFile() ? ($message->file['name'] ?? true) : null,
                 'attachments' => $message->attachments ? collect($message->attachments)->pluck('name')->all() : null,

@@ -58,7 +58,7 @@ class VerbaQuestionsTool extends Tool
                         'asked_at' => $question->created_at->toIso8601String(),
                         ...($isAikuChat ? ['from' => $question->user->chatName(), 'username' => $question->user->username] : []),
                         ...$this->place($question),
-                        'text'     => $question->message->body,
+                        'text'     => \App\Actions\Chat\Staff\Text\StaffMessageText::forOldApps($question->message),
                     ])->values()->all(),
             ]);
         }

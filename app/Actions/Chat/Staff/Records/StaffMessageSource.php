@@ -70,7 +70,7 @@ class StaffMessageSource
     public static function text(SlackMessage|StaffMessage $message): string
     {
         return trim($message instanceof StaffMessage
-            ? (string) $message->body
+            ? \App\Actions\Chat\Staff\Text\StaffMessageText::forOldApps($message)
             : FormatSlackMessages::plainText(FormatSlackMessages::make()->handle([$message])[$message->id] ?? []));
     }
 

@@ -83,7 +83,7 @@ class ViewStaffMessageAccess
                 'id'         => $message->id,
                 'at'         => $message->created_at->toIso8601String(),
                 'author'     => $message->user?->contact_name ?? $message->authorName(),
-                'text'       => $message->body,
+                'text'       => \App\Actions\Chat\Staff\Text\StaffMessageText::forOldApps($message),
                 'deleted_at' => $message->deleted_at?->toIso8601String(),
                 'files'      => $message->attachment ? [$message->attachment->file_name] : [],
             ] : [

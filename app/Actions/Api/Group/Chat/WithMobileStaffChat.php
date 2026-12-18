@@ -75,7 +75,7 @@ trait WithMobileStaffChat
             'user'       => $message->user_id ? ['id' => $message->user_id, 'name' => $message->authorName()] : null,
             'author_name' => $message->authorName(),
             'is_mine'    => $message->user_id === $user->id,
-            'body'       => \App\Models\Chat\StaffCall::entryText($message->body),
+            'body'       => $text['body_for_old_apps'],
             'nodes'      => $text['nodes'],
             'plain'      => $text['plain'],
             'image_url'  => $message->hasImage() ? Arr::get($message->imageSources(0, 0, 'attachment'), 'original') : null,
