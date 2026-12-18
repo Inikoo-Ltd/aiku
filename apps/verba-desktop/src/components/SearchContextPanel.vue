@@ -51,7 +51,7 @@ async function load() {
                 authorId: message.user_id,
                 avatarUrl: coworkerById(message.user_id)?.avatar?.original ?? null,
                 at: message.created_at ?? "",
-                text: plainTextOf(message.body ?? "") || t("(attachment)"),
+                text: (message.plain ?? plainTextOf(message.body ?? "")) || t("(attachment)"),
                 isHit: message.id === result.hit.message_id,
             }))
         } else {

@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">Otevřít v jiné aplikaci</string>
     <string name="verba_video_close">Zavřít video</string>
     <string name="verba_video_pause">Pozastavit video</string>
+    <string name="verba_message_unknown_person">neznámý</string>
 </resources>

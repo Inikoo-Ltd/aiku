@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">किसी दूसरे ऐप में खोलें</string>
     <string name="verba_video_close">वीडियो बंद करें</string>
     <string name="verba_video_pause">वीडियो रोकें</string>
+    <string name="verba_message_unknown_person">अज्ञात</string>
 </resources>

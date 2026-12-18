@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">Buka di aplikasi lain</string>
     <string name="verba_video_close">Tutup video</string>
     <string name="verba_video_pause">Jeda video</string>
+    <string name="verba_message_unknown_person">tidak dikenal</string>
 </resources>

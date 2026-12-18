@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">在其他应用中打开</string>
     <string name="verba_video_close">关闭视频</string>
     <string name="verba_video_pause">暂停视频</string>
+    <string name="verba_message_unknown_person">未知</string>
 </resources>

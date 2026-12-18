@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">Abrir en otra aplicación</string>
     <string name="verba_video_close">Cerrar vídeo</string>
     <string name="verba_video_pause">Pausar vídeo</string>
+    <string name="verba_message_unknown_person">desconocido</string>
 </resources>

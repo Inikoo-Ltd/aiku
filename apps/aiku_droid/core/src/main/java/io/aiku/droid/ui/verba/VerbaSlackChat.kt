@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -312,6 +313,8 @@ private fun SlackMessageRow(message: VerbaSlackMessage, isRunStart: Boolean) {
         return
     }
     val name = message.author.name.orEmpty()
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val richText = verbaRichText(message.nodes, hub, verbaTextStyles(isOnColour = false, textColour = colors.text))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, top = if (isRunStart) 8.dp else 1.dp)) {
         if (isRunStart) {
             VerbaAvatar(name = name, url = message.author.avatar?.url, size = 36.dp)
@@ -326,7 +329,7 @@ private fun SlackMessageRow(message: VerbaSlackMessage, isRunStart: Boolean) {
                 }
             }
             Text(
-                text = if (message.isDeleted) stringResource(R.string.verba_slack_deleted) else message.text,
+                text = if (message.isDeleted) AnnotatedString(stringResource(R.string.verba_slack_deleted)) else richText ?: AnnotatedString(message.text),
                 fontSize = 15.sp,
                 color = if (message.isDeleted) colors.textTertiary else colors.text,
                 fontStyle = if (message.isDeleted) FontStyle.Italic else FontStyle.Normal,

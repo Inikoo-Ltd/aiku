@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">Deschide în altă aplicație</string>
     <string name="verba_video_close">Închide videoclipul</string>
     <string name="verba_video_pause">Pune videoclipul pe pauză</string>
+    <string name="verba_message_unknown_person">necunoscut</string>
 </resources>

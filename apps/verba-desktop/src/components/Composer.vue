@@ -210,7 +210,7 @@ const quickReplies = computed(() => {
         return []
     }
     const last = verba.messages[target.ulid]?.at(-1)
-    return last && last.user_id !== verba.myId ? quickRepliesFor(plainTextOf(last.body)) : []
+    return last && last.user_id !== verba.myId ? quickRepliesFor(last.plain ?? plainTextOf(last.body)) : []
 })
 
 const slackPeople = ref<{ slack_id: string, name: string, user_id?: number | null }[]>([])
@@ -652,7 +652,7 @@ defineExpose({ addFiles, focus: () => textarea.value?.focus() })
         <p v-if="writeBlockedReason" class="blocked">{{ writeBlockedReason }}</p>
         <div v-else class="box" :class="{ recording: !!recorder }">
             <div v-if="verba.replyTo" class="reply-banner">
-                <span>{{ t("Replying to") }} <strong>{{ personName(verba.replyTo.user_id, verba.replyTo.user_name) }}</strong>: {{ plainTextOf(verba.replyTo.body).slice(0, 120) }}</span>
+                <span>{{ t("Replying to") }} <strong>{{ personName(verba.replyTo.user_id, verba.replyTo.user_name) }}</strong>: {{ (verba.replyTo.plain ?? plainTextOf(verba.replyTo.body)).slice(0, 120) }}</span>
                 <button type="button" class="icon-button" :aria-label="t('Cancel reply')" @click="verba.replyTo = null"><Icon :icon="faTimes" /></button>
             </div>
             <div v-if="files.length" class="files">

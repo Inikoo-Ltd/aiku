@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">Otvori u drugoj aplikaciji</string>
     <string name="verba_video_close">Zatvori videozapis</string>
     <string name="verba_video_pause">Pauziraj videozapis</string>
+    <string name="verba_message_unknown_person">nepoznato</string>
 </resources>

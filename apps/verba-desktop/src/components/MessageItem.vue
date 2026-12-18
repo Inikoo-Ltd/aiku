@@ -7,6 +7,7 @@ import type { FileAttachment, Message } from "../api/types"
 import { t, tp } from "../i18n"
 import { dayOf, plainTextOf, timeOf } from "../state/messageText"
 import { renderMrkdwn } from "../state/mrkdwn"
+import SlackNodes, { type SlackNode } from "./SlackNodes.vue"
 import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, nicknameOf, react, retryLocalMessage, verba, personName } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
@@ -83,14 +84,14 @@ async function saveEdit(text: string) {
     }
 }
 
-const translation = computed(() => {
+const translationEntry = computed<[string, string] | null>(() => {
     const translations = props.message.translations
     if (!translations || Array.isArray(translations) || isMine.value) {
         return null
     }
-    const text = Object.values(translations).find((candidate) => candidate && candidate !== props.message.body)
-    return text ?? null
+    return Object.entries(translations).find(([, candidate]) => candidate && candidate !== props.message.body) ?? null
 })
+const translation = computed(() => translationEntry.value?.[1] ?? null)
 
 const shownText = computed(() => plainTextOf(translation.value && !showOriginal.value ? translation.value : props.message.body))
 const chatOfMessage = computed(() => verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid) ?? activeConversation.value)
@@ -110,7 +111,17 @@ const mentionable = computed(() => {
         ...verba.coworkers.filter((coworker) => coworker.handle && !inChatIds.has(coworker.id) && text.includes(`@${coworker.handle.toLowerCase()}`)).map((coworker) => ({ name: coworker.handle!, userId: coworker.id })),
     ]
 })
-const html = computed(() => (props.message.gif_url && shownText.value === props.message.gif_url
+const nodes = computed<SlackNode[] | null>(() => {
+    if (props.message.gif_url && shownText.value === props.message.gif_url) {
+        return null
+    }
+    if (translationEntry.value && !showOriginal.value) {
+        const byLanguage = props.message.translation_nodes
+        return byLanguage && !Array.isArray(byLanguage) ? (byLanguage as Record<string, SlackNode[]>)[translationEntry.value[0]] ?? null : null
+    }
+    return props.message.nodes?.length ? props.message.nodes : null
+})
+const html = computed(() => (nodes.value || (props.message.gif_url && shownText.value === props.message.gif_url)
     ? ""
     : renderMrkdwn(shownText.value, { mentions: mentionable.value, myId: verba.myId, linkedOnly: isOneToOne.value })))
 
@@ -388,7 +399,9 @@ function onBodyClick(event: MouseEvent) {
                     <span v-if="message.alert.occurrences > 1" class="alert-chip">{{ t("Fired :count times", { count: message.alert.occurrences }) }}</span>
                     <span class="alert-seen">{{ t("Last seen :when", { when: agoText(message.alert.last_seen_at) }) }}</span>
                 </div>
-                <div v-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
+                <div v-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
+                <div v-else-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
+            <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
                 <div v-if="message.alert.status !== 'resolved'" class="alert-actions">
                     <button v-if="message.alert.status === 'open'" type="button" class="button primary" :disabled="isAlertBusy" @click="actOnAlert('acknowledge')">{{ t("I'm on it") }}</button>
                     <button type="button" class="button" :disabled="isAlertBusy" @click="actOnAlert('resolve')"><Icon :icon="faCheck" /> {{ t("Resolve") }}</button>

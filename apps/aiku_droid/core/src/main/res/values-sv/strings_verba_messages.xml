@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">Öppna i en annan app</string>
     <string name="verba_video_close">Stäng videon</string>
     <string name="verba_video_pause">Pausa videon</string>
+    <string name="verba_message_unknown_person">okänd</string>
 </resources>

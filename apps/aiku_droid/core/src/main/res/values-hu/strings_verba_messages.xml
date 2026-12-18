@@ -42,4 +42,5 @@
     <string name="verba_video_open_elsewhere">Megnyitás másik alkalmazásban</string>
     <string name="verba_video_close">Videó bezárása</string>
     <string name="verba_video_pause">Videó szüneteltetése</string>
+    <string name="verba_message_unknown_person">ismeretlen</string>
 </resources>

@@ -632,8 +632,11 @@ private fun MessageContent(
 ) {
     val colors = LocalAikuColors.current
     val textColour = if (isOnColour) textOn(ownBubbleColour(hub.settings)) else colors.text
-    val translation = message.translationsByLanguage.values.firstOrNull()
+    val translationEntry = message.translationsByLanguage.entries.firstOrNull()
+    val translation = translationEntry?.value
     val shownBody = if (isTranslated && translation != null) translation else message.body
+    val shownNodes = if (isTranslated && translationEntry != null) message.translationNodesFor(translationEntry.key) else message.nodes
+    val richText = verbaRichText(shownNodes, hub, verbaTextStyles(isOnColour, textColour))
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (message.isForwarded) {
@@ -670,7 +673,7 @@ private fun MessageContent(
         message.voice?.let { voice -> VerbaVoiceNote(message = message, voice = voice, textColour = textColour) }
         if (!shownBody.isNullOrBlank() && message.gifUrl == null) {
             Text(
-                text = highlighted(shownBody, highlight, isCurrentMatch, mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName)),
+                text = if (richText != null) withSearchHits(richText, highlight, isCurrentMatch) else highlighted(shownBody, highlight, isCurrentMatch, mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName)),
                 fontSize = 15.sp,
                 color = textColour,
             )
@@ -685,6 +688,22 @@ private fun MessageContent(
                 color = if (isOnColour) textColour.copy(alpha = 0.7f) else colors.link,
                 modifier = Modifier.clickable(role = Role.Button, onClick = onToggleTranslation),
             )
+        }
+    }
+}
+
+@Composable
+private fun withSearchHits(text: AnnotatedString, query: String?, isCurrentMatch: Boolean): AnnotatedString {
+    if (query.isNullOrBlank()) {
+        return text
+    }
+    val colors = LocalAikuColors.current
+    return buildAnnotatedString {
+        append(text)
+        var start = text.text.indexOf(query, ignoreCase = true)
+        while (start >= 0) {
+            addStyle(SpanStyle(background = if (isCurrentMatch) colors.orange else colors.cautionSoft, color = colors.text), start, start + query.length)
+            start = text.text.indexOf(query, start + query.length, ignoreCase = true)
         }
     }
 }
