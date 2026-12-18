@@ -11,7 +11,7 @@ import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
 import { notify } from "@kyvg/vue3-notification"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faTasks, faPlus, faComments, faCircle, faSpinner, faCheckCircle, faBan, faCalendar, faUser, faBell, faBellSlash, faList, faPaperclip, faClock, faCalendarEdit } from "@fal"
+import { faTasks, faPlus, faComments, faCircle, faSpinner, faCheckCircle, faBan, faCalendar, faUser, faBell, faBellSlash, faList, faPaperclip, faClock, faCalendarEdit, faUserFriends } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { PageHeadingTypes } from "@/types/PageHeading"
@@ -29,8 +29,9 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
 import StaffTaskDueBadge from "@/Components/Tasks/StaffTaskDueBadge.vue"
 import Icon from "@/Components/Icon.vue"
+import { tasksRoute } from "@/Composables/useTasksRoute"
 
-library.add(faTasks, faPlus, faComments, faCircle, faSpinner, faCheckCircle, faBan, faCalendar, faUser, faBell, faBellSlash, faList, faPaperclip, faClock, faCalendarEdit)
+library.add(faTasks, faPlus, faComments, faCircle, faSpinner, faCheckCircle, faBan, faCalendar, faUser, faBell, faBellSlash, faList, faPaperclip, faClock, faCalendarEdit, faUserFriends)
 
 const props = defineProps<{
     title: string
@@ -215,6 +216,15 @@ onMounted(async () => {
                     class="rounded-full px-1.5 text-xs tabular-nums"
                     :class="view === option.key ? 'bg-white/25' : 'bg-gray-100 text-gray-600'">{{ counts[option.key] }}</span>
             </button>
+            <Link
+                v-if="layout.leave_covers?.length"
+                :href="tasksRoute('covering')"
+                data-track="nav:tasks.covering"
+                class="flex items-center gap-x-1.5 px-3 py-1.5 text-sm rounded-full border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100">
+                <FontAwesomeIcon icon="fal fa-user-friends" fixed-width aria-hidden="true" />
+                {{ ctrans("Covering for") }}
+                <span class="rounded-full bg-amber-100 px-1.5 text-xs tabular-nums">{{ layout.leave_covers.length }}</span>
+            </Link>
             <label class="ml-auto flex items-center gap-x-1.5 text-xs text-gray-500">
                 <input v-model="showClosed" type="checkbox" class="rounded border-gray-300 text-[--app-accent] focus:ring-[--app-accent]" />
                 {{ ctrans('Show closed') }}

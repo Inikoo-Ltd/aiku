@@ -79,8 +79,6 @@ class UpdateLeaveCover extends OrgAction
                 new LeaveCoverNotification($leave)
             );
         }
-
-        AddLeaveCoverCollaborators::dispatch($leave);
     }
 
     public static function coverRules(Organisation $organisation, int $absentEmployeeId): array

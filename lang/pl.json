@@ -12583,7 +12583,7 @@
     "Select a radius first": "Najpierw wybierz promień",
     "Success to save filter": "Filtr zapisany",
     "AI Image Generated": "Wygenerowano obraz AI",
-    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and are added to their open tasks and tickets.": "Współpracownik, który zastępuje tego pracownika podczas jego nieobecności. Po zatwierdzeniu urlopu otrzymuje uprawnienia tego pracownika na czas urlopu, dostaje powiadomienie i zostaje dodany do jego otwartych zadań i zgłoszeń.",
+    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and see this employee's open work under Tasks, Covering for.": "Współpracownik, który zastępuje tego pracownika podczas jego nieobecności. Po zatwierdzeniu urlopu otrzymuje uprawnienia tego pracownika na czas urlopu, dostaje powiadomienie i widzi otwartą pracę tego pracownika w Zadania, Zastępujesz.",
     "Failed to load the shops content": "Nie udało się wczytać treści sklepów",
     ":count waiting, the longest for :wait": "Oczekuje: :count, najdłużej :wait",
     ":name is handling the call from :phone": ":name obsługuje połączenie z numeru :phone",

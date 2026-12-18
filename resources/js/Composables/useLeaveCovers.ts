@@ -8,7 +8,7 @@ export const openWorkSummary = (cover: LeaveCover): string =>
     cover.open_work.map((kind) => `${kind.label}: ${kind.count}`).join(", ") || ctrans("Nothing open is assigned to them")
 
 export const coveredByExplanation = (): string =>
-    ctrans("The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and are added to their open tasks and tickets.")
+    ctrans("The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and see this employee's open work under Tasks, Covering for.")
 
 export const coveringRoute = (cover: LeaveCover): string => `${tasksRoute("covering")}#cover-${cover.id}`
 

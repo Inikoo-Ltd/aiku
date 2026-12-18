@@ -11622,7 +11622,7 @@
     "Select a radius first": "Selectați mai întâi o rază",
     "Success to save filter": "Filtrul a fost salvat",
     "AI Image Generated": "Imagine generată de AI",
-    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and are added to their open tasks and tickets.": "Colegul care îl înlocuiește pe acest angajat cât timp lipsește. După aprobarea concediului, primește permisiunile acestui angajat pentru perioada concediului, este notificat și este adăugat la sarcinile și tichetele sale deschise.",
+    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and see this employee's open work under Tasks, Covering for.": "Colegul care îl înlocuiește pe acest angajat cât timp lipsește. După aprobarea concediului, primește permisiunile acestui angajat pentru perioada concediului, este notificat și vede lucrul deschis al acestui angajat în Sarcini, Înlocuiește pe.",
     "Failed to load the shops content": "Conținutul magazinelor nu a putut fi încărcat",
     ":count waiting, the longest for :wait": "În așteptare: :count, cel mai mult de :wait",
     ":name is handling the call from :phone": ":name se ocupă de apelul de la :phone",

@@ -18297,7 +18297,7 @@
     "Select a radius first": "Selecione primeiro um raio",
     "Success to save filter": "Filtro guardado",
     "AI Image Generated": "Imagem de IA gerada",
-    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and are added to their open tasks and tickets.": "O colega que substitui este funcionário enquanto está ausente. Quando a ausência é aprovada, recebe as permissões deste funcionário para as datas da ausência, é notificado e é adicionado às tarefas e tickets abertos do funcionário.",
+    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and see this employee's open work under Tasks, Covering for.": "O colega que substitui este funcionário enquanto está ausente. Quando a ausência é aprovada, recebe as permissões deste funcionário para as datas da ausência, é notificado e vê o trabalho em aberto deste funcionário em Tarefas, A substituir.",
     "Failed to load the shops content": "Não foi possível carregar o conteúdo das lojas",
     ":count waiting, the longest for :wait": ":count a aguardar, o mais antigo há :wait",
     ":name is handling the call from :phone": ":name está a atender a chamada de :phone",

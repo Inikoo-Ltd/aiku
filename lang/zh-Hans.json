@@ -18120,7 +18120,7 @@
     "in": "还有",
     "invalid date": "无效日期",
     "AI Image Generated": "AI 生成的图片",
-    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and are added to their open tasks and tickets.": "该员工请假期间代为处理工作的同事。假期获批后，该同事在请假日期内获得该员工的权限，会收到通知，并被添加到其未完成的任务和工单中。",
+    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and see this employee's open work under Tasks, Covering for.": "该员工请假期间代为处理工作的同事。假期获批后，该同事在请假日期内获得该员工的权限，会收到通知，并可在“任务”中的“代替”查看该员工未完成的工作。",
     "Failed to load the shops content": "加载店铺内容失败",
     ":count waiting, the longest for :wait": ":count 位等待中，最长已等 :wait",
     ":name is handling the call from :phone": ":name 正在处理来自 :phone 的来电",

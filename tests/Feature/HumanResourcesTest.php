@@ -7602,3 +7602,30 @@ test('employee search lists the record someone left after their current one', fu
 
     expect(array_column($employees, 'id'))->toBe([676, 664]);
 });
+
+test('starting a cover leaves the absent employee\'s tasks and tickets alone and notifies the cover with a link to the Covering page', function () {
+    Notification::fake();
+
+    $makeStaff = function (string $username): array {
+        $employee = Employee::factory()->create([
+            'organisation_id' => $this->organisation->id,
+            'group_id'        => $this->group->id,
+            'state'           => EmployeeStateEnum::WORKING,
+        ]);
+
+        return [$employee, StoreUserFromEmployee::make()->handle($employee, ['username' => $username.'-'.$employee->id, 'password' => 'secret123'])];
+    };
+    [$absent, $absentUser] = $makeStaff('cover-absent');
+    [$cover, $coverUser]   = $makeStaff('cover-standin');
+
+    $task   = \App\Actions\Tasks\StoreStaffTask::run($absentUser, ['subject' => 'Count the shelf', 'assignee_id' => $absentUser->id]);
+    $ticket = \App\Actions\Helpers\Ticket\StoreTicket::make()->action($this->group, ['subject' => 'Handover', 'assignee_id' => $absentUser->id]);
+
+    $leave = createEmployeeLeaveTabLeave($absent, today()->toDateString(), 3, LeaveStatusEnum::APPROVED, ['cover_employee_id' => $cover->id]);
+    \App\Actions\HumanResources\Leave\UpdateLeaveCover::make()->startCover($leave->fresh());
+
+    expect($task->collaborators()->pluck('users.id')->all())->not->toContain($coverUser->id)
+        ->and($ticket->collaborators()->pluck('users.id')->all())->not->toContain($coverUser->id);
+
+    Notification::assertSentTo($coverUser, \App\Notifications\LeaveCoverNotification::class, fn ($notification) => $notification->toArray($coverUser)['route'] === route('grp.tasks.covering').'#cover-'.$leave->id);
+});

@@ -17071,7 +17071,7 @@
     "Select a radius first": "Najprv vyberte polomer",
     "Success to save filter": "Filter bol úspešne uložený",
     "AI Image Generated": "Obrázok vygenerovaný pomocou AI",
-    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and are added to their open tasks and tickets.": "Kolega, ktorý tohto zamestnanca zastupuje počas jeho neprítomnosti. Po schválení dovolenky dostane na dni dovolenky oprávnenia tohto zamestnanca, príde mu oznámenie a pridá sa k jeho otvoreným úlohám a tiketom.",
+    "The colleague who stands in while this employee is away. Once the leave is approved, they get this employee's permissions for the leave dates, are notified, and see this employee's open work under Tasks, Covering for.": "Kolega, ktorý tohto zamestnanca zastupuje počas jeho neprítomnosti. Po schválení dovolenky dostane na dni dovolenky oprávnenia tohto zamestnanca, príde mu oznámenie a otvorenú prácu tohto zamestnanca vidí v Úlohy, Zastupujete.",
     "Failed to load the shops content": "Obsah obchodov sa nepodarilo načítať",
     ":count waiting, the longest for :wait": "Čaká: :count, najdlhšie :wait",
     ":name is handling the call from :phone": ":name vybavuje hovor z čísla :phone",

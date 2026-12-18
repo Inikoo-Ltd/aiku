@@ -14,7 +14,7 @@ class LeaveCoverNotification extends Notification
 
     public function via($notifiable): array
     {
-        BroadcastPersonalNotification::dispatch($notifiable->id, ['id' => null, 'title' => $this->title(), 'body' => $this->body(), 'route' => route('grp.dashboard.show')]);
+        BroadcastPersonalNotification::dispatch($notifiable->id, ['id' => null, 'title' => $this->title(), 'body' => $this->body(), 'route' => route('grp.tasks.covering').'#cover-'.$this->leave->id]);
 
         return ['database'];
     }
@@ -25,7 +25,7 @@ class LeaveCoverNotification extends Notification
             'title' => $this->title(),
             'body'  => $this->body(),
             'type'  => 'leave_cover',
-            'route' => route('grp.dashboard.show'),
+            'route' => route('grp.tasks.covering').'#cover-'.$this->leave->id,
         ];
     }
 
