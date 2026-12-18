@@ -9,8 +9,11 @@
 namespace App\Actions\Chat\ClaudeRoutine;
 
 use App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion;
+use App\Enums\CRM\Livechat\ChatAiRunKindEnum;
 use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
+use App\Models\Chat\ChatAiRun;
 use App\Models\Chat\ClaudeRoutine;
+use App\Models\Chat\VerbaQuestion;
 use App\Models\SysAdmin\Group;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -105,14 +108,20 @@ class StartClaudeRoutines
             }
         }
 
+        $kind = ChatAiRunKindEnum::startedByAiku($job);
+
         foreach ($ready as $routine) {
             if (!$this->claim($routine)) {
                 break;
             }
 
-            if ($this->start($routine, $runCode)) {
+            $run = $kind ? $this->openRun($routine, $kind, $runCode) : null;
+
+            if ($this->start($routine, $run && $runCode === null ? $this->finishText($run) : $runCode)) {
                 return $job->value.' on '.$routine->account;
             }
+
+            $run?->delete();
         }
 
         if ($runCode !== null) {
@@ -120,6 +129,38 @@ class StartClaudeRoutines
         }
 
         return null;
+    }
+
+    /**
+     * The run of a job without start_run, saved before the start so the routine is told its id; a Verba
+     * agents run is found through its question instead, as its fire text is only the question's code.
+     */
+    private function openRun(ClaudeRoutine $routine, ChatAiRunKindEnum $kind, ?string $runCode): ChatAiRun
+    {
+        $run = ChatAiRun::create([
+            'group_id'         => $routine->group_id,
+            'kind'             => $kind,
+            'account'          => $routine->account,
+            'started_at'       => now(),
+            'last_activity_at' => now(),
+        ]);
+
+        if ($runCode !== null) {
+            VerbaQuestion::where('agent_run_hash', ClaimVerbaAgentQuestion::hash($runCode))
+                ->update(['chat_ai_run_id' => $run->id, 'routine_started_at' => now()]);
+        }
+
+        return $run;
+    }
+
+    private function finishText(ChatAiRun $run): string
+    {
+        [$tool, $what] = $run->kind === ChatAiRunKindEnum::AIKU_CHAT
+            ? ['verba-questions-tool', 'questions you answered']
+            : ['fulfilment-order-email-tool', 'emails you sent a reading of'];
+        return "aiku saved this run as run $run->id. Do your work as your instructions say. As your very last step, also when there was nothing to do, "
+            ."count this run's tokens: ".ChatAiRun::countTokensGuide()
+            ."\n\nThen call $tool once with finish_run=$run->id, results = how many $what (0 if none), and tokens (leave tokens out if counting failed).";
     }
 
     /**

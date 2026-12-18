@@ -4178,6 +4178,40 @@ describe('@Aiku in Verba, INI-460', function () {
         Http::assertNothingSent();
     });
 
+    test('aiku saves the run of a routine without start_run when it starts it, and the run closes it with its tokens', function () {
+        $aiku  = User::where('group_id', $this->user->group_id)->where('username', 'aiku')->first()
+            ?? User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'username' => 'aiku', 'is_bot' => true, 'status' => true]);
+        $group = $this->user->group;
+        \App\Models\Chat\ClaudeRoutine::create(['group_id' => $group->id, 'job' => 'aiku_chat', 'account' => 'dev@ · Ultra', 'trigger_id' => 'trig_aiku_chat_runs', 'api_key' => 'sk-ant-test', 'api_key_set_at' => now(), 'is_on' => true]);
+        ($this->ask)($this->nobody, 'why me?', ($this->directOf)($this->nobody));
+        Http::fake(['api.anthropic.com/*' => Http::response(['claude_code_session_url' => 'https://claude.ai/code/session_test'])]);
+
+        \App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::run();
+        $text = (string) collect(Http::recorded(fn (HttpRequest $request) => str_contains($request->url(), 'trig_aiku_chat_runs')))->sole()[0]['text'];
+        $run  = \App\Models\Chat\ChatAiRun::where('kind', 'aiku_chat')->sole();
+        expect($run->account)->toBe('dev@ · Ultra')
+            ->and($run->finished_at)->toBeNull()
+            ->and($text)->toContain("run $run->id")->toContain('json.dumps')->toContain("finish_run=$run->id");
+
+        $tokens = [['by' => 'main', 'model' => 'claude-sonnet-5-5', 'transcripts' => 1, 'input' => 1, 'cache_write_5m' => 2, 'cache_write_1h' => 3, 'cache_read' => 4, 'output' => 5]];
+        ($this->inbox)($this->nobody, ['finish_run' => $run->id, 'results' => 1, 'tokens' => $tokens])->assertOk()->assertDontSee('finish_run');
+        expect($run->fresh()->finished_at)->toBeNull();
+        ($this->inbox)($aiku, ['finish_run' => $run->id, 'results' => 1, 'tokens' => $tokens])->assertOk()->assertSee('"tokens_saved":true');
+        ($this->inbox)($aiku, ['finish_run' => $run->id, 'results' => 1])->assertHasErrors(['No open run']);
+        expect($run->fresh()->finished_at)->not->toBeNull()
+            ->and($run->fresh()->counts)->toBe(['answered' => ['verba' => 1]])
+            ->and($run->fresh()->tokens)->toEqual($tokens);
+
+        $emails = \App\Models\Chat\ChatAiRun::create(['group_id' => $group->id, 'kind' => 'fulfilment_order_emails', 'account' => 'dev@ · Ultra', 'started_at' => now(), 'last_activity_at' => now()]);
+        \App\Mcp\Servers\AikuServer::actingAs($this->user)->tool(\App\Mcp\Tools\FulfilmentOrderEmailTool::class, ['finish_run' => $run->id, 'results' => 0])->assertHasErrors(['No open run']);
+        \App\Mcp\Servers\AikuServer::actingAs($this->user)->tool(\App\Mcp\Tools\FulfilmentOrderEmailTool::class, ['finish_run' => $emails->id, 'results' => 0])->assertOk()->assertSee('"tokens_saved":false');
+        expect($emails->fresh()->found_nothing)->toBeTrue();
+
+        $stats = collect(\App\Actions\Chat\ClaudeRoutine\GetClaudeRunStats::run($group)['rows'])->keyBy('job');
+        expect($stats['aiku_chat'])->toMatchArray(['runs' => 1, 'results' => 1, 'counted_runs' => 1])
+            ->and($stats['fulfilment_order_emails'])->toMatchArray(['runs' => 1, 'no_result' => 1, 'counted_runs' => 0]);
+    });
+
     test('only what a person sends themselves raises a question, never a task line, an MCP send or an answer', function () {
         $before = \App\Models\Chat\VerbaQuestion::count();
         \App\Actions\Chat\Staff\SendStaffMessage::run($this->desk, $this->connected, ['body' => 'task line for @Aiku']);
@@ -4593,6 +4627,11 @@ describe('@Aiku in Verba, INI-460', function () {
         $fired = fn () => collect(Http::recorded(fn (HttpRequest $request) => str_contains($request->url(), 'trig_'.$handle)))->map(fn (array $pair) => (string) $pair[0]['text']);
         \App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::run();
         $code = $fired()->sole();
+        $run  = \App\Models\Chat\ChatAiRun::findOrFail($question->fresh()->chat_ai_run_id);
+        expect($run->kind)->toBe(\App\Enums\CRM\Livechat\ChatAiRunKindEnum::VERBA_AGENTS)
+            ->and($run->account)->toBe('agents '.$handle)
+            ->and($question->fresh()->routine_started_at)->not->toBeNull();
+        $tool($routine, ['run' => $code])->assertOk()->assertSee(['before_you_answer', 'json.dumps']);
         expect(strlen($code))->toBe(\App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion::CODE_LENGTH)
             ->and($question->fresh()->agent_run_hash)->toBe(hash('sha256', $code))
             ->and($question->fresh()->toArray())->not->toHaveKey('agent_run_hash')
@@ -4616,7 +4655,11 @@ describe('@Aiku in Verba, INI-460', function () {
         $question->update(['tools' => ['my-access-tool' => \App\Mcp\Tools\VerbaAgentTool::MAX_LOOKUPS]]);
         $tool($routine, ['run' => $code, 'lookup' => 'my-access-tool'])->assertHasErrors(['No more look-ups']);
 
-        $tool($routine, ['run' => $code, 'answer' => 'We have 5 in stock.'])->assertOk();
+        $tokens = [['by' => 'main', 'model' => 'claude-opus-5-5', 'transcripts' => 1, 'input' => 1, 'cache_write_5m' => 2, 'cache_write_1h' => 3, 'cache_read' => 4, 'output' => 5]];
+        $tool($routine, ['run' => $code, 'answer' => 'We have 5 in stock.', 'tokens' => $tokens])->assertOk();
+        expect($run->fresh()->finished_at)->not->toBeNull()
+            ->and($run->fresh()->counts)->toBe(['answered' => ['verba' => 1]])
+            ->and($run->fresh()->tokens)->toEqual($tokens);
         $tool($routine, ['run' => $code, 'answer' => 'Again.'])->assertHasErrors(['no waiting question']);
         $tool($routine, ['run' => $code])->assertHasErrors(['no waiting question']);
         $tool($routine, ['run' => $code, 'lookup' => 'my-access-tool'])->assertHasErrors(['no waiting question']);
@@ -4658,8 +4701,11 @@ describe('@Aiku in Verba, INI-460', function () {
 
         \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['last_started_at' => null]);
         $refused = true;
+        $runsBefore = \App\Models\Chat\ChatAiRun::where('kind', 'verba_agents')->count();
         \App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::run();
         expect($other->fresh()->agent_run_hash)->toBeNull()
+            ->and($other->fresh()->chat_ai_run_id)->toBeNull()
+            ->and(\App\Models\Chat\ChatAiRun::where('kind', 'verba_agents')->count())->toBe($runsBefore)
             ->and($hasWork())->toBeTrue();
 
         \App\Actions\Chat\Staff\Assistant\ExpireVerbaAgentQuestion::run($other);
@@ -4672,7 +4718,7 @@ describe('@Aiku in Verba, INI-460', function () {
         $this->desk->update(['is_open' => true]);
         $open     = ($this->ask)($this->nobody, 'Asked where anyone may join, @'.$handle);
         $openCode = $claim();
-        $tool($routine, ['run' => $openCode, 'answer' => 'Only for the asker.'])->assertOk();
+        $tool($routine, ['run' => $openCode, 'answer' => 'Only for the asker.', 'tokens' => 'raw script output'])->assertOk();
         expect($open->fresh()->is_private_answer)->toBeTrue()
             ->and($open->fresh()->answer->staff_conversation_id)->toBe(($this->directOf)($this->nobody)->id)
             ->and($this->desk->messages()->where('body', 'Only for the asker.')->exists())->toBeFalse();

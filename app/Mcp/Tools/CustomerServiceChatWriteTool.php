@@ -118,7 +118,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'run_id'       => ['required_if:action,finish_run,claim_chats,send_after_hours,leave_after_hours', 'nullable', 'integer'],
             'chat_ids'     => ['required_if:action,claim_chats', 'nullable', 'array', 'max:300'],
             'chat_ids.*'   => ['string', 'max:40'],
-            'run_kind'     => ['required_if:action,start_run', 'nullable', Rule::enum(ChatAiRunKindEnum::class)->except([ChatAiRunKindEnum::COMPETITOR_MATCHES])],
+            'run_kind'     => ['required_if:action,start_run', 'nullable', Rule::enum(ChatAiRunKindEnum::class)->except(ChatAiRunKindEnum::notCustomerService())],
             'found_nothing' => ['sometimes', 'boolean'],
             'teams'        => ['sometimes', 'nullable', 'array', 'max:10'],
             'teams.*'      => ['string', 'max:40'],
@@ -147,7 +147,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
 
         $run = null;
         if ($request->filled('run_id')) {
-            $run = ChatAiRun::where('group_id', $request->user()->group_id)->find($request->integer('run_id'));
+            $run = ChatAiRun::where('group_id', $request->user()->group_id)->whereNotIn('kind', array_column(ChatAiRunKindEnum::notCustomerService(), 'value'))->find($request->integer('run_id'));
             if (!$run) {
                 return Response::error('No run with that run_id. Start one with start_run. Nothing was changed.');
             }
@@ -951,7 +951,7 @@ class CustomerServiceChatWriteTool extends AikuCustomerServiceTool
             'reason'       => $schema->string()->description('For record_outcome, add_note, mark_spam and close_thanks: one short line on why, for the coverage report'),
             'run_id'       => $schema->integer()->description('The run_id start_run returned; pass it to claim_chats, save_draft, add_note, record_outcome, mark_spam and close_thanks, and to finish_run'),
             'chat_ids'     => $schema->array()->items($schema->string())->description('For claim_chats: the Chat IDs this run is about to work, up to 300'),
-            'run_kind'     => $schema->string()->enum(array_values(array_diff(array_column(ChatAiRunKindEnum::cases(), 'value'), [ChatAiRunKindEnum::COMPETITOR_MATCHES->value])))->description('For start_run: hourly, early_sweep, manual, chat for the routine that works only website chat and WhatsApp, or whatsapp_after_hours for the one that answers WhatsApp after hours'),
+            'run_kind'     => $schema->string()->enum(array_values(array_diff(array_column(ChatAiRunKindEnum::cases(), 'value'), array_column(ChatAiRunKindEnum::notCustomerService(), 'value'))))->description('For start_run: hourly, early_sweep, manual, chat for the routine that works only website chat and WhatsApp, or whatsapp_after_hours for the one that answers WhatsApp after hours'),
             'found_nothing' => $schema->boolean()->description('For start_run: true records a run that found no work, already finished'),
             'tokens'       => $this->tokensSchema($schema, 'For finish_run, and for start_run with found_nothing'),
             'teams'        => $schema->array()->items($schema->string())->description('For start_run: the teams this run covers, e.g. ["es_sk", "aw_aroma"]'),

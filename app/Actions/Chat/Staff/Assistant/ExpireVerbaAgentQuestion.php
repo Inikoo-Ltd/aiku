@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Assistant;
 
+use App\Models\Chat\ChatAiRun;
 use App\Models\Chat\VerbaQuestion;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -27,5 +28,9 @@ class ExpireVerbaAgentQuestion
 
         AnswerVerbaQuestion::run($question, __('Sorry, I could not answer this. Please ask me again.'), true, VerbaQuestion::STATUS_FAILED, 'timeout');
         VerbaQuestion::whereKey($question->id)->where('status', VerbaQuestion::STATUS_WAITING)->update(['status' => VerbaQuestion::STATUS_FAILED, 'failure' => 'timeout']);
+
+        if ($question->chat_ai_run_id) {
+            ChatAiRun::find($question->chat_ai_run_id)?->finishWith('answered', 'verba', 0, null);
+        }
     }
 }

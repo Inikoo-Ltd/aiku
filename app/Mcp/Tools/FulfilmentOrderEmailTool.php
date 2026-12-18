@@ -15,6 +15,7 @@ use App\Models\Fulfilment\StoredItem;
 use App\Models\SysAdmin\User;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Arr;
+use App\Enums\CRM\Livechat\ChatAiRunKindEnum;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
@@ -31,6 +32,7 @@ use Laravel\Mcp\Server\Tool;
 class FulfilmentOrderEmailTool extends Tool
 {
     use WithMcpPermissions;
+    use WithRunTokens;
 
     public const int LIST_LIMIT = 20;
 
@@ -55,12 +57,18 @@ class FulfilmentOrderEmailTool extends Tool
             'change.counts'      => ['required_with:change', 'string', 'in:cartons,units'],
             'needs_reply'        => ['sometimes', 'boolean'],
             'reason'             => ['required_with:email', 'string', 'max:500'],
+            'finish_run'         => ['sometimes', 'integer'],
+            'results'            => ['sometimes', 'integer', 'min:0'],
         ]);
 
         /** @var User|null $user */
         $user = $request->user();
         if (! $user?->group_id) {
             return Response::error('Permission denied.');
+        }
+
+        if ($request->filled('finish_run')) {
+            return $this->finishStartedRun($request, ChatAiRunKindEnum::FULFILMENT_ORDER_EMAILS, 'read', 'email');
         }
 
         $canEdit = fn (AiOrderEmail $email): bool => $this->userCan($request, "fulfilment-shop.{$email->fulfilmentCustomer->fulfilment_id}.edit");
@@ -174,6 +182,7 @@ class FulfilmentOrderEmailTool extends Tool
             'change'           => $schema->object()->description('change: {"from": int, "to": int, "counts": "cartons"|"units"}, the old and the new number as written in the reply'),
             'needs_reply'      => $schema->boolean()->description('change: true when the reply also asks the warehouse something a person must answer'),
             'reason'           => $schema->string()->description('With email: one short sentence saying what you read, or why it should go to customer service, in English'),
+            ...$this->finishRunSchema($schema, 'emails you sent a reading of'),
         ];
     }
 }

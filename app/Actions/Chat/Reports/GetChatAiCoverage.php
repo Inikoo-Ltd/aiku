@@ -102,7 +102,7 @@ class GetChatAiCoverage
 
         $runs = DB::table('chat_ai_runs')
             ->where('group_id', $group->id)
-            ->where('kind', '!=', ChatAiRunKindEnum::COMPETITOR_MATCHES->value)
+            ->whereNotIn('kind', array_column(ChatAiRunKindEnum::notCustomerService(), 'value'))
             ->where('started_at', '>=', $from->copy()->min(now()->subDays(7)))
             ->selectRaw('account')
             ->selectRaw("count(*) filter (where $inWindow and not found_nothing) as runs", [$from, $to])

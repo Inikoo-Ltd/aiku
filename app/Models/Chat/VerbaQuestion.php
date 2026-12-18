@@ -41,6 +41,7 @@ use Illuminate\Support\Str;
  * @property float $cost
  * @property array<string, int> $tools
  * @property \Illuminate\Support\Carbon|null $routine_started_at
+ * @property int|null $chat_ai_run_id
  * @property \Illuminate\Support\Carbon|null $opened_at
  * @property \Illuminate\Support\Carbon|null $answered_at
  * @property \Illuminate\Support\Carbon|null $shared_at

@@ -38,7 +38,7 @@ class GetClaudeRunStats
     /**
      * What a run was for, in its counts: drafts, WhatsApp answers sent after hours and matches checked.
      */
-    private const array RESULTS = ['draft', 'answered_after_hours', 'checked'];
+    private const array RESULTS = ['draft', 'answered_after_hours', 'checked', 'answered', 'read'];
 
     /**
      * @return array{days: int, jobs: array<string, string>, rows: list<array{day: string, job: string, account: string, runs: int, no_result: int, results: int, counted_runs: int, counted_results: int, tokens: int, cost: float, workers_cost: float, seconds: int, timed_runs: int, subscription_percent: float, estimated_runs: int}>}

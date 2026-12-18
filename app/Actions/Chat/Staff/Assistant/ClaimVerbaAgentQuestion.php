@@ -59,7 +59,7 @@ class ClaimVerbaAgentQuestion
     public function release(string $code): void
     {
         VerbaQuestion::where('agent_run_hash', self::hash($code))->where('status', VerbaQuestion::STATUS_WAITING)
-            ->update(['opened_at' => null, 'agent_run_hash' => null]);
+            ->update(['opened_at' => null, 'agent_run_hash' => null, 'chat_ai_run_id' => null, 'routine_started_at' => null]);
     }
 
     /**

@@ -88,6 +88,60 @@ class ChatAiRun extends Model
     }
 
     /**
+     * The count_tokens script of the brief (INI-621), kept here for the routines that cannot read the brief, so text
+     * staff can edit never reaches the Verba agents account.
+     */
+    public const string COUNT_TOKENS_SCRIPT = <<<'PYTHON'
+import collections, glob, json, os
+root = os.path.join(os.environ.get('CLAUDE_CONFIG_DIR') or os.path.expanduser('~/.claude'), 'projects')
+seen, files = {}, {}
+for path in glob.glob(root + '/**/*.jsonl', recursive=True):
+    by = 'workers' if '/subagents/' in path or os.path.basename(path).startswith('agent-') else 'main'
+    for line in open(path, errors='ignore'):
+        try:
+            message = json.loads(line).get('message')
+        except Exception:
+            continue
+        if isinstance(message, dict) and message.get('id') and isinstance(message.get('usage'), dict):
+            seen[message['id']] = (by, message.get('model') or 'unknown', message['usage'])
+            files[message['id']] = path
+rows = collections.defaultdict(lambda: [set(), 0, 0, 0, 0, 0])
+for id, (by, model, u) in seen.items():
+    split = u.get('cache_creation') or {}
+    written, hour = u.get('cache_creation_input_tokens') or 0, split.get('ephemeral_1h_input_tokens') or 0
+    counts = [u.get('input_tokens') or 0, max(0, written - hour), hour, u.get('cache_read_input_tokens') or 0, u.get('output_tokens') or 0]
+    if sum(counts):
+        row = rows[(by, model)]
+        row[0].add(files[id])
+        row[1:] = [a + b for a, b in zip(row[1:], counts)]
+names = ['input', 'cache_write_5m', 'cache_write_1h', 'cache_read', 'output']
+print(json.dumps([{'by': by, 'model': model, 'transcripts': len(r[0]), **dict(zip(names, r[1:]))} for (by, model), r in rows.items()]))
+PYTHON;
+
+    public static function countTokensGuide(): string
+    {
+        return "Run this with Bash exactly as it is, once your work is done. It reads only this run's own transcripts and prints only totals. "
+            ."Pass the list it prints, unchanged, as tokens. If it fails or prints an empty list, leave tokens out: never estimate them, never try another way, "
+            ."and never print anything else from those files.\n\npython3 - <<'PY'\n".self::COUNT_TOKENS_SCRIPT."\nPY";
+    }
+
+    /**
+     * Closes a run aiku saved when it started the routine (ChatAiRunKindEnum::startedByAiku), once, with what it did.
+     *
+     * @param  list<array<string, int|string>>|null  $tokens
+     */
+    public function finishWith(string $result, string $channel, int $done, ?array $tokens): bool
+    {
+        return self::whereKey($this->id)->whereNull('finished_at')->update([
+            'finished_at'      => now(),
+            'last_activity_at' => now(),
+            'counts'           => json_encode($done > 0 ? [$result => [$channel => $done]] : []),
+            'found_nothing'    => $done === 0,
+            'tokens'           => $tokens === null ? null : json_encode($tokens),
+        ]) === 1;
+    }
+
+    /**
      * Counts work that must leave no outcome, as an outcome settles the customer's message and the
      * team would get no draft for it. Locked, as a run's workers report at the same time.
      */
