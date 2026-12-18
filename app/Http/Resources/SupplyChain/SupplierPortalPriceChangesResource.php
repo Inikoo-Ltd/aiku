@@ -68,6 +68,9 @@ class SupplierPortalPriceChangesResource extends JsonResource
             'units_per_carton' => $this->units_per_carton ? (int) $this->units_per_carton : null,
             'price_change' => $priceChange,
             'cannot_make_reported_at' => $this->openCannotMakeReport?->submitted_at,
+            'cannot_make_withdraw_url' => $this->openCannotMakeReport?->supplier_share_link_id && $request->route('token')
+                ? route('grp.supplier_share.submission.withdraw_cannot_make', [$request->route('token'), $this->openCannotMakeReport->id])
+                : null,
         ];
     }
 }

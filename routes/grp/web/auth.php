@@ -45,6 +45,7 @@ use App\Actions\SupplyChain\SupplierShareLink\UpdateSupplierPortalPurchaseOrderD
 use App\Actions\SupplyChain\SupplierShareLink\SendSupplierShareCode;
 use App\Actions\SupplyChain\SupplierSubmission\ImportSupplierPortalProductProposals;
 use App\Actions\SupplyChain\SupplierSubmission\StoreSupplierPortalSubmission;
+use App\Actions\SupplyChain\SupplierSubmission\WithdrawSupplierProductCannotMake;
 use App\Actions\SupplyChain\SupplierShareLink\UI\DownloadSupplierPortalProductProposalTemplate;
 use App\Actions\SupplyChain\SupplierShareLink\UI\ShowSupplierShare;
 use App\Actions\SupplyChain\SupplierShareLink\VerifySupplierShareCode;
@@ -77,6 +78,7 @@ Route::prefix('supplier-share/{token}')->as('supplier_share.')->where(['token' =
         Route::post('product-proposals/import', ImportSupplierPortalProductProposals::class)->middleware('throttle:supplier-portal-batch')->name('product_proposals.import');
         Route::post('submissions/{type}', StoreSupplierPortalSubmission::class)->middleware('throttle:supplier-portal-submit')->where('type', '[a-z_]+')->name('submit');
         Route::post('submissions/{submission}/update', [StoreSupplierPortalSubmission::class, 'inSubmission'])->middleware('throttle:supplier-portal-submit')->whereNumber('submission')->name('submission.update');
+        Route::post('submissions/{submission}/withdraw-cannot-make', [WithdrawSupplierProductCannotMake::class, 'inSupplierPortal'])->middleware('throttle:supplier-portal-submit')->whereNumber('submission')->name('submission.withdraw_cannot_make');
         Route::post('order-proposals', StoreSupplierPortalOrderProposal::class)->middleware('throttle:supplier-portal-submit')->name('order_proposals.store');
         Route::post('order-plan/review-request', RequestSupplierPortalPlanReview::class)->middleware('throttle:supplier-portal-submit')->name('order_plan.review_request');
         Route::post('profile', UpdateSupplierPortalProfile::class)->middleware('throttle:supplier-portal-submit')->name('profile.update');

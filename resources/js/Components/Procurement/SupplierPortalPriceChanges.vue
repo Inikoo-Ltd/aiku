@@ -44,6 +44,7 @@ interface ProductRow {
 	units_per_carton: number | null
 	price_change: PriceChange | null
 	cannot_make_reported_at: string | null
+	cannot_make_withdraw_url: string | null
 }
 
 const props = defineProps<{
@@ -63,6 +64,17 @@ const selected = ref<ProductRow | null>(null)
 const editing = computed(() => (selected.value?.price_change?.editable ? selected.value.price_change : null))
 const cannotMakeLabel = ctrans("Can't make it any more")
 const reporting = ref<ProductRow | null>(null)
+const withdrawingId = ref<number | null>(null)
+const withdrawCannotMake = (row: ProductRow) => {
+	if (!row.cannot_make_withdraw_url) {
+		return
+	}
+	router.post(row.cannot_make_withdraw_url, {}, {
+		preserveScroll: true,
+		onStart: () => (withdrawingId.value = row.id),
+		onFinish: () => (withdrawingId.value = null),
+	})
+}
 const isReporting = computed({
 	get: () => reporting.value !== null,
 	set: (value: boolean) => {
@@ -175,7 +187,8 @@ const stateClass: Record<string, string> = {
 									<template #icon><FontAwesomeIcon :icon="row.price_change?.editable ? 'fal fa-pen' : 'fal fa-tag'" fixed-width aria-hidden="true" /></template>
 								</Button>
 								<span v-if="row.cannot_make_reported_at" class="text-xs text-gray-500">{{ ctrans("Reported as no longer made (:date)", { date: day(row.cannot_make_reported_at) }) }}</span>
-								<Button v-else type="tertiary" size="xs" :label="cannotMakeLabel" @click="reporting = row">
+								<Button v-if="row.cannot_make_withdraw_url" type="tertiary" size="xs" :label="ctrans('We can make it again')" :loading="withdrawingId === row.id" @click="withdrawCannotMake(row)" />
+								<Button v-if="!row.cannot_make_reported_at" type="tertiary" size="xs" :label="cannotMakeLabel" @click="reporting = row">
 									<template #icon><FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" /></template>
 								</Button>
 							</div>
@@ -236,7 +249,8 @@ const stateClass: Record<string, string> = {
 							<template #icon><FontAwesomeIcon :icon="item.price_change?.editable ? 'fal fa-pen' : 'fal fa-tag'" fixed-width aria-hidden="true" /></template>
 						</Button>
 						<span v-if="item.cannot_make_reported_at" class="text-xs text-gray-500">{{ ctrans("Can't make: :date", { date: day(item.cannot_make_reported_at) }) }}</span>
-						<Button v-else type="tertiary" size="xxs" :label="cannotMakeLabel" @click="reporting = item">
+						<Button v-if="item.cannot_make_withdraw_url" type="tertiary" size="xxs" :label="ctrans('We can make it again')" :loading="withdrawingId === item.id" @click="withdrawCannotMake(item)" />
+						<Button v-if="!item.cannot_make_reported_at" type="tertiary" size="xxs" :label="cannotMakeLabel" @click="reporting = item">
 							<template #icon><FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" /></template>
 						</Button>
 					</div>

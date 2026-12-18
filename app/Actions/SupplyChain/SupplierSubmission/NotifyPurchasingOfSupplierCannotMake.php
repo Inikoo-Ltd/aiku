@@ -22,14 +22,15 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Tells the purchasing leads of every organisation that buys the product, and whoever last ordered it there, that the
- * supplier or its agent says it can no longer be made, with the reason. Same people as an availability change.
+ * supplier or its agent says it can no longer be made, with the reason, and again when the report is withdrawn because
+ * it can be made again. Same people as an availability change.
  */
 class NotifyPurchasingOfSupplierCannotMake
 {
     use AsAction;
     use Localizable;
 
-    public function handle(SupplierSubmission $submission, ?User $reportedBy): int
+    public function handle(SupplierSubmission $submission, ?User $reportedBy, bool $withdrawn = false): int
     {
         $supplierProduct = $submission->supplierProduct;
         if (!$supplierProduct) {
@@ -48,9 +49,13 @@ class NotifyPurchasingOfSupplierCannotMake
                     continue;
                 }
                 $locale = Language::find($user->language_id)?->code ?: config('app.locale');
-                $this->withLocale($locale, function () use ($submission, $supplierProduct, $orgSupplierProduct, $user) {
-                    $title = __(":code: supplier can't make it any more", ['code' => $supplierProduct->code]);
-                    $body  = self::summary($submission);
+                $this->withLocale($locale, function () use ($submission, $supplierProduct, $orgSupplierProduct, $user, $withdrawn) {
+                    $title = $withdrawn
+                        ? __(':code: the supplier can make it again', ['code' => $supplierProduct->code])
+                        : __(":code: supplier can't make it any more", ['code' => $supplierProduct->code]);
+                    $body  = $withdrawn
+                        ? __(':who withdrew the report: :report', ['who' => $submission->data['withdrawn_by_name'] ?? '', 'report' => self::summary($submission)])
+                        : self::summary($submission);
 
                     NotifyUserOnChosenChannels::run(
                         $user,

@@ -1,4 +1,10 @@
 {
+    ":code: the supplier can make it again": ":code: furnizorul îl poate produce din nou",
+    ":who withdrew the report: :report": ":who a retras raportul: :report",
+    "It can be made again": "Se poate produce din nou",
+    "We can make it again": "Îl putem produce din nou",
+    "Withdrawn on": "Retras pe",
+    "Withdrawn by": "Retras de",
     "Moulds or tooling": "Matrițe sau scule",
     "Raw material no longer available": "Materia primă nu mai este disponibilă",
     "Production line stopped": "Linia de producție oprită",

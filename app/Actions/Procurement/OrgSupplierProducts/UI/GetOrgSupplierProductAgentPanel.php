@@ -158,6 +158,7 @@ class GetOrgSupplierProductAgentPanel
                 ] : null,
                 'reasons' => SupplierCannotMakeReasonEnum::labels(),
                 'route'   => $canEdit ? $this->route('grp.models.org.org_supplier_product.cannot_make', $orgSupplierProduct, $viewingOrganisation) : null,
+                'withdraw_route' => $canEdit && $report ? $this->route('grp.models.org.org_supplier_product.cannot_make.withdraw', $orgSupplierProduct, $viewingOrganisation) : null,
             ],
             'update_route'  => $canEdit ? $this->route('grp.models.org.org_supplier_product.agent_details.update', $orgSupplierProduct, $viewingOrganisation) : null,
         ];

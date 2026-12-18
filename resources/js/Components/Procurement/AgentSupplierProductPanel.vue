@@ -66,6 +66,7 @@ const props = defineProps<{
             report: { summary: string; state: string } | null
             reasons: Record<string, string>
             route: routeType | null
+            withdraw_route?: routeType | null
         }
         production_calendar: {
             months: Record<string, string | null>
@@ -275,6 +276,18 @@ const reportCannotMake = () => {
         return
     }
     cannotMakeForm.post(route(reportRoute.name, reportRoute.parameters), { preserveScroll: true, onSuccess: () => cannotMakeForm.reset() })
+}
+const withdrawing = ref(false)
+const withdrawCannotMake = () => {
+    const withdrawRoute = props.panel.cannot_make.withdraw_route
+    if (!withdrawRoute) {
+        return
+    }
+    router.post(route(withdrawRoute.name, withdrawRoute.parameters), {}, {
+        preserveScroll: true,
+        onStart: () => (withdrawing.value = true),
+        onFinish: () => (withdrawing.value = false),
+    })
 }
 
 const statusTone: Record<string, "emerald" | "amber" | "red"> = { available: "emerald", limited: "amber", unavailable: "red" }
@@ -652,6 +665,9 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                 <div v-if="panel.cannot_make.report" class="space-y-1 text-sm">
                     <p class="text-gray-800">{{ panel.cannot_make.report.summary }}</p>
                     <p class="text-xs text-gray-500">{{ panel.cannot_make.report.state }}</p>
+                    <div v-if="panel.cannot_make.withdraw_route" class="flex justify-end pt-1">
+                        <Button type="tertiary" :label="ctrans('It can be made again')" :loading="withdrawing" @click="withdrawCannotMake" />
+                    </div>
                 </div>
                 <div v-else class="space-y-2">
                     <p class="text-xs text-gray-500">{{ ctrans("The supplier can no longer make this product? Tell purchasing why. Nothing changes on the product: purchasing decides what to do.") }}</p>

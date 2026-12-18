@@ -1,4 +1,10 @@
 {
+    ":code: the supplier can make it again": ":code：供应商可以重新生产",
+    ":who withdrew the report: :report": ":who 撤回了报告：:report",
+    "It can be made again": "可以重新生产",
+    "We can make it again": "我们可以重新生产",
+    "Withdrawn on": "撤回日期",
+    "Withdrawn by": "撤回人",
     "Moulds or tooling": "模具或工装",
     "Raw material no longer available": "原材料已无法获得",
     "Production line stopped": "生产线已停止",

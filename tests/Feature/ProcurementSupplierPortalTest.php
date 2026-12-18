@@ -1599,6 +1599,25 @@ test('INI-644 a supplier says it can no longer make a product: nothing changes o
 
     $this->post(route('grp.models.supplier_submission.decide', $report->id), ['state' => 'not_proceeding', 'feedback' => 'We still get them'])->assertSessionHasNoErrors();
     expect($line()['cannot_make'])->toBeNull();
+    Auth::logout();
+
+    $this->post($submit, ['supplier_product_id' => $supplierProduct->id, 'cannot_make_reason' => 'raw_material'])->assertSessionHasNoErrors();
+    $again = SupplierSubmission::where('supplier_id', $supplier->id)->where('type', SupplierSubmissionTypeEnum::CANNOT_MAKE)->latest('id')->first();
+    $this->get(route('grp.supplier_share.show', $token))
+        ->assertInertia(fn ($page) => $page->where('price_changes.data.0.cannot_make_withdraw_url', route('grp.supplier_share.submission.withdraw_cannot_make', [$token, $again->id])));
+    actingAs($buyer);
+    $this->get(route('grp.supply-chain.suppliers.portal_preview', $supplier))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('price_changes.data.0.cannot_make_withdraw_url', null));
+    Auth::logout();
+    $this->post(route('grp.supplier_share.submission.withdraw_cannot_make', [$token, $again->id]))->assertRedirect();
+    expect($again->fresh())
+        ->state->toBe(SupplierSubmissionStateEnum::NOT_PROCEEDING)
+        ->and($again->fresh()->data)->toHaveKeys(['withdrawn_at', 'withdrawn_by_name'])
+        ->and($supplierProduct->fresh()->openCannotMakeReport)->toBeNull()
+        ->and($productBefore())->toBe($before);
+    Notification::assertSentToTimes($buyer, SupplierProductAvailabilityChangedNotification::class, 3);
+    $this->post(route('grp.supplier_share.submission.withdraw_cannot_make', [$token, $again->id]))->assertNotFound();
 });
 
 test('INI-644 agent staff report a product the supplier can no longer make, but cannot rename a client order, move supplier products or link a client SKO', function () {
@@ -1637,4 +1656,13 @@ test('INI-644 agent staff report a product the supplier can no longer make, but 
     Auth::logout();
     $this->post(route('grp.supplier_share.submission.update', [$token, $submission->id]), ['cannot_make_reason' => 'other', 'note' => 'Edited'])->assertNotFound();
     expect(IndexSupplierPortalSubmissions::make()->handle($orgSupplier->supplier, 'submissions')->pluck('id'))->not->toContain($submission->id);
+    $this->post(route('grp.supplier_share.submission.withdraw_cannot_make', [$token, $submission->id]))->assertNotFound();
+
+    actingAs($agentStaff);
+    $this->post(route('grp.models.org.org_supplier_product.cannot_make.withdraw', [$agentOrganisation->id, $notTheAgentsProduct->id]))->assertNotFound();
+    $this->post(route('grp.models.org.org_supplier_product.cannot_make.withdraw', [$agentOrganisation->id, $orgSupplierProduct->id]))->assertRedirect();
+    expect($submission->fresh()->state)->toBe(SupplierSubmissionStateEnum::NOT_PROCEEDING)
+        ->and($submission->fresh()->data['withdrawn_by_name'])->toBe($agentStaff->contact_name ?: $agentStaff->username)
+        ->and($orgSupplierProduct->supplierProduct->fresh()->openCannotMakeReport)->toBeNull();
+    $this->post(route('grp.models.org.org_supplier_product.cannot_make.withdraw', [$agentOrganisation->id, $orgSupplierProduct->id]))->assertNotFound();
 });

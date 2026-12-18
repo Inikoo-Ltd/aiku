@@ -109,6 +109,8 @@ const fieldLabels: Record<string, string> = {
 	requested_change: ctrans("Change asked"),
 	cannot_make_reason: ctrans("Reason"),
 	reported_by_name: ctrans("Reported by the agent"),
+	withdrawn_at: ctrans("Withdrawn on"),
+	withdrawn_by_name: ctrans("Withdrawn by"),
 }
 
 const locale = useLocaleStore()
@@ -117,6 +119,9 @@ const priceCurrency = computed(() => props.submission.data.currency ?? props.sub
 const fieldValue = (field: string, value: unknown) => {
 	if (field === "designation") {
 		return props.decide.designations[value as string] ?? value
+	}
+	if (field === "withdrawn_at") {
+		return useFormatTime(value as string)
 	}
 	if (field === "proposed_price") {
 		return locale.currencyFormatUnitCost(priceCurrency.value, value as string)

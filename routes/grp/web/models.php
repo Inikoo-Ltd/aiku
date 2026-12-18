@@ -830,6 +830,7 @@ use App\Actions\SupplyChain\Supplier\UpdateSupplier;
 use App\Actions\SupplyChain\SupplierPortalContact\StoreSupplierPortalEmail;
 use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
 use App\Actions\SupplyChain\SupplierSubmission\ReportSupplierProductCannotMake;
+use App\Actions\SupplyChain\SupplierSubmission\WithdrawSupplierProductCannotMake;
 use App\Actions\SupplyChain\SupplierSubmission\UpdateSupplierPortalSettings;
 use App\Actions\SupplyChain\SupplierShareLink\RevokeSupplierShareLink;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
@@ -1376,6 +1377,7 @@ Route::name('org.')->prefix('org/{organisation:id}')->group(function () {
     Route::post('stock-delivery-service-invoice', StoreStockDeliveryServiceInvoice::class)->name('stock_delivery_service_invoice.store');
     Route::patch('org-supplier-product/{orgSupplierProduct:id}/agent-details', UpdateOrgSupplierProductAgentDetails::class)->name('org_supplier_product.agent_details.update')->withoutScopedBindings();
     Route::post('org-supplier-product/{orgSupplierProduct:id}/cannot-make', ReportSupplierProductCannotMake::class)->name('org_supplier_product.cannot_make')->withoutScopedBindings();
+    Route::post('org-supplier-product/{orgSupplierProduct:id}/cannot-make/withdraw', WithdrawSupplierProductCannotMake::class)->name('org_supplier_product.cannot_make.withdraw')->withoutScopedBindings();
     Route::post('agent-supplier-product/{supplierProduct:id}/set-preferred', SetAgentSupplierProductPreferred::class)->name('agent_supplier_product.set_preferred')->withoutScopedBindings();
     Route::patch('agent-supplier/{supplier:id}/family/{stockFamily:id}', UpdateAgentSupplierStockFamily::class)->name('agent_supplier.family.update')->withoutScopedBindings();
     Route::patch('agent-supplier/{supplier:id}/contacts', UpdateAgentSupplierContacts::class)->name('agent_supplier.contacts.update')->withoutScopedBindings();

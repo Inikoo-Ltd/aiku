@@ -1,4 +1,10 @@
 {
+    ":code: the supplier can make it again": ":code: o fornecedor pode voltar a fabricá-lo",
+    ":who withdrew the report: :report": ":who retirou o aviso: :report",
+    "It can be made again": "Pode voltar a ser fabricado",
+    "We can make it again": "Podemos voltar a fabricá-lo",
+    "Withdrawn on": "Retirado em",
+    "Withdrawn by": "Retirado por",
     "Moulds or tooling": "Moldes ou ferramentas",
     "Raw material no longer available": "Matéria-prima já não disponível",
     "Production line stopped": "Linha de produção parada",
