@@ -1,4 +1,7 @@
 {
+    ":code: that makes :total, :extra more than the delivery sent. Is it extra stock that arrived? To move stock to another location use Move stock, not put away again.": ":code: to daje :total, o :extra więcej, niż wysłano w dostawie. Czy to dodatkowy towar, który dotarł? Aby przenieść zapasy w inne miejsce, użyj Przenieś zapasy, a nie odkładaj ich ponownie.",
+    "More than the delivery sent": "Więcej, niż wysłano w dostawie",
+    "Yes, extra stock": "Tak, dodatkowy towar",
     "Reference or product code": "Numer lub kod produktu",
     "Production output: put away all": "Wyjście z produkcji: odłóż wszystko",
     "Production output: :quantity SKO typed, shared by the jobs of the row, oldest first|Production output: :quantity SKOs typed, shared by the jobs of the row, oldest first": "Wyjście z produkcji: wpisano :quantity SKO, podzielone między zlecenia wiersza, od najstarszego|Wyjście z produkcji: wpisano :quantity SKO, podzielone między zlecenia wiersza, od najstarszego|Wyjście z produkcji: wpisano :quantity SKO, podzielone między zlecenia wiersza, od najstarszego",

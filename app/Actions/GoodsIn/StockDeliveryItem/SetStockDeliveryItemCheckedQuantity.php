@@ -37,6 +37,7 @@ class SetStockDeliveryItemCheckedQuantity extends OrgAction
             'unit_quantity_checked' => ['required_without_all:sko_quantity_checked,sko_quantity_to_place', 'numeric', 'gte:0'],
             'sko_quantity_checked'  => ['sometimes', 'numeric', 'gte:0'],
             'sko_quantity_to_place' => ['sometimes', 'numeric', 'gte:0'],
+            'confirm_surplus'       => ['sometimes', 'boolean'],
         ];
     }
 
@@ -44,14 +45,41 @@ class SetStockDeliveryItemCheckedQuantity extends OrgAction
     {
         $stockDelivery = $this->stockDeliveryItem->stockDelivery;
 
-        if ($this->stockDeliveryItem->canBeReceivedAfterAll()) {
+        if (!$this->stockDeliveryItem->canBeReceivedAfterAll()
+            && ($this->stockDeliveryItem->state === StockDeliveryItemStateEnum::CANCELLED
+                || !($stockDelivery->isInGoodsIn() || $stockDelivery->state === StockDeliveryStateEnum::BOOKED_IN))) {
+            $validator->errors()->add('unit_quantity_checked', __('Items can only be checked while the delivery is being booked in'));
+
             return;
         }
 
-        if ($this->stockDeliveryItem->state === StockDeliveryItemStateEnum::CANCELLED
-            || !($stockDelivery->isInGoodsIn() || $stockDelivery->state === StockDeliveryStateEnum::BOOKED_IN)) {
-            $validator->errors()->add('unit_quantity_checked', __('Items can only be checked while the delivery is being booked in'));
+        if (!$this->asAction && $validator->errors()->isEmpty()) {
+            $this->ensureSurplusConfirmed($validator);
         }
+    }
+
+    /**
+     * A web count that takes a line above what the delivery sent must be confirmed as extra stock: putting the same
+     * goods away again on another location doubled AR26887 (HELP-5298). The mobile apps are not asked yet.
+     */
+    private function ensureSurplusConfirmed(Validator $validator): void
+    {
+        $data     = $validator->getData();
+        $expected = (float) $this->stockDeliveryItem->unit_quantity;
+        $current  = (float) $this->stockDeliveryItem->unit_quantity_checked;
+        $checked  = $this->checkedUnits($this->stockDeliveryItem, Arr::only($data, ['unit_quantity_checked', 'sko_quantity_checked', 'sko_quantity_to_place']));
+
+        if ($checked - $expected < 0.00005 || $checked <= $current || filter_var($data['confirm_surplus'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            return;
+        }
+
+        $unitsPerSko = $this->stockDeliveryItem->unitsPerSko();
+
+        $validator->errors()->add('confirm_surplus', __(':code: that makes :total, :extra more than the delivery sent. Is it extra stock that arrived? To move stock to another location use Move stock, not put away again.', [
+            'code'  => $this->stockDeliveryItem->orgStock?->code,
+            'total' => round($checked / $unitsPerSko, 4),
+            'extra' => round(($checked - $expected) / $unitsPerSko, 4),
+        ]));
     }
 
     private function checkedUnits(StockDeliveryItem $stockDeliveryItem, array $modelData): float

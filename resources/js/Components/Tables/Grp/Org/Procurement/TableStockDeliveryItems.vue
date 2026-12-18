@@ -443,6 +443,35 @@ function onCheckedSaved() {
     reloadStockDelivery()
 }
 
+const typedCheckedQuantity = reactive<Record<number, number>>({})
+const checkedResets = reactive<Record<number, number>>({})
+
+function resetCheckedBox(item: any) {
+    checkedResets[item.id] = (checkedResets[item.id] ?? 0) + 1
+}
+
+function onCheckedError(error: any, item: any, proxyItem: any) {
+    const surplusMessage = error?.errors?.confirm_surplus?.[0]
+    if (!surplusMessage) {
+        proxyItem.checkedError = error?.message || ctrans('Something went wrong')
+        return
+    }
+
+    confirm.require({
+        group: 'stock-delivery',
+        header: ctrans('More than the delivery sent'),
+        message: surplusMessage,
+        acceptProps: { label: ctrans('Yes, extra stock') },
+        rejectProps: { label: ctrans('Cancel') },
+        accept: () => changeState(item, item.checkedRoute, {
+            [item.is_partially_placed ? 'sko_quantity_to_place' : 'sko_quantity_checked']: typedCheckedQuantity[item.id],
+            confirm_surplus: true,
+        }),
+        reject: () => resetCheckedBox(item),
+        onHide: () => resetCheckedBox(item),
+    })
+}
+
 const selectedLocationCode = reactive<Record<number, string | null>>({})
 const isModalLocation = ref(false)
 const selectedOtherLocation = reactive<Record<number, { id: number, code: string } | null>>({})
@@ -1271,13 +1300,12 @@ async function savePackedInside(item: any, outerItemId: number | null) {
             <div class="grid justify-items-end gap-y-2" v-if="item.checkedRoute">
                 <span v-if="item.is_partially_placed" class="whitespace-nowrap text-xs text-gray-500">{{ ctrans('Next count, on top of :placed placed', { placed: formatQuantity(Number(item.sko_quantity_placed)) }) }}</span>
                 <NumberWithButtonSave
-                    :key="`checked-${item.id}-${item.is_partially_placed}-${item.unit_quantity_placed}`"
+                    :key="`checked-${item.id}-${item.is_partially_placed}-${item.unit_quantity_placed}-${checkedResets[item.id] ?? 0}`"
                     noUndoButton
-                    @onError="(error: any) => {
-                        proxyItem.errors = Object.values(error || {})
-                    }"
+                    noErrorNotify
+                    @onError="(error: any) => onCheckedError(error, item, proxyItem)"
                     :modelValue="Number(item.is_partially_placed ? item.placement_remaining : item.sko_quantity_checked)"
-                    @update:modelValue="() => proxyItem.errors ? proxyItem.errors = null : undefined"
+                    @update:modelValue="(value: number) => { typedCheckedQuantity[item.id] = value; proxyItem.checkedError = null }"
                     saveOnForm
                     isUseAxios
                     isWithRefreshModel
@@ -1337,6 +1365,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                         </div>
                     </template>
                 </NumberWithButtonSave>
+                <span v-if="proxyItem.checkedError" class="max-w-56 text-right text-xs text-red-600">{{ proxyItem.checkedError }}</span>
                 <StockDeliveryItemBatches
                     v-if="item.batchesRoute || item.batches?.length || item.is_batch_tracked"
                     :batches="item.batches ?? []"

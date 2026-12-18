@@ -1,4 +1,7 @@
 {
+    ":code: that makes :total, :extra more than the delivery sent. Is it extra stock that arrived? To move stock to another location use Move stock, not put away again.": ":code: to je spolu :total, o :extra viac, než dodávka poslala. Sú to zásoby navyše, ktoré prišli? Na presun zásob na iné miesto použite Presunúť zásoby, nie opätovné uskladnenie.",
+    "More than the delivery sent": "Viac, než dodávka poslala",
+    "Yes, extra stock": "Áno, zásoby navyše",
     "Reference or product code": "Referencia alebo kód produktu",
     "Production output: put away all": "Výstup z výroby: zaskladniť všetko",
     "Production output: :quantity SKO typed, shared by the jobs of the row, oldest first|Production output: :quantity SKOs typed, shared by the jobs of the row, oldest first": "Výstup z výroby: zadané :quantity SKO, rozdelené medzi príkazy riadku, najstarší prvý|Výstup z výroby: zadané :quantity SKO, rozdelené medzi príkazy riadku, najstarší prvý|Výstup z výroby: zadaných :quantity SKO, rozdelených medzi príkazy riadku, najstarší prvý",

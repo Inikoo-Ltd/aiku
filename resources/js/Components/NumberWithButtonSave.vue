@@ -65,6 +65,7 @@ const props = defineProps<{
 	isWithRefreshModel?: boolean
 	denominator?: number
 	disableInput?: boolean
+	noErrorNotify?: boolean
 }>()
 
 const emits = defineEmits<{
@@ -116,7 +117,7 @@ const onSaveViaForm = async () => {
 			// console.log('ee axios', form.processing)
 		} catch (error) {
 			emits("onError", error?.response?.data)
-			notify({
+			if (!props.noErrorNotify) notify({
 				title: ctrans("Something went wrong"),
 				text: error?.response?.data?.message || error?.response?.data,
 				type: "error",
@@ -135,7 +136,7 @@ const onSaveViaForm = async () => {
 				preserveScroll: true,
 				onError: (errors) => {
 					emits("onError", errors)
-					notify({
+					if (!props.noErrorNotify) notify({
 						title: ctrans("Something went wrong"),
 						text: errors?.message || 'Failed to process this action',
 						type: "error",

@@ -633,6 +633,18 @@ test('a line counted and put away in lots stays pending until all expected is on
                 [23.0, $shelfB->location->code, [['code' => 'LOT-B', 'quantity' => 23.0]]],
             ])
             ->and($row['sowings'][0]['sowed_at'])->not->toBeNull();
+
+        $checkedRoute = route('grp.models.stock-delivery-item.set-checked', $item->id);
+        $this->patch($checkedRoute, ['sko_quantity_checked' => 30])->assertSessionHasNoErrors();
+        $this->patch($checkedRoute, ['sko_quantity_checked' => 40])->assertSessionHasErrors('confirm_surplus');
+        expect((float) $item->refresh()->unit_quantity_checked)->toBe(180.0)
+            ->and($item->state)->toBe(StockDeliveryItemStateEnum::PLACED);
+
+        $this->patch($checkedRoute, ['sko_quantity_checked' => 40, 'confirm_surplus' => true])->assertSessionHasNoErrors();
+        expect((float) $item->refresh()->unit_quantity_checked)->toBe(240.0);
+
+        SetStockDeliveryItemCheckedQuantity::make()->action($item, ['sko_quantity_checked' => 50]);
+        expect((float) $item->refresh()->unit_quantity_checked)->toBe(300.0);
     } finally {
         $orgStock->update(['packed_in' => $packedIn]);
     }

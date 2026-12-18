@@ -1,4 +1,7 @@
 {
+    ":code: that makes :total, :extra more than the delivery sent. Is it extra stock that arrived? To move stock to another location use Move stock, not put away again.": ":code: asta face :total, cu :extra mai mult decât a trimis livrarea. Este stoc în plus care a sosit? Pentru a muta stocul în altă locație folosește Mută stocul, nu-l depozita din nou.",
+    "More than the delivery sent": "Mai mult decât a trimis livrarea",
+    "Yes, extra stock": "Da, stoc în plus",
     "Reference or product code": "Referință sau cod de produs",
     "Production output: put away all": "Ieșire din producție: depozitează tot",
     "Production output: :quantity SKO typed, shared by the jobs of the row, oldest first|Production output: :quantity SKOs typed, shared by the jobs of the row, oldest first": "Ieșire din producție: :quantity SKO introdus, împărțit între comenzile rândului, cea mai veche prima|Ieșire din producție: :quantity SKO-uri introduse, împărțite între comenzile rândului, cea mai veche prima|Ieșire din producție: :quantity de SKO-uri introduse, împărțite între comenzile rândului, cea mai veche prima",

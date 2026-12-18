@@ -1,4 +1,7 @@
 {
+    ":code: that makes :total, :extra more than the delivery sent. Is it extra stock that arrived? To move stock to another location use Move stock, not put away again.": ":code：这样合计 :total，比到货单发来的多 :extra。这是额外到货的库存吗？要把库存移到其他库位，请使用“移动库存”，不要再次上架。",
+    "More than the delivery sent": "比到货单发来的多",
+    "Yes, extra stock": "是，额外库存",
     "Reference or product code": "参考号或产品代码",
     "Production output: put away all": "生产产出：全部上架",
     "Production output: :quantity SKO typed, shared by the jobs of the row, oldest first|Production output: :quantity SKOs typed, shared by the jobs of the row, oldest first": "生产产出：输入 :quantity 个 SKO，由该行的工单分摊，最早的优先|生产产出：输入 :quantity 个 SKO，由该行的工单分摊，最早的优先",
