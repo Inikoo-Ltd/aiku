@@ -36,11 +36,4 @@ class DeletePalletReturnAddress extends OrgAction
         $this->initialisationFromFulfilment($palletReturn->fulfilment, $request);
         $this->handle($palletReturn);
     }
-
-    public function action(PalletReturn $palletreturn): PalletReturn
-    {
-        $this->asAction = true;
-        $this->initialisationFromShop($palletreturn->shop, []);
-        return $this->handle($palletreturn);
-    }
 }
