@@ -2052,6 +2052,53 @@ test('an order raises to produce lines for stock already promised to earlier ord
     expect($submit())->toBe([]);
 });
 
+test('stock made for an order still waiting to be paid is not free for the next order, which raises its own to produce line', function () {
+    [, , $shop] = createShop();
+    [, $product] = createProduct($shop);
+    $orgStock    = $product->orgStocks()->first();
+    if (!Artefact::where('organisation_id', $shop->organisation_id)->where('org_stock_id', $orgStock->id)->exists()) {
+        StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'UNPAID-01', 'name' => 'Unpaid'])
+            ->update(['org_stock_id' => $orgStock->id]);
+    }
+    $customer = createCustomer($shop);
+    $order    = function () use ($customer, $product) {
+        $order = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+            'reference'        => 'UNPAID-'.uniqid(),
+            'date'             => date('Y-m-d'),
+            'customer_id'      => $customer->id,
+            'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+            'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        ]);
+        \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->historicAsset, array_merge(\App\Models\Ordering\Transaction::factory()->definition(), ['quantity_ordered' => 1]));
+        $order->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED]);
+
+        return $order->refresh();
+    };
+
+    $orgStock->update(['quantity_in_locations' => 0, 'quantity_available' => 0]);
+    $unpaid      = $order();
+    [$madeLine]  = \App\Actions\Production\PartnerShippingList\StoreToProduceItemsFromOrder::run($unpaid);
+    $job         = StoreJobOrder::make()->action($this->production, []);
+    $madeLine->update(['job_order_id' => $job->id]);
+    $orgStock->update(['quantity_in_locations' => 1, 'quantity_available' => 1]);
+
+    $next = $order();
+    expect(\App\Actions\Production\PartnerShippingList\StoreToProduceItemsFromOrder::run($next))->toBe([]);
+
+    $job->update(['state' => \App\Enums\Production\JobOrder\JobOrderStateEnum::RECEIVED]);
+    $next->transactions()->first()->partnerShoppingListItems()->delete();
+    $lines = \App\Actions\Production\PartnerShippingList\StoreToProduceItemsFromOrder::run($next->refresh());
+    expect($lines)->toHaveCount(1)
+        ->and((float) $lines[0]->quantity)->toBe(1.0);
+
+    $unpaid->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::IN_WAREHOUSE]);
+    $next->transactions()->first()->partnerShoppingListItems()->delete();
+    expect(\App\Actions\Production\PartnerShippingList\StoreToProduceItemsFromOrder::run($next->refresh()))->toBe([]);
+
+    $next->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::CANCELLED]);
+    $unpaid->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::CANCELLED]);
+});
+
 test('a bottle filled to order puts a fill line on To Produce, holds the whole order and releases it once filled', function () {
     [, , $shop] = createShop();
     createWarehouse();

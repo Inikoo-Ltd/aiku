@@ -54,6 +54,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Enums/Comms/Outbox/** | .ai/rules/outbox.md |
 | app/Actions/Fulfilment/PalletReturn/*AiOrderEmail* | .ai/rules/pallet-return.md |
 | app/Actions/Dispatching/PartnerShipment/** | .ai/rules/partner-shipment.md |
+| app/Actions/Production/PartnerShippingList/StoreToProduceItemsFromOrder.php | .ai/rules/partner-shipping-list.md |
 | app/Actions/Procurement/PartnerShoppingListItem/**, app/Actions/Procurement/OrgPartner/** | .ai/rules/partner-shopping-list-item.md |
 | app/Actions/Retina/Dropshipping/Portfolio/ZentradaWebApi.php | .ai/rules/portfolio.md |
 | app/Actions/Catalogue/PreferredShipping/** | .ai/rules/preferred-shipping.md |
@@ -73,8 +74,8 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Mcp/Tools/CustomerService*, app/Mcp/Tools/Verba* | .ai/rules/tools.md |
 | app/Enums/UI/** | .ai/rules/u-i.md |
 | app/Enums/SysAdmin/User/UserNotificationEnum.php | .ai/rules/user.md |
-| app/Actions/Helpers/Video/** | .ai/rules/video.md |
 | app/Actions/Chat/Staff/**, app/Http/Resources/Chat/**, app/Mcp/Tools/Verba*, resources/js/Components/Messaging/**, apps/verba-desktop/**, apps/aiku_droid/** | .ai/rules/verba-text.md |
+| app/Actions/Helpers/Video/** | .ai/rules/video.md |
 | app/Actions/Web/WebBlock/** | .ai/rules/web-block.md |
 | app/Actions/Web/WebpageAbTest/** | .ai/rules/webpage-ab-test.md |
 | app/Actions/Web/Webpage/** | .ai/rules/webpage.md |

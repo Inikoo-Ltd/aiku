@@ -9,12 +9,15 @@
 namespace App\Actions\Production\PartnerShippingList;
 
 use App\Actions\Production\JobOrder\FillToOrder;
+use App\Enums\Ordering\Order\OrderStateEnum;
+use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Inventory\OrgStock;
 use App\Models\Ordering\Order;
 use App\Models\Ordering\Transaction;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\Artefact;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class StoreToProduceItemsFromOrder
@@ -96,7 +99,7 @@ class StoreToProduceItemsFromOrder
         foreach ($bulks as $bulk) {
             if ($this->isMadeInHouse($order, $bulk['org_stock'])) {
                 $items[] = $this->shortfallLine($order, $bulk['org_stock'], $bulk['needed']);
-            } elseif ($bulk['production_id'] && ($shortfall = $this->shortfall($bulk['org_stock'], $bulk['needed'])) > 0) {
+            } elseif ($bulk['production_id'] && ($shortfall = $this->shortfall($order, $bulk['org_stock'], $bulk['needed'])) > 0) {
                 $this->boughtBulkShortfalls[] = ['production_id' => $bulk['production_id'], 'org_stock_id' => $bulk['org_stock']->id, 'quantity' => $shortfall];
             }
         }
@@ -110,7 +113,7 @@ class StoreToProduceItemsFromOrder
             return null;
         }
 
-        $shortfall = $this->shortfall($orgStock, $skosNeeded);
+        $shortfall = $this->shortfall($order, $orgStock, $skosNeeded);
         if ($shortfall <= 0) {
             return null;
         }
@@ -130,8 +133,36 @@ class StoreToProduceItemsFromOrder
         return Artefact::where('organisation_id', $order->organisation_id)->where('org_stock_id', $orgStock->id)->exists();
     }
 
-    private function shortfall(OrgStock $orgStock, float $skosNeeded): float
+    private function shortfall(Order $order, OrgStock $orgStock, float $skosNeeded): float
     {
-        return round($skosNeeded - max((float) $orgStock->quantity_available, 0), 3);
+        $free = (float) $orgStock->quantity_available - $this->madeForOrdersWithoutDeliveryNote($order, $orgStock);
+
+        return round($skosNeeded - max($free, 0), 3);
+    }
+
+    /**
+     * quantity_available only holds back stock on a delivery note, so what production made for an order still
+     * submitted (unpaid, or waiting at the gate) looks free to the next order, which then gets no To Produce line
+     * (INI-762). Only the order's own lines whose job was received count: stock an old unpaid order found on the
+     * shelf stays free, and a fill line puts nothing into stock.
+     */
+    private function madeForOrdersWithoutDeliveryNote(Order $order, OrgStock $orgStock): float
+    {
+        return (float) DB::table('partner_shopping_list_items')
+            ->join('transactions', 'transactions.id', 'partner_shopping_list_items.transaction_id')
+            ->join('orders', 'orders.id', 'transactions.order_id')
+            ->join('job_orders', 'job_orders.id', 'partner_shopping_list_items.job_order_id')
+            ->where('partner_shopping_list_items.org_stock_id', $orgStock->id)
+            ->whereNull('partner_shopping_list_items.deleted_at')
+            ->whereNull('partner_shopping_list_items.dismissed_by_user_id')
+            ->whereIn('job_orders.state', [JobOrderStateEnum::RECEIVED->value, JobOrderStateEnum::BOOKING_IN->value, JobOrderStateEnum::BOOKED_IN->value])
+            ->where('orders.state', OrderStateEnum::SUBMITTED->value)
+            ->where('orders.id', '<>', $order->id)
+            ->whereNull('orders.deleted_at')
+            ->whereNull('transactions.deleted_at')
+            ->whereNotExists(fn ($query) => $query->from('job_order_items')
+                ->whereColumn('job_order_items.job_order_id', 'partner_shopping_list_items.job_order_id')
+                ->whereRaw("job_order_items.data->'fill'->>'to_produce_id' = partner_shopping_list_items.id::text"))
+            ->sum('partner_shopping_list_items.quantity');
     }
 }
