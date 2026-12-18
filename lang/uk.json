@@ -8377,5 +8377,21 @@
     "Air freight": "Авіаперевезення",
     "Full container": "Повний контейнер",
     "LCL (shared container)": "LCL (збірний контейнер)",
-    "Parcel": "Посилка"
+    "Parcel": "Посилка",
+    "Master edit": "Зміна в мастері",
+    "AI translation of a master edit": "ШІ-переклад зміни в мастері",
+    "A user": "Користувач",
+    "Restored by :name": "Відновив(ла) :name",
+    "a user": "користувач",
+    "Text before versions were kept": "Текст до збереження версій",
+    "Needs a local check": "Потрібна місцева перевірка",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Тут з’являються сторінки, змінені редагуванням мастера, які ще ніхто не перевірив.",
+    "Changed on": "Змінено",
+    "Master changed": "Мастер змінено",
+    "The history could not be loaded.": "Не вдалося завантажити історію.",
+    "This version could not be restored.": "Не вдалося відновити цю версію.",
+    "History of this text": "Історія цього тексту",
+    "No versions kept yet.": "Збережених версій ще немає.",
+    "Could not mark this page as checked.": "Не вдалося позначити цю сторінку як перевірену.",
+    "Mark as checked": "Позначити як перевірене"
 }

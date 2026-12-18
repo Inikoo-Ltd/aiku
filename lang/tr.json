@@ -17605,5 +17605,21 @@
     "Terms & agreement": "Koşullar ve Sözleşme",
     "Air freight": "Hava taşımacılığı",
     "Full container": "Tam konteyner",
-    "LCL (shared container)": "LCL (paylaşımlı konteyner)"
+    "LCL (shared container)": "LCL (paylaşımlı konteyner)",
+    "Master edit": "Master düzenlemesi",
+    "AI translation of a master edit": "Master düzenlemesinin yapay zekâ çevirisi",
+    "A user": "Bir kullanıcı",
+    "Restored by :name": "Geri yükleyen: :name",
+    "a user": "bir kullanıcı",
+    "Text before versions were kept": "Sürümler saklanmadan önceki metin",
+    "Needs a local check": "Yerel kontrol gerekli",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Master düzenlemesiyle değişen ve henüz kimsenin kontrol etmediği sayfalar burada görünür.",
+    "Changed on": "Değiştirilme tarihi",
+    "Master changed": "Master değişti",
+    "The history could not be loaded.": "Geçmiş yüklenemedi.",
+    "This version could not be restored.": "Bu sürüm geri yüklenemedi.",
+    "History of this text": "Bu metnin geçmişi",
+    "No versions kept yet.": "Henüz saklanmış sürüm yok.",
+    "Could not mark this page as checked.": "Bu sayfa kontrol edildi olarak işaretlenemedi.",
+    "Mark as checked": "Kontrol edildi olarak işaretle"
 }

@@ -24473,5 +24473,21 @@
     "Terms & agreement": "सर्त र सम्झौता",
     "Air freight": "हवाई ढुवानी",
     "Full container": "पूरा कन्टेनर",
-    "LCL (shared container)": "LCL (साझा कन्टेनर)"
+    "LCL (shared container)": "LCL (साझा कन्टेनर)",
+    "Master edit": "मास्टर सम्पादन",
+    "AI translation of a master edit": "मास्टर सम्पादनको AI अनुवाद",
+    "A user": "एक प्रयोगकर्ता",
+    "Restored by :name": ":name ले पुनर्स्थापना गरेको",
+    "a user": "एक प्रयोगकर्ता",
+    "Text before versions were kept": "संस्करण सुरक्षित गर्नु अघिको पाठ",
+    "Needs a local check": "स्थानीय जाँच आवश्यक",
+    "Pages changed by a master edit that nobody has checked yet show here.": "मास्टर सम्पादनले परिवर्तन गरेका र अहिलेसम्म कसैले नजाँचेका पेजहरू यहाँ देखिन्छन्।",
+    "Changed on": "परिवर्तन मिति",
+    "Master changed": "मास्टर परिवर्तन भयो",
+    "The history could not be loaded.": "इतिहास लोड गर्न सकिएन।",
+    "This version could not be restored.": "यो संस्करण पुनर्स्थापना गर्न सकिएन।",
+    "History of this text": "यस पाठको इतिहास",
+    "No versions kept yet.": "अहिलेसम्म कुनै संस्करण सुरक्षित गरिएको छैन।",
+    "Could not mark this page as checked.": "यो पेजलाई जाँचिएको चिन्ह लगाउन सकिएन।",
+    "Mark as checked": "जाँचिएको चिन्ह लगाउनुहोस्"
 }

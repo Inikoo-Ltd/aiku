@@ -99,7 +99,7 @@ class IndexRetinaEcomOrders extends RetinaAction
             $table->column(key: 'state', label: __('Status'), sortable: true, type: 'icon');
             $table->column(key: 'reference', label: __('Reference'), canBeHidden: false, sortable: true, searchable: true);
             $table->column(key: 'date', label: __('Date'), canBeHidden: false, sortable: true, searchable: true, type: 'date');
-            $table->column(key: 'number_item_transactions', label: __('Items'), canBeHidden: false, sortable: true);
+            $table->column(key: 'number_item_transactions', label: __('Products'), canBeHidden: false, sortable: true);
             $table->column(key: 'total_amount', label: __('Total'), canBeHidden: false, sortable: true, align: "right");
         };
     }

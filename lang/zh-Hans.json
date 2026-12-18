@@ -38910,5 +38910,20 @@
     "What we agreed with you. Only our buyers can change it: ask for a change here.": "我们与您的约定。只有我们的采购员可以更改：请在此请求更改。",
     "e.g. Production time is now 90 days": "例如：生产时间现在为 90 天",
     "v:version signed on :date": "v:version，签署于 :date",
-    "Terms & agreement": "条款与协议"
+    "Terms & agreement": "条款与协议",
+    "Master edit": "主数据编辑",
+    "AI translation of a master edit": "主数据编辑的 AI 翻译",
+    "A user": "用户",
+    "Restored by :name": "由 :name 恢复",
+    "a user": "用户",
+    "Text before versions were kept": "保存版本之前的文本",
+    "Needs a local check": "需要本地检查",
+    "Pages changed by a master edit that nobody has checked yet show here.": "被主数据编辑更改且尚无人检查的页面会显示在这里。",
+    "Changed on": "更改日期",
+    "Master changed": "主数据已更改",
+    "The history could not be loaded.": "无法加载历史记录。",
+    "This version could not be restored.": "无法恢复此版本。",
+    "History of this text": "此文本的历史记录",
+    "No versions kept yet.": "尚未保存任何版本。",
+    "Could not mark this page as checked.": "无法将此页面标记为已检查。"
 }

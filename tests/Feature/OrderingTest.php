@@ -88,6 +88,7 @@ use App\Actions\Retina\Dropshipping\Orders\PayRetinaOrderWithBalance;
 use App\Actions\Retina\Ecom\Basket\RetinaEcomUpdateTransaction;
 use App\Actions\Retina\Ecom\Basket\UI\IndexBasketTransactions;
 use App\Actions\Retina\Dropshipping\Orders\IndexRetinaDropshippingOrders;
+use App\Actions\Retina\Dropshipping\Orders\ShowRetinaDropshippingOrder;
 use App\Http\Resources\Fulfilment\RetinaDropshippingOrdersInCustomerSalesChannelResources;
 use App\Actions\Catalogue\Product\StoreProduct;
 use App\Actions\Catalogue\Product\StoreProductWebpage;
@@ -3735,6 +3736,23 @@ test('dispatched order credited for part of its total has nothing left to pay', 
     expect(round($total - (float)$order->payment_amount, 2))->toBe($credit)
         ->and($order->amountStillToPay())->toBe(0.0)
         ->and($listedOrder['amount_to_pay'])->toEqual(0);
+});
+
+test('retina order summary counts product lines as products, not items', function () {
+    $orderData = Order::factory()->definition();
+    data_set($orderData, 'billing_address', new Address(Address::factory()->definition()));
+    data_set($orderData, 'delivery_address', new Address(Address::factory()->definition()));
+
+    $order = StoreOrder::make()->action($this->customer, $orderData);
+    StoreTransaction::make()->action($order, $this->product->historicAsset, [
+        'quantity_ordered' => 2,
+    ]);
+    $order->refresh();
+
+    $productsLine = ShowRetinaDropshippingOrder::make()->getOrderBoxStats($order)['order_summary'][0][0];
+
+    expect($productsLine['label'])->toBe('Products')
+        ->and($productsLine['quantity'])->toBe(1);
 });
 
 test('paid order whose total drops to zero with nothing refunded reads overpaid not refunded', function () {

@@ -205,7 +205,7 @@ class ShowRetinaEcomBasket extends RetinaAction
                         'order_summary' => [
                             [
                                 [
-                                    'label'       => __('Items'),
+                                    'label'       => __('Products'),
                                     'quantity'    => 0,
                                     'price_base'  => 'Multiple',
                                     'price_total' => 0

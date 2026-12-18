@@ -8,6 +8,10 @@
 
 use App\Actions\Catalogue\Product\AskShopkeeperToReviewMasterText;
 use App\Actions\Catalogue\Product\FillShopProductTranslations;
+use App\Actions\Catalogue\TextVersion\CheckCatalogueTextVersions;
+use App\Actions\Catalogue\TextVersion\RestoreCatalogueTextVersion;
+use App\Actions\Web\Website\UI\IndexMasterChangedPages;
+use App\Models\Catalogue\CatalogueTextVersion;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateProductsWithNoDescription;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Models\Catalogue\Shop;
@@ -41,7 +45,10 @@ use App\Enums\Masters\MasterAsset\MasterAssetTypeEnum;
 use App\Enums\Tasks\StaffTaskStatusEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Goods\TradeUnit;
+use App\Models\Helpers\Country;
 use App\Models\Helpers\Language;
+use App\Models\Web\Website;
+use App\Actions\Web\Website\StoreWebsite;
 use App\Models\Helpers\TranslationReview;
 use App\Models\Helpers\TranslationTerm;
 use App\Models\Tasks\StaffTask;
@@ -1785,4 +1792,92 @@ test('turning a variant on makes its options sellable, not just flagged for sale
     expect($minion->variant_id)->toBe($variant->id)
         ->and($minion->is_for_sale)->toBeTrue()
         ->and($minion->status)->not->toBe(\App\Enums\Catalogue\Product\ProductStatusEnum::NOT_FOR_SALE);
+});
+
+test('the shop brief carries the shop brand, domain and market and differs between two shops of one language', function () {
+    $german = Language::where('code', 'de')->first();
+    $this->shop->updateQuietly(['language_id' => $german->id, 'name' => 'AW Gifts Österreich', 'state' => ShopStateEnum::OPEN]);
+    $website = $this->shop->website ?? StoreWebsite::make()->action($this->shop, Website::factory()->definition());
+    $website->updateQuietly(['domain' => 'awgifts.at']);
+    $this->shop->updateQuietly(['country_id' => Country::where('code', 'AT')->first()->id]);
+
+    $otherShop = $this->shop->replicate(['slug', 'code'])->fill(['slug' => 'de-'.uniqid(), 'code' => 'DE'.substr(uniqid(), -5), 'name' => 'AW-Geschenke', 'country_id' => Country::where('code', 'DE')->first()->id]);
+    $otherShop->save();
+    $austrian     = GetCatalogueTranslationBrief::run($german, null, $this->shop->refresh());
+    $german_brief = GetCatalogueTranslationBrief::run($german, null, $otherShop);
+
+    expect($austrian)->toContain('AW Gifts Österreich (awgifts.at)')
+        ->and($austrian)->toContain('Austria')
+        ->and($austrian)->toContain('ancientwisdom.biz')
+        ->and($austrian)->toContain('AW-Geschenke')
+        ->and($austrian)->toContain(GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK)
+        ->and($german_brief)->toContain('Germany')
+        ->and($german_brief)->toContain('AW Gifts Österreich')
+        ->and($german_brief)->not->toBe($austrian);
+});
+
+test('a text the translator cannot localise keeps the old shop text and is flagged in the product data, and the flag clears when it later syncs', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'state'       => ShopStateEnum::OPEN,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
+    ]);
+    $oldName = $this->product->name;
+    $briefs  = [];
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(function (?string $text, $from, $to, $driver = null, $throw = false, $brief = null) use (&$briefs) {
+        $briefs[] = $brief;
+
+        return $text === 'UK only delivery' ? GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK : 'SK '.$text;
+    });
+
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'UK only delivery']);
+
+    expect($this->product->refresh()->name)->toBe($oldName)
+        ->and($this->product->data['needs_local_check'])->toBe(['name' => true])
+        ->and($briefs[0])->toContain($this->shop->name);
+
+    UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'fine name']);
+
+    expect($this->product->refresh()->name)->toBe('SK fine name')
+        ->and($this->product->data['needs_local_check'])->toBe([]);
+});
+
+test('every text a master push writes is kept as a version with its source, the previous text is kept once, and restoring an older one marks the field reviewed so the next push leaves it', function () {
+    $this->shop->updateQuietly([
+        'language_id' => Language::where('code', 'sk')->first()->id,
+        'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
+    ]);
+    CatalogueTextVersion::where('shop_id', $this->shop->id)->delete();
+    $this->product->updateQuietly(['name' => 'ručne písaný názov', 'is_name_reviewed' => false]);
+    $this->masterAsset->updateQuietly(['name' => 'lavender soap']);
+    Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);
+
+    SyncTextFromMaster::run($this->product->refresh(), ['name']);
+
+    $versions = CatalogueTextVersion::where('model_id', $this->product->id)->where('field', 'name')->orderBy('id')->get();
+
+    expect($versions->pluck('text')->all())->toBe(['ručne písaný názov', 'SK lavender soap'])
+        ->and($versions->pluck('source')->all())->toBe(['earlier', 'ai_translation'])
+        ->and($versions->last()->checked_at)->toBeNull();
+
+    $changed = IndexMasterChangedPages::make()->handle($this->shop);
+
+    expect($changed->total())->toBe(1)
+        ->and($changed->first()['fields'])->toBe(['Name']);
+
+    RestoreCatalogueTextVersion::make()->handle($this->product->refresh(), $versions->first());
+
+    expect($this->product->refresh()->name)->toBe('ručne písaný názov')
+        ->and($this->product->is_name_reviewed)->toBeTrue()
+        ->and($versions->last()->refresh()->checked_at)->not->toBeNull()
+        ->and(CatalogueTextVersion::where('model_id', $this->product->id)->latest('id')->first()->source)->toBe('restore');
+
+    $this->masterAsset->updateQuietly(['name' => 'lavender bar soap']);
+    SyncTextFromMaster::run($this->product->refresh(), ['name']);
+
+    expect($this->product->refresh()->name)->toBe('ručne písaný názov');
+
+    CheckCatalogueTextVersions::make()->handle($this->shop, 'Product', $this->product->id);
+
+    expect(IndexMasterChangedPages::make()->handle($this->shop)->total())->toBe(0);
 });

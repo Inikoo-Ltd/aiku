@@ -9,6 +9,7 @@ import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
 import TranslationRating from "@/Components/Forms/Fields/TranslationRating.vue"
+import CatalogueTextHistory from "@/Components/Forms/Fields/CatalogueTextHistory.vue"
 import { faLanguage } from "@far"
 import { faMale } from "@fas"
 import { faOctopusDeploy } from "@fortawesome/free-brands-svg-icons"
@@ -30,6 +31,7 @@ const props = defineProps<{
     reviewed?: boolean
     value?: string
     review_route?: { name: string; parameters: Record<string, unknown> }
+    history_route?: { name: string; parameters: Record<string, unknown> }
     disable?: boolean
     language_from?: string
     language_to?: string
@@ -46,6 +48,19 @@ const props = defineProps<{
 }>()
 
 const emits = defineEmits()
+
+const historyRoute = computed(() => {
+  if (props.fieldData.history_route) return props.fieldData.history_route
+  const review = props.fieldData.review_route
+  return review ? { name: review.name.replace(".translation_review.store", ".text_versions"), parameters: review.parameters } : null
+})
+
+const onRestored = (text: string | null) => {
+  props.form[props.fieldName] = text ?? ""
+  props.fieldData.reviewed = true
+  key.value = ulid()
+  emits("update:form", { ...props.form })
+}
 
 const loading = ref(false)
 const editorError = ref<string | null>(null)
@@ -234,6 +249,13 @@ const countWords = (value?: string | null) => {
             :field="fieldName"
             :reviewRoute="fieldData.review_route"
           />
+          <CatalogueTextHistory
+          v-if="historyRoute"
+          :field="fieldName"
+          :routeName="historyRoute.name"
+          :routeParameters="historyRoute.parameters"
+          @restored="onRestored"
+      />
         </div>
       </div>
     </div>

@@ -18,6 +18,7 @@ use App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateHeathAndSafetyFromTradeUnits;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateMarketingWeightFromTradeUnits;
 use App\Actions\Catalogue\Product\Traits\WithProductOrgStocks;
+use App\Actions\Catalogue\TextVersion\RecordCatalogueTextVersion;
 use App\Actions\Catalogue\WithWebsiteTranslationFields;
 use App\Actions\Catalogue\Shop\BreakShopPricesCache;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydrateProductsWithDuplicatedBarcode;
@@ -225,6 +226,7 @@ class UpdateProduct extends OrgAction
         $changed = Arr::except($product->getChanges(), ['updated_at', 'last_fetched_at']);
 
         TranslateProductGpsrText::make()->recordShopTranslation($product, array_keys($changed));
+        RecordCatalogueTextVersion::run($product, $changed, $oldData);
 
 
         if ($product->webpage && !empty($webpageData)) {

@@ -24768,5 +24768,21 @@
     "Terms & agreement": "Ketentuan & Kesepakatan",
     "Air freight": "Angkutan udara",
     "Full container": "Kontainer penuh",
-    "LCL (shared container)": "LCL (kontainer bersama)"
+    "LCL (shared container)": "LCL (kontainer bersama)",
+    "Master edit": "Perubahan master",
+    "AI translation of a master edit": "Terjemahan AI dari perubahan master",
+    "A user": "Seorang pengguna",
+    "Restored by :name": "Dipulihkan oleh :name",
+    "a user": "seorang pengguna",
+    "Text before versions were kept": "Teks sebelum versi disimpan",
+    "Needs a local check": "Perlu pemeriksaan lokal",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Halaman yang diubah oleh perubahan master dan belum diperiksa siapa pun muncul di sini.",
+    "Changed on": "Diubah pada",
+    "Master changed": "Master diubah",
+    "The history could not be loaded.": "Riwayat tidak dapat dimuat.",
+    "This version could not be restored.": "Versi ini tidak dapat dipulihkan.",
+    "History of this text": "Riwayat teks ini",
+    "No versions kept yet.": "Belum ada versi yang disimpan.",
+    "Could not mark this page as checked.": "Halaman ini tidak dapat ditandai sebagai sudah diperiksa.",
+    "Mark as checked": "Tandai sudah diperiksa"
 }

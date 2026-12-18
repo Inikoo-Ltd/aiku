@@ -2741,5 +2741,21 @@
     "Full container": "フルコンテナ",
     "LCL (shared container)": "LCL（混載コンテナ）",
     "Parcel": "小包",
-    "Currency": "通貨"
+    "Currency": "通貨",
+    "Master edit": "マスターの編集",
+    "AI translation of a master edit": "マスター編集のAI翻訳",
+    "A user": "ユーザー",
+    "Restored by :name": ":name が復元",
+    "a user": "ユーザー",
+    "Text before versions were kept": "バージョン保存前のテキスト",
+    "Needs a local check": "現地での確認が必要",
+    "Pages changed by a master edit that nobody has checked yet show here.": "マスターの編集で変更され、まだ誰も確認していないページがここに表示されます。",
+    "Changed on": "変更日",
+    "Master changed": "マスター変更",
+    "The history could not be loaded.": "履歴を読み込めませんでした。",
+    "This version could not be restored.": "このバージョンを復元できませんでした。",
+    "History of this text": "このテキストの履歴",
+    "No versions kept yet.": "保存されたバージョンはまだありません。",
+    "Could not mark this page as checked.": "このページを確認済みにできませんでした。",
+    "Mark as checked": "確認済みにする"
 }

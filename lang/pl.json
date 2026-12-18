@@ -38150,5 +38150,20 @@
     "What we agreed with you. Only our buyers can change it: ask for a change here.": "To, co z Tobą uzgodniliśmy. Tylko nasi kupcy mogą to zmienić: poproś o zmianę tutaj.",
     "e.g. Production time is now 90 days": "np. Czas produkcji wynosi teraz 90 dni",
     "v:version signed on :date": "v:version podpisana dnia :date",
-    "Terms & agreement": "Warunki i umowa"
+    "Terms & agreement": "Warunki i umowa",
+    "Master edit": "Zmiana w masterze",
+    "AI translation of a master edit": "Tłumaczenie AI zmiany w masterze",
+    "A user": "Użytkownik",
+    "Restored by :name": "Przywrócone przez :name",
+    "a user": "użytkownik",
+    "Text before versions were kept": "Tekst sprzed zapisywania wersji",
+    "Needs a local check": "Wymaga lokalnej kontroli",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Tu pojawiają się strony zmienione przez edycję mastera, których nikt jeszcze nie sprawdził.",
+    "Changed on": "Zmieniono",
+    "Master changed": "Master zmieniony",
+    "The history could not be loaded.": "Nie udało się wczytać historii.",
+    "This version could not be restored.": "Nie udało się przywrócić tej wersji.",
+    "History of this text": "Historia tego tekstu",
+    "No versions kept yet.": "Brak zapisanych wersji.",
+    "Could not mark this page as checked.": "Nie udało się oznaczyć tej strony jako sprawdzonej."
 }

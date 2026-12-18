@@ -11156,5 +11156,21 @@
     "Payment terms": "Betalingsvoorwaarden",
     "Air freight": "Luchtvracht",
     "Full container": "Volle container",
-    "LCL (shared container)": "LCL (gedeelde container)"
+    "LCL (shared container)": "LCL (gedeelde container)",
+    "Master edit": "Master-wijziging",
+    "AI translation of a master edit": "AI-vertaling van een master-wijziging",
+    "A user": "Een gebruiker",
+    "Restored by :name": "Hersteld door :name",
+    "a user": "een gebruiker",
+    "Text before versions were kept": "Tekst van voor het bewaren van versies",
+    "Needs a local check": "Lokale controle nodig",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Pagina's die door een master-wijziging zijn aangepast en die nog niemand heeft gecontroleerd, staan hier.",
+    "Changed on": "Gewijzigd op",
+    "Master changed": "Master gewijzigd",
+    "The history could not be loaded.": "De geschiedenis kon niet worden geladen.",
+    "This version could not be restored.": "Deze versie kon niet worden hersteld.",
+    "History of this text": "Geschiedenis van deze tekst",
+    "No versions kept yet.": "Nog geen versies bewaard.",
+    "Could not mark this page as checked.": "Deze pagina kon niet als gecontroleerd worden gemarkeerd.",
+    "Mark as checked": "Markeren als gecontroleerd"
 }

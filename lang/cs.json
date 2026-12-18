@@ -28377,5 +28377,20 @@
     "What we agreed with you. Only our buyers can change it: ask for a change here.": "Na čem jsme se s vámi dohodli. Měnit to mohou pouze naši nákupčí: o změnu požádejte zde.",
     "e.g. Production time is now 90 days": "např. Doba výroby je nyní 90 dní",
     "v:version signed on :date": "v:version podepsaná dne :date",
-    "Terms & agreement": "Podmínky a dohoda"
+    "Terms & agreement": "Podmínky a dohoda",
+    "Master edit": "Úprava masteru",
+    "AI translation of a master edit": "AI překlad úpravy masteru",
+    "A user": "Uživatel",
+    "Restored by :name": "Obnovil(a) :name",
+    "a user": "uživatel",
+    "Text before versions were kept": "Text před ukládáním verzí",
+    "Needs a local check": "Vyžaduje místní kontrolu",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Zde se zobrazí stránky změněné úpravou masteru, které zatím nikdo nezkontroloval.",
+    "Changed on": "Změněno",
+    "Master changed": "Master změněn",
+    "The history could not be loaded.": "Historii se nepodařilo načíst.",
+    "This version could not be restored.": "Tuto verzi se nepodařilo obnovit.",
+    "History of this text": "Historie tohoto textu",
+    "No versions kept yet.": "Zatím nejsou uloženy žádné verze.",
+    "Could not mark this page as checked.": "Tuto stránku se nepodařilo označit jako zkontrolovanou."
 }

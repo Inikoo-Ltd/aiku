@@ -9,9 +9,11 @@
 namespace App\Actions\Helpers\Translations;
 
 use App\Models\Catalogue\ProductCategory;
+use App\Models\Catalogue\Shop;
 use App\Models\Helpers\Language;
 use App\Models\Helpers\TranslationReview;
 use App\Models\Helpers\TranslationTerm;
+use App\Enums\Catalogue\Shop\ShopStateEnum;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -25,6 +27,8 @@ class GetCatalogueTranslationBrief
 {
     use AsAction;
 
+    public const string NEEDS_LOCAL_CHECK = '[[NEEDS_LOCAL_CHECK]]';
+
     private const int FAMILY_NAMES = 30;
 
     private const int CORRECTIONS = 25;
@@ -33,7 +37,7 @@ class GetCatalogueTranslationBrief
 
     private const int MAX_CORRECTION_LENGTH = 300;
 
-    public function handle(Language $languageTo, ?ProductCategory $family = null): string
+    public function handle(Language $languageTo, ?ProductCategory $family = null, ?Shop $shop = null): string
     {
         $language = $languageTo->name;
 
@@ -45,6 +49,10 @@ These brand and range names are never translated, adapted or transliterated, kee
 Any other capitalised name is a judgement call, not automatically a brand: a name that only describes the product, its look or its shape (like "Elemental Mosaic" or "The Pillar") usually reads better translated, unless the webmaster corrections below show such names kept in English.
 EOT;
 
+        if ($shop) {
+            $brief .= "\n\n".$this->shopBrief($shop, $languageTo);
+        }
+
         $familyNames = $family ? $this->familyNames($family) : [];
         if ($familyNames) {
             $brief .= "\n\nOther products in the same family are already published like this; name things the same way so the family reads consistently:\n"
@@ -55,6 +63,42 @@ EOT;
         if ($corrections) {
             $brief .= "\n\nOur native webmasters corrected these earlier machine translations; follow their choices of words:\n"
                 .implode("\n", array_map(fn (object $row) => "- English: {$row->source_text}\n  machine: {$row->machine_text}\n  corrected: {$row->corrected_text}", $corrections));
+        }
+
+        return $brief;
+    }
+
+    /**
+     * The master text is written by the UK team. For a shop it is localised, not just translated, and
+     * each shop of one language gets its own wording so the pages do not duplicate each other in search.
+     */
+    public function shopBrief(Shop $shop, Language $languageTo): string
+    {
+        $domain  = $shop->website?->domain;
+        $country = $shop->country?->name;
+        $brand   = $shop->name.($domain ? " ($domain)" : '');
+        $market  = $country ? "$country (judge the market also from the shop name and domain)" : 'the market the shop name and domain show';
+
+        $marker = self::NEEDS_LOCAL_CHECK;
+        $brief  = <<<EOT
+This text is for the shop $brand. Its market is $market, its language {$languageTo->name}.
+The master text was written for our UK shop. Localise it for this shop, so it reads as if it was written for this country:
+- Replace Ancient Wisdom, ancientwisdom.biz and any other UK brand, domain or website mention with this shop's own name and domain.
+- Rewrite what is specific to the UK for this market: UK carriers and delivery, VAT, prices in £, UK holidays, occasions and seasons, UK customers, shops and retailers, trends and ways of selling. Use this country's own occasions and the way its retailers sell.
+- If something UK-specific cannot be adapted sensibly, do not guess: answer with exactly $marker as the whole value of that text.
+- Product codes, numbers, dimensions, materials, ingredients and safety or compliance wording stay exactly as in the master.
+EOT;
+
+        $siblings = Shop::where('group_id', $shop->group_id)
+            ->where('language_id', $shop->language_id)
+            ->where('id', '!=', $shop->id)
+            ->where('type', $shop->type)
+            ->where('state', ShopStateEnum::OPEN)
+            ->with('website')
+            ->get();
+        if ($siblings->isNotEmpty()) {
+            $brief .= "\nOther shops publish this same text in {$languageTo->name}: ".$siblings->map(fn (Shop $other) => $other->name.($other->website?->domain ? ' ('.$other->website->domain.')' : ''))->implode(', ').'. '
+                ."This shop's version must not read like theirs: use its own wording, sentence structure and emphasis, with the word choices of its own country and the style of its own brand, while keeping every fact the same.";
         }
 
         return $brief;

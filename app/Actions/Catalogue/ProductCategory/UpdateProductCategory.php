@@ -8,6 +8,8 @@
 
 namespace App\Actions\Catalogue\ProductCategory;
 
+use App\Actions\Catalogue\TextVersion\RecordCatalogueTextVersion;
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Actions\Catalogue\WithWebsiteTranslationFields;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydratePricesFromMaster;
 use App\Actions\Catalogue\ProductCategory\LabelingGuide\StoreLabelingGuide;
@@ -157,6 +159,7 @@ class UpdateProductCategory extends OrgAction
             Arr::forget($modelData, 'labeling_guide_file');
         }
 
+        $oldTexts        = $productCategory->only(SyncTextFromMaster::TEXT_FIELDS);
         $productCategory = $this->update($productCategory, $modelData, ['data']);
         $productCategory->refresh();
 
@@ -166,6 +169,7 @@ class UpdateProductCategory extends OrgAction
         }
 
         $changes = Arr::except($productCategory->getChanges(), ['updated_at']);
+        RecordCatalogueTextVersion::run($productCategory, $changes, $oldTexts);
 
         if (Arr::has($changes, 'state')) {
             $this->productCategoryHydrators($productCategory);

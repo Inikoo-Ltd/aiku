@@ -38104,5 +38104,20 @@
     "What we agreed with you. Only our buyers can change it: ask for a change here.": "Ce am convenit cu dvs. Doar cumpărătorii noștri pot modifica: cereți o modificare aici.",
     "e.g. Production time is now 90 days": "de ex. Timpul de producție este acum de 90 de zile",
     "v:version signed on :date": "v:version semnată la :date",
-    "Terms & agreement": "Condiții și acord"
+    "Terms & agreement": "Condiții și acord",
+    "Master edit": "Modificare în master",
+    "AI translation of a master edit": "Traducere AI a unei modificări din master",
+    "A user": "Un utilizator",
+    "Restored by :name": "Restaurat de :name",
+    "a user": "un utilizator",
+    "Text before versions were kept": "Textul de dinainte de păstrarea versiunilor",
+    "Needs a local check": "Necesită verificare locală",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Aici apar paginile modificate de o editare a masterului pe care nimeni nu le-a verificat încă.",
+    "Changed on": "Modificat la",
+    "Master changed": "Master modificat",
+    "The history could not be loaded.": "Istoricul nu a putut fi încărcat.",
+    "This version could not be restored.": "Această versiune nu a putut fi restaurată.",
+    "History of this text": "Istoricul acestui text",
+    "No versions kept yet.": "Nu există încă versiuni păstrate.",
+    "Could not mark this page as checked.": "Pagina nu a putut fi marcată ca verificată."
 }

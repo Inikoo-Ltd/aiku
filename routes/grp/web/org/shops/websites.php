@@ -21,6 +21,7 @@ use App\Actions\Web\Announcement\UI\EditAnnouncement;
 use App\Actions\Web\Announcement\UI\IndexAnnouncements;
 use App\Actions\Web\Announcement\UI\ShowAnnouncement;
 use App\Actions\Web\Announcement\UI\ShowAnnouncementWorkshop;
+use App\Actions\Web\Website\UI\IndexMasterChangedPages;
 use App\Actions\Web\WebpageAbTest\UI\IndexWebpageAbTests;
 use App\Actions\Web\WebsiteFeaturedLine\UI\IndexWebsiteFeaturedLines;
 use App\Actions\Web\WebpageAbTest\UI\ShowWebpageAbTest;
@@ -206,6 +207,8 @@ Route::prefix('{website}/announcements')->name('announcements.')->group(function
     Route::get('/{announcement:ulid}/workshop', ShowAnnouncementWorkshop::class)->name('workshop');
     Route::get('/{announcement:ulid}', ShowAnnouncement::class)->name('show')->withoutScopedBindings();
 });
+
+Route::get('{website}/master-changed', IndexMasterChangedPages::class)->name('master_changed.index');
 
 Route::get('{website}/homepage-lines', IndexWebsiteFeaturedLines::class)->name('featured_lines.index');
 
