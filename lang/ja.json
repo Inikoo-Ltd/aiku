@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "自動で締めました：最後の入庫から :days 日以内に誰も「納品書を締める」を押しませんでした。:count 行が送られた内容と異なります。過不足のある項目を確認してください。|自動で締めました：最後の入庫から :days 日以内に誰も「納品書を締める」を押しませんでした。:count 行が送られた内容と異なります。過不足のある項目を確認してください。",
+    "Closed :count stock deliveries": ":count 件の配送を締めました",
     "Close delivery note": "納品書を締める",
     "Every line is done: book the delivery in and start its costing": "すべての行が完了：配送を入庫済みにし、原価計算を開始します",
     "A delivery is closed once every line is put away, not received or closed short": "各行が入庫済み・未着・不足で締め済みのいずれかになると、配送を締められます",

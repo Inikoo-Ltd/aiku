@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Uzavřeno automaticky: nikdo nestiskl Uzavřít dodací list do :days dnů od posledního uložení. :count řádek se liší od odeslaného; viz Nedodané/nadměrně doručené položky.|Uzavřeno automaticky: nikdo nestiskl Uzavřít dodací list do :days dnů od posledního uložení. :count řádků se liší od odeslaného; viz Nedodané/nadměrně doručené položky.",
+    "Closed :count stock deliveries": "Uzavřeno :count dodávek",
     "Close delivery note": "Uzavřít dodací list",
     "Every line is done: book the delivery in and start its costing": "Všechny řádky jsou hotové: naskladnit dodávku a zahájit kalkulaci nákladů",
     "A delivery is closed once every line is put away, not received or closed short": "Dodávka se uzavře, až bude každý řádek uložen, nepřijat nebo uzavřen s mankem",

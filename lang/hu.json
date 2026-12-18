@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Automatikusan lezárva: senki sem nyomta meg a Szállítólevél lezárása gombot az utolsó elhelyezés utáni :days napon belül. :count sor eltér a küldöttől; lásd Több/kevesebb szállított tételek.|Automatikusan lezárva: senki sem nyomta meg a Szállítólevél lezárása gombot az utolsó elhelyezés utáni :days napon belül. :count sor eltér a küldöttől; lásd Több/kevesebb szállított tételek.",
+    "Closed :count stock deliveries": ":count szállítmány lezárva",
     "Close delivery note": "Szállítólevél lezárása",
     "Every line is done: book the delivery in and start its costing": "Minden sor kész: a szállítmány bevételezése és a költségszámítás indítása",
     "A delivery is closed once every line is put away, not received or closed short": "A szállítmány akkor zárható le, ha minden sor el van helyezve, nem érkezett meg vagy hiánnyal le van zárva",

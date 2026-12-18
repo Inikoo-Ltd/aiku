@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Automatisch afgesloten: niemand drukte binnen :days dagen na de laatste keer wegzetten op Pakbon afsluiten. :count regel wijkt af van wat is verzonden; zie Te veel/te weinig geleverde items.|Automatisch afgesloten: niemand drukte binnen :days dagen na de laatste keer wegzetten op Pakbon afsluiten. :count regels wijken af van wat is verzonden; zie Te veel/te weinig geleverde items.",
+    "Closed :count stock deliveries": ":count leveringen afgesloten",
     "Close delivery note": "Pakbon afsluiten",
     "Every line is done: book the delivery in and start its costing": "Alle regels zijn klaar: levering inboeken en de kostprijsberekening starten",
     "A delivery is closed once every line is put away, not received or closed short": "Een levering wordt afgesloten als elke regel is weggezet, niet ontvangen of met tekort afgesloten",

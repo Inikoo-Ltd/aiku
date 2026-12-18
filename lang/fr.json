@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Clôturé automatiquement : personne n’a appuyé sur Clôturer le bon de livraison dans les :days jours suivant le dernier rangement. :count ligne diffère de l’envoi ; voir Articles livrés en moins/en trop.|Clôturé automatiquement : personne n’a appuyé sur Clôturer le bon de livraison dans les :days jours suivant le dernier rangement. :count lignes diffèrent de l’envoi ; voir Articles livrés en moins/en trop.",
+    "Closed :count stock deliveries": ":count livraisons clôturées",
     "Close delivery note": "Clôturer le bon de livraison",
     "Every line is done: book the delivery in and start its costing": "Toutes les lignes sont faites : réceptionner la livraison et lancer son calcul des coûts",
     "A delivery is closed once every line is put away, not received or closed short": "Une livraison se clôture quand chaque ligne est rangée, non reçue ou clôturée avec manque",

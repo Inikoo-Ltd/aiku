@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Slēgts automātiski: neviens nenospieda Slēgt pavadzīmi :days dienu laikā pēc pēdējās novietošanas. :count rinda atšķiras no nosūtītā; skatiet vairāk/mazāk piegādātās pozīcijas.|Slēgts automātiski: neviens nenospieda Slēgt pavadzīmi :days dienu laikā pēc pēdējās novietošanas. :count rindas atšķiras no nosūtītā; skatiet vairāk/mazāk piegādātās pozīcijas.",
+    "Closed :count stock deliveries": "Slēgtas :count piegādes",
     "Close delivery note": "Slēgt pavadzīmi",
     "Every line is done: book the delivery in and start its costing": "Visas rindas pabeigtas: pieņemt piegādi un sākt izmaksu aprēķinu",
     "A delivery is closed once every line is put away, not received or closed short": "Piegādi var slēgt, kad katra rinda ir novietota, nav saņemta vai slēgta ar iztrūkumu",

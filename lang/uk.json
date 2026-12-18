@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Закрито автоматично: ніхто не натиснув Закрити накладну протягом :days днів після останнього розміщення. :count рядок відрізняється від надісланого; див. Позиції з надлишком/нестачею.|Закрито автоматично: ніхто не натиснув Закрити накладну протягом :days днів після останнього розміщення. :count рядків відрізняються від надісланого; див. Позиції з надлишком/нестачею.",
+    "Closed :count stock deliveries": "Закрито поставок: :count",
     "Close delivery note": "Закрити накладну",
     "Every line is done: book the delivery in and start its costing": "Усі рядки готові: оприбуткувати поставку й почати розрахунок собівартості",
     "A delivery is closed once every line is put away, not received or closed short": "Поставку закривають, коли кожен рядок розміщено, не отримано або закрито з нестачею",

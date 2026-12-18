@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Затворено автоматично: никой не натисна Затвори документа за доставка до :days дни след последното поставяне. :count ред се различава от изпратеното; вижте Доставени повече/по-малко.|Затворено автоматично: никой не натисна Затвори документа за доставка до :days дни след последното поставяне. :count реда се различават от изпратеното; вижте Доставени повече/по-малко.",
+    "Closed :count stock deliveries": "Затворени :count доставки",
     "Close delivery note": "Затвори документа за доставка",
     "Every line is done: book the delivery in and start its costing": "Всички редове са готови: приеми доставката и започни изчисляването на разходите",
     "A delivery is closed once every line is put away, not received or closed short": "Доставката се затваря, когато всеки ред е поставен, неполучен или затворен с недостиг",

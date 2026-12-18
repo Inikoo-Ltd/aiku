@@ -3434,7 +3434,7 @@ describe('stock delivery costing checklist', function () {
             'state'                 => StockDeliveryItemStateEnum::PLACED,
         ], strict: false);
 
-        $warehouse = \App\Models\Inventory\Warehouse::where('organisation_id', $stockDelivery->organisation_id)->firstOrFail();
+        $warehouse = (new \App\Models\Inventory\Warehouse(['slug' => 'any']))->setRelation('organisation', $stockDelivery->organisation);
         $toClose   = fn () => \Illuminate\Support\Arr::get(\App\Actions\UI\Incoming\GetIncomingHubStockDeliveryWidget::run($warehouse, ['OrgPartner']), 'data._global.to_close.value');
         $toCloseBefore = $toClose();
 
@@ -3461,6 +3461,35 @@ describe('stock delivery costing checklist', function () {
 
         $this->patch($closeRoute, ['acknowledge_exceptions' => true])->assertSessionHasErrors('state');
         expect($toClose())->toBe($toCloseBefore);
+    });
+
+    test('a partner delivery left waiting to be closed more than 2 days is closed automatically, with a note (HELP-5298)', function () {
+        $orgStock = OrgStock::where('organisation_id', $this->orgPartner->organisation_id)->firstOrFail();
+        $waiting  = fn (string $reference) => tap(StoreStockDelivery::make()->action($this->orgPartner, [
+            'reference' => $reference.'-'.StockDelivery::count(),
+            'date'      => date('Y-m-d'),
+            'state'     => StockDeliveryStateEnum::CHECKED,
+        ], strict: false), function (StockDelivery $stockDelivery) use ($orgStock) {
+            StoreStockDeliveryItem::make()->action($stockDelivery, null, $orgStock, [
+                'unit_quantity'         => 10,
+                'unit_quantity_checked' => 8,
+                'unit_quantity_placed'  => 8,
+                'state'                 => StockDeliveryItemStateEnum::PLACED,
+            ], strict: false);
+            UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery->refresh());
+        });
+
+        $old = $waiting('PARTNER-AUTO-CLOSE-OLD');
+        $this->travel(3)->days();
+        $recent = $waiting('PARTNER-AUTO-CLOSE-RECENT');
+
+        expect($old->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN)
+            ->and(\App\Actions\GoodsIn\StockDelivery\AutoCloseStockDeliveriesBookingIn::run())->toBeGreaterThanOrEqual(1)
+            ->and($old->refresh()->state)->toBe(StockDeliveryStateEnum::PLACED)
+            ->and(\App\Models\Procurement\ProcurementNote::where('subject_type', $old->getMorphClass())->where('subject_id', $old->id)->latest('id')->value('body'))->toContain('Closed automatically')
+            ->and($recent->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN);
+
+        $this->travelBack();
     });
 
     test('partner delivery costs itself from its line values when booked in', function () {

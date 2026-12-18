@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "स्वतः बन्द: अन्तिम पटक राखेको :days दिनभित्र कसैले डेलिभरी नोट बन्द गर्नुहोस् थिचेन। :count लाइन पठाइएकोभन्दा फरक छ; कम/बढी डेलिभर भएका वस्तुहरू हेर्नुहोस्।|स्वतः बन्द: अन्तिम पटक राखेको :days दिनभित्र कसैले डेलिभरी नोट बन्द गर्नुहोस् थिचेन। :count लाइनहरू पठाइएकोभन्दा फरक छन्; कम/बढी डेलिभर भएका वस्तुहरू हेर्नुहोस्।",
+    "Closed :count stock deliveries": ":count डेलिभरी बन्द गरियो",
     "Close delivery note": "डेलिभरी नोट बन्द गर्नुहोस्",
     "Every line is done: book the delivery in and start its costing": "सबै लाइन सकियो: डेलिभरी बुक-इन गर्नुहोस् र यसको लागत गणना सुरु गर्नुहोस्",
     "A delivery is closed once every line is put away, not received or closed short": "हरेक लाइन राखिएको, प्राप्त नभएको वा कमीसहित बन्द भएपछि डेलिभरी बन्द हुन्छ",

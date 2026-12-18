@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Otomatik kapatıldı: son yerleştirmeden sonraki :days gün içinde kimse İrsaliyeyi kapat’a basmadı. :count satır gönderilenden farklı; Eksik/fazla teslim edilen kalemler listesine bakın.|Otomatik kapatıldı: son yerleştirmeden sonraki :days gün içinde kimse İrsaliyeyi kapat’a basmadı. :count satır gönderilenden farklı; Eksik/fazla teslim edilen kalemler listesine bakın.",
+    "Closed :count stock deliveries": ":count teslimat kapatıldı",
     "Close delivery note": "İrsaliyeyi kapat",
     "Every line is done: book the delivery in and start its costing": "Tüm satırlar tamam: teslimatı stoğa al ve maliyet hesabını başlat",
     "A delivery is closed once every line is put away, not received or closed short": "Her satır yerleştirildiğinde, teslim alınmadığında veya eksikle kapatıldığında teslimat kapatılır",

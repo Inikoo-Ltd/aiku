@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Stängd automatiskt: ingen tryckte på Stäng följesedel inom :days dagar efter senaste inläggningen. :count rad skiljer sig från det som skickades; se Över-/underlevererade artiklar.|Stängd automatiskt: ingen tryckte på Stäng följesedel inom :days dagar efter senaste inläggningen. :count rader skiljer sig från det som skickades; se Över-/underlevererade artiklar.",
+    "Closed :count stock deliveries": ":count leveranser stängda",
     "Close delivery note": "Stäng följesedel",
     "Every line is done: book the delivery in and start its costing": "Alla rader är klara: lägg in leveransen och starta kostnadsberäkningen",
     "A delivery is closed once every line is put away, not received or closed short": "En leverans stängs när varje rad är inlagd, ej mottagen eller stängd med brist",

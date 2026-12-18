@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "已自动关闭：最后一次上架后 :days 天内无人点击“关闭送货单”。有 :count 行与发货内容不同，请查看少交/多交物品。|已自动关闭：最后一次上架后 :days 天内无人点击“关闭送货单”。有 :count 行与发货内容不同，请查看少交/多交物品。",
+    "Closed :count stock deliveries": "已关闭 :count 个到货",
     "Bundle :code has been stopped, so it cannot be added to another channel": "套装 :code 已停用，无法添加到其他渠道",
     "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "所选产品保持其现有的 :platform 价格。即使建议零售价变化，我们也不会更新它们。",
     ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": "正在后台更新 :count 个产品，大约每秒一个。每个新价格完成后会立即显示在“我的产品”中。",

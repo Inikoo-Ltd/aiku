@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Ditutup otomatis: tidak ada yang menekan Tutup surat jalan dalam :days hari setelah penyimpanan terakhir. :count baris berbeda dari yang dikirim; lihat Item kurang/lebih terkirim.|Ditutup otomatis: tidak ada yang menekan Tutup surat jalan dalam :days hari setelah penyimpanan terakhir. :count baris berbeda dari yang dikirim; lihat Item kurang/lebih terkirim.",
+    "Closed :count stock deliveries": ":count pengiriman ditutup",
     "Close delivery note": "Tutup surat jalan",
     "Every line is done: book the delivery in and start its costing": "Semua baris selesai: catat masuk pengiriman dan mulai perhitungan biayanya",
     "A delivery is closed once every line is put away, not received or closed short": "Pengiriman ditutup setelah setiap baris disimpan, tidak diterima, atau ditutup kurang",

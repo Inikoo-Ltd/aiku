@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Chiusa automaticamente: nessuno ha premuto Chiudi bolla di consegna entro :days giorni dall’ultima riposizione. :count riga differisce da quanto inviato; vedi Articoli consegnati in quantità insufficiente/eccessiva.|Chiusa automaticamente: nessuno ha premuto Chiudi bolla di consegna entro :days giorni dall’ultima riposizione. :count righe differiscono da quanto inviato; vedi Articoli consegnati in quantità insufficiente/eccessiva.",
+    "Closed :count stock deliveries": ":count consegne chiuse",
     "Close delivery note": "Chiudi bolla di consegna",
     "Every line is done: book the delivery in and start its costing": "Tutte le righe sono fatte: registra l’entrata della consegna e avvia il calcolo dei costi",
     "A delivery is closed once every line is put away, not received or closed short": "Una consegna si chiude quando ogni riga è riposta, non ricevuta o chiusa con ammanco",

@@ -1,4 +1,6 @@
 {
+    "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Zatvoreno automatski: nitko nije pritisnuo Zatvori otpremnicu unutar :days dana od zadnjeg spremanja. :count redak razlikuje se od poslanog; vidi Više/manje isporučene stavke.|Zatvoreno automatski: nitko nije pritisnuo Zatvori otpremnicu unutar :days dana od zadnjeg spremanja. :count retka razlikuje se od poslanog; vidi Više/manje isporučene stavke.",
+    "Closed :count stock deliveries": "Zatvoreno isporuka: :count",
     "Close delivery note": "Zatvori otpremnicu",
     "Every line is done: book the delivery in and start its costing": "Svi su retci gotovi: zaprimi isporuku i pokreni obračun troškova",
     "A delivery is closed once every line is put away, not received or closed short": "Isporuka se zatvara kada je svaki redak spremljen, neprimljen ili zatvoren s manjkom",

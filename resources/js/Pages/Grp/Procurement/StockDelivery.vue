@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import type { Component } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
@@ -873,6 +873,14 @@ const openCloseBookingIn = (action: any) => {
 	closeBookingInError.value = null
 	closeBookingInAction.value = action
 }
+
+const closeBookingInPageAction = computed(() => props.pageHead.actions?.find((action: any) => action?.key === "close_stock_delivery_booking_in"))
+
+watch(closeBookingInPageAction, (action, previous) => {
+	if (action && !previous) {
+		openCloseBookingIn(action)
+	}
+})
 
 const submitCloseBookingIn = () => {
 	const action = closeBookingInAction.value
