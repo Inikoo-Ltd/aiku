@@ -19,7 +19,16 @@ export function useStickToBottom(container: Ref<HTMLElement | null>, { threshold
         if (pinned) scrollToBottom()
     }
 
-    const onScroll = () => (pinned = isNearBottom())
+    let lastScrollTop = 0
+
+    const onScroll = () => {
+        const element = container.value
+        if (!element) return
+        const movedUp = element.scrollTop < lastScrollTop
+        const distanceFromBottom = element.scrollHeight - element.scrollTop - element.clientHeight
+        lastScrollTop = element.scrollTop
+        pinned = movedUp && distanceFromBottom > 2 ? false : isNearBottom()
+    }
 
     let attached: HTMLElement | null = null
 
@@ -36,6 +45,7 @@ export function useStickToBottom(container: Ref<HTMLElement | null>, { threshold
         detach()
         if (!element) return
         attached = element
+        lastScrollTop = element.scrollTop
         resizes ??= new ResizeObserver(follow)
         changes ??= new MutationObserver(follow)
         resizes.observe(element)

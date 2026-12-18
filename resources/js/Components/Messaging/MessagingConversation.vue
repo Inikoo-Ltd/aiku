@@ -907,7 +907,7 @@ const loadOlder = async () => {
     try {
         await loadOlderPage()
         await nextTick()
-        if (el && el.scrollHeight > prevHeight) el.scrollTop = el.scrollHeight - prevHeight
+        if (el && el.scrollHeight > prevHeight) el.scrollTop += el.scrollHeight - prevHeight
     } finally {
         isLoadingOlder = false
     }
