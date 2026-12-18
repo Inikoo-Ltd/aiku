@@ -74,6 +74,11 @@ enum VerbaJSON: Decodable, Hashable, Sendable {
             if let type, Self.mentionTypes.contains(type), let name = values["name"]?.string { return "@\(name)" }
             if type == "emoji" { return values["unicode"]?.string ?? ":\(values["name"]?.string ?? ""):" }
             if type == "br" || type == "newline" { return "\n" }
+            if type == "list", case .array(let items)? = values["items"] {
+                let isOrdered = values["ordered"]?.bool == true
+                let start = values["start"]?.int ?? 1
+                return items.enumerated().map { index, item in (isOrdered ? "\(start + index). " : "• ") + item.plainText }.joined(separator: "\n") + "\n"
+            }
             let children = Self.childKeys.compactMap { values[$0] }.map(\.plainText).joined()
             return children + (type.map { Self.blockTypes.contains($0) } == true ? "\n" : "")
         default:

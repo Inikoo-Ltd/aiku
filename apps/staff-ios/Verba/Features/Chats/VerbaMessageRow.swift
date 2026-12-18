@@ -342,8 +342,10 @@ struct VerbaMessageRow: View {
     }
 
     private var bodyText: some View {
-        let text = (message.translation != nil && !showsOriginal) ? message.translation ?? message.body : message.body
-        return Text(VerbaMessageText.styled(text, marks: !message.isSlack))
+        let showsTranslation = message.translation != nil && !showsOriginal
+        let text = showsTranslation ? message.translation ?? message.body : message.body
+        let styled = message.slackNodes.flatMap { showsTranslation ? nil : VerbaMessageText.slackStyled($0) }.flatMap { $0.characters.isEmpty ? nil : $0 }
+        return Text(styled ?? VerbaMessageText.styled(text, marks: !message.isSlack))
             .font(.system(size: 15))
             .foregroundStyle(VerbaColor.text)
             .tint(VerbaColor.link)

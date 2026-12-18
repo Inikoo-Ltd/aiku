@@ -524,6 +524,7 @@ enum VerbaRemote {
         )
         mapped.isSlack = true
         mapped.slackText = message.text
+        mapped.slackNodes = message.nodes
         mapped.moreFiles = (message.files ?? []).dropFirst().filter { $0.audioType == nil }.map { file in
             VerbaExtraFile(name: file.name ?? "", kind: file.type ?? "", size: size(file.size), isImage: file.isImage == true && file.url != nil, imageURL: file.isImage == true ? file.thumbnailUrl ?? file.url : nil, fileURL: file.url)
         }
