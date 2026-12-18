@@ -369,7 +369,7 @@ test('Bodies saved before Verba text v1 read their @handles against their own me
         $nodes = \App\Actions\Chat\Staff\Text\ParseVerbaText::make()->handle([
             $message(1, "Ask @vee{$this->s}. and @{$this->plain->username}", [$this->viewer->id]),
             $message(2, "Ask @vee{$this->s} too", [$this->plain->id]),
-            $message(3, '**not v1** @nobody', []),
+            $message(3, '**Markdown** @nobody', []),
         ]);
     });
 
@@ -381,6 +381,23 @@ test('Bodies saved before Verba text v1 read their @handles against their own me
         ['type' => 'text', 'text' => '@'.$this->plain->username],
     ])
         ->and($nodes[2][0]['children'][1])->toBe(['type' => 'text', 'text' => "@vee{$this->s}"])
-        ->and($nodes[3][0]['children'])->toBe([['type' => 'text', 'text' => '**not v1** @nobody']])
+        ->and($nodes[3][0]['children'])->toBe([['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'Markdown']]], ['type' => 'text', 'text' => ' @nobody']])
         ->and(count($queries))->toBe(1);
+});
+
+test('Verba text is read like Slack text for Markdown too: headings, divider lines, **bold**, __bold__, ~~strike~~ and + bullets (HELP-5305)', function () {
+    expect(\App\Actions\Chat\Staff\Text\ParseVerbaText::make()->nodes("## Plan ##\n**Ship** __today__, ~~not~~ *now*\n---\n+ one\n- two"))->toBe([
+        ['type' => 'header', 'children' => [['type' => 'text', 'text' => 'Plan']]],
+        ['type' => 'paragraph', 'children' => [
+            ['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'Ship']]],
+            ['type' => 'text', 'text' => ' '],
+            ['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'today']]],
+            ['type' => 'text', 'text' => ', '],
+            ['type' => 'strike', 'children' => [['type' => 'text', 'text' => 'not']]],
+            ['type' => 'text', 'text' => ' '],
+            ['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'now']]],
+        ]],
+        ['type' => 'divider'],
+        ['type' => 'list', 'ordered' => false, 'start' => 1, 'items' => [[['type' => 'text', 'text' => 'one']], [['type' => 'text', 'text' => 'two']]]],
+    ]);
 });

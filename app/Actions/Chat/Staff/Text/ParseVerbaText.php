@@ -28,7 +28,7 @@ class ParseVerbaText
 
     private const int LARGEST_USER_ID = 32767;
 
-    private const array MARKERS = ['*' => 'bold', '_' => 'italic', '~' => 'strike'];
+    private const array MARKERS = ['**' => 'bold', '__' => 'bold', '~~' => 'strike', '*' => 'bold', '_' => 'italic', '~' => 'strike'];
 
     private const string ATOM = '`([^`\n]+)`'
         .'|<@(\d+|here|channel)>'
@@ -39,7 +39,11 @@ class ParseVerbaText
 
     private const string OLD_HANDLE = '|(?<![\w@])@([\pL\pN._-]+)';
 
-    private const string LIST_LINE = '/^([ \t]*)(?:([•◦▪*-])|(\d+)[.)]) (.*)$/u';
+    private const string LIST_LINE = '/^([ \t]*)(?:([•◦▪*+-])|(\d+)[.)]) (.*)$/u';
+
+    private const string DIVIDER_LINE = '/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/';
+
+    private const string HEADING_LINE = '/^\s{0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$/u';
 
     private const string TRAILING = '/[.,;:!?\'"*_~]+$/';
 
@@ -189,6 +193,18 @@ class ParseVerbaText
                 }
                 $index--;
                 $nodes[] = ['type' => 'quote', 'children' => $this->lines($quoted, $depth + 1)];
+                continue;
+            }
+
+            if (preg_match(self::DIVIDER_LINE, $line)) {
+                $flush();
+                $nodes[] = ['type' => 'divider'];
+                continue;
+            }
+
+            if (preg_match(self::HEADING_LINE, $line, $heading)) {
+                $flush();
+                $nodes[] = ['type' => 'header', 'children' => $this->inline($heading[1], $depth)];
                 continue;
             }
 

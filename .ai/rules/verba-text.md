@@ -27,12 +27,12 @@ Louis, 18 Dec 2026. Every message saved in staff_messages.body, in Verbs, V·Des
 | Emoji | Unicode as typed; a custom emoji as `:name:` | text, or emoji when the name resolves |
 
 - **No escaping.** Only `<@…>` and `<#…>` are tokens. Any other `<`, `>` or `&` is just a character, and apps must never read a body as HTML.
-- **No underline, headings or tables** (Louis, 18 Dec 2026). `__x__`, `# ` and `|` stay as typed.
+- **Boxes write v1; readers also accept Markdown** (HELP-5305, Yudhistira, 17 Dec 2026). Bots, Aiku and pasted text bring Markdown, so ParseVerbaText reads `**b**`, `__b__` (bold), `~~s~~`, `# heading`, `---` lines and `+` bullets the same way FormatSlackMessages does; keep the two parsers in step. No message box writes these, and there is no underline or table (Louis, 18 Dec 2026).
 - **Ids for mentions.** A person is stored by aiku user id and shown by the reader's naming rule: the reader's nickname for them, then their chat nickname, then their full name (`User::chatName`). A renamed handle never breaks an old message.
 - **mentions column.** staff_messages.mentions keeps the ids of the people a message alerts. It is still worked out on the server; the tokens do not replace it.
 
 ## Old messages are read, not guessed
-A message saved before v1 (staff_messages.format null) is read by the same parser with one addition: an `@handle` that names someone in its mentions list becomes a user node, as the apps highlighted it before. Nothing else about old text is guessed, so `**x**` and Slack's `<…>` stay as written until the conversion rewrites them as v1.
+A message saved before v1 (staff_messages.format null) is read by the same parser with one addition: an `@handle` that names someone in its mentions list becomes a user node, as the apps highlighted it before. Nothing else about old text is guessed: Slack's `<…>` codes stay as written until the conversion rewrites them as v1.
 
 ## Readers before writers
 An app shown a token it cannot draw prints `<@123>` raw. Change things in this order:
