@@ -29,6 +29,8 @@ class StopWebpageAbTest extends OrgAction
             throw ValidationException::withMessages(['state' => __('Only a running test can be stopped.')]);
         }
 
+        SyncWebpageAbTestEdgeRules::ensureCanSplitVisitorsHere();
+
         $test->update([
             'state'             => WebpageAbTestStateEnum::STOPPED,
             'stopped_at'        => now(),

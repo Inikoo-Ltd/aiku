@@ -5668,6 +5668,14 @@ test('a/b test splits a page between versions at the edge and serves each arm it
         ->and($test->refresh()->state)->toBe(WebpageAbTestStateEnum::DRAFT);
     $versionPage->update(['published_layout' => $blankLayout]);
 
+    app()->detectEnvironment(fn () => 'staging');
+    $refusal = rescue(fn () => StartWebpageAbTest::make()->handle($test), fn ($exception) => $exception, false);
+    app()->detectEnvironment(fn () => 'testing');
+    expect($refusal)->toBeInstanceOf(ValidationException::class)
+        ->and($refusal->getMessage())->toBe('Visitors are split only on the live websites, never from a local or staging copy.')
+        ->and($test->refresh()->state)->toBe(WebpageAbTestStateEnum::DRAFT);
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'api.cloudflare.com'));
+
     $test = StartWebpageAbTest::make()->handle($test);
     expect($test->state)->toBe(WebpageAbTestStateEnum::RUNNING);
 
@@ -5703,6 +5711,13 @@ test('a/b test splits a page between versions at the edge and serves each arm it
         ->and($loggedIn)->not->toHaveKey('ab_test')
         ->and(json_encode($loggedIn['web_blocks']))->not->toContain('Big hand made banner')
         ->and($other)->not->toHaveKey('ab_test');
+
+    app()->detectEnvironment(fn () => 'staging');
+    $refusal = rescue(fn () => StopWebpageAbTest::make()->handle($test), fn ($exception) => $exception, false);
+    app()->detectEnvironment(fn () => 'testing');
+    expect($refusal)->toBeInstanceOf(ValidationException::class)
+        ->and($refusal->getMessage())->toBe('Visitors are split only on the live websites, never from a local or staging copy.')
+        ->and($test->refresh()->state)->toBe(WebpageAbTestStateEnum::RUNNING);
 
     $test = StopWebpageAbTest::make()->handle($test, ['winner_variant_id' => $test->variants->firstWhere('code', 'b')->id]);
 
