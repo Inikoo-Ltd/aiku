@@ -1,4 +1,11 @@
 {
+    "Truck": "Truk",
+    "Receive :count delivery|Receive :count deliveries": "Terima :count pengiriman|Terima :count pengiriman",
+    "Close :count delivery note|Close :count delivery notes": "Tutup :count surat jalan|Tutup :count surat jalan",
+    "Truck: :count delivery|Truck: :count deliveries": "Truk: :count pengiriman|Truk: :count pengiriman",
+    "Mark every delivery of this truck as received?": "Tandai semua pengiriman truk ini sebagai diterima?",
+    "Deliveries on this truck": "Pengiriman di truk ini",
+    "Receive truck": "Terima truk",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Ditutup otomatis: tidak ada yang menekan Tutup surat jalan dalam :days hari setelah penyimpanan terakhir. :count baris berbeda dari yang dikirim; lihat Item kurang/lebih terkirim.|Ditutup otomatis: tidak ada yang menekan Tutup surat jalan dalam :days hari setelah penyimpanan terakhir. :count baris berbeda dari yang dikirim; lihat Item kurang/lebih terkirim.",
     "Closed :count stock deliveries": ":count pengiriman ditutup",
     ":date by :user": ":date oleh :user",

@@ -1,4 +1,11 @@
 {
+    "Truck": "Vrachtwagen",
+    "Receive :count delivery|Receive :count deliveries": ":count levering ontvangen|:count leveringen ontvangen",
+    "Close :count delivery note|Close :count delivery notes": ":count pakbon afsluiten|:count pakbonnen afsluiten",
+    "Truck: :count delivery|Truck: :count deliveries": "Vrachtwagen: :count levering|Vrachtwagen: :count leveringen",
+    "Mark every delivery of this truck as received?": "Alle leveringen van deze vrachtwagen als ontvangen markeren?",
+    "Deliveries on this truck": "Leveringen op deze vrachtwagen",
+    "Receive truck": "Vrachtwagen ontvangen",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Automatisch afgesloten: niemand drukte binnen :days dagen na de laatste keer wegzetten op Pakbon afsluiten. :count regel wijkt af van wat is verzonden; zie Te veel/te weinig geleverde items.|Automatisch afgesloten: niemand drukte binnen :days dagen na de laatste keer wegzetten op Pakbon afsluiten. :count regels wijken af van wat is verzonden; zie Te veel/te weinig geleverde items.",
     "Closed :count stock deliveries": ":count leveringen afgesloten",
     "To close": "Af te sluiten",

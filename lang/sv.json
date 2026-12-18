@@ -1,4 +1,11 @@
 {
+    "Truck": "Lastbil",
+    "Receive :count delivery|Receive :count deliveries": "Ta emot :count leverans|Ta emot :count leveranser",
+    "Close :count delivery note|Close :count delivery notes": "Stäng :count följesedel|Stäng :count följesedlar",
+    "Truck: :count delivery|Truck: :count deliveries": "Lastbil: :count leverans|Lastbil: :count leveranser",
+    "Mark every delivery of this truck as received?": "Markera alla leveranser på den här lastbilen som mottagna?",
+    "Deliveries on this truck": "Leveranser på den här lastbilen",
+    "Receive truck": "Ta emot lastbil",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Stängd automatiskt: ingen tryckte på Stäng följesedel inom :days dagar efter senaste inläggningen. :count rad skiljer sig från det som skickades; se Över-/underlevererade artiklar.|Stängd automatiskt: ingen tryckte på Stäng följesedel inom :days dagar efter senaste inläggningen. :count rader skiljer sig från det som skickades; se Över-/underlevererade artiklar.",
     "Closed :count stock deliveries": ":count leveranser stängda",
     "To close": "Att stänga",

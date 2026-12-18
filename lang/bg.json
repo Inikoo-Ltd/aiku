@@ -1,4 +1,11 @@
 {
+    "Truck": "Камион",
+    "Receive :count delivery|Receive :count deliveries": "Приеми :count доставка|Приеми :count доставки",
+    "Close :count delivery note|Close :count delivery notes": "Затвори :count документ за доставка|Затвори :count документа за доставка",
+    "Truck: :count delivery|Truck: :count deliveries": "Камион: :count доставка|Камион: :count доставки",
+    "Mark every delivery of this truck as received?": "Да се отбележат ли всички доставки от този камион като получени?",
+    "Deliveries on this truck": "Доставки в този камион",
+    "Receive truck": "Приеми камиона",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Затворено автоматично: никой не натисна Затвори документа за доставка до :days дни след последното поставяне. :count ред се различава от изпратеното; вижте Доставени повече/по-малко.|Затворено автоматично: никой не натисна Затвори документа за доставка до :days дни след последното поставяне. :count реда се различават от изпратеното; вижте Доставени повече/по-малко.",
     "Closed :count stock deliveries": "Затворени :count доставки",
     "To close": "За затваряне",

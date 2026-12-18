@@ -16,6 +16,7 @@ use App\Actions\GoodsIn\ReturnDeliveryNote\UI\ShowReturnDeliveryNote;
 use App\Actions\GoodsIn\StockDelivery\ReceiveSupplierParcel;
 use App\Actions\GoodsIn\StockDelivery\UI\GetSupplierParcelPurchaseOrders;
 use App\Actions\GoodsIn\StockDelivery\UI\IndexStockDeliveries;
+use App\Actions\GoodsIn\StockDelivery\UI\ShowPartnerTruck;
 use App\Actions\GoodsIn\StockDelivery\UI\ShowStockDelivery;
 use App\Actions\UI\Incoming\IndexIncomingProductionOutput;
 use App\Actions\UI\Incoming\ShowIncomingHub;
@@ -27,6 +28,7 @@ Route::post('/production-output/put-away', PutAwayFinishedJobOrder::class)->name
 
 Route::get('stock-deliveries', [IndexStockDeliveries::class, 'inWarehouse'])->name('stock_deliveries.index');
 Route::get('stock-deliveries/{stockDelivery}', [ShowStockDelivery::class, 'inWarehouse'])->name('stock_deliveries.show');
+Route::get('partner-trucks/{orgPartner:id}/{date}', [ShowPartnerTruck::class, 'inWarehouse'])->name('partner_trucks.show')->withoutScopedBindings();
 Route::get('supplier-parcel', GetSupplierParcelPurchaseOrders::class)->name('supplier_parcel.options');
 Route::post('supplier-parcel', ReceiveSupplierParcel::class)->name('supplier_parcel.receive');
 

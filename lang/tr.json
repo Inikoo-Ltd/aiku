@@ -1,4 +1,11 @@
 {
+    "Truck": "Kamyon",
+    "Receive :count delivery|Receive :count deliveries": ":count teslimatı teslim al|:count teslimatı teslim al",
+    "Close :count delivery note|Close :count delivery notes": ":count irsaliyeyi kapat|:count irsaliyeyi kapat",
+    "Truck: :count delivery|Truck: :count deliveries": "Kamyon: :count teslimat|Kamyon: :count teslimat",
+    "Mark every delivery of this truck as received?": "Bu kamyonun tüm teslimatları teslim alındı olarak işaretlensin mi?",
+    "Deliveries on this truck": "Bu kamyondaki teslimatlar",
+    "Receive truck": "Kamyonu teslim al",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Otomatik kapatıldı: son yerleştirmeden sonraki :days gün içinde kimse İrsaliyeyi kapat’a basmadı. :count satır gönderilenden farklı; Eksik/fazla teslim edilen kalemler listesine bakın.|Otomatik kapatıldı: son yerleştirmeden sonraki :days gün içinde kimse İrsaliyeyi kapat’a basmadı. :count satır gönderilenden farklı; Eksik/fazla teslim edilen kalemler listesine bakın.",
     "Closed :count stock deliveries": ":count teslimat kapatıldı",
     "To close": "Kapatılacak",

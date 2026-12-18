@@ -213,6 +213,7 @@ class StockDeliveryItemResource extends JsonResource
 
         return [
             'id'                    => $item->id,
+            'stock_delivery_reference' => $item->relationLoaded('stockDelivery') ? $item->stockDelivery?->reference : null,
             'slug'                  => $supplierProduct?->slug,
             'supplierProductRoute'  => $this->supplierProductRoute($supplierProduct, $request),
             'code'                  => $supplierProduct?->code ?? $item->org_stock_code,

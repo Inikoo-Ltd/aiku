@@ -1,4 +1,11 @@
 {
+    "Truck": "Kamion",
+    "Receive :count delivery|Receive :count deliveries": ":count szállítmány átvétele|:count szállítmány átvétele",
+    "Close :count delivery note|Close :count delivery notes": ":count szállítólevél lezárása|:count szállítólevél lezárása",
+    "Truck: :count delivery|Truck: :count deliveries": "Kamion: :count szállítmány|Kamion: :count szállítmány",
+    "Mark every delivery of this truck as received?": "A kamion összes szállítmányát beérkezettnek jelöli?",
+    "Deliveries on this truck": "A kamion szállítmányai",
+    "Receive truck": "Kamion átvétele",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Automatikusan lezárva: senki sem nyomta meg a Szállítólevél lezárása gombot az utolsó elhelyezés utáni :days napon belül. :count sor eltér a küldöttől; lásd Több/kevesebb szállított tételek.|Automatikusan lezárva: senki sem nyomta meg a Szállítólevél lezárása gombot az utolsó elhelyezés utáni :days napon belül. :count sor eltér a küldöttől; lásd Több/kevesebb szállított tételek.",
     "Closed :count stock deliveries": ":count szállítmány lezárva",
     "To close": "Lezárandó",

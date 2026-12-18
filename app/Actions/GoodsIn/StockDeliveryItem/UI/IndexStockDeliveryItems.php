@@ -203,6 +203,54 @@ class IndexStockDeliveryItems extends OrgAction
         return $paginator;
     }
 
+    /**
+     * The lines still to deal with of several deliveries that arrived together (a partner truck, HELP-5298), each
+     * with its own delivery loaded, so every count and put-away goes to the line's own delivery.
+     *
+     * @param  array<int, int>  $stockDeliveryIds
+     */
+    public function handleForDeliveries(array $stockDeliveryIds, string $prefix, ?int $numberOfRecords = null): LengthAwarePaginator
+    {
+        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
+            $query->where(function ($query) use ($value) {
+                $query->whereStartWith('org_stocks.code', $value)
+                    ->orWhereAnyWordStartWith('org_stocks.name', $value);
+            });
+        });
+
+        InertiaTable::updateQueryBuilderParameters($prefix);
+
+        $query = $this->joinItemDetails(QueryBuilder::for(StockDeliveryItem::class))
+            ->whereIn('stock_delivery_items.stock_delivery_id', $stockDeliveryIds)
+            ->where(function ($query) {
+                $query->whereIn('stock_delivery_items.state', self::pendingItemStates())
+                    ->orWhere(function ($query) {
+                        $query->where('stock_delivery_items.state', StockDeliveryItemStateEnum::PLACED->value)
+                            ->whereColumn('stock_delivery_items.unit_quantity_checked', '<', 'stock_delivery_items.unit_quantity')
+                            ->whereRaw("not jsonb_exists(coalesce(stock_delivery_items.data, '{}'::jsonb), 'remainder_not_received')")
+                            ->whereExists(fn ($query) => $query->from('stock_deliveries')
+                                ->whereColumn('stock_deliveries.id', 'stock_delivery_items.stock_delivery_id')
+                                ->whereIn('stock_deliveries.state', [StockDeliveryStateEnum::RECEIVED->value, StockDeliveryStateEnum::CHECKED->value, StockDeliveryStateEnum::BOOKING_IN->value]));
+                    });
+            });
+
+        $paginator = $this->withItemColumns($query)
+            ->defaultSort('org_stocks.code')
+            ->allowedSorts([
+                AllowedSort::field('part', 'org_stocks.code'),
+                'org_stock_code',
+                'org_stock_name',
+            ])
+            ->allowedFilters([$globalSearch])
+            ->withPaginator($prefix, $numberOfRecords, tableName: request()->route()->getName())
+            ->withQueryString();
+
+        $this->setOrgStockLocations($paginator->getCollection());
+        $paginator->getCollection()->load('stockDelivery');
+
+        return $paginator;
+    }
+
     private function productsPaginator(QueryBuilder $query, AllowedFilter $globalSearch, ?string $prefix, ?int $numberOfRecords): LengthAwarePaginator
     {
         $paginator = $query
@@ -355,9 +403,9 @@ class IndexStockDeliveryItems extends OrgAction
      * Without booking in (the procurement page) a delivery in the warehouse lists what was ordered, checked
      * and placed, with nothing to type; the counting and placing columns belong to goods in.
      */
-    public function tableStructure(StockDelivery $stockDelivery, ?string $prefix = null, bool $withCosting = true, bool $bookingIn = true, bool $withFeedback = true): Closure
+    public function tableStructure(StockDelivery $stockDelivery, ?string $prefix = null, bool $withCosting = true, bool $bookingIn = true, bool $withFeedback = true, bool $withElementGroups = true): Closure
     {
-        return function (InertiaTable $table) use ($stockDelivery, $prefix, $withCosting, $bookingIn, $withFeedback) {
+        return function (InertiaTable $table) use ($stockDelivery, $prefix, $withCosting, $bookingIn, $withFeedback, $withElementGroups) {
             if ($prefix) {
                 $table
                     ->name($prefix)
@@ -366,7 +414,7 @@ class IndexStockDeliveryItems extends OrgAction
 
             $byProduct = !$bookingIn && !($withCosting && $stockDelivery->state === StockDeliveryStateEnum::PLACED);
 
-            foreach ($this->elementGroupsFor($stockDelivery, $prefix, $byProduct) as $key => $elementGroup) {
+            foreach ($withElementGroups ? $this->elementGroupsFor($stockDelivery, $prefix, $byProduct) : [] as $key => $elementGroup) {
                 if ($key === 'state' && collect($elementGroup['elements'])->filter(fn (array $element) => $element[1] > 0)->count() < 2) {
                     continue;
                 }

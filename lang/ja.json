@@ -1,4 +1,12 @@
 {
+    "Truck": "トラック",
+    "Receive :count delivery|Receive :count deliveries": ":count 件の配送を受領|:count 件の配送を受領",
+    "Close :count delivery note|Close :count delivery notes": ":count 件の納品書を締める|:count 件の納品書を締める",
+    "Truck: :count delivery|Truck: :count deliveries": "トラック: :count 件の配送|トラック: :count 件の配送",
+    "Mark every delivery of this truck as received?": "このトラックのすべての配送を受領済みにしますか？",
+    "Deliveries on this truck": "このトラックの配送",
+    "Receive truck": "トラックを受領",
+    "Mark as Received": "受領済みにする",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "自動で締めました：最後の入庫から :days 日以内に誰も「納品書を締める」を押しませんでした。:count 行が送られた内容と異なります。過不足のある項目を確認してください。|自動で締めました：最後の入庫から :days 日以内に誰も「納品書を締める」を押しませんでした。:count 行が送られた内容と異なります。過不足のある項目を確認してください。",
     "Closed :count stock deliveries": ":count 件の配送を締めました",
     "To close": "締め待ち",

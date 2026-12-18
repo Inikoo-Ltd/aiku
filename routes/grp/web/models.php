@@ -441,6 +441,8 @@ use App\Actions\GoodsIn\StockDelivery\UndispatchStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UnreceiveStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\CloseStockDeliveryBookingIn;
+use App\Actions\GoodsIn\PartnerTruck\ClosePartnerTruck;
+use App\Actions\GoodsIn\PartnerTruck\ReceivePartnerTruck;
 use App\Actions\GoodsIn\StockDelivery\StartStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\FinishStockDeliveryCosting;
@@ -2269,6 +2271,11 @@ Route::patch('supplier-agreed-term/{supplierAgreedTerm:id}/withdraw', [WithdrawS
 Route::post('supplier-agreement-versions', StoreSupplierAgreementVersion::class)->name('supplier_agreement_version.store');
 Route::patch('supplier-agreement-versions/{supplierAgreementVersion:id}', UpdateSupplierAgreementVersion::class)->name('supplier_agreement_version.update');
 Route::post('supplier-agreement-versions/{supplierAgreementVersion:id}/publish', PublishSupplierAgreementVersion::class)->name('supplier_agreement_version.publish');
+
+Route::name('partner-truck.')->prefix('partner-truck/{orgPartner:id}/{date}')->group(function () {
+    Route::patch('receive', ReceivePartnerTruck::class)->name('receive');
+    Route::patch('close', ClosePartnerTruck::class)->name('close');
+});
 
 Route::name('stock-delivery.')->prefix('stock-delivery/{stockDelivery:id}')->group(function () {
     Route::post('note', [StoreProcurementNote::class, 'inStockDelivery'])->name('note.store');

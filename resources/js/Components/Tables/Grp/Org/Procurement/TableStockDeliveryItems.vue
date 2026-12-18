@@ -78,7 +78,7 @@ const changingId = ref<number | null>(null)
 
 function reloadStockDelivery(): Promise<void> {
     return new Promise(resolve => router.reload({
-        only: [props.tab ?? 'items', 'timelines', 'stock_delivery', 'box_stats', 'pageHead', 'tabs', 'queryBuilderProps', 'costing'],
+        only: [props.tab ?? 'items', 'timelines', 'stock_delivery', 'box_stats', 'pageHead', 'tabs', 'queryBuilderProps', 'costing', 'deliveries'],
         onFinish: () => resolve(),
     }))
 }
@@ -937,6 +937,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
 
         <template #cell(code)="{ item }">
             <div class="flex flex-col gap-1">
+            <div v-if="item.stock_delivery_reference" class="whitespace-nowrap text-xs text-gray-500">{{ item.stock_delivery_reference }}</div>
             <div class="flex items-center gap-1.5 whitespace-nowrap">
                 <Link
                     v-if="supplierProductRoute(item)"
@@ -1241,6 +1242,7 @@ async function savePackedInside(item: any, outerItemId: number | null) {
                 </Link>
                 <span v-else>{{ item.org_stock_code }}</span>
             </div>
+            <div v-if="item.stock_delivery_reference" class="whitespace-nowrap text-xs text-gray-500">{{ item.stock_delivery_reference }}</div>
         </template>
 
         <template #cell(delivered_quantity)="{ item }">

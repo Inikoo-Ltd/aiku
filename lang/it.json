@@ -1,4 +1,11 @@
 {
+    "Truck": "Camion",
+    "Receive :count delivery|Receive :count deliveries": "Ricevi :count consegna|Ricevi :count consegne",
+    "Close :count delivery note|Close :count delivery notes": "Chiudi :count bolla di consegna|Chiudi :count bolle di consegna",
+    "Truck: :count delivery|Truck: :count deliveries": "Camion: :count consegna|Camion: :count consegne",
+    "Mark every delivery of this truck as received?": "Segnare come ricevute tutte le consegne di questo camion?",
+    "Deliveries on this truck": "Consegne su questo camion",
+    "Receive truck": "Ricevi camion",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Chiusa automaticamente: nessuno ha premuto Chiudi bolla di consegna entro :days giorni dall’ultima riposizione. :count riga differisce da quanto inviato; vedi Articoli consegnati in quantità insufficiente/eccessiva.|Chiusa automaticamente: nessuno ha premuto Chiudi bolla di consegna entro :days giorni dall’ultima riposizione. :count righe differiscono da quanto inviato; vedi Articoli consegnati in quantità insufficiente/eccessiva.",
     "Closed :count stock deliveries": ":count consegne chiuse",
     "To close": "Da chiudere",

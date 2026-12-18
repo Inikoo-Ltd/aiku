@@ -1,4 +1,11 @@
 {
+    "Truck": "LKW",
+    "Receive :count delivery|Receive :count deliveries": ":count Lieferung empfangen|:count Lieferungen empfangen",
+    "Close :count delivery note|Close :count delivery notes": ":count Lieferschein abschließen|:count Lieferscheine abschließen",
+    "Truck: :count delivery|Truck: :count deliveries": "LKW: :count Lieferung|LKW: :count Lieferungen",
+    "Mark every delivery of this truck as received?": "Alle Lieferungen dieses LKWs als erhalten markieren?",
+    "Deliveries on this truck": "Lieferungen auf diesem LKW",
+    "Receive truck": "LKW empfangen",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Automatisch abgeschlossen: Niemand hat innerhalb von :days Tagen nach der letzten Einlagerung Lieferschein abschließen gedrückt. :count Zeile weicht von der Sendung ab; siehe Unter-/Überlieferung von Artikeln.|Automatisch abgeschlossen: Niemand hat innerhalb von :days Tagen nach der letzten Einlagerung Lieferschein abschließen gedrückt. :count Zeilen weichen von der Sendung ab; siehe Unter-/Überlieferung von Artikeln.",
     "Closed :count stock deliveries": ":count Lieferungen abgeschlossen",
     "To close": "Abzuschließen",

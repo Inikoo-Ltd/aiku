@@ -1,4 +1,11 @@
 {
+    "Truck": "Camión",
+    "Receive :count delivery|Receive :count deliveries": "Recibir :count entrega|Recibir :count entregas",
+    "Close :count delivery note|Close :count delivery notes": "Cerrar :count albarán|Cerrar :count albaranes",
+    "Truck: :count delivery|Truck: :count deliveries": "Camión: :count entrega|Camión: :count entregas",
+    "Mark every delivery of this truck as received?": "¿Marcar como recibidas todas las entregas de este camión?",
+    "Deliveries on this truck": "Entregas de este camión",
+    "Receive truck": "Recibir camión",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Cerrado automáticamente: nadie pulsó Cerrar albarán en los :days días siguientes a la última ubicación. :count línea no coincide con lo enviado; ver Elementos entregados de menos o de más.|Cerrado automáticamente: nadie pulsó Cerrar albarán en los :days días siguientes a la última ubicación. :count líneas no coinciden con lo enviado; ver Elementos entregados de menos o de más.",
     "Closed :count stock deliveries": "Cerradas :count entregas",
     "Counted on the :count strongest referring domains we store, not all of them.": "Contado sobre los :count dominios de referencia más fuertes que guardamos, no sobre todos.",

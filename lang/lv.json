@@ -1,4 +1,12 @@
 {
+    "Truck": "Kravas auto",
+    "Receive :count delivery|Receive :count deliveries": "Saņemt :count piegādi|Saņemt :count piegādes",
+    "Close :count delivery note|Close :count delivery notes": "Slēgt :count pavadzīmi|Slēgt :count pavadzīmes",
+    "Truck: :count delivery|Truck: :count deliveries": "Kravas auto: :count piegāde|Kravas auto: :count piegādes",
+    "Mark every delivery of this truck as received?": "Atzīmēt visas šī kravas auto piegādes kā saņemtas?",
+    "Deliveries on this truck": "Piegādes šajā kravas auto",
+    "Receive truck": "Saņemt kravas auto",
+    "Mark as Received": "Atzīmēt kā saņemtu",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Slēgts automātiski: neviens nenospieda Slēgt pavadzīmi :days dienu laikā pēc pēdējās novietošanas. :count rinda atšķiras no nosūtītā; skatiet vairāk/mazāk piegādātās pozīcijas.|Slēgts automātiski: neviens nenospieda Slēgt pavadzīmi :days dienu laikā pēc pēdējās novietošanas. :count rindas atšķiras no nosūtītā; skatiet vairāk/mazāk piegādātās pozīcijas.",
     "Closed :count stock deliveries": "Slēgtas :count piegādes",
     "To close": "Jāslēdz",

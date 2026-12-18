@@ -1,4 +1,11 @@
 {
+    "Truck": "Вантажівка",
+    "Receive :count delivery|Receive :count deliveries": "Прийняти :count поставку|Прийняти :count поставок",
+    "Close :count delivery note|Close :count delivery notes": "Закрити :count накладну|Закрити :count накладних",
+    "Truck: :count delivery|Truck: :count deliveries": "Вантажівка: :count поставка|Вантажівка: :count поставок",
+    "Mark every delivery of this truck as received?": "Позначити всі поставки цієї вантажівки як отримані?",
+    "Deliveries on this truck": "Поставки в цій вантажівці",
+    "Receive truck": "Прийняти вантажівку",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Закрито автоматично: ніхто не натиснув Закрити накладну протягом :days днів після останнього розміщення. :count рядок відрізняється від надісланого; див. Позиції з надлишком/нестачею.|Закрито автоматично: ніхто не натиснув Закрити накладну протягом :days днів після останнього розміщення. :count рядків відрізняються від надісланого; див. Позиції з надлишком/нестачею.",
     "Closed :count stock deliveries": "Закрито поставок: :count",
     "To close": "До закриття",

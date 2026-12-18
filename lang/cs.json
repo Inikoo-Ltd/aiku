@@ -1,4 +1,11 @@
 {
+    "Truck": "Kamion",
+    "Receive :count delivery|Receive :count deliveries": "Přijmout :count dodávku|Přijmout :count dodávek",
+    "Close :count delivery note|Close :count delivery notes": "Uzavřít :count dodací list|Uzavřít :count dodacích listů",
+    "Truck: :count delivery|Truck: :count deliveries": "Kamion: :count dodávka|Kamion: :count dodávek",
+    "Mark every delivery of this truck as received?": "Označit všechny dodávky tohoto kamionu jako přijaté?",
+    "Deliveries on this truck": "Dodávky v tomto kamionu",
+    "Receive truck": "Přijmout kamion",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Uzavřeno automaticky: nikdo nestiskl Uzavřít dodací list do :days dnů od posledního uložení. :count řádek se liší od odeslaného; viz Nedodané/nadměrně doručené položky.|Uzavřeno automaticky: nikdo nestiskl Uzavřít dodací list do :days dnů od posledního uložení. :count řádků se liší od odeslaného; viz Nedodané/nadměrně doručené položky.",
     "Closed :count stock deliveries": "Uzavřeno :count dodávek",
     ":date by :user": ":date, :user",

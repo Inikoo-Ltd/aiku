@@ -15,7 +15,6 @@ import Dialog from "primevue/dialog"
 import DatePicker from "primevue/datepicker"
 import InputText from "primevue/inputtext"
 import Select from "primevue/select"
-import Checkbox from "primevue/checkbox"
 import Textarea from "primevue/textarea"
 import { useConfirm } from "primevue/useconfirm"
 import { notify } from "@kyvg/vue3-notification"
@@ -35,6 +34,7 @@ import StockDeliveryInvoiceDifferences from "@/Components/Procurement/StockDeliv
 import StockDeliveryAddItems from "@/Components/Procurement/StockDeliveryAddItems.vue"
 import StockDeliveryAddItemNotOnPurchaseOrder from "@/Components/Procurement/StockDeliveryAddItemNotOnPurchaseOrder.vue"
 import StockDeliveryImportItems from "@/Components/Procurement/StockDeliveryImportItems.vue"
+import CloseDeliveryNoteDialog from "@/Components/Procurement/CloseDeliveryNoteDialog.vue"
 import ModalAcceptResponsibility from "@/Components/Procurement/ModalAcceptResponsibility.vue"
 import { takeAgentJobWarning } from "@/Composables/useAgentJobWarning"
 import TableStockDeliveryItems from "@/Components/Tables/Grp/Org/Procurement/TableStockDeliveryItems.vue"
@@ -864,13 +864,8 @@ const saveEstimatedDeliveryDate = () => {
 const startCostingLoading = ref(false)
 
 const closeBookingInAction = ref<any>(null)
-const closeBookingInAcknowledged = ref(false)
-const closeBookingInError = ref<string | null>(null)
-const closeBookingInLoading = ref(false)
 
 const openCloseBookingIn = (action: any) => {
-	closeBookingInAcknowledged.value = false
-	closeBookingInError.value = null
 	closeBookingInAction.value = action
 }
 
@@ -882,16 +877,6 @@ watch(closeBookingInPageAction, (action, previous) => {
 	}
 })
 
-const submitCloseBookingIn = () => {
-	const action = closeBookingInAction.value
-	router.patch(route(action.route.name, action.route.parameters), { acknowledge_exceptions: closeBookingInAcknowledged.value }, {
-		preserveScroll: true,
-		onStart: () => { closeBookingInLoading.value = true },
-		onFinish: () => { closeBookingInLoading.value = false },
-		onSuccess: () => { closeBookingInAction.value = null },
-		onError: (errors: Record<string, string>) => { closeBookingInError.value = Object.values(errors)[0] ?? ctrans("Something went wrong") },
-	})
-}
 
 const confirmStartStockDeliveryCosting = (action: any) => {
 	confirm.require({
@@ -1140,7 +1125,6 @@ const confirmDeleteStockDelivery = (action: any) => {
 				:label="action.label"
 				:icon="action.icon"
 				:tooltip="action.tooltip"
-				:loading="closeBookingInLoading"
 				@click="() => openCloseBookingIn(action)"
 			/>
 		</template>
@@ -1670,58 +1654,7 @@ const confirmDeleteStockDelivery = (action: any) => {
 		</template>
 	</Dialog>
 
-	<Dialog
-		:visible="!!closeBookingInAction"
-		modal
-		:header="ctrans('Close delivery note')"
-		:style="{ width: '34rem', maxWidth: 'calc(100vw - 2rem)' }"
-		:draggable="false"
-		@update:visible="(visible: boolean) => { if (!visible) closeBookingInAction = null }"
-	>
-		<div class="flex flex-col gap-3 text-sm">
-			<template v-if="closeBookingInAction?.exceptions?.length">
-				<p class="text-gray-600">{{ ctrans("These lines differ from what was sent. Check them before closing.") }}</p>
-				<div class="max-h-72 overflow-y-auto">
-				<table class="w-full">
-					<thead class="sticky top-0 bg-white">
-						<tr class="border-b border-gray-200 text-left text-xs text-gray-500">
-							<th class="whitespace-nowrap py-1.5 pr-3 font-medium">{{ ctrans("SKO") }}</th>
-							<th class="whitespace-nowrap py-1.5 pr-3 text-right font-medium">{{ ctrans("Expected") }}</th>
-							<th class="whitespace-nowrap py-1.5 pr-3 text-right font-medium">{{ ctrans("Received") }}</th>
-							<th class="whitespace-nowrap py-1.5 font-medium"></th>
-						</tr>
-					</thead>
-					<tbody>
-						<tr v-for="(line, index) in closeBookingInAction.exceptions" :key="index" class="border-b border-gray-100">
-							<td class="py-1.5 pr-3 font-medium text-gray-800">{{ line.code }}</td>
-							<td class="py-1.5 pr-3 text-right tabular-nums">{{ locale.number(line.expected) }}</td>
-							<td class="py-1.5 pr-3 text-right tabular-nums">{{ locale.number(line.received) }}</td>
-							<td class="py-1.5" :class="line.received > line.expected ? 'text-amber-700' : 'text-red-600'">{{ line.issue }}</td>
-						</tr>
-					</tbody>
-				</table>
-				</div>
-				<label class="flex items-center gap-2 text-gray-700">
-					<Checkbox v-model="closeBookingInAcknowledged" binary inputId="stock-delivery-close-acknowledge" />
-					<span>{{ ctrans("I have checked these lines") }}</span>
-				</label>
-			</template>
-			<p v-else class="text-gray-600">{{ ctrans("Every line was received as sent.") }}</p>
-			<p class="text-gray-500">{{ ctrans("Closing books the delivery in and starts its costing.") }}</p>
-			<p v-if="closeBookingInError" class="text-red-600">{{ closeBookingInError }}</p>
-		</div>
-
-		<template #footer>
-			<Button :label="ctrans('Cancel')" type="secondary" @click="closeBookingInAction = null" />
-			<Button
-				:label="ctrans('Close delivery note')"
-				type="save"
-				:loading="closeBookingInLoading"
-				:disabled="!!closeBookingInAction?.exceptions?.length && !closeBookingInAcknowledged"
-				@click="submitCloseBookingIn"
-			/>
-		</template>
-	</Dialog>
+	<CloseDeliveryNoteDialog :action="closeBookingInAction" @close="closeBookingInAction = null" />
 
 	<Dialog
 		:visible="!!estimatedDeliveryDateAction"

@@ -1,4 +1,13 @@
 {
+    "Truck": "Tovornjak",
+    "Receive :count delivery|Receive :count deliveries": "Prevzemi :count dobavo|Prevzemi :count dobav",
+    "Close :count delivery note|Close :count delivery notes": "Zapri :count dobavnico|Zapri :count dobavnic",
+    "Truck: :count delivery|Truck: :count deliveries": "Tovornjak: :count dobava|Tovornjak: :count dobav",
+    "Mark every delivery of this truck as received?": "Označim vse dobave tega tovornjaka kot prejete?",
+    "Deliveries on this truck": "Dobave na tem tovornjaku",
+    "Receive truck": "Prevzemi tovornjak",
+    "Delivery": "Dobava",
+    "Mark as Received": "Označi kot prejeto",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Samodejno zaprto: nihče ni pritisnil Zapri dobavnico v :days dneh po zadnjem shranjevanju. :count vrstica se razlikuje od poslanega; glejte Preveč/premalo dobavljene postavke.|Samodejno zaprto: nihče ni pritisnil Zapri dobavnico v :days dneh po zadnjem shranjevanju. :count vrstic se razlikuje od poslanega; glejte Preveč/premalo dobavljene postavke.",
     "Closed :count stock deliveries": "Zaprtih dobav: :count",
     "To close": "Za zapiranje",

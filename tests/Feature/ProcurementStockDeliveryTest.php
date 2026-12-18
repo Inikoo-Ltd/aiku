@@ -3492,6 +3492,59 @@ describe('stock delivery costing checklist', function () {
         $this->travelBack();
     });
 
+    test('a partner truck lists the lines of the partner deliveries dispatched that day, and receives and closes them together (HELP-5298)', function () {
+        $orgStock = OrgStock::where('organisation_id', $this->orgPartner->organisation_id)->firstOrFail();
+        $date     = '2019-03-'.str_pad((string) rand(1, 27), 2, '0', STR_PAD_LEFT);
+        $delivery = function (?string $dispatchedAt) use ($orgStock) {
+            $stockDelivery = StoreStockDelivery::make()->action($this->orgPartner, [
+                'reference'     => 'PARTNER-TRUCK-'.StockDelivery::count(),
+                'date'          => date('Y-m-d'),
+                'state'         => StockDeliveryStateEnum::DISPATCHED,
+                'dispatched_at' => $dispatchedAt,
+            ], strict: false);
+            StoreStockDeliveryItem::make()->action($stockDelivery, null, $orgStock, ['unit_quantity' => 10, 'state' => StockDeliveryItemStateEnum::DISPATCHED], strict: false);
+
+            return $stockDelivery;
+        };
+
+        $morning   = $delivery("$date 08:00:00");
+        $afternoon = $delivery("$date 15:00:00");
+        $nextDay   = $delivery(\Illuminate\Support\Carbon::parse($date)->addDay()->toDateString().' 08:00:00');
+        $undated   = $delivery(null);
+
+        expect(\App\Actions\GoodsIn\StockDelivery\UI\ShowPartnerTruck::deliveries($this->orgPartner, $date)->pluck('id')->sort()->values()->all())->toBe([$morning->id, $afternoon->id])
+            ->and(\App\Actions\GoodsIn\StockDelivery\UI\ShowPartnerTruck::truckOf($morning->refresh())['number_deliveries'])->toBe(2)
+            ->and(\App\Actions\GoodsIn\StockDelivery\UI\ShowPartnerTruck::truckOf($nextDay->refresh()))->toBeNull()
+            ->and(\App\Actions\GoodsIn\StockDelivery\UI\ShowPartnerTruck::truckOf($undated->refresh()))->toBeNull();
+
+        $organisation = $this->orgPartner->organisation;
+        $warehouse    = $organisation->warehouses()->oldest('id')->first() ?? \App\Actions\Inventory\Warehouse\StoreWarehouse::run($organisation, \App\Models\Inventory\Warehouse::factory()->definition());
+        $this->get(route('grp.org.warehouses.show.incoming.partner_trucks.show', [$organisation->slug, $warehouse->slug, $this->orgPartner->id, $date]))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Procurement/PartnerTruck')->has('deliveries', 2)->has('pending_items.data', 2));
+
+        $this->patch(route('grp.models.partner-truck.receive', [$this->orgPartner->id, $date]))->assertSessionHasNoErrors();
+        expect($morning->refresh()->state)->toBe(StockDeliveryStateEnum::RECEIVED)
+            ->and($afternoon->refresh()->state)->toBe(StockDeliveryStateEnum::RECEIVED)
+            ->and($nextDay->refresh()->state)->toBe(StockDeliveryStateEnum::DISPATCHED);
+
+        foreach ([$morning, $afternoon] as $stockDelivery) {
+            $stockDelivery->items()->update(['state' => StockDeliveryItemStateEnum::PLACED, 'unit_quantity_checked' => 8, 'unit_quantity_placed' => 8, 'checked_at' => now()]);
+            UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery->refresh());
+        }
+
+        $closeRoute = route('grp.models.partner-truck.close', [$this->orgPartner->id, $date]);
+        $this->patch($closeRoute, ['stock_delivery_ids' => [$morning->id]])->assertSessionHasErrors('acknowledge_exceptions');
+        expect($morning->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN);
+
+        $this->patch($closeRoute, ['stock_delivery_ids' => [$morning->id], 'acknowledge_exceptions' => true])->assertSessionHasNoErrors();
+        expect($morning->refresh()->state)->toBe(StockDeliveryStateEnum::PLACED)
+            ->and($afternoon->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN);
+
+        $this->patch($closeRoute, ['stock_delivery_ids' => [$morning->id, $afternoon->id], 'acknowledge_exceptions' => true])->assertSessionHasNoErrors();
+        expect($afternoon->refresh()->state)->toBe(StockDeliveryStateEnum::PLACED);
+    });
+
     test('partner delivery costs itself from its line values when booked in', function () {
         $orgStock      = OrgStock::where('organisation_id', $this->orgPartner->organisation_id)->first();
         $stockDelivery = StoreStockDelivery::make()->action($this->orgPartner, [

@@ -1,4 +1,11 @@
 {
+    "Truck": "Camion",
+    "Receive :count delivery|Receive :count deliveries": "Recepționează :count livrare|Recepționează :count livrări",
+    "Close :count delivery note|Close :count delivery notes": "Închide :count aviz de livrare|Închide :count avize de livrare",
+    "Truck: :count delivery|Truck: :count deliveries": "Camion: :count livrare|Camion: :count livrări",
+    "Mark every delivery of this truck as received?": "Marchezi toate livrările din acest camion ca primite?",
+    "Deliveries on this truck": "Livrările din acest camion",
+    "Receive truck": "Recepționează camionul",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "Închis automat: nimeni nu a apăsat Închide avizul de livrare în :days zile de la ultima depozitare. :count linie diferă de ce s-a trimis; vezi Articole livrate în minus/plus.|Închis automat: nimeni nu a apăsat Închide avizul de livrare în :days zile de la ultima depozitare. :count linii diferă de ce s-a trimis; vezi Articole livrate în minus/plus.",
     "Closed :count stock deliveries": ":count livrări închise",
     "Counted on the :count strongest referring domains we store, not all of them.": "Calculat pe cele mai puternice :count domenii de referință pe care le salvăm, nu pe toate.",

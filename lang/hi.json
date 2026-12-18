@@ -1,4 +1,11 @@
 {
+    "Truck": "ट्रक",
+    "Receive :count delivery|Receive :count deliveries": ":count डिलीवरी प्राप्त करें|:count डिलीवरी प्राप्त करें",
+    "Close :count delivery note|Close :count delivery notes": ":count डिलीवरी नोट बंद करें|:count डिलीवरी नोट बंद करें",
+    "Truck: :count delivery|Truck: :count deliveries": "ट्रक: :count डिलीवरी|ट्रक: :count डिलीवरी",
+    "Mark every delivery of this truck as received?": "इस ट्रक की सभी डिलीवरी को प्राप्त के रूप में चिह्नित करें?",
+    "Deliveries on this truck": "इस ट्रक की डिलीवरी",
+    "Receive truck": "ट्रक प्राप्त करें",
     "Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count line differs from what was sent; see Under/Over delivered items.|Closed automatically: nobody pressed Close delivery note within :days days of the last put-away. :count lines differ from what was sent; see Under/Over delivered items.": "स्वचालित रूप से बंद: आख़िरी बार रखने के :days दिनों में किसी ने डिलीवरी नोट बंद करें नहीं दबाया। :count लाइन भेजे गए से अलग है; कम/ज़्यादा डिलीवर हुए आइटम देखें।|स्वचालित रूप से बंद: आख़िरी बार रखने के :days दिनों में किसी ने डिलीवरी नोट बंद करें नहीं दबाया। :count लाइनें भेजे गए से अलग हैं; कम/ज़्यादा डिलीवर हुए आइटम देखें।",
     "Closed :count stock deliveries": ":count डिलीवरी बंद की गईं",
     ":date by :user": ":date, :user द्वारा",

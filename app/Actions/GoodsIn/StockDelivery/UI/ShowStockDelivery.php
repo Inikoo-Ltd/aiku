@@ -277,7 +277,7 @@ class ShowStockDelivery extends OrgAction
                             .($stockDelivery->isManagedByPartner() && $stockDelivery->state !== StockDeliveryStateEnum::DISPATCHED ? ' · '.__('Managed by :partner until dispatched', ['partner' => $stockDelivery->parent?->partner?->name]) : ''),
                     ],
                     'edit'       => $editRoute ? ['route' => $editRoute] : false,
-                    'actions'    => $this->arrangePageHeadActions(array_merge($this->getUpdateCostingActions($stockDelivery), $this->getBookInLinkAction($stockDelivery, $request), $this->getAllowedActions($stockDelivery), $this->getGiveFeedbackAction($stockDelivery), $editRoute ? [['type' => 'button', 'style' => 'edit', 'label' => __('Settings'), 'key' => 'settings', 'route' => $editRoute]] : [])),
+                    'actions'    => $this->arrangePageHeadActions(array_merge($this->getUpdateCostingActions($stockDelivery), $this->getBookInLinkAction($stockDelivery, $request), $this->getPartnerTruckLinkAction($stockDelivery), $this->getAllowedActions($stockDelivery), $this->getGiveFeedbackAction($stockDelivery), $editRoute ? [['type' => 'button', 'style' => 'edit', 'label' => __('Settings'), 'key' => 'settings', 'route' => $editRoute]] : [])),
                 ],
                 'stock_delivery'   => StockDeliveryResource::make($stockDelivery)->toArray($request),
                 'timelines'        => $this->getTimeline($stockDelivery),
@@ -1329,6 +1329,33 @@ class ShowStockDelivery extends OrgAction
                 ],
             ],
         );
+    }
+
+    /**
+     * A partner delivery that came on a truck with others links to the page where the whole truck is booked in.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function getPartnerTruckLinkAction(StockDelivery $stockDelivery): array
+    {
+        $truck = $this->goodsIn ? ShowPartnerTruck::truckOf($stockDelivery) : null;
+
+        return $truck ? [[
+            'type'  => 'button',
+            'style' => 'tertiary',
+            'label' => trans_choice('Truck: :count delivery|Truck: :count deliveries', $truck['number_deliveries'], ['count' => $truck['number_deliveries']]),
+            'icon'  => 'fal fa-truck',
+            'key'   => 'partner_truck_link',
+            'route' => [
+                'name'       => 'grp.org.warehouses.show.incoming.partner_trucks.show',
+                'parameters' => [
+                    'organisation' => $this->organisation->slug,
+                    'warehouse'    => $this->warehouse->slug,
+                    'orgPartner'   => $truck['org_partner_id'],
+                    'date'         => $truck['date'],
+                ],
+            ],
+        ]] : [];
     }
 
     /**
