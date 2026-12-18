@@ -67,11 +67,18 @@ class ProductDevelopmentDesignRounds
     }
 
     /**
-     * Done for the rest of the development. The concept cannot be skipped, so this is approved.
+     * Done for the rest of the development: approved, or for the concept, overtaken by an approved artwork of every
+     * SKU in every design section (HELP-5300: teams go straight to artwork without submitting the concept).
      */
     public static function isSettled(ProductDevelopment $productDevelopment, ProductDevelopmentDesignRoundEnum $round): bool
     {
-        return self::isApproved($productDevelopment, $round);
+        if (self::isApproved($productDevelopment, $round)) {
+            return true;
+        }
+
+        return $round === ProductDevelopmentDesignRoundEnum::CONCEPT
+            && $productDevelopment->designSections()->exists()
+            && ProductDevelopmentArtworks::isAllApproved($productDevelopment);
     }
 
     public static function isArtworkLocked(ProductDevelopment $productDevelopment): bool

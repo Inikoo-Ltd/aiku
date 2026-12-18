@@ -9,6 +9,7 @@
 
 namespace App\Actions\Goods\ProductDevelopment\Recipe;
 
+use App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages;
 use App\Actions\Goods\ProductDevelopment\RecordProductDevelopmentActivity;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
@@ -91,6 +92,7 @@ class ReviewProductDevelopmentSample extends OrgAction
 
         if ($approved) {
             self::offerAsIngredient($sample);
+            SyncProductDevelopmentStages::run($sample->productDevelopment->refresh(), $user);
         }
 
         return $sample;

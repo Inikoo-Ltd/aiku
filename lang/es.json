@@ -1,4 +1,7 @@
 {
+    "Done early": "Hecho antes",
+    "Awaiting approval, overdue": "Pendiente de aprobación, vencido",
+    "Ordering opens once the final approval is done": "Los pedidos se abren cuando la aprobación final esté hecha",
     "Edit box": "Editar caja",
     "Length (cm)": "Largo (cm)",
     "Width (cm)": "Ancho (cm)",

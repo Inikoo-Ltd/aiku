@@ -9,6 +9,7 @@
 
 namespace App\Actions\Goods\ProductDevelopment\Design;
 
+use App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages;
 use App\Actions\Goods\ProductDevelopment\CreateProductDevelopmentTask;
 use App\Actions\Goods\ProductDevelopment\NotifyProductDevelopmentUsers;
 use App\Actions\Goods\ProductDevelopment\RecordProductDevelopmentActivity;
@@ -89,6 +90,7 @@ class ReviewProductDevelopmentDesignVersion extends OrgAction
             $tasks = CreateProductDevelopmentTask::make();
             $tasks->completeDesignTask($productDevelopment, $designRound->round, $user);
             $tasks->ensureForDevelopment($productDevelopment->refresh(), $user);
+            SyncProductDevelopmentStages::run($productDevelopment, $user);
         }
 
         $roundLabel = ProductDevelopmentDesignRoundEnum::labels()[$designRound->round->value];

@@ -9,6 +9,9 @@
 
 namespace App\Actions\Goods\ProductDevelopment\UI;
 
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentSampleStatusEnum;
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentDesignRoundStatusEnum;
+use App\Actions\Goods\ProductDevelopment\Design\ProductDevelopmentArtworks;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentArtworkStatusEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentKindEnum;
 use App\Enums\Goods\ProductDevelopment\ProductDevelopmentDesignRoundEnum;
@@ -145,6 +148,10 @@ class GetProductDevelopmentOverview
             $segments[] = [
                 'id'        => $stage->id,
                 'key'       => $stage->stage->value,
+                'phase'     => $stage->stage->phase(),
+                'phase_label' => ProductDevelopmentStageEnum::phaseLabels()[$stage->stage->phase()],
+                'awaiting_approval' => !$isStopped && $stage->state === ProductDevelopmentStageStateEnum::IN_PROGRESS && $this->isAwaitingApproval($productDevelopment, $stage->stage),
+                'done_early'        => !$isStopped && $stage->state === ProductDevelopmentStageStateEnum::PENDING && $this->isDoneEarly($productDevelopment, $stage->stage, $tally),
                 'number'    => $stage->position.($stage->sub_position ?? ''),
                 'label'     => $stageLabels[$stage->stage->value],
                 'state'     => match (true) {
@@ -162,6 +169,36 @@ class GetProductDevelopmentOverview
         }
 
         return $segments;
+    }
+
+    /**
+     * HELP-5300: the stage's work is done and waits for someone to approve it.
+     */
+    private function isAwaitingApproval(ProductDevelopment $productDevelopment, ProductDevelopmentStageEnum $stage): bool
+    {
+        return match ($stage) {
+            ProductDevelopmentStageEnum::CONCEPT => ProductDevelopmentDesignRounds::latest($productDevelopment, ProductDevelopmentDesignRoundEnum::CONCEPT)?->status === ProductDevelopmentDesignRoundStatusEnum::IN_REVIEW,
+            ProductDevelopmentStageEnum::FORMULATION => $productDevelopment->samples()->where('status', ProductDevelopmentSampleStatusEnum::READY_FOR_REVIEW->value)->exists(),
+            ProductDevelopmentStageEnum::ARTWORK => $productDevelopment->artworks()->where('status', ProductDevelopmentArtworkStatusEnum::IN_REVIEW->value)->exists(),
+            ProductDevelopmentStageEnum::FINAL_APPROVAL => true,
+            default => false,
+        };
+    }
+
+    /**
+     * HELP-5300: a stage not reached yet whose work was already done alongside the earlier ones, such as packaging
+     * ordered before the final approval.
+     *
+     * @param array{done: int, total: int, missing: int}|null $tally
+     */
+    private function isDoneEarly(ProductDevelopment $productDevelopment, ProductDevelopmentStageEnum $stage, ?array $tally): bool
+    {
+        return match ($stage) {
+            ProductDevelopmentStageEnum::ARTWORK => $productDevelopment->designSections()->exists() && ProductDevelopmentArtworks::isAllApproved($productDevelopment),
+            ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER => $productDevelopment->purchaseOrders()->exists() || $productDevelopment->componentPurchaseOrders()->exists(),
+            ProductDevelopmentStageEnum::RELEASE_TO_PRODUCTION => false,
+            default => $tally !== null && $tally['total'] > 0 && $tally['missing'] === 0,
+        };
     }
 
     /**

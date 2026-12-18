@@ -55,6 +55,30 @@ enum ProductDevelopmentStageEnum: string
         };
     }
 
+    /**
+     * HELP-5300: the timeline groups the stages in three phases.
+     */
+    public function phase(): string
+    {
+        return match ($this) {
+            self::BRIEF, self::CONCEPT, self::PRODUCT_SPECS, self::COMMERCIAL_TERMS, self::PACK_CONTENT, self::FORMULATION => 'development',
+            self::ARTWORK, self::FINAL_APPROVAL => 'approval',
+            self::ARTWORK_TO_SUPPLIER, self::RELEASE_TO_PRODUCTION => 'purchasing',
+        };
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function phaseLabels(): array
+    {
+        return [
+            'development' => __('Development'),
+            'approval'    => __('Approval'),
+            'purchasing'  => __('Purchasing'),
+        ];
+    }
+
     public function subPosition(): ?string
     {
         return match ($this) {

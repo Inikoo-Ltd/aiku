@@ -159,12 +159,12 @@ class Kernel extends ConsoleKernel
         $schedule->command('staff-tasks:remind-due')->hourly()->onOneServer();
         $schedule->command('product-developments:remind')->dailyAt('08:00')->timezone('Europe/London')->onOneServer();
         $schedule->command('product-developments:components')->hourly()->withoutOverlapping()->onOneServer();
+        $schedule->command('product-developments:stages')->hourly()->withoutOverlapping()->onOneServer();
         $schedule->command('stock-deliveries:auto-close-booking-in')->dailyAt('06:00')->timezone('Europe/Madrid')->onOneServer()->withoutOverlapping();
         $schedule->command('appointments:close-past')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('appointments:remind')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('appointments:reconcile-google-calendar')->everyTwoHours()->onOneServer()->withoutOverlapping();
         $schedule->command('hr:sync-leave-cover-roles')->hourly()->onOneServer()->withoutOverlapping();
-        $schedule->command('hr:add-leave-cover-collaborators')->hourly()->onOneServer()->withoutOverlapping();
         $schedule->command('currency:warm')->everyFourHours()->onOneServer()->withoutOverlapping(30);
         $schedule->command('currency:fill-today')->dailyAt('23:30')->timezone('UTC')->onOneServer()->withoutOverlapping(30);
         $schedule->command('cloudflare:reload')->daily()->onOneServer();

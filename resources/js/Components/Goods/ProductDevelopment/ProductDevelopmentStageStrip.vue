@@ -6,16 +6,16 @@
   -->
 
 <script setup lang="ts">
-import { ref } from "vue"
+import { computed, ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Popover from "primevue/popover"
 import DatePicker from "primevue/datepicker"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faPencil } from "@fal"
+import { faPencil, faLock } from "@fal"
 import { faSave } from "@fas"
-library.add(faPencil, faSave)
+library.add(faPencil, faLock, faSave)
 import { ctrans } from "@/Composables/useTrans"
 import { useScrollArrows } from "@/Composables/useScrollArrows"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
@@ -24,6 +24,10 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 interface Segment {
     id?: number
     key: string
+    phase?: string
+    phase_label?: string
+    awaiting_approval?: boolean
+    done_early?: boolean
     number: string
     label: string
     state: string
@@ -73,6 +77,19 @@ function saveDate() {
     })
 }
 
+const phases = computed(() => props.segments.reduce<{ key: string, label: string, span: number }[]>((groups, segment) => {
+    const last = groups[groups.length - 1]
+    if (last && last.key === segment.phase) {
+        last.span++
+    } else {
+        groups.push({ key: segment.phase ?? "", label: segment.phase_label ?? "", span: 1 })
+    }
+
+    return groups
+}, []))
+
+const gridStyle = computed(() => ({ gridTemplateColumns: `repeat(${props.segments.length}, minmax(0, 1fr))` }))
+
 const scroller = ref<HTMLElement | null>(null)
 const { canScrollLeft, canScrollRight, scrollBy } = useScrollArrows(scroller)
 
@@ -90,6 +107,9 @@ const barClass = (segment: Segment) => {
     }
     if (segment.state === "cancelled") {
         return "bg-red-300"
+    }
+    if (segment.done_early) {
+        return "bg-green-300"
     }
 
     return "bg-gray-200"
@@ -150,6 +170,12 @@ const statusLine = (segment: Segment) => {
     if (segment.state === "skipped") {
         return ctrans("Skipped")
     }
+    if (segment.state === "in_progress" && segment.awaiting_approval) {
+        return segment.is_late ? ctrans("Awaiting approval, overdue") : ctrans("Awaiting approval")
+    }
+    if (segment.state === "pending") {
+        return segment.done_early ? ctrans("Done early") : ctrans("Locked")
+    }
     if (segment.state === "in_progress" && segment.progress?.total) {
         return ctrans(":done of :total", { done: String(segment.progress.done), total: String(segment.progress.total) })
     }
@@ -164,7 +190,7 @@ const statusLine = (segment: Segment) => {
 }
 
 const statusClass = (segment: Segment) => {
-    if (segment.state === "completed" || isReady(segment)) {
+    if (segment.state === "completed" || isReady(segment) || segment.done_early) {
         return "text-green-700"
     }
     if (segment.state === "in_progress") {
@@ -181,7 +207,12 @@ const statusClass = (segment: Segment) => {
 <template>
     <div class="relative isolate border-b border-gray-200">
     <div ref="scroller" class="overflow-x-auto px-4 py-3 [scrollbar-width:none] md:px-6 [&::-webkit-scrollbar]:hidden">
-        <ol class="grid min-w-[56rem] grid-cols-10 gap-2">
+        <div v-if="phases.length > 1" class="mb-2 grid min-w-[56rem] gap-2" :style="gridStyle">
+            <div v-for="phase in phases" :key="phase.key" class="truncate rounded bg-gray-100 px-2 py-0.5 text-center text-xs font-medium uppercase tracking-wide text-gray-600" :style="{ gridColumn: `span ${phase.span}` }">
+                {{ phase.label }}
+            </div>
+        </div>
+        <ol class="grid min-w-[56rem] gap-2" :style="gridStyle">
             <li v-for="segment in segments" :key="segment.key" class="min-w-0">
                 <div class="h-1 rounded-full" :class="barClass(segment)" />
                 <div class="mt-2 text-xs tabular-nums text-gray-400">{{ segment.number }}</div>
@@ -192,7 +223,10 @@ const statusClass = (segment: Segment) => {
                     <div class="text-xs tabular-nums" :class="componentsClass(segment)">{{ componentsLine(segment) }}</div>
                     <div v-if="componentsDetail(segment)" class="truncate text-xs text-gray-500" v-tooltip="componentsDetail(segment)">{{ componentsDetail(segment) }}</div>
                 </template>
-                <div v-else-if="!(canEditDates && segment.id && segment.state === 'pending')" class="text-xs tabular-nums" :class="statusClass(segment)">{{ statusLine(segment) }}</div>
+                <div v-else-if="statusLine(segment)" class="flex items-center gap-1 text-xs tabular-nums" :class="statusClass(segment)">
+                    <FontAwesomeIcon v-if="segment.state === 'pending' && !segment.done_early" icon="fal fa-lock" fixed-width aria-hidden="true" />
+                    {{ statusLine(segment) }}
+                </div>
                 <button
                     v-if="canEditDates && segment.id && !segment.components && segment.state !== 'completed' && segment.state !== 'skipped'"
                     type="button"

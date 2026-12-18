@@ -804,7 +804,7 @@ test('HELP-5291 a liquid sold by volume has its net weight emptied, which marks 
     expect($tradeUnit->fresh()->net_weight)->toBeNull();
 });
 
-test('the buyer answers and marks N/A with a reason, then the brief can move on', function () {
+test('the buyer answers and marks N/A with a reason, and the brief then moves on by itself, HELP-5300', function () {
     $productDevelopment = storeDevelopmentWithNewSkus($this, 1);
     [$first, $second]   = $productDevelopment->checklistItems()->where('role', 'buyer')->orderBy('id')->get()->all();
 
@@ -814,7 +814,8 @@ test('the buyer answers and marks N/A with a reason, then the brief can move on'
 
     expect($first->fresh()->value)->toBe(['text' => 'Women 25-45, £12-15'])
         ->and($second->fresh()->state)->toBe(ProductDevelopmentChecklistItemStateEnum::NOT_APPLICABLE)
-        ->and(GetProductDevelopmentStageGate::run($productDevelopment->fresh())['can_move'])->toBeTrue();
+        ->and($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::CONCEPT->position())
+        ->and($productDevelopment->stages()->where('stage', ProductDevelopmentStageEnum::BRIEF->value)->value('state'))->toBe(ProductDevelopmentStageStateEnum::COMPLETED);
 });
 
 test('supplier product fields wait for a linked supplier product, and charges go to the supplier notes', function () {
@@ -1555,6 +1556,13 @@ test('a purchase order is raised from the development for an organisation buying
     LinkProductDevelopmentSupplierProduct::make()->action($productDevelopment->items->first(), $this->user, ['code' => 'SP-'.Str::upper(Str::random(6)), 'cost' => 1.25, 'units_per_pack' => 1, 'units_per_carton' => 12]);
     $orgSupplier = \App\Models\Procurement\OrgSupplier::where('supplier_id', $productDevelopment->supplier_id)->where('organisation_id', $open->organisation_id)->first();
     $store       = fn () => post(route('grp.models.product_development.purchase_order.store', [$productDevelopment->id]), ['org_supplier_ids' => [$orgSupplier->id]]);
+
+    $store()->assertSessionHasErrors(['org_supplier_ids' => __('Ordering opens once the final approval is done')]);
+    get(route('grp.product_developments.show', [$productDevelopment->slug]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('header.purchase_orders.link.create.options', [])
+            ->where('header.purchase_orders.link.create.empty', __('Ordering opens once the final approval is done')));
+    $productDevelopment->updateQuietly(['current_position' => ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER->position()]);
 
     get(route('grp.product_developments.show', [$productDevelopment->slug]))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -3218,6 +3226,7 @@ test('purchasing turns an approved box artwork into its own trade unit, which be
 
 test('labels and boxes are priced from the section\'s packaging supplier and ordered on one purchase order with their artwork, HELP-5246', function () {
     [$productDevelopment, $people] = developmentWithDesignTeam($this, 2);
+    $productDevelopment->updateQuietly(['current_position' => ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER->position()]);
     [$first, $second]              = $productDevelopment->items()->orderBy('id')->get()->all();
     $box                           = $productDevelopment->designSections()->where('name', 'Box')->firstOrFail();
     $review                        = \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make();
@@ -4353,4 +4362,45 @@ test('HELP-5355 release to production starts once every component is in, gives p
         ->and($productDevelopment->current_position)->toBe(ProductDevelopmentStageEnum::donePosition())
         ->and($release->fresh()->state)->toBe(ProductDevelopmentStageStateEnum::COMPLETED)
         ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::PLAN_PRODUCTION)->status->isOpen())->toBeFalse();
+});
+
+test('the timeline follows the work: approved artwork overtakes a concept never submitted, stages move on by themselves to the sign-off and stop there, and ordering opens only after it, HELP-5300', function () {
+    [$productDevelopment, $people] = developmentWithDesignTeam($this, 1);
+    $item                          = $productDevelopment->items()->firstOrFail();
+    StoreProductDevelopmentDesignVersion::make()->action($productDevelopment, $people['designer'], ['round' => 'concept']);
+    completeChecklist($productDevelopment);
+
+    $review = \App\Actions\Goods\ProductDevelopment\Design\ReviewProductDevelopmentArtwork::make();
+    foreach ($productDevelopment->designSections as $section) {
+        $review->action(uploadArtwork($section, $people['designer'], $item->id)->fresh(), $people['buyer'], ['operation' => 'approve']);
+    }
+
+    $productDevelopment->refresh();
+    $strip = fn () => collect(\App\Actions\Goods\ProductDevelopment\UI\GetProductDevelopmentOverview::run($productDevelopment->fresh())['strip'])->keyBy('key');
+    expect($productDevelopment->current_position)->toBe(ProductDevelopmentStageEnum::FINAL_APPROVAL->position())
+        ->and($strip()['concept']['state'])->toBe('completed')
+        ->and($strip()['artwork']['state'])->toBe('completed')
+        ->and($strip()['artwork']['phase'])->toBe('approval')
+        ->and($strip()['final_approval']['awaiting_approval'])->toBeTrue()
+        ->and($strip()['artwork_to_supplier']['done_early'])->toBeFalse()
+        ->and(developmentTasks($productDevelopment)->firstWhere('data.product_development_event', CreateProductDevelopmentTask::DESIGN_CONCEPT)?->status->isOpen())->toBeFalse()
+        ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment))->toBe(__('Ordering opens once the final approval is done'));
+
+    $productDevelopment->purchaseOrders()->attach(purchaseOrderFor($this, developmentWithSupplier($this)->supplier)->id);
+    expect($strip()['artwork_to_supplier']['state'])->toBe('pending')
+        ->and($strip()['artwork_to_supplier']['done_early'])->toBeTrue();
+
+    foreach (['buyer', 'compliance'] as $role) {
+        \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people[$role], ['role' => $role, 'operation' => 'sign']);
+    }
+
+    expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::FINAL_APPROVAL->position());
+    \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'withdraw']);
+    \App\Actions\Goods\ProductDevelopment\SignOffProductDevelopment::make()->action($productDevelopment->fresh(), $people['buyer'], ['role' => 'buyer', 'operation' => 'sign']);
+    \App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages::run($productDevelopment->fresh());
+    expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::FINAL_APPROVAL->position());
+
+    MoveProductDevelopmentToNextStage::make()->action($productDevelopment->fresh(), $this->user);
+    expect($productDevelopment->fresh()->current_position)->toBe(ProductDevelopmentStageEnum::ARTWORK_TO_SUPPLIER->position())
+        ->and(\App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment->fresh()))->toBeNull();
 });

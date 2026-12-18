@@ -156,8 +156,9 @@ class ShowProductDevelopment extends OrgAction
                             'search_route' => ['name' => 'grp.product_developments.json.purchase_orders', 'parameters' => ['productDevelopment' => $productDevelopment->slug]],
                             'create'       => [
                                 'route'   => ['name' => 'grp.models.product_development.purchase_order.store', 'parameters' => ['productDevelopment' => $productDevelopment->id]],
-                                'options' => StoreProductDevelopmentPurchaseOrder::options($productDevelopment, $request->user()),
-                                'empty'   => $productDevelopment->supplier_id ? __('None of your organisations buys from this supplier yet') : __('Set the supplier of this development first'),
+                                'options' => StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment) ? [] : StoreProductDevelopmentPurchaseOrder::options($productDevelopment, $request->user()),
+                                'empty'   => StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment)
+                                    ?? ($productDevelopment->supplier_id ? __('None of your organisations buys from this supplier yet') : __('Set the supplier of this development first')),
                             ],
                         ] : null,
                     ],

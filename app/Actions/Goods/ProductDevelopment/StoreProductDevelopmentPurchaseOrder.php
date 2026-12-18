@@ -13,6 +13,7 @@ use App\Actions\OrgAction;
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
 use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrder;
 use App\Actions\Traits\Authorisations\WithProductDevelopmentAuthorisation;
+use App\Enums\Goods\ProductDevelopment\ProductDevelopmentStageEnum;
 use App\Models\Goods\ProductDevelopment;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\PurchaseOrder;
@@ -130,10 +131,23 @@ class StoreProductDevelopmentPurchaseOrder extends OrgAction
         ];
     }
 
+    /**
+     * HELP-5300: nothing is ordered from a development until the final approval is done, so wrong packaging or
+     * artwork is not bought. Orders made elsewhere can still be linked to it.
+     */
+    public static function lockedReason(ProductDevelopment $productDevelopment): ?string
+    {
+        return $productDevelopment->current_position <= ProductDevelopmentStageEnum::FINAL_APPROVAL->position()
+            ? __('Ordering opens once the final approval is done')
+            : null;
+    }
+
     public function afterValidator(Validator $validator): void
     {
         if (!$this->productDevelopment->supplier_id) {
             $validator->errors()->add('org_supplier_ids', __('Set the supplier of this development first'));
+        } elseif ($reason = self::lockedReason($this->productDevelopment)) {
+            $validator->errors()->add('org_supplier_ids', $reason);
         }
     }
 

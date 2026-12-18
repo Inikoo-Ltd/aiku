@@ -9,6 +9,7 @@
 
 namespace App\Actions\Goods\ProductDevelopment\UI;
 
+use App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder;
 use App\Actions\Goods\ProductDevelopment\Design\CancelProductDevelopmentArtworkInAiku;
 use App\Actions\Goods\ProductDevelopment\Design\CheckProductDevelopmentArtworkWithAi;
 use App\Actions\Goods\ProductDevelopment\Design\CreateProductDevelopmentArtworkTradeUnit;
@@ -291,7 +292,8 @@ class GetProductDevelopmentDesignOverview
         }
 
         return [
-            'can_order'     => $section->packaging_supplier_id !== null,
+            'can_order'     => $section->packaging_supplier_id !== null && !StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment),
+            'order_locked'  => $section->packaging_supplier_id !== null ? StoreProductDevelopmentPurchaseOrder::lockedReason($productDevelopment) : null,
             'can_price'     => $section->packaging_supplier_id !== null && $section->artworks->contains(fn (ProductDevelopmentArtwork $artwork) => ProductDevelopmentPackagingPurchases::isPriceable($artwork)),
             'needs_quantity' => $productDevelopment->kind === ProductDevelopmentKindEnum::RECIPE,
             'org_suppliers' => ProductDevelopmentPackagingPurchases::orgSupplierOptions($section, $this->viewer),

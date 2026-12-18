@@ -1,4 +1,7 @@
 {
+    "Done early": "已提前完成",
+    "Awaiting approval, overdue": "待审批，已逾期",
+    "Ordering opens once the final approval is done": "最终审批完成后才能下单",
     "Edit box": "编辑箱子",
     "Length (cm)": "长 (cm)",
     "Width (cm)": "宽 (cm)",

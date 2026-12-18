@@ -9,6 +9,7 @@
 
 namespace App\Actions\Goods\ProductDevelopment\Design;
 
+use App\Actions\Goods\ProductDevelopment\StoreProductDevelopmentPurchaseOrder;
 use App\Actions\Goods\ProductDevelopment\RecordProductDevelopmentActivity;
 use App\Actions\Helpers\Media\SaveModelAttachment;
 use App\Actions\OrgAction;
@@ -165,6 +166,8 @@ class StoreProductDevelopmentDesignSectionPurchaseOrder extends OrgAction
     {
         if (!$this->section->packaging_supplier_id) {
             $validator->errors()->add('org_supplier_id', __('Choose the packaging supplier of :section first', ['section' => $this->section->name]));
+        } elseif ($reason = StoreProductDevelopmentPurchaseOrder::lockedReason($this->section->productDevelopment)) {
+            $validator->errors()->add('org_supplier_id', $reason);
         }
     }
 

@@ -213,6 +213,9 @@ class CreateProductDevelopmentTask
             if (ProductDevelopmentDesignRounds::isApproved($productDevelopment, $round)) {
                 return [StaffTaskStatusEnum::DONE, __('The :round design is approved', ['round' => ProductDevelopmentDesignRoundEnum::sentenceLabels()[$round->value]])];
             }
+            if (ProductDevelopmentDesignRounds::isSettled($productDevelopment, $round)) {
+                return $task->status->isOpen() ? [StaffTaskStatusEnum::DONE, __('Every artwork is approved')] : [null, null];
+            }
 
             return ProductDevelopmentDesignRounds::hasAnyVersion($productDevelopment, $round) && $task->status === StaffTaskStatusEnum::TODO
                 ? [StaffTaskStatusEnum::IN_PROGRESS, null]

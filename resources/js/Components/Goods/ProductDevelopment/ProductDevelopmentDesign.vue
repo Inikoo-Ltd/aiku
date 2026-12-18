@@ -497,6 +497,10 @@ function startReview(section: Section, row: Row) {
                     <Button v-if="canOrder(section)" class="whitespace-nowrap" type="tertiary" size="xs" :label="ctrans('Place order')" data-track="action:design_section_place_order" @click="orderFor = section.id">
                         <template #icon><FontAwesomeIcon icon="fal fa-shopping-cart" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" /></template>
                     </Button>
+                    <span v-else-if="section.purchasing?.order_locked" class="flex items-center gap-1 whitespace-nowrap text-xs text-gray-500">
+                        <FontAwesomeIcon icon="fal fa-lock" fixed-width aria-hidden="true" />
+                        {{ section.purchasing.order_locked }}
+                    </span>
                 </div>
                 <button type="button" class="flex h-8 w-8 items-center justify-center rounded text-gray-500 hover:bg-gray-100" :aria-expanded="!collapsed[section.id]" :aria-label="collapsed[section.id] ? ctrans('Expand') : ctrans('Collapse')" @click="toggle(section)">
                     <FontAwesomeIcon icon="fal fa-chevron-down" class="transition-transform" :class="collapsed[section.id] ? '-rotate-90' : 'rotate-180'" fixed-width aria-hidden="true" />

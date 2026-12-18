@@ -9,6 +9,7 @@
 
 namespace App\Actions\Goods\ProductDevelopment\Design;
 
+use App\Actions\Goods\ProductDevelopment\SyncProductDevelopmentStages;
 use App\Actions\Goods\ProductDevelopment\CreateProductDevelopmentTask;
 use App\Actions\Goods\ProductDevelopment\RecordProductDevelopmentActivity;
 use App\Actions\OrgAction;
@@ -84,6 +85,9 @@ class ReviewProductDevelopmentArtwork extends OrgAction
 
         ProductDevelopmentArtworks::notifyDesigners($artwork, $user);
         CreateProductDevelopmentTask::make()->ensureForDevelopment($artwork->productDevelopment->refresh(), $user);
+        if ($approved) {
+            SyncProductDevelopmentStages::run($artwork->productDevelopment, $user);
+        }
 
         return $artwork;
     }

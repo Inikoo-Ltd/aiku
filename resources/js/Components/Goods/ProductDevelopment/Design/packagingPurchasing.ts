@@ -3,6 +3,7 @@ import { ctrans } from "@/Composables/useTrans"
 
 export interface SectionPurchasing {
     can_order: boolean
+    order_locked?: string | null
     can_price: boolean
     needs_quantity: boolean
     org_suppliers: { value: number, label: string }[]

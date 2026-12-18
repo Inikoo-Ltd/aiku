@@ -125,6 +125,7 @@ class UpdateProductDevelopmentChecklistItem extends OrgAction
 
         ProductDevelopmentHydrateChecklist::run($checklistItem->productDevelopment);
         CreateProductDevelopmentTask::make()->syncProgress($checklistItem->productDevelopment, $user);
+        SyncProductDevelopmentStages::run($checklistItem->productDevelopment->refresh(), $user);
 
         return $checklistItem->refresh();
     }
