@@ -32,6 +32,13 @@ struct VerbaCallChatLine: Identifiable, Hashable, Sendable {
     let text: String
 }
 
+struct VerbaCameraCheck: Identifiable {
+    let id = UUID()
+    let title: String
+    let answeringCallUlid: String?
+    let proceed: @MainActor (Bool) -> Void
+}
+
 struct VerbaActiveCall {
     var ulid: String?
     var title: String
@@ -80,6 +87,7 @@ final class VerbaCallCenter {
     let marks = VerbaCallMarks()
     let background = VerbaCallBackground()
     var cameraProblem: String?
+    var cameraCheck: VerbaCameraCheck?
     private(set) var live: [String: VerbaAPICall] = [:]
     @ObservationIgnored private var left: Set<String> = []
     @ObservationIgnored private var room: VerbaCallRoom?
@@ -95,16 +103,45 @@ final class VerbaCallCenter {
     private let api = VerbaAPI()
 
     var isShowingCallScreen: Bool {
-        incoming != nil || (active != nil && !isMinimised)
+        cameraCheck != nil || incoming != nil || (active != nil && !isMinimised)
     }
 
     var meetingLink: String? {
         active?.meetingURL
     }
 
+    func finishCameraCheck(withCamera: Bool?) {
+        guard let check = cameraCheck else { return }
+        cameraCheck = nil
+        if let withCamera {
+            check.proceed(withCamera)
+        }
+    }
+
+    private func checkCamera(title: String, answering callUlid: String? = nil, then proceed: @escaping @MainActor (Bool) -> Void) {
+        guard cameraCheck == nil else { return }
+        guard VerbaCallDataMode.remembered != .audio else {
+            proceed(true)
+            return
+        }
+        cameraCheck = VerbaCameraCheck(title: title, answeringCallUlid: callUlid, proceed: proceed)
+    }
+
     func call(_ personID: Int, isVideo: Bool) {
+        guard active == nil, store.person(personID) != nil else { return }
+        guard isVideo else {
+            placeCall(to: personID, isVideo: false, withCamera: false)
+            return
+        }
+        checkCamera(title: "Start a video call") { [weak self] withCamera in
+            self?.placeCall(to: personID, isVideo: true, withCamera: withCamera)
+        }
+    }
+
+    private func placeCall(to personID: Int, isVideo: Bool, withCamera: Bool) {
         guard active == nil, let person = store.person(personID) else { return }
         begin(title: person.name, isVideo: isVideo, isDirect: true)
+        active?.isCameraOn = withCamera
         Task {
             guard let chatID = await store.directChat(with: personID), let ulid = store.chat(chatID)?.ulid else {
                 fail("Couldn't start the call")
@@ -119,8 +156,20 @@ final class VerbaCallCenter {
             call(personID, isVideo: isVideo)
             return
         }
+        guard active == nil, chat.ulid != nil else { return }
+        guard isVideo else {
+            startCall(in: chat, isVideo: false, withCamera: false)
+            return
+        }
+        checkCamera(title: "Start a video call") { [weak self] withCamera in
+            self?.startCall(in: chat, isVideo: true, withCamera: withCamera)
+        }
+    }
+
+    private func startCall(in chat: VerbaChat, isVideo: Bool, withCamera: Bool) {
         guard active == nil, let ulid = chat.ulid else { return }
         begin(title: store.title(of: chat), isVideo: isVideo, isDirect: false)
+        active?.isCameraOn = withCamera
         Task { await connect { try await $0.startCall(ulid: ulid, isVideo: isVideo) } }
     }
 
@@ -170,9 +219,21 @@ final class VerbaCallCenter {
     }
 
     func rejoin(_ entry: VerbaCallEntry) {
+        guard active == nil, entry.callUlid != nil else { return }
+        guard entry.isVideo else {
+            rejoin(entry, withCamera: false)
+            return
+        }
+        checkCamera(title: "Rejoin") { [weak self] withCamera in
+            self?.rejoin(entry, withCamera: withCamera)
+        }
+    }
+
+    private func rejoin(_ entry: VerbaCallEntry, withCamera: Bool) {
         guard active == nil, let callUlid = entry.callUlid else { return }
         begin(title: entry.title, isVideo: entry.isVideo, isDirect: entry.otherPersonID != nil)
         active?.isOutgoing = false
+        active?.isCameraOn = withCamera
         Task { await connect { try await $0.joinCall(callUlid) } }
     }
 
@@ -186,6 +247,17 @@ final class VerbaCallCenter {
 
     func accept(withCamera: Bool) {
         guard let call = incoming else { return }
+        guard withCamera else {
+            answer(call, withCamera: false)
+            return
+        }
+        checkCamera(title: call.place == nil ? "Answer with video" : "Join the call", answering: call.ulid) { [weak self] withCamera in
+            self?.answer(call, withCamera: withCamera)
+        }
+    }
+
+    private func answer(_ call: VerbaIncomingCall, withCamera: Bool) {
+        guard incoming?.ulid == call.ulid else { return }
         incoming = nil
         incomingTimeoutTask?.cancel()
         begin(title: call.place ?? call.callerName, isVideo: call.isVideo, isDirect: call.place == nil)

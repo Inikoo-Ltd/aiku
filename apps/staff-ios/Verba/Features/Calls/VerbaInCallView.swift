@@ -817,7 +817,10 @@ struct VerbaCallScreen: View {
 
     var body: some View {
         Group {
-            if let incoming = calls.incoming {
+            if let check = calls.cameraCheck {
+                VerbaCameraCheckView(check: check)
+                    .id(check.id)
+            } else if let incoming = calls.incoming {
                 VerbaIncomingCallView(call: incoming)
             } else if calls.active != nil {
                 VerbaInCallView()
