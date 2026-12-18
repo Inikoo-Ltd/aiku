@@ -256,8 +256,8 @@ class ResolveCrossDispatch
 
     /**
      * Whether a second parcel of goods of this value and weight (grams) out of the order is worth sending. With the
-     * dispatcher's landed cost of the goods it must leave a profit: value less cost, shipping and the dispatch fee of
-     * the pair. Without a cost for every SKO, shipping must stay within the pair's percentage of the value. A pair
+     * dispatcher's landed cost of the goods it must leave a profit, value less cost, shipping and the dispatch fee of
+     * the pair, of at least the pair's minimum percentage of the value (HELP-5349). Without a cost for every SKO, shipping must stay within the pair's percentage of the value. A pair
      * with no percentage has no check at all.
      */
     public function shippingRefusalFor(Order $order, Organisation $dispatcher, float $goodsAmount, float $weightGrams, ?float $goodsCost = null): ?CrossDispatchRefusalEnum
@@ -277,9 +277,14 @@ class ResolveCrossDispatch
         // shortcut: one dispatch fee, the split-off lines are priced as one consignment; count parcels when heavy splits are common
         $tooDear = is_null($goodsCost)
             ? $shipping * $rate > $goodsAmount * $limit / 100
-            : $goodsAmount - ($goodsCost + $shipping + (float) ($settings['dispatch_fee_per_parcel'] ?? 0)) * $rate <= 0;
+            : $this->profitTooThin($goodsAmount, $goodsAmount - ($goodsCost + $shipping + (float) ($settings['dispatch_fee_per_parcel'] ?? 0)) * $rate, (float) ($settings['min_profit_percentage'] ?? 0));
 
         return $tooDear ? CrossDispatchRefusalEnum::SHIPPING_OVER_LIMIT : null;
+    }
+
+    private function profitTooThin(float $goodsAmount, float $profit, float $minProfitPercentage): bool
+    {
+        return $profit <= 0 || $profit < $goodsAmount * $minProfitPercentage / 100;
     }
 
     /**

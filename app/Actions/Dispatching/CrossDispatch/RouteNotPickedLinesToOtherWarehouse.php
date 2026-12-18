@@ -286,7 +286,7 @@ class RouteNotPickedLinesToOtherWarehouse
                 'org_stocks.packed_in',
                 DB::raw("$missing as quantity"),
                 DB::raw("$missing / product_has_org_stocks.quantity as units"),
-                DB::raw("coalesce(products.price, 0) * $missing / product_has_org_stocks.quantity as goods_amount"),
+                DB::raw("coalesce(transactions.net_amount, 0) * $missing / product_has_org_stocks.quantity / coalesce(nullif(transactions.quantity_ordered, 0), 1) as goods_amount"),
                 DB::raw("coalesce(transactions.estimated_weight, 0) * $missing / coalesce(nullif(delivery_note_items.quantity_required, 0), 1) as weight"),
             ])
             ->map(fn ($line) => tap($line, function ($line) {

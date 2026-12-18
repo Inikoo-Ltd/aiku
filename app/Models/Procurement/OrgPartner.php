@@ -63,6 +63,7 @@ class OrgPartner extends Model implements Auditable
         'allow_wholesale'         => false,
         'minimum_stock'           => 0,
         'max_shipping_percentage' => 7,
+        'min_profit_percentage'   => 15,
         'wholesale_routing'       => 'off',
         'pick_time_routing'       => false,
         'tax_treatment'           => 'origin_shop_rules',
@@ -109,7 +110,7 @@ class OrgPartner extends Model implements Auditable
     /**
      * Terms for orders of this row's organisation dispatched by its partner's warehouse; a missing key reads as its default.
      *
-     * @return array{enabled_by_origin: bool, enabled_by_dispatcher: bool, goods_price_basis: string, dispatch_fee_per_parcel: float, shipping_pass_through: string, settlement_period: string, allow_customs_crossing: bool, allow_wholesale: bool, minimum_stock: int, max_shipping_percentage: float|null, wholesale_routing: string, tax_treatment: string, invoice_automatically: bool}
+     * @return array{enabled_by_origin: bool, enabled_by_dispatcher: bool, goods_price_basis: string, dispatch_fee_per_parcel: float, shipping_pass_through: string, settlement_period: string, allow_customs_crossing: bool, allow_wholesale: bool, minimum_stock: int, max_shipping_percentage: float|null, min_profit_percentage: float, wholesale_routing: string, tax_treatment: string, invoice_automatically: bool}
      */
     public function crossDispatchSettings(): array
     {
@@ -123,6 +124,7 @@ class OrgPartner extends Model implements Auditable
         }
         $settings['dispatch_fee_per_parcel'] = (float) $settings['dispatch_fee_per_parcel'];
         $settings['minimum_stock']           = (int) $settings['minimum_stock'];
+        $settings['min_profit_percentage']   = (float) $settings['min_profit_percentage'];
         $settings['max_shipping_percentage'] = is_null($settings['max_shipping_percentage']) ? null : (float) $settings['max_shipping_percentage'];
 
         return $settings;

@@ -575,6 +575,7 @@ test('dispatch from other warehouses is off by default, with the default terms a
             'allow_wholesale'         => false,
             'minimum_stock'           => 0,
             'max_shipping_percentage' => 7.0,
+            'min_profit_percentage'   => 15.0,
             'wholesale_routing'       => 'off',
             'pick_time_routing'       => false,
             'tax_treatment'           => 'origin_shop_rules',

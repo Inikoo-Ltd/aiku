@@ -4041,6 +4041,10 @@ test('staff send some lines of a wholesale order to another company\'s warehouse
     $worthIt = fn (float $goods, ?float $cost) => ResolveCrossDispatch::make()->shippingRefusalFor($order->fresh(), $dispatcher, $goods, 450, $cost)?->value;
     expect([$worthIt($goodsValue / 2, null), $worthIt($goodsValue / 2, 0.01), $worthIt($goodsValue, null), $worthIt($goodsValue, $goodsValue * 0.96)])
         ->toBe(['shipping_over_limit', null, null, 'shipping_over_limit']);
+    expect([$worthIt($goodsValue, $goodsValue * 0.85), $worthIt($goodsValue, $goodsValue * 0.75)])->toBe(['shipping_over_limit', null]);
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['min_profit_percentage' => 0]);
+    expect($worthIt($goodsValue, $goodsValue * 0.85))->toBeNull();
+    UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['min_profit_percentage' => 15]);
     $landAt($goodsValue);
     $refused([$moved->id], 'shipping_over_limit');
     $landAt(0.01);
