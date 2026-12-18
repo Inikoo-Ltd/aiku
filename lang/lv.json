@@ -3197,5 +3197,21 @@
     "Last year": "Pagājušais gads",
     "Commission": "Komisija",
     "In English": "Angliski",
-    "Still in English": "Joprojām angliski"
+    "Still in English": "Joprojām angliski",
+    "Master edit": "Master izmaiņa",
+    "AI translation of a master edit": "Master izmaiņas MI tulkojums",
+    "A user": "Lietotājs",
+    "Restored by :name": "Atjaunoja :name",
+    "a user": "lietotājs",
+    "Text before versions were kept": "Teksts pirms versiju saglabāšanas",
+    "Needs a local check": "Nepieciešama vietējā pārbaude",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Šeit parādās lapas, ko mainījusi master labošana un ko neviens vēl nav pārbaudījis.",
+    "Changed on": "Mainīts",
+    "Master changed": "Master mainīts",
+    "The history could not be loaded.": "Vēsturi neizdevās ielādēt.",
+    "This version could not be restored.": "Šo versiju neizdevās atjaunot.",
+    "History of this text": "Šī teksta vēsture",
+    "No versions kept yet.": "Versijas vēl nav saglabātas.",
+    "Could not mark this page as checked.": "Šo lapu neizdevās atzīmēt kā pārbaudītu.",
+    "Mark as checked": "Atzīmēt kā pārbaudītu"
 }

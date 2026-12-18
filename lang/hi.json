@@ -23676,5 +23676,21 @@
     "Preferred port of import": "आयात का पसंदीदा बंदरगाह",
     "Aura's suggestion is baking, any minute now": "Aura का सुझाव तैयार हो रहा है, बस कुछ ही पल में",
     "Aura's suggestion is baking, ready in about :minutes min": "Aura का सुझाव तैयार हो रहा है, लगभग :minutes मिनट में तैयार",
-    "Still in English": "अभी भी अंग्रेज़ी में"
+    "Still in English": "अभी भी अंग्रेज़ी में",
+    "Master edit": "मास्टर संपादन",
+    "AI translation of a master edit": "मास्टर संपादन का AI अनुवाद",
+    "A user": "एक उपयोगकर्ता",
+    "Restored by :name": ":name द्वारा पुनर्स्थापित",
+    "a user": "एक उपयोगकर्ता",
+    "Text before versions were kept": "संस्करण सहेजने से पहले का पाठ",
+    "Needs a local check": "स्थानीय जाँच आवश्यक",
+    "Pages changed by a master edit that nobody has checked yet show here.": "मास्टर संपादन से बदले गए और जिन्हें अभी किसी ने नहीं जाँचा, वे पेज यहाँ दिखते हैं।",
+    "Changed on": "बदलाव की तारीख",
+    "Master changed": "मास्टर बदला गया",
+    "The history could not be loaded.": "इतिहास लोड नहीं हो सका।",
+    "This version could not be restored.": "यह संस्करण पुनर्स्थापित नहीं हो सका।",
+    "History of this text": "इस पाठ का इतिहास",
+    "No versions kept yet.": "अभी कोई संस्करण सहेजा नहीं गया।",
+    "Could not mark this page as checked.": "इस पेज को जाँचा हुआ चिह्नित नहीं किया जा सका।",
+    "Mark as checked": "जाँचा हुआ चिह्नित करें"
 }

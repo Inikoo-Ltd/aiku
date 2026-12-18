@@ -28314,5 +28314,20 @@
     "Preferred port of import": "Preferovaný přístav dovozu",
     "Aura's suggestion is baking, any minute now": "Návrh od Aury se připravuje, bude hned",
     "Aura's suggestion is baking, ready in about :minutes min": "Návrh od Aury se připravuje, hotový asi za :minutes min",
-    "Still in English": "Stále v angličtině"
+    "Still in English": "Stále v angličtině",
+    "Master edit": "Úprava masteru",
+    "AI translation of a master edit": "AI překlad úpravy masteru",
+    "A user": "Uživatel",
+    "Restored by :name": "Obnovil(a) :name",
+    "a user": "uživatel",
+    "Text before versions were kept": "Text před ukládáním verzí",
+    "Needs a local check": "Vyžaduje místní kontrolu",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Zde se zobrazí stránky změněné úpravou masteru, které zatím nikdo nezkontroloval.",
+    "Changed on": "Změněno",
+    "Master changed": "Master změněn",
+    "The history could not be loaded.": "Historii se nepodařilo načíst.",
+    "This version could not be restored.": "Tuto verzi se nepodařilo obnovit.",
+    "History of this text": "Historie tohoto textu",
+    "No versions kept yet.": "Zatím nejsou uloženy žádné verze.",
+    "Could not mark this page as checked.": "Tuto stránku se nepodařilo označit jako zkontrolovanou."
 }

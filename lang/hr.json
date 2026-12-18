@@ -10246,5 +10246,21 @@
     "Previous period": "Prethodno razdoblje",
     "Container": "Kontejner",
     "In English": "Na engleskom",
-    "Still in English": "Još na engleskom"
+    "Still in English": "Još na engleskom",
+    "Master edit": "Izmjena mastera",
+    "AI translation of a master edit": "AI prijevod izmjene mastera",
+    "A user": "Korisnik",
+    "Restored by :name": "Vratio/la :name",
+    "a user": "korisnik",
+    "Text before versions were kept": "Tekst prije spremanja verzija",
+    "Needs a local check": "Potrebna je lokalna provjera",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Ovdje se prikazuju stranice promijenjene izmjenom mastera koje još nitko nije provjerio.",
+    "Changed on": "Promijenjeno",
+    "Master changed": "Master promijenjen",
+    "The history could not be loaded.": "Povijest se nije mogla učitati.",
+    "This version could not be restored.": "Ova se verzija nije mogla vratiti.",
+    "History of this text": "Povijest ovog teksta",
+    "No versions kept yet.": "Još nema spremljenih verzija.",
+    "Could not mark this page as checked.": "Stranicu nije bilo moguće označiti kao provjerenu.",
+    "Mark as checked": "Označi kao provjereno"
 }

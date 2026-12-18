@@ -38062,5 +38062,20 @@
     "The line is shipped, its quantity can only be lowered": "Pozycja została wysłana, jej ilość można tylko zmniejszyć",
     "Aura's suggestion is baking, any minute now": "Sugestia Aury jest w przygotowaniu, za chwilę będzie gotowa",
     "Aura's suggestion is baking, ready in about :minutes min": "Sugestia Aury jest w przygotowaniu, gotowa za około :minutes min",
-    "Still in English": "Nadal po angielsku"
+    "Still in English": "Nadal po angielsku",
+    "Master edit": "Zmiana w masterze",
+    "AI translation of a master edit": "Tłumaczenie AI zmiany w masterze",
+    "A user": "Użytkownik",
+    "Restored by :name": "Przywrócone przez :name",
+    "a user": "użytkownik",
+    "Text before versions were kept": "Tekst sprzed zapisywania wersji",
+    "Needs a local check": "Wymaga lokalnej kontroli",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Tu pojawiają się strony zmienione przez edycję mastera, których nikt jeszcze nie sprawdził.",
+    "Changed on": "Zmieniono",
+    "Master changed": "Master zmieniony",
+    "The history could not be loaded.": "Nie udało się wczytać historii.",
+    "This version could not be restored.": "Nie udało się przywrócić tej wersji.",
+    "History of this text": "Historia tego tekstu",
+    "No versions kept yet.": "Brak zapisanych wersji.",
+    "Could not mark this page as checked.": "Nie udało się oznaczyć tej strony jako sprawdzonej."
 }

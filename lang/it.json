@@ -14238,5 +14238,21 @@
     "Aura's suggestion is baking, any minute now": "Il suggerimento di Aura è in preparazione, pronto a momenti",
     "Aura's suggestion is baking, ready in about :minutes min": "Il suggerimento di Aura è in preparazione, pronto tra circa :minutes min",
     "In English": "In inglese",
-    "Still in English": "Ancora in inglese"
+    "Still in English": "Ancora in inglese",
+    "Master edit": "Modifica del master",
+    "AI translation of a master edit": "Traduzione IA di una modifica del master",
+    "A user": "Un utente",
+    "Restored by :name": "Ripristinato da :name",
+    "a user": "un utente",
+    "Text before versions were kept": "Testo precedente alla conservazione delle versioni",
+    "Needs a local check": "Serve un controllo locale",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Qui compaiono le pagine modificate da una modifica del master che nessuno ha ancora controllato.",
+    "Changed on": "Modificato il",
+    "Master changed": "Master modificato",
+    "The history could not be loaded.": "Impossibile caricare la cronologia.",
+    "This version could not be restored.": "Impossibile ripristinare questa versione.",
+    "History of this text": "Cronologia di questo testo",
+    "No versions kept yet.": "Nessuna versione conservata finora.",
+    "Could not mark this page as checked.": "Impossibile segnare questa pagina come controllata.",
+    "Mark as checked": "Segna come controllato"
 }

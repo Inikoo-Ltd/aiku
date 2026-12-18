@@ -10640,5 +10640,21 @@
     "Previous period": "Предишен период",
     "Container": "Контейнер",
     "In English": "На английски",
-    "Still in English": "Все още на английски"
+    "Still in English": "Все още на английски",
+    "Master edit": "Промяна в мастъра",
+    "AI translation of a master edit": "AI превод на промяна в мастъра",
+    "A user": "Потребител",
+    "Restored by :name": "Възстановено от :name",
+    "a user": "потребител",
+    "Text before versions were kept": "Текст отпреди запазването на версии",
+    "Needs a local check": "Нужна е местна проверка",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Тук се показват страниците, променени от редакция на мастъра, които още никой не е проверил.",
+    "Changed on": "Променено на",
+    "Master changed": "Мастърът е променен",
+    "The history could not be loaded.": "Историята не можа да се зареди.",
+    "This version could not be restored.": "Тази версия не можа да бъде възстановена.",
+    "History of this text": "История на този текст",
+    "No versions kept yet.": "Все още няма запазени версии.",
+    "Could not mark this page as checked.": "Страницата не можа да бъде отбелязана като проверена.",
+    "Mark as checked": "Отбележи като проверено"
 }

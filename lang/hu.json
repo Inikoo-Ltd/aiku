@@ -10364,5 +10364,21 @@
     "Previous period": "Előző időszak",
     "Container": "Konténer",
     "In English": "Angolul",
-    "Still in English": "Még angolul"
+    "Still in English": "Még angolul",
+    "Master edit": "Master-módosítás",
+    "AI translation of a master edit": "Master-módosítás MI-fordítása",
+    "A user": "Egy felhasználó",
+    "Restored by :name": "Visszaállította: :name",
+    "a user": "egy felhasználó",
+    "Text before versions were kept": "A verziók megőrzése előtti szöveg",
+    "Needs a local check": "Helyi ellenőrzés szükséges",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Itt jelennek meg a master-módosítás által megváltoztatott, még senki által nem ellenőrzött oldalak.",
+    "Changed on": "Módosítva",
+    "Master changed": "Master módosítva",
+    "The history could not be loaded.": "Az előzményeket nem sikerült betölteni.",
+    "This version could not be restored.": "Ezt a verziót nem sikerült visszaállítani.",
+    "History of this text": "A szöveg előzményei",
+    "No versions kept yet.": "Még nincs mentett verzió.",
+    "Could not mark this page as checked.": "Az oldalt nem sikerült ellenőrzöttként megjelölni.",
+    "Mark as checked": "Megjelölés ellenőrzöttként"
 }

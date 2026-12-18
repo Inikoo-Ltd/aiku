@@ -948,6 +948,7 @@ class EditProduct extends OrgAction
             'textarea'      => true,
             'value'         => $product->$field,
             'reviewed'      => $product->{'is_'.$field.'_reviewed'},
+            'history_route' => ['name' => 'grp.models.product.text_versions', 'parameters' => ['product' => $product->id]],
         ];
     }
 

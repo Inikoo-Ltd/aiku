@@ -38795,5 +38795,20 @@
     "The line is shipped, its quantity can only be lowered": "Riadok je odoslaný, jeho množstvo možno iba znížiť",
     "Aura's suggestion is baking, any minute now": "Návrh od Aury sa pripravuje, bude hneď",
     "Aura's suggestion is baking, ready in about :minutes min": "Návrh od Aury sa pripravuje, hotový asi o :minutes min",
-    "Still in English": "Stále v angličtine"
+    "Still in English": "Stále v angličtine",
+    "Master edit": "Úprava masteru",
+    "AI translation of a master edit": "AI preklad úpravy masteru",
+    "A user": "Používateľ",
+    "Restored by :name": "Obnovil(a) :name",
+    "a user": "používateľ",
+    "Text before versions were kept": "Text spred ukladania verzií",
+    "Needs a local check": "Vyžaduje miestnu kontrolu",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Tu sa zobrazia stránky zmenené úpravou masteru, ktoré ešte nikto nskontroloval.",
+    "Changed on": "Zmenené",
+    "Master changed": "Master zmenený",
+    "The history could not be loaded.": "Históriu sa nepodarilo načítať.",
+    "This version could not be restored.": "Túto verziu sa nepodarilo obnoviť.",
+    "History of this text": "História tohto textu",
+    "No versions kept yet.": "Zatiaľ nie sú uložené žiadne verzie.",
+    "Could not mark this page as checked.": "Túto stránku sa nepodarilo označiť ako skontrolovanú."
 }

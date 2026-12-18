@@ -509,6 +509,9 @@ use App\Actions\Helpers\Tag\DetachTagFromModel;
 use App\Actions\Helpers\Tag\StoreTag;
 use App\Actions\Helpers\Tag\UpdateTag;
 use App\Actions\Helpers\Translations\RecordTranslationReview;
+use App\Actions\Catalogue\TextVersion\CheckCatalogueTextVersions;
+use App\Actions\Catalogue\TextVersion\GetCatalogueTextVersions;
+use App\Actions\Catalogue\TextVersion\RestoreCatalogueTextVersion;
 use App\Actions\Helpers\Translations\Translate;
 use App\Actions\Helpers\Translations\TranslateFromMaster;
 use App\Actions\HumanResources\CalendarEvent\DeleteCalendarEvent;
@@ -826,6 +829,7 @@ use App\Actions\SupplyChain\Supplier\StoreSupplier;
 use App\Actions\SupplyChain\Supplier\UpdateSupplier;
 use App\Actions\SupplyChain\SupplierPortalContact\StoreSupplierPortalEmail;
 use App\Actions\SupplyChain\SupplierSubmission\DecideSupplierSubmission;
+use App\Actions\SupplyChain\SupplierSubmission\ReportSupplierProductCannotMake;
 use App\Actions\SupplyChain\SupplierSubmission\UpdateSupplierPortalSettings;
 use App\Actions\SupplyChain\SupplierShareLink\RevokeSupplierShareLink;
 use App\Actions\SupplyChain\SupplierShareLink\StoreSupplierShareLink;
@@ -1311,6 +1315,8 @@ Route::prefix('master-sub-department/{masterSubDepartment:id}')->name('master-su
 Route::prefix('/product_category/{productCategory:id}')->name('product_category.')->group(function () {
     Route::patch('update', UpdateProductCategory::class)->name('update');
     Route::post('translation-review', [RecordTranslationReview::class, 'inProductCategory'])->name('translation_review.store');
+    Route::get('text-versions', [GetCatalogueTextVersions::class, 'inProductCategory'])->name('text_versions.index');
+    Route::post('text-versions/{version}/restore', [RestoreCatalogueTextVersion::class, 'inProductCategory'])->name('text_versions.restore')->withoutScopedBindings();
     Route::post('translate-from-master', [TranslateFromMaster::class, 'inProductCategory'])->name('translate_from_master');
     Route::delete('delete', DeleteProductCategory::class)->name('delete');
     Route::patch('translations', UpdateProductCategoryTranslations::class)->name('translations.update');
@@ -1369,6 +1375,7 @@ Route::name('org.')->prefix('org/{organisation:id}')->group(function () {
     Route::post('org-supplier/from-supplier/{supplier:id}', [StoreOrgSupplier::class, 'inOrganisation'])->name('org_supplier.store')->withoutScopedBindings();
     Route::post('stock-delivery-service-invoice', StoreStockDeliveryServiceInvoice::class)->name('stock_delivery_service_invoice.store');
     Route::patch('org-supplier-product/{orgSupplierProduct:id}/agent-details', UpdateOrgSupplierProductAgentDetails::class)->name('org_supplier_product.agent_details.update')->withoutScopedBindings();
+    Route::post('org-supplier-product/{orgSupplierProduct:id}/cannot-make', ReportSupplierProductCannotMake::class)->name('org_supplier_product.cannot_make')->withoutScopedBindings();
     Route::post('agent-supplier-product/{supplierProduct:id}/set-preferred', SetAgentSupplierProductPreferred::class)->name('agent_supplier_product.set_preferred')->withoutScopedBindings();
     Route::patch('agent-supplier/{supplier:id}/family/{stockFamily:id}', UpdateAgentSupplierStockFamily::class)->name('agent_supplier.family.update')->withoutScopedBindings();
     Route::patch('agent-supplier/{supplier:id}/contacts', UpdateAgentSupplierContacts::class)->name('agent_supplier.contacts.update')->withoutScopedBindings();
@@ -1385,6 +1392,7 @@ Route::name('org.')->prefix('org/{organisation:id}')->group(function () {
     Route::post('shop', StoreShop::class)->name('shop.store');
     Route::post('shop-external/{engine}', StoreExternalShop::class)->name('shop.external.store');
     Route::patch('shop/{shop:id}', UpdateShop::class)->name('shop.update')->withoutScopedBindings();
+    Route::post('shop/{shop:id}/catalogue-text-versions/check', CheckCatalogueTextVersions::class)->name('shop.catalogue_text_versions.check')->withoutScopedBindings();
     Route::patch('shop/{shop:id}/shopify-connect', ConnectShopifyExternalShop::class)->name('shop.shopify.connect')->withoutScopedBindings();
     Route::patch('shop/{shop:id}/sales-target', UpdateShopSalesTarget::class)->name('shop.sales_target.update')->withoutScopedBindings();
     Route::patch('shop/{shop:id}/google-ads/campaign/{trafficSourceCampaign:id}', UpdateGoogleAdsCampaign::class)
@@ -1493,6 +1501,8 @@ Route::name('product.')->prefix('product')->group(function () {
     Route::patch('/{product:id}/keep-as-separate', KeepRetiredProductAsSeparate::class)->name('keep_as_separate');
     Route::patch('/{product:id}/update', UpdateProduct::class)->name('update');
     Route::post('/{product:id}/translation-review', [RecordTranslationReview::class, 'inProduct'])->name('translation_review.store');
+    Route::get('/{product:id}/text-versions', [GetCatalogueTextVersions::class, 'inProduct'])->name('text_versions.index');
+    Route::post('/{product:id}/text-versions/{version}/restore', [RestoreCatalogueTextVersion::class, 'inProduct'])->name('text_versions.restore')->withoutScopedBindings();
     Route::post('/{product:id}/translate-from-master', [TranslateFromMaster::class, 'inProduct'])->name('translate_from_master');
     Route::patch('/{product:id}/exclusive-customers', SyncProductExclusiveCustomers::class)->name('exclusive_customers.update');
     Route::patch('/{shop:id}/bulk-update', UpdateBulkProduct::class)->name('bulk_update');

@@ -11110,5 +11110,21 @@
     "Aura's suggestion is baking, any minute now": "Auras förslag förbereds, klart när som helst",
     "Aura's suggestion is baking, ready in about :minutes min": "Auras förslag förbereds, klart om cirka :minutes min",
     "In English": "På engelska",
-    "Still in English": "Fortfarande på engelska"
+    "Still in English": "Fortfarande på engelska",
+    "Master edit": "Masterändring",
+    "AI translation of a master edit": "AI-översättning av en masterändring",
+    "A user": "En användare",
+    "Restored by :name": "Återställd av :name",
+    "a user": "en användare",
+    "Text before versions were kept": "Text från före versionshistoriken",
+    "Needs a local check": "Behöver lokal kontroll",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Sidor som ändrats av en masterändring och som ingen har kontrollerat än visas här.",
+    "Changed on": "Ändrad den",
+    "Master changed": "Master ändrad",
+    "The history could not be loaded.": "Historiken kunde inte laddas.",
+    "This version could not be restored.": "Den här versionen kunde inte återställas.",
+    "History of this text": "Historik för den här texten",
+    "No versions kept yet.": "Inga versioner sparade ännu.",
+    "Could not mark this page as checked.": "Sidan kunde inte markeras som kontrollerad.",
+    "Mark as checked": "Markera som kontrollerad"
 }

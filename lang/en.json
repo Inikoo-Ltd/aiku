@@ -27889,5 +27889,20 @@
     ":name removed :person, who no longer works here": ":name removed :person, who no longer works here",
     "Removed, no longer works here": "Removed, no longer works here",
     "The line is shipped, its quantity can only be lowered": "The line is shipped, its quantity can only be lowered",
-    "Still in English": "Still in English"
+    "Still in English": "Still in English",
+    "Master edit": "Master edit",
+    "AI translation of a master edit": "AI translation of a master edit",
+    "A user": "A user",
+    "Restored by :name": "Restored by :name",
+    "a user": "a user",
+    "Text before versions were kept": "Text before versions were kept",
+    "Needs a local check": "Needs a local check",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Pages changed by a master edit that nobody has checked yet show here.",
+    "Changed on": "Changed on",
+    "Master changed": "Master changed",
+    "The history could not be loaded.": "The history could not be loaded.",
+    "This version could not be restored.": "This version could not be restored.",
+    "History of this text": "History of this text",
+    "No versions kept yet.": "No versions kept yet.",
+    "Could not mark this page as checked.": "Could not mark this page as checked."
 }

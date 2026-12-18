@@ -557,6 +557,16 @@ class GetShopNavigation
                                 ],
                             ],
                             [
+                                "label"   => __("Master changed"),
+                                "tooltip" => __("Master changed"),
+                                "icon"    => ["fal", "fa-flag"],
+                                'root'    => 'grp.org.shops.show.web.master_changed.',
+                                "route"   => [
+                                    "name"       => "grp.org.shops.show.web.master_changed.index",
+                                    "parameters" => [$shop->organisation->slug, $shop->slug, $shop->website->slug],
+                                ],
+                            ],
+                            [
                                 "label"   => __("A/B tests"),
                                 "tooltip" => __("A/B tests"),
                                 "icon"    => ["fal", "fa-flask"],

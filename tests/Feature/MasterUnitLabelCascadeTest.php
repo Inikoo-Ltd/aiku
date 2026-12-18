@@ -1847,6 +1847,7 @@ test('every text a master push writes is kept as a version with its source, the 
         'language_id' => Language::where('code', 'sk')->first()->id,
         'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
     ]);
+    CatalogueTextVersion::where('shop_id', $this->shop->id)->delete();
     $this->product->updateQuietly(['name' => 'ručne písaný názov', 'is_name_reviewed' => false]);
     $this->masterAsset->updateQuietly(['name' => 'lavender soap']);
     Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => 'SK '.$text);

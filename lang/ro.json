@@ -38016,5 +38016,20 @@
     "The line is shipped, its quantity can only be lowered": "Linia este expediată, cantitatea ei poate fi doar redusă",
     "Aura's suggestion is baking, any minute now": "Sugestia Aurei se pregătește, gata în orice moment",
     "Aura's suggestion is baking, ready in about :minutes min": "Sugestia Aurei se pregătește, gata în aproximativ :minutes min",
-    "Still in English": "Încă în engleză"
+    "Still in English": "Încă în engleză",
+    "Master edit": "Modificare în master",
+    "AI translation of a master edit": "Traducere AI a unei modificări din master",
+    "A user": "Un utilizator",
+    "Restored by :name": "Restaurat de :name",
+    "a user": "un utilizator",
+    "Text before versions were kept": "Textul de dinainte de păstrarea versiunilor",
+    "Needs a local check": "Necesită verificare locală",
+    "Pages changed by a master edit that nobody has checked yet show here.": "Aici apar paginile modificate de o editare a masterului pe care nimeni nu le-a verificat încă.",
+    "Changed on": "Modificat la",
+    "Master changed": "Master modificat",
+    "The history could not be loaded.": "Istoricul nu a putut fi încărcat.",
+    "This version could not be restored.": "Această versiune nu a putut fi restaurată.",
+    "History of this text": "Istoricul acestui text",
+    "No versions kept yet.": "Nu există încă versiuni păstrate.",
+    "Could not mark this page as checked.": "Pagina nu a putut fi marcată ca verificată."
 }
