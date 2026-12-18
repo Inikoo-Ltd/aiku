@@ -187,6 +187,10 @@ class StoreIncomingWhatsappMessage
             ClassifyChatSessionNoise::dispatch($metaChatSession);
         }
 
+        if (RecordWhatsappCustomerLanguage::isCandidate($metaChatMessage)) {
+            RecordWhatsappCustomerLanguage::dispatch($metaChatMessage->id);
+        }
+
         SendOutOfHoursReply::dispatch($metaChatSession);
         FlagUrgentChatRequest::dispatch($metaChatSession);
 

@@ -139,6 +139,7 @@ class StoreMetaChatSession
                 'ulid'             => Str::ulid(),
                 'status'           => ChatSessionStatusEnum::ACTIVE,
                 'guest_identifier' => $name,
+                ...array_filter(['language_id' => Shop::whereKey($modelData['shop_id'])->value('language_id')]),
                 'metadata'         => [
                     'customer_id'    => $customer?->id,
                     'name'           => $name,

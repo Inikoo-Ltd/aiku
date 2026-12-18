@@ -2608,3 +2608,55 @@ test('deleting a WhatsApp template the shop account no longer holds removes it f
 
     MetaMessageTemplate::withTrashed()->whereIn('id', [$fromOldAccount->id, $stillOnMeta->id])->forceDelete();
 });
+
+test('a new WhatsApp chat takes its shop language and keeps the language the customer writes in', function () {
+    \Illuminate\Support\Facades\Queue::fake();
+    Event::fake([\App\Events\BroadcastRealtimeMetaChat::class, \App\Events\BroadcastMetaChatListEvent::class]);
+    $shopSettings = $this->shop->settings;
+    MetaChannel::firstOrCreate(['code' => 'whatsapp'], ['name' => 'WhatsApp']);
+    $this->shop->update(['settings' => array_merge($shopSettings ?? [], ['whatsapp' => ['phone_number_id' => '123']])]);
+    $portuguese = \App\Models\Helpers\Language::where('code', 'pt')->first();
+
+    $digits  = '4475000'.random_int(10000, 99999);
+    $inbound = fn (string $text) => \App\Actions\Chat\Whatsapp\StoreIncomingWhatsappMessage::make()->handle([
+        'metadata' => ['phone_number_id' => '123'],
+        'contacts' => [['profile' => ['name' => 'Language Contact']]],
+        'messages' => [['id' => 'wamid.lang-'.Str::random(8), 'from' => $digits, 'type' => 'text', 'text' => ['body' => $text]]],
+    ]);
+
+    $inbound('AWP33944');
+    $session = MetaChatSession::where('phone_number', '+'.$digits)->sole();
+
+    expect($session->language_id)->toBe($this->shop->language_id);
+    \App\Actions\Chat\Whatsapp\RecordWhatsappCustomerLanguage::assertNotPushed();
+
+    \App\Actions\Chat\Whatsapp\StoreIncomingWhatsappMessage::make()->handle([
+        'metadata' => ['phone_number_id' => '123'],
+        'contacts' => [['profile' => ['name' => 'Language Contact']]],
+        'messages' => [['id' => 'wamid.lang-'.Str::random(8), 'from' => $digits, 'type' => 'button', 'button' => ['text' => 'Talk to someone please', 'payload' => 'talk']]],
+    ]);
+    \App\Actions\Chat\Whatsapp\RecordWhatsappCustomerLanguage::assertNotPushed();
+
+    $inbound('Olá, a encomenda já chegou ontem');
+    \App\Actions\Chat\Whatsapp\RecordWhatsappCustomerLanguage::assertPushed(1);
+
+    \App\Actions\Helpers\Translations\DetectLanguageWithJev::shouldRun()->once()->andReturn($portuguese);
+    $message = $session->messages()->latest('id')->first();
+    \App\Actions\Chat\Whatsapp\RecordWhatsappCustomerLanguage::run($message->id);
+
+    expect($session->refresh()->user_language_id)->toBe($portuguese->id)
+        ->and($session->active_user_language_id)->toBe($portuguese->id)
+        ->and($message->refresh()->original_language_id)->toBe($portuguese->id);
+
+    $english = \App\Models\Helpers\Language::where('code', 'en')->first();
+    \App\Actions\Helpers\Translations\DetectLanguageWithJev::shouldRun()->andReturn($english);
+    $inbound('Sorry, can you answer me in English please');
+    \App\Actions\Chat\Whatsapp\RecordWhatsappCustomerLanguage::run($session->messages()->latest('id')->value('id'));
+
+    expect($session->refresh()->active_user_language_id)->toBe($english->id);
+
+    $session->events()->delete();
+    $session->messages()->forceDelete();
+    $session->forceDelete();
+    $this->shop->update(['settings' => $shopSettings]);
+});
