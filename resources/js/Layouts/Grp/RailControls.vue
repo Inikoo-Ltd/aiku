@@ -197,7 +197,7 @@ onBeforeUnmount(clearCollapseTimer)
         </div>
         <DesktopAlertsSwitch v-if="!layout.messagingSidebar.show" compact class="order-first" />
         <slot v-if="!layout.messagingSidebar.show" name="afterAvatar" />
-        <span v-if="layout.messagingSidebar.show" ref="nameElement" v-tooltip="fullName" class="min-w-0 flex-1 truncate text-sm text-white">{{ fittedName }}</span>
+        <span v-if="layout.messagingSidebar.show" ref="nameElement" v-tooltip="fullName" class="min-w-0 flex-1 truncate text-sm text-[var(--chat-text)]">{{ fittedName }}</span>
         <button
             v-if="layout.messagingSidebar.show"
             type="button"
@@ -221,7 +221,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <template v-if="notificationsOnRail">
             <div class="shrink-0" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'flex flex-col items-center'">
-                <FontAwesomeIcon :icon="faBell" class="w-4 shrink-0 text-center text-xs text-white" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Notifications')" aria-hidden="true" />
+                <FontAwesomeIcon :icon="faBell" class="w-4 shrink-0 text-center text-xs text-[var(--chat-text)]" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Notifications')" aria-hidden="true" />
                 <!-- Badge: Notifications -->
                 <div class="relative flex shrink-0 items-center justify-center" :class="dimmedClass('notifications')">
                     <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('notifications')" @toggle="toggleBadge('notifications')" />
@@ -255,7 +255,7 @@ onBeforeUnmount(clearCollapseTimer)
             v-if="ticketsOnRail"
             class="shrink-0"
             :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'flex flex-col items-center'">
-        <FontAwesomeIcon icon="fal fa-life-ring" class="w-4 shrink-0 text-center text-white xtext-[var(--chat-muted)] text-xs" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Tickets')" aria-hidden="true" />
+        <FontAwesomeIcon icon="fal fa-life-ring" class="w-4 shrink-0 text-center text-[var(--chat-text)] text-xs" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Tickets')" aria-hidden="true" />
         <!-- Badge: Ticket work queue (engineers and QA) -->
         <div v-if="shownOnRail('tickets_queue', Boolean(layout.ticket_badges?.queue))" class="relative flex items-center justify-center shrink-0" :class="dimmedClass('tickets_queue')">
             <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('tickets_queue')" @toggle="toggleBadge('tickets_queue')" />
@@ -304,7 +304,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <template v-if="tasksOnRail">
             <div class="shrink-0" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'flex flex-col items-center'">
-                <FontAwesomeIcon :icon="faTasks" class="w-4 shrink-0 text-center text-xs text-white" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Tasks')" aria-hidden="true" />
+                <FontAwesomeIcon :icon="faTasks" class="w-4 shrink-0 text-center text-xs text-[var(--chat-text)]" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Tasks')" aria-hidden="true" />
                 <!-- Badge: My tasks -->
                 <div v-if="myTasksOnRail" class="relative flex shrink-0 items-center justify-center" :class="dimmedClass('tasks')">
                     <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('tasks')" @toggle="toggleBadge('tasks')" />
@@ -363,7 +363,7 @@ onBeforeUnmount(clearCollapseTimer)
 
         <template v-if="developmentsOnRail">
             <div class="shrink-0" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'flex flex-col items-center'">
-                <FontAwesomeIcon :icon="faLightbulbOn" class="w-4 shrink-0 text-center text-xs text-white" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Product development')" aria-hidden="true" />
+                <FontAwesomeIcon :icon="faLightbulbOn" class="w-4 shrink-0 text-center text-xs text-[var(--chat-text)]" :class="layout.messagingSidebar.show ? '' : 'mb-1'" fixed-width v-tooltip="ctrans('Product development')" aria-hidden="true" />
                 <!-- Badge: Developments waiting on me -->
                 <div class="relative flex shrink-0 items-center justify-center" :class="dimmedClass('developments')">
                     <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('developments')" @toggle="toggleBadge('developments')" />
@@ -401,7 +401,7 @@ onBeforeUnmount(clearCollapseTimer)
         </button>
 
         <div v-if="(!layout.messagingSidebar.show || ordersOnRail) && !isFolded('orders')" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'contents'">
-        <FontAwesomeIcon v-if="layout.messagingSidebar.show" icon="fal fa-shopping-cart" class="w-4 shrink-0 text-center text-white xtext-[var(--chat-muted)] text-xs" fixed-width v-tooltip="ctrans('Orders')" aria-hidden="true" />
+        <FontAwesomeIcon v-if="layout.messagingSidebar.show" icon="fal fa-shopping-cart" class="w-4 shrink-0 text-center text-[var(--chat-text)] text-xs" fixed-width v-tooltip="ctrans('Orders')" aria-hidden="true" />
         <!-- Badge: Warehouse Waiting Items -->
         <div v-if="shownOnRail('dispatching_waiting', layout?.dispatching_waiting_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('dispatching_waiting')]">
             <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('dispatching_waiting')" @toggle="toggleBadge('dispatching_waiting')" />
@@ -499,7 +499,7 @@ onBeforeUnmount(clearCollapseTimer)
         </button>
 
         <div v-if="(!layout.messagingSidebar.show || catalogueOnRail) && !isFolded('catalogue')" :class="layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2' : 'contents'">
-        <FontAwesomeIcon v-if="layout.messagingSidebar.show" icon="fal fa-cube" class="w-4 shrink-0 text-center text-white xtext-[var(--chat-muted)] text-xs" fixed-width v-tooltip="ctrans('Catalogue')" aria-hidden="true" />
+        <FontAwesomeIcon v-if="layout.messagingSidebar.show" icon="fal fa-cube" class="w-4 shrink-0 text-center text-[var(--chat-text)] text-xs" fixed-width v-tooltip="ctrans('Catalogue')" aria-hidden="true" />
         <!-- Badge: Products not following master prices -->
         <div v-if="shownOnRail('master_updated', layout?.master_updated_count > 0)" class="relative flex items-center justify-center shrink-0" :class="[layout.messagingSidebar.show ? '' : 'h-9 w-9', dimmedClass('master_updated')]">
             <RailBadgeVisibilityToggle v-if="isEditingRail" :hidden="isHiddenBadge('master_updated')" @toggle="toggleBadge('master_updated')" />

@@ -96,7 +96,7 @@ const stripBadgeGroups = computed(() => [
         icon: "fal fa-lightbulb-on",
         label: ctrans("Product development"),
         counts: [
-            { key: "waiting", label: ctrans("Developments waiting on me"), class: "text-violet-300", value: layout.development_badges?.waiting ?? 0 },
+            { key: "waiting", label: ctrans("Developments waiting on me"), class: "text-[var(--chat-accent)]", value: layout.development_badges?.waiting ?? 0 },
         ],
     },
     {
@@ -104,11 +104,11 @@ const stripBadgeGroups = computed(() => [
         icon: "fal fa-shopping-cart",
         label: ctrans("Orders"),
         counts: [
-            { key: "dispatching", label: ctrans("Orders waiting in the warehouse"), class: "text-amber-300", value: layout?.dispatching_waiting_count ?? 0 },
+            { key: "dispatching", label: ctrans("Orders waiting in the warehouse"), class: "text-[var(--chat-yellow)]", value: layout?.dispatching_waiting_count ?? 0 },
             { key: "dispatching_production", label: ctrans("Items waiting for production"), class: "text-teal-300", value: layout?.dispatching_production_count ?? 0 },
             { key: "crm_waiting", label: ctrans("Orders waiting in CRM"), class: "text-purple-300", value: layout?.crm_waiting_count ?? 0 },
-            { key: "crm_return", label: ctrans("Orders with returns"), class: "text-blue-300", value: layout?.crm_return_count ?? 0 },
-            { key: "faire", label: ctrans("Faire orders not imported"), class: "text-sky-300", value: layout?.faire_skipped_count ?? 0 },
+            { key: "crm_return", label: ctrans("Orders with returns"), class: "text-[var(--chat-cyan)]", value: layout?.crm_return_count ?? 0 },
+            { key: "faire", label: ctrans("Faire orders not imported"), class: "text-[var(--chat-cyan)]", value: layout?.faire_skipped_count ?? 0 },
         ],
     },
     {
@@ -117,7 +117,7 @@ const stripBadgeGroups = computed(() => [
         label: ctrans("Catalogue"),
         counts: [
             { key: "master", label: ctrans("Prices not matching master"), class: "text-rose-300", value: layout?.master_updated_count ?? 0 },
-            { key: "review", label: ctrans("Master text changed"), class: "text-emerald-300", value: layout?.products_need_review_count ?? 0 },
+            { key: "review", label: ctrans("Master text changed"), class: "text-[var(--chat-green)]", value: layout?.products_need_review_count ?? 0 },
         ],
     },
 ].map((group) => ({ ...group, counts: group.counts.filter((count) => count.value > 0) })).filter((group) => group.counts.length))
@@ -682,7 +682,7 @@ onUnmounted(() => {
                 v-tooltip="tab.isOnline ? tab.label : undefined"
                 @click="tab.isOnline ? selectTab(tab.key) : openFullMessaging()">
                 <template v-if="tab.isOnline">
-                    <FontAwesomeIcon icon="fal fa-car-building" class="text-xs text-white" fixed-width aria-hidden="true" />
+                    <FontAwesomeIcon icon="fal fa-car-building" class="text-xs text-[var(--chat-text)]" fixed-width aria-hidden="true" />
                     <span class="min-w-[2.25rem] h-9 px-1 rounded-md flex items-center justify-center bg-[var(--chat-line)] hover:opacity-80 tabular-nums text-sm font-semibold" :class="[onlineClass, activeTab === tab.key && 'ring-1 ring-[var(--chat-green)]']">
                         {{ liveUsersStore.isConnected ? compactCount(tab.count) : '—' }}
                     </span>
@@ -790,7 +790,7 @@ onUnmounted(() => {
                             <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                             <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                         </div>
-                        <FontAwesomeIcon v-if="isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-300" fixed-width :title="presenceLabel(coworker.id)" />
+                        <FontAwesomeIcon v-if="isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-500" fixed-width :title="presenceLabel(coworker.id)" />
                         <StaffPresenceDot v-else class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="coworker.id" />
                     </div>
                     <div class="flex-1 flex flex-col min-w-0">
@@ -839,7 +839,7 @@ onUnmounted(() => {
                         <TicketUserAvatar :name="conversationTitle(conversation)" :avatar="conversationAvatar(conversation)" size="xs" class="!h-3 !w-3 !text-[5px]" />
                         <StaffPresenceDot class="absolute -bottom-0.5 right-0" size="h-1 w-1" ring="ring-[var(--chat-bg)]" :user-id="conversationOtherId(conversation)" />
                     </span>
-                    <span class="min-w-0 flex-1 truncate text-xs" :class="store.unreadOf(conversation) > 0 ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ conversationTitle(conversation) }}</span>
+                    <span class="min-w-0 flex-1 truncate text-xs text-[var(--chat-text)]" :class="store.unreadOf(conversation) > 0 && 'font-semibold'">{{ conversationTitle(conversation) }}</span>
                     <span v-if="store.unreadOf(conversation) > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
                     <span
                         v-if="canArchiveConversation(conversation)"
@@ -862,7 +862,7 @@ onUnmounted(() => {
                     class="flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]"
                     @click="store.openConversation(alertsFeed.ulid)">
                     <FontAwesomeIcon icon="fal fa-siren-on" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
-                    <span class="min-w-0 flex-1 truncate text-xs" :class="store.unreadOf(alertsFeed) > 0 ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ conversationTitle(alertsFeed) }}</span>
+                    <span class="min-w-0 flex-1 truncate text-xs text-[var(--chat-text)]" :class="store.unreadOf(alertsFeed) > 0 && 'font-semibold'">{{ conversationTitle(alertsFeed) }}</span>
                     <span v-if="store.unreadOf(alertsFeed) > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
                 </button>
                 </template>
@@ -888,7 +888,7 @@ onUnmounted(() => {
                         <TicketUserAvatar :name="conversationTitle(conversation)" :avatar="conversationAvatar(conversation)" size="xs" class="!h-3 !w-3 !text-[5px]" />
                         <StaffPresenceDot class="absolute -bottom-0.5 right-0" size="h-1 w-1" ring="ring-[var(--chat-bg)]" :user-id="conversationOtherId(conversation)" />
                     </span>
-                    <span class="min-w-0 flex-1 truncate text-xs" :class="store.unreadOf(conversation) > 0 ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ conversationTitle(conversation) }}</span>
+                    <span class="min-w-0 flex-1 truncate text-xs text-[var(--chat-text)]" :class="store.unreadOf(conversation) > 0 && 'font-semibold'">{{ conversationTitle(conversation) }}</span>
                     <span v-if="store.unreadOf(conversation) > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
                     <span
                         v-if="canArchiveConversation(conversation)"
@@ -926,7 +926,7 @@ onUnmounted(() => {
                         class="flex h-6 w-full items-center gap-x-2 px-3 hover:bg-[var(--chat-line)]"
                         @click.prevent="openDesk(desk)">
                         <FontAwesomeIcon icon="fal fa-hashtag" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
-                        <span class="min-w-0 truncate text-xs" :class="desk.unread > 0 ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ desk.name }}</span>
+                        <span class="min-w-0 truncate text-xs text-[var(--chat-text)]" :class="desk.unread > 0 && 'font-semibold'">{{ desk.name }}</span>
                         <FontAwesomeIcon v-if="desk.is_private" icon="fal fa-lock" class="shrink-0 text-[8px] text-[var(--chat-muted)] opacity-70" v-tooltip="ctrans('Private')" fixed-width :aria-label="ctrans('Private')" />
                         <FontAwesomeIcon v-if="desk.is_starred" icon="fas fa-star" class="shrink-0 text-[9px] text-[var(--chat-yellow)]" v-tooltip="ctrans('Starred')" fixed-width aria-hidden="true" />
                         <span class="flex-1" />
@@ -969,7 +969,7 @@ onUnmounted(() => {
                         <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
                         <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                     </div>
-                    <FontAwesomeIcon v-if="isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-300" fixed-width :title="presenceLabel(coworker.id)" />
+                    <FontAwesomeIcon v-if="isFocusing(coworker)" icon="fas fa-moon" class="absolute -bottom-0.5 -right-0.5 rounded-full bg-[var(--chat-bg)] p-px text-[0.55rem] text-violet-500" fixed-width :title="presenceLabel(coworker.id)" />
                         <StaffPresenceDot v-else class="absolute bottom-0 right-0" size="h-1.5 w-1.5" ring="ring-[var(--chat-bg)]" :user-id="coworker.id" />
                 </div>
                 <div class="flex-1 flex flex-col min-w-0">
@@ -1056,7 +1056,7 @@ onUnmounted(() => {
 .people-filter.people-filter.segmented-toggle .p-togglebutton-checked,
 .people-filter.people-filter.segmented-toggle .p-togglebutton-checked .p-togglebutton-content {
     background-color: var(--chat-line);
-    color: #fff;
+    color: var(--chat-text);
     font-weight: 600;
     box-shadow: none;
 }
