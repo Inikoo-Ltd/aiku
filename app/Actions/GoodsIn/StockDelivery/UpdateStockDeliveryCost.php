@@ -88,7 +88,7 @@ class UpdateStockDeliveryCost extends OrgAction
     {
         $this->asAction          = true;
         $this->stockDeliveryCost = $stockDeliveryCost;
-        $this->initialisation($stockDeliveryCost->organisation, $modelData);
+        $this->initialisation($stockDeliveryCost->organisation, StoreStockDeliveryCost::withLabelThatFits($modelData));
 
         return $this->handle($stockDeliveryCost, $this->validatedData);
     }

@@ -1049,7 +1049,7 @@ test('a placed agent container is costed from its agent invoice and completes it
     $invoice = StoreAgentInvoice::make()->handle($this->agent, $stockDelivery->refresh());
     UpdateAgentInvoiceCharges::make()->handle($invoice, ['charges' => [
         ['description' => 'Sea freight', 'type' => 'freight', 'amount' => 50],
-        ['description' => 'Commission', 'type' => 'other', 'amount' => 40],
+        ['description' => $commission = 'Commission 2%, clean hand over missed on '.implode(', ', array_map(fn (int $order) => 'AWIndo-PO-'.$order, range(1000, 1030))), 'type' => 'other', 'amount' => 40],
     ]]);
 
     $stockDelivery = DispatchStockDelivery::make()->action($stockDelivery->refresh());
@@ -1076,6 +1076,9 @@ test('a placed agent container is costed from its agent invoice and completes it
         ->and((float) $stockDelivery->cost_items)->toBe(325.0)
         ->and((float) $costs->firstWhere('type', StockDeliveryCostTypeEnum::SHIPPING)->amount)->toBe(50.0)
         ->and((float) $costs->where('type', StockDeliveryCostTypeEnum::EXTRA)->sum('amount'))->toBe(40.0)
+        ->and(mb_strlen($commission))->toBeGreaterThan(255)
+        ->and($costs->firstWhere('type', StockDeliveryCostTypeEnum::EXTRA)->label)->toBe(Str::limit($commission, 254, '…'))
+        ->and(mb_strlen($costs->firstWhere('type', StockDeliveryCostTypeEnum::EXTRA)->label))->toBe(255)
         ->and((float) $costs->firstWhere('type', StockDeliveryCostTypeEnum::AGENT_INVOICE)->amount)->toBe(490.0)
         ->and($stockDelivery->is_costed)->toBeFalse();
 

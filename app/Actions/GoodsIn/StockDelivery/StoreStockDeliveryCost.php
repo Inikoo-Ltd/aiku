@@ -18,6 +18,7 @@ use App\Models\GoodsIn\StockDeliveryCost;
 use App\Models\GoodsIn\StockDeliveryCustomsLine;
 use App\Models\Helpers\Currency;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\Validator;
@@ -252,11 +253,24 @@ class StoreStockDeliveryCost extends OrgAction
         return $this->handle($stockDelivery, $this->validatedData);
     }
 
+    /**
+     * A label written by code is often copied from free text (an agent invoice charge lists every missed clean hand over
+     * order, INI-751), so it is cut to the column instead of failing the costing; the full text stays where it came from.
+     */
+    public static function withLabelThatFits(array $modelData): array
+    {
+        if (is_string($modelData['label'] ?? null)) {
+            $modelData['label'] = Str::limit($modelData['label'], 254, '…');
+        }
+
+        return $modelData;
+    }
+
     public function action(StockDelivery $stockDelivery, array $modelData): StockDeliveryCost
     {
         $this->asAction      = true;
         $this->stockDelivery = $stockDelivery;
-        $this->initialisation($stockDelivery->organisation, $modelData);
+        $this->initialisation($stockDelivery->organisation, self::withLabelThatFits($modelData));
 
         return $this->handle($stockDelivery, $this->validatedData);
     }
