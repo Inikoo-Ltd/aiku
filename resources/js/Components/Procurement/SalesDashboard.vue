@@ -505,10 +505,10 @@ const rankings = computed(() =>
 								</tbody>
 							</table>
 							<p v-if="forecast && inMonth" class="mt-3 text-xs text-gray-400">
-								{{ ctrans("Forecast: the rest of :last_year, scaled by how this month has run so far against the same days then. The band is the worst and the best of the last six full months.", { last_year: thenLabel }) }}
+								{{ ctrans("Forecast for the rest of :month: sales on the same days of :last_month, adjusted by how this month so far compares with the same days of :last_month. The band shows the worst and the best of the last six full months.", { month: nowLabel, last_month: thenLabel }) }}
 							</p>
 							<p v-else-if="forecast" class="mt-3 text-xs text-gray-400">
-								{{ ctrans("Forecast: the rest of :last_year, scaled by how the last three full months ran against the same months then. The band is the worst and the best of the last six.", { last_year: String(sales.year - 1) }) }}
+								{{ ctrans("Forecast for the rest of :year: sales in the same months of :last_year, adjusted by how the last three full months compare with the same months of :last_year. The band shows the worst and the best of the last six full months.", { year: String(sales.year), last_year: String(sales.year - 1) }) }}
 							</p>
 						</div>
 					</div>

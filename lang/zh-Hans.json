@@ -8346,6 +8346,8 @@
     "Forecast usage per day, seasonally adjusted, counting only days the SKO was on the shelf": "预测日用量，经季节性调整，仅计算 SKO 在货架上的天数",
     "Forecast: the rest of :last_year, scaled by how the last three full months ran against the same months then. The band is the worst and the best of the last six.": "预测::last_year 年剩余时间,根据最近三个完整月份与当时同期的对比情况推算。区间为最近六个月中最差与最好的表现。",
     "Forecast: the rest of :last_year, scaled by how this month has run so far against the same days then. The band is the worst and the best of the last six full months.": "预测::last_year 年剩余时间,根据本月至今与当时同期天数的对比情况推算。区间为最近六个完整月份中最差与最好的表现。",
+    "Forecast for the rest of :year: sales in the same months of :last_year, adjusted by how the last three full months compare with the same months of :last_year. The band shows the worst and the best of the last six full months.": ":year 年剩余时间的预测:以 :last_year 年相同月份的销售额为基础,根据最近三个完整月份与 :last_year 年相同月份的对比情况进行调整。区间显示最近六个完整月份中最差与最好的表现。",
+    "Forecast for the rest of :month: sales on the same days of :last_month, adjusted by how this month so far compares with the same days of :last_month. The band shows the worst and the best of the last six full months.": ":month 剩余时间的预测:以 :last_month 相同日期的销售额为基础,根据本月至今与 :last_month 相同日期的对比情况进行调整。区间显示最近六个完整月份中最差与最好的表现。",
     "Foreman": "工头",
     "Forgot Password": "忘记密码",
     "Forgot Password Page": "忘记密码页面",
