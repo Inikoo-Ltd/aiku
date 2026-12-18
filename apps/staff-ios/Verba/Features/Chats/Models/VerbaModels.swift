@@ -88,8 +88,6 @@ enum VerbaSection: String, CaseIterable, Hashable, Sendable {
     case ops
     case verbs
     case desks
-    case activity
-    case calls
     case alerts
 }
 

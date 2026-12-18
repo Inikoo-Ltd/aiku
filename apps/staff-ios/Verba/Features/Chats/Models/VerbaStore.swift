@@ -1297,14 +1297,14 @@ final class VerbaStore {
         }
     }
 
+    var callsBadge: Int {
+        callsEnabled ? missedCalls + callSummariesUnread : 0
+    }
+
     func unreadCount(in section: VerbaSection) -> Int {
         switch section {
         case .ops, .verbs, .desks:
             chats(in: section).filter { $0.unread > 0 && !$0.isMuted && $0.kind != .alerts }.count
-        case .activity:
-            activityUnread
-        case .calls:
-            callsEnabled ? missedCalls + callSummariesUnread : 0
         case .alerts:
             chat(Self.alertsChatID)?.unread ?? 0
         case .home:

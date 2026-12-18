@@ -8,6 +8,8 @@ enum VerbaRoute: Hashable, Sendable {
     case searchIn(chatID: String)
     case settings
     case settingsPage(VerbaSettingsPage)
+    case activity
+    case calls
 }
 
 struct VerbaProfileTarget: Identifiable, Hashable {
@@ -41,8 +43,6 @@ extension VerbaSection {
         case .ops: "V·Ops"
         case .verbs: "Verbs"
         case .desks: "Desks"
-        case .activity: "Activity"
-        case .calls: "Calls"
         case .alerts: "Alerts"
         }
     }
@@ -53,8 +53,6 @@ extension VerbaSection {
         case .ops: "cart"
         case .verbs: "bubble.left.and.bubble.right"
         case .desks: "number"
-        case .activity: "bell"
-        case .calls: "phone"
         case .alerts: "light.beacon.max"
         }
     }
@@ -65,8 +63,6 @@ extension VerbaSection {
         case .ops: "cart.fill"
         case .verbs: "bubble.left.and.bubble.right.fill"
         case .desks: "number"
-        case .activity: "bell.fill"
-        case .calls: "phone.fill"
         case .alerts: "light.beacon.max.fill"
         }
     }

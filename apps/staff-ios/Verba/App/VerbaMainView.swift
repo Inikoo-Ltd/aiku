@@ -167,8 +167,6 @@ struct VerbaMainView: View {
         switch tabs.selected {
         case .home: VerbaHomeView()
         case .ops, .verbs, .desks: VerbaChatListView(section: tabs.selected)
-        case .activity: VerbaActivityView()
-        case .calls: VerbaCallsView()
         case .alerts: VerbaChatView(chatID: VerbaStore.alertsChatID, isTabRoot: true)
         }
     }
@@ -182,6 +180,8 @@ struct VerbaMainView: View {
         case .searchIn(let chatID): VerbaSearchView(chatID: chatID)
         case .settings: VerbaSettingsView()
         case .settingsPage(let page): VerbaSettingsPageView(page: page)
+        case .activity: VerbaActivityView().safeAreaInset(edge: .bottom, spacing: 0) { VerbaTabBar() }
+        case .calls: VerbaCallsView().safeAreaInset(edge: .bottom, spacing: 0) { VerbaTabBar() }
         }
     }
 }
