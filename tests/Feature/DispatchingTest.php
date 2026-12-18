@@ -4934,6 +4934,57 @@ test('carrier api vigo books the pallet and stores the url-decoded pdf label, ca
     \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => $request->method() === 'DELETE');
 })->with(['label comes back' => [true], 'no label design' => [false]]);
 
+test('carrier api dx books the consignment with a session key and stores its pdf label, deleting the booking when no label comes back', function (string $case) {
+    Config::set('app.sandbox.shipper_dx_token', json_encode(['account' => 'ACC1', 'depot' => 'XX', 'password' => 'p', 'service' => 'ON']));
+    $pdf = '%PDF-1.4 dx label';
+    \Illuminate\Support\Facades\Http::fake([
+        'uat.dxfreight.co.uk/*/GetSessionKey'     => \Illuminate\Support\Facades\Http::response(['Status' => 0, 'SessionKey' => 'e28acbfb-cc99-495f-a8d1-c1050b125d43'], 200),
+        'uat.dxfreight.co.uk/*/AddConsignment'    => \Illuminate\Support\Facades\Http::response(['Status' => 0, 'StatusMessage' => 'Success', 'ConsignmentNumber' => 'L2861391', 'RoutingStream' => 'F', 'TrackingNumbers' => [['TrackingNumber' => 'L28613910001']]], 200),
+        'uat.dxfreight.co.uk/*/GetLabels'         => match ($case) {
+            'label comes back' => \Illuminate\Support\Facades\Http::response(['Status' => 0, 'StatusMessage' => null, 'label' => base64_encode($pdf)], 200),
+            'label times out'  => fn () => throw new \Illuminate\Http\Client\ConnectionException('timed out'),
+            default            => \Illuminate\Support\Facades\Http::response(['Status' => 2, 'StatusMessage' => 'No labels found', 'label' => null], 200),
+        },
+        'uat.dxfreight.co.uk/*/DeleteConsignment' => \Illuminate\Support\Facades\Http::response(['Status' => 0, 'StatusMessage' => 'Consignment Deleted'], 200),
+    ]);
+
+    $deliveryNote = royalMailDeliveryNoteForTest($this);
+    if ($case === 'abroad') {
+        $deliveryNote->deliveryAddress->update(['country_code' => 'FR', 'country_id' => \App\Models\Helpers\Country::where('code', 'FR')->value('id')]);
+    }
+    $deliveryNote->update(['phone' => '+44 7000 000000']);
+    $shipper = apiShipper($this, 'dx');
+
+    if ($case === 'abroad') {
+        expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper, []))
+            ->toThrow(\Illuminate\Validation\ValidationException::class, 'DX only delivers within Great Britain');
+        \Illuminate\Support\Facades\Http::assertNothingSent();
+
+        return;
+    }
+
+    if ($case !== 'label comes back') {
+        expect(fn () => StoreShipment::make()->action($deliveryNote, $shipper, []))
+            ->toThrow(\Illuminate\Validation\ValidationException::class, $case === 'no label' ? 'No labels found' : 'the booking was cancelled')
+            ->and($deliveryNote->shipments()->count())->toBe(0);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_ends_with($request->url(), '/DeleteConsignment') && $request['ConsignmentNumber'] === 'L2861391');
+
+        return;
+    }
+
+    $shipment = StoreShipment::make()->action($deliveryNote, $shipper, []);
+    expect($shipment->tracking)->toBe('L2861391')
+        ->and(base64_decode($shipment->label))->toBe($pdf);
+    \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_ends_with($request->url(), '/AddConsignment')
+        && $request->header('AuthHeader')[0] === '<AuthHeader><SessionKey>e28acbfb-cc99-495f-a8d1-c1050b125d43</SessionKey></AuthHeader>'
+        && $request['DXAccountNumber'] === 'ACC1'
+        && $request['ServiceCode'] === 'ON'
+        && $request['DeliveryPhoneNumber'] === '447000000000'
+        && $request['Contents'][0]['ContentDescription'] === 'CartonKG'
+        && preg_match('/^[a-zA-Z0-9.\-\\\\\/@ _\'&,()]*$/', $request['DeliveryName']) === 1);
+    \Illuminate\Support\Facades\Http::assertNotSent(fn ($request) => str_ends_with($request->url(), '/DeleteConsignment'));
+})->with(['label comes back', 'no label', 'label times out', 'abroad']);
+
 test('UI delivery note index tab variants', function () {
     $tabs = ['dispatched', 'finalised', 'handling', 'handling-blocked', 'in_warehouse', 'packed', 'packing', 'picked', 'queued', 'unassigned'];
     foreach ($tabs as $tab) {
