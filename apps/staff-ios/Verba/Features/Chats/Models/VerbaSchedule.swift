@@ -30,6 +30,19 @@ enum VerbaSchedule {
         return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: tomorrow) ?? tomorrow
     }
 
+    static func nextMondayAtNine(from now: Date = .now) -> Date {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: now)
+        let weekday = calendar.component(.weekday, from: today)
+        let daysUntilMonday = (9 - weekday) % 7 == 0 ? 7 : (9 - weekday) % 7
+        let monday = calendar.date(byAdding: .day, value: daysUntilMonday, to: today) ?? today
+        return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: monday) ?? monday
+    }
+
+    static func shortDay(_ date: Date) -> String {
+        formatted(date, pattern: "d MMM")
+    }
+
     static func todayAt(hour: Int, from now: Date = .now) -> Date {
         Calendar.current.date(bySettingHour: hour, minute: 0, second: 0, of: now) ?? now
     }

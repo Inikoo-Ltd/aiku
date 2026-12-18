@@ -78,6 +78,12 @@ struct VerbaSendLaterSheet: View {
             VerbaSheetRow(systemImage: "sunrise", title: L10n.format("Tomorrow at %@ (%@)", VerbaSchedule.time(tomorrow), VerbaSchedule.weekday(tomorrow))) {
                 onPick(tomorrow)
             }
+            let monday = VerbaSchedule.nextMondayAtNine()
+            if monday != tomorrow {
+                VerbaSheetRow(systemImage: "calendar.badge.clock", title: L10n.format("Next Monday at 9:00 (%@)", VerbaSchedule.shortDay(monday))) {
+                    onPick(monday)
+                }
+            }
             VerbaSheetRow(systemImage: "calendar", title: "Choose a time…") {
                 withAnimation { choosesTime.toggle() }
             }
