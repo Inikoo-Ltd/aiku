@@ -14,7 +14,7 @@ import { faGoogle } from "@fortawesome/free-brands-svg-icons"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import SeoReportToggle from "@/Components/Seo/SeoReportToggle.vue"
 import SeoFavicon from "@/Components/Seo/Ui/SeoFavicon.vue"
-import { ctrans } from "@/Composables/useTrans"
+import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { routeType } from "@/types/route"
 import { Navigation } from "@/types/Tabs"
 
@@ -51,7 +51,7 @@ const open = (tab: string) => {
                 </a>
                 <ul class="flex flex-wrap items-center gap-1.5">
                     <li v-for="label in labels" :key="label.key" class="rounded-md px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset" :class="label.class">{{ label.text }}</li>
-                    <li class="text-xs text-gray-500">{{ ctrans(":count competitors", { count: site.competitors.length }) }}</li>
+                    <li class="text-xs text-gray-500">{{ ctransChoice(":count competitor|:count competitors", site.competitors.length, { count: site.competitors.length }) }}</li>
                 </ul>
             </div>
             <SeoReportToggle v-if="site.report_subscription" :subscription="site.report_subscription" />
