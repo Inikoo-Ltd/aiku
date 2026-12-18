@@ -115,6 +115,7 @@ use App\Actions\Web\Seo\SuggestSeoContent;
 use App\Actions\Web\Website\PruneWebsiteVisitors;
 use App\Actions\Web\WebsiteNotFoundPath\PruneWebsiteNotFoundPaths;
 use App\Actions\Web\Website\SaveWebsitesSitemap;
+use App\Models\Catalogue\Shop;
 use App\Models\Comms\WhatsappOutbox;
 use App\Traits\LoggableSchedule;
 use Illuminate\Console\Scheduling\Schedule;
@@ -146,6 +147,11 @@ class Kernel extends ConsoleKernel
             ->when(fn () => now('Europe/Bratislava')->isSameDay('2026-11-30'))->onOneServer()->withoutOverlapping(120);
         $schedule->command('customers:request-company-details --organisation=sk')->dailyAt('09:00')->timezone('Europe/Bratislava')
             ->when(fn () => now('Europe/Bratislava')->isSameDay('2026-12-02'))->onOneServer()->withoutOverlapping(120);
+        foreach (['awd' => 2, 'dssk' => 2, 'dse' => 2] as $shopSlug => $handlingDays) {
+            $schedule->command("ebay:handling_days $shopSlug $handlingDays")->dailyAt('09:00')->timezone('Europe/London')
+                ->when(fn () => now('Europe/London')->isSameDay('2027-01-15') && (int) data_get(Shop::firstWhere('slug', $shopSlug)?->settings, 'ebay.handling_days') > $handlingDays)
+                ->onOneServer()->withoutOverlapping(120);
+        }
         $schedule->command('bank-connections:sync')->everyFifteenMinutes()->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('bank-transactions:cod-payouts --commit --days=30')->hourlyAt(20)->onOneServer()->withoutOverlapping(60)->runInBackground();
         $schedule->command('bank-transactions:checkout-payouts --commit')->hourlyAt(25)->onOneServer()->withoutOverlapping(60)->runInBackground();
