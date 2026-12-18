@@ -3,10 +3,12 @@ const props = withDefaults(defineProps<{
     count?: number
     color?: string
     maxSize?: number
+    outline?: string
 }>(), {
     count: 40,
     color: "#ffffff",
     maxSize: 18,
+    outline: "none",
 })
 
 const flakes = Array.from({ length: props.count }, () => ({
@@ -15,7 +17,7 @@ const flakes = Array.from({ length: props.count }, () => ({
     duration: `${9 + Math.random() * 12}s`,
     delay: `${-Math.random() * 20}s`,
     drift: `${(Math.random() - 0.5) * 60}px`,
-    opacity: 0.35 + Math.random() * 0.5,
+    opacity: 0.6 + Math.random() * 0.4,
 }))
 </script>
 
@@ -29,6 +31,7 @@ const flakes = Array.from({ length: props.count }, () => ({
                 left: flake.left,
                 fontSize: flake.size,
                 color,
+                textShadow: outline,
                 opacity: flake.opacity,
                 animationDuration: flake.duration,
                 animationDelay: flake.delay,
