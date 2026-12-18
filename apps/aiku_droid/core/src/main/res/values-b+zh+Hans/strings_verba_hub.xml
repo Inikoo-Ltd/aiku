@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">新建 Verb</string>
     <string name="verba_home_new_desk">新建 V·Desk</string>
-    <string name="verba_home_call">通话</string>
     <string name="verba_home_new_meeting">新建会议</string>
     <string name="verba_home_find_anyone">查找公司里的任何人</string>
     <string name="verba_home_message">发消息</string>
     <string name="verba_home_highlights">精选</string>
-    <string name="verba_home_highlights_body">本周来自您的聊天和频道的消息</string>
     <string name="verba_home_no_highlights">本周暂无新内容。</string>
     <string name="verba_home_celebrations">庆祝</string>
     <string name="verba_home_send_wishes">送上祝福</string>
-    <string name="verba_home_starred_recent">星标和最近</string>
     <string name="verba_home_failed">无法加载 Verba 首页</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">您想给谁打电话？</string>
@@ -126,8 +123,15 @@
     <string name="verba_search_hint">搜索消息、聊天和人员</string>
     <string name="verba_search_chats">聊天</string>
     <string name="verba_search_people">人员</string>
-    <string name="verba_search_messages">V·Desk 中的消息</string>
+    <string name="verba_search_messages">消息</string>
     <string name="verba_search_too_short">请至少输入 3 个字</string>
     <string name="verba_search_nothing">未找到任何内容</string>
     <string name="verba_search_failed">搜索失败</string>
+    <string name="verba_home_browse_desks">浏览 V·Desks</string>
+    <string name="verba_home_activity_hint">提及、话题</string>
+    <string name="verba_home_calls_hint">最近通话</string>
+    <string name="verba_home_calls_missed">未接来电：%1$d</string>
+    <string name="verba_home_people">人员</string>
+    <string name="verba_home_starred">已加星标</string>
+    <string name="verba_home_recent">最近</string>
 </resources>

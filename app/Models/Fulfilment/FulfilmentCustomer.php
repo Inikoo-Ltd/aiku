@@ -236,6 +236,16 @@ class FulfilmentCustomer extends Model implements HasMedia
         return null;
     }
 
+    /**
+     * HELP-5333: the size new parcels of their orders start with, set on the customer's edit page.
+     *
+     * @return array<int, int> length, width and height in cm
+     */
+    public function usualParcelDimensions(): array
+    {
+        return Arr::get($this->data, 'usual_parcel_dimensions') ?: [5, 5, 5];
+    }
+
     /** @noinspection PhpPossiblePolymorphicInvocationInspection */
     public function getSlugOptions(): SlugOptions
     {

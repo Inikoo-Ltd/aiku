@@ -35,7 +35,7 @@ class UpdateOrderReCalculateVAT extends OrgAction
 
     public function handle(Order $order): Order
     {
-        if (!$order->canChangeTaxCategory()) {
+        if (!$order->canChangeTaxCategory() && !$order->awaitsReissuedInvoice()) {
             return $order;
         }
 
@@ -61,6 +61,10 @@ class UpdateOrderReCalculateVAT extends OrgAction
 
     public function afterValidator(Validator $validator): void
     {
+        if ($this->order->awaitsReissuedInvoice()) {
+            return;
+        }
+
         if (in_array($this->order->state, [
             OrderStateEnum::DISPATCHED,
             OrderStateEnum::CANCELLED])) {
@@ -89,7 +93,7 @@ class UpdateOrderReCalculateVAT extends OrgAction
     public function asCommand(Command $command): int
     {
         $order = Order::where('slug', $command->argument('order'))->firstOrFail();
-        if (!$order->canChangeTaxCategory()) {
+        if (!$order->canChangeTaxCategory() && !$order->awaitsReissuedInvoice()) {
             $command->error("Order $order->slug is invoiced or closed, its VAT is not re-calculated");
 
             return 1;

@@ -12,6 +12,7 @@ use App\Actions\Catalogue\Product\Hydrators\ProductHydrateAvailableQuantity;
 use App\Actions\Dispatching\CarrierRateCard\GetCarrierQuotes;
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
 use App\Actions\Helpers\Country\UI\IsEuropeanUnion;
+use App\Actions\Procurement\OrgPartner\GetPartnerLandedCost;
 use App\Actions\Production\JobOrder\FillToOrder;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Dispatching\CrossDispatch\CrossDispatchRefusalEnum;
@@ -217,16 +218,10 @@ class ResolveCrossDispatch
     }
 
     /**
-     * HELP-5173. A wholesale parcel from another company's warehouse is worth sending only while its cheapest carrier
-     * rate there is at most the pair's limit of the goods' value, net of tax at the customer's price. No rate for the
-     * parcel refuses it too, so the limit is never skipped in silence. Dropship orders are not checked: they ship
-     * from there whole, as they always have.
-     */
-    /**
      * The cheapest rate there for the goods as one parcel, or split evenly into as few parcels as a rate card takes,
      * since a heavy wholesale order goes out in several boxes. Null when no card prices it.
      */
-    private function cheapestShipping(Organisation $dispatcher, ?string $countryCode, ?string $postcode, float $weightKg): ?float
+    public function cheapestShipping(Organisation $dispatcher, ?string $countryCode, ?string $postcode, float $weightKg, ?string $date = null): ?float
     {
         if (!$countryCode || $weightKg <= 0) {
             return null;
@@ -234,7 +229,7 @@ class ResolveCrossDispatch
 
         // ponytail: equal parcels at the dispatcher's card rates, real boxes come from the packer
         for ($parcels = 1; $parcels <= 20; $parcels++) {
-            $quotes = GetCarrierQuotes::run($dispatcher, $countryCode, $postcode, $weightKg / $parcels);
+            $quotes = GetCarrierQuotes::run($dispatcher, $countryCode, $postcode, $weightKg / $parcels, null, $date);
             if ($quote = Arr::first($quotes['quotes'])) {
                 return (float) $quote['total'] * $parcels;
             }
@@ -246,31 +241,73 @@ class ResolveCrossDispatch
         return null;
     }
 
+    /**
+     * A whole order moved to the other warehouse still goes out as one consignment, so the shipping limit does not
+     * apply to it (HELP-5316): only an order no rate card prices stays home, since its charge could not be costed.
+     * The lines split off an order are a second consignment, so their order must earn more than it costs to send.
+     */
     public function shippingRefusal(Order $order, Organisation $dispatcher): ?CrossDispatchRefusalEnum
     {
-        return $this->shippingRefusalFor($order, $dispatcher, (float) $order->goods_amount, (float) $order->estimated_weight);
+        $isSplit = (bool) Arr::get($order->data ?? [], 'split_from_order_id');
+        $refusal = $this->shippingRefusalFor($order, $dispatcher, (float) $order->goods_amount, (float) $order->estimated_weight, $isSplit ? $this->goodsCost($order, $dispatcher) : null);
+
+        return $refusal === CrossDispatchRefusalEnum::SHIPPING_OVER_LIMIT && !$isSplit ? null : $refusal;
     }
 
     /**
-     * The shipping limit for a parcel of goods of this value and weight (grams) out of the order.
+     * Whether a second parcel of goods of this value and weight (grams) out of the order is worth sending. With the
+     * dispatcher's landed cost of the goods it must leave a profit: value less cost, shipping and the dispatch fee of
+     * the pair. Without a cost for every SKO, shipping must stay within the pair's percentage of the value. A pair
+     * with no percentage has no check at all.
      */
-    public function shippingRefusalFor(Order $order, Organisation $dispatcher, float $goodsAmount, float $weightGrams): ?CrossDispatchRefusalEnum
+    public function shippingRefusalFor(Order $order, Organisation $dispatcher, float $goodsAmount, float $weightGrams, ?float $goodsCost = null): ?CrossDispatchRefusalEnum
     {
-        $limit = self::direction($order->organisation_id, $dispatcher->id)?->crossDispatchSettings()['max_shipping_percentage'];
+        $settings = self::direction($order->organisation_id, $dispatcher->id)?->crossDispatchSettings();
+        $limit    = $settings['max_shipping_percentage'] ?? null;
         if ($order->shop->type !== ShopTypeEnum::B2B || is_null($limit)) {
             return null;
         }
 
         $shipping = $this->cheapestShipping($dispatcher, $order->deliveryAddress?->country_code, $order->deliveryAddress?->postal_code, $weightGrams / 1000);
-        if (!is_null($shipping) && $dispatcher->currency_id !== $order->currency_id) {
-            $rate     = GetCurrencyExchange::make()->cachedOrStored($dispatcher->currency, $order->currency);
-            $shipping = $rate ? $shipping * $rate : null;
-        }
-        if (is_null($shipping)) {
+        $rate     = $dispatcher->currency_id === $order->currency_id ? 1.0 : GetCurrencyExchange::make()->cachedOrStored($dispatcher->currency, $order->currency);
+        if (is_null($shipping) || !$rate) {
             return CrossDispatchRefusalEnum::NO_CARRIER_RATE;
         }
 
-        return $shipping > $goodsAmount * $limit / 100 ? CrossDispatchRefusalEnum::SHIPPING_OVER_LIMIT : null;
+        // shortcut: one dispatch fee, the split-off lines are priced as one consignment; count parcels when heavy splits are common
+        $tooDear = is_null($goodsCost)
+            ? $shipping * $rate > $goodsAmount * $limit / 100
+            : $goodsAmount - ($goodsCost + $shipping + (float) ($settings['dispatch_fee_per_parcel'] ?? 0)) * $rate <= 0;
+
+        return $tooDear ? CrossDispatchRefusalEnum::SHIPPING_OVER_LIMIT : null;
+    }
+
+    /**
+     * What the product lines of the order, or only the given ones, cost the dispatcher to land. Null when any of them
+     * has no SKO there or no landed cost, so the caller falls back to the percentage.
+     *
+     * @param  array<int, int>|null  $transactionIds
+     */
+    public function goodsCost(Order $order, Organisation $dispatcher, ?array $transactionIds = null): ?float
+    {
+        $transactionIds ??= $order->transactions()->where('model_type', 'Product')->pluck('id')->all();
+        $this->handle($order, $dispatcher, evenIfSwitchedOff: true);
+        $lines = Arr::only($this->lastLines, $transactionIds);
+
+        return $transactionIds && count($lines) === count($transactionIds) ? $this->landedCostOf(collect($lines)->flatten(1)->all()) : null;
+    }
+
+    /**
+     * @param  array<int, array{org_stock_id: int, quantity: float}>  $skos  the dispatcher's SKOs
+     */
+    public function landedCostOf(array $skos): ?float
+    {
+        $costs = GetPartnerLandedCost::make()->handle(array_values(array_unique(array_column($skos, 'org_stock_id'))));
+        if (!$skos || array_diff(array_column($skos, 'org_stock_id'), array_keys($costs))) {
+            return null;
+        }
+
+        return (float) array_sum(array_map(fn (array $sko) => $costs[$sko['org_stock_id']] * $sko['quantity'], $skos));
     }
 
     /**

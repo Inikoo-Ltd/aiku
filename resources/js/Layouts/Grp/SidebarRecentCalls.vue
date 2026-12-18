@@ -91,7 +91,7 @@ const callBack = (row: CallRow) => {
                     :class="row.status === 'live' ? 'animate-pulse text-[var(--chat-green)]' : isBad(row) ? 'text-[var(--chat-red)]' : 'text-[var(--chat-muted)]'"
                     fixed-width
                     :title="row.direction === 'incoming' ? ctrans('Called you') : ctrans('You called')" />
-                <span class="min-w-0 flex-1 truncate text-xs" :class="row.status === 'missed' ? 'font-semibold text-white' : 'text-[var(--chat-text)]'" :title="row.who">{{ nameFor(row.other_user_id, row.who) }}</span>
+                <span class="min-w-0 flex-1 truncate text-xs text-[var(--chat-text)]" :class="row.status === 'missed' && 'font-semibold'" :title="row.who">{{ nameFor(row.other_user_id, row.who) }}</span>
                 <time :datetime="row.started_at" class="shrink-0 text-xxs tabular-nums text-[var(--chat-muted)] group-hover:hidden" :title="useFormatTime(row.started_at, { formatTime: 'short-datetime' })">{{ whenLabel(row.started_at) }}</time>
             </button>
             <button

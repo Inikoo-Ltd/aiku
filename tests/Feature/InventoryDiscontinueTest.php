@@ -42,6 +42,7 @@ use App\Actions\Catalogue\ProductCategory\StoreProductCategoryWebpage;
 use App\Enums\Catalogue\ProductCategory\ProductCategoryStateEnum;
 use App\Enums\Web\Webpage\WebpageStateEnum;
 use App\Enums\Catalogue\Product\ProductStateEnum;
+use App\Enums\Catalogue\Product\ProductStatusEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Actions\Inventory\OrgStock\Hydrators\OrgStockHydrateQuantityInLocations;
 use App\Actions\Inventory\OrgStock\SuggestOrgStockDiscontinue;
@@ -853,6 +854,74 @@ describe('reactivating products with their sko', function () {
 
         $this->product->orgStocks()->detach($other->id);
     });
+
+    test('a private product comes back for its customer only and stays off the website', function (ProductStateEnum $state) {
+        $customer = createCustomer($this->shop);
+        $this->product->exclusiveCustomers()->sync([$customer->id]);
+        $this->product->update(['state' => $state, 'exclusive_for_customer_id' => $customer->id]);
+        $webpageId = $this->product->webpage_id;
+
+        $offered = collect(GetProductsToReactivateWithOrgStocks::run(collect([$this->orgStock]))['reactivate'])->firstWhere('id', $this->product->id);
+
+        expect($offered)->not->toBeNull()
+            ->and($offered['is_private'])->toBeTrue()
+            ->and($offered['will_create_webpage'])->toBeFalse();
+
+        $stats = DiscontinueOrgStocks::make()->action($this->organisation, [
+            'org_stock_ids'       => [$this->orgStock->id],
+            'state'               => OrgStockStateEnum::ACTIVE->value,
+            'reactivate_products' => [$this->product->id],
+        ]);
+
+        $this->product->refresh();
+
+        expect(array_column($stats['reactivation']['reactivated'], 'id'))->toBe([$this->product->id])
+            ->and($stats['reactivation']['families_reopened'])->toBe([])
+            ->and($this->product->state)->toBe(ProductStateEnum::ACTIVE)
+            ->and($this->product->is_for_sale)->toBeFalse()
+            ->and($this->product->webpage_id)->toBe($webpageId);
+
+        $this->product->exclusiveCustomers()->detach();
+        $this->product->update(['exclusive_for_customer_id' => null]);
+    })->with([
+        'discontinued'  => ProductStateEnum::DISCONTINUED,
+        'discontinuing' => ProductStateEnum::DISCONTINUING,
+    ]);
+
+    test('a private bundle its customer deleted never comes back', function () {
+        $customer = createCustomer($this->shop);
+        $this->product->exclusiveCustomers()->sync([$customer->id]);
+        $this->product->update(['is_bundle' => true, 'exclusive_for_customer_id' => $customer->id]);
+
+        $stats = DiscontinueOrgStocks::make()->action($this->organisation, [
+            'org_stock_ids'       => [$this->orgStock->id],
+            'state'               => OrgStockStateEnum::ACTIVE->value,
+            'reactivate_products' => [$this->product->id],
+        ]);
+
+        expect(array_column($stats['reactivation']['refused'], 'id'))->toBe([$this->product->id])
+            ->and($this->product->refresh()->state)->toBe(ProductStateEnum::DISCONTINUED);
+
+        $this->product->exclusiveCustomers()->detach();
+        $this->product->update(['is_bundle' => false, 'exclusive_for_customer_id' => null]);
+    });
+
+    test('a discontinuing product comes back for sale or not as it was', function (bool $isForSale) {
+        $this->product->update([
+            'state'       => ProductStateEnum::DISCONTINUING,
+            'is_for_sale' => $isForSale,
+            'status'      => $isForSale ? ProductStatusEnum::FOR_SALE : ProductStatusEnum::NOT_FOR_SALE,
+        ]);
+
+        DiscontinueOrgStocks::make()->action($this->organisation, [
+            'org_stock_ids'       => [$this->orgStock->id],
+            'state'               => OrgStockStateEnum::ACTIVE->value,
+            'reactivate_products' => [$this->product->id],
+        ]);
+
+        expect($this->product->refresh()->state)->toBe(ProductStateEnum::ACTIVE)
+            ->and($this->product->is_for_sale)->toBe($isForSale);
+    })->with([true, false]);
 
     test('a product that fails does not stop the others and is reported', function () {
         $second = $this->product->replicate();

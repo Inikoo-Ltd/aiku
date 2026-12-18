@@ -52,6 +52,28 @@ enum VerbaRemote {
         return formatter.string(from: date)
     }
 
+    static func callNote(_ call: VerbaJSON, fallback: String, myUserID: Int?) -> String {
+        guard let outcome = call["outcome"]?.string else { return fallback }
+        let isScreen = call["kind"]?.string == "screen"
+        switch outcome {
+        case "answered":
+            let seconds = call["duration_seconds"]?.int ?? 0
+            let duration = seconds < 60
+                ? L10n.formatInSavedLanguage("%lld s", seconds)
+                : L10n.formatInSavedLanguage("%lld min", Int((Double(seconds) / 60).rounded()))
+            return L10n.formatInSavedLanguage(isScreen ? "Screen share, %@" : "Call, %@", duration)
+        case "declined":
+            return L10n.formatInSavedLanguage(isScreen ? "Screen share declined" : "Call declined")
+        case "missed":
+            if !isScreen, let myUserID, call["started_by_user_id"]?.int == myUserID { return L10n.formatInSavedLanguage("No answer") }
+            return L10n.formatInSavedLanguage(isScreen ? "Missed screen share" : "Missed call")
+        case "cancelled":
+            return L10n.formatInSavedLanguage(isScreen ? "Screen share cancelled" : "Call cancelled")
+        default:
+            return fallback
+        }
+    }
+
     static func dayText(_ date: Date?, now: Date = Date()) -> String {
         dayTitle(dayLabel(date, now: now))
     }
@@ -73,7 +95,10 @@ enum VerbaRemote {
             statusEmoji: coworker.status?.emoji,
             statusText: coworker.status?.text,
             isOnline: coworker.isOnline(now: now),
-            isApp: coworker.isBot == true
+            isApp: coworker.isBot == true,
+            statusUntil: date(coworker.status?.until),
+            quietUntil: date(coworker.quietUntil),
+            leaveUntil: coworker.leaveUntil
         )
     }
 
@@ -123,7 +148,15 @@ enum VerbaRemote {
             canInvite: conversation.canInvite ?? false,
             canAttachSlack: conversation.canAttachSlack ?? false,
             isOpenChannel: conversation.isOpen ?? false,
-            wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet)
+            wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet),
+            hasHistory: conversation.type == "group" && conversation.name?.isEmpty == false && conversation.team == nil && conversation.contextType == nil && conversation.isAlertsFeed != true,
+            memberEvents: (conversation.memberEvents ?? []).reversed().map { VerbaMemberEvent(who: $0.name, kind: $0.kind ?? "", at: date($0.at), subject: $0.subjectName) },
+            contextURL: conversation.contextUrl.flatMap(URL.init(string:)),
+            task: conversation.task.flatMap { task in
+                task.reference.map {
+                    VerbaChatTask(reference: $0, isOpen: task.isOpen ?? true, statusLabel: task.statusLabel, description: task.description, recordLabel: task.modelLabel, recordURL: task.modelUrl.flatMap(URL.init(string:)))
+                }
+            }
         )
     }
 
@@ -190,7 +223,7 @@ enum VerbaRemote {
             reactions: reactions,
             isForwarded: message.isForwarded ?? false,
             delivery: delivery,
-            note: message.call != nil ? (message.body ?? "") : nil,
+            note: message.call.map { callNote($0, fallback: message.body ?? "", myUserID: identity.myUserID) },
             isPinned: message.isPinned ?? false,
             isEdited: message.isEdited ?? false,
             readBy: readers,
@@ -198,6 +231,9 @@ enum VerbaRemote {
             imageURL: imageURL(of: message)
         )
         mapped.fileURL = (message.attachments?.first ?? message.file)?.url
+        mapped.moreFiles = (message.attachments ?? []).dropFirst().map { file in
+            VerbaExtraFile(name: file.name ?? "", kind: file.type ?? "", size: size(file.size), isImage: file.isImage == true, imageURL: file.isImage == true ? file.url : nil, fileURL: file.url)
+        }
         mapped.voiceURL = message.voice?.url
         mapped.isCallEntry = message.call != nil
         mapped.approval = message.approval.map(approval)
@@ -285,7 +321,9 @@ enum VerbaRemote {
             isUnread: item.isUnread ?? false,
             chatID: kind == .callSummary ? "" : chatID(fromURL: item.url, ulidToChatID: ulidToChatID),
             who: item.who,
-            readKey: item.readKey
+            readKey: item.readKey,
+            summaryCallUlid: kind == .callSummary ? item.url.flatMap { URLComponents(string: $0) }?.queryItems?.first { $0.name == "summary" }?.value : nil,
+            messageID: item.url.flatMap { URLComponents(string: $0) }?.queryItems?.first { $0.name == "message" }?.value.flatMap(Int.init)
         )
     }
 
@@ -293,8 +331,10 @@ enum VerbaRemote {
         let title = row.who ?? ""
         let outcome: VerbaCallOutcome = switch row.status {
         case "live": .live
-        case "missed", "declined": .missed
-        case "no_answer", "cancelled": .noAnswer
+        case "missed": .missed
+        case "declined": .declined
+        case "no_answer": .noAnswer
+        case "cancelled": .cancelled
         default: .answered(minutes: max(1, ((row.durationSeconds ?? 0) + 59) / 60))
         }
         let others = (row.participants ?? []).filter { identity.local($0.id) != VerbaStore.meID }.compactMap(\.name)
@@ -314,7 +354,10 @@ enum VerbaRemote {
             actionItemsCount: row.actionItemsCount ?? 0,
             callUlid: row.ulid,
             conversationUlid: row.conversationUlid,
-            otherPersonID: row.otherUserId.map(identity.local)
+            otherPersonID: row.otherUserId.map(identity.local),
+            isIncoming: row.direction != "outgoing",
+            canCallBack: row.canCallBack ?? false,
+            canJoin: row.canJoin ?? false
         )
     }
 
@@ -395,7 +438,8 @@ enum VerbaRemote {
             author: item["author"]?.string ?? "",
             place: item["where"]?.string ?? "",
             imageURL: image?.string ?? image?["original"]?.string,
-            chatID: chatID(fromURL: item["url"]?.string, ulidToChatID: ulidToChatID)
+            chatID: chatID(fromURL: item["url"]?.string, ulidToChatID: ulidToChatID),
+            importance: item["importance"]?.int ?? 0
         )
     }
 
@@ -429,6 +473,25 @@ enum VerbaRemote {
         return ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
     }
 
+    static func slackBoxText(_ stored: String) -> String {
+        var box = ""
+        var rest = Substring(stored)
+        while let open = rest.firstIndex(of: "<") {
+            guard let close = rest[open...].firstIndex(of: ">"), !rest[rest.index(after: open)..<close].contains("<") else {
+                box += readable(rest[...open])
+                rest = rest[rest.index(after: open)...]
+                continue
+            }
+            box += readable(rest[..<open]) + rest[open...close]
+            rest = rest[rest.index(after: close)...]
+        }
+        return box + readable(rest)
+    }
+
+    private static func readable(_ part: Substring) -> String {
+        part.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&amp;", with: "&")
+    }
+
     static func slackMessage(_ message: VerbaAPISlackMessage, identity: VerbaRemoteIdentity, people: inout [Int: VerbaPerson]) -> VerbaMessage? {
         guard message.isDeleted != true else { return nil }
         let sent = date(message.sentAt)
@@ -460,6 +523,11 @@ enum VerbaRemote {
             isEdited: message.isEdited ?? false
         )
         mapped.isSlack = true
+        mapped.slackText = message.text
+        mapped.slackNodes = message.nodes
+        mapped.moreFiles = (message.files ?? []).dropFirst().filter { $0.audioType == nil }.map { file in
+            VerbaExtraFile(name: file.name ?? "", kind: file.type ?? "", size: size(file.size), isImage: file.isImage == true && file.url != nil, imageURL: file.isImage == true ? file.thumbnailUrl ?? file.url : nil, fileURL: file.url)
+        }
         if let file {
             if file.audioType != nil, let url = file.url {
                 mapped.attachment = .voice(seconds: 0)

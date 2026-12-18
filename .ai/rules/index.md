@@ -76,6 +76,8 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Helpers/Video/** | .ai/rules/video.md |
 | app/Actions/Chat/Staff/**, app/Http/Resources/Chat/**, app/Mcp/Tools/Verba*, resources/js/Components/Messaging/**, apps/verba-desktop/**, apps/aiku_droid/** | .ai/rules/verba-text.md |
 | app/Actions/Web/WebBlock/** | .ai/rules/web-block.md |
+| app/Actions/Web/WebpageAbTest/** | .ai/rules/webpage-ab-test.md |
 | app/Actions/Web/Webpage/** | .ai/rules/webpage.md |
+| app/Actions/Web/WebsiteFeaturedLine/** | .ai/rules/website-featured-line.md |
 | app/Actions/Chat/Whatsapp/** | .ai/rules/whatsapp.md |
 | app/Actions/Dropshipping/Zentrada/** | .ai/rules/zentrada.md |

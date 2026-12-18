@@ -32,6 +32,7 @@ use App\Models\Goods\ProductDevelopmentDesignSection;
 use App\Models\Goods\ProductDevelopmentFile;
 use App\Models\Goods\ProductDevelopmentItem;
 use App\Models\Goods\TradeUnit;
+use App\Models\SupplyChain\SupplierProduct;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -59,6 +60,11 @@ class GetProductDevelopmentDesignOverview
      * @var array<int, TradeUnit|null> trade unit made by hand for the printed item, by artwork id
      */
     private array $existingTradeUnits = [];
+
+    /**
+     * @var array<int, SupplierProduct> what an approved, not yet priced artwork's hand-made trade unit is already bought as, by artwork id
+     */
+    private array $existingSupplierProducts = [];
 
     private bool $canCheckPackagingSamples = false;
 
@@ -88,7 +94,12 @@ class GetProductDevelopmentDesignOverview
         $locked    = ProductDevelopmentDesignRounds::isArtworkLocked($productDevelopment);
         $items     = $productDevelopment->items()->with('tradeUnit')->orderBy('position')->orderBy('id')->get();
         $sections  = $productDevelopment->designSections()->with(['artworks.media', 'artworks.updatedBy', 'artworks.reviewedBy', 'artworks.complianceOkBy', 'artworks.versions.submittedBy', 'artworks.versions.reviewedBy', 'artworks.versions.sampleReviewedBy', 'artworks.packagingSamplePhotos.media', 'artworks.earlierSamplePhotos.media', 'artworks.packagingSampleReviewedBy', 'artworks.tradeUnit', 'artworks.checks.requestedBy', 'artworks.supplierProduct.currency', 'packagingSupplier.currency'])->get();
-        $this->orders = ProductDevelopmentPackagingPurchases::orders($sections->flatMap(fn (ProductDevelopmentDesignSection $section) => $section->artworks->pluck('supplier_product_id'))->filter()->unique()->values()->all());
+        $this->existingSupplierProducts = $this->existingSupplierProducts($productDevelopment, $sections, $items);
+        $this->orders = ProductDevelopmentPackagingPurchases::orders(
+            $sections->flatMap(fn (ProductDevelopmentDesignSection $section) => $section->artworks->pluck('supplier_product_id'))
+                ->merge(collect($this->existingSupplierProducts)->pluck('id'))
+                ->filter()->unique()->values()->all()
+        );
 
         $this->commentCounts = $productDevelopment->comments()
             ->where('model_type', 'ProductDevelopmentArtwork')
@@ -216,6 +227,53 @@ class GetProductDevelopmentDesignOverview
         return $this->existingTradeUnits[$artwork->id];
     }
 
+    /**
+     * A label, tag or box approved but not priced yet may already be set up and ordered by hand: its cost and orders
+     * are shown, and offered in Set price, before Set price links it (HELP-5292).
+     *
+     * @param Collection<int, ProductDevelopmentDesignSection> $sections
+     * @param Collection<int, ProductDevelopmentItem> $items
+     *
+     * @return array<int, SupplierProduct>
+     */
+    private function existingSupplierProducts(ProductDevelopment $productDevelopment, Collection $sections, Collection $items): array
+    {
+        $itemsById        = $items->keyBy('id');
+        $supplierProducts = [];
+
+        foreach ($sections as $section) {
+            foreach ($section->artworks as $artwork) {
+                $item = $itemsById->get($artwork->product_development_item_id);
+                if (!$item || !$section->packaging_supplier_id || !ProductDevelopmentPackagingPurchases::isPriceable($artwork) || ProductDevelopmentPackagingPurchases::supplierProduct($artwork, $section)) {
+                    continue;
+                }
+
+                $artwork->setRelation('section', $section)->setRelation('item', $item)->setRelation('productDevelopment', $productDevelopment);
+                $tradeUnit       = $artwork->tradeUnit ?? $this->existingTradeUnit($artwork);
+                $supplierProduct = $tradeUnit ? ProductDevelopmentPackagingPurchases::tradeUnitSupplierProduct($tradeUnit, $section) : null;
+                if ($supplierProduct) {
+                    $supplierProducts[$artwork->id] = $supplierProduct;
+                }
+            }
+        }
+
+        return $supplierProducts;
+    }
+
+    /**
+     * @return array{code: string, cost: float, currency: string|null, units_per_carton: int|null, orders: array<int, array<string, mixed>>}
+     */
+    private function pricePayload(SupplierProduct $supplierProduct): array
+    {
+        return [
+            'code'             => $supplierProduct->code,
+            'cost'             => (float) $supplierProduct->cost,
+            'currency'         => $supplierProduct->currency?->code,
+            'units_per_carton' => $supplierProduct->units_per_carton,
+            'orders'           => $this->orders->get($supplierProduct->id, collect())->all(),
+        ];
+    }
+
     private function hasFile(?ProductDevelopmentArtwork $artwork): bool
     {
         return $artwork && ProductDevelopmentArtworks::hasFile($artwork);
@@ -251,7 +309,7 @@ class GetProductDevelopmentDesignOverview
     /**
      * What the printed piece costs from the section's packaging supplier and where it is on order, and how to set its price.
      *
-     * @return array{price: array<string, mixed>|null, set_price: array<string, mixed>|null}
+     * @return array{price: array<string, mixed>|null, existing_price: array<string, mixed>|null, set_price: array<string, mixed>|null}
      */
     private function pricing(ProductDevelopment $productDevelopment, ProductDevelopmentDesignSection $section, ProductDevelopmentArtwork $artwork): array
     {
@@ -260,15 +318,12 @@ class GetProductDevelopmentDesignOverview
         $existingTradeUnit = $canSetPrice ? $this->existingTradeUnit($artwork) : null;
         $needsTradeUnit    = !$artwork->trade_unit_id && !$existingTradeUnit;
 
+        $existingSupplierProduct = $this->existingSupplierProducts[$artwork->id] ?? null;
+
         return [
-            'price'     => $supplierProduct ? [
-                'code'             => $supplierProduct->code,
-                'cost'             => (float) $supplierProduct->cost,
-                'currency'         => $supplierProduct->currency?->code,
-                'units_per_carton' => $supplierProduct->units_per_carton,
-                'orders'           => $this->orders->get($supplierProduct->id, collect())->all(),
-            ] : null,
-            'set_price' => $canSetPrice ? [
+            'price'          => $supplierProduct ? $this->pricePayload($supplierProduct) : null,
+            'existing_price' => $existingSupplierProduct ? $this->pricePayload($existingSupplierProduct) : null,
+            'set_price'      => $canSetPrice ? [
                 'route'            => ['name' => 'grp.models.product_development.artwork.price', 'parameters' => ['productDevelopmentArtwork' => $artwork->id]],
                 'needs_trade_unit' => $needsTradeUnit,
                 'existing_code'    => $existingTradeUnit?->code,

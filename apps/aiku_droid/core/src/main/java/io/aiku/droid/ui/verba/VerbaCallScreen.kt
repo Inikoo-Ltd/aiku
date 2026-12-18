@@ -15,8 +15,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,14 +31,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -51,6 +51,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,8 +80,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
+import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.rememberNavFocusIndication
@@ -89,10 +92,11 @@ import io.aiku.droid.ui.theme.LocalAikuColors
 import io.livekit.android.renderer.TextureViewRenderer
 import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import livekit.org.webrtc.RendererCommon
 import livekit.org.webrtc.VideoSink
 
-private enum class CallSheet { Audio, More, Background, Chat, People, AddPeople, Record, DataMode }
+private enum class CallSheet { Audio, More, Background, Chat, People, AddPeople, Record, DataMode, EndLink }
 
 @Composable
 fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) {
@@ -104,6 +108,7 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
     val isLive = VerbaCallRules.isLive(state.phase)
     val toasts = LocalToasts.current
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(call) {
         call.notices.collect { notice ->
@@ -201,6 +206,17 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
         CallSheet.AddPeople -> AddCallPeopleSheet(state = state, call = call, onDismiss = { sheet = null })
         CallSheet.Record -> RecordCallSheet(call = call, onDismiss = { sheet = null })
         CallSheet.DataMode -> DataModeSheet(state = state, call = call, onDismiss = { sheet = null })
+        CallSheet.EndLink -> EndMeetingLinkDialog(
+            onConfirm = {
+                sheet = null
+                scope.launch {
+                    if (!call.endMeetingLink()) {
+                        toasts.show(resources.getString(R.string.verba_call_end_link_failed), ToastKind.Error)
+                    }
+                }
+            },
+            onDismiss = { sheet = null },
+        )
         null -> Unit
     }
 }
@@ -382,12 +398,32 @@ private fun MoreSheet(
                 onClick = { call.lockMeeting(!current.isMeetingLocked); onDismiss() },
             )
         }
+        if (VerbaMeetingCodes.madeHere.canEnd(current?.meetingUrl)) {
+            VerbaSheetAction(
+                icon = R.drawable.ic_fa_unlink,
+                label = stringResource(R.string.verba_call_end_link),
+                tint = LocalAikuColors.current.danger,
+                onClick = { onSheet(CallSheet.EndLink) },
+            )
+        }
         if (current?.canRecord == true && state.recordingBy == null) {
             VerbaSheetAction(icon = R.drawable.ic_fa_dot_circle, label = stringResource(R.string.verba_call_record), onClick = { onSheet(CallSheet.Record) })
         }
         VerbaSheetAction(icon = R.drawable.ic_verba_gear, label = stringResource(R.string.verba_call_data_use), onClick = { onSheet(CallSheet.DataMode) })
         Spacer(modifier = Modifier.height(8.dp))
     }
+}
+
+@Composable
+private fun EndMeetingLinkDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmDialog(
+        title = stringResource(R.string.verba_call_end_link_title),
+        body = stringResource(R.string.verba_call_end_link_body),
+        confirmLabel = stringResource(R.string.verba_call_end_link),
+        confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_fa_unlink),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable

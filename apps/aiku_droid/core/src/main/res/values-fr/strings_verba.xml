@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Transféré</string>
     <string name="verba_forward_failed">Le message n\'a pas été transféré</string>
     <string name="verba_search_in_chat">Rechercher dans la discussion</string>
-    <string name="verba_search_close">Fermer la recherche</string>
-    <string name="verba_search_position">%1$d sur %2$d</string>
-    <string name="verba_search_older">Résultat plus ancien</string>
-    <string name="verba_search_newer">Résultat plus récent</string>
 
     <string name="verba_join_title">Rejoindre Verba</string>
     <string name="verba_join_body">Connectez votre Slack à Verba pour écrire dans les messages directs et les discussions de travail.</string>

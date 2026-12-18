@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Novo Verb</string>
     <string name="verba_home_new_desk">Novo V·Desk</string>
-    <string name="verba_home_call">Ligar</string>
     <string name="verba_home_new_meeting">Nova reunião</string>
     <string name="verba_home_find_anyone">Encontrar qualquer pessoa na empresa</string>
     <string name="verba_home_message">Mensagem</string>
     <string name="verba_home_highlights">Destaques</string>
-    <string name="verba_home_highlights_body">Novidades das suas conversas e canais esta semana</string>
     <string name="verba_home_no_highlights">Ainda nada de novo esta semana.</string>
     <string name="verba_home_celebrations">Celebrações</string>
     <string name="verba_home_send_wishes">Enviar felicitações</string>
-    <string name="verba_home_starred_recent">Com estrela e recentes</string>
     <string name="verba_home_failed">Não foi possível carregar o Início do Verba</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">A quem quer ligar?</string>
@@ -128,8 +125,15 @@
     <string name="verba_search_hint">Pesquisar mensagens, conversas e pessoas</string>
     <string name="verba_search_chats">Conversas</string>
     <string name="verba_search_people">Pessoas</string>
-    <string name="verba_search_messages">Mensagens em V·Desks</string>
+    <string name="verba_search_messages">Mensagens</string>
     <string name="verba_search_too_short">Escreva pelo menos 3 letras</string>
     <string name="verba_search_nothing">Nada encontrado</string>
     <string name="verba_search_failed">A pesquisa não funcionou</string>
+    <string name="verba_home_browse_desks">Explorar V·Desks</string>
+    <string name="verba_home_activity_hint">Menções, conversas</string>
+    <string name="verba_home_calls_hint">Chamadas recentes</string>
+    <string name="verba_home_calls_missed">Chamadas perdidas: %1$d</string>
+    <string name="verba_home_people">Pessoas</string>
+    <string name="verba_home_starred">Com estrela</string>
+    <string name="verba_home_recent">Recentes</string>
 </resources>

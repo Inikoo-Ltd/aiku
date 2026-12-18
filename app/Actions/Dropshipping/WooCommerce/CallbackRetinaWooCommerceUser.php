@@ -40,18 +40,19 @@ class CallbackRetinaWooCommerceUser extends OrgAction
      */
     /**
      * A store that moved to a new domain gets its new address only now, once that store has
-     * issued keys. Its webhooks were registered on the old store, so they are registered again.
+     * issued keys. The webhook ids are forgotten on every re-authorisation, so the channel check takes
+     * over the webhooks the store still has and adds the ones it lost.
      */
     public function handleReAuthorization(WooCommerceUser $wooCommerceUser, array $modelData, ?string $newStoreUrl = null): void
     {
         $changes = [
             'consumer_key' => Arr::get($modelData, 'consumer_key'),
             'consumer_secret' => Arr::get($modelData, 'consumer_secret'),
+            'settings' => Arr::except($wooCommerceUser->settings ?? [], 'webhooks'),
         ];
 
         if (filled($newStoreUrl) && $newStoreUrl !== $wooCommerceUser->store_url) {
             $changes['store_url'] = $newStoreUrl;
-            $changes['settings']  = Arr::except($wooCommerceUser->settings ?? [], 'webhooks');
         }
 
         $this->update($wooCommerceUser, $changes);

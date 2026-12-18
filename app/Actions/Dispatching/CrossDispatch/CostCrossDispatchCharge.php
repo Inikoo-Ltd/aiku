@@ -13,10 +13,12 @@ use App\Actions\Traits\AsUniqueUntilProcessingAction;
 use App\Enums\Dispatching\CrossDispatch\CrossDispatchChargeStateEnum;
 use App\Enums\Dispatching\Picking\PickingTypeEnum;
 use App\Models\Dispatching\CrossDispatchCharge;
+use App\Models\Dispatching\DeliveryNote;
 use App\Models\Dispatching\DeliveryNoteItem;
 use App\Models\Dispatching\Shipment;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Laravel\Nightwatch\Facades\Nightwatch;
 
@@ -45,14 +47,16 @@ class CostCrossDispatchCharge implements ShouldBeUniqueUntilProcessing
      * dispatching company's landed cost when a pick's movement has no value; a line with neither leaves the goods
      * uncosted. A pick whose movement is still queued is waited for: the costing comes back later, and after
      * MOVEMENT_WAIT_HOURS the line takes the landed cost. Parcels from the note's packing list (its shipments when it
-     * has none), the fee per parcel of the terms, and the shipping typed on every shipment, or none with source
-     * missing. Costed once the goods are; a reversed or already costed charge is left alone.
+     * has none), the fee per parcel of the terms, and the shipping typed on every shipment. HELP-5316: warehouses do
+     * not type it, so without it the shipping is the cheapest rate of the dispatching company's cards for the packed
+     * weight, priced as the shipping limit prices it, or none with source missing when no card has a rate. Costed once the goods are; a reversed charge is
+     * left alone, and a costed one only gets a shipping it lacks, as long as it is not invoiced.
      */
     public function handle(CrossDispatchCharge $charge): void
     {
         DB::transaction(function () use ($charge) {
             $charge = CrossDispatchCharge::lockForUpdate()->find($charge->id);
-            if (!$charge || $charge->state !== CrossDispatchChargeStateEnum::OPEN || $charge->costed_at) {
+            if (!$charge || $charge->state !== CrossDispatchChargeStateEnum::OPEN) {
                 return;
             }
 
@@ -61,14 +65,21 @@ class CostCrossDispatchCharge implements ShouldBeUniqueUntilProcessing
                 return;
             }
 
+            $shipments = $deliveryNote->shipments()->get();
+            if ($charge->costed_at) {
+                if ($charge->shipping_amount === null && !$charge->invoice_id) {
+                    $charge->update($this->shipping($deliveryNote, $shipments, $charge->dispatched_at->toDateString()));
+                }
+
+                return;
+            }
+
             $waitsForMovements = $charge->dispatched_at->gt(now()->subHours(self::MOVEMENT_WAIT_HOURS));
             $items             = $deliveryNote->deliveryNoteItems()->where('quantity_dispatched', '>', 0)->get();
             $landedCosts       = GetPartnerLandedCost::make()->handle($items->pluck('org_stock_id')->unique()->values()->all());
             $lines             = $items->map(fn (DeliveryNoteItem $item) => $this->line($item, $landedCosts, $waitsForMovements))->values()->all();
 
-            $shipments     = $deliveryNote->shipments()->get();
             $numberParcels = count($deliveryNote->parcels ?? []) ?: ((int) $shipments->sum('number_parcels') ?: 1);
-            $shippingTyped = $shipments->isNotEmpty() && $shipments->every(fn (Shipment $shipment) => $shipment->cost !== null);
             $goodsCosted   = collect($lines)->every(fn (array $line) => $line['amount'] !== null);
 
             if (collect($lines)->contains('cost_source', 'waiting_for_stock_movement')) {
@@ -79,8 +90,7 @@ class CostCrossDispatchCharge implements ShouldBeUniqueUntilProcessing
                 'lines'                => $lines,
                 'number_parcels'       => $numberParcels,
                 'dispatch_fee'         => round((float) ($charge->terms['dispatch_fee_per_parcel'] ?? 0) * $numberParcels, 2),
-                'shipping_amount'      => $shippingTyped ? round((float) $shipments->sum('cost'), 2) : null,
-                'shipping_cost_source' => $shippingTyped ? 'typed' : 'missing',
+                ...$this->shipping($deliveryNote, $shipments, $charge->dispatched_at->toDateString()),
                 'goods_amount'         => $goodsCosted ? round(collect($lines)->sum('amount'), 2) : null,
                 'costed_at'            => $goodsCosted ? now() : null,
             ]);
@@ -89,6 +99,24 @@ class CostCrossDispatchCharge implements ShouldBeUniqueUntilProcessing
                 StoreCrossDispatchCredit::make()->forCharge($charge);
             }
         });
+    }
+
+    /**
+     * @param  Collection<int, Shipment>  $shipments
+     * @return array{shipping_amount: float|null, shipping_cost_source: string}
+     */
+    private function shipping(DeliveryNote $deliveryNote, Collection $shipments, string $date): array
+    {
+        if ($shipments->isNotEmpty() && $shipments->every(fn (Shipment $shipment) => $shipment->cost !== null)) {
+            return ['shipping_amount' => round((float) $shipments->sum('cost'), 2), 'shipping_cost_source' => 'typed'];
+        }
+
+        // shortcut: cheapest card rate for the packed weight, not the carrier used; price from carrier invoice lines once the UK ones are read
+        $address  = $deliveryNote->deliveryAddress;
+        $weightKg = (float) collect(DeliveryNote::parcelsWithCarrierWeights($deliveryNote->parcels, $deliveryNote->estimated_weight))->sum('weight');
+        $amount   = ResolveCrossDispatch::make()->cheapestShipping($deliveryNote->organisation, $address?->country_code, $address?->postal_code, $weightKg, $date);
+
+        return ['shipping_amount' => $amount === null ? null : round($amount, 2), 'shipping_cost_source' => $amount === null ? 'missing' : 'rate_card'];
     }
 
     /**
@@ -128,16 +156,19 @@ class CostCrossDispatchCharge implements ShouldBeUniqueUntilProcessing
     }
 
     /**
-     * Every night. A charge that cannot be costed is reported and left for the next run, it does not stop the others.
+     * Every night, also for the costed charges still without shipping, so a rate card loaded later fills them.
+     * A charge that cannot be costed is reported and left for the next run, it does not stop the others.
      */
     public function asCommand(Command $command): int
     {
         Nightwatch::dontSample();
 
-        $charges = CrossDispatchCharge::where('state', CrossDispatchChargeStateEnum::OPEN)->whereNull('costed_at')->orderBy('id')->get();
+        $charges = CrossDispatchCharge::where('state', CrossDispatchChargeStateEnum::OPEN)->whereNull('invoice_id')
+            ->where(fn ($query) => $query->whereNull('costed_at')->orWhereNull('shipping_amount'))->orderBy('id')->get();
         $charges->each(fn (CrossDispatchCharge $charge) => rescue(fn () => $this->handle($charge)));
-        $costed = CrossDispatchCharge::whereIn('id', $charges->pluck('id'))->whereNotNull('costed_at')->count();
-        $command->info("Costed $costed of {$charges->count()} open charges waiting for a cost.");
+        $uncosted = $charges->whereNull('costed_at');
+        $costed   = CrossDispatchCharge::whereIn('id', $uncosted->pluck('id'))->whereNotNull('costed_at')->count();
+        $command->info("Costed $costed of {$uncosted->count()} open charges waiting for a cost.");
 
         return 0;
     }

@@ -34,22 +34,13 @@ class GetDropshippingApiProducts extends RetinaApiAction
         $search = Arr::get($modelData, 'search');
 
         if ($search) {
-            switch (strtolower($type)) {
-                case 'family':
-                case 'sub_department':
-                case 'department':
-                    $query->whereAnyWordStartWith('product_categories.name', $search);
-                    break;
-                case 'all':
-                default:
+            $type          = strtolower($type);
+            $searchedTable = in_array($type, ['family', 'sub_department', 'department']) ? $type : 'products';
 
-                    $query->where(function ($q) use ($search) {
-                        $q->whereAnyWordStartWith('products.name', $search)
-                            ->orWhereStartWith('products.code', $search);
-                    });
-
-                    break;
-            }
+            $query->where(function ($q) use ($search, $searchedTable) {
+                $q->whereAnyWordStartWith("$searchedTable.name", $search)
+                    ->orWhereStartWith("$searchedTable.code", $search);
+            });
         }
 
         $query->where('products.is_for_sale', true);

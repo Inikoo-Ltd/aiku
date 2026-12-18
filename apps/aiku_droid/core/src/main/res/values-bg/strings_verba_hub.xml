@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Нов Verb</string>
     <string name="verba_home_new_desk">Нов V·Desk</string>
-    <string name="verba_home_call">Обади се</string>
     <string name="verba_home_new_meeting">Нова среща</string>
     <string name="verba_home_find_anyone">Намерете всеки в компанията</string>
     <string name="verba_home_message">Съобщение</string>
     <string name="verba_home_highlights">Акценти</string>
-    <string name="verba_home_highlights_body">Новини от вашите чатове и канали тази седмица</string>
     <string name="verba_home_no_highlights">Все още нищо ново тази седмица.</string>
     <string name="verba_home_celebrations">Поводи за празнуване</string>
     <string name="verba_home_send_wishes">Изпрати пожелания</string>
-    <string name="verba_home_starred_recent">Със звезда и скорошни</string>
     <string name="verba_home_failed">Началото на Verba не можа да се зареди</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">На кого искате да се обадите?</string>
@@ -127,8 +124,15 @@
     <string name="verba_search_hint">Търсене на съобщения, чатове и хора</string>
     <string name="verba_search_chats">Чатове</string>
     <string name="verba_search_people">Хора</string>
-    <string name="verba_search_messages">Съобщения във V·Desks</string>
+    <string name="verba_search_messages">Съобщения</string>
     <string name="verba_search_too_short">Въведете поне 3 букви</string>
     <string name="verba_search_nothing">Нищо не е намерено</string>
     <string name="verba_search_failed">Търсенето не проработи</string>
+    <string name="verba_home_browse_desks">Разгледай V·Desks</string>
+    <string name="verba_home_activity_hint">Споменавания, нишки</string>
+    <string name="verba_home_calls_hint">Скорошни обаждания</string>
+    <string name="verba_home_calls_missed">Пропуснати обаждания: %1$d</string>
+    <string name="verba_home_people">Хора</string>
+    <string name="verba_home_starred">Със звезда</string>
+    <string name="verba_home_recent">Скорошни</string>
 </resources>

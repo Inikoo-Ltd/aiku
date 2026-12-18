@@ -94,7 +94,9 @@ class ShippingPalletReturnResource extends JsonResource
             $toEmail = Arr::get($parent->data, 'destination.email')
                 ?: Arr::get($parent->fulfilmentCustomer->data, 'courier_email')
                 ?: $toEmail;
-            $toPhone = Arr::get($parent->data, 'destination.phone') ?: $toPhone;
+            // HELP-5323: a named recipient with no phone gets none, not the fulfilment customer's own
+            $toPhone = Arr::get($parent->data, 'destination.phone')
+                ?: (! $parent->platform_id && Arr::get($parent->data, 'destination.contact_name') ? '' : $toPhone);
         }
 
         return [

@@ -45,7 +45,7 @@ const open = () => {
                     <LoadingIcon v-if="isOpening" class="text-xxs text-[var(--chat-muted)]" />
                     <AuraIcon v-else class="text-sm text-[var(--chat-accent)]" />
                 </span>
-                <span class="min-w-0 flex-1 truncate text-xs" :class="count ? 'font-semibold text-white' : 'text-[var(--chat-text)]'">{{ ctrans("Messages from Aura") }}</span>
+                <span class="min-w-0 flex-1 truncate text-xs text-[var(--chat-text)]" :class="count && 'font-semibold'">{{ ctrans("Messages from Aura") }}</span>
                 <span v-if="count" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
             </button>
         </div>
@@ -62,7 +62,7 @@ const open = () => {
             class="relative flex h-7 w-7 shrink-0 items-center justify-center rounded-md hover:bg-[var(--chat-line)]"
             @click="open">
             <LoadingIcon v-if="isOpening" class="text-xs text-[var(--chat-muted)]" />
-            <AuraIcon v-else class="text-xl text-white" :class="count ? '' : 'opacity-80'" />
+            <AuraIcon v-else class="text-xl text-[var(--chat-text)]" :class="count ? '' : 'opacity-80'" />
             <span v-if="count" class="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-[var(--chat-red)] ring-2 ring-[var(--chat-bg)]" aria-hidden="true" />
         </button>
     </template>

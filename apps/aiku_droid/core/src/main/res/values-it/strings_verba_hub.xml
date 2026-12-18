@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Nuovo Verb</string>
     <string name="verba_home_new_desk">Nuovo V·Desk</string>
-    <string name="verba_home_call">Chiama</string>
     <string name="verba_home_new_meeting">Nuova riunione</string>
     <string name="verba_home_find_anyone">Trovi chiunque in azienda</string>
     <string name="verba_home_message">Messaggio</string>
     <string name="verba_home_highlights">In evidenza</string>
-    <string name="verba_home_highlights_body">Novità dalle sue chat e dai canali di questa settimana</string>
     <string name="verba_home_no_highlights">Ancora niente di nuovo questa settimana.</string>
     <string name="verba_home_celebrations">Festeggiamenti</string>
     <string name="verba_home_send_wishes">Invia auguri</string>
-    <string name="verba_home_starred_recent">Preferiti e recenti</string>
     <string name="verba_home_failed">Impossibile caricare la Home di Verba</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Chi vuole chiamare?</string>
@@ -128,8 +125,15 @@
     <string name="verba_search_hint">Cerchi messaggi, chat e persone</string>
     <string name="verba_search_chats">Chat</string>
     <string name="verba_search_people">Persone</string>
-    <string name="verba_search_messages">Messaggi nei V·Desk</string>
+    <string name="verba_search_messages">Messaggi</string>
     <string name="verba_search_too_short">Scriva almeno 3 lettere</string>
     <string name="verba_search_nothing">Nessun risultato</string>
     <string name="verba_search_failed">La ricerca non ha funzionato</string>
+    <string name="verba_home_browse_desks">Sfoglia i V·Desks</string>
+    <string name="verba_home_activity_hint">Menzioni, thread</string>
+    <string name="verba_home_calls_hint">Chiamate recenti</string>
+    <string name="verba_home_calls_missed">Chiamate perse: %1$d</string>
+    <string name="verba_home_people">Persone</string>
+    <string name="verba_home_starred">Preferiti</string>
+    <string name="verba_home_recent">Recenti</string>
 </resources>

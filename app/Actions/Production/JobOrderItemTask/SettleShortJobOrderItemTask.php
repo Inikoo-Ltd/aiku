@@ -13,11 +13,13 @@ use App\Actions\Production\JobOrder\GetJobOrderDestinationAllocation;
 use App\Actions\Production\JobOrder\StoreJobOrder;
 use App\Actions\Production\JobOrderItem\CreditOrderWorkToJobOrderItem;
 use App\Actions\Production\JobOrderItem\StoreJobOrderItem;
+use App\Enums\Production\JobOrderItemTask\JobOrderItemTaskStateEnum;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\JobOrder;
 use App\Models\Production\JobOrderItem;
 use App\Models\Production\JobOrderItemTask;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -80,16 +82,46 @@ class SettleShortJobOrderItemTask
                 'data'        => Arr::only($item->data ?? [], ['fill', 'steps', 'repack_from', 'repack_quantity', 'repack_sources']),
             ]);
             $item->update(['data' => array_merge($item->data ?? [], ['carried_to' => $carried->id])]);
+            $sourceOf = fn (JobOrderItemTask $carriedTask) => $item->tasks->first(fn ($task) => $task->stepKey() === $carriedTask->stepKey());
             foreach ($carriedItem->tasks as $carriedTask) {
-                $carriedTask->update(['employee_id' => $item->tasks->first(fn ($task) => $task->stepKey() === $carriedTask->stepKey())?->employee_id]);
+                $carriedTask->update(['employee_id' => $sourceOf($carriedTask)?->employee_id]);
             }
             CreditOrderWorkToJobOrderItem::run($carriedItem);
+            foreach ($carriedItem->tasks()->get() as $carriedTask) {
+                $this->carrySplit($carriedTask, $sourceOf($carriedTask)?->allotments()->pluck('employee_id') ?? collect());
+            }
             ConfirmJobOrder::make()->action($carried);
 
             $this->carryLines($original, $carried, $item, $closedAt);
 
             return $carried;
         });
+    }
+
+    /**
+     * A step split between artisans stays with the same artisans on the carried job (HELP-5328), the
+     * rest shared equally: by the time a split step is carried the others' shares are down to what
+     * they made, so the old shares say nothing about who makes the rest.
+     *
+     * @param  Collection<int, int>  $employeeIds
+     */
+    private function carrySplit(JobOrderItemTask $carriedTask, Collection $employeeIds): void
+    {
+        $required = (float) $carriedTask->quantity_required;
+        if ($employeeIds->isEmpty() || $required < $employeeIds->count() || $carriedTask->state == JobOrderItemTaskStateEnum::DONE || !$carriedTask->canBeShared()) {
+            return;
+        }
+
+        if ($employeeIds->count() == 1) {
+            $carriedTask->update(['employee_id' => $employeeIds->first()]);
+
+            return;
+        }
+
+        foreach ($employeeIds as $employeeId) {
+            $carriedTask->allotments()->create(['employee_id' => $employeeId, 'quantity' => floor($required / $employeeIds->count())]);
+        }
+        $carriedTask->fitAllotmentsToRequired();
     }
 
     /**

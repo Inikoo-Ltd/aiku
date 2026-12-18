@@ -629,6 +629,17 @@ test('update quantity from pallet delivery and Recurring Bill', function (Fulfil
     expect(intval($recurringBillTransaction->quantity))->toBe(15)
         ->and(intval($fulfilmentTransaction->quantity))->toBe(15);
 
+    $fulfilmentTransaction = UpdateFulfilmentTransaction::make()->action($fulfilmentTransaction, ['net_amount' => 123.45]);
+    $palletDelivery = $fulfilmentTransaction->parent->fresh();
+    expect((float) $fulfilmentTransaction->net_amount)->toBe(123.45)
+        ->and((float) $palletDelivery->net_amount)->toEqualWithDelta((float) $palletDelivery->transactions()->sum('net_amount'), 0.01)
+        ->and((float) $palletDelivery->total_amount)->toEqualWithDelta($palletDelivery->net_amount * (1 + $palletDelivery->taxCategory->rate), 0.02);
+
+    UpdateRecurringBillTransaction::make()->action($fulfilmentTransaction->recurringBillTransaction, ['net_amount' => 67.89]);
+    $palletDelivery->refresh();
+    expect((float) $fulfilmentTransaction->fresh()->net_amount)->toBe(67.89)
+        ->and((float) $palletDelivery->net_amount)->toEqualWithDelta((float) $palletDelivery->transactions()->sum('net_amount'), 0.01);
+
     return $fulfilmentTransaction->fulfilmentCustomer;
 })->depends('add service after delivery booked in');
 
@@ -727,6 +738,17 @@ test('update quantity from pallet return and Recurring Bill', function (Fulfilme
     $fulfilmentTransaction = $recurringBillTransaction->fulfilmentTransaction;
     expect(intval($recurringBillTransaction->quantity))->toBe(15)
         ->and(intval($fulfilmentTransaction->quantity))->toBe(15);
+
+    $fulfilmentTransaction = UpdateFulfilmentTransaction::make()->action($fulfilmentTransaction, ['net_amount' => 123.45]);
+    $palletReturn = $fulfilmentTransaction->parent->fresh();
+    expect((float) $fulfilmentTransaction->net_amount)->toBe(123.45)
+        ->and((float) $palletReturn->net_amount)->toEqualWithDelta((float) $palletReturn->transactions()->sum('net_amount'), 0.01)
+        ->and((float) $palletReturn->total_amount)->toEqualWithDelta($palletReturn->net_amount * (1 + $palletReturn->taxCategory->rate), 0.02);
+
+    UpdateRecurringBillTransaction::make()->action($fulfilmentTransaction->recurringBillTransaction, ['net_amount' => 67.89]);
+    $palletReturn->refresh();
+    expect((float) $fulfilmentTransaction->fresh()->net_amount)->toBe(67.89)
+        ->and((float) $palletReturn->net_amount)->toEqualWithDelta((float) $palletReturn->transactions()->sum('net_amount'), 0.01);
 
     return $fulfilmentTransaction->fulfilmentCustomer;
 })->depends('add service after return dispatched');

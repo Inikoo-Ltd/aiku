@@ -9,10 +9,13 @@
 namespace App\Actions\Fulfilment\FulfilmentTransaction;
 
 use App\Actions\Traits\Authorisations\WithFulfilmentShopEditAuthorisation;
+use App\Actions\Fulfilment\PalletDelivery\CalculatePalletDeliveryNet;
+use App\Actions\Fulfilment\PalletReturn\CalculatePalletReturnNet;
 use App\Actions\Fulfilment\RecurringBillTransaction\UpdateRecurringBillTransaction;
 use App\Actions\OrgAction;
 use App\Actions\Traits\WithActionUpdate;
 use App\Models\Fulfilment\FulfilmentTransaction;
+use App\Models\Fulfilment\PalletDelivery;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 
@@ -53,6 +56,10 @@ class UpdateFulfilmentTransaction extends OrgAction
 
         if (!Arr::exists($modelData, 'net_amount')) {
             SetClausesInFulfilmentTransaction::run($fulfilmentTransaction);
+        } elseif ($fulfilmentTransaction->parent instanceof PalletDelivery) {
+            CalculatePalletDeliveryNet::run($fulfilmentTransaction->parent);
+        } else {
+            CalculatePalletReturnNet::run($fulfilmentTransaction->parent);
         }
 
         return $fulfilmentTransaction;

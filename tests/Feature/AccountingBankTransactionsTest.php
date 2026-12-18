@@ -685,7 +685,29 @@ test('bank lines for orders staff already paid by hand leave the review queue, a
     $payByHand($first, 40);
     $payByHand($second, 60);
 
+    $cardAccount = \App\Actions\Accounting\PaymentAccount\StorePaymentAccount::make()->action(
+        \App\Actions\Accounting\OrgPaymentServiceProvider\StoreOrgPaymentServiceProvider::make()->action(
+            paymentServiceProvider: PaymentServiceProvider::where('code', 'checkout')->firstOrFail(),
+            organisation: $this->organisation,
+            modelData: ['code' => 'card'.random_int(1000, 9999)]
+        ),
+        ['code' => 'card'.random_int(1000, 9999), 'name' => 'Card test', 'type' => PaymentAccountTypeEnum::CHECKOUT->value]
+    );
+    $byCard        = bankMatchingOrder(createCustomer($this->shop), 125.21);
+    $byCardShort   = bankMatchingOrder(createCustomer($this->shop), 237.49);
+    $byCardAndBank = bankMatchingOrder(createCustomer($this->shop), 150);
+    $oneDelivery   = bankMatchingOrder(createCustomer($this->shop), 81.35);
+    $payByHand($byCard, 125.21, $cardAccount);
+    $payByHand($byCardShort, 237.49, $cardAccount);
+    $payByHand($byCardAndBank, 75, $cardAccount);
+    $payByHand($byCardAndBank, 75);
+    $payByHand($oneDelivery, 81.35, $codAccount);
+
     $lines = [
+        'card'        => $line('h10', $byCard->reference, 125.21),
+        'cardShort'   => $line('h11', $byCardShort->reference, 237),
+        'cardAndBank' => $line('h12', $byCardAndBank->reference, 75),
+        'oneDelivery' => $line('h13', $oneDelivery->reference, 81.35),
         'later'     => $line('h1', $later->reference, 101.50),
         'currency'  => $line('h2', $currency->reference, 26.50, Currency::where('id', '!=', $this->shop->currency_id)->value('id')),
         'cancelled' => $line('h3', $cancelled->reference, 55),
@@ -707,7 +729,13 @@ test('bank lines for orders staff already paid by hand leave the review queue, a
         ->and($lines['rounded']->match_data['difference'])->toBe(0.22)
         ->and($lines['mistyped']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
         ->and($lines['mistyped']->match_data['reason'])->toContain('another amount')
-        ->and($lines['delivery']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID);
+        ->and($lines['delivery']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID)
+        ->and($lines['card']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($lines['card']->match_data['reason'])->toContain('may be a second payment')
+        ->and($lines['cardShort']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::REVIEW)
+        ->and($lines['cardShort']->match_data['reason'])->toContain('may be a second payment')
+        ->and($lines['cardAndBank']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID)
+        ->and($lines['oneDelivery']->refresh()->match_state)->toBe(BankTransactionMatchStateEnum::ALREADY_PAID);
 
     $lines['unpaid']->update(['match_state' => BankTransactionMatchStateEnum::REVIEW]);
     $payByHand($later, 100.78);

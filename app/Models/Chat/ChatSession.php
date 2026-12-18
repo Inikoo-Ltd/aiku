@@ -20,7 +20,6 @@ use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
 use App\Enums\CRM\Livechat\ChatPriorityEnum;
 use App\Enums\CRM\Livechat\ChatSessionClosedByTypeEnum;
 use App\Enums\CRM\Livechat\ChatSessionStatusEnum;
-use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\WebUser;
 use App\Models\Helpers\Language;
@@ -28,7 +27,6 @@ use App\Models\Traits\HasHistory;
 use App\Models\Traits\WaitsForAiku;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -134,7 +132,20 @@ class ChatSession extends Model implements Auditable
      */
     public const int AURA_DRAFTING_MINUTES = 6;
 
-    public const int AI_LIVE_CHAT_UNANSWERED_MINUTES = 3;
+    /**
+     * From a fast chat run being started to its draft, measured on production chats (HELP-5336).
+     */
+    public const int FAST_CHAT_DRAFTING_MINUTES = 2;
+
+    /**
+     * The most its brief gives fast chat for a hard question on a dropshipping shop (HELP-5336).
+     */
+    public const int FAST_CHAT_RESEARCH_MINUTES = 10;
+
+    /**
+     * It was 3 minutes, and staff answer half of the follow-ups on website chat within 81 seconds (HELP-5336).
+     */
+    public const int AI_LIVE_CHAT_UNANSWERED_MINUTES = 1;
 
     public const int AI_OPENED_UNANSWERED_MAX_HOURS = 48;
 
@@ -197,31 +208,6 @@ class ChatSession extends Model implements Auditable
             ->waitedForAiku(self::AI_OPENED_UNANSWERED_MINUTES)
             ->where(fn ($unanswered) => $unanswered->whereNull('last_agent_message_at')->orWhereColumn('last_visitor_message_at', '>', 'last_agent_message_at'))
             ->notSettledByAikuSinceCustomerWrote();
-    }
-
-    /**
-     * When Aura's draft for this email is expected, or null when she will not draft it: not an email for
-     * her, already answered, too old, settled by an outcome she recorded (aura_settled, loaded by
-     * GetChatSessions), or no Aura CS run that day. Halfway through the run gap, as runs start then on
-     * average.
-     */
-    public function auraDraftExpectedAt(): ?Carbon
-    {
-        if ($this->channel !== ChatChannelEnum::EMAIL
-            || !in_array($this->status, [ChatSessionStatusEnum::ACTIVE, ChatSessionStatusEnum::WAITING], true)
-            || $this->is_spam || $this->is_rubbish || $this->is_carrier || $this->is_colleague
-            || !$this->shop?->send_chat_ai_suggestions
-            || !$this->last_visitor_message_at
-            || ($this->aura_settled ?? false)
-            || Carbon::parse($this->last_visitor_message_at)->lt(now()->subHours(self::AI_OPENED_UNANSWERED_MAX_HOURS))
-            || ($this->last_agent_message_at && Carbon::parse($this->last_agent_message_at)->gte(Carbon::parse($this->last_visitor_message_at)))) {
-            return null;
-        }
-
-        $from = Carbon::parse($this->last_visitor_message_at)->addMinutes(max(self::AI_OPENED_UNANSWERED_MINUTES, self::AI_HELD_UNANSWERED_MINUTES))->max(now());
-        $gap  = ClaudeRoutineJobEnum::NORMAL->gapMinutes($from);
-
-        return $gap === null ? null : $from->addSeconds($gap * 30)->addMinutes(self::AURA_DRAFTING_MINUTES);
     }
 
     /**

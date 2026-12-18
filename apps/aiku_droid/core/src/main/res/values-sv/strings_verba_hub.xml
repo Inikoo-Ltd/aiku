@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Ny Verb</string>
     <string name="verba_home_new_desk">Ny V·Desk</string>
-    <string name="verba_home_call">Ring</string>
     <string name="verba_home_new_meeting">Nytt möte</string>
     <string name="verba_home_find_anyone">Hitta vem som helst i företaget</string>
     <string name="verba_home_message">Meddelande</string>
     <string name="verba_home_highlights">Höjdpunkter</string>
-    <string name="verba_home_highlights_body">Nyheter från dina chattar och kanaler den här veckan</string>
     <string name="verba_home_no_highlights">Inget nytt den här veckan än.</string>
     <string name="verba_home_celebrations">Firanden</string>
     <string name="verba_home_send_wishes">Skicka gratulationer</string>
-    <string name="verba_home_starred_recent">Stjärnmärkta och senaste</string>
     <string name="verba_home_failed">Verba Hem kunde inte läsas in</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Vem vill du ringa?</string>
@@ -127,8 +124,15 @@
     <string name="verba_search_hint">Sök meddelanden, chattar och personer</string>
     <string name="verba_search_chats">Chattar</string>
     <string name="verba_search_people">Personer</string>
-    <string name="verba_search_messages">Meddelanden i V·Desks</string>
+    <string name="verba_search_messages">Meddelanden</string>
     <string name="verba_search_too_short">Skriv minst 3 bokstäver</string>
     <string name="verba_search_nothing">Inget hittades</string>
     <string name="verba_search_failed">Sökningen fungerade inte</string>
+    <string name="verba_home_browse_desks">Bläddra bland V·Desks</string>
+    <string name="verba_home_activity_hint">Omnämnanden, trådar</string>
+    <string name="verba_home_calls_hint">Senaste samtal</string>
+    <string name="verba_home_calls_missed">Missade samtal: %1$d</string>
+    <string name="verba_home_people">Personer</string>
+    <string name="verba_home_starred">Stjärnmärkta</string>
+    <string name="verba_home_recent">Senaste</string>
 </resources>

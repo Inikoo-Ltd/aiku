@@ -815,11 +815,12 @@ test('purchase orders search matches a reference from the middle and the supplie
     }
 });
 
-test('stock deliveries search matches a reference from the middle and the supplier name', function () {
+test('stock deliveries search matches a reference from the middle, the supplier name and the shipper reference', function () {
     $stockDelivery = $this->stockDelivery;
     $stockDelivery->update(['reference' => 'Equinox00161']);
+    UpdateStockDelivery::make()->action($stockDelivery, ['shipper_reference' => 'JAK270062 (AWINDO-44 - SURABAYA)']);
 
-    foreach (['00161', $stockDelivery->parent_name] as $search) {
+    foreach (['00161', $stockDelivery->parent_name, 'JAK270062', '270062', 'awindo-44', 'surabaya'] as $search) {
         $this->get(route('grp.org.procurement.stock_deliveries.index', [
             $this->organisation->slug,
             'filter[global]' => $search,

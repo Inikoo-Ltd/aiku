@@ -197,7 +197,7 @@ onBeforeUnmount(() => {
 						<span v-if="(product.rrp_per_unit ?? 0) > 0" class="shrink-0 whitespace-nowrap">{{ ctrans("RRP") }} {{ money(product.rrp_per_unit ?? 0) }}</span>
 					</div>
 					<div v-if="product.price !== null" class="whitespace-nowrap text-sm font-semibold text-gray-900" v-tooltip="ctrans('Shown to logged in customers')">
-						{{ money(product.price) }}<span v-if="(product.units ?? 1) <= 1 && product.unit" class="text-xs font-normal text-gray-500">/{{ product.unit }}</span>
+						{{ money(product.price) }}<span v-if="Number(product.units ?? 1) === 1 && product.unit" class="text-xs font-normal text-gray-500">/{{ product.unit }}</span>
 					</div>
 				</div>
 			</div>

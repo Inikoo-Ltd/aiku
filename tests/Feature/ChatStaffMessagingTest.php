@@ -2339,6 +2339,37 @@ test('Slack markup in a message becomes display nodes: styles, code, quotes, lis
     ])->and($plain($withEmoji))->toBe("Done ✅ 👍🏼 :our_logo: at 10:30:45\n");
 });
 
+test('Markdown in a Slack message becomes display nodes like Slack markup: headings, **bold**, __bold__, ~~strike~~, - and * bullets, --- lines and [label](url) links, while snake__case and unsafe links stay as typed, HELP-5305', function () {
+    $format = fn (?string $text) => \App\Actions\Chat\Staff\Slack\FormatSlackMessages::make()->handle([new SlackMessage(['id' => 1, 'text' => $text, 'data' => []])])[1];
+    $text   = fn (string $text) => ['type' => 'text', 'text' => $text];
+
+    expect($format("# Heading one\nThis is **bold** and __bold too__ and *slack* with snake__case__x and 2**3**4\n~~struck~~\n- first\n* second [our site](https://shop.test/a_b?x=1&amp;y=2)\n---\n[wrapped](<https://shop.test/w>) and [bad](javascript:alert(1))\n## Two ##\n#nohead"))->toEqual([
+        ['type' => 'header', 'children' => [$text('Heading one')]],
+        ['type' => 'paragraph', 'children' => [
+            $text('This is '),
+            ['type' => 'bold', 'children' => [$text('bold')]],
+            $text(' and '),
+            ['type' => 'bold', 'children' => [$text('bold too')]],
+            $text(' and '),
+            ['type' => 'bold', 'children' => [$text('slack')]],
+            $text(' with snake__case__x and 2**3**4'),
+            ['type' => 'br'],
+            ['type' => 'strike', 'children' => [$text('struck')]],
+        ]],
+        ['type' => 'list', 'ordered' => false, 'start' => 1, 'items' => [
+            [$text('first')],
+            [$text('second '), ['type' => 'link', 'url' => 'https://shop.test/a_b?x=1&y=2', 'text' => 'our site']],
+        ]],
+        ['type' => 'divider'],
+        ['type' => 'paragraph', 'children' => [
+            ['type' => 'link', 'url' => 'https://shop.test/w', 'text' => 'wrapped'],
+            $text(' and [bad](javascript:alert(1))'),
+        ]],
+        ['type' => 'header', 'children' => [$text('Two')]],
+        ['type' => 'paragraph', 'children' => [$text('#nohead')]],
+    ]);
+});
+
 test('Slack mentions and channel references are named from slack_users and slack_channels in one query each for a page of messages; someone linked to aiku by their chat nickname, else full name; a public channel moved to Verba keeps its name, a private one is marked but never named, INI-432', function () {
     $s     = strtoupper(Str::random(6));
     $group = $this->organisation->group;
@@ -2613,6 +2644,76 @@ test('Slack emoji names beyond the common list resolve, and any standard emoji o
         ->and($nameOf("\u{1F91A}\u{1F3FD}"))->toBe('raised_back_of_hand::skin-tone-4')
         ->and($nameOf("\u{1F1E7}\u{1F1E7}"))->toBe('flag-bb')
         ->and($nameOf('not an emoji'))->toBeNull();
+});
+
+test('staff add a custom emoji in Verba that Slack does not know: it is listed for Verba only, its maker or a Verba admin removes it, old messages keep its image, the Slack sync leaves it alone and a Slack emoji of the same name takes it over, HELP-5340', function () {
+    \Illuminate\Support\Facades\Storage::fake('media');
+    Config::set('services.slack.notifications.bot_user_oauth_token', 'xoxb-test');
+    $group = $this->organisation->group;
+    app()->instance('group', $group);
+    setPermissionsTeamId($group->id);
+    $s      = Str::lower(Str::random(6));
+    $png    = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=');
+    $image  = fn () => \Illuminate\Http\UploadedFile::fake()->createWithContent('Party Time.png', $png);
+    $maker  = \App\Models\SysAdmin\User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id]);
+    $other  = \App\Models\SysAdmin\User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id]);
+    $admin  = \App\Models\SysAdmin\User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id]);
+    $admin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $group));
+    \App\Models\Chat\SlackEmoji::create(['name' => "slackone-$s", 'url' => "https://emoji.slack-edge.com/T1/slackone-$s/a.png"]);
+
+    actingAs($maker)->post(route('grp.chat.staff.custom_emojis.store'), ['name' => " :Party-$s: ", 'image' => $image()], ['Accept' => 'application/json'])
+        ->assertOk()->assertJsonPath('name', "party-$s");
+    $made = \App\Models\Chat\SlackEmoji::where('name', "party-$s")->sole();
+    expect($made->is_from_slack)->toBeFalse()
+        ->and($made->created_by_user_id)->toBe($maker->id)
+        ->and(file_get_contents($made->copy->getPath()))->toBe($png);
+
+    $store = fn (array $data) => actingAs($other)->post(route('grp.chat.staff.custom_emojis.store'), $data, ['Accept' => 'application/json']);
+    $store(['name' => "party-$s", 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => "slackone-$s", 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => 'thumbsup', 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => 'has space', 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => '30', 'image' => $image()])->assertJsonValidationErrors('name');
+    $store(['name' => "doc-$s", 'image' => \Illuminate\Http\UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf')])->assertJsonValidationErrors('image');
+
+    $listing = actingAs($other)->getJson(route('grp.chat.staff.custom_emojis.index'))->assertOk();
+    $listed  = collect($listing->json('data'))->keyBy('name');
+    expect($listed["party-$s"])->toMatchArray(['slack' => false, 'by' => $maker->id, 'url' => $made->copy->fullResolutionUrls()['original_url']])
+        ->and($listing->json('can_add'))->toBeTrue()
+        ->and($listing->json('can_remove_any'))->toBeFalse();
+
+    actingAs($other)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "party-$s"))->assertForbidden();
+    actingAs($maker)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "slackone-$s"))->assertForbidden();
+    actingAs($maker)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "party-$s"))->assertOk();
+    $listing = actingAs($other)->getJson(route('grp.chat.staff.custom_emojis.index'))->assertOk();
+    expect(collect($listing->json('data'))->pluck('name'))->not->toContain("party-$s")
+        ->and($listing->json("removed.party-$s"))->toBe($made->copy->fullResolutionUrls()['original_url'])
+        ->and($made->refresh()->removed_at)->not->toBeNull();
+
+    actingAs($other)->post(route('grp.chat.staff.custom_emojis.store'), ['name' => "party-$s", 'image' => $image()], ['Accept' => 'application/json'])->assertOk();
+    expect($made->refresh()->created_by_user_id)->toBe($other->id)->and($made->removed_at)->toBeNull();
+    actingAs($admin)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "party-$s"))->assertOk();
+    actingAs($other)->post(route('grp.chat.staff.custom_emojis.store'), ['name' => "party-$s", 'image' => $image()], ['Accept' => 'application/json'])->assertOk();
+
+    Http::fake([
+        'slack.com/api/emoji.list*' => Http::response(['ok' => true, 'emoji' => ["slackone-$s" => "https://emoji.slack-edge.com/T1/slackone-$s/a.png"]]),
+        'emoji.slack-edge.com/*'    => Http::response($png, 200, ['Content-Type' => 'image/png']),
+    ]);
+    \App\Actions\Chat\Staff\Slack\SyncSlackEmojis::run();
+    expect($made->refresh()->removed_in_slack_at)->toBeNull()
+        ->and($made->removed_at)->toBeNull()
+        ->and(\App\Actions\Chat\Staff\Slack\ResolveSlackEmoji::run("party-$s"))->toBeNull();
+
+    $verbaImage = $made->refresh()->media_id;
+    \App\Actions\Chat\Staff\Slack\StoreSlackEmoji::run("party-$s", "https://emoji.slack-edge.com/T1/party-$s/b.png");
+    expect($made->refresh()->is_from_slack)->toBeTrue()
+        ->and($made->media_id)->not->toBeNull()->not->toBe($verbaImage)
+        ->and(\App\Actions\Chat\Staff\Slack\ResolveSlackEmoji::run("party-$s")['name'])->toBe("party-$s");
+    actingAs($other)->deleteJson(route('grp.chat.staff.custom_emojis.destroy', "party-$s"))->assertForbidden();
+
+    $inactive = \App\Models\SysAdmin\User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id, 'status' => false]);
+    expect(\App\Actions\Chat\Staff\Emoji\StoreStaffCustomEmoji::mayAdd($inactive))->toBeFalse()
+        ->and(\App\Actions\Chat\Staff\Emoji\StoreStaffCustomEmoji::mayAdd($other))->toBeTrue();
 });
 
 test('pins and bookmarks of public Slack channels are kept from Slack lists and pin events, a pin of something not kept is skipped and a missing scope fails loudly, INI-424', function () {
@@ -2992,6 +3093,66 @@ test('a new V·Desk is private and lives in aiku, anyone in it invites more peop
     expect(collect($lines)->pluck('kind')->all())->toBe(['created', 'invited', 'invited', 'opened', 'made_private', 'left'])
         ->and($lines[1]['name'])->toBe($member->chatName())
         ->and($lines[1]['subject_name'])->toBe($noSlack->chatName());
+});
+
+test('the creator of a private V·Desk is marked, removes people, decides whether members may invite and sets its photo; nobody else does, INI-761', function () {
+    Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationMembersChanged::class]);
+    $member   = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $other    = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $newcomer = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+    $outsider = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id, 'status' => true]);
+
+    $created = actingAs($this->user)->postJson(route('grp.chat.staff.conversations.store'), ['user_ids' => [$member->id, $other->id], 'name' => 'Desk '.Str::random(8)])->assertSuccessful();
+    $desk    = \App\Models\Chat\StaffConversation::where('ulid', $created->json('data.ulid'))->firstOrFail();
+    expect($created->json('data.creator_id'))->toBe($this->user->id)
+        ->and($created->json('data.can_manage'))->toBeTrue()
+        ->and($created->json('data.members_can_invite'))->toBeTrue()
+        ->and($created->json('data.image'))->toBeNull();
+
+    actingAs($member)->patchJson(route('grp.chat.staff.conversations.settings.update', $desk->ulid), ['members_can_invite' => false])->assertForbidden();
+    actingAs($this->user)->patchJson(route('grp.chat.staff.conversations.settings.update', $desk->ulid), ['members_can_invite' => false])
+        ->assertSuccessful()->assertJsonPath('data.members_can_invite', false)->assertJsonPath('data.can_invite', true);
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$newcomer->id]])->assertForbidden();
+    actingAs($member)->patchJson(route('grp.chat.staff.conversations.access.update', $desk->ulid), ['is_open' => true])->assertForbidden();
+    actingAs($this->user)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$newcomer->id]])->assertSuccessful();
+    expect($desk->isActiveParticipant($newcomer))->toBeTrue();
+
+    actingAs($this->user)->patchJson(route('grp.chat.staff.conversations.settings.update', $desk->ulid), ['members_can_invite' => true])->assertSuccessful();
+    actingAs($member)->postJson(route('grp.chat.staff.conversations.members.store', $desk->ulid), ['user_ids' => [$outsider->id]])->assertSuccessful();
+
+    actingAs($member)->deleteJson(route('grp.chat.staff.conversations.members.destroy', [$desk->ulid, $other->id]))->assertForbidden();
+    actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.members.destroy', [$desk->ulid, $this->user->id]))->assertUnprocessable();
+    $removed = actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.members.destroy', [$desk->ulid, $other->id]))->assertSuccessful();
+    expect($desk->isActiveParticipant($other))->toBeFalse()
+        ->and(collect($removed->json('data.participants'))->pluck('id')->all())->not->toContain($other->id);
+    actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.members.destroy', [$desk->ulid, $other->id]))->assertUnprocessable();
+    actingAs($other)->postJson(route('grp.chat.staff.conversations.messages.store', $desk->ulid), ['body' => 'still here?'])->assertForbidden();
+    Event::assertDispatched(\App\Events\StaffConversationMembersChanged::class, fn ($event) => $event->user->is($other));
+
+    actingAs($member)->post(route('grp.chat.staff.conversations.image.update', $desk->ulid), ['image' => \Illuminate\Http\UploadedFile::fake()->image('desk.png', 96, 96)], ['Accept' => 'application/json'])->assertForbidden();
+    $photo = actingAs($this->user)->post(route('grp.chat.staff.conversations.image.update', $desk->ulid), ['image' => \Illuminate\Http\UploadedFile::fake()->image('desk.png', 96, 96)], ['Accept' => 'application/json'])->assertSuccessful();
+    expect($photo->json('data.image'))->not->toBeNull()
+        ->and($desk->refresh()->image_id)->not->toBeNull();
+    actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.image.destroy', $desk->ulid))->assertSuccessful()->assertJsonPath('data.image', null);
+    expect($desk->refresh()->image_id)->toBeNull();
+
+    $memberView = collect(actingAs($member)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $desk->ulid);
+    expect($memberView['creator_id'])->toBe($this->user->id)
+        ->and($memberView['can_manage'])->toBeFalse()
+        ->and($memberView['can_invite'])->toBeTrue();
+
+    $log = \App\Models\Chat\StaffConversationEvent::where('staff_conversation_id', $desk->id)->orderBy('id')->get()
+        ->map(fn ($event) => [$event->kind, $event->actor_user_id, $event->subject_user_id])->all();
+    expect($log)->toBe([
+        ['created', $this->user->id, null],
+        ['creator_invites', $this->user->id, null],
+        ['invited', $this->user->id, $newcomer->id],
+        ['members_invite', $this->user->id, null],
+        ['invited', $member->id, $outsider->id],
+        ['kicked', $this->user->id, $other->id],
+        ['photo_changed', $this->user->id, null],
+        ['photo_removed', $this->user->id, null],
+    ]);
 });
 
 test('Verba Home: Jev picks the news, Haiku writes it within seconds as a quick story, the 30-minute editor gets only what Jev passed and rewrites or drops quick stories; DMs never go to the AI and a story is shown only to members, INI-570', function () {
@@ -4042,7 +4203,7 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and($this->desk->messages()->where('body', 'It left today')->exists())->toBeFalse();
 
         $shown = fn (\App\Models\Chat\StaffMessage $message) => (new \App\Http\Resources\Chat\StaffMessageResource($message))->resolve()['assistant'];
-        expect($shown($question->answer))->toBe(['of' => $this->connected->chatName(), 'share' => $question->ulid]);
+        expect($shown($question->answer))->toBe(['of' => $this->connected->chatName(), 'agent' => null, 'share' => $question->ulid]);
 
         actingAs($this->apiPerson)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertForbidden();
         actingAs($this->connected)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertOk()->assertJson(['shared' => true]);
@@ -4050,7 +4211,7 @@ describe('@Aiku in Verba, INI-460', function () {
 
         $shared = $this->desk->messages()->where('body', 'It left today')->sole();
         expect($shared->parent_id)->toBe($question->staff_message_id)
-            ->and($shown($shared))->toBe(['of' => $this->connected->chatName(), 'share' => null]);
+            ->and($shown($shared))->toBe(['of' => $this->connected->chatName(), 'agent' => null, 'share' => null]);
     });
 
     test('the API answers once in the thread, asks for zero retention, and counts its cost', function () {
@@ -4093,7 +4254,7 @@ describe('@Aiku in Verba, INI-460', function () {
             ->and($question->tools)->toBe(['stock-levels-tool' => 1])
             ->and($question->answer->staff_conversation_id)->toBe(($this->directOf)($this->apiPerson)->id)
             ->and($this->desk->messages()->where('body', 'Plenty in stock')->exists())->toBeFalse()
-            ->and((new \App\Http\Resources\Chat\StaffMessageResource($question->answer))->resolve()['assistant'])->toBe(['of' => null, 'share' => null])
+            ->and((new \App\Http\Resources\Chat\StaffMessageResource($question->answer))->resolve()['assistant'])->toBe(['of' => null, 'agent' => null, 'share' => null])
             ->and($question->answer->language_id)->toBe($this->apiPerson->language_id);
         actingAs($this->apiPerson)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertOk()->assertJson(['shared' => false]);
         expect($this->desk->messages()->where('body', 'Plenty in stock')->exists())->toBeFalse();
@@ -4378,6 +4539,186 @@ describe('@Aiku in Verba, INI-460', function () {
         actingAs($this->user)->patchJson(route('grp.models.user.update', $this->nobody->id), ['can_use_verba_ai' => true])->assertSuccessful();
         expect($this->nobody->fresh()->can_use_verba_ai)->toBeTrue();
     });
+
+    test('a mentioned Verba agent is answered by the agents routine: look-ups run as the asker, capped, and its account reaches nothing else', function () {
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class, \App\Actions\Chat\Staff\Assistant\ExpireVerbaAgentQuestion::class);
+        $group  = $this->user->group;
+        $job    = \App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::VERBA_AGENTS;
+        $handle = 'agent'.Str::lower(Str::random(8));
+        $agent  = \App\Models\Chat\VerbaAgent::create(['group_id' => $group->id, 'handle' => $handle, 'name' => 'Stock helper', 'instructions' => 'Answer stock questions only.', 'is_on' => true]);
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->delete();
+        \App\Models\Chat\VerbaQuestion::waitingForAgents($group->id)->update(['status' => 'skipped']);
+
+        expect(($this->ask)($this->nobody, 'How many do we have, @'.$handle.'?'))->toBeNull();
+
+        \App\Models\Chat\ClaudeRoutine::create(['group_id' => $group->id, 'job' => $job, 'account' => 'agents '.$handle, 'trigger_id' => 'trig_'.$handle, 'api_key' => 'sk-ant-test', 'api_key_set_at' => now(), 'is_on' => true]);
+        $hasWork = fn () => \App\Actions\Chat\ClaudeRoutine\HasClaudeRoutineWork::run($group, $job);
+        expect($hasWork())->toBeFalse()
+            ->and(($this->ask)($this->nobody, 'not for @'.$handle.'x'))->toBeNull();
+
+        $question = ($this->ask)($this->nobody, 'How many do we have, @'.$handle.'?');
+        expect($question->route)->toBe('agent')
+            ->and($question->verba_agent_id)->toBe($agent->id)
+            ->and($hasWork())->toBeTrue();
+
+        $routine = User::where('username', \App\Models\Chat\VerbaAgent::ROUTINE_USERNAME)->first()
+            ?? User::factory()->create(['group_id' => $group->id, 'language_id' => $this->user->language_id, 'username' => \App\Models\Chat\VerbaAgent::ROUTINE_USERNAME, 'is_bot' => true, 'status' => true, 'can_use_mcp' => true]);
+        $tool = fn (User $as, array $arguments = []) => \App\Mcp\Servers\VerbaAgentServer::actingAs($as)->tool(\App\Mcp\Tools\VerbaAgentTool::class, $arguments);
+
+        $refused = false;
+        Http::fake(['api.anthropic.com/*' => function () use (&$refused) {
+            return Http::response(['claude_code_session_url' => 'https://claude.ai/code/session_test'], $refused ? 429 : 200);
+        }]);
+        $fired = fn () => collect(Http::recorded(fn (HttpRequest $request) => str_contains($request->url(), 'trig_'.$handle)))->map(fn (array $pair) => (string) $pair[0]['text']);
+        \App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::run();
+        $code = $fired()->sole();
+        expect(strlen($code))->toBe(\App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion::CODE_LENGTH)
+            ->and($question->fresh()->agent_run_hash)->toBe(hash('sha256', $code))
+            ->and($question->fresh()->toArray())->not->toHaveKey('agent_run_hash')
+            ->and($hasWork())->toBeFalse();
+
+        $tool($this->connected, ['run' => $code])->assertHasErrors(['Only the Verba agents routine']);
+        $tool($this->connected, ['run' => $code, 'lookup' => 'my-access-tool'])->assertHasErrors(['Only the Verba agents routine']);
+        $tool($routine)->assertHasErrors(['run']);
+        $tool($routine, ['run' => Str::random(48)])->assertHasErrors(['no waiting question']);
+        $tool($routine, ['run' => $code])->assertOk()->assertSee(['Stock helper', 'Answer stock questions only.', 'How many do we have', 'my-access-tool', 'stock-levels-tool'])->assertDontSee('sql-query-tool');
+
+        $other = ($this->ask)($this->connected, 'What about mine, @'.$handle.'?');
+        $tool($routine, ['run' => $code])->assertOk()->assertDontSee('What about mine');
+
+        actingAs($this->user);
+        $tool($routine, ['run' => $code, 'lookup' => 'my-access-tool'])->assertOk()->assertSee($this->nobody->contact_name ?? $this->nobody->username);
+        $tool($routine, ['run' => $code, 'lookup' => 'sql-query-tool', 'arguments' => ['sql' => 'select 1']])->assertHasErrors(['cannot use that look-up']);
+        expect($question->fresh()->tools)->toBe(['my-access-tool' => 1])
+            ->and($other->fresh()->tools)->toBe([]);
+
+        $question->update(['tools' => ['my-access-tool' => \App\Mcp\Tools\VerbaAgentTool::MAX_LOOKUPS]]);
+        $tool($routine, ['run' => $code, 'lookup' => 'my-access-tool'])->assertHasErrors(['No more look-ups']);
+
+        $tool($routine, ['run' => $code, 'answer' => 'We have 5 in stock.'])->assertOk();
+        $tool($routine, ['run' => $code, 'answer' => 'Again.'])->assertHasErrors(['no waiting question']);
+        $tool($routine, ['run' => $code])->assertHasErrors(['no waiting question']);
+        $tool($routine, ['run' => $code, 'lookup' => 'my-access-tool'])->assertHasErrors(['no waiting question']);
+        $answer = $question->fresh()->answer;
+        expect($question->fresh()->status)->toBe('answered')
+            ->and($question->fresh()->is_private_answer)->toBeFalse()
+            ->and($answer->staff_conversation_id)->toBe($this->desk->id)
+            ->and($answer->parent_id)->toBe($question->staff_message_id)
+            ->and($answer->body)->toBe('We have 5 in stock.')
+            ->and((new \App\Http\Resources\Chat\StaffMessageResource($answer))->resolve()['assistant'])->toBe(['of' => null, 'agent' => 'Stock helper', 'share' => null])
+            ->and((new \App\Http\Resources\Chat\StaffMessageResource($answer))->resolve())->toMatchArray(['user_name' => 'Stock helper', 'author_key' => 'agent:'.$agent->id])
+            ->and($answer->authorName())->toBe('Stock helper')
+            ->and(\App\Models\Chat\StaffMessage::where('user_id', $answer->user_id)->whereNull('verba_question_id')->first()?->authorName())->not->toBe('Stock helper')
+            ->and($other->fresh()->status)->toBe('waiting')
+            ->and($other->fresh()->opened_at)->toBeNull();
+
+        actingAs($this->nobody)->postJson(route('grp.chat.staff.questions.share', $question->ulid))->assertSuccessful()->assertJson(['shared' => false]);
+
+        $gone = ($this->ask)($this->nobody, 'Deleted before it was read, @'.$handle);
+        $gone->message->delete();
+        $left = ($this->ask)($this->apiPerson, 'Asked and then left, @'.$handle);
+        $this->desk->participants()->updateExistingPivot($this->apiPerson->id, ['left_at' => now()]);
+        $claim = fn () => \App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion::run($group->id);
+        $otherCode = $claim();
+        expect($other->fresh()->agent_run_hash)->toBe(hash('sha256', $otherCode))
+            ->and($claim())->toBeNull()
+            ->and($gone->fresh()->status)->toBe('failed')
+            ->and($left->fresh()->failure)->toBe('unreadable')
+            ->and(\App\Http\Middleware\LogMcpRequest::loggedArguments('verba-agent-tool', ['run' => $otherCode, 'lookup' => 'my-access-tool', 'arguments' => ['a' => 1], 'answer' => 'x']))->toBe([]);
+
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['retry_after_at' => now()->addMinutes(5)]);
+        expect(($this->ask)($this->nobody, 'While Claude refuses, @'.$handle))->toBeNull();
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['retry_after_at' => null]);
+        $tool($routine, ['run' => $otherCode])->assertOk()->assertSee('What about mine')->assertDontSee('We have 5 in stock.');
+
+        \App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion::make()->release($otherCode);
+        $tool($routine, ['run' => $otherCode])->assertHasErrors(['no waiting question']);
+        expect($hasWork())->toBeTrue();
+
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['last_started_at' => null]);
+        $refused = true;
+        \App\Actions\Chat\ClaudeRoutine\StartClaudeRoutines::run();
+        expect($other->fresh()->agent_run_hash)->toBeNull()
+            ->and($hasWork())->toBeTrue();
+
+        \App\Actions\Chat\Staff\Assistant\ExpireVerbaAgentQuestion::run($other);
+        expect($other->fresh()->status)->toBe('failed')
+            ->and($other->fresh()->failure)->toBe('timeout')
+            ->and($hasWork())->toBeFalse();
+
+        expect(($this->ask)($this->nobody, 'After Claude refused the start, @'.$handle))->toBeNull();
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->update(['retry_after_at' => null]);
+        $this->desk->update(['is_open' => true]);
+        $open     = ($this->ask)($this->nobody, 'Asked where anyone may join, @'.$handle);
+        $openCode = $claim();
+        $tool($routine, ['run' => $openCode, 'answer' => 'Only for the asker.'])->assertOk();
+        expect($open->fresh()->is_private_answer)->toBeTrue()
+            ->and($open->fresh()->answer->staff_conversation_id)->toBe(($this->directOf)($this->nobody)->id)
+            ->and($this->desk->messages()->where('body', 'Only for the asker.')->exists())->toBeFalse();
+        actingAs($this->connected)->postJson(route('grp.chat.staff.questions.share', $open->ulid))->assertForbidden();
+        actingAs($this->nobody)->postJson(route('grp.chat.staff.questions.share', $open->ulid))->assertSuccessful()->assertJson(['shared' => true]);
+        expect($this->desk->messages()->where('body', 'Only for the asker.')->exists())->toBeTrue()
+            ->and($this->desk->messages()->where('body', 'Only for the asker.')->first()->authorName())->toBe('Stock helper');
+
+        expect(fn () => \App\Models\Chat\VerbaAgent::create(['group_id' => $group->id, 'handle' => 'Aiku2', 'name' => 'x']))->toThrow(InvalidArgumentException::class)
+            ->and(fn () => \App\Models\Chat\VerbaAgent::create(['group_id' => $group->id, 'handle' => $this->nobody->username, 'name' => 'x']))->toThrow(InvalidArgumentException::class);
+
+        $gate = fn (User $as, string $path) => rescue(
+            fn () => (new \App\Http\Middleware\EnsureCanUseMcp())->handle(\Illuminate\Http\Request::create($path)->setUserResolver(fn () => $as), fn () => response('ok'))->getStatusCode(),
+            fn (\Throwable $exception) => $exception instanceof \Symfony\Component\HttpKernel\Exception\HttpException ? $exception->getStatusCode() : 500,
+            false
+        );
+        expect($gate($routine, '/mcp/verba-agents'))->toBe(200)
+            ->and($gate($routine, '/mcp/aiku'))->toBe(403)
+            ->and($gate($routine, '/mcp/verba-routine'))->toBe(403)
+            ->and($gate($this->connected, '/mcp/verba-agents'))->toBe(403)
+            ->and($gate($this->connected, '/mcp/aiku'))->toBe(200);
+    });
+
+    test('the Verba agents page sets what each agent may look up and the V·Desks it answers in, for the routine manager only', function () {
+        fakeActionJobs(\App\Actions\Chat\Staff\Assistant\ExpireVerbaAgentQuestion::class);
+        $group   = $this->user->group;
+        $job     = \App\Enums\CRM\Livechat\ClaudeRoutineJobEnum::VERBA_AGENTS;
+        $handle  = 'desk'.Str::lower(Str::random(8));
+        $manager = \App\Actions\SysAdmin\Guest\StoreGuest::make()->action($group, array_merge(\App\Models\SysAdmin\Guest::factory()->definition(), ['positions' => []]))->getUser();
+        $manager->assignRole('help-desk-supervisor');
+        $manager->pseudoJobPositions()->attach(\App\Models\HumanResources\JobPosition::where('group_id', $group->id)->where('code', 'gp-hd-m')->firstOrFail()->id, ['group_id' => $group->id, 'scopes' => []]);
+        $manager->update(['mcp_sql_unrestricted' => true]);
+        $other   = tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->connected, ['user_ids' => [$this->apiPerson->id, $this->nobody->id]]))->update(['name' => 'Other '.Str::random(8)]);
+        $save    = fn (User $as, array $data, ?\App\Models\Chat\VerbaAgent $agent = null) => actingAs($as)->from(route('grp.ai.verba_agents.index'))
+            ->post($agent ? route('grp.ai.verba_agents.update', $agent) : route('grp.ai.verba_agents.store'), ['handle' => $handle, 'name' => 'Desk helper', 'instructions' => 'Stock only.', 'is_on' => true, 'lookups' => ['stock-levels-tool'], 'staff_conversation_ids' => [$this->desk->id], ...$data]);
+
+        actingAs($this->nobody)->get(route('grp.ai.verba_agents.index'))->assertForbidden();
+        $save($this->nobody, [])->assertForbidden();
+        $save($manager, ['handle' => 'aikuhelp'])->assertSessionHasErrors('handle');
+        $save($manager, ['lookups' => ['sql-query-tool']])->assertSessionHasErrors('lookups.0');
+        $save($manager, ['staff_conversation_ids' => [($this->directOf)($this->nobody)->id]])->assertSessionHasErrors('staff_conversation_ids');
+
+        $save($manager, ['handle' => Str::upper($handle)])->assertSessionHasNoErrors()->assertRedirect();
+        $agent = \App\Models\Chat\VerbaAgent::where('group_id', $group->id)->where('handle', $handle)->sole();
+        expect($agent->lookups)->toBe(['stock-levels-tool'])
+            ->and($agent->staff_conversation_ids)->toBe([$this->desk->id])
+            ->and(array_keys(\App\Actions\Chat\Staff\Assistant\RunVerbaLookup::toolsFor($this->nobody, $agent->lookups)))->toBe(['stock-levels-tool'])
+            ->and(array_keys(\App\Actions\Chat\Staff\Assistant\RunVerbaLookup::toolsFor($this->nobody, [])))->toBe([]);
+        $save($manager, ['handle' => $handle])->assertSessionHasErrors('handle');
+
+        actingAs($manager)->get(route('grp.ai.verba_agents.index'))->assertSuccessful()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Ai/VerbaAgents')
+                ->where('data.data', fn ($rows) => collect($rows)->contains(fn ($row) => $row['handle'] === $handle && $row['desks'] === [$this->desk->name] && $row['lookups'] === ['stock-levels-tool'])));
+
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->delete();
+        \App\Models\Chat\ClaudeRoutine::create(['group_id' => $group->id, 'job' => $job, 'account' => 'desks '.$handle, 'trigger_id' => 'trig_'.$handle, 'api_key' => 'sk-ant-test', 'api_key_set_at' => now(), 'is_on' => true]);
+        expect(($this->ask)($this->nobody, 'How many, @'.$handle.'?', $other))->toBeNull()
+            ->and(($this->ask)($this->nobody, 'How many, @'.$handle.'?')->verba_agent_id)->toBe($agent->id);
+
+        $save($manager, ['name' => 'Desk helper 2', 'lookups' => [], 'staff_conversation_ids' => []], $agent)->assertSessionHasNoErrors();
+        expect($agent->fresh()->name)->toBe('Desk helper 2')
+            ->and($agent->fresh()->lookups)->toBe([])
+            ->and($agent->fresh()->staff_conversation_ids)->toBeNull()
+            ->and(($this->ask)($this->nobody, 'And now, @'.$handle.'?', $other)->verba_agent_id)->toBe($agent->id);
+
+        \App\Models\Chat\ClaudeRoutine::where('group_id', $group->id)->where('job', $job)->delete();
+    });
 });
 
 test('the login page takes the device off whoever was logged in on it last', function () {
@@ -4404,4 +4745,27 @@ test('an old Verba web app from Chrome is narrowed to /vx so it stops opening ev
         ->and($manifest['scope'])->toBe('/vx')
         ->and($manifest)->not->toHaveKey('launch_handler')
         ->and(file_get_contents(resource_path('js/Composables/useVerbaApp.ts')))->toContain('/verba.webmanifest');
+});
+
+test('People who left never lists the Aiku assistant and Archive chats refuses it, while a real leaver is listed and cleared, INI-753', function () {
+    $admin = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+    $admin->assignRole(\App\Enums\SysAdmin\Authorisation\RolesEnum::getRoleName(\App\Enums\SysAdmin\Authorisation\RolesEnum::VERBA_ADMIN->value, $this->user->group));
+    $colleague = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+    $leaver    = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+    $assistant = \App\Actions\Tasks\GetAikuAssistant::run($this->user->group_id);
+
+    $leaverChat    = \App\Actions\Chat\Staff\StoreStaffConversation::run($colleague, ['user_ids' => [$leaver->id]]);
+    $assistantChat = \App\Actions\Chat\Staff\StoreStaffConversation::run($assistant, ['user_ids' => [$colleague->id]]);
+    $leaver->update(['status' => false]);
+
+    $listed = fn () => collect(actingAs($admin)->getJson(route('grp.chat.staff.leavers.index'))->assertSuccessful()->json('data'))->pluck('id');
+    expect($listed())->toContain($leaver->id)->not->toContain($assistant->id)
+        ->and($assistant->fresh()->status)->toBeFalse();
+
+    actingAs($admin)->postJson(route('grp.chat.staff.leavers.archive', $assistant->id))->assertForbidden();
+    expect($assistantChat->participants()->wherePivotNotNull('archived_at')->count())->toBe(0);
+
+    actingAs($admin)->postJson(route('grp.chat.staff.leavers.archive', $leaver->id))->assertSuccessful()->assertJson(['direct_chats' => 1]);
+    expect($leaverChat->participants()->wherePivotNull('archived_at')->count())->toBe(0)
+        ->and($listed())->not->toContain($leaver->id);
 });

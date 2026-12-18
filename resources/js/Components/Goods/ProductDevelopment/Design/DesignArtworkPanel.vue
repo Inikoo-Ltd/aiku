@@ -73,6 +73,7 @@ export interface Artwork {
     trade_unit: { code: string, name: string, route: routeType } | null
     create_trade_unit: { route: routeType, code: string, name: string, existing_code: string | null, needs_quantity: boolean } | null
     price: ArtworkPrice | null
+    existing_price: ArtworkPrice | null
     set_price: { route: routeType, needs_trade_unit: boolean, existing_code: string | null, code: string | null, name: string | null, needs_quantity: boolean } | null
 }
 

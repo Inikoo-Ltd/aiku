@@ -19,7 +19,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 class StaffMessageResource extends JsonResource
 {
-    public const array RELATIONS = ['user', 'slackAuthor', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'verbaQuestion.user', 'approval', 'parent.user', 'parent.slackAuthor', 'alert.acknowledgedBy', 'alert.resolvedBy', 'alert.resolutionMessage', 'resolvedAlert'];
+    public const array RELATIONS = ['user', 'slackAuthor', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'question.agent', 'verbaQuestion.user', 'verbaQuestion.agent', 'approval', 'parent.user', 'parent.slackAuthor', 'alert.acknowledgedBy', 'alert.resolvedBy', 'alert.resolutionMessage', 'resolvedAlert'];
 
     /**
      * A page of messages is parsed once (StaffMessageText), only while serving a web request: a queue worker keeps one
@@ -104,6 +104,7 @@ class StaffMessageResource extends JsonResource
                 'is_private' => $this->question->is_private_answer,
                 'is_shared'  => $this->question->shared_message_id !== null,
                 'asker'      => $this->question->user->chatName(),
+                'agent'      => $this->question->agent?->name,
             ] : null,
             'assistant'         => $this->assistant(),
             'approval'          => $this->approval($request?->user()?->id ?? auth()->id()),
@@ -140,7 +141,7 @@ class StaffMessageResource extends JsonResource
      * Marks every message of the Aiku account. An answer by a person's own assistant names that person, and only its
      * private copy can be shared.
      *
-     * @return array{of: string|null, share: string|null}|null
+     * @return array{of: string|null, agent: string|null, share: string|null}|null
      */
     private function assistant(): ?array
     {
@@ -151,7 +152,8 @@ class StaffMessageResource extends JsonResource
 
         return [
             'of'    => $question?->route === VerbaQuestion::ROUTE_OWN_ASSISTANT ? $question->user->chatName() : null,
-            'share' => $question && $question->route === VerbaQuestion::ROUTE_OWN_ASSISTANT && $question->is_private_answer && $question->status === VerbaQuestion::STATUS_ANSWERED
+            'agent' => $question?->agent?->name,
+            'share' => $question && in_array($question->route, [VerbaQuestion::ROUTE_OWN_ASSISTANT, VerbaQuestion::ROUTE_AGENT], true) && $question->is_private_answer && $question->status === VerbaQuestion::STATUS_ANSWERED
                 && $question->answer_message_id === $this->id && !$question->shared_message_id ? $question->ulid : null,
         ];
     }

@@ -190,6 +190,8 @@ use App\Actions\Comms\Outbox\BackInStockNotification\TestingUpdateProductStock;
 use App\Actions\Comms\Outbox\CreditBalanceNotification\ProcessCreditBalanceNotification;
 use App\Actions\Comms\Outbox\Hydrators\OutboxHydrateTimeSeriesNumberRecords;
 use App\Actions\Comms\Outbox\LowStockInBasket\ProcessBasketLowStockRecipients;
+use App\Actions\Comms\Outbox\AbandonedCart\ProcessAbandonedCartReminderPerOutbox;
+use App\Actions\Comms\Outbox\AbandonedCart\ProcessAbandonedCartReminderRecipients;
 use App\Actions\Comms\Outbox\LowStockInBasket\ProcessLowStockInBasketPerOutbox;
 use App\Actions\Comms\Outbox\LowStockInBasket\RunBasketLowStockEmailBulkRuns;
 use App\Actions\Comms\Outbox\OutOfStockInOrder\ProcessOutOfStockInOrderPerOutbox;
@@ -3949,6 +3951,117 @@ test('back in stock email picks products restocked in the last week even after a
     ProcessBackInStockPerOutbox::run($outbox->fresh());
     ProcessBackInStockRecipient::assertPushed(1);
 
+    $this->shop->update(['is_aiku' => false]);
+});
+
+test('abandoned cart reminders follow the last change of the basket, in order and once each', function () {
+    \Illuminate\Support\Facades\Queue::fake();
+    $this->shop->update(['is_aiku' => true]);
+
+    $customer    = StoreCustomer::make()->action($this->shop, \App\Models\CRM\Customer::factory()->definition());
+    [, $product] = createProduct($this->shop);
+    $order       = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, []);
+    $transaction = \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->currentHistoricProduct, ['quantity_ordered' => 1]);
+    $customer->comms()->update(['is_subscribed_to_abandoned_cart' => true]);
+
+    expect($order->id)->not->toBe($customer->id);
+    ProcessAbandonedCartReminderRecipients::partialMock()
+        ->shouldReceive('generateRecoveryContent')
+        ->times(3)
+        ->with($order->id)
+        ->andReturn('basket lines');
+
+    $start = \Illuminate\Support\Carbon::parse(ProcessAbandonedCartReminderPerOutbox::FRESH_START);
+    DB::table('customers')->where('id', $customer->id)->update(['current_order_in_basket_id' => $order->id]);
+    DB::table('orders')->where('id', $order->id)->update(['created_at' => $start->copy()->subYear(), 'updated_by_customer_at' => $start]);
+    DB::table('transactions')->where('id', $transaction->id)->update(['created_at' => $start->copy()->subYear()]);
+
+    $outboxes = collect([1 => 3, 2 => 24, 3 => 72])->map(function (int $interval, int $number) {
+        $outbox = createOutboxDirectly($this->shop, OutboxCode::from("abandoned_cart_reminder_$number"));
+        $outbox->update(['state' => OutboxStateEnum::ACTIVE, 'is_applicable' => true, 'interval' => $interval, 'last_sent_at' => now()]);
+
+        return $outbox;
+    });
+
+    $isDue = fn (int $number) => ProcessAbandonedCartReminderPerOutbox::make()->recipientsQuery($outboxes[$number]->fresh())->pluck('customers.id')->contains($customer->id);
+    $due   = fn () => array_values(array_filter([1, 2, 3], $isDue));
+    $send  = function (int $number) use ($outboxes, $customer, $order) {
+        ProcessAbandonedCartReminderPerOutbox::run($outboxes[$number]->fresh());
+        $emailBulkRunId = $outboxes[$number]->emailBulkRuns()->latest('id')->value('id');
+        $recipients     = [['id' => $customer->id, 'order_id' => $order->id]];
+        ProcessAbandonedCartReminderRecipients::run($emailBulkRunId, $recipients);
+        ProcessAbandonedCartReminderRecipients::run($emailBulkRunId, $recipients);
+    };
+    $sent = fn (int $number) => $customer->dispatchedEmails()->where('outbox_id', $outboxes[$number]->id)->count();
+
+    $this->travelTo($start->copy()->addHours(2));
+    expect($due())->toBe([]);
+
+    $this->travelTo($start->copy()->addDays(5));
+    DB::table('orders')->where('id', $order->id)->update(['updated_by_customer_at' => $start->copy()->subSecond()]);
+    expect($due())->toBe([]);
+    DB::table('orders')->where('id', $order->id)->update(['updated_by_customer_at' => $start]);
+    expect($due())->toBe([1]);
+    $send(1);
+    expect($sent(1))->toBe(1)->and($due())->toBe([]);
+
+    $firstReminder = $customer->dispatchedEmails()->where('outbox_id', $outboxes[1]->id)->first();
+    expect(data_get($firstReminder->data, 'additional_data.abandoned_cart_items'))->toBe('basket lines');
+    DB::table('dispatched_emails')->where('id', $firstReminder->id)->update(['created_at' => $start->copy()->subDays(3)]);
+    expect($due())->toBe([1]);
+    $send(1);
+    expect($sent(1))->toBe(1);
+    DB::table('dispatched_emails')->where('id', $firstReminder->id)->update(['created_at' => now()]);
+
+    $this->travelTo($start->copy()->addDays(5)->addHours(20));
+    expect($due())->toBe([]);
+
+    $this->travelTo($start->copy()->addDays(5)->addHours(22));
+    expect($due())->toBe([]);
+
+    $changedAt = now();
+    DB::table('orders')->where('id', $order->id)->update(['updated_by_customer_at' => $changedAt]);
+    $this->travelTo($changedAt->copy()->addHours(25));
+    expect($due())->toBe([]);
+    $this->travelTo($changedAt->copy()->addHours(27));
+    expect($due())->toBe([2]);
+    $send(2);
+    expect($sent(2))->toBe(1);
+
+    $this->travelTo($changedAt->copy()->addHours(74));
+    expect($due())->toBe([]);
+    $this->travelTo($changedAt->copy()->addHours(76));
+    expect($due())->toBe([3]);
+    DB::table('dispatched_emails')->where('id', $firstReminder->id)->update(['created_at' => $start->copy()->subDays(30)]);
+    expect($due())->toBe([3]);
+    $send(3);
+    expect($sent(3))->toBe(1)->and($due())->toBe([]);
+
+    $this->travelTo($start->copy()->addDays(17));
+    expect($due())->toBe([]);
+    DB::table('orders')->where('id', $order->id)->update(['updated_by_customer_at' => now()->subDay()]);
+    expect($due())->toBe([1]);
+
+    DB::table('transactions')->where('id', $transaction->id)->update(['deleted_at' => now()]);
+    expect($due())->toBe([]);
+    DB::table('transactions')->where('id', $transaction->id)->update(['deleted_at' => null]);
+
+    $customer->comms()->update(['is_subscribed_to_abandoned_cart' => false]);
+    expect($due())->toBe([]);
+    $customer->comms()->update(['is_subscribed_to_abandoned_cart' => true]);
+
+    DB::table('orders')->where('id', $order->id)->update(['state' => OrderStateEnum::SUBMITTED->value]);
+    expect($due())->toBe([]);
+    DB::table('orders')->where('id', $order->id)->update(['state' => OrderStateEnum::CREATING->value]);
+
+    DB::table('orders')->where('id', $order->id)->update(['created_at' => now()->subHours(5), 'updated_by_customer_at' => now()->subHours(4)]);
+    expect($due())->toBe([1]);
+
+    DB::table('orders')->where('id', $order->id)->update(['created_at' => $start->copy()->subYear(), 'updated_by_customer_at' => now()->subDays(20)]);
+    expect($due())->toBe([]);
+
+    $this->travelBack();
+    ProcessAbandonedCartReminderRecipients::clearFake();
     $this->shop->update(['is_aiku' => false]);
 });
 

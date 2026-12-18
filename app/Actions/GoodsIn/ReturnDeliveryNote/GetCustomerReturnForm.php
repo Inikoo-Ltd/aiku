@@ -118,11 +118,14 @@ class GetCustomerReturnForm
 
                 $shareLeft = $sentLines->min(fn (array $line) => max(0, $line['sent'] - (float) $line['item']->quantity_returned) / $line['sent']);
 
+                $piecesLeft = $units * $shareLeft;
+                $nearest    = round($piecesLeft);
+
                 return [
                     'transaction_id' => (int) $transactionId,
                     'code'           => $transaction->asset?->code,
                     'name'           => $transaction->asset?->name,
-                    'returnable'     => (int) floor($units * $shareLeft + 0.0005),
+                    'returnable'     => (int) (abs($piecesLeft - $nearest) < 0.05 ? $nearest : floor($piecesLeft)),
                     'items'          => $sentLines->map(fn (array $line) => [
                         'id'               => $line['item']->id,
                         'delivery_note_id' => $line['item']->delivery_note_id,

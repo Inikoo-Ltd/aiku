@@ -2965,7 +2965,6 @@ describe('production reward pay bands', function () {
             ->and($log->pluck('on')->all())->toBe([false, true, true])
             ->and($log[2]['until'])->toBe($today)
             ->and($log[0]['by'])->toBe($manager->contact_name ?: $manager->username);
-        \App\Models\HumanResources\Employee::disableAuditing();
     });
 
     test('development time added outside the shift is warned about where pay is limited to the shift (HELP-4648)', function () {

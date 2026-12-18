@@ -2,17 +2,19 @@
 import { computed } from "vue"
 import { avatarUrlOf, coworkerById, isOnline, nicknameOf, startChatWith, verba } from "../state/verba"
 import { dayOf, relativeAgo } from "../state/messageText"
-import { faCommentDots } from "../icons"
+import { faCommentDots, faUserMinus } from "../icons"
 import Icon from "./Icon.vue"
 import type { Participant } from "../api/types"
 import PersonAvatar from "./PersonAvatar.vue"
 import { t, tp } from "../i18n"
 
-const props = defineProps<{ participants: Participant[] }>()
-const emit = defineEmits<{ person: [userId: number] }>()
+const props = defineProps<{ participants: Participant[], creatorId?: number | null, canRemove?: boolean }>()
+const emit = defineEmits<{ person: [userId: number], remove: [person: Participant] }>()
+
+const isCreator = (userId: number) => !!props.creatorId && props.creatorId === userId
 
 const people = computed(() =>
-    [...props.participants].sort((first, second) => Number(isOnline(second.id)) - Number(isOnline(first.id)) || first.name.localeCompare(second.name)),
+    [...props.participants].sort((first, second) => Number(isCreator(second.id)) - Number(isCreator(first.id)) || Number(isOnline(second.id)) - Number(isOnline(first.id)) || first.name.localeCompare(second.name)),
 )
 function activityOf(userId: number): { text: string, tone: "online" | "away" | "leave" | "call" } {
     const coworker = coworkerById(userId)
@@ -47,11 +49,12 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
                     <span class="presence" :class="activityOf(person.id).tone" />
                 </span>
                 <span class="text">
-                    <strong>{{ nicknameOf(person.id, person.name) }}{{ person.id === verba.myId ? ` ${t('(you)')}` : "" }}</strong>
+                    <span class="name-line"><strong>{{ nicknameOf(person.id, person.name) }}{{ person.id === verba.myId ? ` ${t('(you)')}` : "" }}</strong><span v-if="isCreator(person.id)" class="creator">{{ t("Creator") }}</span></span>
                     <span class="line"><span v-if="person.handle" class="muted-text">@{{ person.handle }}</span><span class="activity" :class="activityOf(person.id).tone">{{ activityOf(person.id).text }}</span></span>
                     <span v-if="statusOf(person.id)" class="status">{{ statusOf(person.id) }}</span>
                 </span>
                 <button v-if="person.id !== verba.myId" type="button" class="message" :title="t('Message :name', { name: nicknameOf(person.id, person.name) })" :aria-label="t('Message :name', { name: person.name })" @click.stop="startChatWith([person.id])"><Icon :icon="faCommentDots" /></button>
+                <button v-if="canRemove && person.id !== verba.myId && !isCreator(person.id)" type="button" class="message remove" :title="t('Remove :name from this V·Desk', { name: nicknameOf(person.id, person.name) })" :aria-label="t('Remove :name from this V·Desk', { name: person.name })" @click.stop="emit('remove', person)"><Icon :icon="faUserMinus" /></button>
             </div>
         </div>
     </section>
@@ -165,6 +168,33 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
 }
 
 .message:hover {
+    background: color-mix(in srgb, var(--desk-accent) 14%, transparent);
+    color: var(--desk-accent);
+}
+
+.message.remove {
+    margin-left: 0;
+}
+
+.message.remove:hover {
+    background: color-mix(in srgb, #e01e5a 12%, transparent);
+    color: #e01e5a;
+}
+
+.name-line {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.creator {
+    flex: none;
+    border-radius: 4px;
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
     background: color-mix(in srgb, var(--desk-accent) 14%, transparent);
     color: var(--desk-accent);
 }

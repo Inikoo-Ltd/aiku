@@ -16,6 +16,7 @@ use App\Models\Inventory\OrgStockMovement;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
@@ -97,9 +98,9 @@ class BackfillStockValuations
      * whole history is older than the retention window exists only in the archive, and skipping it
      * would leave it valued by whatever the last sweep wrote.
      *
-     * @return \Illuminate\Support\Collection<int, int>
+     * @return Collection<int, int>
      */
-    private function orgStockIdsToBackfill(Organisation $organisation, Carbon $wacStartDate): \Illuminate\Support\Collection
+    private function orgStockIdsToBackfill(Organisation $organisation, Carbon $wacStartDate): Collection
     {
         $ids = collect();
 
@@ -118,11 +119,24 @@ class BackfillStockValuations
         return $ids->unique()->values();
     }
 
-    private function backfillOrgStock(OrgStock $orgStock, Carbon $wacStartDate): void
+    /**
+     * Prices the days already recorded since $fromDate again, last purchase price included, and keeps the quantity each
+     * day was recorded with: the movements do not always add up to it, so only the prices follow them.
+     *
+     * @return Collection<int, object{id: int, date: string, organisation_stock_history_id: int|null}> the days repriced
+     */
+    public function repriceRecordedDays(OrgStock $orgStock, Carbon $fromDate, Carbon $untilDate): Collection
     {
-        $state = $this->initValuationState($orgStock, $wacStartDate);
+        $wacStartDate = $orgStock->organisation->wac_calculations_start_date;
 
-        $movements = OrgStockMovement::on('aiku_no_sticky')
+        return $this->backfillOrgStock($orgStock, $wacStartDate ? Carbon::parse($wacStartDate) : null, $fromDate, $untilDate);
+    }
+
+    private function backfillOrgStock(OrgStock $orgStock, ?Carbon $wacStartDate, ?Carbon $repriceFrom = null, ?Carbon $repriceUntil = null): Collection
+    {
+        $state = $wacStartDate ? $this->initValuationState($orgStock, $wacStartDate) : null;
+
+        $movements = !$wacStartDate ? [] : OrgStockMovement::on('aiku_no_sticky')
             ->select(['type', 'reason', 'location_id', 'quantity', 'audited_quantity', 'cost_per_sku', 'org_amount', 'date', 'source_id'])
             ->where('org_stock_id', $orgStock->id)
             ->where('date', '>=', $wacStartDate->copy()->startOfDay()->format('Y-m-d H:i:s.u'))
@@ -132,9 +146,9 @@ class BackfillStockValuations
 
         $histories = $this->stockHistoriesAcrossArchive(
             $orgStock->id,
-            $wacStartDate->format('Y-m-d'),
-            ['id', 'date', 'quantity_in_locations', 'org_stock_lpp_value', 'grp_stock_lpp_value']
-        );
+            ($repriceFrom ?? $wacStartDate)->format('Y-m-d'),
+            ['id', 'date', 'quantity_in_locations', 'org_stock_lpp_value', 'grp_stock_lpp_value', 'organisation_stock_history_id']
+        )->when($repriceUntil, fn (Collection $histories) => $histories->where('date', '<=', $repriceUntil->format('Y-m-d'))->values());
 
         $movementIndex = 0;
         foreach ($histories as $history) {
@@ -145,9 +159,18 @@ class BackfillStockValuations
                 $movementIndex++;
             }
 
+            $exchangeRate = $this->getExchangeRate($orgStock, $history);
+
+            if ($repriceFrom) {
+                $this->writeLppValuation($history, $this->getLppPerSku($orgStock, Carbon::parse($history->date)), $exchangeRate);
+            }
+
+            if (!$wacStartDate || $endOfDay->lt($wacStartDate)) {
+                continue;
+            }
+
             $effectiveWac  = $state['wac'] ?? $this->getLppPerSku($orgStock, Carbon::parse($history->date));
             $effectiveFifo = $this->fifoPerSkuFromLayers($state['layers']) ?? $this->getLppPerSku($orgStock, Carbon::parse($history->date));
-            $exchangeRate  = $this->getExchangeRate($orgStock, $history);
 
             DB::connection($history->write_connection)->table('org_stock_histories')->where('id', $history->id)->update([
                 'wac_per_sku'          => $effectiveWac,
@@ -167,6 +190,24 @@ class BackfillStockValuations
                     'grp_stock_fifo_value' => DB::raw("quantity_in_locations * $effectiveFifo * $exchangeRate"),
                 ]);
         }
+
+        return $histories;
+    }
+
+    private function writeLppValuation(object $history, float $lppPerSku, float $exchangeRate): void
+    {
+        DB::connection($history->write_connection)->table('org_stock_histories')->where('id', $history->id)->update([
+            'lpp_per_sku'         => $lppPerSku,
+            'org_stock_lpp_value' => $history->quantity_in_locations * $lppPerSku,
+            'grp_stock_lpp_value' => $history->quantity_in_locations * $lppPerSku * $exchangeRate,
+        ]);
+
+        DB::connection($history->write_connection)->table('location_org_stock_histories')
+            ->where('org_stock_history_id', $history->id)
+            ->update([
+                'org_stock_lpp_value' => DB::raw("quantity_in_locations * $lppPerSku"),
+                'grp_stock_lpp_value' => DB::raw("quantity_in_locations * $lppPerSku * $exchangeRate"),
+            ]);
     }
 
     private function getExchangeRate(OrgStock $orgStock, object $history): float

@@ -20,6 +20,11 @@ const whatOf = (kind: StaffMemberEvent["kind"]) => ({
     removed: ctrans("Removed, no longer works here"),
     opened: ctrans("Made it open"),
     made_private: ctrans("Made it private"),
+    kicked: ctrans("Removed"),
+    members_invite: ctrans("Let every member invite people"),
+    creator_invites: ctrans("Let only the creator invite people"),
+    photo_changed: ctrans("Changed the photo"),
+    photo_removed: ctrans("Removed the photo"),
 })[kind]
 const whenOf = (at: string) => new Date(at).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
 </script>

@@ -107,7 +107,8 @@ class RouteWholesaleOrderToOtherWarehouse
                 $order,
                 $decision['from'],
                 $goods,
-                (float) DB::table('transactions')->whereIn('id', $lines)->sum('estimated_weight')
+                (float) DB::table('transactions')->whereIn('id', $lines)->sum('estimated_weight'),
+                ResolveCrossDispatch::make()->goodsCost($order, $decision['from'], $lines)
             )?->value,
             !$decision                => 'sister_cannot_take_them',
             default                   => null,

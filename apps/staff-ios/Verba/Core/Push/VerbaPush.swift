@@ -1,3 +1,4 @@
+import AudioToolbox
 import FirebaseCore
 @preconcurrency import FirebaseMessaging
 import Observation
@@ -65,6 +66,26 @@ final class VerbaPush: NSObject {
         return !screen.contains(ulid)
     }
 
+    private func presentation(of message: VerbaPushMessage) -> UNNotificationPresentationOptions {
+        guard showsInFront(message), VerbaSettings.shared.showsPopUps else { return [] }
+        VerbaPopUpSound.play(VerbaSettings.shared.popUpSound)
+        return [.banner, .list]
+    }
+
+    func showOnIcon(unread: Int) {
+        let count = VerbaSettings.shared.showsUnreadOnIcon ? unread : 0
+        Task {
+            let center = UNUserNotificationCenter.current()
+            var status = await center.notificationSettings().authorizationStatus
+            if status == .notDetermined, count > 0 {
+                _ = try? await center.requestAuthorization(options: [.alert, .badge, .sound])
+                status = await center.notificationSettings().authorizationStatus
+            }
+            guard status == .authorized || status == .provisional else { return }
+            try? await center.setBadgeCount(count)
+        }
+    }
+
     private func open(_ message: VerbaPushMessage) {
         guard message.isVerba else { return }
         opened = message
@@ -80,12 +101,21 @@ extension VerbaPush: MessagingDelegate {
 extension VerbaPush: UNUserNotificationCenterDelegate {
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
         let message = VerbaPushMessage(userInfo: notification.request.content.userInfo)
-        return await showsInFront(message) ? [.banner, .list, .sound] : []
+        return await presentation(of: message)
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         let message = VerbaPushMessage(userInfo: response.notification.request.content.userInfo)
         await open(message)
+    }
+}
+
+enum VerbaPopUpSound {
+    private static let ids: [String: SystemSoundID] = ["Message": 1007, "Knock": 1104, "Chime": 1016]
+
+    static func play(_ name: String) {
+        guard let id = ids[name] else { return }
+        AudioServicesPlaySystemSound(id)
     }
 }
 

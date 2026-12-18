@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">फ़ॉरवर्ड किया गया</string>
     <string name="verba_forward_failed">संदेश फ़ॉरवर्ड नहीं हुआ</string>
     <string name="verba_search_in_chat">चैट में खोजें</string>
-    <string name="verba_search_close">खोज बंद करें</string>
-    <string name="verba_search_position">%2$d में से %1$d</string>
-    <string name="verba_search_older">पुराना परिणाम</string>
-    <string name="verba_search_newer">नया परिणाम</string>
 
     <string name="verba_join_title">Verba से जुड़ें</string>
     <string name="verba_join_body">सीधे संदेशों और कार्य चैट में लिखने के लिए अपना Slack Verba से कनेक्ट करें।</string>

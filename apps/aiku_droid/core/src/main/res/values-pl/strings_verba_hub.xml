@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Nowy Verb</string>
     <string name="verba_home_new_desk">Nowy V·Desk</string>
-    <string name="verba_home_call">Zadzwoń</string>
     <string name="verba_home_new_meeting">Nowe spotkanie</string>
     <string name="verba_home_find_anyone">Znajdź każdego w firmie</string>
     <string name="verba_home_message">Wiadomość</string>
     <string name="verba_home_highlights">Najważniejsze</string>
-    <string name="verba_home_highlights_body">Nowości z Twoich czatów i kanałów w tym tygodniu</string>
     <string name="verba_home_no_highlights">W tym tygodniu jeszcze nic nowego.</string>
     <string name="verba_home_celebrations">Okazje</string>
     <string name="verba_home_send_wishes">Wyślij życzenia</string>
-    <string name="verba_home_starred_recent">Oznaczone gwiazdką i ostatnie</string>
     <string name="verba_home_failed">Nie udało się wczytać strony startowej Verba</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Do kogo chcesz zadzwonić?</string>
@@ -129,8 +126,15 @@
     <string name="verba_search_hint">Szukaj wiadomości, czatów i osób</string>
     <string name="verba_search_chats">Czaty</string>
     <string name="verba_search_people">Osoby</string>
-    <string name="verba_search_messages">Wiadomości w V·Deskach</string>
+    <string name="verba_search_messages">Wiadomości</string>
     <string name="verba_search_too_short">Wpisz co najmniej 3 litery</string>
     <string name="verba_search_nothing">Nic nie znaleziono</string>
     <string name="verba_search_failed">Wyszukiwanie nie zadziałało</string>
+    <string name="verba_home_browse_desks">Przeglądaj V·Desks</string>
+    <string name="verba_home_activity_hint">Wzmianki, wątki</string>
+    <string name="verba_home_calls_hint">Ostatnie połączenia</string>
+    <string name="verba_home_calls_missed">Nieodebrane połączenia: %1$d</string>
+    <string name="verba_home_people">Osoby</string>
+    <string name="verba_home_starred">Oznaczone gwiazdką</string>
+    <string name="verba_home_recent">Ostatnie</string>
 </resources>

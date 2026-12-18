@@ -1,7 +1,7 @@
 import { t } from "../i18n"
 import { UserFacingError } from "../api/http"
 import { computed, reactive, watch } from "vue"
-import type { Avatar, Conversation, Coworker, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
+import type { Avatar, Conversation, Coworker, MembersChange, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
 import {
     archiveConversation,
     firstProblemOf,
@@ -50,7 +50,7 @@ import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
 import { loadLiveCalls, type StaffCall } from "../api/calls"
 import { nameChatsWith, receiveCallEvent, resetCalls } from "./calls"
-import { mentionsIn, setPersonNamer, slackNodesText } from "./mrkdwn"
+import { callsEveryoneIn, mentionsIn, setPersonNamer, slackNodesText } from "./mrkdwn"
 import { clearDrafts } from "./drafts"
 import { session } from "../session/session"
 import { notificationTextOf, plainTextOf } from "./messageText"
@@ -280,6 +280,8 @@ export function deskTitle(desk: SlackDesk): string {
 }
 
 export const isOpsConversation = (conversation: Conversation) => !!conversation.context_type
+
+export const isAikuDesk = (conversation: Conversation) => conversation.members_can_invite !== undefined && conversation.members_can_invite !== null
 
 export const starKeyOf = (target: ChatTarget) => (target.kind === "verba" ? `dm-${target.ulid}` : `slack-${target.id}`)
 
@@ -545,6 +547,49 @@ watch(isWindowFocused, (focused) => {
 
 watch(() => verba.section, () => markVisibleChatRead())
 
+export function takeMembersChange(change: MembersChange) {
+    const conversation = verba.conversations.find((candidate) => candidate.ulid === change.conversation_ulid)
+    const isIn = change.participants.some((participant) => participant.id === verba.myId)
+    if (!conversation) {
+        if (isIn) {
+            reloadConversationsSoon()
+        }
+        return
+    }
+    const wasIn = conversation.participants.some((participant) => participant.id === verba.myId)
+    conversation.is_open = change.is_open
+    conversation.participants = change.participants
+    conversation.member_events = change.member_events
+    if (change.members_can_invite !== undefined) {
+        const isCreator = !!verba.myId && change.creator_id === verba.myId
+        conversation.creator_id = change.creator_id ?? null
+        conversation.members_can_invite = change.members_can_invite
+        conversation.image = change.image ?? null
+        conversation.can_manage = isIn && isCreator
+        conversation.can_invite = isIn && change.members_can_invite !== null && (isCreator || !!change.members_can_invite)
+    }
+    if (wasIn && !isIn && !conversation.my_left_at) {
+        conversation.my_left_at = new Date().toISOString()
+    } else if (isIn && conversation.my_left_at) {
+        conversation.my_left_at = null
+    }
+}
+
+export function takeDeskUpdate(updated: Conversation) {
+    const conversation = verba.conversations.find((candidate) => candidate.ulid === updated.ulid)
+    if (!conversation) {
+        return
+    }
+    conversation.is_open = updated.is_open
+    conversation.participants = updated.participants
+    conversation.member_events = updated.member_events
+    conversation.can_invite = updated.can_invite
+    conversation.can_manage = updated.can_manage
+    conversation.creator_id = updated.creator_id
+    conversation.members_can_invite = updated.members_can_invite
+    conversation.image = updated.image ?? null
+}
+
 function reloadConversationsSoon() {
     clearTimeout(conversationReloadTimer)
     conversationReloadTimer = setTimeout(() => void reloadConversations().catch(() => undefined), 400)
@@ -791,9 +836,12 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
     desk.unread_count += 1
     const isDirect = directDeskIds.value.has(channelId)
-    const mentionsMe = !!message && mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId)
+    const mentionsMe = !!message && (callsEveryoneIn(message.nodes) || mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId))
     if (mentionsMe) {
         desk.unread_mentions += 1
+    }
+    if (!message && !isDirect) {
+        reloadDesksSoon()
     }
     if (isDirect || mentionsMe) {
         const sender = message?.author?.name ? personName(message.author.user_id, message.author.name) : deskTitle(desk)
@@ -826,6 +874,9 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
             break
         case "staff-conversation-archived":
             reloadConversationsSoon()
+            break
+        case "staff-conversation-members":
+            takeMembersChange(payload as unknown as MembersChange)
             break
         case "slack-message":
             receiveSlackMessage(payload)

@@ -7,6 +7,8 @@
 
 namespace App\Actions\Web\WebsiteVisitor;
 
+use App\Actions\Web\WebpageAbTest\LinkWebpageAbTestExposuresToWebUser;
+use App\Actions\Web\WebpageAbTest\RecordWebpageAbTestExposure;
 use App\Actions\CRM\Customer\SyncCustomerWebActivities;
 use App\Actions\Web\Website\Hydrators\WebsiteHydrateNumberHitsLast24Hours;
 use App\Actions\Web\Website\Hydrators\WebsiteHydrateNumberVisitorsLast24Hours;
@@ -38,7 +40,8 @@ class ProcessWebsiteVisitorTracking
         string $currentUrl,
         ?string $referrer,
         array $geoLocation,
-        ?string $visitorUuid = null
+        ?string $visitorUuid = null,
+        ?array $abTest = null
     ): void {
         if (IsBot::run($userAgent)) {
             return;
@@ -81,6 +84,16 @@ class ProcessWebsiteVisitorTracking
         }
 
         StoreWebsitePageView::dispatch($visitor, $website, $currentUrl)->delay(5);
+
+        if ($visitorUuid) {
+            if ($abTest) {
+                RecordWebpageAbTestExposure::run($visitor, $visitorUuid, $abTest);
+            }
+
+            if ($visitor->web_user_id) {
+                LinkWebpageAbTestExposuresToWebUser::run($visitorUuid, $visitor->web_user_id);
+            }
+        }
 
         WebsiteHydrateNumberVisitorsLast24Hours::dispatch($website->id)->delay(900);
 

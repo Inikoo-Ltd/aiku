@@ -6,13 +6,15 @@ struct VerbaEmojiGroup: Hashable, Sendable {
 }
 
 struct VerbaPreviewFile: Identifiable, Hashable, Sendable {
-    let id: Int
+    let messageID: Int
+    var position = 0
     let name: String
     let kind: String
     let size: String?
     var url: String?
 
     var isImage: Bool { kind == "Image" }
+    var id: String { "\(messageID)-\(position)" }
 }
 
 enum VerbaPickerItems {
@@ -32,12 +34,16 @@ enum VerbaPickerItems {
     }
 
     static func previewFiles(in messages: [VerbaMessage]) -> [VerbaPreviewFile] {
-        messages.compactMap { message in
-            switch message.attachment {
-            case .photo(let label): VerbaPreviewFile(id: message.id, name: label, kind: "Image", size: nil, url: message.fileURL ?? message.imageURL)
-            case .file(let name, let kind, let size): VerbaPreviewFile(id: message.id, name: name, kind: kind, size: size, url: message.fileURL)
+        messages.flatMap { message in
+            let first: VerbaPreviewFile? = switch message.attachment {
+            case .photo(let label): VerbaPreviewFile(messageID: message.id, name: label, kind: "Image", size: nil, url: message.fileURL ?? message.imageURL)
+            case .file(let name, let kind, let size): VerbaPreviewFile(messageID: message.id, name: name, kind: kind, size: size, url: message.fileURL)
             default: nil
             }
+            let more = message.moreFiles.enumerated().map { index, file in
+                VerbaPreviewFile(messageID: message.id, position: index + 1, name: file.name, kind: file.isImage ? "Image" : file.kind, size: file.isImage ? nil : file.size, url: file.fileURL ?? file.imageURL)
+            }
+            return (first.map { [$0] } ?? []) + more
         }
     }
 }

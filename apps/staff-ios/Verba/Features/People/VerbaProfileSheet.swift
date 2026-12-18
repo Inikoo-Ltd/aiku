@@ -17,7 +17,7 @@ struct VerbaProfileSheet: View {
         if let person = store.person(personID) {
             VStack(alignment: .leading, spacing: 14) {
                 identity(person)
-                if let status = person.status {
+                if let status = person.shownStatus {
                     Text(verbatim: status)
                         .font(.system(size: 14))
                         .foregroundStyle(VerbaColor.text)
@@ -114,9 +114,9 @@ struct VerbaProfileSheet: View {
                         }
                     }
                 }
-                Text(person.isOnline ? "Active now" : "Away")
+                Text(verbatim: person.presenceLabel)
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(person.isOnline ? VerbaColor.online : VerbaColor.muted)
+                    .foregroundStyle(person.isQuiet ? VerbaColor.quiet : person.isOnline ? VerbaColor.online : VerbaColor.muted)
             }
             Spacer(minLength: 0)
         }

@@ -5,7 +5,9 @@ import type { Message } from "../api/types"
 import { firstProblemOf, startConversation, type ChatPlace } from "../api/verba"
 import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { dayOf, relativeAgo } from "../state/messageText"
-import { activeConversation, activeDesk, conversationTitle, deskTitle, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
+import { memberEventText } from "../state/memberEvents"
+import AikuDeskPeopleView from "./AikuDeskPeopleView.vue"
+import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
 import Icon from "./Icon.vue"
@@ -278,6 +280,9 @@ const writeBlockedReason = computed(() => {
     if (activeConversation.value?.is_alerts_feed && !verba.replyTo) {
         return t("Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.")
     }
+    if (activeConversation.value && isAikuDesk(activeConversation.value) && activeConversation.value.my_left_at) {
+        return t("You are no longer in this V·Desk.")
+    }
     const header = slackHeader.value
     if (header?.is_archived) {
         return t("This V·Desk is archived.")
@@ -293,6 +298,7 @@ interface Row {
     isContinuation?: boolean
     verbaMessage?: Message
     slackMessage?: (typeof verba.slackMessages)[number][number]
+    memberLine?: string
 }
 
 type SlackRowMessage = (typeof verba.slackMessages)[number][number]
@@ -349,7 +355,24 @@ const rows = computed<Row[]>(() => {
         const desk = pairedDesk.value
         const slackMessages = desk ? verba.slackMessages[desk.id] ?? [] : []
         if (!slackMessages.length) {
-            return verbaMessages.map(verbaRow)
+            const oldestLoaded = verbaMessages.find((message) => message.id > 0)
+            const shownFrom = verba.hasOlder[target.ulid] !== false && oldestLoaded ? new Date(oldestLoaded.created_at ?? 0).getTime() : -Infinity
+            const events = (activeConversation.value?.member_events ?? []).filter((event) => new Date(event.at).getTime() >= shownFrom)
+            const withLines: Row[] = []
+            let eventIndex = 0
+            const pushLinesUntil = (until: number) => {
+                while (eventIndex < events.length && new Date(events[eventIndex].at).getTime() <= until) {
+                    const event = events[eventIndex++]
+                    previous = null
+                    withLines.push({ ...withDay(`e${event.kind}-${event.user_id ?? 0}-${event.subject_id ?? 0}-${event.at}`, event.at), memberLine: memberEventText(event) })
+                }
+            }
+            for (const message of verbaMessages) {
+                pushLinesUntil(message.id < 0 ? Infinity : new Date(message.created_at ?? 0).getTime())
+                withLines.push(verbaRow(message))
+            }
+            pushLinesUntil(Infinity)
+            return withLines
         }
         const oldestVerba = verbaMessages.find((message) => message.id > 0)
         const horizon = Math.max(
@@ -552,6 +575,13 @@ defineExpose({ focusComposer })
                         <span>{{ subtitle }}</span>
                     </span>
                 </div>
+                <div v-else-if="activeConversation && isAikuDesk(activeConversation)" class="head-team">
+                    <PersonAvatar :name="title" :url="activeConversation.image?.original ?? null" :colour-id="0" :size="30" :radius="999" />
+                    <span class="head-text">
+                        <strong>{{ title }}</strong>
+                        <span>{{ subtitle }}</span>
+                    </span>
+                </div>
                 <div v-else class="head-text">
                     <strong>{{ title }}</strong>
                     <span>{{ subtitle }}</span>
@@ -591,6 +621,7 @@ defineExpose({ focusComposer })
             <Transition name="tab-fade">
                 <ChatFilesView v-if="chatPlace && chatView === 'files'" :place="chatPlace" @open-messages="chatView = 'messages'" />
                 <ChatStatsView v-else-if="chatPlace && chatView === 'stats'" :place="chatPlace" />
+                <AikuDeskPeopleView v-else-if="chatView === 'people' && activeConversation && isAikuDesk(activeConversation)" :conversation="activeConversation" @person="(userId) => (personId = userId)" />
                 <ChatPeopleView v-else-if="chatView === 'people' && activeConversation" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
                 <DeskPeopleView v-else-if="chatView === 'people' && verba.active?.kind === 'slack'" :channel-id="verba.active.id" @person="(userId) => (personId = userId)" />
                 <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
@@ -652,6 +683,7 @@ defineExpose({ focusComposer })
                             @versions="(message) => (slackDialog = { mode: 'versions', message })"
                             @person="(userId) => (personId = userId)"
                         />
+                        <p v-else-if="row.memberLine" class="member-line">{{ row.memberLine }}</p>
                     </template>
                 </section>
             </div>
@@ -1036,6 +1068,15 @@ defineExpose({ focusComposer })
     align-self: center;
     color: var(--chat-muted);
     font-size: 13px;
+}
+
+.member-line {
+    align-self: center;
+    max-width: 80%;
+    margin: 4px auto;
+    text-align: center;
+    color: var(--chat-muted);
+    font-size: 12.5px;
 }
 
 .view-enter {

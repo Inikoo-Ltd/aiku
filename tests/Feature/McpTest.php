@@ -3928,6 +3928,23 @@ describe('carrier quote tool', function () {
         ]);
     });
 
+    test('a full UK postcode is matched on its outward code, so a district is never read as another one', function () {
+        App\Models\Dispatching\CarrierRateCard::create([
+            'group_id' => $this->organisation->group_id, 'organisation_id' => $this->organisation->id, 'carrier' => 'TestUk', 'service' => 'Next day',
+            'valid_from' => '2026-01-01', 'valid_to' => '2026-12-31', 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 0,
+            'zones' => [
+                ['name' => 'North', 'match' => [['country' => 'GB', 'postcodes' => ['FK10', 'AB']]], 'bands' => ['20' => 15], 'extra_kg' => null],
+                ['name' => 'Scotland', 'match' => [['country' => 'GB', 'postcodes' => ['FK', 'G']]], 'bands' => ['20' => 8], 'extra_kg' => null],
+                ['name' => 'London', 'match' => [['country' => 'GB', 'postcodes' => ['W1', 'E1']]], 'bands' => ['20' => 7], 'extra_kg' => null],
+                ['name' => 'Mainland', 'match' => [['country' => 'GB']], 'bands' => ['20' => 5], 'extra_kg' => null],
+            ],
+        ]);
+        $zone = fn (string $postcode) => mcpTestCarrierQuotes($this->organisation, 'GB', $postcode, 3)['quotes'][0]['zone'];
+
+        expect(array_map($zone, ['FK1 1AA', 'FK10 1AA', 'AB11 5HS', 'G12 8QQ', 'GL1 1AA', 'W1K 1AA', 'W10 5AA', 'E1 6AN', 'E17 4BW', 'EH1 1AA']))
+            ->toBe(['Scotland', 'North', 'North', 'Scotland', 'Mainland', 'London', 'Mainland', 'London', 'Mainland', 'Mainland']);
+    });
+
     test('prices a parcel with every valid card, cheapest first, by band, extra kg and surcharge', function () {
         $quotes = mcpTestCarrierQuotes($this->organisation, 'ES', '28-001', 3);
         expect(array_column($quotes['quotes'], 'carrier'))->toBe(['TestSlow', 'TestFast'])
@@ -4826,7 +4843,7 @@ describe('customer service tools', function () {
         $colleague = guestWithoutPositions($this->organisation->group)->getUser();
         $agent     = App\Models\Chat\ChatAgent::firstOrCreate(['user_id' => $colleague->id], ['max_concurrent_chats' => 5, 'is_online' => false, 'current_chat_count' => 0]);
         App\Models\Chat\MetaChatAssignment::create(['meta_channel_id' => $whatsapp->meta_channel_id, 'meta_chat_session_id' => $whatsapp->id, 'chat_agent_id' => $agent->id, 'status' => App\Enums\CRM\Livechat\ChatAssignmentStatusEnum::ACTIVE->value, 'assigned_by' => App\Enums\CRM\Livechat\ChatAssignmentAssignedByEnum::AGENT->value, 'assigned_at' => now()]);
-        mcpTestWhatsappWroteAt($whatsapp, now()->subMinute());
+        mcpTestWhatsappWroteAt($whatsapp, now()->subSeconds(20));
         expect($listed([]))->toBeNull()
             ->and($listed(['held_unanswered_only' => true]))->toBeNull();
 
@@ -5650,7 +5667,7 @@ describe('customer service tools', function () {
             return collect(json_decode((string) app(App\Mcp\Tools\CustomerServiceInboxTool::class)->handle(new Laravel\Mcp\Request(['limit' => 300, 'held_unanswered_only' => true]))->content(), true)['waiting'] ?? [])->contains('chat_id', $this->chat->ulid);
         };
 
-        $this->chat->update(['last_visitor_message_at' => now()->subMinute(), 'last_agent_message_at' => null]);
+        $this->chat->update(['last_visitor_message_at' => now()->subSeconds(20), 'last_agent_message_at' => null]);
         expect($listed())->toBeFalse();
 
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
@@ -5681,7 +5698,7 @@ describe('customer service tools', function () {
         $recordOpened()->assertHasErrors(['not a chat a colleague opened']);
 
         $this->chat->messages()->whereIn('sender_type', ['guest', 'user'])->update(['is_read' => true]);
-        $this->chat->update(['last_visitor_message_at' => now()->subMinute()]);
+        $this->chat->update(['last_visitor_message_at' => now()->subSeconds(20)]);
         expect($listed())->toBeFalse();
 
         $this->chat->update(['channel' => App\Enums\CRM\Livechat\ChatChannelEnum::EMAIL, 'last_visitor_message_at' => now()->subMinutes(4)]);
@@ -6411,6 +6428,51 @@ describe('product packaging tool', function () {
 
         $this->orgStock->tradeUnits()->syncWithoutDetaching([App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, App\Models\Goods\TradeUnit::factory()->definition())->id => ['quantity' => 1]]);
         $call($measured)->assertOk()->assertSee('one trade unit');
+    });
+
+    test('records non-packaging materials per material, shares SKO weights between units, keeps other materials and reverts', function () {
+        $call = fn (array $items) => AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\TradeUnitNonPackagingTool::class, [
+            'organisation' => $this->organisation->code,
+            'items'        => $items,
+            'request_text' => 'enter the manuals',
+        ]);
+        $materials = fn () => Illuminate\Support\Arr::get($this->tradeUnit->refresh()->compliance ?? [], 'non_packaging_materials', []);
+        App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($this->tradeUnit, ['non_packaging_pe' => 1.2], strict: false);
+
+        $call([['sko' => 'NOPE-1', 'lines' => [['material' => 'paper', 'weight_g' => 2.5]]]])->assertHasErrors(['Unknown SKO codes']);
+        $call([['sko' => $this->orgStock->code, 'lines' => [['material' => 'metal', 'weight_g' => 2.5]]]])->assertHasErrors();
+
+        $call([['sko' => $this->orgStock->code, 'lines' => [
+            ['material' => 'paper', 'weight_g' => 2.5, 'description' => 'Manual'],
+            ['material' => 'paper', 'weight_g' => 0.5, 'quantity' => 2, 'description' => 'Leaflet'],
+        ]]])->assertOk()->assertSee('"result":"recorded"');
+        expect($materials())->toEqual(['pe' => 1.2, 'paper' => 3.5]);
+
+        $call([['trade_unit' => strtolower($this->tradeUnit->code), 'lines' => [['material' => 'paper', 'weight_g' => 3.5]]]])->assertOk()->assertSee('"result":"unchanged"');
+        $call([
+            ['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 9]]],
+            ['trade_unit' => $this->tradeUnit->code, 'lines' => [['material' => 'paper', 'weight_g' => 1]]],
+        ])->assertOk()->assertSee('different weights per unit');
+        $call([
+            ['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 3.5], ['material' => 'pe', 'weight_g' => 1.2]]],
+            ['trade_unit' => $this->tradeUnit->code, 'lines' => [['material' => 'pe', 'weight_g' => 1.2], ['material' => 'paper', 'weight_g' => 3.5]]],
+        ])->assertOk()->assertDontSee('different weights per unit');
+        expect($materials())->toEqual(['pe' => 1.2, 'paper' => 3.5])
+            ->and((new App\Mcp\Tools\TradeUnitNonPackagingTool())->name())->toBe('trade-unit-non-packaging-tool');
+
+        $this->orgStock->tradeUnits()->updateExistingPivot($this->tradeUnit->id, ['quantity' => 5]);
+        $call([['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 10], ['material' => 'pe', 'weight_g' => 0]]]])->assertOk()->assertSee('"result":"recorded"');
+        expect($materials())->toEqual(['paper' => 2.0]);
+
+        $mcpChange = App\Models\SysAdmin\McpChange::where('type', App\Enums\SysAdmin\McpChange\McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING)->latest('id')->first();
+        AikuServer::actingAs($this->user)->tool(App\Mcp\Tools\AiChangesTool::class, [
+            'revert_id'    => $mcpChange->id,
+            'request_text' => 'undo that',
+        ])->assertOk()->assertSee('reverted_at');
+        expect($materials())->toEqual(['pe' => 1.2, 'paper' => 3.5]);
+
+        $this->orgStock->tradeUnits()->syncWithoutDetaching([App\Actions\Goods\TradeUnit\StoreTradeUnit::make()->action($this->group, App\Models\Goods\TradeUnit::factory()->definition())->id => ['quantity' => 1]]);
+        $call([['sko' => $this->orgStock->code, 'lines' => [['material' => 'paper', 'weight_g' => 1]]]])->assertOk()->assertSee('one trade unit');
     });
 });
 

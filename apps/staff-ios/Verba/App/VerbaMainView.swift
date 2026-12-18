@@ -81,8 +81,20 @@ struct VerbaMainView: View {
         .onChange(of: authStore.isSignedIn, initial: true) { _, isSignedIn in
             LiveUpdates.shared.setSignedIn(isSignedIn)
             push.setSignedIn(isSignedIn)
+            if !isSignedIn { push.showOnIcon(unread: 0) }
+        }
+        .onChange(of: store.iconUnread, initial: true) { _, unread in
+            push.showOnIcon(unread: unread)
+        }
+        .onChange(of: VerbaSettings.shared.showsUnreadOnIcon) { _, _ in
+            push.showOnIcon(unread: store.iconUnread)
         }
         .task(id: push.opened) {
+            if push.opened?.isCall == true {
+                await calls.refreshLive()
+                push.opened = nil
+                return
+            }
             guard let ulid = push.opened?.conversationULID else { return }
             if store.chatID(forULID: ulid) == nil {
                 await store.refresh()
@@ -140,7 +152,9 @@ struct VerbaMainView: View {
             calls.isShowingCallScreen
         } set: { isShown in
             guard !isShown else { return }
-            if calls.incoming != nil {
+            if calls.cameraCheck != nil {
+                calls.finishCameraCheck(withCamera: nil)
+            } else if calls.incoming != nil {
                 calls.decline()
             } else if calls.active != nil {
                 calls.minimise()

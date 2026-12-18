@@ -40,10 +40,10 @@ const MORE_WAITING = 10
 const MOST_WAITING = 30
 
 const levelStyles = {
-    green: { box: "border-emerald-400 bg-emerald-400/10 shadow-[0_0_12px_rgba(52,211,153,0.5)]", badge: "bg-emerald-400 text-emerald-950", text: "text-emerald-400" },
-    yellow: { box: "border-amber-300 bg-amber-300/10 shadow-[0_0_12px_rgba(252,211,77,0.6)]", badge: "bg-amber-300 text-amber-900", text: "text-amber-300" },
-    orange: { box: "border-orange-400 bg-orange-400/15 shadow-[0_0_14px_rgba(251,146,60,0.7)]", badge: "bg-orange-400 text-orange-950", text: "text-orange-400" },
-    red: { box: "border-red-500 bg-red-500/15 shadow-[0_0_16px_rgba(239,68,68,0.8)]", badge: "bg-red-500 text-white", text: "text-red-400" },
+    green: { box: "border-emerald-400 bg-emerald-400/10 shadow-[0_0_12px_rgba(52,211,153,0.5)]", badge: "bg-emerald-400 text-emerald-950", text: "text-[var(--chat-green)]" },
+    yellow: { box: "border-amber-300 bg-amber-300/10 shadow-[0_0_12px_rgba(252,211,77,0.6)]", badge: "bg-amber-300 text-amber-900", text: "text-[var(--chat-yellow)]" },
+    orange: { box: "border-orange-400 bg-orange-400/15 shadow-[0_0_14px_rgba(251,146,60,0.7)]", badge: "bg-orange-400 text-orange-950", text: "text-[color:color-mix(in_srgb,#f97316_70%,var(--chat-text))]" },
+    red: { box: "border-red-500 bg-red-500/15 shadow-[0_0_16px_rgba(239,68,68,0.8)]", badge: "bg-red-500 text-white", text: "text-[var(--chat-red)]" },
 }
 
 const backlogLevel = computed(() => {
@@ -130,7 +130,7 @@ onUnmounted(holdPeek)
         <div v-else-if="layout.user?.is_agent" class="w-full mb-1 cursor-pointer" @click="reopen(live.url ?? backlogUrl)">
             <div class="border-2 mb-6" :class="[boxClass, layout.messagingSidebar.show ? 'flex flex-wrap items-center gap-2 rounded-xl px-2 pt-2 pb-3' : 'w-fit mx-auto flex flex-col items-center gap-y-2 rounded-2xl px-0.5 pt-2 pb-3']">
                 <FontAwesomeIcon icon="fal fa-user-clock" class="w-4 shrink-0 text-center text-sm" :class="live.sessions ? levelStyles.red.text : backlogLevel.text" fixed-width aria-hidden="true" />
-                <span v-if="layout.messagingSidebar.show" class="flex-1 text-xs font-semibold text-white">{{ ctrans('Customers waiting') }}</span>
+                <span v-if="layout.messagingSidebar.show" class="flex-1 text-xs font-semibold text-[var(--chat-text)]">{{ ctrans('Customers waiting') }}</span>
 
                 <div v-if="live.sessions" class="h-9 min-w-[2.25rem] px-1.5 rounded-xl flex flex-col items-center justify-center bg-red-500 text-white font-bold tabular-nums leading-none animate-pulse">
                     <span class="text-sm">{{ live.sessions > 99 ? '99+' : live.sessions }}</span>
@@ -147,7 +147,7 @@ onUnmounted(holdPeek)
                         :key="channel.key"
                         v-tooltip="ctrans(':channel: :count waiting', { channel: channel.label, count: channel.sessions })"
                         class="h-6 min-w-[2.25rem] px-1.5 rounded-lg flex items-center justify-center gap-1 text-[11px] font-semibold tabular-nums"
-                        :class="channel.sessions ? 'bg-white/10 text-white hover:bg-white/20' : 'text-[var(--chat-muted)]'"
+                        :class="channel.sessions ? 'bg-[var(--chat-line)] text-[var(--chat-text)] hover:opacity-80' : 'text-[var(--chat-muted)]'"
                         @click.stop="toggle(channel.url ?? backlogUrl)">
                         <FontAwesomeIcon :icon="channel.icon" fixed-width aria-hidden="true" />
                         <span>{{ compactCount(channel.sessions) }}</span>
@@ -157,7 +157,7 @@ onUnmounted(holdPeek)
                 <button
                     v-if="soundBlocked"
                     v-tooltip="ctrans('The browser is keeping alert sounds off. Click to turn them on.')"
-                    class="h-8 w-8 flex items-center justify-center text-xs text-amber-300 hover:text-white animate-pulse"
+                    class="h-8 w-8 flex items-center justify-center text-xs text-[var(--chat-yellow)] hover:text-[var(--chat-text)] animate-pulse"
                     @click.stop="unlockSound">
                     <FontAwesomeIcon icon="fal fa-volume-slash" fixed-width aria-hidden="true" />
                 </button>

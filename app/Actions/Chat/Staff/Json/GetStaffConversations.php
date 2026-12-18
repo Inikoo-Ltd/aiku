@@ -92,6 +92,7 @@ class GetStaffConversations
                 'participants',
                 'events.actor',
                 'events.subject',
+                'image',
                 'slackChannel:id,detached_at',
                 'context' => fn (MorphTo $morphTo) => $morphTo->morphWith([
                     DeliveryNote::class   => ['organisation', 'warehouse'],

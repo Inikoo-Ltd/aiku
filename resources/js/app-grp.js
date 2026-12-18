@@ -26,6 +26,7 @@ import { setAgentOrganisations, withAgentRoutes } from "@/Composables/useAgentRo
 import { cacheCurrentRoute } from "@/Composables/cacheCurrentRoute";
 import { reloadOnNewBuild } from "@/Composables/reloadOnNewBuild";
 import { cancelPageLoadsOnLeave } from "@/Composables/cancelPageLoadsOnLeave";
+import { reloadOnEdgeChallenge } from "@/Composables/reloadOnEdgeChallenge";
 import { ctrans } from "@/Composables/useTrans";
 import { skipUnchangedTooltips } from "@/Composables/skipUnchangedTooltips";
 import { useFlagEmojiFont } from "@/Composables/flagEmojiFont";
@@ -92,6 +93,7 @@ router.on("before", (event) => {
 });
 reloadOnNewBuild(router);
 cancelPageLoadsOnLeave(router);
+reloadOnEdgeChallenge(router);
 trackVisitStarts(router);
 prefetchInboxListOnVisit(router);
 

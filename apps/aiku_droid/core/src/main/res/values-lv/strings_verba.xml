@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Pārsūtīts</string>
     <string name="verba_forward_failed">Ziņa netika pārsūtīta</string>
     <string name="verba_search_in_chat">Meklēt čatā</string>
-    <string name="verba_search_close">Aizvērt meklēšanu</string>
-    <string name="verba_search_position">%1$d no %2$d</string>
-    <string name="verba_search_older">Vecāks rezultāts</string>
-    <string name="verba_search_newer">Jaunāks rezultāts</string>
 
     <string name="verba_join_title">Pievienoties Verba</string>
     <string name="verba_join_body">Savienojiet savu Slack ar Verba, lai rakstītu tiešajās ziņās un darba čatos.</string>

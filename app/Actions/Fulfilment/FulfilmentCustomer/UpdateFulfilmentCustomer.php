@@ -84,6 +84,12 @@ class UpdateFulfilmentCustomer extends OrgAction
             data_forget($modelData, 'courier_email');
         }
 
+        if (Arr::exists($modelData, 'usual_parcel_size')) {
+            preg_match_all('/\d+/', (string) $modelData['usual_parcel_size'], $sides);
+            data_set($modelData, 'data.usual_parcel_dimensions', array_map('intval', $sides[0]) ?: null);
+            data_forget($modelData, 'usual_parcel_size');
+        }
+
         foreach ($modelData as $key => $value) {
             data_set(
                 $modelData,
@@ -223,6 +229,7 @@ class UpdateFulfilmentCustomer extends OrgAction
             'click_and_drop_shipping_account_name' => ['sometimes', 'nullable', 'string', 'max:50'],
             'courier_label_name'                   => ['sometimes', 'nullable', 'string', 'max:15', 'regex:/^\s*[A-Za-z]{3,}\s*$/'],
             'courier_email'                        => ['sometimes', 'nullable', 'email', 'max:255'],
+            'usual_parcel_size'                    => ['sometimes', 'nullable', 'string', 'regex:/^\s*[1-9][0-9]{0,2}(\s*[x×]\s*[1-9][0-9]{0,2}){2}\s*(cm)?\s*$/iu'],
         ];
     }
 
@@ -230,6 +237,7 @@ class UpdateFulfilmentCustomer extends OrgAction
     {
         return [
             'courier_label_name.regex' => __('One word of at least three letters, without spaces or numbers.'),
+            'usual_parcel_size.regex'  => __('Length, width and height in whole cm, e.g. 20 x 20 x 20.'),
         ];
     }
 

@@ -6,6 +6,7 @@
 
 namespace App\Actions\Chat\Staff;
 
+use App\Actions\Tasks\GetAikuAssistant;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Events\StaffConversationArchived;
 use App\Events\StaffConversationMembersChanged;
@@ -82,7 +83,7 @@ class ArchiveVerbaLeaverChats
 
     public static function isLeaverOf(User $leaver, User $admin): bool
     {
-        return !$leaver->status && !$leaver->is_bot && $leaver->group_id === $admin->group_id && !$leaver->is($admin);
+        return !$leaver->status && !$leaver->is_bot && $leaver->username !== GetAikuAssistant::USERNAME && $leaver->group_id === $admin->group_id && !$leaver->is($admin);
     }
 
     public static function mayClear(User $admin): bool
@@ -95,7 +96,7 @@ class ArchiveVerbaLeaverChats
      */
     public static function leaversWithChats(Group $group): Collection
     {
-        return User::where('group_id', $group->id)->where('status', false)->where('is_bot', false)
+        return User::where('group_id', $group->id)->where('status', false)->where('is_bot', false)->where('username', '!=', GetAikuAssistant::USERNAME)
             ->whereExists(fn ($query) => $query->select(DB::raw(1))
                 ->from('staff_conversation_participants as membership')
                 ->whereColumn('membership.user_id', 'users.id')

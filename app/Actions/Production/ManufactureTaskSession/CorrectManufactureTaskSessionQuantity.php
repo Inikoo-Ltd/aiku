@@ -192,12 +192,12 @@ class CorrectManufactureTaskSessionQuantity extends OrgAction
         $session->is_under_target = CloseManufactureTaskSession::make()->isUnderTarget($session);
         $session->save();
 
-        if ($recipeStep) {
-            TakeMixRawMaterialsFromStock::run($session, $recipeStep);
-        }
         $pool = ShareMixPool::make();
         foreach ($pool->shareOut($session, $task->refresh(), $session->mix_pool_key, $sharedWith) as $share) {
             CalculateJobOrderItemTaskQuantities::run($share->jobOrderItemTask);
+        }
+        if ($recipeStep) {
+            TakeMixRawMaterialsFromStock::run($session, $recipeStep);
         }
         $pool->fill($session->production_id, $session->mix_pool_key);
 

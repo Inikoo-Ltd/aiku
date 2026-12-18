@@ -194,6 +194,24 @@ use App\Actions\Iris\Media\DownloadIrisAttachment;
 use App\Actions\Helpers\Media\SaveModelImages;
 use Inertia\Testing\AssertableInertia;
 use Lorisleiva\Actions\ActionRequest;
+use App\Actions\Web\WebpageAbTest\GetRunningWebpageAbTest;
+use App\Actions\Web\WebpageAbTest\GetWebpageAbTestResults;
+use App\Actions\Web\WebpageAbTest\LinkWebpageAbTestExposuresToWebUser;
+use App\Actions\Web\WebpageAbTest\RecordWebpageAbTestClicks;
+use App\Actions\Web\WebpageAbTest\RecordWebpageAbTestExposure;
+use App\Actions\Web\WebpageAbTest\StartWebpageAbTest;
+use App\Actions\Web\WebpageAbTest\StopWebpageAbTest;
+use App\Actions\Web\WebpageAbTest\StoreWebpageAbTest;
+use App\Actions\Web\WebsiteFeaturedLine\CheckWebsiteHomepageBanners;
+use App\Actions\Web\WebsiteFeaturedLine\ConfirmWebsiteHomepageBanners;
+use App\Actions\Web\WebsiteFeaturedLine\GetWebsiteFeaturedLines;
+use App\Actions\Web\WebsiteFeaturedLine\GetWebsiteHomepageBannerState;
+use App\Enums\Web\WebpageAbTest\WebpageAbTestStateEnum;
+use App\Enums\Web\WebsiteFeaturedLine\WebsiteFeaturedLineAudienceEnum;
+use App\Enums\Web\WebsiteFeaturedLine\WebsiteFeaturedLineReasonEnum;
+use App\Models\Web\WebpageAbTest;
+use App\Models\Web\WebsiteFeaturedLine;
+use App\Models\Web\WebsiteVisitor;
 use Lorisleiva\Actions\Decorators\JobDecorator;
 
 use function Pest\Laravel\actingAs;
@@ -5589,3 +5607,257 @@ test('storefront json links product images on the website domain, not on the med
 
     $website->settings = $originalSettings;
 })->depends('launch website', 'create catalogue webpages');
+
+function abTestIrisRequest(Website $website, ?string $arm, bool $loggedIn = false): ActionRequest
+{
+    $request = ActionRequest::createFrom(Request::create('https://'.$website->domain));
+    $request->merge(['website' => $website]);
+    $request->headers->set('X-Logged-Status', $loggedIn ? 'In' : 'Out');
+    if ($arm) {
+        $request->headers->set('X-Aiku-Ab', $arm);
+    }
+
+    return $request;
+}
+
+test('a/b test splits a page between versions at the edge and serves each arm its own layout (HELP-5338)', function (Website $website) {
+    config()->set('iris.cache.webpage_path.ttl', 0);
+    config()->set('iris.cache.webpage.ttl', 0);
+    $website->storefront->update(['canonical_url' => 'https://'.$website->domain]);
+    $website->update(['cloudflare_zone_id' => 'zone-ab', 'cloudflare_token' => encrypt('token-ab')]);
+
+    $versionPage = StoreWebpage::make()->action($website->storefront, array_merge(Webpage::factory()->definition(), ['sub_type' => WebpageSubTypeEnum::ADS_TESTING->value]));
+    $versionPage->update(['published_layout' => ['web_blocks' => [[
+        'type'       => 'text',
+        'show'       => true,
+        'visibility' => ['in' => true, 'out' => true],
+        'web_block'  => ['layout' => ['data' => ['fieldValue' => ['value' => 'Big hand made banner']]]],
+    ]]]]);
+
+    $otherRule = ['action' => 'rewrite', 'description' => 'aiku iris: drop the tracking parameters', 'enabled' => true, 'expression' => 'true', 'action_parameters' => ['uri' => ['query' => ['expression' => 'remove_query_args(http.request.uri.query, "gclid")']]]];
+    Http::fake([
+        'api.cloudflare.com/*' => fn ($request) => $request->method() === 'GET'
+            ? Http::response(['result' => ['rules' => [$otherRule]]])
+            : Http::response(['success' => true]),
+    ]);
+
+    expect(fn () => StoreWebpageAbTest::make()->action($website, [
+        'name'       => 'Homepage banner',
+        'webpage_id' => $website->storefront_id,
+        'variants'   => [
+            ['label' => 'Current', 'traffic_percent' => 60],
+            ['label' => 'Big banner', 'traffic_percent' => 50, 'source_webpage_id' => $versionPage->id],
+        ],
+    ]))->toThrow(ValidationException::class);
+
+    $test = StoreWebpageAbTest::make()->action($website, [
+        'name'       => 'Homepage banner',
+        'webpage_id' => $website->storefront_id,
+        'variants'   => [
+            ['label' => 'Current', 'traffic_percent' => 50],
+            ['label' => 'Big banner', 'traffic_percent' => 50, 'source_webpage_id' => $versionPage->id],
+        ],
+    ]);
+
+    expect($test->state)->toBe(WebpageAbTestStateEnum::DRAFT)
+        ->and(ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, $test->id.'-b')))->not->toHaveKey('ab_test');
+
+    $blankLayout = $versionPage->published_layout;
+    $versionPage->update(['published_layout' => []]);
+    expect(fn () => StartWebpageAbTest::make()->handle($test))->toThrow(ValidationException::class)
+        ->and($test->refresh()->state)->toBe(WebpageAbTestStateEnum::DRAFT);
+    $versionPage->update(['published_layout' => $blankLayout]);
+
+    app()->detectEnvironment(fn () => 'staging');
+    $refusal = rescue(fn () => StartWebpageAbTest::make()->handle($test), fn ($exception) => $exception, false);
+    app()->detectEnvironment(fn () => 'testing');
+    expect($refusal)->toBeInstanceOf(ValidationException::class)
+        ->and($refusal->getMessage())->toBe('Visitors are split only on the live websites, never from a local or staging copy.')
+        ->and($test->refresh()->state)->toBe(WebpageAbTestStateEnum::DRAFT);
+    Http::assertNotSent(fn ($request) => str_contains($request->url(), 'api.cloudflare.com'));
+
+    $test = StartWebpageAbTest::make()->handle($test);
+    expect($test->state)->toBe(WebpageAbTestStateEnum::RUNNING);
+
+    Http::assertSent(function ($request) use ($test) {
+        if ($request->method() !== 'PUT') {
+            return false;
+        }
+        $rules = $request->data()['rules'];
+        $armB  = $rules[2] ?? [];
+
+        return count($rules) === 3
+            && $rules[0]['description'] === 'aiku iris: drop the tracking parameters'
+            && str_contains($armB['expression'], 'http.cookie contains "iris_ab_'.$test->id.'=b"')
+            && str_contains($armB['expression'], 'not http.cookie contains "iris_ab_'.$test->id.'="')
+            && str_contains($armB['expression'], 'hash_in_range(0, 100, cf.random_seed) in {50..99}')
+            && str_contains($armB['expression'], 'not http.cookie contains "iris_vua"')
+            && str_contains($armB['action_parameters']['uri']['query']['expression'], '"aiku_ab"), "&aiku_ab='.$test->id.'-b")');
+    });
+
+    $armB = ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, $test->id.'-b'));
+    $armA = ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, $test->id.'-a'));
+    $loggedIn = ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, $test->id.'-b', loggedIn: true));
+    $other = ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, ($test->id + 1).'-b'));
+    $arrayRequest = ActionRequest::createFrom(Request::create('https://'.$website->domain.'/?aiku_ab[]=1'));
+    $arrayRequest->merge(['website' => $website]);
+    $arrayRequest->headers->set('X-Logged-Status', 'Out');
+    expect(ShowIrisWebpage::make()->handle(null, [], $arrayRequest))->not->toHaveKey('ab_test');
+
+    expect($armB['ab_test'])->toBe(['id' => $test->id, 'variant' => 'b'])
+        ->and(json_encode($armB['web_blocks']))->toContain('Big hand made banner')
+        ->and($armA['ab_test'])->toBe(['id' => $test->id, 'variant' => 'a'])
+        ->and(json_encode($armA['web_blocks']))->not->toContain('Big hand made banner')
+        ->and($loggedIn)->not->toHaveKey('ab_test')
+        ->and(json_encode($loggedIn['web_blocks']))->not->toContain('Big hand made banner')
+        ->and($other)->not->toHaveKey('ab_test');
+
+    app()->detectEnvironment(fn () => 'staging');
+    $refusal = rescue(fn () => StopWebpageAbTest::make()->handle($test), fn ($exception) => $exception, false);
+    app()->detectEnvironment(fn () => 'testing');
+    expect($refusal)->toBeInstanceOf(ValidationException::class)
+        ->and($refusal->getMessage())->toBe('Visitors are split only on the live websites, never from a local or staging copy.')
+        ->and($test->refresh()->state)->toBe(WebpageAbTestStateEnum::RUNNING);
+
+    $test = StopWebpageAbTest::make()->handle($test, ['winner_variant_id' => $test->variants->firstWhere('code', 'b')->id]);
+
+    expect($test->state)->toBe(WebpageAbTestStateEnum::STOPPED)
+        ->and($test->winnerVariant->code)->toBe('b')
+        ->and(GetRunningWebpageAbTest::run($website->storefront_id))->toBeNull();
+    Http::assertSent(fn ($request) => $request->method() === 'PUT' && count($request->data()['rules']) === 1);
+
+    return $test;
+})->depends('launch website');
+
+test('a/b test keeps the arm a visitor first saw, their clicks and their sign-up, and calls a winner only after enough days and visitors (HELP-5338)', function (WebpageAbTest $stoppedTest) {
+    $website = $stoppedTest->website;
+    Http::fake(['api.cloudflare.com/*' => fn ($request) => $request->method() === 'GET' ? Http::response(['result' => ['rules' => []]]) : Http::response(['success' => true])]);
+
+    $test = StartWebpageAbTest::make()->handle(StoreWebpageAbTest::make()->action($website, [
+        'name'       => 'Homepage banner, second run',
+        'webpage_id' => $stoppedTest->webpage_id,
+        'variants'   => [
+            ['label' => 'Current', 'traffic_percent' => 50],
+            ['label' => 'Big banner', 'traffic_percent' => 50, 'source_webpage_id' => $stoppedTest->variants->firstWhere('code', 'b')->source_webpage_id],
+        ],
+    ]));
+    $test->update(['started_at' => now()->subDays(3), 'minimum_new_visitors_per_variant' => 2]);
+
+    $visitor = WebsiteVisitor::create([
+        'group_id' => $website->group_id, 'organisation_id' => $website->organisation_id, 'shop_id' => $website->shop_id, 'website_id' => $website->id,
+        'session_id' => 'ab-session', 'visitor_hash' => 'ab-hash', 'device_type' => 'Smartphone', 'os' => 'Android', 'browser' => 'Chrome', 'user_agent' => 'Mozilla/5.0 Mobile',
+        'ip_hash' => 'ab-ip', 'first_seen_at' => now(), 'last_seen_at' => now(), 'is_new_visitor' => true,
+    ]);
+    $uuid = (string) Str::uuid();
+
+    $exposure = RecordWebpageAbTestExposure::run($visitor, $uuid, ['id' => $test->id, 'variant' => 'b']);
+    RecordWebpageAbTestExposure::run($visitor, $uuid, ['id' => $test->id, 'variant' => 'a']);
+    expect(RecordWebpageAbTestExposure::run($visitor, $uuid, ['id' => $stoppedTest->id, 'variant' => 'a']))->toBeNull()
+        ->and($exposure->refresh()->variant->code)->toBe('b')
+        ->and($exposure->device_class->value)->toBe('mobile')
+        ->and($test->exposures()->count())->toBe(1);
+
+    RecordWebpageAbTestClicks::run($uuid, $test->id, ['0:auto-banner' => 2, 'bad key' => 5, '1:text' => 1]);
+    expect($exposure->refresh()->number_clicks)->toBe(3)
+        ->and($exposure->clicks)->toEqualCanonicalizing(['0:auto-banner' => 2, '1:text' => 1]);
+
+    $webUser = createWebUser(createCustomer($website->shop));
+    expect(LinkWebpageAbTestExposuresToWebUser::run($uuid, $webUser->id))->toBe(1)
+        ->and(LinkWebpageAbTestExposuresToWebUser::run($uuid, $webUser->id))->toBe(0);
+
+    $results = GetWebpageAbTestResults::run($test->refresh());
+    expect($results['mobile']['variants'][1]['visitors'])->toBe(1)
+        ->and($results['desktop']['variants'][1]['visitors'])->toBe(0)
+        ->and($results['all']['verdict']['status'])->toBe('collecting')
+        ->and($results['all']['verdict']['days_left'])->toBe(25);
+
+    $verdict = GetWebpageAbTestResults::make();
+    $test->started_at = now()->subDays(30);
+    $test->minimum_new_visitors_per_variant = 500;
+    $variants = [
+        ['code' => 'a', 'is_control' => true, 'registrations' => 18, 'new_visitors' => 500],
+        ['code' => 'b', 'is_control' => false, 'registrations' => 39, 'new_visitors' => 500],
+    ];
+    expect($verdict->verdict($test, $variants)['status'])->toBe('winner')
+        ->and($verdict->verdict($test, $variants)['winner_code'])->toBe('b')
+        ->and($verdict->verdict($test, [$variants[0], [...$variants[1], 'registrations' => 22]])['status'])->toBe('no_difference')
+        ->and($verdict->verdict($test, [$variants[0], [...$variants[1], 'new_visitors' => 300]])['status'])->toBe('collecting');
+})->depends('a/b test splits a page between versions at the edge and serves each arm its own layout (HELP-5338)');
+
+test('automatic homepage banner takes over hand made banners nobody changed for 7 days, until the webmaster confirms them (HELP-5338)', function (Website $website) {
+    config()->set('iris.cache.webpage_path.ttl', 0);
+    config()->set('iris.cache.webpage.ttl', 0);
+    Queue::fake();
+
+    WebpageAbTest::where('webpage_id', $website->storefront_id)->update(['state' => WebpageAbTestStateEnum::STOPPED]);
+    GetRunningWebpageAbTest::forget($website->storefront_id);
+
+    [, $product] = createProduct($website->shop);
+    $family = $product->family;
+    $familyWebpage = $family->webpage ?? StoreProductCategoryWebpage::make()->action($family);
+    $familyWebpage->update(['state' => WebpageStateEnum::LIVE]);
+
+    WebsiteFeaturedLine::create([
+        'website_id' => $website->id, 'product_category_id' => $family->id, 'audience' => WebsiteFeaturedLineAudienceEnum::LOGGED_OUT,
+        'reason' => WebsiteFeaturedLineReasonEnum::TRENDING, 'position' => 0,
+    ]);
+
+    $storefront = $website->storefront;
+    $layout     = $storefront->published_layout;
+    $bannerBlock = [
+        'type'       => 'banner',
+        'show'       => true,
+        'visibility' => ['in' => true, 'out' => true],
+        'web_block'  => ['layout' => ['data' => ['fieldValue' => ['banner_id' => 999999]]]],
+    ];
+    $layout['web_blocks'] = [$bannerBlock, $bannerBlock];
+    $storefront->update(['published_layout' => $layout]);
+    $storefront->liveSnapshot?->update(['published_at' => now()->subDays(8)]);
+
+    CheckWebsiteHomepageBanners::run($website);
+    expect(GetWebsiteHomepageBannerState::isAutomatic($website->refresh(), WebsiteFeaturedLineAudienceEnum::LOGGED_OUT))->toBeFalse();
+
+    $settings = $website->settings;
+    data_set($settings, 'homepage_banners.out.watched_since', now()->subDays(8)->toIso8601String());
+    data_set($settings, 'homepage_banners.in.watched_since', now()->subDays(8)->toIso8601String());
+    $website->update(['settings' => $settings]);
+
+    $lines = GetWebsiteFeaturedLines::run($website, WebsiteFeaturedLineAudienceEnum::LOGGED_OUT);
+    expect($lines)->toHaveCount(1)
+        ->and($lines[0]['code'])->toBe($family->code)
+        ->and(GetWebsiteHomepageBannerState::run($website, WebsiteFeaturedLineAudienceEnum::LOGGED_OUT)['is_stale'])->toBeTrue();
+
+    CheckWebsiteHomepageBanners::run($website);
+    $website->refresh();
+
+    $loggedOut = ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, null));
+    $loggedIn  = ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, null, loggedIn: true));
+
+    expect(GetWebsiteHomepageBannerState::isAutomatic($website, WebsiteFeaturedLineAudienceEnum::LOGGED_OUT))->toBeTrue()
+        ->and(GetWebsiteHomepageBannerState::isAutomatic($website, WebsiteFeaturedLineAudienceEnum::LOGGED_IN))->toBeFalse()
+        ->and(collect($loggedOut['web_blocks'])->pluck('type')->values()->all())->toBe(['auto-banner'])
+        ->and(collect($loggedIn['web_blocks'])->pluck('type')->all())->toContain('banner')
+        ->and(DB::table('staff_tasks')->where('data->kind', CheckWebsiteHomepageBanners::TASK_KIND)->where('data->website_id', $website->id)->count())->toBe(1);
+
+    CheckWebsiteHomepageBanners::run($website);
+    expect(DB::table('staff_tasks')->where('data->kind', CheckWebsiteHomepageBanners::TASK_KIND)->where('data->website_id', $website->id)->count())->toBe(1);
+
+    $runningTest = WebpageAbTest::create([
+        'group_id' => $website->group_id, 'organisation_id' => $website->organisation_id, 'shop_id' => $website->shop_id, 'website_id' => $website->id,
+        'webpage_id' => $website->storefront_id, 'name' => 'Banner test', 'state' => WebpageAbTestStateEnum::RUNNING, 'started_at' => now(),
+    ]);
+    GetRunningWebpageAbTest::forget($website->storefront_id);
+    $duringTest = ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, null));
+    expect(collect($duringTest['web_blocks'])->pluck('type')->all())->not->toContain('auto-banner');
+    $runningTest->delete();
+    GetRunningWebpageAbTest::forget($website->storefront_id);
+
+    ConfirmWebsiteHomepageBanners::make()->handle($website, WebsiteFeaturedLineAudienceEnum::LOGGED_OUT);
+    $website->refresh();
+    $loggedOut = ShowIrisWebpage::make()->handle(null, [], abTestIrisRequest($website, null));
+
+    expect(GetWebsiteHomepageBannerState::isAutomatic($website, WebsiteFeaturedLineAudienceEnum::LOGGED_OUT))->toBeFalse()
+        ->and(GetWebsiteHomepageBannerState::run($website, WebsiteFeaturedLineAudienceEnum::LOGGED_OUT)['is_stale'])->toBeFalse()
+        ->and(collect($loggedOut['web_blocks'])->pluck('type')->all())->toContain('banner')
+        ->and(DB::table('staff_tasks')->where('data->kind', CheckWebsiteHomepageBanners::TASK_KIND)->where('data->website_id', $website->id)->where('status', 'done')->count())->toBe(1);
+})->depends('launch website');

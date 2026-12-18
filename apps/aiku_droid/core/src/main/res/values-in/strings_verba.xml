@@ -251,10 +251,6 @@
     <string name="verba_forwarded_toast">Diteruskan</string>
     <string name="verba_forward_failed">Pesan tidak diteruskan</string>
     <string name="verba_search_in_chat">Cari di obrolan</string>
-    <string name="verba_search_close">Tutup pencarian</string>
-    <string name="verba_search_position">%1$d dari %2$d</string>
-    <string name="verba_search_older">Hasil lebih lama</string>
-    <string name="verba_search_newer">Hasil lebih baru</string>
 
     <string name="verba_join_title">Gabung ke Verba</string>
     <string name="verba_join_body">Hubungkan Slack Anda ke Verba untuk menulis di pesan langsung dan obrolan kerja.</string>

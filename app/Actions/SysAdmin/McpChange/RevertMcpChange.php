@@ -16,6 +16,7 @@ use App\Actions\Production\WorkArea\UpdateWorkArea;
 use App\Models\Inventory\LocationOrgStock;
 use App\Models\Production\Production;
 use App\Models\Production\WorkArea;
+use App\Enums\Goods\TradeUnit\TradeUnitNonPackagingMaterialEnum;
 use App\Models\Goods\TradeUnit;
 use App\Actions\Chat\ChatSession\ReopenChatSession;
 use App\Actions\Chat\ChatSession\UnmarkChatSessionAsSpam;
@@ -168,6 +169,7 @@ class RevertMcpChange
                 McpChangeTypeEnum::ORG_STOCK_AUTO_ORDERING => $this->revertOrgStockAutoOrdering($mcpChange->before),
                 McpChangeTypeEnum::ORG_STOCK_FLAGS => $this->revertOrgStockFlags($mcpChange->before),
                 McpChangeTypeEnum::PRODUCT_PACKAGING => $this->revertProductPackaging($mcpChange->before),
+                McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING => $this->revertTradeUnitNonPackaging($mcpChange->before),
                 McpChangeTypeEnum::INFO_WEBSITE_CONTENT => RevertStaticWebsiteChange::run($mcpChange),
                 McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->revertStaffChatLists($mcpChange->before),
                 McpChangeTypeEnum::WEBPAGE_CONTENT => $this->revertWebpageContent($target, $mcpChange->before),
@@ -455,6 +457,20 @@ class RevertMcpChange
     {
         foreach ($before['trade_units'] as $tradeUnitId => $tradeUnit) {
             UpdateTradeUnit::make()->action(TradeUnit::findOrFail($tradeUnitId), ['packaging_family_id' => $tradeUnit['packaging_family_id']]);
+        }
+    }
+
+    /**
+     * Every material goes back to the grams it had; one it did not have is cleared.
+     */
+    private function revertTradeUnitNonPackaging(array $before): void
+    {
+        foreach ($before['trade_units'] as $tradeUnitId => $tradeUnit) {
+            UpdateTradeUnit::make()->action(
+                TradeUnit::findOrFail($tradeUnitId),
+                collect(TradeUnitNonPackagingMaterialEnum::cases())->mapWithKeys(fn (TradeUnitNonPackagingMaterialEnum $material) => [$material->field() => $tradeUnit['non_packaging_materials'][$material->value] ?? 0])->all(),
+                strict: false
+            );
         }
     }
 

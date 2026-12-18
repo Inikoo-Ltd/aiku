@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Nouveau Verb</string>
     <string name="verba_home_new_desk">Nouveau V·Desk</string>
-    <string name="verba_home_call">Appeler</string>
     <string name="verba_home_new_meeting">Nouvelle réunion</string>
     <string name="verba_home_find_anyone">Trouver quelqu\'un dans l\'entreprise</string>
     <string name="verba_home_message">Message</string>
     <string name="verba_home_highlights">Temps forts</string>
-    <string name="verba_home_highlights_body">Les nouvelles de vos discussions et canaux cette semaine</string>
     <string name="verba_home_no_highlights">Rien de nouveau cette semaine pour l\'instant.</string>
     <string name="verba_home_celebrations">Célébrations</string>
     <string name="verba_home_send_wishes">Envoyer des vœux</string>
-    <string name="verba_home_starred_recent">Favoris et récents</string>
     <string name="verba_home_failed">Impossible de charger l\'accueil de Verba</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Qui voulez-vous appeler ?</string>
@@ -128,8 +125,15 @@
     <string name="verba_search_hint">Rechercher des messages, discussions et personnes</string>
     <string name="verba_search_chats">Discussions</string>
     <string name="verba_search_people">Personnes</string>
-    <string name="verba_search_messages">Messages dans les V·Desks</string>
+    <string name="verba_search_messages">Messages</string>
     <string name="verba_search_too_short">Saisissez au moins 3 lettres</string>
     <string name="verba_search_nothing">Aucun résultat</string>
     <string name="verba_search_failed">La recherche n\'a pas fonctionné</string>
+    <string name="verba_home_browse_desks">Parcourir les V·Desks</string>
+    <string name="verba_home_activity_hint">Mentions, fils</string>
+    <string name="verba_home_calls_hint">Appels récents</string>
+    <string name="verba_home_calls_missed">Appels manqués : %1$d</string>
+    <string name="verba_home_people">Personnes</string>
+    <string name="verba_home_starred">Favoris</string>
+    <string name="verba_home_recent">Récents</string>
 </resources>

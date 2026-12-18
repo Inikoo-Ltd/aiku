@@ -7,6 +7,8 @@
 <script setup lang="ts">
 import StaffPresenceDot from "@/Components/Messaging/StaffPresenceDot.vue"
 import StaffStatusEmoji from "@/Components/Messaging/StaffStatusEmoji.vue"
+import EmojiGlyph from "@/Components/Messaging/EmojiGlyph.vue"
+import { customEmojiUrl, loadCustomEmoji } from "@/Composables/useCustomEmoji"
 import StaffOutsideHoursNotice from "@/Components/Messaging/StaffOutsideHoursNotice.vue"
 import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { OPS_CONTEXTS, opsNotNow, recordVerbaJoin, useVerbaOpsJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
@@ -37,7 +39,7 @@ import DeskHistoryPanel from "@/Components/Messaging/DeskHistoryPanel.vue"
 import StaffPinsButton from "@/Components/Messaging/StaffPinsButton.vue"
 import { CHUNKED_VIDEO_EXTENSIONS, callEntryText as callEntryTextFor, memberEventText, deliveredAtOf, tickStateOf, useStaffMessaging, type StaffConversation, type StaffConversationTask, type StaffMessage, type StaffParticipant } from "@/Stores/staff-messaging"
 import { useFormatTime } from "@/Composables/useFormatTime"
-import { formatWhatsappMarkup, LABELLED_LINK } from "@/Composables/useWhatsappMarkup"
+import { renderStaffMarkdown } from "@/Components/Messaging/staffMarkdown"
 import { useStaffTaskMembers } from "@/Composables/useStaffTaskMembers"
 import { useLiveStaffTasks } from "@/Composables/useLiveStaffTasks"
 import axios from "axios"
@@ -179,7 +181,7 @@ const memberGroups = computed(() => {
     return groups
 })
 const isDeskWithHistory = computed(() => props.conversation.type === "group" && !!props.conversation.name && !props.conversation.team && !props.conversation.context_type && !props.conversation.is_alerts_feed)
-const canLeave = computed(() => (!!props.conversation.is_open || !!props.conversation.can_invite) && props.conversation.type === "group" && !props.conversation.team && !props.conversation.context_type && !props.conversation.my_left_at)
+const canLeave = computed(() => (!!props.conversation.is_open || props.conversation.members_can_invite != null) && props.conversation.type === "group" && !props.conversation.team && !props.conversation.context_type && !props.conversation.my_left_at)
 const isLeaveOpen = ref(false)
 const isLeaving = ref(false)
 const leaveError = ref<string | null>(null)
@@ -356,7 +358,7 @@ const otherParticipants = computed(() => participants.value.filter((p) => p.id !
 const displayName = computed(() => props.conversation.name || otherParticipants.value.map((p) => nameFor(p.id, p.name)).join(", "))
 const headerName = computed(() => props.conversation.name || (otherParticipants.value.length === 1 ? nameWithOriginal(otherParticipants.value[0].id, otherParticipants.value[0].name) : displayName.value))
 const authorName = (message: StaffMessage) => nameFor(message.user_id, message.user_name)
-const displayAvatar = computed(() => (isGroupChat.value ? null : otherParticipants.value[0]?.avatar ?? null))
+const displayAvatar = computed(() => (isGroupChat.value ? props.conversation.image ?? null : otherParticipants.value[0]?.avatar ?? null))
 const lastSeenAt = computed(() => props.conversation.type === "dm" && otherParticipants.value[0]?.last_seen_at ? otherParticipants.value[0].last_seen_at : null)
 
 const now = ref(Date.now())
@@ -614,7 +616,7 @@ const renderBody = (message: StaffMessage, written: string) => {
         ["Aiku", "aiku", ...participants.value.map((p) => p.handle)].filter((h): h is string => !!h)
     )
     const own = message.user_id === myId.value && !isDesk.value
-    const cls = isDesk.value ? "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]" : own ? "font-semibold underline decoration-current/40 underline-offset-2" : "font-medium text-[--app-accent-strong]"
+    const cls = isDesk.value ? "rounded bg-[#1d9bd11a] px-0.5 text-[#1264a3]" : own ? "font-semibold underline decoration-current/40 underline-offset-2" : "font-medium text-[var(--app-accent-strong)]"
     const linkCls = isDesk.value
         ? "text-[#1264a3] hover:underline"
         : own
@@ -628,40 +630,32 @@ const renderBody = (message: StaffMessage, written: string) => {
             : outside.has(handle.toLowerCase()) ? `<span class="rounded bg-gray-100 px-0.5 text-gray-400" title="${notTold}">@${escapeHtml(handle)}</span>` : full
     )
 
-    if (isDesk.value) {
-        const codes: string[] = []
-        const keep = (html: string) => `\u0001${codes.push(html) - 1}\u0001`
-        const withoutCode = text
-            .replace(/\n?```([\s\S]+?)```\n?/g, (_, code: string) => keep(`<pre class="my-1 whitespace-pre-wrap break-words rounded border border-[#1d1c1d21] bg-[#f8f8f8] px-2 py-1.5 font-mono text-[13px]">${escapeHtml(code.replace(/^\n|\n$/g, ""))}</pre>`))
-            .replace(/`([^`\n]+)`/g, (_, code: string) => keep(`<code class="rounded border border-[#1d1c1d21] bg-[#f8f8f8] px-1 font-mono text-[0.85em] text-[#e01e5a]">${escapeHtml(code)}</code>`))
-        const html = formatWhatsappMarkup(withoutCode, true)
-            .split(/(<a [^>]*>.*?<\/a>)/g)
-            .map((segment, index) => (index % 2 === 0 ? withMentions(segment) : segment.replace('class="underline break-all"', `class="break-all ${linkCls}"`)))
-            .join("")
-            .replace(/(?:^|\n)(?:&gt; ?[^\n]*(?:\n|$))+/g, (block: string) => {
-                const lead = block.startsWith("\n") ? "\n" : ""
-                const lines = block.replace(/^\n/, "").replace(/\n$/, "").split("\n").map((line) => line.replace(/^&gt; ?/, ""))
-                return `${lead}<blockquote class="border-l-4 border-[#dddddd] pl-3">${lines.join("\n")}</blockquote>`
-            })
-        return html.replace(/\u0001(\d+)\u0001/g, (_, index) => codes[Number(index)])
-    }
-
-    const labelled: string[] = []
-    const withoutLabelled = text.replace(/\u0001/g, "").replace(LABELLED_LINK, (_, label: string, url: string) => {
-        const href = escapeHtml(url)
-        return `\u0001${labelled.push(`<a href="${href}" title="${href}" target="_blank" rel="noopener noreferrer" class="${linkCls}">${escapeHtml(label)}</a>`) - 1}\u0001`
-    })
-
-    return escapeHtml(withoutLabelled)
-        .split(/(https?:\/\/[^\s<>"']+)/g)
-        .map((segment, index) => {
-            if (index % 2 === 0) return withMentions(segment)
-            const trailing = segment.match(/[.,;:!?)\]]+$/)?.[0] ?? ""
-            const url = trailing ? segment.slice(0, -trailing.length) : segment
-            return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="break-all ${linkCls}">${url}</a>${trailing}`
-        })
-        .join("")
-        .replace(/\u0001(\d+)\u0001/g, (_, index) => labelled[Number(index)])
+    return renderStaffMarkdown(
+        text,
+        isDesk.value
+            ? {
+                link: linkCls,
+                code: "rounded border border-[#1d1c1d21] bg-[#f8f8f8] px-1 font-mono text-[0.85em] text-[#e01e5a]",
+                pre: "my-1 whitespace-pre-wrap break-words rounded border border-[#1d1c1d21] bg-[#f8f8f8] px-2 py-1.5 font-mono text-[13px]",
+                quote: "border-l-4 border-[#dddddd] pl-3",
+                heading: "font-bold text-[1.1em]",
+                rule: "my-1.5 border-0 border-t border-[#dddddd]",
+                item: "flex gap-1.5",
+                marker: "shrink-0 tabular-nums text-[#616061]",
+            }
+            : {
+                link: linkCls,
+                code: "rounded bg-black/10 px-1 font-mono text-[0.9em]",
+                pre: "my-1 whitespace-pre-wrap break-words rounded bg-black/10 px-2 py-1.5 font-mono text-[0.9em]",
+                quote: "border-l-4 border-black/15 pl-2",
+                heading: "font-bold text-[1.1em]",
+                rule: "my-1.5 border-0 border-t border-black/15",
+                item: "flex gap-1.5",
+                marker: "shrink-0 tabular-nums opacity-70",
+            },
+        withMentions,
+        customEmojiUrl
+    )
 }
 const ATTACHABLE_EXTENSIONS = ["pdf", "doc", "docx", "xls", "xlsx", "csv", "ppt", "pptx", "odt", "ods", "odp", "rtf", "txt", "zip"]
 const ATTACH_ACCEPT = ["image/*", ...[...ATTACHABLE_EXTENSIONS, ...CHUNKED_VIDEO_EXTENSIONS].map((extension) => "." + extension)].join(",")
@@ -922,6 +916,7 @@ const markSlackReadOnReturn = () => {
     if (document.visibilityState === "visible" && stick.isPinned()) markSlackRead()
 }
 onMounted(() => document.addEventListener("visibilitychange", markSlackReadOnReturn))
+onMounted(() => void loadCustomEmoji())
 onUnmounted(() => document.removeEventListener("visibilitychange", markSlackReadOnReturn))
 watch(() => slack.newestTs.value, async (ts) => {
     if (!ts) return
@@ -1415,7 +1410,7 @@ const onReactionPick = (emoji: string) => {
                     <span v-else-if="lastSeenAt && !isOnline" class="shrink-0 whitespace-nowrap">{{ ctrans('Last seen') }} {{ formatDistanceToNow(new Date(lastSeenAt), { addSuffix: true }) }}</span>
                     <span v-else-if="otherUserId && isOnline" class="shrink-0 whitespace-nowrap">{{ presenceLabel(otherUserId) }}</span>
                     <span v-else-if="conversation.context_url" class="flex min-w-0 items-center gap-1.5">
-                        <a :href="conversation.context_url" class="truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-accent,var(--app-accent-strong))] hover:underline' : 'text-[--app-accent-strong] hover:underline') : 'text-[var(--chat-accent)] hover:underline'">{{ conversation.context_label }}</a>
+                        <a :href="conversation.context_url" class="truncate" :class="fullScreen ? (isDesk ? 'text-[var(--vx-head-accent,var(--app-accent-strong))] hover:underline' : 'text-[var(--app-accent-strong)] hover:underline') : 'text-[var(--chat-accent)] hover:underline'">{{ conversation.context_label }}</a>
                         <span v-if="taskInfo?.status_label" class="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap">
                             <FontAwesomeIcon v-if="taskInfo.status_icon" :icon="taskInfo.status_icon.icon" :class="taskInfo.status_icon.class" fixed-width aria-hidden="true" />
                             {{ taskInfo.status_label }}
@@ -1440,7 +1435,7 @@ const onReactionPick = (emoji: string) => {
                 v-tooltip="listedConversation?.is_watching ? ctrans('Watching: always in your chat list. Click to stop watching') : ctrans('Not watching: only listed when hidden chats are shown. Click to watch')"
                 :aria-pressed="!!listedConversation?.is_watching"
                 class="flex h-8 w-8 shrink-0 items-center justify-center rounded-md transition duration-200 hover:bg-gray-100"
-                :class="listedConversation?.is_watching ? 'text-[--app-accent-strong]' : 'text-gray-400'"
+                :class="listedConversation?.is_watching ? 'text-[var(--app-accent-strong)]' : 'text-gray-400'"
                 @click="store.toggleWatch(conversation.ulid)">
                 <FontAwesomeIcon :icon="listedConversation?.is_watching ? 'fal fa-eye' : 'fal fa-eye-slash'" fixed-width aria-hidden="true" />
             </button>
@@ -1599,7 +1594,7 @@ const onReactionPick = (emoji: string) => {
                 type="button"
                 class="flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 ring-1 transition duration-200"
                 :class="conversation.is_watching
-                    ? (fullScreen ? 'bg-[--app-accent] text-[--app-accent-text] ring-transparent' : 'bg-[var(--chat-accent)] text-white ring-transparent')
+                    ? (fullScreen ? 'bg-[var(--app-accent)] text-[var(--app-accent-text)] ring-transparent' : 'bg-[var(--chat-accent)] text-white ring-transparent')
                     : (fullScreen ? 'ring-gray-200 hover:bg-gray-50' : 'ring-[var(--chat-line)] hover:text-[var(--chat-text)]')"
                 @click="store.toggleWatch(conversation.ulid)">
                 <FontAwesomeIcon :icon="conversation.is_watching ? 'fal fa-eye' : 'fal fa-eye-slash'" fixed-width aria-hidden="true" />
@@ -1623,10 +1618,10 @@ const onReactionPick = (emoji: string) => {
             <div v-if="isDescriptionOpen" class="max-h-40 overflow-y-auto px-3 pb-2 pl-8 [scrollbar-width:thin]">
                 <p v-if="taskInfo.description" class="whitespace-pre-line break-words" :class="fullScreen ? 'text-gray-700' : 'text-[var(--chat-text)]'">{{ taskInfo.description }}</p>
                 <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <a v-if="taskInfo.model_label" :href="taskInfo.model_url ?? undefined" class="inline-flex items-center gap-1" :class="taskInfo.model_url ? (fullScreen ? 'text-[--app-accent-strong] hover:underline' : 'text-[var(--chat-accent)] hover:underline') : ''">
+                    <a v-if="taskInfo.model_label" :href="taskInfo.model_url ?? undefined" class="inline-flex items-center gap-1" :class="taskInfo.model_url ? (fullScreen ? 'text-[var(--app-accent-strong)] hover:underline' : 'text-[var(--chat-accent)] hover:underline') : ''">
                         <FontAwesomeIcon icon="fal fa-link" fixed-width aria-hidden="true" />{{ taskInfo.model_label }}
                     </a>
-                    <a v-if="conversation.context_url" :href="conversation.context_url" class="inline-flex items-center gap-1" :class="fullScreen ? 'text-[--app-accent-strong] hover:underline' : 'text-[var(--chat-accent)] hover:underline'">
+                    <a v-if="conversation.context_url" :href="conversation.context_url" class="inline-flex items-center gap-1" :class="fullScreen ? 'text-[var(--app-accent-strong)] hover:underline' : 'text-[var(--chat-accent)] hover:underline'">
                         <FontAwesomeIcon icon="fal fa-external-link" fixed-width aria-hidden="true" />{{ ctrans("Open :reference", { reference: taskInfo.reference }) }}
                     </a>
                 </div>
@@ -1952,7 +1947,7 @@ const onReactionPick = (emoji: string) => {
                         :title="hasMyReaction(message, emoji) ? ctrans('Remove reaction') : ctrans('React with :emoji', { emoji })"
                         @click="toggleReaction(message, emoji)"
                     >
-                        {{ emoji }} {{ (userIds as number[]).length }}
+                        <EmojiGlyph :emoji="emoji" /> {{ (userIds as number[]).length }}
                     </button>
                 </TransitionGroup>
 
@@ -2029,7 +2024,7 @@ const onReactionPick = (emoji: string) => {
         </div>
 
         <Popover v-if="isDesk" ref="reactionPicker" @show="keepPopoverInPanel(reactionPicker)" @hide="reactionPickerFor = null">
-            <EmojiPicker @pick="onReactionPick" />
+            <EmojiPicker with-custom @pick="onReactionPick" />
         </Popover>
 
         <Popover ref="readInfoPopover" @hide="readInfoMessage = null">
@@ -2192,7 +2187,7 @@ const onReactionPick = (emoji: string) => {
                     <GifPicker class="w-full" @pick="pickGif" @close="showGifPicker = false" />
                 </div>
                 <div v-if="showEmojiPicker" ref="emojiPickerContainer" class="absolute bottom-full left-0 mb-1 z-20">
-                    <EmojiPicker @pick="pickEmoji" />
+                    <EmojiPicker with-custom @pick="pickEmoji" />
                 </div>
                 <DeskMessageEditor
                     v-if="directRoute === 'aiku'"
@@ -2269,7 +2264,7 @@ const onReactionPick = (emoji: string) => {
                             v-for="(participant, index) in mentionMatches"
                             :key="participant.id"
                             class="w-full flex items-center gap-x-2 px-2 py-1 text-left text-sm"
-                            :class="index === mentionActiveIndex ? 'bg-[--app-accent-soft]' : 'hover:bg-gray-50'"
+                            :class="index === mentionActiveIndex ? 'bg-[var(--app-accent-soft)]' : 'hover:bg-gray-50'"
                             @mousedown.prevent="selectMention(participant)"
                         >
                             <div class="h-5 w-5 rounded-full overflow-hidden bg-gray-200 shrink-0">

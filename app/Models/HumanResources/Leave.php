@@ -5,6 +5,7 @@ namespace App\Models\HumanResources;
 use App\Enums\HumanResources\Leave\LeaveStatusEnum;
 use App\Models\SysAdmin\User;
 use App\Models\Traits\InOrganisation;
+use App\Services\HumanResources\LeaveTypeResolver;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -105,6 +106,23 @@ class Leave extends Model implements HasMedia
     public function canBeApprovedBy(User $user): bool
     {
         return $this->status === LeaveStatusEnum::PENDING && $this->approvalLevelForUser($user) !== null;
+    }
+
+    /**
+     * The employee may add documents to their own medical leave while it is pending, or once it is approved when its
+     * type needs no approval: that leave is approved the moment it is requested (HELP-5344).
+     */
+    public function isEditableByEmployee(): bool
+    {
+        if (!LeaveTypeResolver::isMedical($this->leaveType, $this->type)) {
+            return false;
+        }
+
+        return match ($this->status) {
+            LeaveStatusEnum::PENDING  => true,
+            LeaveStatusEnum::APPROVED => $this->leaveType && !$this->leaveType->requires_approval,
+            default                   => false,
+        };
     }
 
     /**

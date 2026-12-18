@@ -48,7 +48,34 @@ export interface Conversation {
     is_muted: boolean
     is_watching?: boolean
     can_call?: boolean
+    can_invite?: boolean
+    can_manage?: boolean
+    creator_id?: number | null
+    members_can_invite?: boolean | null
+    image?: Avatar | null
+    member_events?: MemberEvent[]
     team?: Team | null
+}
+
+export type MemberEventKind = "created" | "invited" | "joined" | "left" | "removed" | "kicked" | "opened" | "made_private" | "members_invite" | "creator_invites" | "photo_changed" | "photo_removed"
+
+export interface MemberEvent {
+    user_id: number | null
+    name: string | null
+    kind: MemberEventKind
+    at: string
+    subject_id?: number | null
+    subject_name?: string | null
+}
+
+export interface MembersChange {
+    conversation_ulid: string
+    is_open: boolean
+    participants: Participant[]
+    member_events: MemberEvent[]
+    creator_id?: number | null
+    members_can_invite?: boolean | null
+    image?: Avatar | null
 }
 
 export interface ConversationList {

@@ -55,7 +55,8 @@ const props = defineProps<{
 	notes: {
 		note_list: {
 			label: string,
-			note: string
+			note: string,
+			field?: string
 		}[]
 	}
 	routes: {
@@ -250,6 +251,7 @@ const replacementSummary = computed(() => {
 	}
 })
 
+const customerNote = computed(() => props.notes?.note_list?.find((note) => note.field === 'customer_notes' && note.note))
 const isMarketplace = computed(() => props.shop?.type === 'external')
 
 const finishProcessingRefund = (routeData: any) => {
@@ -424,21 +426,11 @@ const confirmAndSubmitRefund = () => {
 
 	</PageHeading>
 
-	<!-- Section: Box Note (TODO: update the routes ) -->
-	<!-- <div v-if="delivery_note.state === 'returned'" class="relative">
-		<div class="p-2 grid grid-cols-2 sm:grid-cols-3 gap-y-2 gap-x-2 h-fit lg:max-h-64 w-full lg:justify-center border-b border-gray-300">
-			<BoxNote
-				v-for="(note, index) in notes.note_list"
-				:key="index + note.label"
-				:noteData="note"
-				:updateRoute="routes.update"
-				:fetchRoute="{
-					name: 'grp.models.delivery_note.copy_notes',
-					parameters: { deliveryNote: props.delivery_note.id },
-					method: 'patch',
-				}" />
-		</div>
-	</div> -->
+	<!-- Section: Customer's reason -->
+	<div v-if="customerNote" class="mt-2 rounded border border-gray-200 bg-gray-50 px-4 py-3 text-sm">
+		<div class="text-xs font-medium text-gray-500">{{ customerNote.label }}</div>
+		<div class="mt-1 whitespace-pre-line text-gray-700">{{ customerNote.note }}</div>
+	</div>
 
 	<!-- Section: Timeline -->
 	<div v-if="timelines" class="mt-4 sm:mt-1 border-b border-gray-200 pb-2">

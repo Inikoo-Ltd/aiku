@@ -16,6 +16,8 @@ use App\Actions\Dispatching\Shipment\ApiCalls\CallApiDpdGbShipping;
 use App\Actions\Fulfilment\PalletReturn\Json\GetPalletReturnsShipperPlan;
 use App\Actions\Dispatching\Shipment\DetachShipmentFromPalletReturn;
 use App\Actions\Fulfilment\PalletReturn\Pdf\PdfPalletReturnsBatchLabels;
+use App\Actions\Fulfilment\FulfilmentCustomer\UpdateFulfilmentCustomer;
+use App\Actions\Fulfilment\PalletReturn\UI\GetPalletReturnBoxStats;
 use App\Actions\Fulfilment\PalletReturn\StorePalletReturnsShipments;
 use App\Actions\Dispatching\Shipment\StoreShipment;
 use App\Actions\Dispatching\Shipper\StoreShipper;
@@ -871,6 +873,31 @@ test('batch labels give each DS return its own result, never label a return twic
 
     $documents = PdfPalletReturnsBatchLabels::make()->documents($this->warehouse, [$labelled->id, $refused->id]);
     expect(array_column($documents, 'name'))->toBe(['BATCH1', 'picking-'.$labelled->reference]);
+});
+
+test('batch labels start parcels at the usual size of the customer and keep a size staff entered', function () {
+    $setSize = fn (?string $size) => UpdateFulfilmentCustomer::make()->action($this->customer->refresh(), ['usual_parcel_size' => $size]);
+    $setSize(' 20x20 × 18 cm');
+
+    $shipper = StoreShipper::make()->action($this->organisation, ['code' => 'MFP'.Str::upper(Str::random(4)), 'name' => 'Usual size', 'trade_as' => 'usual', 'api_shipper' => 'apc-gb']);
+    $stock   = mfoStock(mfoPallet($this->customer, $this->warehouse, mfoLocation($this->warehouse)), mfoStoredItem($this->customer), 10);
+    $unsized = mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 1]]);
+    $sized   = mfoItemsReturn($this->customer, $this->warehouse, [[$stock, 1]]);
+    $sized->update(['parcels' => [['weight' => 3, 'dimensions' => [30, 20, 10]]]]);
+
+    CallApiApcGbShipping::shouldRun()->twice()->andReturnUsing(fn ($palletReturn) => ['status' => 'success', 'modelData' => ['tracking' => 'SIZE'.$palletReturn->id, 'trackings' => ['SIZE'.$palletReturn->id], 'tracking_urls' => [], 'label' => base64_encode('%PDF-1.4'), 'label_type' => 'pdf']]);
+    StorePalletReturnsShipments::run($this->warehouse, $shipper, [$unsized->id, $sized->id], 1);
+
+    expect($unsized->refresh()->parcels)->toBe([['weight' => 1, 'dimensions' => [20, 20, 18]]])
+        ->and($sized->refresh()->parcels)->toBe([['weight' => 3, 'dimensions' => [30, 20, 10]]])
+        ->and(GetPalletReturnBoxStats::run($unsized, $unsized->fulfilmentCustomer)['usual_parcel_dimensions'])->toBe([20, 20, 18]);
+
+    foreach (['20 x 20', '0 x 20 x 20', '20.5 x 20 x 20', '1000 x 20 x 20', '2٠ x 2٠ x 2٠'] as $wrongSize) {
+        expect(fn () => $setSize($wrongSize))->toThrow(ValidationException::class);
+    }
+
+    $setSize(null);
+    expect($this->customer->refresh()->usualParcelDimensions())->toBe([5, 5, 5]);
 });
 
 test('the batch labels pdf walks the warehouse: returns ordered by their first pick location, naturally', function () {

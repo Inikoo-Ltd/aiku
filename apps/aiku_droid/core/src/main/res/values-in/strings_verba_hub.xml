@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Verb Baru</string>
     <string name="verba_home_new_desk">V·Desk Baru</string>
-    <string name="verba_home_call">Telepon</string>
     <string name="verba_home_new_meeting">Rapat baru</string>
     <string name="verba_home_find_anyone">Cari siapa saja di perusahaan</string>
     <string name="verba_home_message">Pesan</string>
     <string name="verba_home_highlights">Sorotan</string>
-    <string name="verba_home_highlights_body">Kabar dari obrolan dan kanal Anda minggu ini</string>
     <string name="verba_home_no_highlights">Belum ada yang baru minggu ini.</string>
     <string name="verba_home_celebrations">Perayaan</string>
     <string name="verba_home_send_wishes">Kirim ucapan</string>
-    <string name="verba_home_starred_recent">Berbintang dan terbaru</string>
     <string name="verba_home_failed">Beranda Verba tidak dapat dimuat</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Siapa yang ingin Anda telepon?</string>
@@ -126,8 +123,15 @@
     <string name="verba_search_hint">Cari pesan, obrolan, dan orang</string>
     <string name="verba_search_chats">Obrolan</string>
     <string name="verba_search_people">Orang</string>
-    <string name="verba_search_messages">Pesan di V·Desk</string>
+    <string name="verba_search_messages">Pesan</string>
     <string name="verba_search_too_short">Ketik minimal 3 huruf</string>
     <string name="verba_search_nothing">Tidak ada yang ditemukan</string>
     <string name="verba_search_failed">Pencarian tidak berhasil</string>
+    <string name="verba_home_browse_desks">Jelajahi V·Desks</string>
+    <string name="verba_home_activity_hint">Sebutan, utas</string>
+    <string name="verba_home_calls_hint">Panggilan terbaru</string>
+    <string name="verba_home_calls_missed">Panggilan tak terjawab: %1$d</string>
+    <string name="verba_home_people">Orang</string>
+    <string name="verba_home_starred">Berbintang</string>
+    <string name="verba_home_recent">Terbaru</string>
 </resources>

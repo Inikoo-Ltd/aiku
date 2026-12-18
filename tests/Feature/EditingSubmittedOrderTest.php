@@ -41,6 +41,8 @@ use App\Actions\Goods\Stock\SyncStockTradeUnits;
 use App\Actions\Ordering\Order\SaveOrderModification;
 use App\Actions\Ordering\Order\StoreFollowUpOrder;
 use App\Actions\Ordering\Order\StoreOrder;
+use App\Actions\Ordering\Order\UpdateOrderBillingAddress;
+use App\Actions\Ordering\Order\UpdateOrderDeliveryAddress;
 use App\Actions\Ordering\Order\UI\GetEcomOrderActions;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Actions\Ordering\Order\UpdateState\SubmitOrder;
@@ -1311,6 +1313,20 @@ test('a note shipped from another company\'s warehouse leaves one charge with th
     expect($movementIds)->toHaveCount(1)
         ->and([(float) $charge->lines[0]['unit_cost'], (float) $charge->lines[0]['amount'], $charge->lines[0]['cost_source'], (float) $charge->goods_amount])->toBe([3.0, 30.0, 'picked_stock', 30.0])
         ->and($charge->costed_at)->not->toBeNull();
+
+    $costedAt = $charge->costed_at;
+    $card     = \App\Models\Dispatching\CarrierRateCard::create([
+        'group_id' => $dispatcher->group_id, 'organisation_id' => $dispatcher->id, 'carrier' => 'HELP5316', 'service' => 'Test',
+        'valid_from' => now()->subDay(), 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 10,
+        'zones' => [['name' => 'All', 'match' => [['country' => $deliveryNote->deliveryAddress->country_code]], 'bands' => ['1' => 4.2, '5' => 9], 'extra_kg' => null]],
+    ]);
+    \App\Actions\Dispatching\CrossDispatch\CostCrossDispatchCharge::run($charge);
+    $charge = $charge->fresh();
+    expect([(float) $charge->shipping_amount, $charge->shipping_cost_source, (float) $charge->goods_amount, $charge->costed_at->eq($costedAt)])->toBe([4.62, 'rate_card', 30.0, true]);
+    $card->update(['surcharge_percent' => 50]);
+    \App\Actions\Dispatching\CrossDispatch\CostCrossDispatchCharge::run($charge);
+    expect((float) $charge->fresh()->shipping_amount)->toBe(4.62);
+    $card->delete();
 
     $pickingId = $deliveryNote->pickings()->value('id');
     DB::table('pickings')->where('id', $pickingId)->update(['org_stock_movement_id' => null]);
@@ -4011,6 +4027,24 @@ test('staff send some lines of a wholesale order to another company\'s warehouse
     UpdateCrossDispatchSettings::make()->action($orgPartner, $this->organisation, ['minimum_stock' => 0]);
 
     $addCard(round($goodsValue * 0.05, 2));
+    $sko->updateQuietly(['current_supplier_sku_cost' => null]);
+    $landAt = function (float $costPerSko) use ($sko): void {
+        if (DB::table('org_stock_histories')->where('org_stock_id', $sko->id)->update(['fifo_per_sku' => $costPerSko, 'lpp_per_sku' => null])) {
+            return;
+        }
+        DB::table('org_stock_histories')->insert([
+            'organisation_stock_history_id' => DB::table('organisation_stock_histories')->where('organisation_id', $sko->organisation_id)->value('id')
+                ?? DB::table('organisation_stock_histories')->insertGetId(['group_id' => $sko->group_id, 'organisation_id' => $sko->organisation_id, 'date' => now()->toDateString(), 'number_org_stocks' => 0, 'number_out_of_stock_org_stocks' => 0, 'number_location_org_stocks' => 0]),
+            'organisation_id' => $sko->organisation_id, 'org_stock_id' => $sko->id, 'date' => now()->toDateString(), 'fifo_per_sku' => $costPerSko,
+        ]);
+    };
+    $worthIt = fn (float $goods, ?float $cost) => ResolveCrossDispatch::make()->shippingRefusalFor($order->fresh(), $dispatcher, $goods, 450, $cost)?->value;
+    expect([$worthIt($goodsValue / 2, null), $worthIt($goodsValue / 2, 0.01), $worthIt($goodsValue, null), $worthIt($goodsValue, $goodsValue * 0.96)])
+        ->toBe(['shipping_over_limit', null, null, 'shipping_over_limit']);
+    $landAt($goodsValue);
+    $refused([$moved->id], 'shipping_over_limit');
+    $landAt(0.01);
+    expect(ResolveCrossDispatch::make()->goodsCost($order->fresh(), $dispatcher, [$moved->id]))->toBeGreaterThan(0.0)->toBeLessThan(1.0);
     $splitOrder = $move([$moved->id]);
     $order      = $order->fresh();
     $crossNote  = $splitOrder->deliveryNotes()->sole();
@@ -4085,6 +4119,19 @@ test('a wholesale order sent to the warehouse goes whole to the sister company w
     expect(SendOrderToWarehouse::make()->action($overLimit, [])->organisation_id)->toBe($this->organisation->id)
         ->and($productsOf($overLimit))->toEqualCanonicalizing([$products['in_stock']->id, $products['at_zero']->id])
         ->and($splitOf($overLimit))->toBeNull();
+
+    \Illuminate\Support\Facades\Cache::put('current-currency-exchange:'.$dispatcher->currency->code.'-'.$overLimit->currency->code, 1.0);
+    $dearCard = \App\Models\Dispatching\CarrierRateCard::create([
+        'group_id' => $dispatcher->group_id, 'organisation_id' => $dispatcher->id, 'carrier' => 'HELP5316', 'service' => 'Dear',
+        'valid_from' => now()->subDay(), 'volumetric_kg_per_m3' => 200, 'max_kg' => 30, 'surcharge_percent' => 0,
+        'zones' => [['name' => 'All', 'match' => [['country' => $overLimit->deliveryAddress->country_code]], 'bands' => ['30' => 9999], 'extra_kg' => null]],
+    ]);
+    $splitOverLimit = $submit([[$products['in_stock'], 2], [$products['at_zero'], 3]]);
+    $wholeOverLimit = $submit([[$products['at_zero'], 3]]);
+    expect(SendOrderToWarehouse::make()->action($splitOverLimit, [])->organisation_id)->toBe($this->organisation->id)
+        ->and($splitOf($splitOverLimit))->toBeNull()
+        ->and(SendOrderToWarehouse::make()->action($wholeOverLimit, [])->organisation_id)->toBe($dispatcher->id);
+    $dearCard->delete();
 
     UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['allow_wholesale' => false, 'max_shipping_percentage' => null]);
     $switchedOff = $submit([[$products['at_zero'], 3]]);
@@ -4237,4 +4284,39 @@ test('with pick time routing on, the lines home pickers could not find go on a l
         ->and(round((float) $this->customer->fresh()->balance - $balanceRefused, 2))->toBe(round($paidRefused - (float) $refusedInvoice->total_amount, 2));
 
     UpdateCrossDispatchSettings::make()->action($orgPartner->refresh(), $this->organisation, ['pick_time_routing' => false]);
+});
+
+test('an invoice deleted to be re-issued follows the order moved to a taxed country, while an invoiced order keeps its tax', function () {
+    $orgCountry = \App\Models\Helpers\Country::where('code', 'GB')->firstOrFail();
+    $this->organisation->update(['country_id' => $orgCountry->id]);
+    $kenya      = \App\Models\Helpers\Country::where('code', 'KE')->firstOrFail();
+    $address    = fn (\App\Models\Helpers\Country $country, string $line) => [
+        'address_line_1' => $line, 'locality' => 'Town', 'postal_code' => '10400', 'country_code' => $country->code, 'country_id' => $country->id,
+    ];
+
+    $order = StoreOrder::make()->action($this->customer, []);
+    StoreTransaction::make()->action($order, $this->product->historicAsset, ['quantity_ordered' => 2]);
+    UpdateOrderBillingAddress::make()->action($order->refresh(), ['address' => $address($kenya, '1 Export Road')]);
+    UpdateOrderDeliveryAddress::make()->action($order->refresh(), ['address' => $address($kenya, '1 Export Road'), 'update_parent' => false]);
+    $order = SubmitOrder::make()->action($order->refresh());
+    pickPackAndDispatch(SendOrderToWarehouse::make()->action($order->refresh(), []), $this->user);
+
+    $invoice = $order->refresh()->invoices()->sole();
+    expect((float) $invoice->tax_amount)->toBe(0.0)
+        ->and($order->awaitsReissuedInvoice())->toBeFalse();
+
+    UpdateOrderDeliveryAddress::make()->action($order->refresh(), ['address' => $address($orgCountry, '2 Invoiced Street'), 'update_parent' => false]);
+    expect($order->refresh()->tax_category_id)->toBe($invoice->tax_category_id);
+
+    \App\Actions\Accounting\Invoice\DeleteInvoice::make()->handle($invoice->fresh(), ['deleted_note' => 'VAT needed']);
+    expect($order->refresh()->awaitsReissuedInvoice())->toBeTrue();
+
+    UpdateOrderDeliveryAddress::make()->action($order, ['address' => $address($orgCountry, '3 Home Street'), 'update_parent' => false]);
+    UpdateOrderBillingAddress::make()->action($order->refresh(), ['address' => $address($orgCountry, '3 Home Street')]);
+    expect((float) $order->refresh()->taxCategory->rate)->toBeGreaterThan(0.0);
+
+    $reissued = \App\Actions\Ordering\Order\GenerateInvoiceFromOrder::make()->action($order->refresh());
+    expect((float) $reissued->tax_amount)->toBeGreaterThan(0.0)
+        ->and((float) $reissued->tax_amount)->toBe(round((float) $reissued->net_amount * (float) $order->taxCategory->rate, 2))
+        ->and($order->refresh()->awaitsReissuedInvoice())->toBeFalse();
 });

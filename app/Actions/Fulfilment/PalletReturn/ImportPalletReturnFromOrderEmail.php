@@ -120,7 +120,7 @@ class ImportPalletReturnFromOrderEmail
                 $text .= " $next";
             }
 
-            if (! preg_match('/send\s+(\d+)\s*(?:x\s*)?[\w-]+\s+to\s+(.+?)(?:\s+as per\b.*|\s+[-\x{2013}\x{2014}].*|[-\x{2013}\x{2014}]\s.*)?$/iu', $text, $match)) {
+            if (! preg_match('/send\s+(\d+)\s*(?:x\s*)?[\w-]+\s+to\s+(.+?)(?:\s+as per\b.*|[\s,]+PO\s+attached\b.*|\s+[-\x{2013}\x{2014}].*|[-\x{2013}\x{2014}]\s.*)?$/iu', $text, $match)) {
                 return null;
             }
             $sentence = ['index' => $index, 'announced' => (int) $match[1], 'name' => trim($match[2], " .,:")];
@@ -169,7 +169,8 @@ class ImportPalletReturnFromOrderEmail
 
     private static function sameName(string $line, string $name): bool
     {
-        $normalise = fn (string $text) => mb_strtolower(preg_replace('/\s+/u', ' ', trim($text, " .,:\t")));
+        // HELP-5323. "Thurman-Baker" in the sentence is "Thurman Baker" over the address.
+        $normalise = fn (string $text) => mb_strtolower(trim(preg_replace('/[\s-]+/u', ' ', $text), ' .,:'));
 
         return $normalise($line) === $normalise($name);
     }

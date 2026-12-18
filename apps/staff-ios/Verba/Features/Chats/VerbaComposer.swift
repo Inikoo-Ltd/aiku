@@ -45,8 +45,54 @@ struct VerbaComposer: View {
         }.prefix(5))
     }
 
+    private var emojiQuery: String? {
+        let token = draft.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? ""
+        guard token.hasPrefix(":"), token.count > 2 else { return nil }
+        return String(token.dropFirst())
+    }
+
+    private var emojiList: some View {
+        let matches = VerbaEmojiNames.matching(emojiQuery ?? "")
+        return VStack(alignment: .leading, spacing: 0) {
+            Text(L10n.format("Emoji matching %@", ":" + (emojiQuery ?? "")))
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.muted)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+            ForEach(matches, id: \.name) { match in
+                Button {
+                    insertEmoji(match.emoji)
+                } label: {
+                    HStack(spacing: 8) {
+                        Text(verbatim: match.emoji).font(.system(size: 18))
+                        Text(verbatim: ":\(match.name):")
+                            .font(.system(size: 14))
+                            .foregroundStyle(VerbaColor.text)
+                        Spacer()
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: "\(match.emoji) \(match.name)"))
+            }
+        }
+        .padding(4)
+        .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(VerbaColor.lineStrong))
+    }
+
+    private func insertEmoji(_ emoji: String) {
+        guard emojiQuery != nil, let colon = draft.lastIndex(of: ":") else { return }
+        draft = String(draft[..<colon]) + emoji + " "
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            if !VerbaEmojiNames.matching(emojiQuery ?? "").isEmpty {
+                emojiList
+            }
             if !mentionMatches.isEmpty {
                 mentionList
             } else if draft.isEmpty, files.isEmpty, replyingTo == nil, !quickReplies.isEmpty, !isRecording {
@@ -223,23 +269,54 @@ struct VerbaComposer: View {
     }
 
     private var formattingBar: some View {
-        HStack(spacing: 14) {
-            ForEach(["bold", "italic", "strikethrough"], id: \.self) { name in
-                Image(systemName: name)
+        HStack(spacing: 2) {
+            markButton("bold", label: "Bold", marker: "*")
+            markButton("italic", label: "Italic", marker: "_")
+            markButton("strikethrough", label: "Strikethrough", marker: "~")
+            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16).padding(.horizontal, 5)
+            lineButton("list.number", label: "Numbered list", prefix: "1. ")
+            lineButton("list.bullet", label: "Bullet list", prefix: "• ")
+            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16).padding(.horizontal, 5)
+            lineButton("text.quote", label: "Quote", prefix: "> ")
+            markButton("chevron.left.forwardslash.chevron.right", label: "Code", marker: "`")
+            formatButton(label: "Code block", isOn: VerbaComposerFormat.isOpen("```", in: draft)) {
+                draft = VerbaComposerFormat.togglingBlock(in: draft)
+            } icon: {
+                Text(verbatim: "{ }").font(.system(size: 13, weight: .semibold))
             }
-            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16)
-            Image(systemName: "list.number")
-            Image(systemName: "list.bullet")
-            Rectangle().fill(VerbaColor.line).frame(width: 1, height: 16)
-            Image(systemName: "text.quote")
-            Image(systemName: "chevron.left.forwardslash.chevron.right")
-            Text(verbatim: "{ }").font(.system(size: 13, weight: .semibold))
         }
         .font(.system(size: 14))
-        .foregroundStyle(VerbaColor.muted)
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 4)
         .frame(height: 34)
-        .accessibilityHidden(true)
+    }
+
+    private func markButton(_ systemName: String, label: String, marker: String) -> some View {
+        formatButton(label: label, isOn: VerbaComposerFormat.isOpen(marker, in: draft)) {
+            draft += marker
+        } icon: {
+            Image(systemName: systemName)
+        }
+    }
+
+    private func lineButton(_ systemName: String, label: String, prefix: String) -> some View {
+        formatButton(label: label, isOn: VerbaComposerFormat.lastLine(of: draft).hasPrefix(prefix)) {
+            draft = VerbaComposerFormat.togglingPrefix(prefix, in: draft)
+        } icon: {
+            Image(systemName: systemName)
+        }
+    }
+
+    private func formatButton(label: String, isOn: Bool, action: @escaping () -> Void, @ViewBuilder icon: () -> some View) -> some View {
+        Button(action: action) {
+            icon()
+                .foregroundStyle(isOn ? VerbaColor.text : VerbaColor.muted)
+                .frame(width: 30, height: 28)
+                .background(isOn ? VerbaColor.surfaceSoft : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.text(label))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private var actionBar: some View {
@@ -386,6 +463,7 @@ struct VerbaComposer: View {
 struct VerbaMessageActions: View {
     let message: VerbaMessage
     let hasTranslation: Bool
+    var showsOriginal = true
     var isCopyOnly = false
     let onReact: (String) -> Void
     let onReply: () -> Void
@@ -401,6 +479,7 @@ struct VerbaMessageActions: View {
     var onRemind: ((Date) -> Void)?
     var onRemindAtTime: (() -> Void)?
     var isDesk = false
+    var isThreadReply = false
     var onTogglePin: (() -> Void)?
     var onEditedVersions: (() -> Void)?
     var onEdit: (() -> Void)?
@@ -445,7 +524,9 @@ struct VerbaMessageActions: View {
                 .accessibilityLabel("More reactions")
             }
             VerbaSheetDivider()
-            if isDesk {
+            if isThreadReply {
+                threadRows
+            } else if isDesk {
                 deskRows
             } else {
                 chatRows
@@ -454,11 +535,33 @@ struct VerbaMessageActions: View {
     }
 
     @ViewBuilder
+    private var threadRows: some View {
+        VerbaSheetRow(systemImage: "bubble.left", title: "Reply", action: onReply)
+        VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        if hasTranslation {
+            VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
+        }
+        if onRemind != nil, message.delivery != .failed {
+            VerbaSheetDivider()
+            VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
+            VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }
+        }
+    }
+
+    @ViewBuilder
     private var deskRows: some View {
         VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread ?? onReply)
         VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
+        if !message.isSlack {
+            VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
+            if hasTranslation {
+                VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
+            }
+        }
         markUnreadRow
         VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin from channel" : "Pin to channel", action: onTogglePin ?? onDismiss)
+        recordRows
+        reminderRows
         if let onEditedVersions {
             VerbaSheetRow(systemImage: "clock.arrow.circlepath", title: "Edited versions", action: onEditedVersions)
         }
@@ -496,19 +599,14 @@ struct VerbaMessageActions: View {
             VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
             VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
             if hasTranslation {
-                VerbaSheetRow(systemImage: "character.bubble", title: "Show translation", action: onTranslate)
+                VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
             }
             markUnreadRow
-            if !message.isCallEntry {
-                VerbaSheetDivider()
-                VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)
-                VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onRaiseTicket ?? onDismiss)
-                VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onAddToTicket ?? onDismiss)
+            if let onTogglePin, message.id > 0 {
+                VerbaSheetRow(systemImage: message.isPinned ? "pin.slash" : "pin", title: message.isPinned ? "Unpin" : "Pin to this conversation", action: onTogglePin)
             }
-            VerbaSheetDivider()
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }
-            VerbaSheetRow(systemImage: "alarm", title: "Remind me at a time…", action: onRemindAtTime ?? onDismiss)
+            recordRows
+            reminderRows
             if isMine {
                 VerbaSheetDivider()
                 if let onEditedVersions {
@@ -518,11 +616,54 @@ struct VerbaMessageActions: View {
             }
     }
 
+    @ViewBuilder
+    private var recordRows: some View {
+        if !message.isCallEntry {
+            VerbaSheetDivider()
+            VerbaSheetRow(systemImage: "checklist", title: "Create a task from this message", action: onCreateTask ?? onDismiss)
+            VerbaSheetRow(systemImage: "lifepreserver", title: "Raise a ticket", action: onRaiseTicket ?? onDismiss)
+            VerbaSheetRow(systemImage: "plus", title: "Add to ticket…", action: onAddToTicket ?? onDismiss)
+        }
+    }
+
+    @ViewBuilder
+    private var reminderRows: some View {
+        VerbaSheetDivider()
+        VerbaSheetRow(systemImage: "alarm", title: "Remind me in an hour") { remind(at: VerbaSchedule.inAnHour()) }
+        VerbaSheetRow(systemImage: "alarm", title: "Remind me tomorrow at 9:00") { remind(at: VerbaSchedule.tomorrowAtNine()) }
+        VerbaSheetRow(systemImage: "alarm", title: "Remind me at a time…", action: onRemindAtTime ?? onDismiss)
+    }
+
     private func remind(at date: Date) {
         if let onRemind {
             onRemind(date)
         } else {
             onDismiss()
         }
+    }
+}
+
+enum VerbaComposerFormat {
+    static func lastLine(of text: String) -> Substring {
+        text.split(separator: "\n", omittingEmptySubsequences: false).last ?? ""
+    }
+
+    static func isOpen(_ marker: String, in text: String) -> Bool {
+        let outsideBlocks = marker == "```" ? text : text.components(separatedBy: "```").enumerated().filter { $0.offset.isMultiple(of: 2) }.map(\.element).joined()
+        return !(outsideBlocks.components(separatedBy: marker).count - 1).isMultiple(of: 2)
+    }
+
+    static func togglingPrefix(_ prefix: String, in text: String) -> String {
+        let line = lastLine(of: text)
+        let start = String(text.dropLast(line.count))
+        if line.hasPrefix(prefix) {
+            return start + String(line.dropFirst(prefix.count))
+        }
+        let known = ["1. ", "• ", "> "].first { line.hasPrefix($0) }
+        return start + prefix + String(line.dropFirst(known?.count ?? 0))
+    }
+
+    static func togglingBlock(in text: String) -> String {
+        text + (text.isEmpty || text.hasSuffix("\n") ? "" : "\n") + "```\n"
     }
 }

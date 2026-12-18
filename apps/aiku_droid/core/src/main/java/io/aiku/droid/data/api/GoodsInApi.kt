@@ -280,6 +280,8 @@ data class StockDeliveryItem(
 
     val canBePlaced: Boolean get() = state != StockDeliveryState.CANCELLED && skoToPlace > 0.0
 
+    val isPlacedShort: Boolean get() = state == StockDeliveryState.PLACED && skoPlaced < skoExpected
+
     val hasBeenChecked: Boolean get() = (skoChecked ?: 0.0) > 0.0
 }
 

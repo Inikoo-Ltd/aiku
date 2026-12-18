@@ -309,6 +309,26 @@ export function sendMessage(ulid: string, outgoing: OutgoingMessage) {
 export const startConversation = (userIds: number[], name?: string) =>
     apiRequest<{ data: Conversation }>("POST", "verba/conversations", { user_ids: userIds, name: name || undefined }).then((response) => response.data)
 
+const deskOf = (response: { data: Conversation }) => response.data
+
+export const inviteToDesk = (ulid: string, userIds: number[]) =>
+    apiRequest<{ data: Conversation, not_invited?: string | null }>("POST", `verba/conversations/${ulid}/members`, { user_ids: userIds })
+
+export const removeFromDesk = (ulid: string, userId: number) => apiRequest<{ data: Conversation }>("DELETE", `verba/conversations/${ulid}/members/${userId}`).then(deskOf)
+
+export const leaveDesk = (ulid: string) => apiRequest<{ ok: boolean }>("POST", `verba/conversations/${ulid}/leave`, {})
+
+export const saveDeskSettings = (ulid: string, membersCanInvite: boolean) =>
+    apiRequest<{ data: Conversation }>("PATCH", `verba/conversations/${ulid}/settings`, { members_can_invite: membersCanInvite }).then(deskOf)
+
+export function saveDeskPhoto(ulid: string, photo: File) {
+    const fields = new FormData()
+    fields.append("image", photo, photo.name)
+    return apiRequest<{ data: Conversation }>("POST", `verba/conversations/${ulid}/image`, fields).then(deskOf)
+}
+
+export const removeDeskPhoto = (ulid: string) => apiRequest<{ data: Conversation }>("DELETE", `verba/conversations/${ulid}/image`).then(deskOf)
+
 export const markConversationRead = (ulid: string) => apiRequest<unknown>("POST", `verba/conversations/${ulid}/read`, {})
 
 export const markConversationUnread = (ulid: string, messageId: number | null = null) =>

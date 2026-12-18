@@ -262,6 +262,9 @@ class StaffConversationResource extends JsonResource
         $myPivot      = $this->participants->firstWhere('id', $viewer?->id)?->pivot;
         $myWallpaper  = $myPivot?->wallpaper ? json_decode($myPivot->wallpaper, true) : null;
         $myLeftAt     = $myPivot?->left_at;
+        $isAikuDesk   = $this->resource->isAikuDesk();
+        $isInDesk     = $viewer && $myPivot && !$myLeftAt && $isAikuDesk;
+        $isCreator    = $viewer && $this->resource->isCreatedBy($viewer);
         $participants = $this->participants->filter(fn (User $user) => !$user->pivot?->left_at)->map(fn (User $user) => [
             'id'     => $user->id,
             'name'   => $user->chatName(),
@@ -303,7 +306,11 @@ class StaffConversationResource extends JsonResource
             'slack_direct_url' => $this->withoutSlackLink ? null : $this->slackDirectUrl($viewer, $request),
             'slack_attached'  => \App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages::isAttached($this->resource),
             'can_attach_slack' => $viewer && $myPivot && !$myLeftAt && $this->slack_channel_id === null && $this->resource->isVerbration() && !$this->resource->isTeam() && !$this->resource->isAlertsFeed() && $viewer->authTo(\App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum::VERBA_ADMIN->value),
-            'can_invite'      => $viewer && $myPivot && !$myLeftAt && $this->slack_channel_id === null && $this->resource->isVerbration() && !$this->resource->isTeam() && !$this->resource->isAlertsFeed(),
+            'can_invite'      => $isInDesk && ($isCreator || $this->members_can_invite !== false),
+            'can_manage'      => $isInDesk && $isCreator,
+            'creator_id'      => $isAikuDesk ? $this->created_by_user_id : null,
+            'members_can_invite' => $isAikuDesk ? $this->members_can_invite !== false : null,
+            'image'           => $isAikuDesk && $this->image_id ? $this->resource->imageSources(96, 96) : null,
             'is_muted'        => (bool) $myPivot?->muted_at,
             'team'            => $this->team(),
         ];

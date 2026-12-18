@@ -19,13 +19,16 @@ use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Products that are discontinued and hang off the given org stocks, which are about to be set to
+ * Products that are discontinued or discontinuing and hang off the given org stocks, which are about to be set to
  * active: the ones that can safely come back with them (reactivate) and the ones that must stay
  * as they are, each with the reason (skipped). Product state does not follow the org stock state
- * on its own, so this is what an operator confirms before the products are touched.
+ * on its own, so this is what an operator confirms before the products are touched. A private
+ * product comes back for its own customers only, and a discontinuing one keeps being for sale or
+ * not as it was: neither is put on the website (see goesBackOnSale) nor ticked beforehand. A
+ * customer's own bundle never comes back: deleting one leaves it discontinued (DeleteBundle).
  *
  * When several candidates in one shop share a code (case-insensitive), the one with the most
- * transactions stays (lowest id on a tie); a code already carried by a live product of the shop
+ * transactions stays, a discontinuing one first (lowest id on a tie); a code already carried by a live product of the shop
  * leaves none of the candidates.
  */
 class GetProductsToReactivateWithOrgStocks
@@ -43,7 +46,7 @@ class GetProductsToReactivateWithOrgStocks
         $productIds = DB::table('product_has_org_stocks')->whereIn('org_stock_id', $orgStockIds)->pluck('product_id')->unique()->all();
 
         $candidates = Product::whereIn('id', $productIds)
-            ->where('state', ProductStateEnum::DISCONTINUED->value)
+            ->whereIn('state', [ProductStateEnum::DISCONTINUING->value, ProductStateEnum::DISCONTINUED->value])
             ->with(['shop.website', 'webpage'])
             ->orderBy('id')
             ->get();
@@ -58,6 +61,7 @@ class GetProductsToReactivateWithOrgStocks
 
         foreach ($byShopAndCode as $group) {
             $winner = $group->sortBy([
+                fn (Product $a, Product $b) => ($b->state === ProductStateEnum::DISCONTINUING) <=> ($a->state === ProductStateEnum::DISCONTINUING),
                 fn (Product $a, Product $b) => ($transactionCounts[$b->id] ?? 0) <=> ($transactionCounts[$a->id] ?? 0),
                 fn (Product $a, Product $b) => $a->id <=> $b->id,
             ])->first();
@@ -107,11 +111,16 @@ class GetProductsToReactivateWithOrgStocks
             return __('Another SKO of this product is not active: :codes', ['codes' => implode(', ', $inactiveSiblings[$product->id])]);
         }
 
-        if ($product->isExclusive()) {
+        if ($product->is_bundle && $product->isExclusive()) {
             return __('The product is private to a customer');
         }
 
         return null;
+    }
+
+    public static function goesBackOnSale(Product $product): bool
+    {
+        return $product->state === ProductStateEnum::DISCONTINUED && !$product->isExclusive();
     }
 
     private function liveProductWithSameCodeExists(Product $product): bool
@@ -179,7 +188,9 @@ class GetProductsToReactivateWithOrgStocks
             'shop_code'            => $product->shop->code,
             'has_webpage'          => (bool) $product->webpage,
             'webpage_state'        => $product->webpage?->state?->value,
-            'will_create_webpage'  => !$product->webpage && $product->shop->website && !$reason,
+            'state'                => $product->state->value,
+            'is_private'           => $product->isExclusive(),
+            'will_create_webpage'  => !$product->webpage && $product->shop->website && !$reason && self::goesBackOnSale($product),
             'reason'               => $reason,
         ];
     }

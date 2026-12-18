@@ -16,7 +16,12 @@ use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockSubDepartments;
 use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockFamilies;
 use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockFamilyDescription;
 use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockSeeAlso;
+use App\Actions\Web\WebBlock\Iris\GetIrisAutoBanner;
 use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockBanner;
+use App\Actions\Web\WebpageAbTest\GetRunningWebpageAbTest;
+use App\Actions\Web\WebsiteFeaturedLine\GetWebsiteHomepageBannerState;
+use App\Enums\Web\WebsiteFeaturedLine\WebsiteFeaturedLineAudienceEnum;
+use App\Models\Web\Webpage;
 use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockCarousel;
 use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockCta;
 use App\Actions\Web\WebBlock\Iris\GetIrisWebBlockCtaImageBackground;
@@ -44,9 +49,17 @@ use Illuminate\Support\Arr;
 
 trait WithFillIrisWebBlocks
 {
-    public function fillWebBlock($webpage, $parsedWebBlocks, $key, $webBlock, bool $isIris = true)
+    public function fillWebBlock($webpage, $parsedWebBlocks, $key, $webBlock, bool $isIris = true, bool $isLoggedIn = false)
     {
         $webBlockType = Arr::get($webBlock, 'type');
+
+        if ($isIris && $this->isHomepageBannerAutomatic($webpage, $webBlockType, $isLoggedIn)) {
+            if (collect($parsedWebBlocks)->contains('type', GetIrisAutoBanner::TYPE)) {
+                return $parsedWebBlocks;
+            }
+
+            $webBlockType = GetIrisAutoBanner::TYPE;
+        }
 
         if (in_array($webBlockType, ['department-description-1', 'department-description-2', 'department-description-3'])) {
             $departmentData = GetIrisWebBlockDepartmentDescription::run($webpage, $webBlock);
@@ -133,6 +146,15 @@ trait WithFillIrisWebBlocks
             } else {
                 unset($parsedWebBlocks[$key]);
             }
+        } elseif ($webBlockType == GetIrisAutoBanner::TYPE) {
+            $webBlockData = GetIrisAutoBanner::run($webpage, $webBlock, $isLoggedIn);
+            if ($webBlockData) {
+                $parsedWebBlocks[$key] = $webBlockData;
+            } elseif (Arr::get($webBlock, 'type') === 'banner') {
+                $parsedWebBlocks[$key] = GetIrisWebBlockBanner::run($webpage, $webBlock);
+            } else {
+                unset($parsedWebBlocks[$key]);
+            }
         } elseif ($webBlockType == 'banner') {
             $parsedWebBlocks[$key] = GetIrisWebBlockBanner::run($webpage, $webBlock);
         } elseif ($webBlockType == 'carousel-1') {
@@ -166,5 +188,21 @@ trait WithFillIrisWebBlocks
         }
 
         return $parsedWebBlocks;
+    }
+
+    private function isHomepageBannerAutomatic($webpage, ?string $webBlockType, bool $isLoggedIn): bool
+    {
+        if ($webBlockType !== 'banner' || !$webpage instanceof Webpage || $webpage->id !== $webpage->website?->storefront_id) {
+            return false;
+        }
+
+        if (GetRunningWebpageAbTest::run($webpage->id)) {
+            return false;
+        }
+
+        return GetWebsiteHomepageBannerState::isAutomatic(
+            $webpage->website,
+            $isLoggedIn ? WebsiteFeaturedLineAudienceEnum::LOGGED_IN : WebsiteFeaturedLineAudienceEnum::LOGGED_OUT
+        );
     }
 }

@@ -214,6 +214,11 @@ class CallApiDpdSkShipping extends OrgAction
         }
         $note = trim($note);
 
+        [$street, $streetDetail] = $this->splitStreet(
+            (string) Arr::get($parentResource, 'to_address.address_line_1'),
+            (string) Arr::get($parentResource, 'to_address.address_line_2')
+        );
+
         return [
             'jsonrpc' => '2.0',
             'method'  => 'create',
@@ -239,8 +244,8 @@ class CallApiDpdSkShipping extends OrgAction
                         'type'         => $type,
                         'name'         => Str::limit($name, 47),
                         'nameDetail'   => $nameDetail,
-                        'street'       => Str::limit(Arr::get($parentResource, 'to_address.address_line_1'), 35, ''),
-                        'streetDetail' => Str::limit(Arr::get($parentResource, 'to_address.address_line_2'), 35, ''),
+                        'street'       => $street,
+                        'streetDetail' => $streetDetail,
                         'zip'          => $postcode,
                         'country'      => Arr::get($parentResource, 'to_address.country_iso_numeric'),
                         'city'         => Arr::get($parentResource, 'to_address.locality'),
@@ -257,5 +262,30 @@ class CallApiDpdSkShipping extends OrgAction
         ];
     }
 
+    /**
+     * PRE-206. DPD SK takes 35 characters in each of street and streetDetail. An address with a longer line is spread
+     * over both at a word boundary. When it does not fit even so, a separate second line keeps its own field, as it
+     * often holds the real street and number.
+     *
+     * @return array{0: string, 1: string}
+     */
+    private function splitStreet(string $addressLine1, string $addressLine2): array
+    {
+        $cutLines = [Str::limit($addressLine1, 35, ''), Str::limit($addressLine2, 35, '')];
 
+        if (mb_strlen($addressLine1) <= 35 && mb_strlen($addressLine2) <= 35) {
+            return $cutLines;
+        }
+
+        $lines = array_unique(array_filter([trim($addressLine1), trim($addressLine2)], 'strlen'));
+
+        preg_match('/^(.{1,35}(?:(?=\s|$)|(?<=,))|.{35})\s*(.*)$/us', implode(' ', $lines), $parts);
+        [, $street, $streetDetail] = $parts;
+
+        if (count($lines) > 1 && mb_strlen($streetDetail) > 35) {
+            return $cutLines;
+        }
+
+        return [$street, Str::limit($streetDetail, 35, '')];
+    }
 }

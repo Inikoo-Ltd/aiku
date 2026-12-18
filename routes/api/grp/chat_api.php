@@ -31,6 +31,7 @@ use App\Actions\Chat\ChatSession\TrackChatCustomerPresence;
 use App\Actions\Chat\ChatSession\StoreOfflineMessage;
 use App\Actions\Chat\ChatSession\ConfirmSuggestedChatCustomer;
 use App\Actions\Chat\ChatSession\HandleChatAiDraft;
+use App\Actions\Chat\ChatSession\SendChatCheckingMessage;
 use App\Actions\Chat\ChatSession\RunChatAiDraftAction;
 use App\Actions\Chat\ChatSession\LinkChatSessionCustomer;
 use App\Actions\Chat\ChatSession\SyncChatSessionByEmail;
@@ -118,6 +119,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/meta/sessions/{metaChatSession:ulid}/suggested-customer', [ConfirmSuggestedChatCustomer::class, 'rejectInMetaChatSession'])->name('meta.sessions.suggested_customer.reject');
     Route::get('/sessions/{chatSession:ulid}/ai-draft', HandleChatAiDraft::class)->name('sessions.ai_draft.show');
     Route::get('/meta/sessions/{metaChatSession:ulid}/ai-draft', [HandleChatAiDraft::class, 'inMetaChatSession'])->name('meta.sessions.ai_draft.show');
+    Route::post('/sessions/{chatSession:ulid}/checking-message', SendChatCheckingMessage::class)->name('sessions.checking_message.store');
+    Route::post('/meta/sessions/{metaChatSession:ulid}/checking-message', [SendChatCheckingMessage::class, 'inMetaChatSession'])->name('meta.sessions.checking_message.store');
     Route::post('/ai-drafts/{chatAiDraft}/take', [HandleChatAiDraft::class, 'take'])->name('ai_drafts.take');
     Route::post('/ai-drafts/{chatAiDraft}/copied', [HandleChatAiDraft::class, 'copied'])->name('ai_drafts.copied');
     Route::post('/ai-drafts/{chatAiDraft}/discard', [HandleChatAiDraft::class, 'discard'])->name('ai_drafts.discard');

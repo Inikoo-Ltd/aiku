@@ -34,8 +34,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.AikuApp
 import io.aiku.droid.R
+import io.aiku.droid.ui.app.isVerbaHomePage
 import io.aiku.droid.ui.app.verbaTabOf
 import io.aiku.droid.ui.navigation.LocalAikuApp
+import io.aiku.droid.data.api.VerbaChatCategory
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaCoworker
 import io.aiku.droid.data.api.VerbaSections
@@ -86,6 +88,8 @@ fun VerbaScreen(section: String) {
             VerbaSections.VERBS -> hub.unreadVerbs
             VerbaSections.DESKS -> hub.unreadDesks
             VerbaSections.ALERTS -> hub.alertsFeed?.unreadCount ?: 0
+            VerbaSections.ACTIVITY -> hub.unreadActivity
+            VerbaSections.CALLS -> hub.unreadCalls
             else -> 0
         }
         val label = stringResource(sectionLabelOf(key))
@@ -93,22 +97,47 @@ fun VerbaScreen(section: String) {
     }
 
     val isVerbaApp = LocalAikuApp.current == AikuApp.Verba
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
+    val canMarkAllRead = !VerbaReadAll.planFor(current, hub).isEmpty
+    val isHomePage = isVerbaApp && isVerbaHomePage(current)
+    val opener = rememberWebOpener()
+    val meetingUrl = hub.settings?.join?.webUrl?.let { "${it.trimEnd('/')}/calls" }
+    var isNewDeskOpen by remember { mutableStateOf(false) }
 
     AppScreen(
         header = {
-            AppHeader(
-                title = stringResource(if (isVerbaApp) sectionLabelOf(current) else R.string.verba_title),
-                showBack = false,
-                tabs = if (isVerbaApp) emptyList() else tabs,
-                leading = if (isVerbaApp) ({ VerbaMe() }) else null,
-                actions = {
-                    HeaderIconButton(icon = R.drawable.ic_ui_search, description = stringResource(R.string.verba_search), onClick = { navigator.open(VerbaSearchRoute) })
-                    HeaderIconButton(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_new_verb), onClick = { navigator.open(VerbaNewChatRoute) })
-                    if (!isVerbaApp) {
-                        HeaderIconButton(icon = R.drawable.ic_verba_gear, description = stringResource(R.string.verba_settings), onClick = { navigator.open(VerbaSettingsRoute()) })
-                    }
-                },
-            )
+            VerbaSidebarColors(isOn = isVerbaApp) {
+                AppHeader(
+                    title = stringResource(if (isVerbaApp) sectionLabelOf(current) else R.string.verba_title),
+                    showBack = isHomePage,
+                    tabs = if (isVerbaApp) emptyList() else tabs,
+                    leading = if (isVerbaApp && !isHomePage) ({ VerbaMe() }) else null,
+                    actions = {
+                        if (!isHomePage) {
+                            HeaderIconButton(icon = R.drawable.ic_ui_search, description = stringResource(R.string.verba_search), onClick = { navigator.open(VerbaSearchRoute()) })
+                        }
+                        if (canMarkAllRead) {
+                            HeaderIconButton(
+                                icon = R.drawable.ic_verba_mail_open,
+                                description = stringResource(R.string.verba_activity_mark_all),
+                                onClick = { hubController.markAllRead(current) { toasts.show(resources.getString(R.string.verba_change_failed), ToastKind.Error) } },
+                            )
+                        }
+                        when {
+                            isHomePage && current == VerbaSections.CALLS && meetingUrl != null ->
+                                HeaderIconButton(icon = R.drawable.ic_verba_video_line, description = stringResource(R.string.verba_home_new_meeting), onClick = { opener(meetingUrl) })
+                            isHomePage || (isVerbaApp && current == VerbaSections.HOME) -> Unit
+                            isVerbaApp && current == VerbaSections.DESKS ->
+                                HeaderIconButton(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_home_new_desk), onClick = { isNewDeskOpen = true })
+                            else -> HeaderIconButton(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_new_verb), onClick = { navigator.open(VerbaNewChatRoute) })
+                        }
+                        if (!isVerbaApp) {
+                            HeaderIconButton(icon = R.drawable.ic_verba_gear, description = stringResource(R.string.verba_settings), onClick = { navigator.open(VerbaSettingsRoute()) })
+                        }
+                    },
+                )
+            }
         },
         activeTab = if (isVerbaApp) verbaTabOf(current) else MainTab.Verba,
         spacing = 12.dp,
@@ -136,6 +165,9 @@ fun VerbaScreen(section: String) {
             VerbaSections.CALLS -> VerbaCallsSection()
             else -> VerbaHomeSection()
         }
+    }
+    if (isNewDeskOpen) {
+        VerbaNewDeskSheet(onDismiss = { isNewDeskOpen = false })
     }
 }
 
@@ -222,11 +254,65 @@ private fun OpsSection(hub: VerbaHubState) {
         onSelect = { filter = it },
         modifier = Modifier.padding(horizontal = 16.dp),
     )
-    if (shown.isEmpty()) {
+    val categories = hub.categoriesIn(VerbaSections.OPS)
+    val split = VerbaChatCategoryRules.split(shown, categories) { VerbaCategoryKeys.of(it, hub.starred) }
+    val shownCategories = VerbaChatCategoryRules.shown(categories, isFiltering = chosen != OpsFilter.All) { split.inCategory(it.id).isNotEmpty() }
+    if (shown.isEmpty() && shownCategories.isEmpty()) {
         EmptyState(icon = R.drawable.ic_ui_chat, title = stringResource(R.string.verba_ops_empty_title), body = stringResource(R.string.verba_ops_empty_body), modifier = Modifier.padding(horizontal = 16.dp))
         return
     }
-    ConversationList(conversations = shown, hub = hub)
+    StarredThenCategories(section = VerbaSections.OPS, categories = shownCategories, conversations = split, channels = null, hub = hub)
+}
+
+@Composable
+private fun StarredThenCategories(
+    section: String,
+    categories: List<VerbaChatCategory>,
+    conversations: VerbaCategorySplit<VerbaConversation>,
+    channels: VerbaCategorySplit<VerbaSlackChannel>?,
+    hub: VerbaHubState,
+) {
+    val isStarredConversation = { conversation: VerbaConversation -> conversation.starKey in hub.starred }
+    val isStarredChannel = { channel: VerbaSlackChannel -> channel.starKey in hub.starred }
+    val restChannels = channels?.rest.orEmpty()
+    if (categories.isEmpty()) {
+        ChatLists(section = section, conversations = conversations.rest, channels = restChannels, hub = hub)
+        return
+    }
+    ChatLists(section = section, conversations = conversations.rest.filter(isStarredConversation), channels = restChannels.filter(isStarredChannel), hub = hub)
+    CategoryGroups(section = section, categories = categories, conversations = conversations, channels = channels, hub = hub)
+    ChatLists(section = section, conversations = conversations.rest.filterNot(isStarredConversation), channels = restChannels.filterNot(isStarredChannel), hub = hub)
+}
+
+@Composable
+private fun ChatLists(section: String, conversations: List<VerbaConversation>, channels: List<VerbaSlackChannel>, hub: VerbaHubState) {
+    if (conversations.isNotEmpty()) {
+        ConversationList(conversations = conversations, hub = hub, section = section)
+    }
+    if (channels.isNotEmpty()) {
+        SlackChannelList(channels = channels, hub = hub, section = section)
+    }
+}
+
+@Composable
+private fun CategoryGroups(
+    section: String,
+    categories: List<VerbaChatCategory>,
+    conversations: VerbaCategorySplit<VerbaConversation>,
+    channels: VerbaCategorySplit<VerbaSlackChannel>?,
+    hub: VerbaHubState,
+) {
+    var managedCategory by remember { mutableStateOf<String?>(null) }
+    categories.forEach { category ->
+        VerbaCategoryHeader(category = category, onOptions = { managedCategory = category.id })
+        val inConversations = conversations.inCategory(category.id)
+        val inChannels = channels?.inCategory(category.id).orEmpty()
+        if (inConversations.isEmpty() && inChannels.isEmpty()) {
+            VerbaCategoryEmpty()
+        }
+        ChatLists(section = section, conversations = inConversations, channels = inChannels, hub = hub)
+    }
+    managedCategory?.let { categoryId -> VerbaManageCategorySheet(categoryId = categoryId, onDismiss = { managedCategory = null }) }
 }
 
 @Composable
@@ -259,14 +345,17 @@ private fun VerbsSection(hub: VerbaHubState) {
         GroupLabel(text = stringResource(R.string.verba_teams), modifier = Modifier.padding(horizontal = 16.dp))
         ConversationList(conversations = teams.sortedForList(hub), hub = hub)
     }
-    GroupLabel(text = stringResource(R.string.verba_direct_messages), modifier = Modifier.padding(horizontal = 16.dp))
+    val categories = hub.categoriesIn(VerbaSections.VERBS)
+    val directSplit = VerbaChatCategoryRules.split(directs.sortedForList(hub), categories) { VerbaCategoryKeys.of(it, hub.starred) }
+    val slackSplit = VerbaChatCategoryRules.split(directSlack, categories) { VerbaCategoryKeys.of(it, hub.starred) }
+    val shownCategories = VerbaChatCategoryRules.shown(categories, isFiltering = query.isNotBlank()) { directSplit.inCategory(it.id).isNotEmpty() || slackSplit.inCategory(it.id).isNotEmpty() }
+    CategoryGroups(section = VerbaSections.VERBS, categories = shownCategories, conversations = directSplit, channels = slackSplit, hub = hub)
     if (directs.isEmpty() && directSlack.isEmpty()) {
+        GroupLabel(text = stringResource(R.string.verba_direct_messages), modifier = Modifier.padding(horizontal = 16.dp))
         EmptyState(icon = R.drawable.ic_ui_chat, title = stringResource(R.string.verba_verbs_empty_title), body = stringResource(R.string.verba_verbs_empty_body), modifier = Modifier.padding(horizontal = 16.dp))
-    } else {
-        ConversationList(conversations = directs.sortedForList(hub), hub = hub)
-        if (directSlack.isNotEmpty()) {
-            SlackChannelList(channels = directSlack, hub = hub)
-        }
+    } else if (directSplit.rest.isNotEmpty() || slackSplit.rest.isNotEmpty()) {
+        GroupLabel(text = stringResource(R.string.verba_direct_messages), modifier = Modifier.padding(horizontal = 16.dp))
+        ChatLists(section = VerbaSections.VERBS, conversations = directSplit.rest, channels = slackSplit.rest, hub = hub)
     }
     Text(
         text = stringResource(R.string.verba_new_verb),
@@ -340,26 +429,27 @@ private fun DesksSection(hub: VerbaHubState) {
     if (isBrowsing) {
         VerbaBrowseDesksSheet(onDismiss = { isBrowsing = false })
     }
-    if (channels.isEmpty() && conversations.isEmpty()) {
+    val categories = hub.categoriesIn(VerbaSections.DESKS)
+    val conversationSplit = VerbaChatCategoryRules.split(conversations, categories) { VerbaCategoryKeys.of(it, hub.starred) }
+    val channelSplit = VerbaChatCategoryRules.split(channels, categories) { VerbaCategoryKeys.of(it, hub.starred) }
+    val isFiltering = query.isNotBlank() || chosen != DeskFilter.All
+    val shownCategories = VerbaChatCategoryRules.shown(categories, isFiltering) { conversationSplit.inCategory(it.id).isNotEmpty() || channelSplit.inCategory(it.id).isNotEmpty() }
+    if (channels.isEmpty() && conversations.isEmpty() && shownCategories.isEmpty()) {
         EmptyState(icon = R.drawable.ic_verba_hashtag, title = stringResource(R.string.verba_desks_empty_title), body = stringResource(R.string.verba_desks_empty_body), modifier = Modifier.padding(horizontal = 16.dp))
         return
     }
-    if (conversations.isNotEmpty()) {
-        ConversationList(conversations = conversations, hub = hub)
-    }
-    if (channels.isNotEmpty()) {
-        SlackChannelList(channels = channels, hub = hub)
-    }
+    StarredThenCategories(section = VerbaSections.DESKS, categories = shownCategories, conversations = conversationSplit, channels = channelSplit, hub = hub)
 }
 
 @Composable
-private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaHubState) {
+private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaHubState, section: String? = null) {
     val navigator = LocalAppNavigator.current
     val myId = hub.settings?.userId ?: LocalStaff.current.userId
     val today = remember { LocalDate.now() }
     val yesterday = stringResource(R.string.verba_yesterday)
     val starToggle = rememberStarToggle()
     var optionsFor by remember { mutableStateOf<Pair<VerbaConversation, String>?>(null) }
+    var categoryChoice by remember { mutableStateOf<VerbaCategoryChoice?>(null) }
     val controls = rememberConversationControls()
 
     Column(modifier = Modifier.fillMaxWidth().background(LocalAikuColors.current.surface)) {
@@ -385,18 +475,28 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
         }
     }
     optionsFor?.let { (conversation, title) ->
-        VerbaConversationRowSheet(conversation = conversation, title = title, controls = controls, onDismiss = { optionsFor = null })
+        VerbaConversationRowSheet(
+            conversation = conversation,
+            title = title,
+            controls = controls,
+            onDismiss = { optionsFor = null },
+            onMoveToCategory = section?.takeIf { VerbaCategoryKeys.canCategorise(conversation) }?.let { categorySection -> { categoryChoice = VerbaCategoryChoice(categorySection, conversation.starKey) } },
+        )
     }
+    categoryChoice?.let { choice -> VerbaMoveToCategorySheet(choice = choice, onDismiss = { categoryChoice = null }) }
 }
 
 @Composable
-private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubState) {
+private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubState, section: String? = null) {
     val navigator = LocalAppNavigator.current
     val today = remember { LocalDate.now() }
     val yesterday = stringResource(R.string.verba_yesterday)
     val starToggle = rememberStarToggle()
     val slackTag = stringResource(R.string.verba_desks_slack_tag)
     val privateTag = stringResource(R.string.verba_desks_private_tag)
+    var optionsFor by remember { mutableStateOf<Pair<VerbaSlackChannel, String>?>(null) }
+    var categoryChoice by remember { mutableStateOf<VerbaCategoryChoice?>(null) }
+    val controls = rememberConversationControls()
 
     Column(modifier = Modifier.fillMaxWidth().background(LocalAikuColors.current.surface)) {
         channels.forEachIndexed { index, channel ->
@@ -409,6 +509,7 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
                 preview = channel.lastMessage.orEmpty(),
                 time = VerbaTime.listLabel(channel.lastMessageAt, today, yesterday),
                 unread = channel.mentions,
+                isUnread = channel.unread > 0 || channel.mentions > 0,
                 isStarred = channel.starKey in hub.starred,
                 hasMention = channel.mentions > 0,
                 tag = when {
@@ -419,9 +520,20 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
                 onClick = { navigator.open(VerbaSlackChatRoute(channelId = channel.id, title = title)) },
                 onToggleStar = if (channel.directType == null) ({ starToggle(channel.starKey) }) else null,
                 leading = { VerbaChannelBadge(isPrivate = channel.isPrivate, isNotes = channel.isNotes) },
+                onLongPress = { optionsFor = channel to title },
             )
         }
     }
+    optionsFor?.let { (channel, title) ->
+        VerbaSlackChannelRowSheet(
+            channel = channel,
+            title = title,
+            controls = controls,
+            onDismiss = { optionsFor = null },
+            onMoveToCategory = section?.takeIf { VerbaCategoryKeys.canCategorise(channel) }?.let { categorySection -> { categoryChoice = VerbaCategoryChoice(categorySection, channel.starKey) } },
+        )
+    }
+    categoryChoice?.let { choice -> VerbaMoveToCategorySheet(choice = choice, onDismiss = { categoryChoice = null }) }
 }
 
 @Composable

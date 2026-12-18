@@ -45,8 +45,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -56,9 +56,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -75,15 +75,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.aiku.droid.AikuApp
 import io.aiku.droid.R
 import io.aiku.droid.ui.mywork.LocalWorkBadges
 import io.aiku.droid.ui.mywork.badgeText
-import io.aiku.droid.ui.mywork.visibleBadgeCount
-import io.aiku.droid.ui.verba.LocalVerbaHub
-import io.aiku.droid.ui.verba.VerbaLogo
-import io.aiku.droid.ui.mywork.myWorkBadge
 import io.aiku.droid.ui.mywork.inboxBadge
-import io.aiku.droid.AikuApp
+import io.aiku.droid.ui.mywork.myWorkBadge
+import io.aiku.droid.ui.mywork.visibleBadgeCount
 import io.aiku.droid.ui.navigation.LocalAikuApp
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.LocalWarehouse
@@ -92,6 +90,9 @@ import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.navigation.ScanRoute
 import io.aiku.droid.ui.theme.Inter
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.verba.LocalVerbaHub
+import io.aiku.droid.ui.verba.VerbaLogo
+import io.aiku.droid.ui.verba.VerbaSidebarColors
 
 private const val TAB_HANDOFF_WINDOW_MS = 1500L
 
@@ -478,6 +479,15 @@ private data class BarItem(val tab: MainTab, @StringRes val label: Int, @Drawabl
 
 @Composable
 fun MainBar(active: MainTab?, modifier: Modifier = Modifier) {
+    if (LocalAikuApp.current == AikuApp.Verba) {
+        VerbaSidebarColors(isRail = true) { MainBarRow(active = active, modifier = modifier) }
+    } else {
+        MainBarRow(active = active, modifier = modifier)
+    }
+}
+
+@Composable
+private fun MainBarRow(active: MainTab?, modifier: Modifier) {
     val colors = LocalAikuColors.current
 
     CompositionLocalProvider(LocalIndication provides rememberNavFocusIndication()) {
@@ -535,8 +545,6 @@ private fun RowScope.VerbaBarTabs(active: MainTab?) {
         BarItem(MainTab.VerbaOps, R.string.verba_section_ops, R.drawable.ic_verba_ticket, visibleBadgeCount(hub.unreadOps)),
         BarItem(MainTab.VerbaVerbs, R.string.verba_section_verbs, R.drawable.ic_ui_chat, visibleBadgeCount(hub.unreadVerbs)),
         BarItem(MainTab.VerbaDesks, R.string.verba_section_desks, R.drawable.ic_verba_hashtag, visibleBadgeCount(hub.unreadDesks)),
-        BarItem(MainTab.VerbaActivity, R.string.verba_section_activity, R.drawable.ic_ui_bell),
-        BarItem(MainTab.VerbaCalls, R.string.verba_section_calls, R.drawable.ic_ui_phone).takeIf { hub.settings?.isCallsEnabled == true },
         BarItem(MainTab.VerbaAlerts, R.string.verba_section_alerts, R.drawable.ic_verba_siren, pulse = R.string.verba_alerts_needs_look.takeIf { hub.hasUnreadAlerts }).takeIf { hub.alertsFeed != null },
     )
     items.forEach { item ->

@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Nový Verb</string>
     <string name="verba_home_new_desk">Nový V·Desk</string>
-    <string name="verba_home_call">Volat</string>
     <string name="verba_home_new_meeting">Nová schůzka</string>
     <string name="verba_home_find_anyone">Najít kohokoli ve firmě</string>
     <string name="verba_home_message">Zpráva</string>
     <string name="verba_home_highlights">Novinky</string>
-    <string name="verba_home_highlights_body">Novinky z vašich chatů a kanálů tento týden</string>
     <string name="verba_home_no_highlights">Tento týden zatím nic nového.</string>
     <string name="verba_home_celebrations">Oslavy</string>
     <string name="verba_home_send_wishes">Poslat přání</string>
-    <string name="verba_home_starred_recent">S hvězdičkou a nedávné</string>
     <string name="verba_home_failed">Domovskou stránku Verba se nepodařilo načíst</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Komu chcete zavolat?</string>
@@ -129,8 +126,15 @@
     <string name="verba_search_hint">Hledat zprávy, chaty a lidi</string>
     <string name="verba_search_chats">Chaty</string>
     <string name="verba_search_people">Lidé</string>
-    <string name="verba_search_messages">Zprávy ve V·Descích</string>
+    <string name="verba_search_messages">Zprávy</string>
     <string name="verba_search_too_short">Zadejte alespoň 3 písmena</string>
     <string name="verba_search_nothing">Nic nenalezeno</string>
     <string name="verba_search_failed">Hledání nefungovalo</string>
+    <string name="verba_home_browse_desks">Procházet V·Desks</string>
+    <string name="verba_home_activity_hint">Zmínky, vlákna</string>
+    <string name="verba_home_calls_hint">Nedávné hovory</string>
+    <string name="verba_home_calls_missed">Zmeškané hovory: %1$d</string>
+    <string name="verba_home_people">Lidé</string>
+    <string name="verba_home_starred">S hvězdičkou</string>
+    <string name="verba_home_recent">Nedávné</string>
 </resources>

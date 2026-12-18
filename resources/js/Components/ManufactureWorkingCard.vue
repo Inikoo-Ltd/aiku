@@ -176,7 +176,13 @@ const nextBand = computed(() => {
 
 const askOutcome = ref(false)
 const confirmingMove = ref(false)
-const closedAt = computed(() => props.session.carry ? Math.floor(((props.session.task.split?.step_made ?? props.session.task.quantity_made) + (quantityMade.value ?? 0)) / props.session.carry.units_per_artefact + 1e-6) : 0)
+const closedAt = computed(() => {
+    if (!props.session.carry) return 0
+    const made = (props.session.task.split?.step_made ?? props.session.task.quantity_made) + (quantityMade.value ?? 0)
+    const units = props.session.carry.units_per_artefact
+    const nearest = Math.round(made / units)
+    return Math.abs(nearest * units - made) <= 0.0005 + 1e-9 ? nearest : Math.floor(made / units + 1e-6)
+})
 const looseWarning = ref<string | null>(null)
 const looseConfirmed = ref(false)
 const rateCheck = ref<string | null>(null)

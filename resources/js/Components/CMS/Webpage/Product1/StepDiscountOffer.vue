@@ -68,7 +68,7 @@ const unitsPerOuter = computed<number>(() =>
 
 const innerUnitLabel = computed<string>(() => props.unit ?? props.stepDiscount?.unit ?? "")
 
-const isPackedProduct = computed<boolean>(() => unitsPerOuter.value > 1)
+const isPackedProduct = computed<boolean>(() => unitsPerOuter.value > 0 && unitsPerOuter.value !== 1)
 
 const popularMinQuantity = computed<number | null>(() => popularStepMinQuantity(allSteps.value, stepsBeatingOffer.value))
 
@@ -113,7 +113,7 @@ const quantityLabel = (step: StepDiscountStep): string => {
 }
 
 const innerQuantityLabel = (step: StepDiscountStep): string =>
-    `${step.min_quantity * unitsPerOuter.value} ${innerUnitLabel.value}`.trim()
+    `${Number((step.min_quantity * unitsPerOuter.value).toFixed(3))} ${innerUnitLabel.value}`.trim()
 
 const isPopularStep = (step: StepDiscountStep): boolean =>
     step.min_quantity === popularMinQuantity.value

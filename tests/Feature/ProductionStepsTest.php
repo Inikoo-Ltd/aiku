@@ -1072,6 +1072,29 @@ test('a step counted in packs typed as a rounded fraction asks for whole packs',
     $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
 });
 
+test('a line packed in part trays is received in full, not one piece short', function () {
+    foreach (range(1, 400) as $pieces) {
+        expect(ArtefactManufactureTask::artefactsIn(ArtefactManufactureTask::stepQuantity($pieces, 0.0278), 0.0278))->toBe((float) $pieces);
+    }
+    expect(ArtefactManufactureTask::artefactsIn(18.19, 0.0278))->toBe(654.0)
+        ->and(ArtefactManufactureTask::artefactsIn(2.9, 1))->toBe(2.0);
+
+    $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 0.0278]]);
+
+    $jobOrder = StoreJobOrder::make()->action($this->production, []);
+    $item     = StoreJobOrderItem::make()->action($jobOrder, ['artefact_id' => $this->artefact->id, 'quantity' => 655]);
+    ConfirmJobOrder::make()->action($jobOrder);
+    $step = $item->tasks()->first();
+
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $step), ['quantity_made' => 18.194]);
+
+    expect($step->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
+        ->and($step->artefactsIn())->toBe(655.0)
+        ->and($item->refresh()->receivableQuantity())->toBe(655.0);
+
+    $this->artefact->manufactureTasks()->sync([$this->manufactureTask->id => ['position' => 1, 'units_per_artefact' => 1]]);
+});
+
 test('jobs planned for a day name no operator, and a step given to an operator is theirs alone on the floor', function () {
     $packingTask = stepTestManufactureTask($this->production);
     $this->artefact->manufactureTasks()->sync([
@@ -3004,6 +3027,30 @@ test('an artisan who finishes their part short hands the rest to the other, and 
 
     expect($making->refresh()->state)->toBe(JobOrderItemTaskStateEnum::DONE)
         ->and((float) $making->quantity_made)->toBe(1300.0);
+
+    $userA->employees()->detach($artisanA->id);
+});
+
+test('a job carried while a step is split between artisans stays split between the same artisans (HELP-5328)', function () {
+    [$making, $artisanA, $artisanB, $userA, $userB, $jobOrder] = splitMakingFixture($this);
+
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($userA, $making), ['quantity_made' => 300, 'outcome' => 'carry_over', 'rate_confirmed' => true]);
+    CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($userB, $making->refresh()), ['quantity_made' => 400, 'outcome' => 'carry_over', 'rate_confirmed' => true]);
+
+    $carried       = JobOrder::where('data->carried_from', $jobOrder->id)->firstOrFail();
+    $carriedMaking = $carried->jobOrderItems()->first()->tasks()->where('manufacture_task_id', $making->manufacture_task_id)->firstOrFail();
+
+    expect($carried->employee_id)->toBe($artisanA->id)
+        ->and((float) $carriedMaking->quantity_required)->toBe(644.0)
+        ->and($carriedMaking->allotments()->pluck('quantity', 'employee_id')->map(fn ($quantity) => (float) $quantity)->all())
+        ->toBe([$artisanA->id => 322.0, $artisanB->id => 322.0]);
+
+    foreach ([$userA, $userB] as $user) {
+        $card = collect(actingAs($user)->get(route('grp.org.productions.show.floor', [$this->organisation->slug, $this->production->slug]))
+            ->viewData('page')['props']['tasks'])->firstWhere('id', $carriedMaking->id);
+        expect($card['is_mine'])->toBeTrue()
+            ->and($card['quantity_required'])->toBe(322.0);
+    }
 
     $userA->employees()->detach($artisanA->id);
 });

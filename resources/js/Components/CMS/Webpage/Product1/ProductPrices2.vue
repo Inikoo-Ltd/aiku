@@ -23,6 +23,8 @@ const bestOffer = computed(() => {
   return getBestOffer(props.product?.offers_data)
 })
 
+const isPack = computed(() => Number(props.product?.units) > 0 && Number(props.product?.units) !== 1)
+
 </script>
 
 <template>
@@ -47,15 +49,15 @@ const bestOffer = computed(() => {
         
         <div class="col-span-3 space-y-1.5">
             <!-- Section: Price -->
-            <div v-if="product?.units < 2">
+            <div v-if="!isPack">
                 <span :class="layout?.retina?.organisation == 'aroma' && bestOffer ? 'line-through' : ''"><span class="font-bold">{{ locale.currencyFormat(currency?.code, product?.price) }}</span>/{{ product?.unit }}</span>
             </div>
             <div v-else>
-                <span class="font-bold">{{ locale.currencyFormat(currency?.code, product?.price) }}</span> ({{ locale.currencyFormat(currency?.code, Number((product?.price / product?.units).toFixed(2) || 0).toFixed(2)) }}/{{ product?.unit }})
+                <span :class="layout?.retina?.organisation == 'aroma' && bestOffer ? 'line-through' : ''"><span class="font-bold">{{ locale.currencyFormat(currency?.code, product?.price) }}</span> ({{ locale.currencyFormat(currency?.code, Number((product?.price / product?.units).toFixed(2) || 0).toFixed(2)) }}/{{ product?.unit }})</span>
             </div>
 
             <!-- Section: Discounted Price -->
-            <div   v-if="bestOffer && product?.units < 2"  :class="bestOffer?.type == 'Category Ordered' ?  'text-by-offer' : 'text-primary'">
+            <div   v-if="bestOffer && !isPack"  :class="bestOffer?.type == 'Category Ordered' ?  'text-by-offer' : 'text-primary'">
                 <span class="font-bold">{{ locale.currencyFormat(currency?.code, product?.discounted_price) }}</span>/{{ product?.unit }}
             </div>
             <div  v-else-if="bestOffer"  :class="bestOffer?.type == 'Category Ordered' ?  'text-by-offer' : 'text-primary'">

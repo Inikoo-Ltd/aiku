@@ -241,3 +241,55 @@ test('the collection webpage family blocks list the hand picked families first, 
 
     expect($listed)->toBe([$oldest->code, $newest->code, $middle->code]);
 });
+
+test('every text of the collection order tabs is translated in every language', function () {
+    $keys = [
+        ':count without position',
+        'Collection Order In Website Follow Master',
+        'Failed to save the families order',
+        'Failed to save the products order',
+        'Families order in website',
+        'In the collection through its family',
+        'Open shop settings',
+        'Products order in website',
+        'The order below is what the collection webpage shows under Recommended, its default sort. Products with no position follow, newest first.',
+        'The order below is what the collection webpages of every shop following the master show under Recommended, their default sort. Products with no position follow, newest first.',
+        'The order below is what the family blocks on the collection webpage show. Families with no position follow in their department order.',
+        'The order below is what the family blocks on the collection webpages of every shop following the master show. Families with no position follow in their department order.',
+        'This collection has no active families yet.',
+        'This collection has no active products yet.',
+        'This collection takes its families order from its master collection, so this list is read only. Turn off :setting in the shop settings to order it here.',
+        'This collection takes its products order from its master collection, so this list is read only. Turn off :setting in the shop settings to order it here.',
+        'This would force the order the products and families are listed in on the collection pages of this shop to follow the order set on the master collection',
+    ];
+
+    $usedKeys = implode("\n", array_map(fn (string $source) => file_get_contents(base_path($source)), [
+        'resources/js/Components/Catalogue/CollectionProductsOrder.vue',
+        'resources/js/Components/Catalogue/CollectionFamiliesOrder.vue',
+        'app/Enums/UI/Catalogue/CollectionTabsEnum.php',
+        'app/Enums/UI/SupplyChain/MasterCollectionTabsEnum.php',
+        'app/Actions/Catalogue/Shop/UI/EditShop.php',
+    ]));
+    foreach ($keys as $key) {
+        expect($usedKeys)->toContain($key);
+    }
+
+    $missing = [];
+    foreach (glob(lang_path('*.json')) as $file) {
+        $locale = basename($file, '.json');
+        if (in_array($locale, ['en', 'php_en', 'texts_to_translate'])) {
+            continue;
+        }
+        $translations = json_decode(file_get_contents($file), true);
+        foreach ($keys as $key) {
+            if (blank($translations[$key] ?? null)) {
+                $missing[] = "$locale: $key";
+            }
+            if (str_contains($key, ':setting') && !str_contains($translations[$key] ?? '', ':setting')) {
+                $missing[] = "$locale lost :setting: $key";
+            }
+        }
+    }
+
+    expect($missing)->toBe([]);
+});

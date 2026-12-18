@@ -10,7 +10,7 @@ import { announcedUser, useLiveUsers } from '@/Stores/active-users'
 import { focusUntil, isFocusOn } from '@/Composables/useFocusMode'
 import { useChatAgentPresence } from '@/Composables/useChatAgentPresence'
 import { resetStuckOverlays } from '@/Composables/resetStuckOverlays'
-import { applyChatTheme } from '@/Composables/useChatThemes'
+import { setSavedSidebarColour } from '@/Composables/useSidebarColour'
 import { applyOwnBubbleColour, storedBubbleColour } from '@/Components/Messaging/chatWallpaper'
 import { setComponentDebugInfo } from '@/Composables/useComponentDebugInfo'
 import { buildNavigationTheme } from '@/Composables/useNavigationTheme'
@@ -198,6 +198,7 @@ export const initialiseApp = () => {
     // Compared by identity so a colour the user has just picked in their profile is not immediately
     // overwritten by the props of the page load they picked it on
     let appliedOrganisationColours: { [key: string]: string } | undefined
+    let appliedChatTheme: string | undefined
 
 
     watchEffect(() => {
@@ -247,8 +248,11 @@ export const initialiseApp = () => {
         layout.app.navigation_theme = buildNavigationTheme(organisationColour) ?? layout.app.theme
 
         // Set Chat theme
-        if (usePage().props.layout?.chat_theme) {
-            applyChatTheme(usePage().props.layout.chat_theme as string)
+        const propChatTheme = usePage().props.layout?.chat_theme as string | undefined
+
+        if (propChatTheme && propChatTheme !== appliedChatTheme) {
+            appliedChatTheme = propChatTheme
+            setSavedSidebarColour(propChatTheme)
         }
         applyOwnBubbleColour(storedBubbleColour())
 

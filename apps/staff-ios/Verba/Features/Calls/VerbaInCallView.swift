@@ -7,6 +7,7 @@ struct VerbaInCallView: View {
         case people
         case chat
         case settings
+        case record
 
         var id: String { rawValue }
     }
@@ -14,6 +15,7 @@ struct VerbaInCallView: View {
     @State private var panel: Panel?
     @State private var note: String?
     @State private var confirmsEndLink = false
+    @State private var pinnedTileID: String?
     private let store = VerbaStore.shared
     private let calls = VerbaCallCenter.shared
 
@@ -33,6 +35,9 @@ struct VerbaInCallView: View {
                         .padding(.bottom, 8)
                         .transition(.opacity)
                 }
+                if let problem = calls.cameraProblem {
+                    cameraProblem(problem)
+                }
                 controls(call)
             }
             .background(VerbaColor.callStage.ignoresSafeArea())
@@ -42,6 +47,7 @@ struct VerbaInCallView: View {
                 case .people: VerbaCallPeoplePanel()
                 case .chat: VerbaCallChatPanel()
                 case .settings: VerbaCallSettingsPanel()
+                case .record: VerbaCallRecordPanel { self.panel = nil }
                 }
             }
         }
@@ -171,10 +177,13 @@ struct VerbaInCallView: View {
                     .font(.system(size: 14))
                     .foregroundStyle(.white.opacity(0.7))
             }
-        } else if let presenter = others.first(where: { $0.screen != nil }), let screen = presenter.screen {
+        } else if let presenter = call.presenter, let screen = presenter.screen {
             VStack(spacing: 10) {
-                VerbaScreenShareView(screen: screen, presenterName: presenter.name)
+                VerbaScreenShareView(screen: screen, presenterName: presenter.name, marks: calls.marks)
                     .frame(maxHeight: .infinity)
+                    .overlay(alignment: .bottomTrailing) {
+                        drawingButtons(presenterName: presenter.name)
+                    }
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(others) { tile in
@@ -187,14 +196,37 @@ struct VerbaInCallView: View {
                 }
                 .frame(height: 96)
             }
-        } else if call.layout == .focus, let speaker = others.first(where: \.isSpeaking) ?? others.first {
+        } else if call.layout == .focus, let speaker = others.first(where: { $0.id == pinnedTileID }) ?? others.first(where: \.isSpeaking) ?? others.first {
             VStack(spacing: 10) {
                 VerbaCallTileView(tile: speaker, label: speaker.name, isMuted: speaker.isMuted, isSpeaking: speaker.isSpeaking, avatarSize: 92)
                     .frame(maxHeight: .infinity)
+                    .overlay(alignment: .topTrailing) {
+                        if speaker.id == pinnedTileID {
+                            Button {
+                                pinnedTileID = nil
+                            } label: {
+                                Image(systemName: "pin.fill")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 44, height: 44)
+                                    .background(.black.opacity(0.45), in: Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(8)
+                            .accessibilityLabel(Text(L10n.format("Unpin %@", speaker.name)))
+                            .accessibilityIdentifier("verba.call.unpin")
+                        }
+                    }
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
                     ForEach(others.filter { $0.id != speaker.id }) { tile in
-                        VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking)
-                            .frame(height: 124)
+                        Button {
+                            pinnedTileID = tile.id
+                        } label: {
+                            VerbaCallTileView(tile: tile, label: tile.name, isMuted: tile.isMuted, isSpeaking: tile.isSpeaking)
+                                .frame(height: 124)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(L10n.format("Pin %@", tile.name)))
                     }
                     VerbaCallTileView(tile: call.me, fallbackName: store.me.name, label: L10n.text("You"), isMuted: call.isMuted, isSpeaking: call.me?.isSpeaking ?? false)
                         .frame(height: 124)
@@ -213,6 +245,48 @@ struct VerbaInCallView: View {
             }
             .frame(maxHeight: .infinity, alignment: .top)
         }
+    }
+
+    @ViewBuilder
+    private func drawingButtons(presenterName: String) -> some View {
+        if calls.marks.isDrawingOff {
+            Label(L10n.format("%@ switched drawing off", presenterName), systemImage: "pencil.slash")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(VerbaColor.callControl, in: RoundedRectangle(cornerRadius: 6))
+                .padding(8)
+        } else {
+            HStack(spacing: 8) {
+                if calls.marks.isDrawing {
+                    drawingButton(systemImage: "eraser", background: VerbaColor.callControl) {
+                        calls.marks.clearMine()
+                    }
+                    .accessibilityLabel(Text(L10n.text("Clear my drawings")))
+                    .accessibilityIdentifier("verba.call.clearDrawings")
+                }
+                drawingButton(systemImage: "pencil", background: calls.marks.isDrawing ? VerbaColor.accent : VerbaColor.callControl) {
+                    calls.marks.hasPencil.toggle()
+                }
+                .accessibilityLabel(Text(L10n.text("Draw and point")))
+                .accessibilityAddTraits(calls.marks.isDrawing ? .isSelected : [])
+                .accessibilityIdentifier("verba.call.draw")
+            }
+            .padding(8)
+        }
+    }
+
+    private func drawingButton(systemImage: String, background: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 44, height: 44)
+                .background(background, in: RoundedRectangle(cornerRadius: 8))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func waitingLine(_ call: VerbaActiveCall) -> String {
@@ -238,12 +312,23 @@ struct VerbaInCallView: View {
             control(title: "Camera", systemImage: call.isCameraOn ? "video" : "video.slash", tint: call.isCameraOn ? .white : VerbaColor.callRecording, background: call.isCameraOn ? VerbaColor.callControl : VerbaColor.badge.opacity(0.18)) {
                 calls.toggleCamera()
             }
+            .disabled(call.dataMode == .audio)
+            .opacity(call.dataMode == .audio ? 0.5 : 1)
+            if call.isCameraOn {
+                control(title: "Switch camera", systemImage: "arrow.triangle.2.circlepath.camera", tint: .white, background: VerbaColor.callControl) {
+                    calls.switchCamera()
+                }
+            }
             control(title: "Speaker", systemImage: call.isSpeakerOn ? "speaker.wave.2.fill" : "speaker", tint: .white, background: call.isSpeakerOn ? VerbaColor.primary.opacity(0.4) : VerbaColor.callControl) {
                 calls.toggleSpeaker()
             }
             if call.canRecord {
                 control(title: call.isRecording ? "Stop recording" : "Record", systemImage: "record.circle", tint: call.isRecording ? Color(hex: 0xC9B8FF) : .white, background: call.isRecording ? VerbaColor.accent.opacity(0.28) : VerbaColor.callControl) {
-                    calls.toggleRecording()
+                    if call.isRecording {
+                        calls.stopRecording()
+                    } else {
+                        panel = .record
+                    }
                 }
             }
             control(title: "People", systemImage: "person.badge.plus", tint: .white, background: VerbaColor.callControl) {
@@ -322,6 +407,28 @@ struct VerbaInCallView: View {
         .buttonStyle(.plain)
     }
 
+    private func cameraProblem(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(L10n.text(text))
+                .font(.system(size: 13, weight: .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                calls.cameraProblem = nil
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(width: 44, height: 32)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(L10n.text("Close")))
+        }
+        .foregroundStyle(VerbaColor.callRecording)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
     private func showNote(_ text: String) {
         withAnimation { note = text }
         Task {
@@ -336,12 +443,14 @@ struct VerbaInCallView: View {
 struct VerbaScreenShareView: View {
     let screen: VideoTrack
     let presenterName: String
+    let marks: VerbaCallMarks
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 10).fill(Color.black)
             SwiftUIVideoView(screen, layoutMode: .fit, mirrorMode: .off)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+            VerbaCallMarksCanvas(marks: marks, screen: screen)
         }
         .overlay(alignment: .topLeading) {
             Label(L10n.format("%@ is sharing their screen", presenterName), systemImage: "rectangle.on.rectangle")
@@ -426,7 +535,29 @@ struct VerbaCallPeoplePanel: View {
                     .padding(.bottom, 6)
                 personLine(name: L10n.text("You"), isMuted: call.isMuted)
                 ForEach(call.others) { tile in
-                    personLine(name: tile.name, isMuted: tile.isMuted)
+                    HStack(spacing: 8) {
+                        personLine(name: tile.name, isMuted: tile.isMuted)
+                        if tile.id.hasPrefix("guest-") {
+                            Text("Guest")
+                                .font(.system(size: 10, weight: .bold))
+                                .textCase(.uppercase)
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 2)
+                                .background(Color.white.opacity(0.2), in: RoundedRectangle(cornerRadius: 4))
+                        }
+                        Spacer()
+                        if let guest = call.guestsIn.first(where: { "guest-\($0.ulid)" == tile.id }) {
+                            Button {
+                                calls.removeGuest(guest)
+                            } label: {
+                                Label(L10n.text("Remove"), systemImage: "person.badge.minus")
+                                    .font(.system(size: 13, weight: .semibold))
+                                    .foregroundStyle(VerbaColor.callRecording)
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
                 }
                 Text("Add people")
                     .font(.system(size: 14, weight: .bold))
@@ -541,6 +672,20 @@ struct VerbaCallSettingsPanel: View {
             option(title: "Focus on who is talking", systemImage: "arrow.up.left.and.arrow.down.right", isOn: calls.active?.layout == .focus) {
                 calls.setLayout(.focus)
             }
+            sectionTitle("DATA USE")
+            ForEach(VerbaCallDataMode.allCases, id: \.self) { mode in
+                option(title: mode.title, systemImage: nil, isOn: calls.active?.dataMode == mode) {
+                    calls.setDataMode(mode)
+                }
+            }
+            if let mode = calls.active?.dataMode {
+                Text(L10n.text(mode.hint))
+                    .font(.system(size: 12))
+                    .foregroundStyle(VerbaColor.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            sectionTitle("BACKGROUND")
+            VerbaCallBackgroundPicker()
         }
         .foregroundStyle(VerbaColor.text)
     }
@@ -577,12 +722,105 @@ struct VerbaCallSettingsPanel: View {
     }
 }
 
+struct VerbaCallRecordPanel: View {
+    let onClose: () -> Void
+    @State private var keepAudioMonths = 0
+    private let calls = VerbaCallCenter.shared
+
+    var body: some View {
+        VerbaSheet(title: "Record") {
+            Text("Everyone in the call sees that it is being recorded. The transcript and summary go to the people in the call.")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach([0, 1, 3, 6, 12], id: \.self) { months in
+                Button {
+                    keepAudioMonths = months
+                } label: {
+                    HStack(spacing: 10) {
+                        Text(verbatim: Self.title(months))
+                            .font(.system(size: 15, weight: keepAudioMonths == months ? .bold : .regular))
+                            .multilineTextAlignment(.leading)
+                        Spacer()
+                        if keepAudioMonths == months {
+                            Image(systemName: "checkmark").font(.system(size: 12, weight: .bold))
+                        }
+                    }
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(keepAudioMonths == months ? .isSelected : [])
+            }
+            Button {
+                calls.startRecording(keepAudioMonths: keepAudioMonths)
+                onClose()
+            } label: {
+                Label(L10n.text("Start recording"), systemImage: "record.circle")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .background(VerbaColor.badge, in: RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 8)
+        }
+        .foregroundStyle(VerbaColor.text)
+    }
+
+    static func title(_ months: Int) -> String {
+        switch months {
+        case 0: L10n.text("Delete the audio once the summary is written")
+        case 1: L10n.text("Keep the audio for 1 month")
+        case 3: L10n.text("Keep the audio for 3 months")
+        case 6: L10n.text("Keep the audio for 6 months")
+        default: L10n.text("Keep the audio for 12 months")
+        }
+    }
+}
+
+struct VerbaCallLiveBanner: View {
+    let call: VerbaAPICall
+    private let calls = VerbaCallCenter.shared
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "phone")
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.accent)
+            Text(L10n.format(call.kind == "screen" ? "%@ is sharing their screen" : "%@ started a call", call.startedByName ?? ""))
+                .font(.system(size: 13))
+                .foregroundStyle(VerbaColor.text)
+                .lineLimit(1)
+            Spacer()
+            Button {
+                calls.join(call)
+            } label: {
+                Text("Join")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 32)
+                    .background(VerbaColor.primary, in: RoundedRectangle(cornerRadius: 6))
+                    .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .disabled(calls.active != nil)
+        }
+        .padding(.horizontal, 14)
+        .background(VerbaColor.accent.opacity(0.1))
+    }
+}
+
 struct VerbaCallScreen: View {
     private let calls = VerbaCallCenter.shared
 
     var body: some View {
         Group {
-            if let incoming = calls.incoming {
+            if let check = calls.cameraCheck {
+                VerbaCameraCheckView(check: check)
+                    .id(check.id)
+            } else if let incoming = calls.incoming {
                 VerbaIncomingCallView(call: incoming)
             } else if calls.active != nil {
                 VerbaInCallView()

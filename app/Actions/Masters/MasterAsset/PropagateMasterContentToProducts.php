@@ -9,6 +9,7 @@ namespace App\Actions\Masters\MasterAsset;
 
 use App\Actions\Catalogue\Product\AskShopkeeperToReviewMasterText;
 use App\Actions\Catalogue\Product\UpdateProduct;
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Models\Catalogue\Product;
 use App\Models\Helpers\Language;
@@ -29,15 +30,21 @@ class PropagateMasterContentToProducts
     ];
 
     /**
-     * A master content change is never machine translated onto a shop that speaks another
-     * language: that copy belongs to the shopkeeper who wrote it, and overwriting it loses
-     * work no one can get back. Those shops keep their text and are flagged for review, which
-     * is what raises their badge. A shop that speaks the master's language has nothing to
-     * translate, so it takes the new text verbatim, the same way the unit label already does.
+     * A shop that speaks the master's language has nothing to translate, so it takes the new
+     * text verbatim, the same way the unit label already does. A shop in another language that
+     * follows the master (Settings › Catalogue) takes the master's text machine translated, on
+     * the queue, still flagged for review (HELP-5345). Any other shop keeps the copy its
+     * shopkeeper wrote, is flagged for review and its shopkeeper is asked to look.
      *
      * @param array<int, string> $changedFields
      */
-    public function handle(MasterAsset $masterAsset, array $changedFields): void
+    /**
+     * @param array<int, string> $changedFields
+     * @param array<int, string>|null $englishTranslationFields set when the master was edited through
+     *        its translation form: only these fields had their English entry changed, so only they
+     *        are translated, and from that entry rather than the untouched scalar
+     */
+    public function handle(MasterAsset $masterAsset, array $changedFields, ?array $englishTranslationFields = null): void
     {
         $changedFields = array_intersect($changedFields, array_keys(self::REVIEW_FLAGS));
 
@@ -56,6 +63,16 @@ class PropagateMasterContentToProducts
             }
 
             $this->flagForReview($masterAsset, $product, $changedFields);
+
+            if (data_get($product->shop->settings, 'catalog.product_follow_master')) {
+                $fieldsToTranslate = $englishTranslationFields === null ? $changedFields : array_values(array_intersect($changedFields, $englishTranslationFields));
+                if ($fieldsToTranslate) {
+                    SyncTextFromMaster::dispatch($product, $fieldsToTranslate, $englishTranslationFields !== null);
+                }
+
+                continue;
+            }
+
             $flaggedProducts->push($product);
         }
 

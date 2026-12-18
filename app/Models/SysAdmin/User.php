@@ -10,6 +10,7 @@ namespace App\Models\SysAdmin;
 
 use App\Actions\Chat\Staff\Presence\StaffPresence;
 use App\Audits\Redactors\PasswordRedactor;
+use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Enums\SysAdmin\Authorisation\GroupPermissionsEnum;
 use App\Enums\SysAdmin\Authorisation\OrganisationPermissionsEnum;
@@ -497,6 +498,20 @@ class User extends Authenticatable implements HasMedia, Auditable, PasskeyUser
     public function employees(): MorphToMany
     {
         return $this->morphedByMany(Employee::class, 'model', 'user_has_models')->withTimestamps();
+    }
+
+    /**
+     * The employee record of this user in an organisation: the current one when there is one, so someone
+     * rehired as a new employee is never shown or edited through the record they left. Falls back to the
+     * latest left record when that is all there is.
+     */
+    public function employeeInOrganisation(int $organisationId): ?Employee
+    {
+        return $this->employees()
+            ->where('employees.organisation_id', $organisationId)
+            ->orderByRaw("employees.state = '".EmployeeStateEnum::LEFT->value."'")
+            ->orderByDesc('employees.id')
+            ->first();
     }
 
     public function guests(): MorphToMany

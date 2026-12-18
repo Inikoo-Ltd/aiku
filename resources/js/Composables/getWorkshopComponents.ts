@@ -140,6 +140,7 @@ const workshopLoaders: Record<string, AsyncComponentLoader> = {
     'tabs': () => import('@/Components/CMS/Webpage/Tabs/TabsWorkshop.vue'),
     'faq-department': () => import('@/Components/CMS/Webpage/FaqDepartment/FaqDepartmentWorkshop.vue'),
     'top-families': () => import('@/Components/CMS/Webpage/TopFamilies/TopFamiliesWorkshop.vue'),
+    'auto-banner': () => import('@/Components/CMS/Webpage/AutoBanner/AutoBannerWorkshop.vue'),
     'blog-list': () => import('@/Components/CMS/Webpage/BlogList/BlogListWorkshop.vue'),
     'blog-categories': () => import('@/Components/CMS/Webpage/BlogCategories/BlogCategoriesWorkshop.vue'),
     'category-comparison': () => import('@/Components/CMS/Webpage/CategoryComparison/CategoryComparisonWorkshop.vue'),

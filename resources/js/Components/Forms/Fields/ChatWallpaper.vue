@@ -5,8 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from "vue"
-import axios from "axios"
+import { computed, ref, watch } from "vue"
 import { Link } from "@inertiajs/vue3"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faArrowLeft, faInfoCircle, faLightbulbOn, faPalette } from "@fal"
@@ -18,7 +17,7 @@ import ChatWallpaperPicker from "@/Components/Messaging/ChatWallpaperPicker.vue"
 import ChatWallpaperPreview from "@/Components/Messaging/ChatWallpaperPreview.vue"
 import { applyOwnBubbleColour, THEME_BUBBLE, type ChatWallpaperCatalogue } from "@/Components/Messaging/chatWallpaper"
 import ColorPicker from "primevue/colorpicker"
-import { applyChatTheme } from "@/Composables/useChatThemes"
+import { setSavedSidebarColour, useSidebarColour } from "@/Composables/useSidebarColour"
 
 const props = defineProps<{
     form: any
@@ -80,21 +79,8 @@ watch(() => JSON.stringify(value.value), (now, before) => {
     if (props.fieldData.noSaveButton && now !== before) props.submit?.()
 })
 
-const sidebar = reactive({ chat_theme: props.fieldData.sidebar_colour ?? "classic" })
-const sidebarError = ref<string | null>(null)
-let savedSidebar = sidebar.chat_theme
-const saveSidebar = () => {
-    sidebarError.value = null
-    const chosen = sidebar.chat_theme
-    axios.patch(route("grp.models.profile.update"), { chat_theme: chosen })
-        .then(() => (savedSidebar = chosen))
-        .catch(() => {
-            sidebar.chat_theme = savedSidebar
-            applyChatTheme(savedSidebar)
-            sidebarError.value = ctrans("The sidebar colour could not be saved. Try again.")
-        })
-}
-
+const { sidebar, sidebarError, saveSidebar } = useSidebarColour()
+setSavedSidebarColour(props.fieldData.sidebar_colour)
 
 const previewWallpaper = computed(() => ({
     pattern: value.value.pattern === "none" ? null : value.value.pattern,

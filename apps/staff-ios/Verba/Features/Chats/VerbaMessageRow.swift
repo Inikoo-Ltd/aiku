@@ -13,6 +13,8 @@ struct VerbaMessageRow: View {
     var onOpenThread: (() -> Void)?
     var onOpenAttachment: (() -> Void)?
     var onDownload: (() -> Void)?
+    var onOpenExtraFile: ((Int) -> Void)?
+    var onDownloadExtraFile: ((Int) -> Void)?
     var onAlertAction: ((VerbaAlertAction) -> Void)?
     var onOpenReceipts: (() -> Void)?
     var onRetry: (() -> Void)?
@@ -219,6 +221,9 @@ struct VerbaMessageRow: View {
             if let attachment = message.attachment {
                 attachmentView(attachment)
             }
+            ForEach(Array(message.moreFiles.enumerated()), id: \.offset) { index, file in
+                extraFileView(file, position: index + 1)
+            }
             if !recordCards.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
                     ForEach(recordCards, id: \.url) { card in
@@ -337,28 +342,18 @@ struct VerbaMessageRow: View {
     }
 
     private var bodyText: some View {
-        let text = (message.translation != nil && !showsOriginal) ? message.translation ?? message.body : message.body
-        return Text(Self.styledMentions(text))
+        let showsTranslation = message.translation != nil && !showsOriginal
+        let text = showsTranslation ? message.translation ?? message.body : message.body
+        let styled = message.slackNodes.flatMap { showsTranslation ? nil : VerbaMessageText.slackStyled($0) }.flatMap { $0.characters.isEmpty ? nil : $0 }
+        return Text(styled ?? VerbaMessageText.styled(text, marks: !message.isSlack))
             .font(.system(size: 15))
             .foregroundStyle(VerbaColor.text)
+            .tint(VerbaColor.link)
             .fixedSize(horizontal: false, vertical: true)
     }
 
     static func styledMentions(_ text: String) -> AttributedString {
-        var attributed = AttributedString(text)
-        var searchStart = attributed.startIndex
-        while let atRange = attributed[searchStart...].range(of: "@") {
-            var end = atRange.upperBound
-            while end < attributed.endIndex, attributed.characters[end].isLetter {
-                end = attributed.index(afterCharacter: end)
-            }
-            if end > atRange.upperBound {
-                attributed[atRange.lowerBound..<end].foregroundColor = VerbaColor.link
-                attributed[atRange.lowerBound..<end].backgroundColor = VerbaColor.mentionSoft
-            }
-            searchStart = end
-        }
-        return attributed
+        VerbaMessageText.styled(text, marks: false)
     }
 
     private func quoteBox(_ quote: VerbaQuote) -> some View {
@@ -412,10 +407,32 @@ struct VerbaMessageRow: View {
         }
     }
 
+    @ViewBuilder
+    private func extraFileView(_ file: VerbaExtraFile, position: Int) -> some View {
+        if file.isImage, let url = file.imageURL {
+            Button {
+                onOpenExtraFile?(position)
+            } label: {
+                VerbaRemoteImage(url: url, fallbackURL: file.fileURL)
+                    .frame(width: 220, height: 160)
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: file.name))
+            .accessibilityHint(Text(L10n.text("Opens the file")))
+        } else {
+            fileCard(name: file.name, kind: file.kind, size: file.size, onOpen: { onOpenExtraFile?(position) }, onSave: { onDownloadExtraFile?(position) })
+        }
+    }
+
     private func fileCard(name: String, kind: String, size: String) -> some View {
+        fileCard(name: name, kind: kind, size: size, onOpen: { onOpenAttachment?() }, onSave: { onDownload?() })
+    }
+
+    private func fileCard(name: String, kind: String, size: String, onOpen: @escaping () -> Void, onSave: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
             Button {
-                onOpenAttachment?()
+                onOpen()
             } label: {
                 HStack(spacing: 10) {
                 Text(verbatim: kind)
@@ -438,7 +455,7 @@ struct VerbaMessageRow: View {
             }
             .buttonStyle(.plain)
             Button {
-                onDownload?()
+                onSave()
             } label: {
                 Image(systemName: "arrow.down.to.line")
                     .font(.system(size: 14))

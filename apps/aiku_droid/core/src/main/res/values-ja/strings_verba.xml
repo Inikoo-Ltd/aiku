@@ -251,10 +251,6 @@
     <string name="verba_forwarded_toast">転送しました</string>
     <string name="verba_forward_failed">メッセージを転送できませんでした</string>
     <string name="verba_search_in_chat">チャット内を検索</string>
-    <string name="verba_search_close">検索を閉じる</string>
-    <string name="verba_search_position">%1$d / %2$d</string>
-    <string name="verba_search_older">前の一致</string>
-    <string name="verba_search_newer">次の一致</string>
 
     <string name="verba_join_title">Verbaに参加</string>
     <string name="verba_join_body">ダイレクトメッセージや業務チャットに書き込むには、SlackをVerbaに連携してください。</string>
