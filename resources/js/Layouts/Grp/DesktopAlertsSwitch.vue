@@ -42,7 +42,7 @@ const state = computed(() => {
 
 const looks = {
     on: "text-green-400 bg-green-400/15 ring-1 ring-green-400/60 shadow-[0_0_10px_rgba(74,222,128,0.45)]",
-    off: "text-[var(--chat-muted)] ring-1 ring-[var(--chat-line)] hover:text-white",
+    off: "text-[var(--chat-muted)] ring-1 ring-[var(--chat-line)] hover:text-[var(--chat-text)]",
     denied: "text-[var(--chat-muted)] ring-1 ring-[var(--chat-line)] cursor-help",
     unsupported: "text-[var(--chat-muted)] ring-1 ring-[var(--chat-line)] cursor-help",
     home_screen: "text-[var(--chat-muted)] ring-1 ring-[var(--chat-line)] cursor-help",

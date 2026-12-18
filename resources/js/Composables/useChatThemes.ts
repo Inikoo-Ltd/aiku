@@ -213,6 +213,31 @@ const mixColours = (from: string, to: string, amount: number) => {
     return '#' + fromChannels.map((value, index) => Math.round(value + (toChannels[index] - value) * amount).toString(16).padStart(2, '0')).join('')
 }
 
+const luminanceOf = (hex: string) => {
+    const [red, green, blue] = [1, 3, 5].map((start) => {
+        const channel = parseInt(hex.slice(start, start + 2), 16) / 255
+        return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4
+    })
+
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+const contrastBetween = (first: string, second: string) => {
+    const [lighter, darker] = [luminanceOf(first), luminanceOf(second)].sort((a, b) => b - a)
+
+    return (lighter + 0.05) / (darker + 0.05)
+}
+
+const MIN_CONTRAST_ON_BACKGROUND = 4.5
+const MIN_CONTRAST_ON_HOVERED_ROW = 3
+
+const readableOnRail = (colour: string, theme: typeof useChatThemes[string]): string => {
+    const mixes = Array.from({ length: 21 }, (_, step) => mixColours(colour, theme.text, step / 20))
+
+    return mixes.find((mix) => contrastBetween(mix, theme.bg) >= MIN_CONTRAST_ON_BACKGROUND
+        && contrastBetween(mix, theme.line) >= MIN_CONTRAST_ON_HOVERED_ROW) ?? theme.text
+}
+
 const verbaVariables = (theme: typeof useChatThemes[string]): Record<string, string> => {
     const sidebar = theme.dark ? theme.bgAlt : mixColours(theme.bgAlt, theme.text, 0.04)
     const header = theme.dark
@@ -261,14 +286,14 @@ export const applyChatTheme = (key?: string) => {
     root.style.setProperty('--chat-bg', railTheme.bg)
     root.style.setProperty('--chat-bg-alt', railTheme.bgAlt)
     root.style.setProperty('--chat-line', railTheme.line)
-    root.style.setProperty('--chat-muted', railTheme.muted)
-    root.style.setProperty('--chat-label', railTheme.label)
+    root.style.setProperty('--chat-muted', readableOnRail(railTheme.muted, railTheme))
+    root.style.setProperty('--chat-label', readableOnRail(railTheme.label, railTheme))
     root.style.setProperty('--chat-text', railTheme.text)
     root.style.setProperty('--chat-accent', railTheme.accent)
-    root.style.setProperty('--chat-green', railTheme.green)
-    root.style.setProperty('--chat-cyan', railTheme.cyan)
+    root.style.setProperty('--chat-green', readableOnRail(railTheme.green, railTheme))
+    root.style.setProperty('--chat-cyan', readableOnRail(railTheme.cyan, railTheme))
     root.style.setProperty('--chat-red', railTheme.red)
-    root.style.setProperty('--chat-yellow', railTheme.yellow)
+    root.style.setProperty('--chat-yellow', readableOnRail(railTheme.yellow, railTheme))
 
     verbaVariableNames.forEach((name) => root.style.removeProperty(name))
     if (!theme.rail) {

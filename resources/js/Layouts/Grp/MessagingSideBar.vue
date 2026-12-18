@@ -927,7 +927,7 @@ onUnmounted(() => {
                         @click.prevent="openDesk(desk)">
                         <FontAwesomeIcon icon="fal fa-hashtag" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                         <span class="min-w-0 truncate text-xs text-[var(--chat-text)]" :class="desk.unread > 0 && 'font-semibold'">{{ desk.name }}</span>
-                        <FontAwesomeIcon v-if="desk.is_private" icon="fal fa-lock" class="shrink-0 text-[8px] text-[var(--chat-muted)] opacity-70" v-tooltip="ctrans('Private')" fixed-width :aria-label="ctrans('Private')" />
+                        <FontAwesomeIcon v-if="desk.is_private" icon="fal fa-lock" class="shrink-0 text-[8px] text-[var(--chat-muted)]" v-tooltip="ctrans('Private')" fixed-width :aria-label="ctrans('Private')" />
                         <FontAwesomeIcon v-if="desk.is_starred" icon="fas fa-star" class="shrink-0 text-[9px] text-[var(--chat-yellow)]" v-tooltip="ctrans('Starred')" fixed-width aria-hidden="true" />
                         <span class="flex-1" />
                         <span v-if="desk.mentions > 0" class="h-2 w-2 shrink-0 rounded-full bg-[var(--chat-red)]" aria-hidden="true" />
