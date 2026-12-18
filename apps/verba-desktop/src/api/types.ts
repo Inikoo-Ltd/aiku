@@ -96,6 +96,8 @@ export interface Message {
     is_forwarded?: boolean
     is_edited?: boolean
     body?: string | null
+    source?: string | null
+    format?: number | null
     nodes?: TextNode[] | null
     plain?: string | null
     translation_nodes?: Record<string, TextNode[]> | unknown[] | null

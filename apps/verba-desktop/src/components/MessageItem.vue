@@ -68,7 +68,7 @@ const isSavingEdit = ref(false)
 const editProblem = ref<string | null>(null)
 
 async function saveEdit(text: string) {
-    if (text === (props.message.body ?? "").trim()) {
+    if (text === (props.message.source ?? props.message.body ?? "").trim()) {
         isEditing.value = false
         return
     }
@@ -423,7 +423,7 @@ function onBodyClick(event: MouseEvent) {
                 </span>
                 <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
             </div>
-            <InlineMessageEditor v-else-if="isEditing" :text="message.body ?? ''" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="isEditing = false" />
+            <InlineMessageEditor v-else-if="isEditing" :text="message.source ?? message.body ?? ''" mode="verba" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="isEditing = false" />
             <div v-else-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
             <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
             <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
