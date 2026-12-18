@@ -425,7 +425,7 @@ class ShowRetinaDropshippingOrderReview extends RetinaAction
             'order_summary' => [
                 [
                     [
-                        'label'       => __('Items'),
+                        'label'       => __('Products'),
                         'quantity'    => $order->stats->number_item_transactions,
                         'price_base'  => 'Multiple',
                         'price_total' => $order->goods_amount

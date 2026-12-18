@@ -923,6 +923,8 @@
     "Everything that will not last the delivery time plus :months, enough to last it, never more than our largest order of it in the last year": "Vse, kar ne bo zadostovalo za čas dobave in še :months, v količini, ki zadostuje, nikoli več od našega največjega naročila v zadnjem letu",
     "Select all": "Izberi vse",
     "Product": "Izdelek",
+    "Products": "Izdelki",
+    "products": "izdelki",
     "Stock": "Zaloga",
     "Quantity in units": "Količina v enotah",
     "Units": "Enote",

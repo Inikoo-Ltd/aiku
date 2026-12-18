@@ -142,7 +142,7 @@ function orderRoute(order) {
                         </div>
 
                         <div class="mt-0.5 flex items-center gap-2 text-xs text-gray-500">
-                            <span>{{ item.number_item_transactions }} items</span>
+                            <span>{{ item.number_item_transactions }} {{ ctrans("products") }}</span>
 
                             <span>•</span>
 
