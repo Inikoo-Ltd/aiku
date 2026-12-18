@@ -34,18 +34,20 @@ const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 
 const setPrice = computed(() => props.target?.row.artwork?.set_price ?? null)
-const currency = computed(() => props.target?.row.artwork?.price?.currency ?? props.target?.section.purchasing.currency ?? null)
+const existingPrice = computed(() => props.target?.row.artwork?.price ? null : props.target?.row.artwork?.existing_price ?? null)
+const currency = computed(() => props.target?.row.artwork?.price?.currency ?? existingPrice.value?.currency ?? props.target?.section.purchasing.currency ?? null)
 const orgSuppliers = computed(() => props.target?.section.purchasing.org_suppliers ?? [])
 
 watch(() => props.target, (target) => {
     errors.value = {}
     const artwork = target?.row.artwork
+    const knownPrice = artwork?.price ?? artwork?.existing_price
     form.value = {
         code: artwork?.set_price?.code ?? "",
         name: artwork?.set_price?.name ?? "",
         quantity: null,
-        cost: artwork?.price?.cost ?? null,
-        units_per_carton: artwork?.price?.units_per_carton ?? null,
+        cost: knownPrice?.cost ?? null,
+        units_per_carton: knownPrice?.units_per_carton ?? null,
         org_supplier_ids: (target?.section.purchasing.org_suppliers ?? []).map((option) => option.value),
     }
 }, { immediate: true })
@@ -85,6 +87,9 @@ function save() {
                 </label>
             </template>
             <p v-else-if="setPrice.existing_code" class="rounded-md bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600">{{ ctrans("Trade unit :code already exists for this printed item, so it is used with its stock, supplier products and orders.", { code: setPrice.existing_code }) }}</p>
+            <p v-if="existingPrice" class="rounded-md bg-gray-50 px-2.5 py-1.5 text-xs text-gray-600">
+                {{ ctrans("Already bought as :code at :cost, :units per carton. Saving links it to this artwork; change the cost only if it has changed.", { code: existingPrice.code, cost: locale.currencyFormatUnitCost(existingPrice.currency, existingPrice.cost), units: existingPrice.units_per_carton != null ? locale.number(existingPrice.units_per_carton) : "—" }) }}
+            </p>
             <label v-if="setPrice.needs_quantity" class="block space-y-1">
                 <span class="text-xs font-medium text-gray-700">{{ ctrans("Needed to start production") }} <span class="text-red-500">*</span></span>
                 <InputNumber v-model="form.quantity" :min="0" :maxFractionDigits="3" class="w-full" inputClass="w-full" :invalid="!!errors.quantity" @input="(event: InputNumberInputEvent) => form.quantity = typed(event)" />

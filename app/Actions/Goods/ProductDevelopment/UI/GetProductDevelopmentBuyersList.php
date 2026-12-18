@@ -19,17 +19,21 @@ use App\Models\Goods\ProductDevelopmentComponent;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * What purchasing needs to start producing an in-house development: every component across its SKUs, how many are
  * needed, what the production's organisation has in stock and on order, and what is still to buy. Purchase orders of
- * that organisation are found by themselves; others are linked by hand. Purchasing's confirmation stays the sign-off.
+ * that organisation are found by themselves; others are linked by hand, from suggestions or a search. Purchasing's
+ * confirmation stays the sign-off.
  */
 class GetProductDevelopmentBuyersList
 {
     use AsAction;
     use WithProductDevelopmentAuthorisation;
+
+    private const int SUGGESTIONS_PER_COMPONENT = 5;
 
     /**
      * @return array<string, mixed>
@@ -41,18 +45,32 @@ class GetProductDevelopmentBuyersList
         $tradeUnitIds = $components->pluck('trade_unit_id')->unique()->values()->all();
         $linkedOrders = $productDevelopment->componentPurchaseOrders()->with('organisation')->get();
         $linked       = $linkedOrders->map(fn (PurchaseOrder $purchaseOrder) => $purchaseOrder->id.'-'.$purchaseOrder->pivot->trade_unit_id)->flip();
+        $suggested    = $canConfirm ? $this->suggestedPurchaseOrderLinks($productDevelopment, $tradeUnitIds, $linked) : collect();
 
-        $lines            = ProductDevelopmentComponentSupply::purchaseOrderLines($productDevelopment, $tradeUnitIds, $linkedOrders->pluck('id')->unique()->values()->all());
+        $lines            = ProductDevelopmentComponentSupply::purchaseOrderLines($productDevelopment, $tradeUnitIds, $linkedOrders->pluck('id')->merge($suggested->pluck('purchase_order_id'))->unique()->values()->all());
         $purchaseOrders   = PurchaseOrder::query()->whereIn('id', $lines->pluck('purchase_order_id')->unique())->with('organisation')->get()->keyBy('id');
-        $linesByComponent = $lines
-            ->filter(fn (object $line) => $linked->has($line->purchase_order_id.'-'.$line->trade_unit_id) || ProductDevelopmentComponentSupply::isFound($purchaseOrders[$line->purchase_order_id], $productDevelopment))
-            ->groupBy('trade_unit_id');
+        $isShown          = fn (object $line) => $linked->has($line->purchase_order_id.'-'.$line->trade_unit_id) || ProductDevelopmentComponentSupply::isFound($purchaseOrders[$line->purchase_order_id], $productDevelopment);
+        $linesByComponent = $lines->filter($isShown)->groupBy('trade_unit_id');
+        $suggestedKeys    = $suggested->map(fn (object $link) => $link->purchase_order_id.'-'.$link->trade_unit_id)->flip();
+        $suggestions      = $lines
+            ->reject($isShown)
+            ->filter(fn (object $line) => $suggestedKeys->has($line->purchase_order_id.'-'.$line->trade_unit_id))
+            ->groupBy('trade_unit_id')
+            ->map(fn (Collection $componentSuggestions) => $componentSuggestions
+                ->sortByDesc(fn (object $line) => $purchaseOrders[$line->purchase_order_id]->created_at)
+                ->take(self::SUGGESTIONS_PER_COMPONENT)
+                ->map(fn (object $line) => [
+                    ...$this->purchaseOrderRow($purchaseOrders[$line->purchase_order_id], false),
+                    'linked'  => null,
+                    'ordered' => $line->ordered,
+                ])
+                ->values());
         $emptyLinks = $linkedOrders
             ->reject(fn (PurchaseOrder $purchaseOrder) => $lines->contains(fn (object $line) => $line->purchase_order_id === $purchaseOrder->id && $line->trade_unit_id === $purchaseOrder->pivot->trade_unit_id))
             ->groupBy('pivot.trade_unit_id');
         $stock = ProductDevelopmentComponentSupply::stock($productDevelopment, $tradeUnitIds);
 
-        $rows = $components->groupBy('trade_unit_id')->map(function (Collection $componentLines) use ($canConfirm, $purchaseOrders, $linesByComponent, $emptyLinks, $linked, $stock) {
+        $rows = $components->groupBy('trade_unit_id')->map(function (Collection $componentLines) use ($canConfirm, $purchaseOrders, $linesByComponent, $emptyLinks, $linked, $stock, $suggestions) {
             /** @var ProductDevelopmentComponent $first */
             $first     = $componentLines->first();
             $tradeUnit = $first->tradeUnit;
@@ -97,9 +115,10 @@ class GetProductDevelopmentBuyersList
                     'confirmed_by' => $first->purchaseConfirmedBy?->contact_name ?: $first->purchaseConfirmedBy?->username,
                     'note'         => $first->purchase_note,
                 ] : null,
-                'purchase_orders' => $orders->all(),
-                'can_confirm'     => $canConfirm && $approved,
-                'can_undo'        => $canConfirm && $confirmed,
+                'purchase_orders'           => $orders->all(),
+                'suggested_purchase_orders' => ($suggestions->get($tradeUnit->id) ?? collect())->all(),
+                'can_confirm'               => $canConfirm && $approved,
+                'can_undo'                  => $canConfirm && $confirmed,
             ];
         })->sortBy('code')->values();
 
@@ -118,6 +137,45 @@ class GetProductDevelopmentBuyersList
                 'search_route' => ['name' => 'grp.product_developments.json.purchase_orders', 'parameters' => ['productDevelopment' => $productDevelopment->slug]],
             ] : null,
         ];
+    }
+
+    /**
+     * Purchase orders of the group's other organisations placed since the development started that order a component but
+     * are not linked to it yet, for purchasing to link with one click. The production organisation's own orders are found
+     * by themselves. They are only suggested: a component such as a stock bottle is also ordered for everything else, so
+     * only purchasing can tell a purchase for this development apart.
+     *
+     * @param array<int, int>         $tradeUnitIds
+     * @param Collection<string, int> $linked
+     *
+     * @return Collection<int, object{trade_unit_id: int, purchase_order_id: int}>
+     */
+    private function suggestedPurchaseOrderLinks(ProductDevelopment $productDevelopment, array $tradeUnitIds, Collection $linked): Collection
+    {
+        if ($tradeUnitIds === []) {
+            return collect();
+        }
+
+        $organisationId = ProductDevelopmentComponentSupply::organisationId($productDevelopment);
+
+        return DB::table('purchase_order_transactions')
+            ->join('model_has_trade_units', function ($join) {
+                $join->on('model_has_trade_units.model_id', '=', 'purchase_order_transactions.org_stock_id')
+                    ->where('model_has_trade_units.model_type', 'OrgStock');
+            })
+            ->join('purchase_orders', 'purchase_orders.id', '=', 'purchase_order_transactions.purchase_order_id')
+            ->where('purchase_orders.group_id', $productDevelopment->group_id)
+            ->when($organisationId !== null, fn ($query) => $query->where('purchase_orders.organisation_id', '!=', $organisationId))
+            ->where('purchase_orders.created_at', '>=', $productDevelopment->created_at)
+            ->whereNotIn('purchase_orders.state', [PurchaseOrderStateEnum::CANCELLED->value, PurchaseOrderStateEnum::NOT_RECEIVED->value])
+            ->whereNull('purchase_orders.deleted_at')
+            ->whereNull('purchase_order_transactions.deleted_at')
+            ->whereIn('model_has_trade_units.trade_unit_id', $tradeUnitIds)
+            ->distinct()
+            ->get(['model_has_trade_units.trade_unit_id', 'purchase_order_transactions.purchase_order_id'])
+            ->map(fn ($link) => (object) ['trade_unit_id' => (int) $link->trade_unit_id, 'purchase_order_id' => (int) $link->purchase_order_id])
+            ->reject(fn (object $link) => $linked->has($link->purchase_order_id.'-'.$link->trade_unit_id))
+            ->values();
     }
 
     /**

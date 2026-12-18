@@ -51,6 +51,7 @@ interface Row {
     status: string
     purchase: { confirmed_at: string | null, confirmed_by: string | null, note: string | null } | null
     purchase_orders: LinkedPurchaseOrder[]
+    suggested_purchase_orders: Pick<LinkedPurchaseOrder, "id" | "reference" | "organisation" | "state" | "ordered" | "route">[]
     can_confirm: boolean
     can_undo: boolean
 }
@@ -216,13 +217,28 @@ function send(row: Row, confirmed: boolean, note: string | null) {
                                     {{ ctrans("Link purchase order") }}
                                 </button>
                                 <span class="ml-auto whitespace-nowrap">
-                                    <Button v-if="row.can_undo" type="tertiary" size="xs" :label="ctrans('Undo')" :loading="working === row.trade_unit_id" @click="send(row, false, null)">
+                                    <Button v-if="row.can_undo" type="tertiary" size="xs" :label="ctrans('Undo')" :loading="working === row.trade_unit_id" data-track="action:buyers_list_undo_bought" @click="send(row, false, null)">
                                         <template #icon><FontAwesomeIcon icon="fal fa-undo" class="text-orange-500" fixed-width aria-hidden="true" /></template>
                                     </Button>
-                                    <Button v-else-if="row.can_confirm" type="tertiary" size="xs" :label="ctrans('Confirm bought')" @click="confirmDialog = { row, note: '' }">
+                                    <Button v-else-if="row.can_confirm" type="tertiary" size="xs" :label="ctrans('Confirm bought')" data-track="action:buyers_list_confirm_bought" @click="confirmDialog = { row, note: '' }">
                                         <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
                                     </Button>
                                 </span>
+                            </div>
+                            <div v-if="data.link && row.suggested_purchase_orders.length" class="mt-2 rounded border border-dashed border-gray-200 bg-gray-50 px-2 py-1.5">
+                                <p class="text-gray-500">{{ ctrans("Found on, not linked yet") }}</p>
+                                <div class="mt-1 flex flex-wrap items-start gap-2">
+                                    <div v-for="purchaseOrder in row.suggested_purchase_orders" :key="purchaseOrder.id" class="flex items-start gap-1.5 leading-5">
+                                        <span class="whitespace-nowrap">
+                                            <Link :href="route(purchaseOrder.route.name, purchaseOrder.route.parameters)" class="font-medium text-gray-700 hover:text-[var(--app-accent)]">{{ purchaseOrder.reference }}</Link>
+                                            <span class="block text-gray-500">{{ purchaseOrder.organisation }} · {{ purchaseOrder.state }}<template v-if="purchaseOrder.ordered !== null"> · {{ ctrans(":quantity ordered", { quantity: formatQuantity(purchaseOrder.ordered) }) }}</template></span>
+                                        </span>
+                                        <button type="button" class="flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[var(--app-accent)] hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent-strong)] disabled:opacity-50" :aria-label="ctrans('Link :reference to :code', { reference: purchaseOrder.reference, code: row.code })" :disabled="linking === `${row.trade_unit_id}-${purchaseOrder.id}`" data-track="action:buyers_list_link_suggested_purchase_order" @click="linkPurchaseOrder(row, purchaseOrder.id, 'link')">
+                                            <FontAwesomeIcon icon="fal fa-link" fixed-width aria-hidden="true" />
+                                            {{ ctrans("Link") }}
+                                        </button>
+                                    </div>
+                                </div>
                             </div>
                             <p v-if="linkErrors[row.trade_unit_id]" class="mt-1 text-red-600">{{ linkErrors[row.trade_unit_id] }}</p>
                         </td>

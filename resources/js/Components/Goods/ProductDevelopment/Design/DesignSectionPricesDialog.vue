@@ -15,6 +15,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@common/Components/Image.vue"
 import type { ArtworkRow } from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkPanel.vue"
 import { type SectionPurchasing, noOrganisationReason } from "@/Components/Goods/ProductDevelopment/Design/packagingPurchasing"
+import { type PriceFill, refillPrice } from "@/Components/Goods/ProductDevelopment/Design/sectionPriceFill"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -33,25 +34,44 @@ const errors = ref<Record<string, string>>({})
 const saving = ref(false)
 
 const priceable = computed(() => (props.section?.rows ?? []).filter((row) => row.artwork?.set_price))
-const currency = computed(() => priceable.value.find((row) => row.artwork?.price)?.artwork?.price?.currency ?? props.section?.purchasing.currency ?? null)
+const knownPrice = (row: ArtworkRow) => row.artwork?.price ?? row.artwork?.existing_price ?? null
+const currency = computed(() => priceable.value.map(knownPrice).find((price) => price)?.currency ?? props.section?.purchasing.currency ?? null)
 const orgSuppliers = computed(() => props.section?.purchasing.org_suppliers ?? [])
 const needsQuantity = computed(() => !!props.section?.purchasing.needs_quantity
     && priceable.value.some((row) => form.value.artwork_ids.includes(row.artwork!.id) && row.artwork!.set_price!.needs_quantity))
+const sharedPrice = (rows: ArtworkRow[]) => {
+    const prices = rows.map(knownPrice).filter((price) => price !== null)
+    const costs = new Set(prices.map((price) => price.cost))
+    const cartons = new Set(prices.map((price) => price.units_per_carton))
+
+    return { cost: costs.size === 1 ? [...costs][0] : null, units_per_carton: cartons.size === 1 ? [...cartons][0] : null }
+}
+const chosenCostsDiffer = computed(() => new Set(priceable.value.filter((row) => form.value.artwork_ids.includes(row.artwork!.id)).map(knownPrice).filter((price) => price !== null).map((price) => price.cost)).size > 1)
 const allChosen = computed(() => priceable.value.length > 0 && form.value.artwork_ids.length === priceable.value.length)
+
+const prefilled = ref<PriceFill>({ cost: null, units_per_carton: null })
 
 watch(() => props.section, (section) => {
     errors.value = {}
     const rows = (section?.rows ?? []).filter((row) => row.artwork?.set_price)
     const unpriced = rows.filter((row) => !row.artwork!.price)
-    const first = rows.find((row) => row.artwork!.price)?.artwork!.price
+    const chosen = unpriced.length ? unpriced : rows
+    const shared = sharedPrice(chosen)
+    prefilled.value = shared
     form.value = {
-        artwork_ids: (unpriced.length ? unpriced : rows).map((row) => row.artwork!.id),
-        cost: first?.cost ?? null,
-        units_per_carton: first?.units_per_carton ?? null,
+        artwork_ids: chosen.map((row) => row.artwork!.id),
+        cost: shared.cost,
+        units_per_carton: shared.units_per_carton,
         quantity: null,
         org_supplier_ids: (section?.purchasing.org_suppliers ?? []).map((option) => option.value),
     }
 }, { immediate: true })
+
+watch(() => form.value.artwork_ids, (artworkIds) => {
+    const shared = sharedPrice(priceable.value.filter((row) => artworkIds.includes(row.artwork!.id)))
+    Object.assign(form.value, refillPrice(form.value, prefilled.value, shared))
+    prefilled.value = shared
+})
 
 const typed = (event: InputNumberInputEvent) => typeof event.value === "number" ? event.value : null
 
@@ -95,10 +115,12 @@ function save() {
                         <span class="block truncate text-xs text-gray-500">{{ row.name }}</span>
                     </span>
                     <span v-if="row.artwork!.price" class="whitespace-nowrap text-xs tabular-nums text-gray-600">{{ locale.currencyFormatUnitCost(row.artwork!.price.currency, row.artwork!.price.cost) }}</span>
+                    <span v-else-if="row.artwork!.existing_price" class="whitespace-nowrap text-xs tabular-nums text-gray-600" v-tooltip="ctrans('Already set up as :code, not linked to this artwork yet', { code: row.artwork!.existing_price.code })">{{ locale.currencyFormatUnitCost(row.artwork!.existing_price.currency, row.artwork!.existing_price.cost) }} · {{ ctrans("not linked") }}</span>
                     <span v-else class="whitespace-nowrap text-xs text-amber-700">{{ ctrans("No price yet") }}</span>
                 </label>
             </div>
 
+            <p v-if="chosenCostsDiffer" class="rounded-md bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">{{ ctrans("The ticked SKUs cost different amounts today. The cost you enter replaces each of them.") }}</p>
             <div class="grid grid-cols-2 gap-3">
                 <label class="block space-y-1">
                     <span class="text-xs font-medium text-gray-700">{{ ctrans("Unit cost") }} <span class="text-red-500">*</span></span>
