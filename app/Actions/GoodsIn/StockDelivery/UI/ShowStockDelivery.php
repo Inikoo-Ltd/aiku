@@ -24,6 +24,7 @@ use App\Actions\Procurement\SupplierAgreedTerm\CheckAgainstAgreedTerms;
 use App\Actions\Procurement\PurchaseOrder\SyncPurchaseOrderDepositPaid;
 use App\Actions\Procurement\SupplierAgreedTerm\UI\GetAgreement;
 use App\Actions\GoodsIn\StockDelivery\AddItemNotOnPurchaseOrderToStockDelivery;
+use App\Actions\GoodsIn\StockDelivery\CloseStockDeliveryBookingIn;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrderItemsToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrdersToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\SetStockDeliveryShippingState;
@@ -741,6 +742,24 @@ class ShowStockDelivery extends OrgAction
             StockDeliveryStateEnum::CHECKED => $hasPlacements ? [] : [
                 $cancelButton,
             ],
+            StockDeliveryStateEnum::BOOKING_IN => CloseStockDeliveryBookingIn::canBeClosed($stockDelivery) ? [
+                [
+                    'label'      => __('Close delivery note'),
+                    'tooltip'    => __('Every line is done: book the delivery in and start its costing'),
+                    'type'       => 'button',
+                    'style'      => 'save',
+                    'icon'       => 'fal fa-check',
+                    'key'        => 'close_stock_delivery_booking_in',
+                    'exceptions' => CloseStockDeliveryBookingIn::exceptions($stockDelivery),
+                    'route'      => [
+                        'method'     => 'patch',
+                        'name'       => 'grp.models.stock-delivery.close-booking-in',
+                        'parameters' => [
+                            'stockDelivery' => $stockDelivery->id,
+                        ],
+                    ],
+                ],
+            ] : [],
             StockDeliveryStateEnum::BOOKED_IN => [
                 [
                     'label'   => __('Place'),
@@ -868,7 +887,7 @@ class ShowStockDelivery extends OrgAction
         $actions   = collect($actions)->filter()->values();
         $isOfKey   = fn (string ...$keys) => fn (array $action) => in_array(Arr::get($action, 'key'), $keys, true);
         $documents = $actions->filter($isOfKey('csv', 'action'))->values()->all();
-        $isLast    = fn (array $action) => $isOfKey('dispatch_stock_delivery')($action)
+        $isLast    = fn (array $action) => $isOfKey('dispatch_stock_delivery', 'close_stock_delivery_booking_in')($action)
             || ($isOfKey('receive_stock_delivery')($action) && Arr::get($action, 'style') === 'save');
 
         return [
@@ -893,8 +912,8 @@ class ShowStockDelivery extends OrgAction
             return [];
         } else {
             $allowedKeys = $this->canUnreceive
-                ? ['receive_stock_delivery', 'unreceive_stock_delivery', 'csv', 'action']
-                : ['receive_stock_delivery', 'csv', 'action'];
+                ? ['receive_stock_delivery', 'unreceive_stock_delivery', 'close_stock_delivery_booking_in', 'csv', 'action']
+                : ['receive_stock_delivery', 'close_stock_delivery_booking_in', 'csv', 'action'];
         }
 
         return array_values(array_filter(

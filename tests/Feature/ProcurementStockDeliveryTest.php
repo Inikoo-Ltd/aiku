@@ -58,6 +58,7 @@ use App\Actions\GoodsIn\StockDelivery\DispatchStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\StoreAgentStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateToReceived;
+use App\Actions\GoodsIn\StockDelivery\CloseStockDeliveryBookingIn;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateFromGoodsIn;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemAsChecked;
 use App\Actions\GoodsIn\StockDeliveryItem\SetStockDeliveryItemAsPlaced;
@@ -3413,6 +3414,55 @@ describe('stock delivery costing checklist', function () {
             ->and($stockDelivery->costs()->where('type', 'duty')->first()->is_na)->toBeTrue();
     });
 
+    test('a partner delivery waits for goods in to close it, with the lines that differ from what was sent listed first (HELP-5298)', function () {
+        [$fullStock, $shortStock] = OrgStock::where('organisation_id', $this->orgPartner->organisation_id)->limit(2)->get();
+        $stockDelivery = StoreStockDelivery::make()->action($this->orgPartner, [
+            'reference' => 'PARTNER-CLOSE-'.StockDelivery::count(),
+            'date'      => date('Y-m-d'),
+            'state'     => StockDeliveryStateEnum::CHECKED,
+        ], strict: false);
+        StoreStockDeliveryItem::make()->action($stockDelivery, null, $fullStock, [
+            'unit_quantity'         => 10,
+            'unit_quantity_checked' => 10,
+            'unit_quantity_placed'  => 10,
+            'state'                 => StockDeliveryItemStateEnum::PLACED,
+        ], strict: false);
+        StoreStockDeliveryItem::make()->action($stockDelivery, null, $shortStock, [
+            'unit_quantity'         => 20,
+            'unit_quantity_checked' => 15,
+            'unit_quantity_placed'  => 15,
+            'state'                 => StockDeliveryItemStateEnum::PLACED,
+        ], strict: false);
+
+        $warehouse = \App\Models\Inventory\Warehouse::where('organisation_id', $stockDelivery->organisation_id)->firstOrFail();
+        $toClose   = fn () => \Illuminate\Support\Arr::get(\App\Actions\UI\Incoming\GetIncomingHubStockDeliveryWidget::run($warehouse, ['OrgPartner']), 'data._global.to_close.value');
+        $toCloseBefore = $toClose();
+
+        UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery->refresh());
+        $stockDelivery->refresh();
+        $exceptions = CloseStockDeliveryBookingIn::exceptions($stockDelivery);
+        expect($toClose())->toBe($toCloseBefore + 1);
+
+        expect($stockDelivery->state)->toBe(StockDeliveryStateEnum::BOOKING_IN)
+            ->and($stockDelivery->booked_in_at)->toBeNull()
+            ->and(CloseStockDeliveryBookingIn::canBeClosed($stockDelivery))->toBeTrue()
+            ->and($exceptions)->toHaveCount(1)
+            ->and($exceptions[0]['code'])->toBe($shortStock->code)
+            ->and($exceptions[0]['issue'])->toBe('Under delivered');
+
+        $closeRoute = route('grp.models.stock-delivery.close-booking-in', $stockDelivery->id);
+        $this->patch($closeRoute)->assertSessionHasErrors('acknowledge_exceptions');
+        expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::BOOKING_IN);
+
+        $this->patch($closeRoute, ['acknowledge_exceptions' => true])->assertSessionHasNoErrors();
+        $stockDelivery->refresh();
+        expect($stockDelivery->state)->toBe(StockDeliveryStateEnum::PLACED)
+            ->and($stockDelivery->booked_in_at)->not->toBeNull();
+
+        $this->patch($closeRoute, ['acknowledge_exceptions' => true])->assertSessionHasErrors('state');
+        expect($toClose())->toBe($toCloseBefore);
+    });
+
     test('partner delivery costs itself from its line values when booked in', function () {
         $orgStock      = OrgStock::where('organisation_id', $this->orgPartner->organisation_id)->first();
         $stockDelivery = StoreStockDelivery::make()->action($this->orgPartner, [
@@ -3432,6 +3482,7 @@ describe('stock delivery costing checklist', function () {
             ->and((float) $item->org_net_amount)->toEqualWithDelta(134.64 * ($item->org_exchange ?? 1), 0.01);
 
         UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery->refresh());
+        CloseStockDeliveryBookingIn::make()->action($stockDelivery->refresh(), ['acknowledge_exceptions' => true]);
 
         $stockDelivery->refresh();
         expect($stockDelivery->state)->toBe(StockDeliveryStateEnum::PLACED)
@@ -3464,6 +3515,7 @@ describe('stock delivery costing checklist', function () {
             ->and($stockDelivery->costsMissing())->toBe([]);
 
         UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery);
+        CloseStockDeliveryBookingIn::make()->action($stockDelivery->refresh(), ['acknowledge_exceptions' => true]);
 
         $stockDelivery->refresh();
         expect($stockDelivery->state)->toBe(StockDeliveryStateEnum::PLACED)
@@ -3550,6 +3602,7 @@ describe('stock delivery costing checklist', function () {
             UpdateStockDeliveryItem::make()->action($item, ['net_amount' => 200], strict: false);
 
             UpdateStockDeliveryStateFromGoodsIn::run($stockDelivery->refresh());
+            CloseStockDeliveryBookingIn::make()->action($stockDelivery->refresh(), ['acknowledge_exceptions' => true]);
             $stockDelivery->refresh();
 
             expect($stockDelivery->state)->toBe(StockDeliveryStateEnum::PLACED)
@@ -3590,6 +3643,7 @@ describe('stock delivery costing checklist', function () {
         ], strict: false);
 
         $missing = SetStockDeliveryItemCheckedQuantity::make()->action($missing, ['unit_quantity_checked' => 0]);
+        CloseStockDeliveryBookingIn::make()->action($stockDelivery->refresh(), ['acknowledge_exceptions' => true]);
 
         expect($missing->state)->toBe(StockDeliveryItemStateEnum::NOT_RECEIVED)
             ->and($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::PLACED)
@@ -3604,7 +3658,7 @@ describe('stock delivery costing checklist', function () {
             'method'     => 'patch',
         ]);
 
-        $missing = SetStockDeliveryItemAsChecked::make()->action($missing);
+        $missing = SetStockDeliveryItemAsChecked::make()->action($missing->refresh());
 
         $stockDelivery->refresh();
         expect($missing->discrepancy_outcome)->toBeNull()
@@ -3634,6 +3688,7 @@ describe('stock delivery costing checklist', function () {
             ->map(fn (OrgStock $orgStock) => StoreStockDeliveryItem::make()->action($stockDelivery, null, $orgStock, ['unit_quantity' => 20, 'state' => StockDeliveryItemStateEnum::RECEIVED], strict: false))
             ->map(fn (StockDeliveryItem $item) => SetStockDeliveryItemCheckedQuantity::make()->action($item, ['unit_quantity_checked' => 0]))
             ->all();
+        CloseStockDeliveryBookingIn::make()->action($stockDelivery->refresh(), ['acknowledge_exceptions' => true]);
 
         expect($stockDelivery->refresh()->state)->toBe(StockDeliveryStateEnum::PLACED);
 

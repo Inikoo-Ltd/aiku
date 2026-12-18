@@ -28,7 +28,16 @@ class UpdateStockDeliveryStateFromGoodsIn
         StockDeliveryStateEnum::BOOKED_IN,
     ];
 
-    public function handle(StockDelivery $stockDelivery): StockDelivery
+    /**
+     * A partner delivery is booked in only when goods in closes it (CloseStockDeliveryBookingIn), after a last look
+     * at what is short, over or not received (HELP-5298); one already booked in stays booked in.
+     */
+    public static function waitsToBeClosed(StockDelivery $stockDelivery): bool
+    {
+        return $stockDelivery->parent_type === 'OrgPartner' && $stockDelivery->state !== StockDeliveryStateEnum::BOOKED_IN;
+    }
+
+    public function handle(StockDelivery $stockDelivery, bool $closing = false): StockDelivery
     {
         if (!in_array($stockDelivery->state, self::GOODS_IN_STATES, true)) {
             return $stockDelivery;
@@ -55,7 +64,7 @@ class UpdateStockDeliveryStateFromGoodsIn
         }
 
         $newState = match (true) {
-            $placed === $active                       => StockDeliveryStateEnum::BOOKED_IN,
+            $placed === $active && ($closing || !self::waitsToBeClosed($stockDelivery)) => StockDeliveryStateEnum::BOOKED_IN,
             $checkedOrAbove === $active && $anyPlaced => StockDeliveryStateEnum::BOOKING_IN,
             $checkedOrAbove >= 1                      => StockDeliveryStateEnum::CHECKED,
             default                                   => StockDeliveryStateEnum::RECEIVED,
@@ -140,8 +149,8 @@ class UpdateStockDeliveryStateFromGoodsIn
         return $update;
     }
 
-    public function action(StockDelivery $stockDelivery): StockDelivery
+    public function action(StockDelivery $stockDelivery, bool $closing = false): StockDelivery
     {
-        return $this->handle($stockDelivery);
+        return $this->handle($stockDelivery, $closing);
     }
 }

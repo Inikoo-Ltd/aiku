@@ -3,6 +3,7 @@
 namespace App\Actions\UI\Incoming;
 
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
+use App\Enums\GoodsIn\StockDeliveryItem\StockDeliveryItemStateEnum;
 use App\Models\Inventory\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -38,6 +39,18 @@ class GetIncomingHubStockDeliveryWidget
             ->groupBy('state')
             ->pluck('total', 'state');
 
+        $toClose = in_array('OrgPartner', $parentTypes, true)
+            ? DB::table('stock_deliveries')
+                ->where('organisation_id', $organisation->id)
+                ->where('parent_type', 'OrgPartner')
+                ->whereNull('deleted_at')
+                ->where('state', StockDeliveryStateEnum::BOOKING_IN->value)
+                ->whereNotExists(fn ($query) => $query->from('stock_delivery_items')
+                    ->whereColumn('stock_delivery_items.stock_delivery_id', 'stock_deliveries.id')
+                    ->whereNotIn('stock_delivery_items.state', [StockDeliveryItemStateEnum::PLACED->value, StockDeliveryItemStateEnum::CANCELLED->value, StockDeliveryItemStateEnum::NOT_RECEIVED->value]))
+                ->count()
+            : null;
+
         $routeParams = [
             'organisation'     => $organisation->slug,
             'warehouse'        => $warehouse->slug,
@@ -52,6 +65,14 @@ class GetIncomingHubStockDeliveryWidget
             StockDeliveryStateEnum::BOOKED_IN->value  => ['icon' => ['fal', 'fa-pallet-alt'],       'label' => __('Booked In'), 'tooltip' => __('Booked in, last 7 days')],
         ];
 
+        if ($toClose !== null) {
+            $stateConfig = array_merge(
+                array_slice($stateConfig, 0, 4, true),
+                ['to_close' => ['icon' => ['fal', 'fa-check-double'], 'label' => __('To close'), 'tooltip' => __('Partner deliveries put away, waiting for Close delivery note'), 'state' => StockDeliveryStateEnum::BOOKING_IN->value, 'count' => $toClose]],
+                array_slice($stateConfig, 4, null, true),
+            );
+        }
+
         $placed = $countsByState[StockDeliveryStateEnum::PLACED->value] ?? 0;
 
         $metrics    = [];
@@ -60,7 +81,7 @@ class GetIncomingHubStockDeliveryWidget
         $total      = 0;
 
         foreach ($stateConfig as $stateValue => $config) {
-            $count = $countsByState[$config['state'] ?? $stateValue] ?? 0;
+            $count = $config['count'] ?? $countsByState[$config['state'] ?? $stateValue] ?? 0;
 
             $metrics[] = [
                 'key'     => $stateValue,
@@ -93,7 +114,7 @@ class GetIncomingHubStockDeliveryWidget
             $dataGlobal[$stateValue] = $entry;
 
             $totals[$stateValue] = ['value' => $count];
-            $total              += $count;
+            $total              += $stateValue === 'to_close' ? 0 : $count;
         }
 
         return [

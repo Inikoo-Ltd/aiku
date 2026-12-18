@@ -440,6 +440,7 @@ use App\Actions\GoodsIn\StockDelivery\RecordStockDeliveryGoodsInCheck;
 use App\Actions\GoodsIn\StockDelivery\UndispatchStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UnreceiveStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UpdateStockDelivery;
+use App\Actions\GoodsIn\StockDelivery\CloseStockDeliveryBookingIn;
 use App\Actions\GoodsIn\StockDelivery\StartStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\ReopenStockDeliveryCosting;
 use App\Actions\GoodsIn\StockDelivery\FinishStockDeliveryCosting;
@@ -2293,6 +2294,7 @@ Route::name('stock-delivery.')->prefix('stock-delivery/{stockDelivery:id}')->gro
     Route::delete('purchase-orders/{purchaseOrder:id}', RemovePurchaseOrderFromStockDelivery::class)->name('purchase_orders.remove')->withoutScopedBindings();
     Route::delete('items', RemoveStockDeliveryItemsFromStockDelivery::class)->name('items.remove');
     Route::patch('items/shipping-state', SetStockDeliveryItemsShippingState::class)->name('items.shipping-state');
+    Route::patch('close-booking-in', CloseStockDeliveryBookingIn::class)->name('close-booking-in');
     Route::patch('start-costing', StartStockDeliveryCosting::class)->name('start-costing');
     Route::patch('reopen-costing', ReopenStockDeliveryCosting::class)->name('reopen-costing');
     Route::patch('finish-costing', FinishStockDeliveryCosting::class)->name('finish-costing');

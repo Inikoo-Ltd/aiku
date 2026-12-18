@@ -9,6 +9,7 @@
 
 namespace App\Actions\Api\Group\GoodsIn;
 
+use App\Actions\GoodsIn\StockDelivery\CloseStockDeliveryBookingIn;
 use App\Actions\GoodsIn\StockDelivery\AddItemNotOnPurchaseOrderToStockDelivery;
 use App\Actions\Inventory\PalletMovement\GetPalletTypes;
 use App\Actions\GoodsIn\StockDelivery\CancelStockDelivery;
@@ -155,6 +156,10 @@ trait WithMobileStockDeliveries
             $actions[] = $this->actionOption('place', __('Place'));
         }
 
+        if ($canBookIn && CloseStockDeliveryBookingIn::canBeClosed($stockDelivery)) {
+            $actions[] = $this->actionOption('close', __('Close delivery note'));
+        }
+
         if ($canBookIn && in_array($stockDelivery->state, GetStockDeliveryGoodsInChecklist::STATES, true)) {
             $actions[] = $this->actionOption('checklist', __('Checklist'));
         }
@@ -223,6 +228,7 @@ trait WithMobileStockDeliveries
             'items'                    => $this->stockDeliveryItemRows($warehouse, $items),
             'checklist'                => $this->stockDeliveryChecklist($stockDelivery),
             'available_actions'        => $this->stockDeliveryActions($warehouse, $stockDelivery, $user),
+            'close_exceptions'         => CloseStockDeliveryBookingIn::canBeClosed($stockDelivery) ? CloseStockDeliveryBookingIn::exceptions($stockDelivery) : [],
         ];
     }
 

@@ -8,6 +8,7 @@
 
 namespace App\Http\Resources\Procurement;
 
+use App\Actions\GoodsIn\StockDelivery\UpdateStockDeliveryStateFromGoodsIn;
 use App\Actions\GoodsIn\StockDelivery\AddPurchaseOrdersToStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\RemovePurchaseOrderFromStockDelivery;
 use App\Actions\GoodsIn\StockDeliveryItem\StepBackStockDeliveryItemShippingState;
@@ -199,7 +200,7 @@ class StockDeliveryItemResource extends JsonResource
         $isShortfallUnsettled = $checked > 0 && $checked < $expected && !$item->discrepancy_outcome?->isResolved() && !SetStockDeliveryItemRemainderNotReceived::isMarked($item);
         $isPending           = !in_array($item->state, [StockDeliveryItemStateEnum::PLACED, StockDeliveryItemStateEnum::CANCELLED, StockDeliveryItemStateEnum::NOT_RECEIVED], true);
 
-        $linesLeft             = $canPlace && !$isShortfallUnsettled ? $item->stockDelivery->bookingInLinesLeft() : null;
+        $linesLeft             = $canPlace && !$isShortfallUnsettled && !UpdateStockDeliveryStateFromGoodsIn::waitsToBeClosed($item->stockDelivery) ? $item->stockDelivery->bookingInLinesLeft() : null;
         $finishingDiscrepancies = $linesLeft && $linesLeft['unplaced'] === 1 && $linesLeft['discrepancies'] > 0 ? $linesLeft['discrepancies'] : null;
         $canCheck = in_array($item->state, [
             StockDeliveryItemStateEnum::RECEIVED,
