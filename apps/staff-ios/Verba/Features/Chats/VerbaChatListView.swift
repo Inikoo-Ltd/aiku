@@ -293,6 +293,8 @@ struct VerbaChatListView: View {
             if let person = store.person(personID) {
                 VerbaAvatar(person, size: 20, ringColour: VerbaColor.sidebar)
             }
+        case .group where chat.imageURL != nil:
+            VerbaDeskPhoto(name: chat.title, url: chat.imageURL, size: 20)
         case .group:
             Text(verbatim: "\(chat.memberCount)")
                 .font(.system(size: 13, weight: .bold))

@@ -269,17 +269,28 @@ struct VerbaChatView: View {
 
     @ViewBuilder
     private func titleBlock(_ chat: VerbaChat?) -> some View {
+        let titles = VStack(alignment: .leading, spacing: 1) {
+            Text(verbatim: chat.map(titleText) ?? "")
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(VerbaColor.text)
+                .lineLimit(1)
+            kicker(chat)
+                .lineLimit(1)
+        }
         let content = HStack(spacing: 10) {
             if let personID = chat?.directPersonID, let person = store.person(personID) {
                 VerbaAvatar(person, size: 34, showsPresence: false)
             }
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: chat.map(titleText) ?? "")
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(VerbaColor.text)
-                    .lineLimit(1)
-                kicker(chat)
-                    .lineLimit(1)
+            if let chat, chat.kind == .group, let imageURL = chat.imageURL {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) {
+                        VerbaDeskPhoto(name: chat.title, url: imageURL, size: 34)
+                        titles
+                    }
+                    titles
+                }
+            } else {
+                titles
             }
         }
         if let personID = chat?.directPersonID {
@@ -429,6 +440,7 @@ struct VerbaChatView: View {
 
     private func messageList(_ chat: VerbaChat?) -> some View {
         let list = store.messages[chatID] ?? []
+        let lines = memberLines(chat, in: list)
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -464,13 +476,14 @@ struct VerbaChatView: View {
                         if previous?.day != message.day {
                             daySeparator(message.day)
                         }
+                        memberLineRows(lines[index])
                         if store.firstNewMessageIDs[chatID] == message.id {
                             newMessagesLine
                         }
                         VerbaMessageRow(
                             message: message,
                             author: store.person(message.authorID),
-                            startsRun: previous == nil || previous?.authorID != message.authorID || previous?.day != message.day || message.alert != nil,
+                            startsRun: previous == nil || previous?.authorID != message.authorID || previous?.day != message.day || message.alert != nil || !lines[index].isEmpty,
                             showsOriginal: showsOriginal.contains(message.id) == VerbaSettings.shared.translatesMessages,
                             onToggleOriginal: { toggleOriginal(message.id) },
                             onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
@@ -496,6 +509,7 @@ struct VerbaChatView: View {
                         .background(highlightedID == message.id ? VerbaColor.mentionSoft : Color.clear)
                         .id(message.id)
                     }
+                    memberLineRows(lines[list.count])
                     Color.clear
                         .frame(height: 1)
                         .onAppear { isNearNewest = true }
@@ -556,6 +570,40 @@ struct VerbaChatView: View {
         olderPageAnchor = first
         Task {
             await store.loadOlderMessages(chatID)
+        }
+    }
+
+    private func memberLines(_ chat: VerbaChat?, in list: [VerbaMessage]) -> [[String]] {
+        var groups = Array(repeating: [String](), count: list.count + 1)
+        guard let chat, !chat.isSlack, !chat.memberEvents.isEmpty, store.messages[chatID] != nil else { return groups }
+        let shownFrom = store.histories[chatID]?.canLoadOlder == true ? list.first?.sentAt : nil
+        var index = 0
+        for event in chat.memberEvents.sorted(by: { ($0.at ?? .distantPast) < ($1.at ?? .distantPast) }) {
+            guard let at = event.at, let line = store.memberEventLine(event) else { continue }
+            if let shownFrom, at < shownFrom { continue }
+            while index < list.count, let sentAt = list[index].sentAt, sentAt <= at {
+                index += 1
+            }
+            groups[index].append(line)
+        }
+        return groups
+    }
+
+    @ViewBuilder
+    private func memberLineRows(_ lines: [String]) -> some View {
+        if !lines.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(verbatim: line)
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 4)
+                }
+            }
+            .padding(.vertical, 6)
         }
     }
 

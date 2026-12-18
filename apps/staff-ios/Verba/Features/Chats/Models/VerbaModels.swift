@@ -148,6 +148,10 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var slackChannelID: Int?
     var pinnedCount = 0
     var canInvite = false
+    var canManage = false
+    var creatorID: Int?
+    var membersCanInvite: Bool?
+    var imageURL: String?
     var canAttachSlack = false
     var isOpenChannel = false
     var wallpaper: VerbaChatWallpaper?
@@ -159,6 +163,10 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
 
     var isSlack: Bool {
         slackChannelID != nil
+    }
+
+    var isAikuDesk: Bool {
+        membersCanInvite != nil
     }
 
     func keepingLoadedDetails(of earlier: VerbaChat) -> VerbaChat {
@@ -372,6 +380,7 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var imageURL: String?
     var fileURL: String?
     var voiceURL: String?
+    var sentAt: Date?
     var isCallEntry = false
     var isSlack = false
     var slackText: String?
@@ -388,6 +397,8 @@ struct VerbaMemberEvent: Hashable, Sendable {
     let kind: String
     let at: Date?
     let subject: String?
+    var whoID: Int?
+    var subjectID: Int?
 
     var what: String? {
         switch kind {
@@ -396,10 +407,37 @@ struct VerbaMemberEvent: Hashable, Sendable {
         case "joined": "Joined it"
         case "left": "Left it"
         case "removed": "Removed, no longer works here"
+        case "kicked": "Removed"
         case "opened": "Made it open"
         case "made_private": "Made it private"
+        case "members_invite": "Let every member invite people"
+        case "creator_invites": "Let only the creator invite people"
+        case "photo_changed": "Changed the photo"
+        case "photo_removed": "Removed the photo"
         default: nil
         }
+    }
+
+    var lineTemplate: String? {
+        switch kind {
+        case "created": "%@ created this V·Desk"
+        case "invited": "%1$@ invited %2$@"
+        case "joined": "%@ joined"
+        case "left": "%@ left"
+        case "removed": "%1$@ removed %2$@, who no longer works here"
+        case "kicked": "%1$@ removed %2$@"
+        case "opened": "%@ made this V·Desk open: anyone in aiku can join"
+        case "made_private": "%@ made this V·Desk private"
+        case "members_invite": "%@ let every member invite people"
+        case "creator_invites": "%@ let only the creator invite people"
+        case "photo_changed": "%@ changed the photo of this V·Desk"
+        case "photo_removed": "%@ removed the photo of this V·Desk"
+        default: nil
+        }
+    }
+
+    var hasSubject: Bool {
+        kind == "invited" || kind == "removed" || kind == "kicked"
     }
 }
 

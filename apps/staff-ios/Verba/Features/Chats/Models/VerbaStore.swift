@@ -1609,6 +1609,50 @@ final class VerbaStore {
         }
     }
 
+    func removeMember(_ personID: Int, from chatID: String) async -> String? {
+        await changeAikuDesk(chatID) { api, ulid, identity in
+            try await api.removeMember(ulid: ulid, userID: identity.remote(personID))
+        }
+    }
+
+    func setMembersCanInvite(_ membersCanInvite: Bool, in chatID: String) async -> String? {
+        await changeAikuDesk(chatID) { api, ulid, _ in
+            try await api.setMembersCanInvite(ulid: ulid, membersCanInvite: membersCanInvite)
+        }
+    }
+
+    func setDeskPhoto(_ photo: UploadFile, in chatID: String) async -> String? {
+        await changeAikuDesk(chatID) { api, ulid, _ in
+            try await api.setDeskPhoto(ulid: ulid, photo: photo)
+        }
+    }
+
+    func removeDeskPhoto(in chatID: String) async -> String? {
+        await changeAikuDesk(chatID) { api, ulid, _ in
+            try await api.removeDeskPhoto(ulid: ulid)
+        }
+    }
+
+    private func changeAikuDesk(_ chatID: String, change: (VerbaAPI, String, VerbaRemoteIdentity) async throws -> Void) async -> String? {
+        guard let ulid = chat(chatID)?.ulid, let identity else { return nil }
+        do {
+            try await change(api, ulid, identity)
+            await refresh()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    func memberEventLine(_ event: VerbaMemberEvent) -> String? {
+        guard let template = event.lineTemplate else { return nil }
+        let someone = L10n.text("Someone")
+        let who = event.whoID.flatMap { person($0)?.name } ?? event.who ?? someone
+        guard event.hasSubject else { return L10n.format(template, who) }
+        let subject = event.subjectID.flatMap { person($0)?.name } ?? event.subject ?? someone
+        return L10n.format(template, who, subject)
+    }
+
     func joinDesk(slackChannelID: Int) async -> String? {
         await changeDesk(slackChannelID, operation: "join") { $0.isMember = true }
     }

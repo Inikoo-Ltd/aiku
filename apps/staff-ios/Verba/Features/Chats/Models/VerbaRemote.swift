@@ -146,11 +146,15 @@ enum VerbaRemote {
             canCall: conversation.canCall ?? false,
             pinnedCount: conversation.pinnedCount ?? 0,
             canInvite: conversation.canInvite ?? false,
+            canManage: conversation.canManage ?? false,
+            creatorID: conversation.creatorId.map(identity.local),
+            membersCanInvite: conversation.membersCanInvite,
+            imageURL: conversation.image?["original_2x"]?.string ?? conversation.image?["original"]?.string,
             canAttachSlack: conversation.canAttachSlack ?? false,
             isOpenChannel: conversation.isOpen ?? false,
             wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet),
             hasHistory: conversation.type == "group" && conversation.name?.isEmpty == false && conversation.team == nil && conversation.contextType == nil && conversation.isAlertsFeed != true,
-            memberEvents: (conversation.memberEvents ?? []).reversed().map { VerbaMemberEvent(who: $0.name, kind: $0.kind ?? "", at: date($0.at), subject: $0.subjectName) },
+            memberEvents: (conversation.memberEvents ?? []).reversed().map { VerbaMemberEvent(who: $0.name, kind: $0.kind ?? "", at: date($0.at), subject: $0.subjectName, whoID: $0.userId.map(identity.local), subjectID: $0.subjectId.map(identity.local)) },
             contextURL: conversation.contextUrl.flatMap(URL.init(string:)),
             task: conversation.task.flatMap { task in
                 task.reference.map {
@@ -236,6 +240,7 @@ enum VerbaRemote {
             VerbaExtraFile(name: file.name ?? "", kind: file.type ?? "", size: size(file.size), isImage: file.isImage == true, imageURL: file.isImage == true ? file.url : nil, fileURL: file.url)
         }
         mapped.voiceURL = message.voice?.url
+        mapped.sentAt = created
         mapped.isCallEntry = message.call != nil
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)

@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct VerbaChatFilesView: View {
@@ -493,15 +494,26 @@ struct VerbaChatPeopleView: View {
     @State private var isWorking = false
     @State private var deskPeople: [VerbaPerson]?
     @State private var deskRoom: VerbaDeskRoom?
+    @State private var removing: VerbaPerson?
+    @State private var photoItem: PhotosPickerItem?
     private let store = VerbaStore.shared
 
     private var chat: VerbaChat? { store.chat(chatID) }
 
     private var shown: [VerbaPerson] { deskPeople ?? people }
 
+    private var creatorID: Int? { chat?.creatorID ?? deskRoom?.creatorID }
+
+    private var confirmsRemove: Binding<Bool> {
+        Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
+                if let chat, chat.isAikuDesk {
+                    deskCard(chat)
+                }
                 if let chat, chat.canInvite {
                     controls(chat)
                 }
@@ -519,8 +531,13 @@ struct VerbaChatPeopleView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(person.isApp)
+                    .overlay(alignment: .trailing) {
+                        if canRemove(person) {
+                            removeButton(person)
+                        }
+                    }
                 }
-                if let chat, chat.canInvite || chat.isOpenChannel, chat.kind != .team {
+                if let chat, chat.canInvite || chat.isAikuDesk || chat.isOpenChannel, chat.kind != .team {
                     VerbaSecondaryButton(title: "Leave (chat)", systemImage: "rectangle.portrait.and.arrow.right") {
                         confirmsLeave = true
                     }
@@ -547,6 +564,127 @@ struct VerbaChatPeopleView: View {
             isDestructive: true,
             onConfirm: leave
         )
+        .aikuConfirm(
+            L10n.format("Remove %@?", removing?.name ?? ""),
+            isPresented: confirmsRemove,
+            message: L10n.text("They keep the messages up to now and get back in only if invited again."),
+            confirmTitle: "Remove",
+            isDestructive: true,
+            onConfirm: confirmRemove
+        )
+        .onChange(of: photoItem) { _, item in
+            guard let item else { return }
+            photoItem = nil
+            setPhoto(from: item)
+        }
+    }
+
+    private func deskCard(_ chat: VerbaChat) -> some View {
+        HStack(spacing: 14) {
+            VerbaDeskPhoto(name: chat.title, url: chat.imageURL, size: 64)
+                .overlay(alignment: .bottomTrailing) {
+                    if chat.canManage {
+                        PhotosPicker(selection: $photoItem, matching: .images) {
+                            Image(systemName: "camera.fill")
+                                .font(.system(size: 12))
+                                .foregroundStyle(.white)
+                                .frame(width: 28, height: 28)
+                                .background(VerbaColor.accent, in: Circle())
+                                .overlay(Circle().strokeBorder(VerbaColor.surface, lineWidth: 2))
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .disabled(isWorking)
+                        .offset(x: 12, y: 12)
+                        .accessibilityLabel(Text(L10n.text(chat.imageURL == nil ? "Add a photo" : "Change the photo")))
+                    }
+                }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: chat.title)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(VerbaColor.text)
+                if let creatorID, let creator = store.person(creatorID) {
+                    Text(L10n.format("Created by %@", creator.name))
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                if chat.canManage, chat.imageURL != nil {
+                    Button {
+                        removePhoto()
+                    } label: {
+                        Text("Remove the photo")
+                            .font(.system(size: 13))
+                            .underline()
+                            .foregroundStyle(VerbaColor.muted)
+                            .frame(minHeight: 32)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isWorking)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 8)
+    }
+
+    private func canRemove(_ person: VerbaPerson) -> Bool {
+        chat?.canManage == true && person.id != VerbaStore.meID && person.id != creatorID
+    }
+
+    private func removeButton(_ person: VerbaPerson) -> some View {
+        Button {
+            removing = person
+        } label: {
+            Image(systemName: "person.badge.minus")
+                .font(.system(size: 15))
+                .foregroundStyle(VerbaColor.muted)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isWorking)
+        .padding(.trailing, 6)
+        .accessibilityLabel(Text(L10n.format("Remove %@ from this V·Desk", person.name)))
+    }
+
+    private func confirmRemove() {
+        guard let person = removing else { return }
+        removing = nil
+        run {
+            await store.removeMember(person.id, from: chatID)
+        }
+    }
+
+    private func setMembersCanInvite(_ value: Bool) {
+        run {
+            await store.setMembersCanInvite(value, in: chatID)
+        }
+    }
+
+    private func setPhoto(from item: PhotosPickerItem) {
+        run {
+            guard let data = try? await item.loadTransferable(type: Data.self), let photo = VerbaDeskPhoto.upload(from: data) else {
+                return L10n.text("Could not save the photo. Try a JPG or PNG under 2 MB.")
+            }
+            return await store.setDeskPhoto(photo, in: chatID)
+        }
+    }
+
+    private func removePhoto() {
+        run {
+            await store.removeDeskPhoto(in: chatID)
+        }
+    }
+
+    private func run(_ action: @escaping () async -> String?) {
+        isWorking = true
+        Task {
+            let problem = await action()
+            isWorking = false
+            if let problem {
+                toasts.show(problem, tone: .danger)
+            }
+        }
     }
 
     private func controls(_ chat: VerbaChat) -> some View {
@@ -567,6 +705,20 @@ struct VerbaChatPeopleView: View {
             }
             .tint(VerbaColor.primary)
             .disabled(isWorking)
+            if chat.canManage {
+                Toggle(isOn: Binding(get: { chat.membersCanInvite != false }, set: { setMembersCanInvite($0) })) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Members can invite people")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(VerbaColor.text)
+                        Text(chat.membersCanInvite != false ? "Anyone in it can invite people and open it." : "Only you invite people and open it.")
+                            .font(.system(size: 12))
+                            .foregroundStyle(VerbaColor.muted)
+                    }
+                }
+                .tint(VerbaColor.primary)
+                .disabled(isWorking)
+            }
         }
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.line))
@@ -636,13 +788,15 @@ struct VerbaChatPeopleView: View {
                 }
             }
             Spacer()
-            if let creatorID = deskRoom?.creatorID, creatorID == person.id {
+            if let creatorID, creatorID == person.id {
                 Text("Creator")
                     .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(VerbaColor.accent)
                     .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(VerbaColor.accentSoft, in: RoundedRectangle(cornerRadius: 4))
+            } else if canRemove(person) {
+                Color.clear.frame(width: 32, height: 32)
             }
         }
         .padding(12)
