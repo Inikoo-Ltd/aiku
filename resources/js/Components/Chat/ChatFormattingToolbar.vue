@@ -27,6 +27,9 @@ const buttons = computed(() => [
 ])
 
 const linkPopover = ref<InstanceType<typeof Popover> | null>(null)
+const linkButton = ref<HTMLButtonElement | null>(null)
+const openLinkFromKeyboard = () => linkButton.value?.click()
+defineExpose({ openLinkFromKeyboard })
 const linkUrl = ref("")
 const linkError = ref<string | null>(null)
 const isEditingLink = ref(false)
@@ -83,7 +86,7 @@ const removeLink = () => {
             <FontAwesomeIcon :icon="button.icon" class="text-xs" fixed-width />
         </button>
         <template v-if="allowLink">
-            <button type="button" @mousedown.prevent @click="openLink"
+            <button ref="linkButton" type="button" @mousedown.prevent @click="openLink"
                 class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-100"
                 :class="editor?.isActive('link') ? 'bg-gray-200 text-gray-900' : 'text-gray-500'"
                 v-tooltip="ctrans('Link: select words, such as a product code, then add its web address')"

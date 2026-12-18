@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { boxTextToDoc, deskDocToSlackText } from "../../resources/js/Components/Messaging/deskMarkup.ts"
+import { boxTextToDoc, deskDocToSlackText, verbaTextToBox } from "../../resources/js/Components/Messaging/deskMarkup.ts"
 
 const doc = (text: string, styled = true) => ({ type: "doc", content: boxTextToDoc(text, [], [], styled) })
 const roundTrip = (text: string) => deskDocToSlackText(doc(text) as any, true)
@@ -86,4 +86,14 @@ test("a Slack box still sends words with a link as words (address)", () => {
     const content = [{ type: "paragraph", content: [linked("the order", "https://example.com/orders/1")] }]
     assert.equal(deskDocToSlackText({ type: "doc", content } as any, true), "the order (https://example.com/orders/1)")
     assert.deepEqual((boxTextToDoc("[the order](https://example.com/orders/1)") as any[])[0].content, [{ type: "text", text: "[the order](https://example.com/orders/1)" }])
+})
+
+test("Verba text v1: a mention chip is written as <@id> and an <@id> opens as a chip, markers kept (.ai/rules/verba-text.md)", () => {
+    const people = [{ id: "12", label: "louis" }]
+    const stored = "Ask <@12> about *bay 4*\n• check <@12>. too"
+    const content = boxTextToDoc(verbaTextToBox(stored), people, [], true) as any[]
+
+    assert.deepEqual(content[0].content[1], { type: "mention", attrs: { id: "12", label: "louis", mentionSuggestionChar: "@" } })
+    assert.equal(deskDocToSlackText({ type: "doc", content } as any, "verba"), stored)
+    assert.equal(verbaTextToBox("Slack <@U123ABC> stays"), "Slack <@U123ABC> stays")
 })

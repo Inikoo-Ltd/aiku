@@ -28,16 +28,19 @@ const labelledLink = (text: string, href: string): string | null => {
     return core && WEB_ADDRESS.test(address) ? `${lead}[${core}](${address})${trail}` : null
 }
 
-const mention = (node: DeskNode, tokens: boolean): string => {
+export type MentionMode = boolean | "verba"
+
+const mention = (node: DeskNode, tokens: MentionMode): string => {
     const char = node.attrs?.mentionSuggestionChar === "#" ? "#" : "@"
     const id = String(node.attrs?.id ?? "")
+    if (tokens === "verba") return char === "@" ? `<@${id}>` : `${char}${node.attrs?.label ?? id}`
     if (!tokens) return `${char}${node.attrs?.label ?? id}`
     return SEPARATOR + (id.startsWith("!") ? id : char + id) + SEPARATOR
 }
 
-const clean = (text: string, tokens: boolean): string => (tokens ? text.replaceAll(SEPARATOR, "") : text)
+const clean = (text: string, tokens: MentionMode): string => (tokens === true ? text.replaceAll(SEPARATOR, "") : text)
 
-const inline = (nodes: DeskNode[] = [], tokens = false, labelled = false): string =>
+const inline = (nodes: DeskNode[] = [], tokens: MentionMode = false, labelled = false): string =>
     nodes
         .map((node) => {
             if (node.type === "hardBreak") return "\n"
@@ -54,7 +57,7 @@ const inline = (nodes: DeskNode[] = [], tokens = false, labelled = false): strin
         })
         .join("")
 
-const list = (node: DeskNode, tokens: boolean, labelled: boolean, depth = 0): string[] =>
+const list = (node: DeskNode, tokens: MentionMode, labelled: boolean, depth = 0): string[] =>
     (node.content ?? []).flatMap((item, position) => {
         const prefix = "    ".repeat(depth) + (node.type === "bulletList" ? "• " : `${(node.attrs?.start ?? 1) + position}. `)
         return (item.content ?? []).flatMap((child, index) => {
@@ -63,18 +66,21 @@ const list = (node: DeskNode, tokens: boolean, labelled: boolean, depth = 0): st
         })
     })
 
-const block = (node: DeskNode, tokens: boolean, labelled: boolean): string[] => {
+const block = (node: DeskNode, tokens: MentionMode, labelled: boolean): string[] => {
     if (node.type === "bulletList" || node.type === "orderedList") return list(node, tokens, labelled)
     if (node.type === "codeBlock") return ["```\n" + (node.content ?? []).map((child) => clean(child.text ?? "", tokens)).join("") + "\n```"]
     if (node.type === "blockquote") return (node.content ?? []).flatMap((child) => block(child, tokens, labelled)).flatMap((line) => line.split("\n")).map((line) => `> ${line}`)
     return [inline(node.content, tokens, labelled)]
 }
 
-export const deskDocToSlackText = (doc: DeskNode, tokens = false, labelled = false): string => (doc.content ?? []).flatMap((node) => block(node, tokens, labelled)).join("\n").replace(/\s+$/, "")
+export const deskDocToSlackText = (doc: DeskNode, tokens: MentionMode = false, labelled = false): string => (doc.content ?? []).flatMap((node) => block(node, tokens, labelled)).join("\n").replace(/\s+$/, "")
 
 export const mentionsEveryone = (text: string): boolean => text.includes(`${SEPARATOR}!here${SEPARATOR}`) || text.includes(`${SEPARATOR}!channel${SEPARATOR}`)
 
-const MENTION_TOKEN = /^(@U[A-Z0-9]{2,20}|#C[A-Z0-9]{2,20}|!here|!channel)$/
+const MENTION_TOKEN = /^(@U[A-Z0-9]{2,20}|@\d{1,10}|#C[A-Z0-9]{2,20}|!here|!channel)$/
+
+/** Verba text v1 as the box holds it: every <@id> becomes a mention chip (.ai/rules/verba-text.md). */
+export const verbaTextToBox = (text: string): string => text.replace(/<@(\d{1,10})>/g, (_, id: string) => `${SEPARATOR}@${id}${SEPARATOR}`)
 
 type DeskLabels = Record<string, string>
 
