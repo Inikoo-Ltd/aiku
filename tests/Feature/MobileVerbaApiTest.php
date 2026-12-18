@@ -669,3 +669,41 @@ test('the staff app gets message translations keyed by language and the reader l
         ->assertJsonPath('data.0.translations.'.$german->id, 'Hallo Team')
         ->assertJsonPath('data.0.translations.'.$english->id, 'Hello team');
 });
+
+test('Verba messages come with nodes and plain text beside the body, for translations and reply quotes too, a page at a time (.ai/rules/verba-text.md)', function () {
+    $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    $asked        = SendStaffMessage::run($conversation, $this->other, ['body' => "*Bay 4* is ready, @{$this->me->username}"]);
+    \Illuminate\Support\Facades\DB::table('staff_message_translations')->insert(['staff_message_id' => $asked->id, 'language_id' => $this->me->language_id, 'body' => '*Rak 4* siap', 'created_at' => now(), 'updated_at' => now()]);
+    SendStaffMessage::run($conversation, $this->me, ['body' => 'on my way', 'parent_id' => $asked->id]);
+    Sanctum::actingAs($this->me, ['mobile']);
+    $page = fn () => getJson(route('grp.api.mobile.verba.staff.conversations.messages.index', $conversation->ulid), $this->headers)->assertOk()->json('data');
+
+    $messages = $page();
+    $bold     = ['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'Bay 4']]];
+    expect($messages[0]['body'])->toBe("*Bay 4* is ready, @{$this->me->username}")
+        ->and($messages[0]['nodes'][0]['children'][0])->toBe($bold)
+        ->and($messages[0]['nodes'][0]['children'][2])->toBe(['type' => 'user', 'id' => null, 'user_id' => $this->me->id, 'name' => $this->me->chatName()])
+        ->and($messages[0]['plain'])->toBe('Bay 4 is ready, @'.$this->me->chatName())
+        ->and($messages[0]['translation_nodes'][$this->me->language_id][0]['children'][0])->toBe(['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'Rak 4']]])
+        ->and($messages[1]['reply_to']['text'])->toBe('Bay 4 is ready, @'.$this->me->chatName());
+
+    getJson(route('grp.api.mobile.chat.messages.index', $conversation->ulid), $this->headers)
+        ->assertOk()
+        ->assertJsonPath('data.0.nodes.0.children.0', $bold)
+        ->assertJsonPath('data.0.plain', 'Bay 4 is ready, @'.$this->me->chatName());
+
+    $queriesFor = function () use ($page) {
+        \Illuminate\Support\Facades\DB::flushQueryLog();
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $page();
+        $count = count(\Illuminate\Support\Facades\DB::getQueryLog());
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+
+        return $count;
+    };
+    $before = $queriesFor();
+    foreach (range(1, 4) as $index) {
+        SendStaffMessage::run($conversation, $this->other, ['body' => "_line {$index}_ for @{$this->me->username} :speech_balloon:"]);
+    }
+    expect($queriesFor())->toBe($before + 1);
+});

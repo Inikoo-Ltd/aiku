@@ -51,6 +51,7 @@ class IndexMobileStaffMessages
         $messages = $messages->take(self::PER_PAGE)->sortBy('id')->values();
 
         MarkStaffConversationRead::run($staffConversation, $user);
+        \App\Actions\Chat\Staff\Text\StaffMessageText::prepare(request(), $messages, $user);
 
         return response()->json([
             'data'     => $messages->map(fn (StaffMessage $message) => $this->messagePayload($message, $user))->all(),

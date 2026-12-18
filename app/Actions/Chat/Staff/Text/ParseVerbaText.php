@@ -57,7 +57,7 @@ class ParseVerbaText
     /** @var array<string, true> */
     private array $emojiNames = [];
 
-    /** @var array<int, list<int>> */
+    /** @var array<int|string, list<int>> */
     private array $mentionsByKey = [];
 
     /**
@@ -66,18 +66,39 @@ class ParseVerbaText
      */
     public function handle(iterable $messages, ?User $viewer = null): array
     {
+        $items = [];
+        foreach ($messages as $message) {
+            $items[$message->id] = self::itemOf($message, (string) $message->body);
+        }
+
+        return $this->many($items, $viewer);
+    }
+
+    /**
+     * @param  array<int|string, array{text: string, mentions: list<int>, is_old: bool}>  $items
+     * @return array<int|string, list<array<string, mixed>>> nodes by the same keys
+     */
+    public function many(array $items, ?User $viewer = null): array
+    {
         $this->reset();
         $parsed = [];
-        foreach ($messages as $message) {
-            $parsed[$message->id] = $this->parse(
-                $message->id,
-                (string) $message->body,
-                array_map('intval', (array) ($message->mentions ?? [])),
-                $message->getAttribute('format') === null
-            );
+        foreach ($items as $key => $item) {
+            $parsed[$key] = $this->parse($key, $item['text'], $item['mentions'], $item['is_old']);
         }
 
         return $this->resolve($parsed, $viewer);
+    }
+
+    /**
+     * @return array{text: string, mentions: list<int>, is_old: bool}
+     */
+    public static function itemOf(StaffMessage $message, string $text): array
+    {
+        return [
+            'text'     => $text,
+            'mentions' => array_values(array_map('intval', (array) ($message->mentions ?? []))),
+            'is_old'   => $message->getAttribute('format') === null,
+        ];
     }
 
     /**
@@ -111,7 +132,7 @@ class ParseVerbaText
      * @param  list<int>  $mentionedUserIds
      * @return list<array<string, mixed>>
      */
-    private function parse(int $key, string $text, array $mentionedUserIds, bool $isOld): array
+    private function parse(int|string $key, string $text, array $mentionedUserIds, bool $isOld): array
     {
         $this->readsHandles = $isOld && $mentionedUserIds !== [];
         if ($this->readsHandles) {
@@ -380,8 +401,8 @@ class ParseVerbaText
     }
 
     /**
-     * @param  array<int, list<array<string, mixed>>>  $parsed
-     * @return array<int, list<array<string, mixed>>>
+     * @param  array<int|string, list<array<string, mixed>>>  $parsed
+     * @return array<int|string, list<array<string, mixed>>>
      */
     private function resolve(array $parsed, ?User $viewer): array
     {
