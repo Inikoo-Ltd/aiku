@@ -545,8 +545,6 @@ private fun RowScope.VerbaBarTabs(active: MainTab?) {
         BarItem(MainTab.VerbaOps, R.string.verba_section_ops, R.drawable.ic_verba_ticket, visibleBadgeCount(hub.unreadOps)),
         BarItem(MainTab.VerbaVerbs, R.string.verba_section_verbs, R.drawable.ic_ui_chat, visibleBadgeCount(hub.unreadVerbs)),
         BarItem(MainTab.VerbaDesks, R.string.verba_section_desks, R.drawable.ic_verba_hashtag, visibleBadgeCount(hub.unreadDesks)),
-        BarItem(MainTab.VerbaActivity, R.string.verba_section_activity, R.drawable.ic_ui_bell, visibleBadgeCount(hub.unreadActivity)),
-        BarItem(MainTab.VerbaCalls, R.string.verba_section_calls, R.drawable.ic_ui_phone, visibleBadgeCount(hub.unreadCalls)).takeIf { hub.settings?.isCallsEnabled == true },
         BarItem(MainTab.VerbaAlerts, R.string.verba_section_alerts, R.drawable.ic_verba_siren, pulse = R.string.verba_alerts_needs_look.takeIf { hub.hasUnreadAlerts }).takeIf { hub.alertsFeed != null },
     )
     items.forEach { item ->

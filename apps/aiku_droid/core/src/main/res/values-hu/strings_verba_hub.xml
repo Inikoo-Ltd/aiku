@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Új Verb</string>
     <string name="verba_home_new_desk">Új V·Desk</string>
-    <string name="verba_home_call">Hívás</string>
     <string name="verba_home_new_meeting">Új megbeszélés</string>
     <string name="verba_home_find_anyone">Bárki megkeresése a cégnél</string>
     <string name="verba_home_message">Üzenet</string>
     <string name="verba_home_highlights">Kiemelések</string>
-    <string name="verba_home_highlights_body">Hírek a csevegéseiből és csatornáiból ezen a héten</string>
     <string name="verba_home_no_highlights">Ezen a héten még nincs újdonság.</string>
     <string name="verba_home_celebrations">Ünneplések</string>
     <string name="verba_home_send_wishes">Jókívánság küldése</string>
-    <string name="verba_home_starred_recent">Csillagozott és legutóbbi</string>
     <string name="verba_home_failed">A Verba kezdőlapja nem tölthető be</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Kit szeretne felhívni?</string>
@@ -131,4 +128,11 @@
     <string name="verba_search_too_short">Írjon be legalább 3 betűt</string>
     <string name="verba_search_nothing">Nincs találat</string>
     <string name="verba_search_failed">A keresés nem sikerült</string>
+    <string name="verba_home_browse_desks">V·Desks böngészése</string>
+    <string name="verba_home_activity_hint">Említések, szálak</string>
+    <string name="verba_home_calls_hint">Legutóbbi hívások</string>
+    <string name="verba_home_calls_missed">Nem fogadott hívások: %1$d</string>
+    <string name="verba_home_people">Emberek</string>
+    <string name="verba_home_starred">Csillagozott</string>
+    <string name="verba_home_recent">Legutóbbi</string>
 </resources>

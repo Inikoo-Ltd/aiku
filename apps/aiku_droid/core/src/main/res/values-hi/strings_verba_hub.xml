@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">नया Verb</string>
     <string name="verba_home_new_desk">नया V·Desk</string>
-    <string name="verba_home_call">कॉल करें</string>
     <string name="verba_home_new_meeting">नई मीटिंग</string>
     <string name="verba_home_find_anyone">कंपनी में किसी को भी खोजें</string>
     <string name="verba_home_message">संदेश</string>
     <string name="verba_home_highlights">मुख्य बातें</string>
-    <string name="verba_home_highlights_body">इस सप्ताह आपकी चैट और चैनलों की खबरें</string>
     <string name="verba_home_no_highlights">इस सप्ताह अभी कुछ नया नहीं।</string>
     <string name="verba_home_celebrations">उत्सव</string>
     <string name="verba_home_send_wishes">शुभकामनाएँ भेजें</string>
-    <string name="verba_home_starred_recent">स्टार वाले और हाल के</string>
     <string name="verba_home_failed">Verba होम लोड नहीं हो सका</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">आप किसे कॉल करना चाहते हैं?</string>
@@ -131,4 +128,11 @@
     <string name="verba_search_too_short">कम से कम 3 अक्षर लिखें</string>
     <string name="verba_search_nothing">कुछ नहीं मिला</string>
     <string name="verba_search_failed">खोज काम नहीं की</string>
+    <string name="verba_home_browse_desks">V·Desks देखें</string>
+    <string name="verba_home_activity_hint">उल्लेख, थ्रेड</string>
+    <string name="verba_home_calls_hint">हाल की कॉल</string>
+    <string name="verba_home_calls_missed">छूटी कॉल: %1$d</string>
+    <string name="verba_home_people">लोग</string>
+    <string name="verba_home_starred">तारांकित</string>
+    <string name="verba_home_recent">हाल के</string>
 </resources>

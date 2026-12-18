@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Yeni Verb</string>
     <string name="verba_home_new_desk">Yeni V·Desk</string>
-    <string name="verba_home_call">Ara</string>
     <string name="verba_home_new_meeting">Yeni toplantı</string>
     <string name="verba_home_find_anyone">Şirketteki herkesi bulun</string>
     <string name="verba_home_message">Mesaj</string>
     <string name="verba_home_highlights">Öne çıkanlar</string>
-    <string name="verba_home_highlights_body">Bu hafta sohbetlerinizden ve kanallarınızdan haberler</string>
     <string name="verba_home_no_highlights">Bu hafta henüz yeni bir şey yok.</string>
     <string name="verba_home_celebrations">Kutlamalar</string>
     <string name="verba_home_send_wishes">Tebrik gönder</string>
-    <string name="verba_home_starred_recent">Yıldızlı ve son</string>
     <string name="verba_home_failed">Verba Ana sayfa yüklenemedi</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Kimi aramak istiyorsunuz?</string>
@@ -131,4 +128,11 @@
     <string name="verba_search_too_short">En az 3 harf yazın</string>
     <string name="verba_search_nothing">Hiçbir şey bulunamadı</string>
     <string name="verba_search_failed">Arama çalışmadı</string>
+    <string name="verba_home_browse_desks">V·Desks listesine göz atın</string>
+    <string name="verba_home_activity_hint">Bahsetmeler, ileti dizileri</string>
+    <string name="verba_home_calls_hint">Son aramalar</string>
+    <string name="verba_home_calls_missed">Cevapsız aramalar: %1$d</string>
+    <string name="verba_home_people">Kişiler</string>
+    <string name="verba_home_starred">Yıldızlı</string>
+    <string name="verba_home_recent">Son</string>
 </resources>

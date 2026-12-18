@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Nový Verb</string>
     <string name="verba_home_new_desk">Nový V·Desk</string>
-    <string name="verba_home_call">Volať</string>
     <string name="verba_home_new_meeting">Nová schôdza</string>
     <string name="verba_home_find_anyone">Nájsť kohokoľvek vo firme</string>
     <string name="verba_home_message">Správa</string>
     <string name="verba_home_highlights">Novinky</string>
-    <string name="verba_home_highlights_body">Novinky z vašich chatov a kanálov tento týždeň</string>
     <string name="verba_home_no_highlights">Tento týždeň zatiaľ nič nové.</string>
     <string name="verba_home_celebrations">Oslavy</string>
     <string name="verba_home_send_wishes">Poslať prianie</string>
-    <string name="verba_home_starred_recent">S hviezdičkou a nedávne</string>
     <string name="verba_home_failed">Domovskú stránku Verba sa nepodarilo načítať</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Komu chcete zavolať?</string>
@@ -133,4 +130,11 @@
     <string name="verba_search_too_short">Zadajte aspoň 3 písmená</string>
     <string name="verba_search_nothing">Nič sa nenašlo</string>
     <string name="verba_search_failed">Hľadanie nefungovalo</string>
+    <string name="verba_home_browse_desks">Prehľadávať V·Desks</string>
+    <string name="verba_home_activity_hint">Zmienky, vlákna</string>
+    <string name="verba_home_calls_hint">Nedávne hovory</string>
+    <string name="verba_home_calls_missed">Zmeškané hovory: %1$d</string>
+    <string name="verba_home_people">Ľudia</string>
+    <string name="verba_home_starred">S hviezdičkou</string>
+    <string name="verba_home_recent">Nedávne</string>
 </resources>

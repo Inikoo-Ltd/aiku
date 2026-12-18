@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Новий Verb</string>
     <string name="verba_home_new_desk">Новий V·Desk</string>
-    <string name="verba_home_call">Зателефонувати</string>
     <string name="verba_home_new_meeting">Нова зустріч</string>
     <string name="verba_home_find_anyone">Знайти будь-кого в компанії</string>
     <string name="verba_home_message">Повідомлення</string>
     <string name="verba_home_highlights">Головне</string>
-    <string name="verba_home_highlights_body">Новини з ваших чатів і каналів цього тижня</string>
     <string name="verba_home_no_highlights">Цього тижня ще нічого нового.</string>
     <string name="verba_home_celebrations">Свята</string>
     <string name="verba_home_send_wishes">Надіслати привітання</string>
-    <string name="verba_home_starred_recent">Із зірочкою та нещодавні</string>
     <string name="verba_home_failed">Не вдалося завантажити головну Verba</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Кому ви хочете зателефонувати?</string>
@@ -133,4 +130,11 @@
     <string name="verba_search_too_short">Введіть щонайменше 3 літери</string>
     <string name="verba_search_nothing">Нічого не знайдено</string>
     <string name="verba_search_failed">Пошук не спрацював</string>
+    <string name="verba_home_browse_desks">Переглянути V·Desks</string>
+    <string name="verba_home_activity_hint">Згадки, гілки</string>
+    <string name="verba_home_calls_hint">Нещодавні дзвінки</string>
+    <string name="verba_home_calls_missed">Пропущені дзвінки: %1$d</string>
+    <string name="verba_home_people">Люди</string>
+    <string name="verba_home_starred">Із зірочкою</string>
+    <string name="verba_home_recent">Нещодавні</string>
 </resources>

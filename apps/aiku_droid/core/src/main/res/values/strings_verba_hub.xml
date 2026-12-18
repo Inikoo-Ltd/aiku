@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">New Verb</string>
     <string name="verba_home_new_desk">New V·Desk</string>
-    <string name="verba_home_call">Call</string>
     <string name="verba_home_new_meeting">New meeting</string>
     <string name="verba_home_find_anyone">Find anyone in the company</string>
     <string name="verba_home_message">Message</string>
     <string name="verba_home_highlights">Highlights</string>
-    <string name="verba_home_highlights_body">News from your chats and channels this week</string>
     <string name="verba_home_no_highlights">Nothing new this week yet.</string>
     <string name="verba_home_celebrations">Celebrations</string>
     <string name="verba_home_send_wishes">Send wishes</string>
-    <string name="verba_home_starred_recent">Starred and recent</string>
     <string name="verba_home_failed">Verba Home could not be loaded</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Who do you want to call?</string>
@@ -131,4 +128,11 @@
     <string name="verba_search_too_short">Type at least 3 letters</string>
     <string name="verba_search_nothing">Nothing found</string>
     <string name="verba_search_failed">Search did not work</string>
+    <string name="verba_home_browse_desks">Browse V·Desks</string>
+    <string name="verba_home_activity_hint">Mentions, threads</string>
+    <string name="verba_home_calls_hint">Recent calls</string>
+    <string name="verba_home_calls_missed">Missed calls: %1$d</string>
+    <string name="verba_home_people">People</string>
+    <string name="verba_home_starred">Starred</string>
+    <string name="verba_home_recent">Recent</string>
 </resources>

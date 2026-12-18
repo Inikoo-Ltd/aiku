@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Jauns Verb</string>
     <string name="verba_home_new_desk">Jauns V·Desk</string>
-    <string name="verba_home_call">Zvanīt</string>
     <string name="verba_home_new_meeting">Jauna sapulce</string>
     <string name="verba_home_find_anyone">Atrast jebkuru uzņēmumā</string>
     <string name="verba_home_message">Ziņa</string>
     <string name="verba_home_highlights">Svarīgākais</string>
-    <string name="verba_home_highlights_body">Jaunumi no jūsu čatiem un kanāliem šonedēļ</string>
     <string name="verba_home_no_highlights">Šonedēļ vēl nav nekā jauna.</string>
     <string name="verba_home_celebrations">Svinības</string>
     <string name="verba_home_send_wishes">Sūtīt apsveikumus</string>
-    <string name="verba_home_starred_recent">Ar zvaigznīti un nesenie</string>
     <string name="verba_home_failed">Verba sākumu nevarēja ielādēt</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Kam vēlaties zvanīt?</string>
@@ -132,4 +129,11 @@
     <string name="verba_search_too_short">Ievadiet vismaz 3 burtus</string>
     <string name="verba_search_nothing">Nekas netika atrasts</string>
     <string name="verba_search_failed">Meklēšana neizdevās</string>
+    <string name="verba_home_browse_desks">Pārlūkot V·Desks</string>
+    <string name="verba_home_activity_hint">Pieminējumi, pavedieni</string>
+    <string name="verba_home_calls_hint">Nesenie zvani</string>
+    <string name="verba_home_calls_missed">Neatbildētie zvani: %1$d</string>
+    <string name="verba_home_people">Cilvēki</string>
+    <string name="verba_home_starred">Ar zvaigznīti</string>
+    <string name="verba_home_recent">Nesenie</string>
 </resources>

@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Neues Verb</string>
     <string name="verba_home_new_desk">Neuer V·Desk</string>
-    <string name="verba_home_call">Anrufen</string>
     <string name="verba_home_new_meeting">Neues Meeting</string>
     <string name="verba_home_find_anyone">Jeden im Unternehmen finden</string>
     <string name="verba_home_message">Nachricht</string>
     <string name="verba_home_highlights">Highlights</string>
-    <string name="verba_home_highlights_body">Neuigkeiten aus Ihren Chats und Kanälen diese Woche</string>
     <string name="verba_home_no_highlights">Diese Woche noch nichts Neues.</string>
     <string name="verba_home_celebrations">Feiern</string>
     <string name="verba_home_send_wishes">Glückwünsche senden</string>
-    <string name="verba_home_starred_recent">Markiert und zuletzt</string>
     <string name="verba_home_failed">Verba-Start konnte nicht geladen werden</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Wen möchten Sie anrufen?</string>
@@ -131,4 +128,11 @@
     <string name="verba_search_too_short">Geben Sie mindestens 3 Buchstaben ein</string>
     <string name="verba_search_nothing">Nichts gefunden</string>
     <string name="verba_search_failed">Die Suche hat nicht funktioniert</string>
+    <string name="verba_home_browse_desks">V·Desks durchsuchen</string>
+    <string name="verba_home_activity_hint">Erwähnungen, Threads</string>
+    <string name="verba_home_calls_hint">Letzte Anrufe</string>
+    <string name="verba_home_calls_missed">Verpasste Anrufe: %1$d</string>
+    <string name="verba_home_people">Personen</string>
+    <string name="verba_home_starred">Markiert</string>
+    <string name="verba_home_recent">Zuletzt</string>
 </resources>
