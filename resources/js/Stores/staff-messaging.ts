@@ -246,6 +246,7 @@ const tabUsedAt = new Map<string, number>()
 let areTabsUnsaved = false
 let tabsSave: Promise<void> = Promise.resolve()
 const isVerbaPage = () => /^\/vx(?:[/?#]|$)/.test(usePage().url)
+export const isVerbaDesktopOpen = () => !!(usePage().props?.auth?.user as { verba_desktop_open?: boolean } | undefined)?.verba_desktop_open
 
 const CACHE_WRITE_DELAY_MS = 400
 const cacheWriteTimers = new Map<string, ReturnType<typeof setTimeout>>()
@@ -646,7 +647,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         },
 
         tabUnreadVerbs() {
-            if (!this.usesTabs) return
+            if (!this.usesTabs || isVerbaDesktopOpen()) return
             const aikuUlid = (usePage().props.aiku_dock as { ulid: string } | null)?.ulid
             this.conversations
                 .filter((conversation) => !conversation.context_type && conversation.ulid !== aikuUlid && this.unreadOf(conversation) > 0 && !this.openWindows.some((w) => w.ulid === conversation.ulid))
@@ -740,6 +741,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         showAsBubble(ulid: string) {
             if (this.usesTabs || this.openWindows.some((w) => w.ulid === ulid) || this.fullViewUlid === ulid) return
+            if (isVerbaDesktopOpen() && !this.conversationByUlid(ulid)?.context_type) return
 
             const bubbles = this.openWindows.filter((w) => w.minimised)
             if (bubbles.length >= MAX_BUBBLES) {
@@ -1136,7 +1138,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const myId = usePage().props?.auth?.user?.id
             if (message.is_important && message.user_id !== myId) this.aikuImportantArrived++
 
-            const alertMessage = () => alertOnce({
+            const alertMessage = () => (isVerbaDesktopOpen() && !this.conversationByUlid(ulid)?.context_type) || alertOnce({
                 event: "colleague",
                 key: `staff:${message.id}`,
                 title: message.user_name,
@@ -1184,7 +1186,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const wasWaitingForReply = conversation.last_message_user_id === myId
             this.bumpConversation(ulid, message)
 
-            if (message.user_id !== myId && wasWaitingForReply && this.usesTabs && !this.openWindows.some((w) => w.ulid === ulid)) {
+            if (message.user_id !== myId && wasWaitingForReply && this.usesTabs && !(isVerbaDesktopOpen() && !conversation.context_type) && !this.openWindows.some((w) => w.ulid === ulid)) {
                 this.openWindows.push({ ulid, minimised: true })
             }
 
@@ -1246,7 +1248,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (!isOpen && alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
 
             const isSeen = (isOpen && document.hasFocus()) || isOpenInFront(ulid)
-            if (!isAlerting(conversation) || isSeen) return
+            if (!isAlerting(conversation) || isSeen || (isVerbaDesktopOpen() && !conversation.context_type)) return
             const name = conversation.participants.find((p) => p.id === authorId)?.name ?? conversation.name ?? ""
             alertOnce({
                 event: "colleague",

@@ -20,6 +20,7 @@ use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\DevOps\MonitorDatabaseReplicas;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
 use App\Models\DevOps\DisasterRecoveryRehearsal;
+use App\Models\DevOps\StaffAppDevice;
 use App\Models\Helpers\Ticket;
 use App\Models\Chat\StaffHelpGrant;
 use App\Models\SysAdmin\User;
@@ -64,6 +65,7 @@ class GetLoggedUser
             'verba_slack_join'          => SlackWriteAccess::joinsLater($user) ? null : $dmJoin,
             'verba_dm_join'             => $dmJoin,
             'verba_ops_join'            => $this->opsJoin($user, $dmJoin),
+            'verba_desktop_open'        => $this->hasVerbaDesktopOpen($user),
             'agent_id'     => $user->chatAgent?->id,
             'agent_shops'  => $agentShops,
             'chat_alert_shops' => $isAgent ? $this->chatAlertShopIdsFor($user, $agentShops) : [],
@@ -114,6 +116,20 @@ class GetLoggedUser
             'offered' => $helping ? null : $open()->where('helper_user_id', $user->id)->where(fn ($query) => $query->whereNull('started_at')->orWhere('mode', StaffHelpGrant::MODE_TRUST))->latest('id')->first()?->toBanner(),
             'granted' => $open()->where('granter_user_id', $user->id)->first()?->toBanner(),
         ];
+    }
+
+    /**
+     * Verba Desktop reports itself at most every ten minutes while it runs, so a desktop device seen in the last
+     * twenty means the app is open and Aiku leaves incoming Verbs to it (HELP-5335).
+     */
+    private function hasVerbaDesktopOpen(User $user): bool
+    {
+        return StaffAppDevice::query()
+            ->where('user_id', $user->id)
+            ->where('app', 'verba')
+            ->whereIn('platform', ['windows', 'macos', 'linux'])
+            ->where('last_seen_at', '>=', now()->subMinutes(20))
+            ->exists();
     }
 
     /**

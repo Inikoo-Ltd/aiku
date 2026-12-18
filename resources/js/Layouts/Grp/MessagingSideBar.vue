@@ -29,7 +29,7 @@ import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 const ManageTeamModal = defineAsyncComponent(() => import("@/Components/Messaging/ManageTeamModal.vue"))
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import { useLiveUsers } from "@/Stores/active-users"
-import { useStaffMessaging, isAlerting, isWorkThread, isHiddenChat, canArchiveConversation, type StaffCoworker } from "@/Stores/staff-messaging"
+import { useStaffMessaging, isAlerting, isWorkThread, isHiddenChat, canArchiveConversation, isVerbaDesktopOpen, type StaffCoworker } from "@/Stores/staff-messaging"
 import CustomersWaiting from "@/Layouts/Grp/CustomersWaiting.vue"
 import ChangeBubble from "@/Components/Utils/ChangeBubble.vue"
 import AikuDock from "@/Components/Messaging/AikuDock.vue"
@@ -498,6 +498,7 @@ const hasMentionIn = (conversations: any[]) => conversations.some((conversation)
 const READ_DM_SHOWN_MS = 4 * 60 * 60 * 1000
 const shownDirects = computed(() => {
     nowTick.value
+    if (isVerbaDesktopOpen()) return []
     const since = Date.now() - READ_DM_SHOWN_MS
     const unread = directChats.value.filter((conversation) => store.unreadOf(conversation) > 0)
     const recent = directChats.value.filter((conversation) => store.unreadOf(conversation) === 0 && (conversation.last_message_user_id === myId.value || (Date.parse(conversation.last_message_at ?? "") || 0) > since))

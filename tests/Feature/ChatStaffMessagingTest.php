@@ -4837,3 +4837,27 @@ test('People who left never lists the Aiku assistant and Archive chats refuses i
     expect($leaverChat->participants()->wherePivotNull('archived_at')->count())->toBe(0)
         ->and($listed())->not->toContain($leaver->id);
 });
+
+test('Aiku knows the Verba desktop app is open only while it has been seen in the last twenty minutes, HELP-5335', function () {
+    $open = fn () => \App\Actions\SysAdmin\User\UI\GetLoggedUser::run($this->user->fresh())['verba_desktop_open'];
+    $device = fn (string $platform, \Illuminate\Support\Carbon $seenAt) => \App\Models\DevOps\StaffAppDevice::create([
+        'user_id'       => $this->user->id,
+        'group_id'      => $this->user->group_id,
+        'app'           => 'verba',
+        'platform'      => $platform,
+        'device_key'    => (string) Str::uuid(),
+        'first_seen_at' => $seenAt,
+        'last_seen_at'  => $seenAt,
+    ]);
+
+    \App\Models\DevOps\StaffAppDevice::where('user_id', $this->user->id)->delete();
+    expect($open())->toBeFalse();
+
+    $device('android', now());
+    $device('web_app', now());
+    $device('windows', now()->subMinutes(30));
+    expect($open())->toBeFalse();
+
+    $device('windows', now()->subMinutes(5));
+    expect($open())->toBeTrue();
+});
