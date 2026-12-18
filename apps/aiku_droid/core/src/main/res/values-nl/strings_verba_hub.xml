@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Nieuwe Verb</string>
     <string name="verba_home_new_desk">Nieuwe V·Desk</string>
-    <string name="verba_home_call">Bellen</string>
     <string name="verba_home_new_meeting">Nieuwe vergadering</string>
     <string name="verba_home_find_anyone">Vind iedereen in het bedrijf</string>
     <string name="verba_home_message">Bericht</string>
     <string name="verba_home_highlights">Hoogtepunten</string>
-    <string name="verba_home_highlights_body">Nieuws uit je chats en kanalen deze week</string>
     <string name="verba_home_no_highlights">Nog niets nieuws deze week.</string>
     <string name="verba_home_celebrations">Vieringen</string>
     <string name="verba_home_send_wishes">Felicitaties sturen</string>
-    <string name="verba_home_starred_recent">Met ster en recent</string>
     <string name="verba_home_failed">Verba Start kon niet worden geladen</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Wie wil je bellen?</string>
@@ -131,4 +128,11 @@
     <string name="verba_search_too_short">Typ minstens 3 letters</string>
     <string name="verba_search_nothing">Niets gevonden</string>
     <string name="verba_search_failed">Zoeken is niet gelukt</string>
+    <string name="verba_home_browse_desks">V·Desks bekijken</string>
+    <string name="verba_home_activity_hint">Vermeldingen, threads</string>
+    <string name="verba_home_calls_hint">Recente gesprekken</string>
+    <string name="verba_home_calls_missed">Gemiste oproepen: %1$d</string>
+    <string name="verba_home_people">Mensen</string>
+    <string name="verba_home_starred">Met ster</string>
+    <string name="verba_home_recent">Recent</string>
 </resources>

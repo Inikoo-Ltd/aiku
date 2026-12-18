@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Verb nou</string>
     <string name="verba_home_new_desk">V·Desk nou</string>
-    <string name="verba_home_call">Apelați</string>
     <string name="verba_home_new_meeting">Întâlnire nouă</string>
     <string name="verba_home_find_anyone">Găsiți pe oricine din companie</string>
     <string name="verba_home_message">Mesaj</string>
     <string name="verba_home_highlights">Noutăți importante</string>
-    <string name="verba_home_highlights_body">Noutăți din chaturile și canalele dvs. săptămâna aceasta</string>
     <string name="verba_home_no_highlights">Încă nimic nou săptămâna aceasta.</string>
     <string name="verba_home_celebrations">Sărbătoriri</string>
     <string name="verba_home_send_wishes">Trimiteți urări</string>
-    <string name="verba_home_starred_recent">Cu stea și recente</string>
     <string name="verba_home_failed">Pagina Acasă din Verba nu a putut fi încărcată</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Pe cine doriți să apelați?</string>
@@ -132,4 +129,11 @@
     <string name="verba_search_too_short">Tastați cel puțin 3 litere</string>
     <string name="verba_search_nothing">Nu s-a găsit nimic</string>
     <string name="verba_search_failed">Căutarea nu a funcționat</string>
+    <string name="verba_home_browse_desks">Răsfoiește V·Desks</string>
+    <string name="verba_home_activity_hint">Mențiuni, fire</string>
+    <string name="verba_home_calls_hint">Apeluri recente</string>
+    <string name="verba_home_calls_missed">Apeluri pierdute: %1$d</string>
+    <string name="verba_home_people">Persoane</string>
+    <string name="verba_home_starred">Cu stea</string>
+    <string name="verba_home_recent">Recente</string>
 </resources>

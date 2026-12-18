@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">新しいVerb</string>
     <string name="verba_home_new_desk">新しいV·Desk</string>
-    <string name="verba_home_call">通話</string>
     <string name="verba_home_new_meeting">新しいミーティング</string>
     <string name="verba_home_find_anyone">社内の誰でも検索</string>
     <string name="verba_home_message">メッセージ</string>
     <string name="verba_home_highlights">ハイライト</string>
-    <string name="verba_home_highlights_body">今週のチャットとチャンネルのニュース</string>
     <string name="verba_home_no_highlights">今週はまだ新しいものはありません。</string>
     <string name="verba_home_celebrations">お祝い</string>
     <string name="verba_home_send_wishes">お祝いを送る</string>
-    <string name="verba_home_starred_recent">スター付きと最近</string>
     <string name="verba_home_failed">Verbaのホームを読み込めませんでした</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">誰に電話しますか？</string>
@@ -130,4 +127,11 @@
     <string name="verba_search_too_short">3文字以上入力してください</string>
     <string name="verba_search_nothing">見つかりませんでした</string>
     <string name="verba_search_failed">検索できませんでした</string>
+    <string name="verba_home_browse_desks">V·Desksを見る</string>
+    <string name="verba_home_activity_hint">メンション、スレッド</string>
+    <string name="verba_home_calls_hint">最近の通話</string>
+    <string name="verba_home_calls_missed">不在着信: %1$d</string>
+    <string name="verba_home_people">メンバー</string>
+    <string name="verba_home_starred">スター付き</string>
+    <string name="verba_home_recent">最近</string>
 </resources>

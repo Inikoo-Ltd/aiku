@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.AikuApp
 import io.aiku.droid.R
+import io.aiku.droid.ui.app.isVerbaHomePage
 import io.aiku.droid.ui.app.verbaTabOf
 import io.aiku.droid.ui.navigation.LocalAikuApp
 import io.aiku.droid.data.api.VerbaChatCategory
@@ -99,17 +100,23 @@ fun VerbaScreen(section: String) {
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     val canMarkAllRead = !VerbaReadAll.planFor(current, hub).isEmpty
+    val isHomePage = isVerbaApp && isVerbaHomePage(current)
+    val opener = rememberWebOpener()
+    val meetingUrl = hub.settings?.join?.webUrl?.let { "${it.trimEnd('/')}/calls" }
+    var isNewDeskOpen by remember { mutableStateOf(false) }
 
     AppScreen(
         header = {
             VerbaSidebarColors(isOn = isVerbaApp) {
                 AppHeader(
                     title = stringResource(if (isVerbaApp) sectionLabelOf(current) else R.string.verba_title),
-                    showBack = false,
+                    showBack = isHomePage,
                     tabs = if (isVerbaApp) emptyList() else tabs,
-                    leading = if (isVerbaApp) ({ VerbaMe() }) else null,
+                    leading = if (isVerbaApp && !isHomePage) ({ VerbaMe() }) else null,
                     actions = {
-                        HeaderIconButton(icon = R.drawable.ic_ui_search, description = stringResource(R.string.verba_search), onClick = { navigator.open(VerbaSearchRoute()) })
+                        if (!isHomePage) {
+                            HeaderIconButton(icon = R.drawable.ic_ui_search, description = stringResource(R.string.verba_search), onClick = { navigator.open(VerbaSearchRoute()) })
+                        }
                         if (canMarkAllRead) {
                             HeaderIconButton(
                                 icon = R.drawable.ic_verba_mail_open,
@@ -117,7 +124,14 @@ fun VerbaScreen(section: String) {
                                 onClick = { hubController.markAllRead(current) { toasts.show(resources.getString(R.string.verba_change_failed), ToastKind.Error) } },
                             )
                         }
-                        HeaderIconButton(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_new_verb), onClick = { navigator.open(VerbaNewChatRoute) })
+                        when {
+                            isHomePage && current == VerbaSections.CALLS && meetingUrl != null ->
+                                HeaderIconButton(icon = R.drawable.ic_verba_video_line, description = stringResource(R.string.verba_home_new_meeting), onClick = { opener(meetingUrl) })
+                            isHomePage || (isVerbaApp && current == VerbaSections.HOME) -> Unit
+                            isVerbaApp && current == VerbaSections.DESKS ->
+                                HeaderIconButton(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_home_new_desk), onClick = { isNewDeskOpen = true })
+                            else -> HeaderIconButton(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_new_verb), onClick = { navigator.open(VerbaNewChatRoute) })
+                        }
                         if (!isVerbaApp) {
                             HeaderIconButton(icon = R.drawable.ic_verba_gear, description = stringResource(R.string.verba_settings), onClick = { navigator.open(VerbaSettingsRoute()) })
                         }
@@ -151,6 +165,9 @@ fun VerbaScreen(section: String) {
             VerbaSections.CALLS -> VerbaCallsSection()
             else -> VerbaHomeSection()
         }
+    }
+    if (isNewDeskOpen) {
+        VerbaNewDeskSheet(onDismiss = { isNewDeskOpen = false })
     }
 }
 

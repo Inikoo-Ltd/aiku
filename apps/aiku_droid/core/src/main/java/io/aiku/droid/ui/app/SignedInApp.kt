@@ -1091,11 +1091,11 @@ fun verbaTabOf(section: String): MainTab = when (section) {
     VerbaSections.OPS -> MainTab.VerbaOps
     VerbaSections.VERBS -> MainTab.VerbaVerbs
     VerbaSections.DESKS -> MainTab.VerbaDesks
-    VerbaSections.ACTIVITY -> MainTab.VerbaActivity
-    VerbaSections.CALLS -> MainTab.VerbaCalls
     VerbaSections.ALERTS -> MainTab.VerbaAlerts
     else -> MainTab.Home
 }
+
+fun isVerbaHomePage(section: String): Boolean = section == VerbaSections.ACTIVITY || section == VerbaSections.CALLS
 
 @Composable
 private fun rememberAreas(container: AppContainer, warehouseId: Long): AreasViewModel = viewModel(
@@ -1168,7 +1168,7 @@ private class NavControllerNavigator(
             siblingApps.open(owner, route)
             return
         }
-        navController.navigate(route) { launchSingleTop = true }
+        navController.navigate(route) { launchSingleTop = !(app == AikuApp.Verba && route is VerbaRoute) }
     }
 
     override fun switchSection(route: Any) {
@@ -1178,6 +1178,11 @@ private class NavControllerNavigator(
             return
         }
         if (app == AikuApp.Verba && route is VerbaRoute) {
+            if (isVerbaHomePage(route.section)) {
+                popToStart()
+                navController.navigate(route)
+                return
+            }
             openTab(verbaTabOf(route.section))
             return
         }
@@ -1202,8 +1207,6 @@ private class NavControllerNavigator(
             MainTab.VerbaOps -> VerbaRoute(VerbaSections.OPS)
             MainTab.VerbaVerbs -> VerbaRoute(VerbaSections.VERBS)
             MainTab.VerbaDesks -> VerbaRoute(VerbaSections.DESKS)
-            MainTab.VerbaActivity -> VerbaRoute(VerbaSections.ACTIVITY)
-            MainTab.VerbaCalls -> VerbaRoute(VerbaSections.CALLS)
             MainTab.VerbaAlerts -> VerbaRoute(VerbaSections.ALERTS)
         }
         val owner = RouteOwners.ownerOf(route)

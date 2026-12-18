@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">नयाँ Verb</string>
     <string name="verba_home_new_desk">नयाँ V·Desk</string>
-    <string name="verba_home_call">कल गर्नुहोस्</string>
     <string name="verba_home_new_meeting">नयाँ बैठक</string>
     <string name="verba_home_find_anyone">कम्पनीमा जो कोही खोज्नुहोस्</string>
     <string name="verba_home_message">सन्देश</string>
     <string name="verba_home_highlights">मुख्य कुराहरू</string>
-    <string name="verba_home_highlights_body">यो हप्ता तपाईंका च्याट र च्यानलका समाचार</string>
     <string name="verba_home_no_highlights">यो हप्ता अहिलेसम्म केही नयाँ छैन।</string>
     <string name="verba_home_celebrations">उत्सवहरू</string>
     <string name="verba_home_send_wishes">शुभकामना पठाउनुहोस्</string>
-    <string name="verba_home_starred_recent">तारा लगाइएका र हालका</string>
     <string name="verba_home_failed">Verba गृहपृष्ठ लोड गर्न सकिएन</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">तपाईं कसलाई कल गर्न चाहनुहुन्छ?</string>
@@ -131,4 +128,11 @@
     <string name="verba_search_too_short">कम्तीमा 3 अक्षर टाइप गर्नुहोस्</string>
     <string name="verba_search_nothing">केही भेटिएन</string>
     <string name="verba_search_failed">खोजले काम गरेन</string>
+    <string name="verba_home_browse_desks">V·Desks हेर्नुहोस्</string>
+    <string name="verba_home_activity_hint">उल्लेख, थ्रेडहरू</string>
+    <string name="verba_home_calls_hint">हालका कलहरू</string>
+    <string name="verba_home_calls_missed">छुटेका कलहरू: %1$d</string>
+    <string name="verba_home_people">मानिसहरू</string>
+    <string name="verba_home_starred">तारांकित</string>
+    <string name="verba_home_recent">हालका</string>
 </resources>

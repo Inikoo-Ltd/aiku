@@ -2,16 +2,13 @@
 <resources>
     <string name="verba_home_new_verb">Novi Verb</string>
     <string name="verba_home_new_desk">Novi V·Desk</string>
-    <string name="verba_home_call">Nazovi</string>
     <string name="verba_home_new_meeting">Novi sastanak</string>
     <string name="verba_home_find_anyone">Pronađite bilo koga u tvrtki</string>
     <string name="verba_home_message">Poruka</string>
     <string name="verba_home_highlights">Istaknuto</string>
-    <string name="verba_home_highlights_body">Novosti iz vaših razgovora i kanala ovaj tjedan</string>
     <string name="verba_home_no_highlights">Ovaj tjedan još nema ničeg novog.</string>
     <string name="verba_home_celebrations">Proslave</string>
     <string name="verba_home_send_wishes">Pošalji čestitke</string>
-    <string name="verba_home_starred_recent">Označeno zvjezdicom i nedavno</string>
     <string name="verba_home_failed">Početna Verbe nije se mogla učitati</string>
     <string name="verba_home_story_meta">%1$s · %2$s</string>
     <string name="verba_home_pick_call_title">Koga želite nazvati?</string>
@@ -132,4 +129,11 @@
     <string name="verba_search_too_short">Upišite najmanje 3 slova</string>
     <string name="verba_search_nothing">Ništa nije pronađeno</string>
     <string name="verba_search_failed">Pretraživanje nije uspjelo</string>
+    <string name="verba_home_browse_desks">Pregledaj V·Desks</string>
+    <string name="verba_home_activity_hint">Spominjanja, niti</string>
+    <string name="verba_home_calls_hint">Nedavni pozivi</string>
+    <string name="verba_home_calls_missed">Propušteni pozivi: %1$d</string>
+    <string name="verba_home_people">Ljudi</string>
+    <string name="verba_home_starred">Označeni zvjezdicom</string>
+    <string name="verba_home_recent">Nedavni</string>
 </resources>
