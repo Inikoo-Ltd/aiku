@@ -65,6 +65,8 @@ class FetchDomainKeywords
             return $overview;
         }
 
+        $limit = max($limit, (int) $overview?->stored_keywords);
+
         [$locationCode, $labsLanguageCode] = GetKeywordIdeas::make()->location($client, $countryCode, $languageCode);
 
         $result = Arr::first($client->live('dataforseo_labs/google/ranked_keywords/live', [

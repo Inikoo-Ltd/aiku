@@ -13,6 +13,7 @@ use App\Actions\Web\Seo\FetchBacklinks;
 use App\Actions\Web\Seo\FetchDomainKeywords;
 use App\Actions\Web\Seo\FetchDomainProfile;
 use App\Actions\Web\Seo\FetchDomainTraffic;
+use App\Actions\Web\Seo\GetKeywordIdeas;
 use App\Actions\Web\Seo\GetSeoCannibalisation;
 use App\Actions\Web\Seo\RunSeoAudit;
 use App\Actions\Web\Seo\StoreSerpResult;
@@ -23,7 +24,10 @@ use App\Models\Web\SeoDomainOverview;
 use App\Models\Web\SeoDomainProfile;
 use App\Models\Web\SeoDomainTraffic;
 use App\Models\Web\SeoSite;
+use App\Services\DataForSeo\DataForSeoClient;
+use App\Services\DataForSeo\DataForSeoException;
 use App\Services\SeoApi\SeoApiBudget;
+use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
@@ -66,11 +70,13 @@ class GetSeoAuditEstimate extends OrgAction
         $domains  = collect([$site->domain, ...$site->competitors->pluck('domain')->map(fn ($domain) => StoreSerpResult::normaliseDomain($domain))])
             ->filter()->unique()->values();
 
-        $keywordsDue = $country ? $domains->reject(fn (string $domain) => SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
+        $keywordMarket = $country && $this->hasKeywordData($country, $language);
+
+        $keywordsDue = $keywordMarket ? $domains->reject(fn (string $domain) => SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
             ->where('date', '>=', today()->subDays(FetchDomainKeywords::FRESH_DAYS))
             ->whereRaw('stored_keywords >= LEAST(?, organic_keywords)', [$site->keywordLimit()])->whereNotNull('ai_overview_keywords')->exists()) : collect();
 
-        $siblingsDue = $country ? GetSeoCannibalisation::siblings($site)->diff($domains)->reject(fn (string $domain) => SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
+        $siblingsDue = $keywordMarket ? GetSeoCannibalisation::siblings($site)->diff($domains)->reject(fn (string $domain) => SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
             ->where('date', '>=', today()->subDays(FetchDomainKeywords::FRESH_DAYS))
             ->whereRaw('stored_keywords >= LEAST(?, organic_keywords)', [GetSeoCannibalisation::SIBLING_KEYWORDS])->whereNotNull('ai_overview_keywords')->exists()) : collect();
 
@@ -95,7 +101,7 @@ class GetSeoAuditEstimate extends OrgAction
                 'label'   => __('Keywords and overview'),
                 'domains' => $keywordsDue->count() + $siblingsDue->count(),
                 'cost'    => $keywordsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::RANK_OVERVIEW_TASK + self::KEYWORDS_ROW * min($site->keywordLimit(), $this->lastKeywordCount($domain, $country, $language)))
-                    + $siblingsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::RANK_OVERVIEW_TASK + self::KEYWORDS_ROW * min(GetSeoCannibalisation::SIBLING_KEYWORDS, $this->lastKeywordCount($domain, $country, $language))),
+                    + $siblingsDue->sum(fn (string $domain) => self::KEYWORDS_TASK + self::RANK_OVERVIEW_TASK + self::KEYWORDS_ROW * min(max(GetSeoCannibalisation::SIBLING_KEYWORDS, $this->storedKeywordCount($domain, $country, $language)), $this->lastKeywordCount($domain, $country, $language))),
             ],
             [
                 'module'  => 'traffic',
@@ -134,6 +140,38 @@ class GetSeoAuditEstimate extends OrgAction
             'budget_left'  => round(max(0, SeoApiBudget::monthlyBudget() - SeoApiBudget::monthSpend()), 2),
             'budget_spent' => SeoApiBudget::isReached(),
         ];
+    }
+
+    /**
+     * Whether DataForSEO Labs has keywords for the market: FetchDomainKeywords stops on the same check, so
+     * a market it cannot fetch (English in SK or ES) is never priced.
+     */
+    private function hasKeywordData(string $country, string $language): bool
+    {
+        $client = DataForSeoClient::make();
+
+        if (!$client) {
+            return true;
+        }
+
+        try {
+            GetKeywordIdeas::make()->location($client, $country, $language);
+
+            return true;
+        } catch (ValidationException) {
+            return false;
+        } catch (DataForSeoException) {
+            return true;
+        }
+    }
+
+    /**
+     * Rows already stored for the domain: a sibling fetch never asks for fewer (FetchDomainKeywords).
+     */
+    private function storedKeywordCount(string $domain, ?string $country, string $language): int
+    {
+        return (int) SeoDomainOverview::where('domain', $domain)->where('country_code', $country)->where('language_code', $language)
+            ->orderByDesc('date')->value('stored_keywords');
     }
 
     /**

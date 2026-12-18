@@ -51,7 +51,7 @@ const number = (value: number | null) => value === null ? "-" : locale.number(Ma
             <Table v-if="data.siblings.length" :resource="staticTable(data.rows)" name="cannibalisation">
                 <template #cell(keyword)="{ item: row }">
                     <span class="font-medium text-gray-900">{{ row.keyword }}</span>
-                    <a v-if="row.url" :href="row.url" target="_blank" rel="noopener" class="block max-w-md truncate text-xs text-gray-500 hover:underline">{{ row.url }}</a>
+                    <a v-if="row.url" :href="row.url" target="_blank" rel="noopener" class="block max-w-[16rem] truncate text-xs text-gray-500 hover:underline" :title="row.url">{{ row.url }}</a>
                 </template>
                 <template #cell(search_volume)="{ item: row }">
                     <span class="tabular-nums">{{ number(row.search_volume) }}</span>
@@ -61,7 +61,7 @@ const number = (value: number | null) => value === null ? "-" : locale.number(Ma
                 </template>
                 <template #cell(sibling_domain)="{ item: row }">
                     <span class="text-gray-900">{{ row.sibling_domain }}</span>
-                    <a v-if="row.sibling_url" :href="row.sibling_url" target="_blank" rel="noopener" class="block max-w-md truncate text-xs text-gray-500 hover:underline">{{ row.sibling_url }}</a>
+                    <a v-if="row.sibling_url" :href="row.sibling_url" target="_blank" rel="noopener" class="block max-w-[16rem] truncate text-xs text-gray-500 hover:underline" :title="row.sibling_url">{{ row.sibling_url }}</a>
                 </template>
                 <template #cell(sibling_position)="{ item: row }">
                     <span class="tabular-nums" :class="positionClass(row.sibling_position)">{{ row.sibling_position }}</span>

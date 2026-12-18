@@ -213,6 +213,34 @@ test('an audit is blocked when the monthly SEO API budget is spent', function ()
         ->and((float) $audit->cost)->toBe(0.0);
 });
 
+test('a smaller fetch of a domain keeps its longer stored list, and the estimate prices no market DataForSEO cannot fetch, INI-756', function () {
+    config(['services.dataforseo.login' => 'test', 'services.dataforseo.password' => 'test']);
+    Illuminate\Support\Facades\Cache::forget('dataforseo:labs_locations');
+    App\Models\Web\SeoDomainOverview::where('domain', 'aw-test-sibling.co.uk')->delete();
+    App\Models\Web\SeoDomainOverview::create(['domain' => 'aw-test-sibling.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'date' => today()->subDays(30), 'organic_keywords' => 516, 'stored_keywords' => 516, 'ai_overview_keywords' => 0]);
+    $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
+    Illuminate\Support\Facades\Http::fake([
+        '*locations_and_languages*' => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'tasks' => [['status_code' => 20000, 'result' => [
+            ['location_code' => 2826, 'location_type' => 'Country', 'country_iso_code' => 'GB', 'available_languages' => [['language_code' => 'en']]],
+            ['location_code' => 2703, 'location_type' => 'Country', 'country_iso_code' => 'SK', 'available_languages' => [['language_code' => 'sk']]],
+        ]]]]),
+        '*ranked_keywords*'         => $task(['items_count' => 0, 'metrics' => ['organic' => ['count' => 516]], 'items' => []]),
+        '*domain_rank_overview*'    => $task(['items' => []]),
+    ]);
+
+    App\Actions\Web\Seo\FetchDomainKeywords::run('aw-test-sibling.co.uk', 'GB', 'en', null, true, App\Actions\Web\Seo\GetSeoCannibalisation::SIBLING_KEYWORDS);
+
+    Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), 'ranked_keywords') && $request->data()[0]['limit'] === 516);
+
+    $site = SeoSite::firstOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-estimate-sk.eu', 'country_code' => 'SK'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::RESEARCH, 'plan' => SeoSitePlanEnum::FREE, 'language_code' => 'en']
+    );
+    $keywords = collect(GetSeoAuditEstimate::make()->handle($site)['modules'])->keyBy('module')['keywords'];
+
+    expect($keywords['domains'])->toBe(0)->and($keywords['cost'])->toBe(0.0);
+});
+
 test('the audit estimate counts only data that is not fresh', function () {
     $site = SeoSite::firstOrCreate(
         ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-estimate.co.uk', 'country_code' => 'GB'],
@@ -714,6 +742,7 @@ test('a domain profile keeps technologies for 30 days and WHOIS for 90, WHOIS on
     );
     $site->update(['plan' => SeoSitePlanEnum::FREE]);
     App\Models\Web\SeoDomainProfile::where('domain', 'aw-test-profile.co.uk')->delete();
+    Illuminate\Support\Facades\Cache::put('dataforseo:labs_locations', ['GB' => ['location_code' => 2826, 'languages' => ['en']]]);
     $task = fn (array $result) => Illuminate\Support\Facades\Http::response(['status_code' => 20000, 'cost' => 0.01, 'tasks' => [['status_code' => 20000, 'result' => [$result]]]]);
     Illuminate\Support\Facades\Http::fake([
         '*domain_technologies*' => $task(['technologies' => ['web_development' => ['javascript_frameworks' => ['Vue.js']]]]),
