@@ -341,6 +341,47 @@ test("UI Show Stock Family sales and history tabs render their tables", function
             ->has('history.data'));
 });
 
+test("UI Show Stock Family issues tab lists the claims on every SKO of the family", function () {
+    $stockFamily = StoreStockFamily::make()->action($this->group, array_merge(StockFamily::factory()->definition(), ['code' => 'GSISSUE']));
+    $stockA      = StoreStock::make()->action($stockFamily, array_merge(Stock::factory()->definition(), ['code' => 'GSISSUE-1']));
+    $stockB      = StoreStock::make()->action($stockFamily, array_merge(Stock::factory()->definition(), ['code' => 'GSISSUE-2']));
+    $other       = StoreStock::make()->action(
+        StoreStockFamily::make()->action($this->group, array_merge(StockFamily::factory()->definition(), ['code' => 'GSOTHER'])),
+        array_merge(Stock::factory()->definition(), ['code' => 'GSOTHER-1'])
+    );
+
+    $customer       = createCustomer($this->shop);
+    $common         = ['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id, 'shop_id' => $this->shop->id];
+    $deliveryNoteId = DB::table('delivery_notes')->insertGetId($common + [
+        'slug' => 'dn-gsissue', 'reference' => 'DN-GSISSUE', 'type' => 'order', 'state' => 'dispatched', 'warehouse_id' => createWarehouse()->id,
+        'customer_id' => $customer->id, 'date' => now(), 'data' => '{}', 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $claimOn = function (Stock $stock, string $reference) use ($common, $customer, $deliveryNoteId) {
+        $transactionId = DB::table('transactions')->insertGetId($common + [
+            'customer_id' => $customer->id, 'tax_category_id' => DB::table('tax_categories')->value('id'), 'date' => now(), 'data' => '{}',
+        ]);
+        DB::table('delivery_note_items')->insert($common + [
+            'delivery_note_id' => $deliveryNoteId, 'transaction_id' => $transactionId, 'stock_id' => $stock->id, 'stock_family_id' => $stock->stock_family_id, 'data' => '{}',
+        ]);
+        $claimId = DB::table('customer_claims')->insertGetId($common + [
+            'ulid' => (string) Str::ulid(), 'customer_id' => $customer->id, 'reference' => $reference, 'source' => 'account', 'state' => 'in_review', 'resolution' => 'next_order', 'created_at' => now(),
+        ]);
+        DB::table('customer_claim_lines')->insert([
+            'customer_claim_id' => $claimId, 'transaction_id' => $transactionId, 'code' => $stock->code, 'quantity' => 1, 'reason' => 'missing_from_parcel', 'delivery_note_items' => '[]',
+        ]);
+    };
+    $claimOn($stockA, 'CLA-1');
+    $claimOn($stockB, 'CLB-1');
+    $claimOn($other, 'CLO-1');
+
+    get(route('grp.goods.stock-families.show', ['stockFamily' => $stockFamily->slug, 'tab' => \App\Enums\UI\SupplyChain\StockFamilyTabsEnum::FEEDBACKS->value]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->component('Goods/StockFamily')
+            ->has('feedbacks.data', 2)
+            ->where('feedbacks.data', fn ($rows) => collect($rows)->pluck('sko_codes', 'reference')->sortKeys()->all() === ['CLA-1' => 'GSISSUE-1', 'CLB-1' => 'GSISSUE-2']));
+});
+
 test("stock family sales split by organisation", function () {
     $stockFamily = StoreStockFamily::make()->action($this->group, array_merge(StockFamily::factory()->definition(), ['code' => 'GSORGS']));
     $stock       = StoreStock::make()->action($stockFamily, array_merge(Stock::factory()->definition(), ['code' => 'GSORGS-1']));

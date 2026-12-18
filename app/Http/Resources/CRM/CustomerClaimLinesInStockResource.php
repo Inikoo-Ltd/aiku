@@ -31,6 +31,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property string|null $shop_code
  * @property string|null $shop_slug
  * @property string|null $organisation_slug
+ * @property string|null $sko_codes
  */
 class CustomerClaimLinesInStockResource extends JsonResource
 {
@@ -56,6 +57,7 @@ class CustomerClaimLinesInStockResource extends JsonResource
             'shop_code'         => $this->shop_code,
             'shop_slug'         => $this->shop_slug,
             'organisation_slug' => $this->organisation_slug,
+            'sko_codes'         => $this->sko_codes,
         ];
     }
 }

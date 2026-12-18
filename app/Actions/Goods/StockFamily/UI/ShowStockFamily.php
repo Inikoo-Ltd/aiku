@@ -10,12 +10,14 @@ namespace App\Actions\Goods\StockFamily\UI;
 
 use App\Actions\Catalogue\SalesAnalysis\GetSalesAnalysis;
 use App\Actions\Catalogue\SalesAnalysis\SalesAnalysisScope;
+use App\Actions\CRM\CustomerClaim\UI\IndexCustomerClaimLinesInStock;
 use App\Actions\Goods\Stock\UI\IndexStocks;
 use App\Actions\Goods\UI\ShowGoodsDashboard;
 use App\Actions\Helpers\History\UI\IndexHistory;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithGoodsAuthorisation;
 use App\Enums\UI\SupplyChain\StockFamilyTabsEnum;
+use App\Http\Resources\CRM\CustomerClaimLinesInStockResource;
 use App\Http\Resources\Goods\StockFamilyResource;
 use App\Http\Resources\Goods\StocksResource;
 use App\Http\Resources\Goods\StockTimeSeriesResource;
@@ -116,7 +118,10 @@ class ShowStockFamily extends OrgAction
                     : Inertia::optional(fn () => StockTimeSeriesResource::collection(IndexStockFamilyTimeSeries::run($stockFamily, StockFamilyTabsEnum::SALES->value))),
                 StockFamilyTabsEnum::HISTORY->value  => $this->tab == StockFamilyTabsEnum::HISTORY->value ?
                     fn () => HistoryResource::collection(IndexHistory::run($stockFamily, StockFamilyTabsEnum::HISTORY->value))
-                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($stockFamily, StockFamilyTabsEnum::HISTORY->value)))
+                    : Inertia::optional(fn () => HistoryResource::collection(IndexHistory::run($stockFamily, StockFamilyTabsEnum::HISTORY->value))),
+                StockFamilyTabsEnum::FEEDBACKS->value => $this->tab == StockFamilyTabsEnum::FEEDBACKS->value ?
+                    fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($stockFamily, StockFamilyTabsEnum::FEEDBACKS->value))
+                    : Inertia::optional(fn () => CustomerClaimLinesInStockResource::collection(IndexCustomerClaimLinesInStock::run($stockFamily, StockFamilyTabsEnum::FEEDBACKS->value)))
             ]
         )->table(
             IndexStocks::make()->tableStructure(
@@ -124,7 +129,8 @@ class ShowStockFamily extends OrgAction
                 prefix: StockFamilyTabsEnum::STOCKS->value,
             )
         )->table(IndexStockFamilyTimeSeries::make()->tableStructure(prefix: StockFamilyTabsEnum::SALES->value))
-            ->table(IndexHistory::make()->tableStructure(prefix: StockFamilyTabsEnum::HISTORY->value, model: $stockFamily));
+            ->table(IndexHistory::make()->tableStructure(prefix: StockFamilyTabsEnum::HISTORY->value, model: $stockFamily))
+            ->table(IndexCustomerClaimLinesInStock::make()->tableStructure(prefix: StockFamilyTabsEnum::FEEDBACKS->value, inFamily: true));
     }
 
 

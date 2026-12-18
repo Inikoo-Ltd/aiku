@@ -53,6 +53,9 @@ const stateIcon: Record<string, { icon: any, class: string }> = {
         <template #cell(code)="{ item }">
             <span class="whitespace-nowrap">{{ item.code }}</span>
         </template>
+        <template #cell(sko_codes)="{ item }">
+            <span class="whitespace-nowrap">{{ item.sko_codes }}</span>
+        </template>
         <template #cell(quantity)="{ item }">
             {{ locale.number(item.quantity) }}
         </template>

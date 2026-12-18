@@ -36,6 +36,7 @@ import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
 import StockFamilyShowcase from "@/Components/Showcases/Grp/StockFamilyShowcase.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
 import ProductCategoryTimeSeriesTable from "@/Components/Product/ProductCategoryTimeSeriesTable.vue"
+import TableStockCustomerClaims from "@/Components/Tables/Grp/Org/CRM/TableStockCustomerClaims.vue"
 
 library.add(
     faInventory,
@@ -62,6 +63,7 @@ const props = defineProps<{
     stocks?: object
     sales?: object
     history?: object
+    feedbacks?: object
     sales_analysis?: object
     sales_analysis_teaser?: object
     createStockRoute: {
@@ -89,6 +91,7 @@ const component = computed(() => {
         sales: ProductCategoryTimeSeriesTable,
         details: ModelDetails,
         history: TableHistories,
+        feedbacks: TableStockCustomerClaims,
     };
     return components[currentTab.value];
 

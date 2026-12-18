@@ -13,6 +13,7 @@ use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
 use App\Models\CRM\CustomerClaim\CustomerClaimLine;
 use App\Models\Goods\Stock;
+use App\Models\Goods\StockFamily;
 use App\Models\Inventory\OrgStock;
 use App\Services\QueryBuilder;
 use Closure;
@@ -20,12 +21,12 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Spatie\QueryBuilder\AllowedFilter;
 
 /**
- * The Issues tab of an SKO (HELP-5279): every customer claim line on an order line whose delivery
- * note items took this SKO, newest first.
+ * The Issues tab of an SKO or a master SKO family (HELP-5279): every customer claim line on an order
+ * line whose delivery note items took this SKO (or an SKO of the family), newest first.
  */
 class IndexCustomerClaimLinesInStock extends OrgAction
 {
-    public function handle(OrgStock|Stock $parent, ?string $prefix = null): LengthAwarePaginator
+    public function handle(OrgStock|Stock|StockFamily $parent, ?string $prefix = null): LengthAwarePaginator
     {
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
@@ -38,9 +39,13 @@ class IndexCustomerClaimLinesInStock extends OrgAction
             });
         });
 
-        $stockColumn = $parent instanceof OrgStock ? 'org_stock_id' : 'stock_id';
+        $stockColumn = match (true) {
+            $parent instanceof OrgStock    => 'org_stock_id',
+            $parent instanceof StockFamily => 'stock_family_id',
+            default                        => 'stock_id',
+        };
 
-        return QueryBuilder::for(CustomerClaimLine::class)
+        $query = QueryBuilder::for(CustomerClaimLine::class)
             ->join('customer_claims', 'customer_claims.id', '=', 'customer_claim_lines.customer_claim_id')
             ->whereExists(function ($query) use ($stockColumn, $parent) {
                 $query->selectRaw('1')
@@ -69,17 +74,32 @@ class IndexCustomerClaimLinesInStock extends OrgAction
                 'shops.code as shop_code',
                 'shops.slug as shop_slug',
                 'organisations.slug as organisation_slug',
-            ])
+            ]);
+
+        $allowedSorts = ['created_at', 'reference', 'quantity'];
+
+        if ($parent instanceof StockFamily) {
+            $query->selectSub(function ($query) use ($parent) {
+                $query->selectRaw("string_agg(DISTINCT stocks.code, ', ')")
+                    ->from('delivery_note_items')
+                    ->join('stocks', 'stocks.id', '=', 'delivery_note_items.stock_id')
+                    ->whereColumn('delivery_note_items.transaction_id', 'customer_claim_lines.transaction_id')
+                    ->where('delivery_note_items.stock_family_id', $parent->id);
+            }, 'sko_codes');
+            $allowedSorts[] = 'sko_codes';
+        }
+
+        return $query
             ->defaultSort('-created_at')
-            ->allowedSorts(['created_at', 'reference', 'quantity'])
+            ->allowedSorts($allowedSorts)
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
     }
 
-    public function tableStructure(?string $prefix = null): Closure
+    public function tableStructure(?string $prefix = null, bool $inFamily = false): Closure
     {
-        return function (InertiaTable $table) use ($prefix) {
+        return function (InertiaTable $table) use ($prefix, $inFamily) {
             if ($prefix) {
                 $table->name($prefix)->pageName($prefix.'Page');
             }
@@ -93,7 +113,13 @@ class IndexCustomerClaimLinesInStock extends OrgAction
                 ->column(key: 'shop_code', label: __('Shop'), canBeHidden: false)
                 ->column(key: 'customer_name', label: __('Customer'), canBeHidden: false, searchable: true)
                 ->column(key: 'order_reference', label: __('Order'), canBeHidden: false)
-                ->column(key: 'code', label: __('Product'), canBeHidden: false)
+                ->column(key: 'code', label: __('Product'), canBeHidden: false);
+
+            if ($inFamily) {
+                $table->column(key: 'sko_codes', label: __('SKO'), canBeHidden: false, sortable: true);
+            }
+
+            $table
                 ->column(key: 'quantity', label: __('Quantity'), type: 'number', canBeHidden: false, sortable: true)
                 ->column(key: 'reason', label: __('Reason'), canBeHidden: false)
                 ->column(key: 'resolution', label: __('Outcome'), canBeHidden: false);
