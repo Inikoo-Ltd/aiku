@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct VerbaAvatar: View {
     let initials: String
@@ -252,5 +253,50 @@ struct VerbaLoadProblem: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
         .padding(.horizontal, 24)
+    }
+}
+
+struct VerbaDeskPhoto: View {
+    let name: String
+    let url: String?
+    var size: CGFloat = 36
+
+    var body: some View {
+        Group {
+            if let url {
+                VerbaRemoteImage(url: url)
+            } else {
+                Text(verbatim: Self.initials(of: name))
+                    .font(.system(size: size * 0.36, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(VerbaColor.avatarColour(for: 0))
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
+    }
+
+    static func initials(of name: String) -> String {
+        name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
+    }
+
+    static func upload(from data: Data) -> UploadFile? {
+        guard let image = UIImage(data: data) else { return nil }
+        let longest = max(image.size.width, image.size.height)
+        let scale = min(1, 1024 / max(longest, 1))
+        let target = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let resized = UIGraphicsImageRenderer(size: target, format: format).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))
+        }
+        for quality in [0.85, 0.7, 0.5] {
+            if let jpeg = resized.jpegData(compressionQuality: quality), jpeg.count <= 2_000_000 {
+                return UploadFile(name: "v-desk-photo.jpg", mimeType: "image/jpeg", data: jpeg)
+            }
+        }
+        return nil
     }
 }

@@ -258,4 +258,16 @@
     <string name="verba_release_calls_summaries">Підсумки після дзвінка</string>
     <string name="verba_release_first">Перший випуск</string>
     <string name="verba_release_first_sections">Verbs, V·Ops і V·Desks</string>
+    <string name="verba_formatting">Форматування</string>
+    <string name="verba_formatting_shown">Показано</string>
+    <string name="verba_formatting_hidden">Приховано</string>
+    <string name="verba_format_bold">Жирний</string>
+    <string name="verba_format_italic">Курсив</string>
+    <string name="verba_format_strike">Закреслений</string>
+    <string name="verba_format_numbered">Нумерований список</string>
+    <string name="verba_format_bulleted">Маркований список</string>
+    <string name="verba_format_quote">Цитата</string>
+    <string name="verba_format_code">Код</string>
+    <string name="verba_format_code_block">Блок коду</string>
+    <string name="verba_mention_someone">Згадати когось</string>
 </resources>

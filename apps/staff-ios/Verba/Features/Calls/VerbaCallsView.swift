@@ -14,7 +14,9 @@ struct VerbaCallsView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
-                VerbaMeButton(isOnDark: false)
+                VerbaIconButton(systemName: "arrow.left", label: "Back", tint: VerbaColor.text) {
+                    router.back()
+                }
                 Text("Calls")
                     .font(.system(size: 22, weight: .heavy))
                     .foregroundStyle(VerbaColor.text)

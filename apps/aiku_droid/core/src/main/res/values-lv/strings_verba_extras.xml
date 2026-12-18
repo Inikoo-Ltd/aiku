@@ -252,4 +252,16 @@
     <string name="verba_release_calls_summaries">Kopsavilkumi pēc zvana</string>
     <string name="verba_release_first">Pirmais laidiens</string>
     <string name="verba_release_first_sections">Verbs, V·Ops un V·Desks</string>
+    <string name="verba_formatting">Formatēšana</string>
+    <string name="verba_formatting_shown">Redzama</string>
+    <string name="verba_formatting_hidden">Paslēpta</string>
+    <string name="verba_format_bold">Treknraksts</string>
+    <string name="verba_format_italic">Slīpraksts</string>
+    <string name="verba_format_strike">Pārsvītrots</string>
+    <string name="verba_format_numbered">Numurēts saraksts</string>
+    <string name="verba_format_bulleted">Aizzīmju saraksts</string>
+    <string name="verba_format_quote">Citāts</string>
+    <string name="verba_format_code">Kods</string>
+    <string name="verba_format_code_block">Koda bloks</string>
+    <string name="verba_mention_someone">Pieminēt kādu</string>
 </resources>

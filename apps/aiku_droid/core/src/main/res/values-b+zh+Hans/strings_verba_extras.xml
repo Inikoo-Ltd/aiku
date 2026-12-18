@@ -240,4 +240,16 @@
     <string name="verba_release_calls_summaries">通话后的摘要</string>
     <string name="verba_release_first">首个版本</string>
     <string name="verba_release_first_sections">Verbs、V·Ops 和 V·Desks</string>
+    <string name="verba_formatting">格式</string>
+    <string name="verba_formatting_shown">已显示</string>
+    <string name="verba_formatting_hidden">已隐藏</string>
+    <string name="verba_format_bold">粗体</string>
+    <string name="verba_format_italic">斜体</string>
+    <string name="verba_format_strike">删除线</string>
+    <string name="verba_format_numbered">编号列表</string>
+    <string name="verba_format_bulleted">项目符号列表</string>
+    <string name="verba_format_quote">引用</string>
+    <string name="verba_format_code">代码</string>
+    <string name="verba_format_code_block">代码块</string>
+    <string name="verba_mention_someone">提及某人</string>
 </resources>

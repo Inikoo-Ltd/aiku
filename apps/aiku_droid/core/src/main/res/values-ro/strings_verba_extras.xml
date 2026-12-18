@@ -252,4 +252,16 @@
     <string name="verba_release_calls_summaries">Rezumate după apel</string>
     <string name="verba_release_first">Prima versiune</string>
     <string name="verba_release_first_sections">Verbs, V·Ops și V·Desks</string>
+    <string name="verba_formatting">Formatare</string>
+    <string name="verba_formatting_shown">Afișată</string>
+    <string name="verba_formatting_hidden">Ascunsă</string>
+    <string name="verba_format_bold">Aldin</string>
+    <string name="verba_format_italic">Cursiv</string>
+    <string name="verba_format_strike">Tăiat</string>
+    <string name="verba_format_numbered">Listă numerotată</string>
+    <string name="verba_format_bulleted">Listă cu marcatori</string>
+    <string name="verba_format_quote">Citat</string>
+    <string name="verba_format_code">Cod</string>
+    <string name="verba_format_code_block">Bloc de cod</string>
+    <string name="verba_mention_someone">Menționează pe cineva</string>
 </resources>

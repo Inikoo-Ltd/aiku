@@ -240,4 +240,16 @@
     <string name="verba_release_calls_summaries">Ringkasan setelah panggilan</string>
     <string name="verba_release_first">Rilis pertama</string>
     <string name="verba_release_first_sections">Verbs, V·Ops, dan V·Desks</string>
+    <string name="verba_formatting">Format</string>
+    <string name="verba_formatting_shown">Ditampilkan</string>
+    <string name="verba_formatting_hidden">Disembunyikan</string>
+    <string name="verba_format_bold">Tebal</string>
+    <string name="verba_format_italic">Miring</string>
+    <string name="verba_format_strike">Coret</string>
+    <string name="verba_format_numbered">Daftar bernomor</string>
+    <string name="verba_format_bulleted">Daftar berpoin</string>
+    <string name="verba_format_quote">Kutipan</string>
+    <string name="verba_format_code">Kode</string>
+    <string name="verba_format_code_block">Blok kode</string>
+    <string name="verba_mention_someone">Sebut seseorang</string>
 </resources>

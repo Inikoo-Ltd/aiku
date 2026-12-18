@@ -246,4 +246,16 @@
     <string name="verba_release_calls_summaries">Обобщения след обаждането</string>
     <string name="verba_release_first">Първо издание</string>
     <string name="verba_release_first_sections">Verbs, V·Ops и V·Desks</string>
+    <string name="verba_formatting">Форматиране</string>
+    <string name="verba_formatting_shown">Показано</string>
+    <string name="verba_formatting_hidden">Скрито</string>
+    <string name="verba_format_bold">Получер</string>
+    <string name="verba_format_italic">Курсив</string>
+    <string name="verba_format_strike">Зачертан</string>
+    <string name="verba_format_numbered">Номериран списък</string>
+    <string name="verba_format_bulleted">Списък с водачи</string>
+    <string name="verba_format_quote">Цитат</string>
+    <string name="verba_format_code">Код</string>
+    <string name="verba_format_code_block">Блок с код</string>
+    <string name="verba_mention_someone">Споменете някого</string>
 </resources>

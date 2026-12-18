@@ -246,4 +246,16 @@
     <string name="verba_release_calls_summaries">Aramadan sonra özetler</string>
     <string name="verba_release_first">İlk sürüm</string>
     <string name="verba_release_first_sections">Verbs, V·Ops ve V·Desks</string>
+    <string name="verba_formatting">Biçimlendirme</string>
+    <string name="verba_formatting_shown">Gösteriliyor</string>
+    <string name="verba_formatting_hidden">Gizli</string>
+    <string name="verba_format_bold">Kalın</string>
+    <string name="verba_format_italic">İtalik</string>
+    <string name="verba_format_strike">Üstü çizili</string>
+    <string name="verba_format_numbered">Numaralı liste</string>
+    <string name="verba_format_bulleted">Madde işaretli liste</string>
+    <string name="verba_format_quote">Alıntı</string>
+    <string name="verba_format_code">Kod</string>
+    <string name="verba_format_code_block">Kod bloğu</string>
+    <string name="verba_mention_someone">Birinden bahset</string>
 </resources>

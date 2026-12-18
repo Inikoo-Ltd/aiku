@@ -252,4 +252,16 @@
     <string name="verba_release_calls_summaries">Sažeci nakon poziva</string>
     <string name="verba_release_first">Prvo izdanje</string>
     <string name="verba_release_first_sections">Verbs, V·Ops i V·Desks</string>
+    <string name="verba_formatting">Oblikovanje</string>
+    <string name="verba_formatting_shown">Prikazano</string>
+    <string name="verba_formatting_hidden">Skriveno</string>
+    <string name="verba_format_bold">Podebljano</string>
+    <string name="verba_format_italic">Kurziv</string>
+    <string name="verba_format_strike">Precrtano</string>
+    <string name="verba_format_numbered">Numerirani popis</string>
+    <string name="verba_format_bulleted">Popis s grafičkim oznakama</string>
+    <string name="verba_format_quote">Citat</string>
+    <string name="verba_format_code">Kôd</string>
+    <string name="verba_format_code_block">Blok koda</string>
+    <string name="verba_mention_someone">Spomeni nekoga</string>
 </resources>

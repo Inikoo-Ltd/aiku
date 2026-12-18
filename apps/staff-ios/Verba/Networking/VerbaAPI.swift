@@ -119,6 +119,10 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var myLeftAt: String?
     var canCall: Bool?
     var canInvite: Bool?
+    var canManage: Bool?
+    var creatorId: Int?
+    var membersCanInvite: Bool?
+    var image: VerbaJSON?
     var canAttachSlack: Bool?
     var lastMessageAt: String?
     var lastMessage: String?
@@ -1367,6 +1371,26 @@ struct VerbaAPI: Sendable {
 
     func setAccess(ulid: String, isOpen: Bool) async throws {
         _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/access"), method: .patch, body: json(["is_open": isOpen])))
+    }
+
+    func removeMember(ulid: String, userID: Int) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/members/\(userID)"), method: .delete))
+    }
+
+    func setMembersCanInvite(ulid: String, membersCanInvite: Bool) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/settings"), method: .patch, body: json(["members_can_invite": membersCanInvite])))
+    }
+
+    func setDeskPhoto(ulid: String, photo: UploadFile) async throws {
+        var form = MultipartForm()
+        form.add(files: [photo], as: "image")
+        var endpoint = form.endpoint(path("conversations/\(ulid)/image"))
+        endpoint.timeout = 60
+        _ = try await client.send(endpoint)
+    }
+
+    func removeDeskPhoto(ulid: String) async throws {
+        _ = try await client.send(Endpoint(path: path("conversations/\(ulid)/image"), method: .delete))
     }
 
     func archive(ulid: String) async throws {

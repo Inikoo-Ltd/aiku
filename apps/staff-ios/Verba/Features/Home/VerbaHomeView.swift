@@ -36,6 +36,14 @@ struct VerbaHomeView: View {
                         homeAction("New Verb", systemImage: "square.and.pencil") { showsNewChat = true }
                         homeAction("Browse V-Desks", systemImage: "number") { showsBrowseDesks = true }
                     }
+                    HStack(spacing: 10) {
+                        homeShortcut("Activity", detail: L10n.text("Mentions and thread replies"), systemImage: "bell", count: store.activityUnread, identifier: "verba.home.activity") {
+                            router.open(VerbaRoute.activity)
+                        }
+                        homeShortcut("Calls", detail: callsDetail, systemImage: "phone", count: store.callsBadge, identifier: "verba.home.calls") {
+                            router.open(VerbaRoute.calls)
+                        }
+                    }
                     if store.callsEnabled {
                         HStack(spacing: 10) {
                             homeAction("Call", systemImage: "phone") { callPicker = .voice }
@@ -50,7 +58,11 @@ struct VerbaHomeView: View {
                 .padding(16)
             }
             .background(VerbaColor.canvas)
-            .refreshable { await store.loadHome() }
+            .refreshable {
+                async let home: Void = store.loadHome()
+                async let counts: Void = store.loadCounts()
+                _ = await (home, counts)
+            }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VerbaUpdateCard()
             }
@@ -60,7 +72,9 @@ struct VerbaHomeView: View {
             if store.identity == nil {
                 await store.refresh()
             }
-            await store.loadHome()
+            async let home: Void = store.loadHome()
+            async let counts: Void = store.loadCounts()
+            _ = await (home, counts)
         }
         .verbaSheet(isPresented: $showsBrowseDesks) {
             VerbaBrowseDesksSheet { chatID in
@@ -90,6 +104,46 @@ struct VerbaHomeView: View {
         case 12..<18: return L10n.text("Good afternoon")
         default: return L10n.text("Good evening")
         }
+    }
+
+    private var callsDetail: String {
+        guard store.callsEnabled else { return L10n.text("Calls are turned off") }
+        return store.missedCalls > 0 ? L10n.format("%lld missed calls", store.missedCalls) : L10n.text("No missed calls")
+    }
+
+    private func homeShortcut(_ title: String, detail: String, systemImage: String, count: Int, identifier: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 15))
+                    .foregroundStyle(VerbaColor.textSoft)
+                    .frame(width: 32, height: 32)
+                    .background(VerbaColor.canvas, in: RoundedRectangle(cornerRadius: 8))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(L10n.text(title))
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(VerbaColor.text)
+                    Text(verbatim: detail)
+                        .font(.system(size: 12))
+                        .foregroundStyle(VerbaColor.muted)
+                }
+                .lineLimit(1)
+                Spacer(minLength: 0)
+                if count > 0 {
+                    VerbaCountBadge(count: count)
+                }
+            }
+            .padding(.horizontal, 10)
+            .frame(maxWidth: .infinity, minHeight: 52)
+            .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(count > 0 ? "\(L10n.text(title)), \(detail), \(count)" : "\(L10n.text(title)), \(detail)"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier(identifier)
     }
 
     private func homeAction(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
