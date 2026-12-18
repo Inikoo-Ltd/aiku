@@ -841,6 +841,9 @@ private fun MessageContent(
     val web = rememberWebOpener()
     val openLink = LocalVerbaLinkOpener.current ?: web
     val linkColour = if (isOnColour) textColour else colors.link
+    val translationKey = hub.settings?.languageId?.toString()
+    val shownNodes = if (isTranslated && translation != null && translationKey != null) message.translationNodesFor(translationKey) else message.nodes
+    val richText = verbaRichText(shownNodes, hub, verbaTextStyles(isOnColour, textColour), openLink)
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (message.isPinned) {
@@ -883,7 +886,7 @@ private fun MessageContent(
         message.voice?.let { voice -> VerbaVoiceNote(message = message, voice = voice, textColour = textColour) }
         if (!shownBody.isNullOrBlank() && message.gifUrl == null) {
             Text(
-                text = highlighted(
+                text = richText ?: highlighted(
                     text = shownBody,
                     mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName) + mentionHandles,
                     linkColour = linkColour,

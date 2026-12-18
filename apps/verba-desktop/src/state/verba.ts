@@ -733,7 +733,7 @@ function previewOf(message: Message): string {
     if (message.gif_url) {
         return "GIF"
     }
-    return plainTextOf(message.body) || (message.attachments?.length || message.file || message.image ? t("Sent a file") : "")
+    return (message.plain ?? plainTextOf(message.body)) || (message.attachments?.length || message.file || message.image ? t("Sent a file") : "")
 }
 
 function receiveMessage(message: Message) {

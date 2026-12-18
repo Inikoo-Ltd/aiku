@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">Öppna i en annan app</string>
     <string name="verba_video_close">Stäng videon</string>
     <string name="verba_video_pause">Pausa videon</string>
+    <string name="verba_message_unknown_person">okänd</string>
     <string name="verba_task_action">Skapa en uppgift från det här meddelandet</string>
     <string name="verba_task_title">Skapa en uppgift</string>
     <string name="verba_task_priority">Prioritet</string>

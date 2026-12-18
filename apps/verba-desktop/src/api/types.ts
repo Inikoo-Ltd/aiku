@@ -1,3 +1,5 @@
+export type TextNode = { type: string, [key: string]: unknown }
+
 export interface Avatar {
     original?: string | null
     original_2x?: string | null
@@ -121,6 +123,11 @@ export interface Message {
     is_forwarded?: boolean
     is_edited?: boolean
     body?: string | null
+    source?: string | null
+    format?: number | null
+    nodes?: TextNode[] | null
+    plain?: string | null
+    translation_nodes?: Record<string, TextNode[]> | unknown[] | null
     mentions?: number[]
     mentioned_me?: boolean
     language_id?: number | null

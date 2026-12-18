@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
@@ -584,6 +585,7 @@ fun SlackMessageRow(
         return
     }
     val name = message.author.name.orEmpty()
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val pressing = if (onLongPress != null && !message.isDeleted) {
         Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.verba_message_actions))
     } else {
@@ -605,11 +607,12 @@ fun SlackMessageRow(
             val web = rememberWebOpener()
             val openLink = LocalVerbaLinkOpener.current ?: web
             val deletedText = stringResource(R.string.verba_slack_deleted)
+            val richText = verbaRichText(message.nodes, hub, verbaTextStyles(isOnColour = false, textColour = colors.text), openLink)
             Text(
                 text = if (message.isDeleted) {
                     AnnotatedString(deletedText)
                 } else {
-                    buildAnnotatedString {
+                    richText ?: buildAnnotatedString {
                         append(message.text)
                         addVerbaLinks(message.text, colors.link, openLink)
                     }

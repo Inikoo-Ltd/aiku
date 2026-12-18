@@ -126,6 +126,9 @@ data class VerbaMessage(
     @SerialName("is_forwarded") val isForwarded: Boolean = false,
     @SerialName("is_edited") val isEdited: Boolean = false,
     val body: String? = null,
+    val nodes: JsonElement? = null,
+    val plain: String? = null,
+    @SerialName("translation_nodes") val translationNodes: JsonElement? = null,
     val mentions: List<Long> = emptyList(),
     @SerialName("mentioned_me") val mentionedMe: Boolean = false,
     @SerialName("language_id") val languageId: Long? = null,
@@ -150,6 +153,7 @@ data class VerbaMessage(
     val reactionsByEmoji: Map<String, List<Long>> get() = VerbaJson.longListsOf(reactions)
     val translationsByLanguage: Map<String, String> get() = VerbaJson.stringsOf(translations)
     fun translationFor(languageId: Long?): String? = languageId?.let { translationsByLanguage[it.toString()] }?.takeIf { it != body }
+    fun translationNodesFor(languageKey: String): JsonElement? = (translationNodes as? JsonObject)?.get(languageKey)
     val isCallEntry: Boolean get() = call != null
 }
 

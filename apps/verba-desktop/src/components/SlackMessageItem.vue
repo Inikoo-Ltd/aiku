@@ -208,7 +208,7 @@ function onBodyClick(event: MouseEvent) {
             </div>
             <button v-if="isThreadReplyInChannel" type="button" class="thread-origin" @click="emit('thread', message)">{{ t("replied to a thread:") }} <strong v-if="threadParentPreview">{{ threadParentPreview }}</strong></button>
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
-            <InlineMessageEditor v-else-if="editText !== null" :text="editText" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="editText = null" />
+            <InlineMessageEditor v-else-if="editText !== null" :text="editText" mode="slack" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="editText = null" />
             <div v-else-if="nodes" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" :plain-mentions="isOneToOne" /></div>
             <div v-else-if="text" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />
             <template v-for="file in message.files ?? []" :key="file.url">

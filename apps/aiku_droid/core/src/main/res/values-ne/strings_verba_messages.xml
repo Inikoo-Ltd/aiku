@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">अर्को एपमा खोल्नुहोस्</string>
     <string name="verba_video_close">भिडियो बन्द गर्नुहोस्</string>
     <string name="verba_video_pause">भिडियो रोक्नुहोस्</string>
+    <string name="verba_message_unknown_person">अज्ञात</string>
     <string name="verba_task_action">यो सन्देशबाट कार्य बनाउनुहोस्</string>
     <string name="verba_task_title">कार्य बनाउनुहोस्</string>
     <string name="verba_task_priority">प्राथमिकता</string>

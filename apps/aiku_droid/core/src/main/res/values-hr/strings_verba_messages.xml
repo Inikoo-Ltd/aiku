@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">Otvori u drugoj aplikaciji</string>
     <string name="verba_video_close">Zatvori videozapis</string>
     <string name="verba_video_pause">Pauziraj videozapis</string>
+    <string name="verba_message_unknown_person">nepoznato</string>
     <string name="verba_task_action">Stvori zadatak iz ove poruke</string>
     <string name="verba_task_title">Stvori zadatak</string>
     <string name="verba_task_priority">Prioritet</string>

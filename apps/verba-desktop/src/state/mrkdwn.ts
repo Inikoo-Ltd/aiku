@@ -21,7 +21,7 @@ function linkMentions(escaped: string, options: RenderOptions): string {
 
 const markdownLinkPattern = /\[([^\]\n]+)\]\((https?:\/\/[^\s<)]+)\)/g
 
-const emphasisEnd = "(?=[\\s).,!?:;]|$)"
+const emphasisEnd = "(?=[\\s).,!?:;<]|$)"
 
 const emphasisRules: [RegExp, string][] = [
     [new RegExp(`(^|[\\s(])\\*\\*(?=\\S)([^\\n]*?\\S)\\*\\*${emphasisEnd}`, "g"), "strong"],

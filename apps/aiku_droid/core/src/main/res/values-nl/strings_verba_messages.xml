@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">Openen in een andere app</string>
     <string name="verba_video_close">Video sluiten</string>
     <string name="verba_video_pause">Video pauzeren</string>
+    <string name="verba_message_unknown_person">onbekend</string>
     <string name="verba_task_action">Taak maken van dit bericht</string>
     <string name="verba_task_title">Taak maken</string>
     <string name="verba_task_priority">Prioriteit</string>
