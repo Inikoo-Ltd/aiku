@@ -2605,7 +2605,7 @@ test('in-house SKUs get packaging and components with their own approval, shown 
                 && collect($rows)->firstWhere('code', 'BTL-'.$suffix)['skus'] === [$first->tradeUnit->code, $second->tradeUnit->code]
                 && collect($rows)->firstWhere('code', 'CAP-'.$suffix)['approved'] === false
                 && collect($rows)->firstWhere('code', 'CAP-'.$suffix)['can_confirm'] === false)
-            ->where('buyers_list.totals', ['components' => 2, 'approved' => 1, 'confirmed' => 0]));
+            ->where('buyers_list.totals', ['components' => 2, 'approved' => 1, 'confirmed' => 0, 'covered' => 0]));
 
     $confirm = \App\Actions\Goods\ProductDevelopment\Recipe\ConfirmProductDevelopmentComponentPurchase::make();
     expect(fn () => $confirm->action($productDevelopment, $this->user, ['trade_unit_id' => $cap->id, 'confirmed' => true]))->toThrow(ValidationException::class);
@@ -3584,10 +3584,12 @@ test('HELP-5292 the buyer\'s list leaves out orders not received, suggests the n
     $sourced = developmentWithSupplier($this);
     LinkProductDevelopmentSupplierProduct::make()->action($sourced->items->first(), $this->user, ['code' => 'SP-'.Str::upper(Str::random(6)), 'cost' => 1.25, 'units_per_pack' => 1, 'units_per_carton' => 12]);
     $historicSupplierProduct = $sourced->items->first()->fresh()->supplierProduct->historicSupplierProduct;
-    $orderingTag             = function (int $minutesAfterStart) use ($sourced, $historicSupplierProduct, $tag, $productDevelopment) {
+    $otherOrganisation       = \App\Models\SysAdmin\Organisation::where('code', 'pdo2')->first()
+        ?? \App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, [...\App\Models\SysAdmin\Organisation::factory()->definition(), 'code' => 'pdo2', 'type' => \App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP]);
+    $orderingTag             = function (int $minutesAfterStart) use ($sourced, $historicSupplierProduct, $tag, $productDevelopment, $otherOrganisation) {
         $purchaseOrder = purchaseOrderFor($this, $sourced->supplier, $historicSupplierProduct);
         $purchaseOrder->purchaseOrderTransactions()->firstOrFail()->orgStock->tradeUnits()->attach($tag->id, ['quantity' => 1]);
-        $purchaseOrder->updateQuietly(['created_at' => $productDevelopment->created_at->copy()->addMinutes($minutesAfterStart)]);
+        $purchaseOrder->updateQuietly(['organisation_id' => $otherOrganisation->id, 'created_at' => $productDevelopment->created_at->copy()->addMinutes($minutesAfterStart)]);
 
         return $purchaseOrder;
     };

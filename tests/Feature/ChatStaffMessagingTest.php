@@ -3157,6 +3157,7 @@ test('the creator of a private V·Desk is marked, removes people, decides whethe
     actingAs($this->user)->deleteJson(route('grp.chat.staff.conversations.image.destroy', $desk->ulid))->assertSuccessful()->assertJsonPath('data.image', null);
     expect($desk->refresh()->image_id)->toBeNull();
 
+    actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $desk->ulid), ['body' => 'welcome'])->assertSuccessful();
     $memberView = collect(actingAs($member)->getJson(route('grp.chat.staff.conversations.index'))->json('data'))->firstWhere('ulid', $desk->ulid);
     expect($memberView['creator_id'])->toBe($this->user->id)
         ->and($memberView['can_manage'])->toBeFalse()

@@ -33,7 +33,7 @@ class GetStaffConversations
 
     public function handle(User $user): Collection
     {
-        return StaffConversation::query()
+        $conversations = StaffConversation::query()
             ->join('staff_conversation_participants as me', function ($join) use ($user) {
                 $join->on('me.staff_conversation_id', '=', 'staff_conversations.id')
                     ->where('me.user_id', $user->id)
@@ -92,7 +92,6 @@ class GetStaffConversations
                 'participants',
                 'events.actor',
                 'events.subject',
-                'image',
                 'slackChannel:id,detached_at',
                 'context' => fn (MorphTo $morphTo) => $morphTo->morphWith([
                     DeliveryNote::class   => ['organisation', 'warehouse'],
@@ -113,6 +112,10 @@ class GetStaffConversations
             ->orderByRaw('staff_conversations.last_message_at desc nulls last')
             ->limit(100)
             ->get();
+
+        $conversations->filter(fn (StaffConversation $conversation) => $conversation->image_id)->load('image');
+
+        return $conversations;
     }
 
     public function asController(ActionRequest $request): AnonymousResourceCollection

@@ -1647,7 +1647,7 @@ test('INI-644 agent staff report a product the supplier can no longer make, but 
         ->and(NotifyPurchasingOfSupplierCannotMake::summary($submission))->toContain('(agent) said on')->toContain('Production line stopped');
     $this->post($report, ['cannot_make_reason' => 'line_stopped'])->assertSessionHasErrors('cannot_make_reason');
 
-    [, $notTheAgentsProduct] = independentOrgSupplierFixture($this);
+    [, , $notTheAgentsProduct] = independentOrgSupplierFixture($this);
     $this->post(route('grp.models.org.org_supplier_product.cannot_make', [$agentOrganisation->id, $notTheAgentsProduct->id]), ['cannot_make_reason' => 'tooling'])->assertNotFound();
 
     expect(GetPurchaseOrderChangeSupplierOptions::make()->handle($purchaseOrder)['can_rename'])->toBeFalse();

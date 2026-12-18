@@ -12,6 +12,7 @@ use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Models\Catalogue\CatalogueTextVersion;
 use App\Models\Catalogue\Product;
 use App\Models\Catalogue\ProductCategory;
+use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
@@ -40,7 +41,7 @@ class RecordCatalogueTextVersion
 
             $source = $this->resolveSource($model);
 
-            $this->store($model, $field, $model->{$field}, $source, in_array($source, [CatalogueTextVersion::SOURCE_USER, CatalogueTextVersion::SOURCE_RESTORE]) ? auth()->id() : null);
+            $this->store($model, $field, $model->{$field}, $source, in_array($source, [CatalogueTextVersion::SOURCE_USER, CatalogueTextVersion::SOURCE_RESTORE]) ? $this->staffUserId() : null);
 
             if (!in_array($source, CatalogueTextVersion::MASTER_SOURCES) && $source !== CatalogueTextVersion::SOURCE_SYSTEM) {
                 $versions->clone()->whereIn('source', CatalogueTextVersion::MASTER_SOURCES)->whereNull('checked_at')->update(['checked_at' => now()]);
@@ -60,9 +61,14 @@ class RecordCatalogueTextVersion
         }
     }
 
+    private function staffUserId(): ?int
+    {
+        return auth()->user() instanceof User ? auth()->id() : null;
+    }
+
     private function resolveSource(Product|ProductCategory $model): string
     {
-        $source = self::$source ?? (auth()->check() ? CatalogueTextVersion::SOURCE_USER : CatalogueTextVersion::SOURCE_SYSTEM);
+        $source = self::$source ?? ($this->staffUserId() ? CatalogueTextVersion::SOURCE_USER : CatalogueTextVersion::SOURCE_SYSTEM);
 
         if ($source === CatalogueTextVersion::SOURCE_MASTER && $model->shop->language->code !== 'en') {
             return CatalogueTextVersion::SOURCE_AI_TRANSLATION;
