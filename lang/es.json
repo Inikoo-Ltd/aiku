@@ -1,4 +1,5 @@
 {
+    "Bundle :code has been stopped, so it cannot be added to another channel": "El conjunto :code se ha detenido, así que no se puede añadir a otro canal",
     "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "Los productos seleccionados conservan tal cual su precio de :platform. No lo actualizaremos, ni siquiera cuando cambie el PVP.",
     ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": "Se están actualizando :count productos en segundo plano, aproximadamente uno por segundo. Cada nuevo precio aparece en Mis productos en cuanto está listo.",
     "Counted on the :count strongest referring domains we store, not all of them.": "Contado sobre los :count dominios de referencia más fuertes que guardamos, no sobre todos.",

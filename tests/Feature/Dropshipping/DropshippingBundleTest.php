@@ -1354,3 +1354,160 @@ test('a bundle of another channel cannot be changed through store or update', fu
     expect(fn () => StoreOrUpdateBundle::make()->action($this->customerSalesChannel, ['id' => $bundle->id, 'name' => 'Not Mine']))
         ->toThrow(\Illuminate\Database\Eloquent\ModelNotFoundException::class);
 });
+
+test('cloning a channel gives the other channel its own copy of each bundle on its My Bundles tab, once (PRE-203)', function () {
+    $manual = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->first();
+    $from   = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_clone_from']);
+    $to     = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_clone_to']);
+
+    $bundle = StoreBundle::make()->action($from, [
+        'name'     => 'Cloned Bundle',
+        'products' => [
+            ['product_id' => $this->product->id, 'quantity' => 1],
+            ['product_id' => $this->secondProduct->id, 'quantity' => 2],
+        ],
+    ]);
+    $stoppedBundle = StoreBundle::make()->action($from, [
+        'products' => [['product_id' => $this->product->id, 'quantity' => 3]],
+    ]);
+    DeleteBundle::make()->handle($stoppedBundle);
+    \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($from, $this->secondProduct, []);
+
+    \App\Actions\Dropshipping\Aiku\CloneFromChannelToChannel::run($from, $to);
+    \App\Actions\Dropshipping\Aiku\CloneFromChannelToChannel::run($from, $to);
+
+    $copy          = $to->bundles()->sole();
+    $copyPortfolio = $to->portfolios()->where('is_bundle', true)->sole();
+
+    expect($copy->id)->not->toBe($bundle->id)
+        ->and($copy->bundleable_id)->not->toBe($bundle->bundleable_id)
+        ->and($copy->bundleable->name)->toBe('Cloned Bundle')
+        ->and($copy->items()->pluck('quantity', 'item_id')->map(fn ($quantity) => (float) $quantity)->sortKeys()->all())
+        ->toBe([$this->product->id => 1.0, $this->secondProduct->id => 2.0])
+        ->and($copyPortfolio->bundle_id)->toBe($copy->id)
+        ->and($copyPortfolio->item_id)->toBe($copy->bundleable_id)
+        ->and($to->portfolios()->whereIn('item_id', [$bundle->bundleable_id, $stoppedBundle->bundleable_id])->exists())->toBeFalse()
+        ->and($to->portfolios()->where('item_id', $this->secondProduct->id)->where('is_bundle', false)->exists())->toBeTrue()
+        ->and($bundle->refresh()->customer_sales_channel_id)->toBe($from->id)
+        ->and(Portfolio::where('bundle_id', $bundle->id)->sole()->customer_sales_channel_id)->toBe($from->id);
+});
+
+test('a bundle already cloned as a plain product keeps its store link and sku when repaired into the channel\'s own bundle (PRE-203)', function () {
+    $manual = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->first();
+    $from   = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_repair_from']);
+    $to     = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_repair_to']);
+
+    $bundle = StoreBundle::make()->action($from, [
+        'name'     => 'Bundle Cloned Before The Fix',
+        'products' => [['product_id' => $this->product->id, 'quantity' => 2]],
+    ]);
+    Product::whereKey($bundle->bundleable_id)->update(['is_bundle' => false]);
+    $plainPortfolio = \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($to, Product::findOrFail($bundle->bundleable_id), []);
+    Product::whereKey($bundle->bundleable_id)->update(['is_bundle' => true]);
+    $plainPortfolio->update(['platform_product_id' => 'woo-7684', 'sku' => 'listed-sku-x2']);
+
+    $repair = \App\Actions\Maintenance\Dropshipping\RepairBundlePortfoliosOnOtherChannels::make();
+
+    expect($repair->handle($to->id, dryRun: true)['copied'])->toHaveCount(1)
+        ->and($to->bundles()->exists())->toBeFalse();
+
+    $result = $repair->handle($to->id);
+
+    $copy = $to->bundles()->sole();
+    $plainPortfolio->refresh();
+
+    expect($result['copied'][0]['copy'])->toBe($copy->id)
+        ->and($result['copied'][0]['listed'])->toBeTrue()
+        ->and($to->portfolios()->count())->toBe(1)
+        ->and($plainPortfolio->is_bundle)->toBeTrue()
+        ->and($plainPortfolio->bundle_id)->toBe($copy->id)
+        ->and($plainPortfolio->item_id)->toBe($copy->bundleable_id)
+        ->and($plainPortfolio->platform_product_id)->toBe('woo-7684')
+        ->and($plainPortfolio->sku)->toBe('listed-sku-x2')
+        ->and(UpdateBundle::make()->componentsAreLocked($copy))->toBeTrue()
+        ->and($repair->handle($to->id)['copied'])->toBeEmpty();
+
+    DeleteBundle::make()->handle($bundle);
+
+    expect($plainPortfolio->refresh()->status)->toBeTrue()
+        ->and($plainPortfolio->platform_product_id)->toBe('woo-7684');
+});
+
+test('adding another channel\'s bundle to a channel, by api, csv or the catalogue, gives that channel its own copy with what was asked for (PRE-203)', function () {
+    $manual = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->first();
+    $from   = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_add_from']);
+    $to     = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_add_to']);
+
+    $bundle = StoreBundle::make()->action($from, [
+        'name'     => 'Bundle Added Elsewhere',
+        'products' => [['product_id' => $this->product->id, 'quantity' => 2]],
+    ]);
+
+    $portfolio = \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($to, $bundle->bundleable, ['platform_product_id' => 'store-product-9']);
+    $again     = \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($to, $bundle->bundleable->refresh(), []);
+
+    $copy = $to->bundles()->sole();
+
+    expect($portfolio->is_bundle)->toBeTrue()
+        ->and($portfolio->bundle_id)->toBe($copy->id)
+        ->and($portfolio->item_id)->toBe($copy->bundleable_id)
+        ->and($portfolio->customer_sales_channel_id)->toBe($to->id)
+        ->and($portfolio->platform_product_id)->toBe('store-product-9')
+        ->and($again->id)->toBe($portfolio->id)
+        ->and($to->portfolios()->count())->toBe(1)
+        ->and(Portfolio::where('bundle_id', $bundle->id)->sole()->customer_sales_channel_id)->toBe($from->id);
+});
+
+test('a stopped bundle cannot be added to another channel (PRE-203)', function () {
+    $manual = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->first();
+    $from   = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_stopped_from']);
+    $to     = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_stopped_to']);
+
+    $bundle = StoreBundle::make()->action($from, [
+        'products' => [['product_id' => $this->product->id, 'quantity' => 1]],
+    ]);
+    DeleteBundle::make()->handle($bundle);
+
+    expect(fn () => \App\Actions\Dropshipping\Portfolio\StorePortfolio::make()->action($to, $bundle->bundleable->refresh(), []))
+        ->toThrow(\Illuminate\Validation\ValidationException::class)
+        ->and($to->portfolios()->exists())->toBeFalse()
+        ->and($to->bundles()->exists())->toBeFalse();
+});
+
+test('importing another channel\'s bundle code by csv gives the channel its own copy, and a stopped one says so (PRE-203)', function () {
+    $manual = $this->group->platforms()->where('type', PlatformTypeEnum::MANUAL)->first();
+    $from   = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_csv_from']);
+    $to     = StoreCustomerSalesChannel::make()->action($this->customer, $manual, ['reference' => 'pre_203_csv_to']);
+
+    $bundle        = StoreBundle::make()->action($from, ['products' => [['product_id' => $this->product->id, 'quantity' => 2]]]);
+    $stoppedBundle = StoreBundle::make()->action($from, ['products' => [['product_id' => $this->product->id, 'quantity' => 3]]]);
+    DeleteBundle::make()->handle($stoppedBundle);
+
+    $upload = \App\Models\Helpers\Upload::create([
+        'group_id'          => $to->group_id,
+        'organisation_id'   => $to->organisation_id,
+        'model'             => 'Portfolio',
+        'parent_type'       => $to->getMorphClass(),
+        'parent_id'         => $to->id,
+        'original_filename' => 'test.csv',
+        'filename'          => 'test.csv',
+        'filesize'          => 0,
+        'number_rows'       => 0,
+        'number_success'    => 0,
+        'number_fails'      => 0,
+    ]);
+    $import = new \App\Imports\Dropshipping\CustomerSalesChannelPortfoliosImport($to, $upload);
+
+    $record        = $upload->records()->create(['values' => [], 'status' => \App\Enums\Helpers\Import\UploadRecordStatusEnum::PROCESSING]);
+    $stoppedRecord = $upload->records()->create(['values' => [], 'status' => \App\Enums\Helpers\Import\UploadRecordStatusEnum::PROCESSING]);
+    $import->storeModel(collect(['sku' => $bundle->bundleable->code]), $record);
+    $import->storeModel(collect(['sku' => $stoppedBundle->bundleable->refresh()->code]), $stoppedRecord);
+
+    $copy = $to->bundles()->sole();
+
+    expect($record->refresh()->status)->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::COMPLETE->value)
+        ->and($to->portfolios()->sole()->bundle_id)->toBe($copy->id)
+        ->and($to->portfolios()->sole()->is_bundle)->toBeTrue()
+        ->and($stoppedRecord->refresh()->status)->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
+        ->and(json_encode($stoppedRecord->errors))->toContain('has been stopped');
+});

@@ -11,6 +11,7 @@ namespace App\Actions\Dropshipping\Portfolio;
 use App\Actions\Catalogue\Shop\Hydrators\ShopHydratePortfolios;
 use App\Actions\Catalogue\ShopPlatformStats\ShopPlatformStatsHydratePortfolios;
 use App\Actions\CRM\Customer\Hydrators\CustomerHydratePortfolios;
+use App\Actions\Dropshipping\Bundle\CopyBundleToChannel;
 use App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydratePortfolios;
 use App\Actions\Dropshipping\Ebay\Product\CheckEbayPortfolio;
 use App\Actions\Dropshipping\Shopify\Product\CheckShopifyPortfolio;
@@ -23,6 +24,7 @@ use App\Actions\Traits\Rules\WithNoStrictRules;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Models\Catalogue\Product;
 use App\Models\CRM\Customer;
+use App\Models\Dropshipping\Bundle;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\Portfolio;
 use App\Models\Fulfilment\StoredItem;
@@ -53,6 +55,15 @@ class StorePortfolio extends OrgAction
     public function handle(CustomerSalesChannel $customerSalesChannel, Product|StoredItem $item, array $modelData): Portfolio
     {
         $this->assertItemBelongsToChannelShop($customerSalesChannel, $item);
+
+        if ($item instanceof Product && $item->is_bundle && !Arr::get($modelData, 'bundle_id') && $item->bundle) {
+            if ($item->bundle->customer_sales_channel_id !== $customerSalesChannel->id) {
+                return $this->storeCopyOfBundle($customerSalesChannel, $item->bundle, $modelData);
+            }
+
+            data_set($modelData, 'is_bundle', true);
+            data_set($modelData, 'bundle_id', $item->bundle->id);
+        }
 
         $rrp = $item instanceof Product ? $item->dropshippingBasePrice() : 0;
 
@@ -135,6 +146,33 @@ class StorePortfolio extends OrgAction
             CustomerSalesChannelsHydratePortfolios::run($customerSalesChannel);
         }
         ShopPlatformStatsHydratePortfolios::dispatch($portfolio->shop, $portfolio->platform)->delay(max($this->hydratorsDelay, 60));
+
+        return $portfolio;
+    }
+
+    /**
+     * A bundle belongs to one channel, so another channel gets its own copy of it, never a portfolio of its product
+     * (PRE-203). What the caller asked for, such as the id of the product already in the store, goes on the copy.
+     *
+     * @throws \Throwable
+     */
+    private function storeCopyOfBundle(CustomerSalesChannel $customerSalesChannel, Bundle $bundle, array $modelData): Portfolio
+    {
+        if (!$bundle->status) {
+            throw ValidationException::withMessages([
+                'item_id' => __('Bundle :code has been stopped, so it cannot be added to another channel', ['code' => $bundle->bundleable?->code])
+            ]);
+        }
+
+        $copy = CopyBundleToChannel::run($bundle, $customerSalesChannel);
+
+        /** @var Portfolio $portfolio */
+        $portfolio = Portfolio::where('bundle_id', $copy->id)->firstOrFail();
+
+        $requestedData = Arr::whereNotNull(Arr::except($modelData, ['is_bundle', 'bundle_id', 'last_added_at']));
+        if ($requestedData) {
+            $portfolio->update($requestedData);
+        }
 
         return $portfolio;
     }

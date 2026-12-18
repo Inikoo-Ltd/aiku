@@ -1,4 +1,5 @@
 {
+    "Bundle :code has been stopped, so it cannot be added to another channel": "Zestaw :code został zatrzymany, więc nie można go dodać do innego kanału",
     "The selected products keep their :platform price as it is. We will not update them, even when the RRP changes.": "Wybrane produkty zachowują swoją cenę w :platform bez zmian. Nie będziemy jej aktualizować, nawet gdy zmieni się SCD.",
     ":count products are being updated in the background, about one per second. Each new price shows in My Products as soon as it is done.": "Liczba produktów aktualizowanych w tle: :count, mniej więcej jeden na sekundę. Każda nowa cena pojawi się w Moich produktach, gdy tylko będzie gotowa.",
     "Counted on the :count strongest referring domains we store, not all of them.": "Liczone na :count najsilniejszych domenach odsyłających, które przechowujemy, nie na wszystkich.",

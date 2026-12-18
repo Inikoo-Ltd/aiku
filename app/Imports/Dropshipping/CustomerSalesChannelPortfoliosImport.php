@@ -74,7 +74,7 @@ class CustomerSalesChannelPortfoliosImport implements ToCollection, WithHeadingR
                 throw ValidationException::withMessages(['sku' => 'SKU not found in this shop.']);
             }
 
-            if (! $product->is_for_sale) {
+            if (! $product->is_for_sale && ! $product->is_bundle) {
                 throw ValidationException::withMessages(['sku' => 'Product is not for sale.']);
             }
 

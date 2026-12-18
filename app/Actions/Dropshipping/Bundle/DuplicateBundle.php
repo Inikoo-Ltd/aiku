@@ -19,7 +19,8 @@ use App\Models\Helpers\Media;
  * The copy is a new bundle with its own product, sku and unlinked portfolio, so its products can
  * change before it is published, while the original keeps describing what was listed and sold.
  * Given another channel of the same customer, the copy is made there, so a bundle built for one
- * store can be published in another (CUS-1842).
+ * store can be published in another (CUS-1842). The copy keeps the id of the bundle it came from in
+ * data.duplicated_from_bundle_id, so CopyBundleToChannel never copies the same bundle to a channel twice.
  */
 class DuplicateBundle extends OrgAction
 {
@@ -41,6 +42,7 @@ class DuplicateBundle extends OrgAction
                 ->map(fn (BundleItem $item) => ['product_id' => $item->item_id, 'quantity' => $item->quantity])
                 ->all(),
         ]);
+        $copy->update(['data' => array_merge($copy->data, ['duplicated_from_bundle_id' => $bundle->id])]);
 
         $images = $product->images()->wherePivotIn('scope', ['image', 'photo'])->get();
         if ($images->contains(fn (Media $media) => $media->pivot->scope === 'image')) {

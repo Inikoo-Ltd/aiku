@@ -9,11 +9,13 @@
 
 namespace App\Actions\Dropshipping\Aiku;
 
+use App\Actions\Dropshipping\Bundle\CopyBundleToChannel;
 use App\Actions\Dropshipping\CustomerSalesChannel\Hydrators\CustomerSalesChannelsHydratePortfolios;
 use App\Actions\Dropshipping\Portfolio\StorePortfolio;
 use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Events\CloneRetinaPortfolioProgressEvent;
 use App\Models\Catalogue\Product;
+use App\Models\Dropshipping\Bundle;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Fulfilment\StoredItem;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -42,7 +44,11 @@ class CloneFromChannelToChannel implements ShouldBeUnique
             return;
         }
 
-        $items = $fromChannel->portfolios()->pluck('item_id')->toArray();
+        $items = $fromChannel->portfolios()
+            ->whereNot(fn ($query) => $query->where('item_type', class_basename(Product::class))
+                ->whereIn('item_id', Bundle::where('bundleable_type', class_basename(Product::class))->where('status', false)->select('bundleable_id')))
+            ->pluck('item_id')
+            ->toArray();
         $total = count($items);
 
         if ($total === 0) {
@@ -82,7 +88,10 @@ class CloneFromChannelToChannel implements ShouldBeUnique
                     ->where('customer_sales_channel_id', $toChannel->id)
                     ->first();
 
-                if ($existingPortfolio) {
+                if ($item instanceof Product && $item->is_bundle && $item->bundle) {
+                    CopyBundleToChannel::run($item->bundle, $toChannel);
+                    $numberSuccess++;
+                } elseif ($existingPortfolio) {
                     if (!$existingPortfolio->status) {
                         UpdatePortfolio::make()->action($existingPortfolio, [
                             'status' => true
