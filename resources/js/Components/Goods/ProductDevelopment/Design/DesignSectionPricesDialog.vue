@@ -15,6 +15,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import Image from "@common/Components/Image.vue"
 import type { ArtworkRow } from "@/Components/Goods/ProductDevelopment/Design/DesignArtworkPanel.vue"
 import { type SectionPurchasing, noOrganisationReason } from "@/Components/Goods/ProductDevelopment/Design/packagingPurchasing"
+import { type PriceFill, refillPrice } from "@/Components/Goods/ProductDevelopment/Design/sectionPriceFill"
 import { ctrans, ctransChoice } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -48,12 +49,15 @@ const sharedPrice = (rows: ArtworkRow[]) => {
 const chosenCostsDiffer = computed(() => new Set(priceable.value.filter((row) => form.value.artwork_ids.includes(row.artwork!.id)).map(knownPrice).filter((price) => price !== null).map((price) => price.cost)).size > 1)
 const allChosen = computed(() => priceable.value.length > 0 && form.value.artwork_ids.length === priceable.value.length)
 
+const prefilled = ref<PriceFill>({ cost: null, units_per_carton: null })
+
 watch(() => props.section, (section) => {
     errors.value = {}
     const rows = (section?.rows ?? []).filter((row) => row.artwork?.set_price)
     const unpriced = rows.filter((row) => !row.artwork!.price)
     const chosen = unpriced.length ? unpriced : rows
     const shared = sharedPrice(chosen)
+    prefilled.value = shared
     form.value = {
         artwork_ids: chosen.map((row) => row.artwork!.id),
         cost: shared.cost,
@@ -65,8 +69,8 @@ watch(() => props.section, (section) => {
 
 watch(() => form.value.artwork_ids, (artworkIds) => {
     const shared = sharedPrice(priceable.value.filter((row) => artworkIds.includes(row.artwork!.id)))
-    form.value.cost ??= shared.cost
-    form.value.units_per_carton ??= shared.units_per_carton
+    Object.assign(form.value, refillPrice(form.value, prefilled.value, shared))
+    prefilled.value = shared
 })
 
 const typed = (event: InputNumberInputEvent) => typeof event.value === "number" ? event.value : null
