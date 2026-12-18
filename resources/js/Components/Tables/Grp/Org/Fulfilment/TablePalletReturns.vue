@@ -22,6 +22,7 @@ import AddressLocation from "@/Components/Elements/Info/AddressLocation.vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import { RouteParams } from "@/types/route-params"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
+import { ctrans } from "@/Composables/useTrans"
 
 library.add(faPlus)
 
@@ -413,6 +414,17 @@ const locale = inject('locale', aikuLocaleStructure)
 
         <template #cell(dispatched_at)="{ item: palletReturn }">
             {{ useFormatTime(palletReturn.dispatched_at, { localeCode: locale.language.code, formatTime: "hm" })}}
+        </template>
+
+        <template #cell(unique_stored_item_count)="{ item: palletReturn }">
+            <span v-if="Number(palletReturn.unique_stored_item_count) > 0" class="tabular-nums">{{ palletReturn.unique_stored_item_count }}</span>
+            <span v-else class="text-gray-400">-</span>
+        </template>
+
+        <template #cell(tracking)="{ item: palletReturn }">
+            <span v-if="palletReturn.tracking" class="whitespace-nowrap">{{ palletReturn.tracking }}</span>
+            <span v-else-if="palletReturn.is_collection && palletReturn.dispatched_at" class="text-gray-500">{{ ctrans("Collected") }}</span>
+            <span v-else class="text-gray-400">-</span>
         </template>
 
         <template #cell(cancel_at)="{ item: palletReturn }">

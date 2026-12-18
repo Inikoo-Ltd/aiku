@@ -17648,5 +17648,7 @@
     "History of this text": "Bu metnin geçmişi",
     "No versions kept yet.": "Henüz saklanmış sürüm yok.",
     "Could not mark this page as checked.": "Bu sayfa kontrol edildi olarak işaretlenemedi.",
-    "Mark as checked": "Kontrol edildi olarak işaretle"
+    "Mark as checked": "Kontrol edildi olarak işaretle",
+    "Add at least one item to the order before you submit it.": "Siparişi göndermeden önce en az bir ürün ekleyin.",
+    "Choose the delivery address, or set the order as a collection, before you submit it.": "Siparişi göndermeden önce teslimat adresini seçin veya siparişi teslim alma olarak ayarlayın."
 }

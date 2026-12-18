@@ -17,10 +17,12 @@ use App\Models\Fulfilment\PalletReturn;
 use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 use Spatie\QueryBuilder\AllowedFilter;
+use Spatie\QueryBuilder\AllowedSort;
 
 class IndexRetinaPalletReturns extends RetinaAction
 {
@@ -64,11 +66,16 @@ class IndexRetinaPalletReturns extends RetinaAction
             'pallet_return_stats.number_physical_goods as number_physical_goods',
             'pallet_returns.date',
             'pallet_returns.total_amount',
+            'pallet_returns.created_at',
+            'pallet_returns.dispatched_at',
+            'pallet_returns.is_collection',
             'currencies.code as currency_code',
+            DB::raw('(SELECT COUNT(DISTINCT stored_item_id) FROM pallet_return_items WHERE pallet_return_items.pallet_return_id = pallet_returns.id) as unique_stored_item_count'),
+            DB::raw("(SELECT CONCAT_WS(' ', shippers.name, shipments.tracking) FROM model_has_shipments JOIN shipments ON shipments.id = model_has_shipments.shipment_id LEFT JOIN shippers ON shippers.id = shipments.shipper_id WHERE model_has_shipments.model_type = 'PalletReturn' AND model_has_shipments.model_id = pallet_returns.id AND shipments.tracking IS NOT NULL ORDER BY shipments.id DESC LIMIT 1) as tracking"),
         );
         return $queryBuilder
-            ->defaultSort('reference', 'state', 'type', 'date')
-            ->allowedSorts(['reference', 'customer_reference', 'number_pallets'])
+            ->defaultSort('-created_at')
+            ->allowedSorts([AllowedSort::field('created_at', 'pallet_returns.created_at'), 'reference', 'customer_reference', 'number_pallets', 'unique_stored_item_count'])
             ->allowedFilters([$globalSearch])
             ->withPaginator($prefix, tableName: request()->route()->getName())
             ->withQueryString();
@@ -88,11 +95,14 @@ class IndexRetinaPalletReturns extends RetinaAction
                 ->withModelOperations($modelOperations)
                 ->withGlobalSearch()
                 ->column(key: 'state', label: ['fal', 'fa-yin-yang'], type: 'icon')
-                ->column(key: 'created_at', label: __('Created at'), canBeHidden: false, type: 'date')
+                ->column(key: 'created_at', label: __('Created at'), canBeHidden: false, sortable: true, type: 'date')
                 ->column(key: 'reference', label: __('reference number'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'customer_reference', label: __('Your reference'), canBeHidden: false, sortable: true, searchable: true)
                 // ->column(key: 'customer', label: __('Customer'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'number_pallets', label: __('pallets'), canBeHidden: false, sortable: true, searchable: true, type: 'number')
+                ->column(key: 'unique_stored_item_count', label: __('SKO'), canBeHidden: false, sortable: true, align: 'right')
+                ->column(key: 'dispatched_at', label: __('Dispatched'), canBeHidden: false, type: 'date')
+                ->column(key: 'tracking', label: __('Tracking'), canBeHidden: false)
                 ->column(key: 'total_amount', label: __('total amount'), canBeHidden: false, sortable: false, searchable: false, type: 'currency');
         };
     }

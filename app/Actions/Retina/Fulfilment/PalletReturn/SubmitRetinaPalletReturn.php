@@ -13,6 +13,7 @@ use App\Actions\RetinaAction;
 use App\Http\Resources\Fulfilment\PalletReturnResource;
 use App\Models\Fulfilment\PalletReturn;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 class SubmitRetinaPalletReturn extends RetinaAction
@@ -33,6 +34,22 @@ class SubmitRetinaPalletReturn extends RetinaAction
         }
 
         return false;
+    }
+
+    public function afterValidator(Validator $validator, ActionRequest $request): void
+    {
+        if ($this->asAction) {
+            return;
+        }
+
+        /** @var PalletReturn $palletReturn */
+        $palletReturn = $request->route()->parameter('palletReturn');
+
+        if (! $palletReturn->items()->exists()) {
+            $validator->errors()->add('message', __('Add at least one item to the order before you submit it.'));
+        } elseif (! $palletReturn->is_collection && ! $palletReturn->delivery_address_id) {
+            $validator->errors()->add('message', __('Choose the delivery address, or set the order as a collection, before you submit it.'));
+        }
     }
 
     public function jsonResponse(PalletReturn $palletReturn): JsonResource

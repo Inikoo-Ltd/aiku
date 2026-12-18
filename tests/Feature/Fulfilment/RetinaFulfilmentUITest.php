@@ -1378,3 +1378,32 @@ test('only the main user manages the customer web users, and the main user can n
     $this->delete(route('retina.models.web-users.delete', $staffUser->id))->assertRedirect(route('retina.sysadmin.web-users.index'));
     expect(WebUser::withTrashed()->find($staffUser->id))->toBeNull();
 });
+
+test('portal orders list shows the SKOs, the dispatch date and the tracking of each order', function () {
+    actingAs($this->webUser, 'retina');
+
+    $response = $this->get(route('retina.fulfilment.storage.pallet_returns.index'));
+
+    $response->assertInertia(function (AssertableInertia $page) {
+        $page->component('Storage/RetinaPalletReturns')
+            ->has('data.data.0.unique_stored_item_count')
+            ->has('data.data.0.dispatched_at')
+            ->has('data.data.0.tracking')
+            ->has('data.data.0.is_collection');
+    });
+});
+
+test('portal refuses to submit an order with nothing on it', function () {
+    actingAs($this->webUser, 'retina');
+
+    $emptyReturn = StorePalletReturn::make()->action($this->customer->fulfilmentCustomer, [
+        'warehouse_id' => $this->warehouse->id,
+        'state'        => PalletReturnStateEnum::IN_PROCESS,
+    ]);
+    expect($emptyReturn->items()->exists())->toBeFalse();
+
+    $this->post(route('retina.models.pallet-return.submit', $emptyReturn->id))
+        ->assertSessionHasErrors('message');
+
+    expect($emptyReturn->refresh()->state)->toBe(PalletReturnStateEnum::IN_PROCESS);
+});

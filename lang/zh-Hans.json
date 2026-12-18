@@ -39337,5 +39337,7 @@
     "This version could not be restored.": "无法恢复此版本。",
     "History of this text": "此文本的历史记录",
     "No versions kept yet.": "尚未保存任何版本。",
-    "Could not mark this page as checked.": "无法将此页面标记为已检查。"
+    "Could not mark this page as checked.": "无法将此页面标记为已检查。",
+    "Add at least one item to the order before you submit it.": "提交订单前，请至少添加一件商品。",
+    "Choose the delivery address, or set the order as a collection, before you submit it.": "提交订单前，请选择送货地址，或将订单设为自提。"
 }

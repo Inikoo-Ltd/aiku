@@ -2785,5 +2785,7 @@
     "History of this text": "このテキストの履歴",
     "No versions kept yet.": "保存されたバージョンはまだありません。",
     "Could not mark this page as checked.": "このページを確認済みにできませんでした。",
-    "Mark as checked": "確認済みにする"
+    "Mark as checked": "確認済みにする",
+    "Add at least one item to the order before you submit it.": "注文を送信する前に、少なくとも1つの商品を追加してください。",
+    "Choose the delivery address, or set the order as a collection, before you submit it.": "注文を送信する前に、配送先住所を選択するか、注文を引き取りに設定してください。"
 }

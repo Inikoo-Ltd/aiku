@@ -3314,5 +3314,7 @@
     "History of this text": "Šī teksta vēsture",
     "No versions kept yet.": "Versijas vēl nav saglabātas.",
     "Could not mark this page as checked.": "Šo lapu neizdevās atzīmēt kā pārbaudītu.",
-    "Mark as checked": "Atzīmēt kā pārbaudītu"
+    "Mark as checked": "Atzīmēt kā pārbaudītu",
+    "Add at least one item to the order before you submit it.": "Pirms nosūtīšanas pievienojiet pasūtījumam vismaz vienu preci.",
+    "Choose the delivery address, or set the order as a collection, before you submit it.": "Pirms nosūtīšanas izvēlieties piegādes adresi vai iestatiet pasūtījumu kā saņemšanu uz vietas."
 }

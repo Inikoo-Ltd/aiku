@@ -10471,5 +10471,7 @@
     "History of this text": "A szöveg előzményei",
     "No versions kept yet.": "Még nincs mentett verzió.",
     "Could not mark this page as checked.": "Az oldalt nem sikerült ellenőrzöttként megjelölni.",
-    "Mark as checked": "Megjelölés ellenőrzöttként"
+    "Mark as checked": "Megjelölés ellenőrzöttként",
+    "Add at least one item to the order before you submit it.": "Küldés előtt adjon legalább egy tételt a rendeléshez.",
+    "Choose the delivery address, or set the order as a collection, before you submit it.": "Küldés előtt válassza ki a szállítási címet, vagy állítsa be a rendelést személyes átvételre."
 }

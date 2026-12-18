@@ -24514,5 +24514,7 @@
     "History of this text": "यस पाठको इतिहास",
     "No versions kept yet.": "अहिलेसम्म कुनै संस्करण सुरक्षित गरिएको छैन।",
     "Could not mark this page as checked.": "यो पेजलाई जाँचिएको चिन्ह लगाउन सकिएन।",
-    "Mark as checked": "जाँचिएको चिन्ह लगाउनुहोस्"
+    "Mark as checked": "जाँचिएको चिन्ह लगाउनुहोस्",
+    "Add at least one item to the order before you submit it.": "अर्डर पठाउनु अघि कम्तीमा एउटा वस्तु थप्नुहोस्।",
+    "Choose the delivery address, or set the order as a collection, before you submit it.": "अर्डर पठाउनु अघि डेलिभरी ठेगाना छान्नुहोस्, वा अर्डरलाई सङ्कलनको रूपमा सेट गर्नुहोस्।"
 }

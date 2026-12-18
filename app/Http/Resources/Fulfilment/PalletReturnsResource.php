@@ -119,6 +119,8 @@ class PalletReturnsResource extends JsonResource
             'unique_stored_item_count' => $uniqueStoredItemsCount,
             'customer_has_platform_id' => $this->customer_has_platform_id ?? null,
             'from_order_email'         => (bool) ($this->from_order_email ?? false),
+            'tracking'                 => $this->tracking ?? null,
+            'is_collection'            => (bool) ($this->is_collection ?? false),
         ];
     }
 }
