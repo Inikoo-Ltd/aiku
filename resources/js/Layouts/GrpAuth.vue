@@ -15,6 +15,9 @@ import { Head } from "@inertiajs/vue3"
 import AuthMascotFooter from "@/Components/Auth/AuthMascotFooter.vue"
 import AuthQuote from "@/Components/Auth/AuthQuote.vue"
 import { resetAppTitleSuffix, useAppTitleSuffix } from "@/Composables/useAppTitle"
+import { isChristmasSeason } from "@/Composables/useSeason"
+import Snowfall from "@/Components/Seasonal/Snowfall.vue"
+import SantaHat from "@/Components/Seasonal/SantaHat.vue"
 
 const props = defineProps<{
     brandName?: string
@@ -31,6 +34,8 @@ const publicSiteUrl = typeof window !== 'undefined' ? `${window.location.protoco
 
 const background = watercolourBackground()
 
+const isChristmas = isChristmasSeason()
+
 if (props.brandName) {
     useAppTitleSuffix(props.brandName)
     onBeforeUnmount(resetAppTitleSuffix)
@@ -42,9 +47,13 @@ if (props.brandName) {
     <div :style="{'background-image': background, 'background-size': 'cover', 'background-position': 'center'}"
           class="relative min-h-[100dvh] w-screen overflow-hidden flex items-center justify-center bg-[#fbf7ee] sm:px-6 lg:px-8">
         <Head><link rel="stylesheet" href="https://fonts.bunny.net/css?family=caveat:400&display=swap" /></Head>
+        <Snowfall v-if="isChristmas" :count="45" color="#a9c1dc" :max-size="22" />
         <AuthQuote v-if="!brandName" :public-site-url="publicSiteUrl" />
         <a v-if="!brandName" :href="publicSiteUrl" class="absolute top-8 left-10 flex items-center gap-x-3 select-none hover:opacity-80" title="About aiku">
-            <img class="h-14 w-auto" src="/art/invader-sketch.svg" alt="aiku" fetchpriority="high" decoding="async" />
+            <span class="relative">
+                <img class="h-14 w-auto" src="/art/invader-sketch.svg" alt="aiku" fetchpriority="high" decoding="async" />
+                <SantaHat v-if="isChristmas" class="absolute -top-5 left-2 w-10 -rotate-12" />
+            </span>
             <span style="font-family: Georgia, 'Times New Roman', serif" class="text-4xl font-semibold text-[#1c1b22] leading-none tracking-tight">aiku</span>
         </a>
 

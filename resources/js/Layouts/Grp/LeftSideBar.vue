@@ -20,6 +20,8 @@ import { Link, usePage } from "@inertiajs/vue3"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import AuraIcon from "@/Components/Chat/Agent/AuraIcon.vue"
+import Snowfall from "@/Components/Seasonal/Snowfall.vue"
+import { isChristmasSeason } from "@/Composables/useSeason"
 
 library.add(faTasks, faChevronLeft, faSignOutAlt, faSensor, faLifeRing, faHeadset, faCommentAlt, faSignOut, faServer, faRobot, faProjectDiagram, faLightbulbOn, faHatWizard, faParachuteBox)
 
@@ -35,6 +37,8 @@ const handleToggleLeftBar = () => {
 }
 
 const chatRoute = useChatRoute()
+
+const isChristmas = isChristmasSeason()
 
 const scopedModuleRoute = (module: string, page = "index") => {
     const organisation = layout.currentParams?.organisation
@@ -117,6 +121,12 @@ onBeforeUnmount(() => bottomLinksObserver?.disconnect())
 			layout.hasTopBanner ? 'mt-11 lg:mt-16' : 'mt-11 lg:mt-10',
 		]"
         id="leftSidebar">
+        <template v-if="isChristmas">
+            <Snowfall :count="16" :max-size="14" />
+            <svg class="pointer-events-none absolute left-0 h-5 w-full" :class="layout.hasTopBanner ? 'bottom-[60px] lg:bottom-[80px]' : 'bottom-[60px] lg:bottom-16'" viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M0 9 C12 3 22 11 34 7 C46 3 56 10 68 6 C80 2 90 9 100 5 L100 20 L0 20 Z" fill="#ffffff" opacity=".9" />
+            </svg>
+        </template>
         <!-- Toggle: collapse-expand LeftSideBar -->
         <div
             @click="handleToggleLeftBar"
