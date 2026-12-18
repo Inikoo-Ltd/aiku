@@ -45,8 +45,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -428,33 +428,20 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
                 if (mentionMatches.isNotEmpty()) {
                     VerbaSlackMentionSuggestions(matches = mentionMatches, onPick = chat::mention)
                 }
-                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.padding(horizontal = 8.dp, vertical = 8.dp)) {
-                    HeaderlessIcon(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_chat_add), onClick = pickFiles)
-                    VerbaGifButton(onPick = { url ->
+                VerbaMessageBox(
+                    draft = state.draft,
+                    onDraft = chat::onDraft,
+                    placeholder = stringResource(R.string.verba_chat_placeholder, title),
+                    flavour = VerbaFormatFlavour.Slack,
+                    onAttach = pickFiles,
+                    onGif = { url ->
                         chat.onDraft(url)
                         chat.send()
-                    })
-                    VerbaEmojiButton(onPick = { emoji -> chat.onDraft(state.draft + emoji) })
-                    val shape = RoundedCornerShape(20.dp)
-                    BasicTextField(
-                        value = state.draft,
-                        onValueChange = chat::onDraft,
-                        textStyle = TextStyle(fontSize = 15.sp, color = colors.text),
-                        cursorBrush = SolidColor(colors.focus),
-                        maxLines = 6,
-                        decorationBox = { field ->
-                            Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                                if (state.draft.isEmpty()) {
-                                    Text(text = stringResource(R.string.verba_chat_placeholder, title), fontSize = 15.sp, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                field()
-                            }
-                        },
-                        modifier = Modifier.weight(1f).heightIn(min = 40.dp).clip(shape).background(colors.background).border(1.dp, colors.border, shape),
-                    )
+                    },
+                ) {
                     if (state.draft.isNotBlank() && outbox.attachments.isEmpty()) {
                         val polishButton = hub.settings?.polishButton
-                        Box(modifier = Modifier.padding(bottom = 4.dp)) {
+                        Box(modifier = Modifier.padding(end = 6.dp)) {
                             VerbaPolishButton(
                                 isPolishing = state.isPolishing,
                                 isSendingAfter = polishButton != POLISH_ONLY,
@@ -597,6 +584,7 @@ fun SlackMessageRow(
         return
     }
     val name = message.author.name.orEmpty()
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val pressing = if (onLongPress != null && !message.isDeleted) {
         Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.verba_message_actions))
     } else {
@@ -618,11 +606,12 @@ fun SlackMessageRow(
             val web = rememberWebOpener()
             val openLink = LocalVerbaLinkOpener.current ?: web
             val deletedText = stringResource(R.string.verba_slack_deleted)
+            val richText = verbaRichText(message.nodes, hub, verbaTextStyles(isOnColour = false, textColour = colors.text), openLink)
             Text(
                 text = if (message.isDeleted) {
                     AnnotatedString(deletedText)
                 } else {
-                    buildAnnotatedString {
+                    richText ?: buildAnnotatedString {
                         append(message.text)
                         addVerbaLinks(message.text, colors.link, openLink)
                     }

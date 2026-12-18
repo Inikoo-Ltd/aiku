@@ -252,4 +252,16 @@
     <string name="verba_release_calls_summaries">Resumos depois da chamada</string>
     <string name="verba_release_first">Primeira versão</string>
     <string name="verba_release_first_sections">Verbs, V·Ops e V·Desks</string>
+    <string name="verba_formatting">Formatação</string>
+    <string name="verba_formatting_shown">Visível</string>
+    <string name="verba_formatting_hidden">Oculta</string>
+    <string name="verba_format_bold">Negrito</string>
+    <string name="verba_format_italic">Itálico</string>
+    <string name="verba_format_strike">Rasurado</string>
+    <string name="verba_format_numbered">Lista numerada</string>
+    <string name="verba_format_bulleted">Lista com marcas</string>
+    <string name="verba_format_quote">Citação</string>
+    <string name="verba_format_code">Código</string>
+    <string name="verba_format_code_block">Bloco de código</string>
+    <string name="verba_mention_someone">Mencionar alguém</string>
 </resources>

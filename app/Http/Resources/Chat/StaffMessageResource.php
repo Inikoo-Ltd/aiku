@@ -21,6 +21,19 @@ class StaffMessageResource extends JsonResource
 {
     public const array RELATIONS = ['user', 'slackAuthor', 'translations', 'reactions', 'conversation', 'call.users', 'question.user', 'question.agent', 'verbaQuestion.user', 'verbaQuestion.agent', 'approval', 'parent.user', 'parent.slackAuthor', 'alert.acknowledgedBy', 'alert.resolvedBy', 'alert.resolutionMessage', 'resolvedAlert'];
 
+    /**
+     * A page of messages is parsed once (StaffMessageText), only while serving a web request: a queue worker keeps one
+     * request object across jobs, where a prepared page could later answer for an edited message.
+     */
+    public static function collection($resource)
+    {
+        if (is_iterable($resource) && (!app()->runningInConsole() || app()->runningUnitTests())) {
+            \App\Actions\Chat\Staff\Text\StaffMessageText::prepare(request(), $resource);
+        }
+
+        return parent::collection($resource);
+    }
+
     public function toArray($request): array
     {
         $translations = [];
@@ -32,6 +45,8 @@ class StaffMessageResource extends JsonResource
         foreach ($this->reactions as $reaction) {
             $reactions[$reaction->emoji][] = $reaction->user_id;
         }
+
+        $text = \App\Actions\Chat\Staff\Text\StaffMessageText::of($this->resource, $request);
 
         $gifUrl = null;
         if (preg_match('#^https://\S+\.(gif|webp)$#i', (string) $this->body)) {
@@ -46,11 +61,11 @@ class StaffMessageResource extends JsonResource
             'author_key'        => $this->resource->authorKey(),
             'user_avatar'       => $this->resource->authorAvatar(),
             'parent_id'         => $this->parent_id,
-            'reply_to'          => $this->parent_id && $this->relationLoaded('parent') && $this->parent && $this->parent->staff_conversation_id === $this->staff_conversation_id ? [
+            'reply_to'          => \App\Actions\Chat\Staff\Text\StaffMessageText::quotedParent($this->resource) ? [
                 'id'        => $this->parent->id,
                 'user_id'   => $this->parent->user_id,
                 'user_name' => $this->parent->authorName(),
-                'text'      => \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish((string) $this->parent->body), 140) ?: match (true) {
+                'text'      => \Illuminate\Support\Str::limit(\Illuminate\Support\Str::squish((string) $text['parent_plain']), 140) ?: match (true) {
                     $this->parent->isVoice()             => __('Voice message'),
                     $this->parent->isFile() || !empty($this->parent->attachments) => __('Attachment'),
                     $this->parent->hasImage()            => __('Image'),
@@ -61,11 +76,16 @@ class StaffMessageResource extends JsonResource
             'is_pinned'         => $this->pinned_at !== null,
             'is_forwarded'      => (bool) $this->is_forwarded,
             'is_edited'         => $this->edited_at !== null,
-            'body'              => $this->staff_call_id ? \App\Models\Chat\StaffCall::entryText($this->body) : $this->body,
+            'body'              => $text['body_for_old_apps'],
+            'source'            => $this->staff_call_id ? null : $this->body,
+            'format'            => $this->format,
+            'nodes'             => $text['nodes'],
+            'plain'             => $text['plain'],
             'mentions'          => $this->mentions ?? [],
             'mentioned_me'      => in_array($request?->user()?->id ?? auth()->id(), $this->mentions ?? []),
             'language_id'       => $this->language_id,
             'translations'      => (object) $translations,
+            'translation_nodes' => (object) $text['translations'],
             'reactions'         => $reactions,
             'image'             => $this->hasImage() ? $this->imageSources(0, 0, 'attachment') : null,
             'file'              => self::fileOf($this->resource),

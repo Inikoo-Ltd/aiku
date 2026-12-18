@@ -296,7 +296,7 @@ class StaffConversationResource extends JsonResource
             'can_get_help'    => $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && \App\Models\Chat\StaffCall::canBeHeldIn($this->resource) && $participants->count() === 2,
             'can_ask_aiku'    => $viewer && $myPivot && !$myLeftAt && !$this->resource->isBotDirect() && $this->canAskAiku($viewer, $request),
             'last_message_at' => $this->last_message_at,
-            'last_message'    => $this->listedLastMessage(\App\Models\Chat\StaffCall::entryText($this->last_message_body ?? null)),
+            'last_message'    => $this->listedLastMessage(\App\Actions\Chat\Staff\Text\StaffMessageText::previewOf($this->resource, $request)),
             'last_message_is_voice' => (bool) ($this->last_message_is_voice ?? false),
             'last_message_user_id' => $this->last_message_user_id ?? null,
             'unread_count'    => (int) ($this->unread_count ?? 0) + (int) ($this->slack_unread_count ?? 0),

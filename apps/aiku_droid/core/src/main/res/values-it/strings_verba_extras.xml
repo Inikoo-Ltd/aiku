@@ -252,4 +252,16 @@
     <string name="verba_release_calls_summaries">Riepiloghi dopo la chiamata</string>
     <string name="verba_release_first">Prima versione</string>
     <string name="verba_release_first_sections">Verbs, V·Ops e V·Desks</string>
+    <string name="verba_formatting">Formattazione</string>
+    <string name="verba_formatting_shown">Visibile</string>
+    <string name="verba_formatting_hidden">Nascosta</string>
+    <string name="verba_format_bold">Grassetto</string>
+    <string name="verba_format_italic">Corsivo</string>
+    <string name="verba_format_strike">Barrato</string>
+    <string name="verba_format_numbered">Elenco numerato</string>
+    <string name="verba_format_bulleted">Elenco puntato</string>
+    <string name="verba_format_quote">Citazione</string>
+    <string name="verba_format_code">Codice</string>
+    <string name="verba_format_code_block">Blocco di codice</string>
+    <string name="verba_mention_someone">Menziona qualcuno</string>
 </resources>

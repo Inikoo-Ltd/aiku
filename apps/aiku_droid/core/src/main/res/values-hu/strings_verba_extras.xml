@@ -246,4 +246,16 @@
     <string name="verba_release_calls_summaries">Összefoglalók a hívás után</string>
     <string name="verba_release_first">Első kiadás</string>
     <string name="verba_release_first_sections">Verbs, V·Ops és V·Desks</string>
+    <string name="verba_formatting">Formázás</string>
+    <string name="verba_formatting_shown">Látható</string>
+    <string name="verba_formatting_hidden">Rejtett</string>
+    <string name="verba_format_bold">Félkövér</string>
+    <string name="verba_format_italic">Dőlt</string>
+    <string name="verba_format_strike">Áthúzott</string>
+    <string name="verba_format_numbered">Számozott lista</string>
+    <string name="verba_format_bulleted">Felsorolás</string>
+    <string name="verba_format_quote">Idézet</string>
+    <string name="verba_format_code">Kód</string>
+    <string name="verba_format_code_block">Kódblokk</string>
+    <string name="verba_mention_someone">Valaki megemlítése</string>
 </resources>

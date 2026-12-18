@@ -64,7 +64,7 @@ const show = (message: StaffMessage) => {
                             <span class="truncate font-semibold text-gray-800">{{ pin.user_name }}</span>
                             <span class="shrink-0 text-xxs text-gray-400">{{ useFormatTime(pin.created_at, { formatTime: "short-datetime" }) }}</span>
                         </div>
-                        <div class="line-clamp-3 text-xs text-gray-600">{{ pin.body || ctrans("Attachment") }}</div>
+                        <div class="line-clamp-3 text-xs text-gray-600">{{ pin.plain || pin.body || ctrans("Attachment") }}</div>
                     </button>
                 </div>
             </div>

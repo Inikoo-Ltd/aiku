@@ -14,7 +14,6 @@ import VerbaJoinCard from "@/Components/Messaging/VerbaJoinCard.vue"
 import { OPS_CONTEXTS, opsNotNow, recordVerbaJoin, useVerbaOpsJoin, type VerbaSlackJoin } from "@/Composables/useVerbaJoin"
 import VerbaConnectTicketButton from "@/Components/Messaging/VerbaConnectTicketButton.vue"
 import Dialog from "primevue/dialog"
-import Textarea from "primevue/textarea"
 import InputText from "primevue/inputtext"
 import { useLayoutStore } from "@/Stores/layout"
 import { presenceLabel, reachOf, statusOf } from "@/Composables/useStaffPresence"
@@ -79,6 +78,7 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SlackMessageRow, { type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import SlackMessageComposer, { type SlackSentMessage } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 import SlackMessageFiles from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
+import SlackNodes, { type SlackNode } from "@/Components/Messaging/Slack/SlackNodes.vue"
 import { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.vue"
 import { formatBytes } from "@/Composables/useUploadLimits"
 import { useTypeToFocus } from "@/Composables/useTypeToFocus"
@@ -514,6 +514,14 @@ const outsiders = computed<StaffParticipant[]>(() => {
         .map((person) => ({ id: person.id, name: person.name, handle: person.handle, avatar: person.avatar ?? null }))
 })
 const NOT_TOLD = () => ctrans("Not a member of this channel: won't be notified.")
+const nodesOf = (message: StaffMessage): SlackNode[] | null => {
+    if (!showOriginal.value[message.id] && myLanguageId.value && message.translations?.[myLanguageId.value]) {
+        return message.translation_nodes?.[myLanguageId.value] ?? null
+    }
+    return message.client_status ? null : message.nodes ?? null
+}
+const bodyTone = (message: StaffMessage) => (isDesk.value ? "desk" : message.user_id === myId.value ? "own" : "other")
+const notToldIn = (message: StaffMessage) => outsiders.value.filter((person) => !message.mentions?.includes(person.id)).map((person) => person.id)
 const mentionPeople = computed<DeskPerson[]>(() => [
     ...mentionable.value.map((participant) => ({ id: String(participant.id), label: participant.handle ?? participant.name ?? "", avatar: participant.avatar ?? null })),
     ...outsiders.value.map((person) => ({ id: String(person.id), label: person.handle ?? "", avatar: person.avatar ?? null, outside: true })),
@@ -592,12 +600,18 @@ const autoResize = () => {
     el.style.height = Math.min(el.scrollHeight, 120) + "px"
 }
 
-const focusBox = () => (isDesk.value ? composer.value?.focus() : textarea.value?.focus())
+const focusBox = () => (composer.value ? composer.value.focus() : textarea.value?.focus())
 
 const escapeHtml = (text: string) =>
     text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 
-const renderBody = (message: StaffMessage, text: string) => {
+const withHandles = (text: string) =>
+    text.replace(/<@(\d{1,10})>/g, (token, id: string) => {
+        const person = [...participants.value, ...staffHandles.value].find((candidate) => candidate.id === Number(id))
+        return person?.handle ? `@${person.handle}` : token
+    })
+const renderBody = (message: StaffMessage, written: string) => {
+    const text = withHandles(written)
     const handles = new Set(
         ["Aiku", "aiku", ...participants.value.map((p) => p.handle)].filter((h): h is string => !!h)
     )
@@ -1262,15 +1276,12 @@ const editingId = ref<number | null>(null)
 const editDraft = ref("")
 const changeError = ref<{ id: number; text: string } | null>(null)
 const changing = ref(false)
+const editBox = ref<InstanceType<typeof DeskMessageEditor> | null>(null)
 const startEdit = (message: StaffMessage) => {
     changeError.value = null
-    editDraft.value = message.body
+    editDraft.value = message.source ?? message.body
     editingId.value = message.id
-    setTimeout(() => {
-        const box = document.querySelector<HTMLTextAreaElement>(`[data-edit-message="${message.id}"]`)
-        box?.focus()
-        box?.setSelectionRange(box.value.length, box.value.length)
-    })
+    setTimeout(() => editBox.value?.focus())
 }
 const cancelEdit = () => {
     editingId.value = null
@@ -1283,7 +1294,7 @@ const saveEdit = async (message: StaffMessage) => {
         changeError.value = { id: message.id, text: ctrans("Write something before saving") }
         return
     }
-    if (body === message.body) {
+    if (body === (message.source ?? message.body)) {
         cancelEdit()
         return
     }
@@ -1297,21 +1308,6 @@ const saveEdit = async (message: StaffMessage) => {
         changeError.value = { id: message.id, text: exception?.response?.data?.errors?.body?.[0] ?? ctrans("Not saved, try again later") }
     } finally {
         changing.value = false
-    }
-}
-const onEditKeydown = (event: KeyboardEvent, message: StaffMessage) => {
-    if (event.key === "Escape") {
-        event.preventDefault()
-        cancelEdit()
-    } else if (event.key === "Enter" && !event.shiftKey && !isVerbaPhone.value) {
-        event.preventDefault()
-        if (event.ctrlKey || event.metaKey) {
-            const box = event.target as HTMLTextAreaElement
-            box.setRangeText("\n", box.selectionStart, box.selectionEnd, "end")
-            editDraft.value = box.value
-            return
-        }
-        saveEdit(message)
     }
 }
 const deleting = ref<StaffMessage | null>(null)
@@ -1881,7 +1877,18 @@ const onReactionPick = (emoji: string) => {
                                 @error="gifState[message.gif_url] = 'failed'" />
                         </div>
                         <div v-else-if="editingId === message.id" class="mt-0.5 w-full min-w-[16rem]">
-                            <Textarea v-model="editDraft" auto-resize rows="1" class="w-full text-sm" :disabled="changing" :aria-label="ctrans('Edit message')" :data-edit-message="message.id" @keydown="onEditKeydown($event, message)" />
+                            <DeskMessageEditor
+                                :ref="(box) => (editBox = box as InstanceType<typeof DeskMessageEditor> | null)"
+                                v-model="editDraft"
+                                verba-tokens
+                                styled-content
+                                labelled-links
+                                class="w-full"
+                                :disabled="changing"
+                                :people="mentionPeople"
+                                :placeholder="ctrans('Edit message')"
+                                @keydown.esc.prevent="cancelEdit"
+                                @submit="saveEdit(message)" />
                             <div class="mt-1 flex items-center gap-x-2">
                                 <Button type="tertiary" size="xxs" :label="ctrans('Cancel')" :disabled="changing" @click="cancelEdit">
                                     <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
@@ -1893,7 +1900,7 @@ const onReactionPick = (emoji: string) => {
                             </div>
                             <p v-if="changeError?.id === message.id" class="mt-1 text-xs text-red-600" role="alert">{{ changeError.text }}</p>
                         </div>
-                        <div v-else-if="messageText(message) && (!message.voice || showTranscript[message.id])" class="whitespace-pre-wrap break-words"><span v-html="renderBody(message, messageText(message))" /><span v-if="message.is_edited" class="ml-1 text-xs opacity-60">({{ ctrans("edited") }})</span></div>
+                        <div v-else-if="messageText(message) && (!message.voice || showTranscript[message.id])" class="whitespace-pre-wrap break-words"><SlackNodes v-if="nodesOf(message)" :nodes="nodesOf(message)!" :tone="bodyTone(message)" :not-told="notToldIn(message)" /><span v-else v-html="renderBody(message, messageText(message))" /><span v-if="message.is_edited" class="ml-1 text-xs opacity-60">({{ ctrans("edited") }})</span></div>
                         <button
                             v-if="!message.gif_url && hasTranslation(message) && (!message.voice || showTranscript[message.id])"
                             class="text-xxs underline opacity-70 mt-1"
@@ -2183,9 +2190,11 @@ const onReactionPick = (emoji: string) => {
                     <EmojiPicker with-custom @pick="pickEmoji" />
                 </div>
                 <DeskMessageEditor
-                    v-if="isDesk && directRoute === 'aiku'"
+                    v-if="directRoute === 'aiku'"
                     ref="composer"
                     v-model="newMessage"
+                    verba-tokens
+                    styled-content
                     labelled-links
                     class="min-w-0 flex-1"
                     :placeholder="isVerbaPhone ? ctrans('Message :name', { name: displayName }) : ctrans('Write a message…')"

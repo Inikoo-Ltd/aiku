@@ -1,7 +1,7 @@
 {
   "name": "verba-desktop",
   "private": true,
-  "version": "0.2.30",
+  "version": "0.2.31",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -25,6 +25,14 @@
     "@tauri-apps/plugin-opener": "^2",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/extension-mention": "^3.35.2",
+    "@tiptap/extensions": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/suggestion": "^3.35.2",
+    "@tiptap/vue-3": "^3.35.2",
     "country-flag-emoji-polyfill": "^0.1.10",
     "docx-preview": "^0.4.1",
     "emojibase-data": "^16.0.3",

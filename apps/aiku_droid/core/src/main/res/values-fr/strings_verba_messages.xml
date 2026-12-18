@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">Ouvrir dans une autre application</string>
     <string name="verba_video_close">Fermer la vidéo</string>
     <string name="verba_video_pause">Mettre la vidéo en pause</string>
+    <string name="verba_message_unknown_person">inconnu</string>
     <string name="verba_task_action">Créer une tâche à partir de ce message</string>
     <string name="verba_task_title">Créer une tâche</string>
     <string name="verba_task_priority">Priorité</string>

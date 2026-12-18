@@ -68,7 +68,7 @@ class AnswerVerbaQuestion
     public static function post(VerbaQuestion $question, StaffConversation $conversation, string $text, ?int $parentId): StaffMessage
     {
         return SendStaffMessage::make()->handle($conversation, GetAikuAssistant::run($question->group_id), [
-            'body'              => mb_substr(trim($text), 0, self::MAX_LENGTH),
+            'body'              => mb_substr(\App\Actions\Chat\Staff\Text\WriteVerbaText::fromMarkdown(trim($text)), 0, self::MAX_LENGTH),
             'parent_id'         => $parentId,
             'verba_question_id' => $question->id,
             'language_id'       => $question->user->language_id,

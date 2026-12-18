@@ -64,16 +64,20 @@ trait WithMobileStaffChat
     }
 
     /**
-     * @return array{id: int, user: array{id: int, name: string|null}, is_mine: bool, body: string|null, image_url: string|null, created_at: string|null}
+     * @return array{id: int, user: array{id: int, name: string|null}, is_mine: bool, body: string|null, nodes: list<array<string, mixed>>, plain: string, image_url: string|null, created_at: string|null}
      */
     protected function messagePayload(StaffMessage $message, User $user): array
     {
+        $text = \App\Actions\Chat\Staff\Text\StaffMessageText::of($message, request());
+
         return [
             'id'         => $message->id,
             'user'       => $message->user_id ? ['id' => $message->user_id, 'name' => $message->authorName()] : null,
             'author_name' => $message->authorName(),
             'is_mine'    => $message->user_id === $user->id,
-            'body'       => \App\Models\Chat\StaffCall::entryText($message->body),
+            'body'       => $text['body_for_old_apps'],
+            'nodes'      => $text['nodes'],
+            'plain'      => $text['plain'],
             'image_url'  => $message->hasImage() ? Arr::get($message->imageSources(0, 0, 'attachment'), 'original') : null,
             'created_at' => $message->created_at?->toIso8601String(),
         ];

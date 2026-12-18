@@ -61,7 +61,7 @@ const targets = computed(() => {
 const preview = computed(() => {
     const message = props.message
     if (!message) return ""
-    if (message.body?.trim()) return message.body
+    if (message.body?.trim()) return message.plain ?? message.body
     return message.attachments?.length || message.file ? ctrans("Attachment") : ctrans("Image")
 })
 

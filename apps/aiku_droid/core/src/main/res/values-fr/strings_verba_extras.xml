@@ -252,4 +252,16 @@
     <string name="verba_release_calls_summaries">Résumés après l\'appel</string>
     <string name="verba_release_first">Première version</string>
     <string name="verba_release_first_sections">Verbs, V·Ops et V·Desks</string>
+    <string name="verba_formatting">Mise en forme</string>
+    <string name="verba_formatting_shown">Affichée</string>
+    <string name="verba_formatting_hidden">Masquée</string>
+    <string name="verba_format_bold">Gras</string>
+    <string name="verba_format_italic">Italique</string>
+    <string name="verba_format_strike">Barré</string>
+    <string name="verba_format_numbered">Liste numérotée</string>
+    <string name="verba_format_bulleted">Liste à puces</string>
+    <string name="verba_format_quote">Citation</string>
+    <string name="verba_format_code">Code</string>
+    <string name="verba_format_code_block">Bloc de code</string>
+    <string name="verba_mention_someone">Mentionner quelqu’un</string>
 </resources>

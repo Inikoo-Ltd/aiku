@@ -39,15 +39,18 @@ class SendStaffMessage
     {
         self::ensureMayStart($conversation, $sender, $modelData['parent_id'] ?? null);
 
-        $body      = trim((string) ($modelData['body'] ?? ''));
         $forwardOf = ($modelData['forward_of'] ?? null) instanceof StaffMessage ? $modelData['forward_of'] : null;
+        $written   = $forwardOf
+            ? ['body' => (string) $forwardOf->body, 'mentions' => [], 'format' => $forwardOf->format]
+            : [...\App\Actions\Chat\Staff\Text\WriteVerbaText::fromTyped($conversation, trim((string) ($modelData['body'] ?? ''))), 'format' => \App\Actions\Chat\Staff\Text\WriteVerbaText::FORMAT];
 
         $message = $conversation->messages()->create([
             'user_id'     => $sender->id,
             'parent_id'   => $modelData['parent_id'] ?? null,
-            'body'        => $body,
+            'body'        => $written['body'],
+            'format'      => $written['format'],
             'language_id' => $modelData['language_id'] ?? $sender->language_id,
-            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : self::resolveMentions($conversation, $body),
+            'mentions'    => isset($modelData['verba_question_id']) || $forwardOf || ($conversation->isAlertsFeed() && $sender->username === GetAikuAssistant::USERNAME) ? [] : $written['mentions'],
             'verba_question_id' => $modelData['verba_question_id'] ?? null,
             'is_important'      => (bool) ($modelData['is_important'] ?? false),
             'is_forwarded'      => $forwardOf !== null,
@@ -169,35 +172,6 @@ class SendStaffMessage
         } finally {
             config(['media-library.max_file_size' => $mediaLimit]);
         }
-    }
-
-    /**
-     * @return array<int, int>
-     */
-    public static function resolveMentions(StaffConversation $conversation, string $body): array
-    {
-        if (!preg_match_all('/@([\pL\pN._-]+)/u', $body, $matches)) {
-            return [];
-        }
-
-        $participants = $conversation->participants;
-        $mentions     = [];
-
-        foreach ($matches[1] as $token) {
-            if (strcasecmp(rtrim($token, '.'), 'aiku') === 0) {
-                continue;
-            }
-
-            $participant = $participants->first(
-                fn (User $user) => strcasecmp($user->nickname ?? '', $token) === 0 || strcasecmp($user->username ?? '', $token) === 0
-            );
-
-            if ($participant) {
-                $mentions[$participant->id] = $participant->id;
-            }
-        }
-
-        return array_values($mentions);
     }
 
     /**

@@ -32,6 +32,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property int|null $pinned_by_user_id
  * @property int|null $parent_id
  * @property string $body
+ * @property int|null $format
  * @property array{name: string, size: int, mime: string}|null $file
  * @property array<int, array{media_id: int, name: string, size: int, mime: string, is_image: bool}>|null $attachments
  */
@@ -57,6 +58,7 @@ class StaffMessage extends Model implements HasMedia
             'pinned_at'    => 'datetime',
             'edited_at'    => 'datetime',
             'previous_bodies' => 'array',
+            'format'          => 'integer',
         ];
     }
 

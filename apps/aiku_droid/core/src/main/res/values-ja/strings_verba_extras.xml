@@ -240,4 +240,16 @@
     <string name="verba_release_calls_summaries">通話後の要約</string>
     <string name="verba_release_first">最初のリリース</string>
     <string name="verba_release_first_sections">Verbs、V·Ops、V·Desks</string>
+    <string name="verba_formatting">書式</string>
+    <string name="verba_formatting_shown">表示中</string>
+    <string name="verba_formatting_hidden">非表示</string>
+    <string name="verba_format_bold">太字</string>
+    <string name="verba_format_italic">斜体</string>
+    <string name="verba_format_strike">取り消し線</string>
+    <string name="verba_format_numbered">番号付きリスト</string>
+    <string name="verba_format_bulleted">箇条書き</string>
+    <string name="verba_format_quote">引用</string>
+    <string name="verba_format_code">コード</string>
+    <string name="verba_format_code_block">コードブロック</string>
+    <string name="verba_mention_someone">メンションする</string>
 </resources>

@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">Apri in un\'altra app</string>
     <string name="verba_video_close">Chiudi video</string>
     <string name="verba_video_pause">Metti in pausa il video</string>
+    <string name="verba_message_unknown_person">sconosciuto</string>
     <string name="verba_task_action">Crea un\'attività da questo messaggio</string>
     <string name="verba_task_title">Crea un\'attività</string>
     <string name="verba_task_priority">Priorità</string>

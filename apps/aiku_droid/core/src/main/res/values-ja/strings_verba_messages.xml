@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">別のアプリで開く</string>
     <string name="verba_video_close">動画を閉じる</string>
     <string name="verba_video_pause">動画を一時停止</string>
+    <string name="verba_message_unknown_person">不明</string>
     <string name="verba_task_action">このメッセージからタスクを作成</string>
     <string name="verba_task_title">タスクを作成</string>
     <string name="verba_task_priority">優先度</string>

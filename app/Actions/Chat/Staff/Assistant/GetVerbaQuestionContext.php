@@ -56,7 +56,7 @@ class GetVerbaQuestionContext
                 'from'        => $message->authorName(),
                 'at'          => $message->created_at?->toIso8601String(),
                 'reply_to'    => $message->parent_id,
-                'text'        => $message->id === $asked->id ? $message->body : Str::limit($message->body, self::MESSAGE_LENGTH),
+                'text'        => $message->id === $asked->id ? \App\Actions\Chat\Staff\Text\StaffMessageText::forOldApps($message) : Str::limit(\App\Actions\Chat\Staff\Text\StaffMessageText::forOldApps($message), self::MESSAGE_LENGTH),
                 'is_question' => $message->id === $asked->id,
             ])
             ->values()

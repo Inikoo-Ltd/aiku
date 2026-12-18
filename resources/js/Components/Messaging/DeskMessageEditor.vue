@@ -21,7 +21,7 @@ import { ctrans } from "@/Composables/useTrans"
 import ChatFormattingToolbar from "@/Components/Chat/ChatFormattingToolbar.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import { DESK_EMOJI_NAMES } from "@/Components/Messaging/deskEmojiNames"
-import { boxTextToDoc, deskDocToSlackText } from "@/Components/Messaging/deskMarkup"
+import { boxTextToDoc, deskDocToSlackText, verbaTextToBox } from "@/Components/Messaging/deskMarkup"
 import EmojiPicker from "@/Components/Messaging/EmojiPicker.vue"
 import { loadCustomEmoji, pickableCustomEmoji } from "@/Composables/useCustomEmoji"
 import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
@@ -46,6 +46,7 @@ const props = withDefaults(defineProps<{
     people?: DeskPerson[]
     channels?: DeskPerson[]
     mentionTokens?: boolean
+    verbaTokens?: boolean
     styledContent?: boolean
     labelledLinks?: boolean
     canSend?: boolean
@@ -163,6 +164,14 @@ const DeskKeys = Extension.create({
                 return submit()
             },
             "Mod-Enter": newLine,
+            "Mod-Shift-x": () => this.editor.commands.toggleStrike(),
+            "Mod-Shift-c": () => this.editor.commands.toggleCode(),
+            "Mod-Alt-Shift-c": () => this.editor.commands.toggleCodeBlock(),
+            "Mod-Shift-9": () => this.editor.commands.toggleBlockquote(),
+            "Mod-Shift-u": () => {
+                formattingToolbar.value?.openLinkFromKeyboard()
+                return true
+            },
             "Ctrl-Enter": newLine,
             "Shift-Enter": newLine,
             ArrowUp: () => {
@@ -174,11 +183,14 @@ const DeskKeys = Extension.create({
     },
 })
 
+const formattingToolbar = ref<InstanceType<typeof ChatFormattingToolbar> | null>(null)
+const boxText = (value: string) => (props.verbaTokens ? verbaTextToBox(value) : value)
+
 let lastEmitted = props.modelValue
 
 const editor = useEditor({
     editable: !props.disabled,
-    content: props.modelValue ? { type: "doc", content: boxTextToDoc(props.modelValue, props.people, props.channels, props.styledContent, props.labelledLinks) } : undefined,
+    content: props.modelValue ? { type: "doc", content: boxTextToDoc(boxText(props.modelValue), props.people, props.channels, props.styledContent, props.labelledLinks) } : undefined,
     extensions: [
         StarterKit.configure({ heading: false, horizontalRule: false, link: false, underline: false, trailingNode: false }),
         Link.configure({ autolink: true, openOnClick: false, HTMLAttributes: { class: "text-[#1264a3] underline", target: null, rel: null } }),
@@ -236,7 +248,7 @@ const editor = useEditor({
         },
     },
     onUpdate: ({ editor: current }) => {
-        lastEmitted = deskDocToSlackText(current.getJSON() as any, props.mentionTokens, props.labelledLinks)
+        lastEmitted = deskDocToSlackText(current.getJSON() as any, props.verbaTokens ? "verba" : props.mentionTokens, props.labelledLinks)
         emit("update:modelValue", lastEmitted)
     },
 })
@@ -244,7 +256,7 @@ const editor = useEditor({
 watch(() => props.modelValue, (value) => {
     if (!editor.value || value === lastEmitted) return
     lastEmitted = value
-    editor.value.commands.setContent(value ? boxTextToDoc(value, props.people, props.channels, props.styledContent, props.labelledLinks) : "", { emitUpdate: false })
+    editor.value.commands.setContent(value ? boxTextToDoc(boxText(value), props.people, props.channels, props.styledContent, props.labelledLinks) : "", { emitUpdate: false })
 })
 
 watch(() => props.disabled, (disabled) => editor.value?.setEditable(!disabled))
@@ -329,7 +341,7 @@ defineExpose({
 
         <div class="desk-box rounded-lg border border-[color:var(--vx-heat-1,#d1d5db)] bg-white transition-shadow focus-within:border-[color:var(--vx-heat-3,#9ca3af)] focus-within:shadow-[0_1px_4px_rgba(0,0,0,0.12)]" :class="[disabled ? 'opacity-60' : '', isCompact && 'is-compact', hasText && 'has-text']">
             <div v-show="!isVerbaPhone || isFormatting" class="desk-formatting desk-toolbar flex items-center gap-x-0.5 rounded-t-lg bg-[var(--vx-heat-panel,#f9fafb)] px-1.5 py-1">
-                <ChatFormattingToolbar :editor="editor" allow-link />
+                <ChatFormattingToolbar ref="formattingToolbar" :editor="editor" allow-link />
                 <span class="mx-1 h-5 w-px bg-[var(--vx-heat-1,#e5e7eb)]" aria-hidden="true" />
                 <button
                     v-for="button in extraButtons"

@@ -1,66 +1,33 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from "vue"
+import { onMounted, ref } from "vue"
 import { t } from "../i18n"
 import { faBold, faBracketsCurly, faCode, faItalic, faListOl, faListUl, faQuoteRight, faStrikethrough } from "../icons"
 import Icon from "./Icon.vue"
-import { replaceText } from "../state/textField"
+import RichMessageBox, { type BoxFormat } from "./RichMessageBox.vue"
+import { activeConversation, verba } from "../state/verba"
 
-const props = defineProps<{ text: string, isSaving?: boolean, problem?: string | null }>()
+const props = withDefaults(defineProps<{ text: string, mode?: "verba" | "slack", isSaving?: boolean, problem?: string | null }>(), { mode: "verba" })
 const emit = defineEmits<{ save: [text: string], cancel: [] }>()
 
 const draft = ref(props.text)
-const field = ref<HTMLTextAreaElement | null>(null)
+const box = ref<InstanceType<typeof RichMessageBox> | null>(null)
 
-function fit() {
-    const element = field.value
-    if (element) {
-        element.style.height = "auto"
-        element.style.height = `${Math.min(element.scrollHeight, 360)}px`
-    }
+onMounted(() => box.value?.focus())
+
+function format(kind: BoxFormat) {
+    box.value?.toggle(kind)
 }
 
-onMounted(async () => {
-    await nextTick()
-    fit()
-    field.value?.focus()
-    field.value?.setSelectionRange(draft.value.length, draft.value.length)
-})
-
-function wrap(before: string, after = before) {
-    const element = field.value
-    if (!element) {
-        return
+function labelOf(id: string): string {
+    if (id.startsWith("!")) {
+        return id.slice(1)
     }
-    const start = element.selectionStart
-    const end = element.selectionEnd
-    const selected = draft.value.slice(start, end)
-    replaceText(element, start, end, before + selected + after, start + before.length, start + before.length + selected.length)
-    void nextTick(fit)
-}
-
-function list(isNumbered: boolean) {
-    const element = field.value
-    if (!element) {
-        return
+    if (props.mode !== "verba") {
+        return id
     }
-    const selectionStart = element.selectionStart
-    const selectionEnd = element.selectionEnd
-    const start = draft.value.lastIndexOf("\n", selectionStart - 1) + 1
-    const nextBreak = draft.value.indexOf("\n", selectionEnd)
-    const end = nextBreak === -1 ? draft.value.length : nextBreak
-    const lines = draft.value.slice(start, end).split("\n").map((line, index) => `${isNumbered ? `${index + 1}.` : "•"} ${line.replace(/^(\d+\.|•|-)\s+/, "")}`).join("\n")
-    replaceText(element, start, end, lines)
-    void nextTick(fit)
-}
-
-function quote() {
-    const element = field.value
-    if (!element) {
-        return
-    }
-    const start = draft.value.lastIndexOf("\n", element.selectionStart - 1) + 1
-    replaceText(element, start, start, "> ")
-    void nextTick(fit)
+    const userId = Number(id)
+    const person = activeConversation.value?.participants.find((participant) => participant.id === userId) ?? verba.coworkers.find((coworker) => coworker.id === userId)
+    return person?.handle ?? person?.name ?? id
 }
 
 function save() {
@@ -69,20 +36,19 @@ function save() {
     }
 }
 
-function onKey(event: KeyboardEvent) {
-    if (event.key === "Escape") {
-        event.preventDefault()
-        emit("cancel")
-    } else if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.isComposing) {
-        event.preventDefault()
-        save()
-    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "b") {
-        event.preventDefault()
-        wrap("*")
-    } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "i") {
-        event.preventDefault()
-        wrap("_")
+function onKey(event: KeyboardEvent): boolean {
+    if (event.isComposing) {
+        return false
     }
+    if (event.key === "Escape") {
+        emit("cancel")
+        return true
+    }
+    if (event.key === "Enter" && !event.shiftKey && !event.ctrlKey && !event.metaKey && !box.value?.isInStructure()) {
+        save()
+        return true
+    }
+    return false
 }
 </script>
 
@@ -90,18 +56,18 @@ function onKey(event: KeyboardEvent) {
     <div class="inline-editor" @click.stop>
         <div class="box">
             <div class="format-bar" role="toolbar" :aria-label="t('Formatting')">
-                <button type="button" class="tool" :title="t('Bold (Ctrl+B)')" :aria-label="t('Bold')" @mousedown.prevent @click="wrap('*')"><Icon :icon="faBold" /></button>
-                <button type="button" class="tool" :title="t('Italic (Ctrl+I)')" :aria-label="t('Italic')" @mousedown.prevent @click="wrap('_')"><Icon :icon="faItalic" /></button>
-                <button type="button" class="tool" :title="t('Strikethrough (Ctrl+Shift+X)')" :aria-label="t('Strikethrough')" @mousedown.prevent @click="wrap('~')"><Icon :icon="faStrikethrough" /></button>
+                <button type="button" class="tool" :title="t('Bold (Ctrl+B)')" :aria-label="t('Bold')" @mousedown.prevent @click="format('bold')"><Icon :icon="faBold" /></button>
+                <button type="button" class="tool" :title="t('Italic (Ctrl+I)')" :aria-label="t('Italic')" @mousedown.prevent @click="format('italic')"><Icon :icon="faItalic" /></button>
+                <button type="button" class="tool" :title="t('Strikethrough (Ctrl+Shift+X)')" :aria-label="t('Strikethrough')" @mousedown.prevent @click="format('strike')"><Icon :icon="faStrikethrough" /></button>
                 <span class="divider" aria-hidden="true" />
-                <button type="button" class="tool" :title="t('Numbered list')" :aria-label="t('Numbered list')" @mousedown.prevent @click="list(true)"><Icon :icon="faListOl" /></button>
-                <button type="button" class="tool" :title="t('Bulleted list')" :aria-label="t('Bulleted list')" @mousedown.prevent @click="list(false)"><Icon :icon="faListUl" /></button>
+                <button type="button" class="tool" :title="t('Numbered list')" :aria-label="t('Numbered list')" @mousedown.prevent @click="format('orderedList')"><Icon :icon="faListOl" /></button>
+                <button type="button" class="tool" :title="t('Bulleted list')" :aria-label="t('Bulleted list')" @mousedown.prevent @click="format('bulletList')"><Icon :icon="faListUl" /></button>
                 <span class="divider" aria-hidden="true" />
-                <button type="button" class="tool" :title="t('Quote')" :aria-label="t('Quote')" @mousedown.prevent @click="quote"><Icon :icon="faQuoteRight" /></button>
-                <button type="button" class="tool" :title="t('Code')" :aria-label="t('Code')" @mousedown.prevent @click="wrap('`')"><Icon :icon="faCode" /></button>
-                <button type="button" class="tool" :title="t('Code block')" :aria-label="t('Code block')" @mousedown.prevent @click="wrap('```\n', '\n```')"><Icon :icon="faBracketsCurly" /></button>
+                <button type="button" class="tool" :title="t('Quote')" :aria-label="t('Quote')" @mousedown.prevent @click="format('blockquote')"><Icon :icon="faQuoteRight" /></button>
+                <button type="button" class="tool" :title="t('Code')" :aria-label="t('Code')" @mousedown.prevent @click="format('code')"><Icon :icon="faCode" /></button>
+                <button type="button" class="tool" :title="t('Code block')" :aria-label="t('Code block')" @mousedown.prevent @click="format('codeBlock')"><Icon :icon="faBracketsCurly" /></button>
             </div>
-            <textarea ref="field" v-model="draft" rows="1" maxlength="5000" :aria-label="t('Edit message')" @input="fit" @keydown="onKey" />
+            <RichMessageBox ref="box" v-model="draft" :placeholder="t('Edit message')" :mode="mode" :label-of="labelOf" :on-key="onKey" />
             <div class="footer">
                 <span class="hint">{{ t("Enter saves, Shift+Enter adds a new line, Esc cancels") }}</span>
                 <button type="button" class="button" :disabled="isSaving" @click="emit('cancel')">{{ t("Cancel") }}</button>
@@ -161,20 +127,17 @@ function onKey(event: KeyboardEvent) {
     background: var(--chat-line-strong);
 }
 
-textarea {
+.rich-box {
     display: block;
     width: 100%;
-    box-sizing: border-box;
-    border: 0;
-    outline: none;
-    resize: none;
-    background: transparent;
-    padding: 8px 14px 4px;
-    min-height: 40px;
-    color: var(--chat-text);
-    font: inherit;
     font-size: 15px;
     line-height: 1.45;
+}
+
+.rich-box :deep(.ProseMirror) {
+    padding: 8px 14px 4px;
+    min-height: 40px;
+    max-height: 360px;
 }
 
 .footer {

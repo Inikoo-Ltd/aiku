@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">Atvērt citā lietotnē</string>
     <string name="verba_video_close">Aizvērt video</string>
     <string name="verba_video_pause">Pauzēt video</string>
+    <string name="verba_message_unknown_person">nezināms</string>
     <string name="verba_task_action">Izveidot uzdevumu no šī ziņojuma</string>
     <string name="verba_task_title">Izveidot uzdevumu</string>
     <string name="verba_task_priority">Prioritāte</string>

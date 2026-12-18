@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">Відкрити в іншому застосунку</string>
     <string name="verba_video_close">Закрити відео</string>
     <string name="verba_video_pause">Призупинити відео</string>
+    <string name="verba_message_unknown_person">невідомо</string>
     <string name="verba_task_action">Створити завдання з цього повідомлення</string>
     <string name="verba_task_title">Створити завдання</string>
     <string name="verba_task_priority">Пріоритет</string>

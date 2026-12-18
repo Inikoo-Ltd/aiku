@@ -1,5 +1,55 @@
 [
     {
+        "version": "0.2.31",
+        "date": "2026-12-18",
+        "title": "Formatting as you type",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "See your formatting as you write.",
+                        "text": "The message box shows bold, italic, strikethrough, code, quotes and lists as you type them, instead of the marks around the words."
+                    },
+                    {
+                        "lead": "Shortcuts for every format.",
+                        "text": "Ctrl+B bold, Ctrl+I italic, Ctrl+Shift+X strikethrough, Ctrl+Shift+C code, Ctrl+Alt+Shift+C a code block, Ctrl+Shift+9 a quote, Ctrl+Shift+7 and Ctrl+Shift+8 lists, and Ctrl+K or Ctrl+Shift+U for a link."
+                    },
+                    {
+                        "lead": "Mentions stay with the person.",
+                        "text": "Someone you pick after @ stays that person in the message, also if they change their name later."
+                    },
+                    {
+                        "lead": "Editing looks the same.",
+                        "text": "Editing a message you sent opens the same box, with its formatting and mentions in place."
+                    }
+                ]
+            },
+            {
+                "heading": "Keyboard",
+                "tone": "amber",
+                "items": [
+                    {
+                        "lead": "Polish & send is Ctrl+Shift+Enter.",
+                        "text": "Ctrl+Enter now adds a new line, like Shift+Enter. Enter still sends."
+                    }
+                ]
+            },
+            {
+                "heading": "Fixes",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Messages show the same here and on the web.",
+                        "text": "A message looks the same in Verba Desktop and on the website, formatting and mentions included, and formatting inside formatting shows properly."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.30",
         "date": "2026-12-17",
         "title": "PDFs open in Preview",

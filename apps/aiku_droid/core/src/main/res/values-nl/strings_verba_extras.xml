@@ -246,4 +246,16 @@
     <string name="verba_release_calls_summaries">Samenvattingen na het gesprek</string>
     <string name="verba_release_first">Eerste release</string>
     <string name="verba_release_first_sections">Verbs, V·Ops en V·Desks</string>
+    <string name="verba_formatting">Opmaak</string>
+    <string name="verba_formatting_shown">Zichtbaar</string>
+    <string name="verba_formatting_hidden">Verborgen</string>
+    <string name="verba_format_bold">Vet</string>
+    <string name="verba_format_italic">Cursief</string>
+    <string name="verba_format_strike">Doorhalen</string>
+    <string name="verba_format_numbered">Genummerde lijst</string>
+    <string name="verba_format_bulleted">Lijst met opsommingstekens</string>
+    <string name="verba_format_quote">Citaat</string>
+    <string name="verba_format_code">Code</string>
+    <string name="verba_format_code_block">Codeblok</string>
+    <string name="verba_mention_someone">Iemand vermelden</string>
 </resources>

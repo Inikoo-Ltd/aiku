@@ -42,6 +42,7 @@
     <string name="verba_video_open_elsewhere">在其他应用中打开</string>
     <string name="verba_video_close">关闭视频</string>
     <string name="verba_video_pause">暂停视频</string>
+    <string name="verba_message_unknown_person">未知</string>
     <string name="verba_task_action">根据此消息创建任务</string>
     <string name="verba_task_title">创建任务</string>
     <string name="verba_task_priority">优先级</string>

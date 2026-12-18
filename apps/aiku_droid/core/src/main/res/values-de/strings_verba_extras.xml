@@ -246,4 +246,16 @@
     <string name="verba_release_calls_summaries">Zusammenfassungen nach dem Anruf</string>
     <string name="verba_release_first">Erste Version</string>
     <string name="verba_release_first_sections">Verbs, V·Ops und V·Desks</string>
+    <string name="verba_formatting">Formatierung</string>
+    <string name="verba_formatting_shown">Eingeblendet</string>
+    <string name="verba_formatting_hidden">Ausgeblendet</string>
+    <string name="verba_format_bold">Fett</string>
+    <string name="verba_format_italic">Kursiv</string>
+    <string name="verba_format_strike">Durchgestrichen</string>
+    <string name="verba_format_numbered">Nummerierte Liste</string>
+    <string name="verba_format_bulleted">Aufzählung</string>
+    <string name="verba_format_quote">Zitat</string>
+    <string name="verba_format_code">Code</string>
+    <string name="verba_format_code_block">Codeblock</string>
+    <string name="verba_mention_someone">Jemanden erwähnen</string>
 </resources>

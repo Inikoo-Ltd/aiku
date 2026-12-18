@@ -841,6 +841,9 @@ private fun MessageContent(
     val web = rememberWebOpener()
     val openLink = LocalVerbaLinkOpener.current ?: web
     val linkColour = if (isOnColour) textColour else colors.link
+    val translationKey = hub.settings?.languageId?.toString()
+    val shownNodes = if (isTranslated && translation != null && translationKey != null) message.translationNodesFor(translationKey) else message.nodes
+    val richText = verbaRichText(shownNodes, hub, verbaTextStyles(isOnColour, textColour), openLink)
 
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (message.isPinned) {
@@ -883,7 +886,7 @@ private fun MessageContent(
         message.voice?.let { voice -> VerbaVoiceNote(message = message, voice = voice, textColour = textColour) }
         if (!shownBody.isNullOrBlank() && message.gifUrl == null) {
             Text(
-                text = highlighted(
+                text = richText ?: highlighted(
                     text = shownBody,
                     mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName) + mentionHandles,
                     linkColour = linkColour,
@@ -1156,38 +1159,16 @@ private fun VerbaComposer(
         if (state.isSending && state.attachments.isNotEmpty()) {
             VerbaSendingLine(progress = state.sendProgress)
         }
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+        VerbaMessageBox(
+            draft = state.draft,
+            onDraft = onDraft,
+            placeholder = placeholder,
+            flavour = VerbaFormatFlavour.Verba,
+            onAttach = { picker.launch(arrayOf("*/*")) },
+            onGif = { url -> onDraft(url); onSend() },
         ) {
-            HeaderlessIcon(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_chat_add), onClick = { picker.launch(arrayOf("*/*")) })
-            VerbaGifButton(onPick = { url -> onDraft(url); onSend() })
-            VerbaEmojiButton(onPick = { emoji -> onDraft(state.draft + emoji) })
-            val shape = RoundedCornerShape(20.dp)
-            BasicTextField(
-                value = state.draft,
-                onValueChange = onDraft,
-                textStyle = TextStyle(fontSize = 15.sp, color = colors.text),
-                cursorBrush = SolidColor(colors.focus),
-                maxLines = 6,
-                decorationBox = { field ->
-                    Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                        if (state.draft.isEmpty()) {
-                            Text(text = placeholder, fontSize = 15.sp, color = colors.textTertiary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        field()
-                    }
-                },
-                modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 40.dp)
-                    .clip(shape)
-                    .background(colors.background)
-                    .border(1.dp, colors.border, shape),
-            )
             if (onPolish != null && state.draft.isNotBlank() && state.attachments.isEmpty()) {
-                Box(modifier = Modifier.padding(bottom = 4.dp)) {
+                Box(modifier = Modifier.padding(end = 6.dp)) {
                     VerbaPolishButton(isPolishing = state.isPolishing, isSendingAfter = isPolishSendingAfter, onClick = onPolish)
                 }
             }

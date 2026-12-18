@@ -322,10 +322,11 @@ class GetVerbaActivity
         $verba  = StaffMessage::whereIn('id', $rows->where('source', 'verba')->pluck('id'))
             ->with(['user', 'slackAuthor', 'conversation.participants:id,username,contact_name,nickname,image_id'])->get()->keyBy('id');
         $nodes  = FormatSlackMessages::make()->namingPrivateChannelsFor($user)->handle($slack->values());
+        $verbaNodes = \App\Actions\Chat\Staff\Text\ParseVerbaText::make()->handle($verba->values(), $user);
         $summaries = StaffCallRecording::whereIn('id', $rows->where('source', 'summary')->pluck('id'))
             ->with(['call.conversation.participants:id,username,contact_name,nickname,image_id', 'call.meeting'])->get()->keyBy('id');
 
-        return $rows->map(function (array $row) use ($slack, $verba, $summaries, $nodes, $user, $isUnread) {
+        return $rows->map(function (array $row) use ($slack, $verba, $summaries, $nodes, $verbaNodes, $user, $isUnread) {
             if ($row['source'] === 'summary') {
                 $recording = $summaries->get($row['id']);
 
@@ -352,7 +353,7 @@ class GetVerbaActivity
                 'at'        => $row['at']->toIso8601String(),
                 'is_unread' => $isUnread($row),
                 'read_key'  => self::readKey($row),
-                ...($row['source'] === 'slack' ? $this->slackRow($message, $nodes[$message->id] ?? []) : $this->staffRow($message, $user)),
+                ...($row['source'] === 'slack' ? $this->slackRow($message, $nodes[$message->id] ?? []) : $this->staffRow($message, $user, $verbaNodes[$message->id] ?? [])),
             ];
         })->filter()->values()->all();
     }
@@ -392,7 +393,10 @@ class GetVerbaActivity
     /**
      * @return array<string, mixed>
      */
-    private function staffRow(StaffMessage $message, User $user): array
+    /**
+     * @param  list<array<string, mixed>>  $nodes
+     */
+    private function staffRow(StaffMessage $message, User $user, array $nodes): array
     {
         $conversation = $message->conversation;
         $body         = (string) $message->body;
@@ -407,7 +411,7 @@ class GetVerbaActivity
                 : ($conversation->name ?: $conversation->participants->where('id', '!=', $user->id)->map->chatName()->join(', ')),
             'text'   => match (true) {
                 $isGif             => __('GIF'),
-                $body !== ''       => Str::limit(Str::squish($body), self::EXCERPT_CHARACTERS),
+                $body !== ''       => Str::limit(Str::squish(\App\Actions\Chat\Staff\Text\ParseVerbaText::plainText($nodes)), self::EXCERPT_CHARACTERS),
                 $message->isVoice() => __('Voice message'),
                 $message->isFile()  => (string) ($message->file['name'] ?? __('File')),
                 !empty($message->attachments) => collect($message->attachments)->pluck('name')->join(', '),
