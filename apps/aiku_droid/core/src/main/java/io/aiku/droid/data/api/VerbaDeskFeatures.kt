@@ -170,20 +170,32 @@ suspend fun VerbaClient.slackMembers(channelId: Long): GoodsOutResult<List<Verba
 suspend fun VerbaClient.uploadSlackFile(channelId: Long, upload: VerbaUpload): GoodsOutResult<String> =
     postPartsAs<VerbaSlackUpload>("slack/$channelId/files", emptyList(), listOf("file" to upload)).map { it.fileId }
 
-suspend fun VerbaClient.sendSlackFiles(channelId: Long, uploads: List<VerbaUpload>, text: String?, threadTs: String? = null): GoodsOutResult<Unit> {
+suspend fun VerbaClient.sendSlackFiles(
+    channelId: Long,
+    uploads: List<VerbaUpload>,
+    text: String?,
+    threadTs: String? = null,
+    largeAbove: Long? = null,
+    isNotifyingEveryone: Boolean = false,
+    onProgress: (Float) -> Unit = {},
+): GoodsOutResult<Unit> {
+    val totalBytes = uploads.sumOf { it.sizeBytes ?: 0L }
+    var sentBefore = 0L
     val fileIds = mutableListOf<String>()
     for (upload in uploads) {
-        when (val result = uploadSlackFile(channelId, upload)) {
+        val result = if (largeAbove != null && VerbaChunks.isLargeSlackFile(upload.sizeBytes, largeAbove)) {
+            uploadLargeSlackFile(channelId, upload, onSent = { sent -> onProgress(VerbaChunks.progress(sentBefore + sent, totalBytes)) })
+        } else {
+            uploadSlackFile(channelId, upload)
+        }
+        when (result) {
             is GoodsOutResult.Loaded -> fileIds += result.value
             else -> return result.map { }
         }
+        sentBefore += upload.sizeBytes ?: 0L
+        onProgress(VerbaChunks.progress(sentBefore, totalBytes))
     }
-    return send("slack/$channelId/files/send", buildJsonObject {
-        put("file_ids", JsonArray(fileIds.map { JsonPrimitive(it) }))
-        put("idempotency_key", java.util.UUID.randomUUID().toString())
-        text?.takeIf { it.isNotBlank() }?.let { put("text", it) }
-        threadTs?.let { put("thread_ts", it) }
-    })
+    return send("slack/$channelId/files/send", verbaFileIdsBody(fileIds, text, threadTs, isNotifyingEveryone))
 }
 
 suspend fun VerbaClient.transcribeVoice(voice: VerbaUpload): GoodsOutResult<String> =

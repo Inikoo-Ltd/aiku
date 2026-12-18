@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,7 @@ import io.aiku.droid.ui.navigation.ProfileRoute
 import io.aiku.droid.ui.navigation.VerbaSettingsRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import io.aiku.droid.ui.theme.ThemeMode
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -79,6 +81,14 @@ fun VerbaMe() {
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     var isOpen by remember { mutableStateOf(false) }
+    var isWhatsNewOpen by remember { mutableStateOf(false) }
+    val memory = rememberVerbaPhoneMemory()
+    LaunchedEffect(memory) {
+        if (VerbaReleases.isUnseen(memory.seenRelease)) {
+            delay(WHATS_NEW_DELAY_MILLIS)
+            isWhatsNewOpen = true
+        }
+    }
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: staff.userId
     val name = hub.settings?.chatName?.takeIf { it.isNotBlank() } ?: staff.displayName
     val avatarUrl = hub.avatarOf(myId) ?: hub.conversations.firstNotNullOfOrNull { conversation -> conversation.participants.firstOrNull { it.id == myId }?.avatar?.url }
@@ -128,12 +138,24 @@ fun VerbaMe() {
             }
             Unit
         }
-        VerbaMeSheet(name = name, presence = hub.myPresence, onSetFocus = setFocus, onDismiss = { isOpen = false })
+        VerbaMeSheet(
+            name = name,
+            presence = hub.myPresence,
+            onSetFocus = setFocus,
+            onWhatsNew = {
+                isOpen = false
+                isWhatsNewOpen = true
+            },
+            onDismiss = { isOpen = false },
+        )
+    }
+    if (isWhatsNewOpen) {
+        VerbaWhatsNewSheet(onDismiss = { isWhatsNewOpen = false })
     }
 }
 
 @Composable
-private fun VerbaMeSheet(name: String, presence: VerbaMyPresence?, onSetFocus: (Int) -> Unit, onDismiss: () -> Unit) {
+private fun VerbaMeSheet(name: String, presence: VerbaMyPresence?, onSetFocus: (Int) -> Unit, onWhatsNew: () -> Unit, onDismiss: () -> Unit) {
     val navigator = LocalAppNavigator.current
     val appearance = LocalAppearanceController.current
     val colors = LocalAikuColors.current
@@ -186,6 +208,7 @@ private fun VerbaMeSheet(name: String, presence: VerbaMyPresence?, onSetFocus: (
         RowDivider()
         VerbaSheetAction(icon = R.drawable.ic_ui_person, label = stringResource(R.string.profile_title), onClick = { open(ProfileRoute) })
         VerbaSheetAction(icon = R.drawable.ic_verba_gear, label = stringResource(R.string.verba_me_settings), onClick = { open(VerbaSettingsRoute()) })
+        VerbaSheetAction(icon = R.drawable.ic_verba_sparkles, label = stringResource(R.string.verba_whats_new), onClick = onWhatsNew)
         VerbaSheetAction(
             icon = R.drawable.ic_ui_log_out,
             label = stringResource(R.string.verba_me_sign_out),
@@ -232,3 +255,4 @@ private val PAUSE_CHOICES = listOf(
 )
 
 private const val STATUS_FALLBACK_EMOJI = "💬"
+private const val WHATS_NEW_DELAY_MILLIS = 1000L

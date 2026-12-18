@@ -126,7 +126,7 @@
     <string name="verba_search_hint">Cari pesan, obrolan, dan orang</string>
     <string name="verba_search_chats">Obrolan</string>
     <string name="verba_search_people">Orang</string>
-    <string name="verba_search_messages">Pesan di V·Desk</string>
+    <string name="verba_search_messages">Pesan</string>
     <string name="verba_search_too_short">Ketik minimal 3 huruf</string>
     <string name="verba_search_nothing">Tidak ada yang ditemukan</string>
     <string name="verba_search_failed">Pencarian tidak berhasil</string>

@@ -121,7 +121,12 @@ fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color
         isPlaying = true
         if (message.userId != myId && !hasMarkedListened) {
             hasMarkedListened = true
-            scope.launch { client.markVoiceListened(message.id) }
+            scope.launch {
+                when (val slackId = VerbaDirectSlackRules.slackIdOf(message.id)) {
+                    null -> client.markVoiceListened(message.id)
+                    else -> client.markSlackVoiceListened(slackId)
+                }
+            }
         }
     }
     val toggle = {

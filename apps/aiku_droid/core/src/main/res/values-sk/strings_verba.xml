@@ -257,10 +257,6 @@
     <string name="verba_forwarded_toast">Preposlané</string>
     <string name="verba_forward_failed">Správa nebola preposlaná</string>
     <string name="verba_search_in_chat">Hľadať v chate</string>
-    <string name="verba_search_close">Zavrieť hľadanie</string>
-    <string name="verba_search_position">%1$d z %2$d</string>
-    <string name="verba_search_older">Starší výsledok</string>
-    <string name="verba_search_newer">Novší výsledok</string>
 
     <string name="verba_join_title">Pripojiť sa k Verba</string>
     <string name="verba_join_body">Pripojte svoj Slack k Verba, aby ste mohli písať v priamych správach a pracovných chatoch.</string>

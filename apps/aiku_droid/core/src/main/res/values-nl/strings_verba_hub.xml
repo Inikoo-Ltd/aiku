@@ -127,7 +127,7 @@
     <string name="verba_search_hint">Zoek berichten, chats en mensen</string>
     <string name="verba_search_chats">Chats</string>
     <string name="verba_search_people">Mensen</string>
-    <string name="verba_search_messages">Berichten in V·Desks</string>
+    <string name="verba_search_messages">Berichten</string>
     <string name="verba_search_too_short">Typ minstens 3 letters</string>
     <string name="verba_search_nothing">Niets gevonden</string>
     <string name="verba_search_failed">Zoeken is niet gelukt</string>

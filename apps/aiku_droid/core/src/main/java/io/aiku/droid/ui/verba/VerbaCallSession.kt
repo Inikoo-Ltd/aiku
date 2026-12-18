@@ -113,6 +113,9 @@ data class VerbaMeetingLink(val url: String = "")
 @Serializable
 data class VerbaNewMeeting(val url: String = "", val code: String = "", val title: String? = null)
 
+@Serializable
+data class VerbaMeetingEnded(@SerialName("ended") val isEnded: Boolean = false)
+
 enum class VerbaGuestDecision(val key: String) { Admit("admit"), Deny("deny"), Remove("remove") }
 
 @Serializable
@@ -137,6 +140,8 @@ suspend fun VerbaClient.joinMeeting(code: String): GoodsOutResult<VerbaCallJoin>
 
 suspend fun VerbaClient.createMeeting(title: String?): GoodsOutResult<VerbaNewMeeting> =
     postAs("meetings", buildJsonObject { title?.trim()?.takeIf { it.isNotEmpty() }?.let { put("title", it) } })
+
+suspend fun VerbaClient.endMeeting(code: String): GoodsOutResult<VerbaMeetingEnded> = removeAs("meetings/$code")
 
 suspend fun VerbaClient.inviteToCall(callUlid: String, userIds: List<Long>): GoodsOutResult<VerbaCallEnvelope> =
     postAs("calls/$callUlid/invite", buildJsonObject { put("user_ids", JsonArray(userIds.map { JsonPrimitive(it) })) })
@@ -409,7 +414,16 @@ class VerbaCallEngine(
 
     suspend fun meetingLink(): String? =
         mutableState.value.call?.meetingUrl?.takeIf { it.isNotBlank() }
-            ?: (client.meetingLink(callUlid) as? GoodsOutResult.Loaded)?.value?.url?.takeIf { it.isNotBlank() }
+            ?: (client.meetingLink(callUlid) as? GoodsOutResult.Loaded)?.value?.url?.takeIf { it.isNotBlank() }?.also(VerbaMeetingCodes.madeHere::rememberLink)
+
+    suspend fun endMeetingLink(): Boolean {
+        val code = VerbaMeetingCodes.codeOf(mutableState.value.call?.meetingUrl) ?: return false
+        val isEnded = (client.endMeeting(code) as? GoodsOutResult.Loaded)?.value?.isEnded == true
+        if (isEnded) {
+            hangUp()
+        }
+        return isEnded
+    }
 
     fun lockMeeting(isLocked: Boolean) {
         scope.launch { applied(client.lockMeeting(callUlid, isLocked)) }

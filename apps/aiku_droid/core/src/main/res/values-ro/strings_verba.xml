@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Redirecționat</string>
     <string name="verba_forward_failed">Mesajul nu a fost redirecționat</string>
     <string name="verba_search_in_chat">Căutați în chat</string>
-    <string name="verba_search_close">Închideți căutarea</string>
-    <string name="verba_search_position">%1$d din %2$d</string>
-    <string name="verba_search_older">Rezultatul mai vechi</string>
-    <string name="verba_search_newer">Rezultatul mai nou</string>
 
     <string name="verba_join_title">Alăturați-vă Verba</string>
     <string name="verba_join_body">Conectați Slack la Verba pentru a scrie în mesaje directe și chaturi de lucru.</string>

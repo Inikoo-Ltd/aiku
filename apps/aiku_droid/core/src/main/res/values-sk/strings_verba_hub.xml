@@ -129,7 +129,7 @@
     <string name="verba_search_hint">Hľadať správy, chaty a ľudí</string>
     <string name="verba_search_chats">Chaty</string>
     <string name="verba_search_people">Ľudia</string>
-    <string name="verba_search_messages">Správy vo V·Deskoch</string>
+    <string name="verba_search_messages">Správy</string>
     <string name="verba_search_too_short">Zadajte aspoň 3 písmená</string>
     <string name="verba_search_nothing">Nič sa nenašlo</string>
     <string name="verba_search_failed">Hľadanie nefungovalo</string>

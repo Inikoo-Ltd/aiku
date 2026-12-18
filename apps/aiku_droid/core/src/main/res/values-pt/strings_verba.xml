@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Reencaminhada</string>
     <string name="verba_forward_failed">A mensagem não foi reencaminhada</string>
     <string name="verba_search_in_chat">Pesquisar na conversa</string>
-    <string name="verba_search_close">Fechar pesquisa</string>
-    <string name="verba_search_position">%1$d de %2$d</string>
-    <string name="verba_search_older">Resultado anterior</string>
-    <string name="verba_search_newer">Resultado seguinte</string>
 
     <string name="verba_join_title">Aderir ao Verba</string>
     <string name="verba_join_body">Ligue o seu Slack ao Verba para escrever em mensagens diretas e conversas de trabalho.</string>

@@ -63,7 +63,7 @@ data class VerbaActivityUiState(
     val unread: Int get() = items.count { it.isUnread }
 }
 
-class VerbaActivityViewModel(private val client: VerbaClient) : ViewModel() {
+class VerbaActivityViewModel(private val client: VerbaClient, private val onCountsChanged: () -> Unit = {}) : ViewModel() {
 
     private val mutableState = MutableStateFlow(VerbaActivityUiState())
     val state: StateFlow<VerbaActivityUiState> = mutableState.asStateFlow()
@@ -84,8 +84,11 @@ class VerbaActivityViewModel(private val client: VerbaClient) : ViewModel() {
         viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true) }
             when (val result = client.activity(filter)) {
-                is GoodsOutResult.Loaded -> mutableState.update {
-                    it.copy(items = result.value.items, nextBefore = result.value.nextBefore, hasLoaded = true, isLoading = false, problem = null)
+                is GoodsOutResult.Loaded -> {
+                    mutableState.update {
+                        it.copy(items = result.value.items, nextBefore = result.value.nextBefore, hasLoaded = true, isLoading = false, problem = null)
+                    }
+                    onCountsChanged()
                 }
                 else -> mutableState.update { it.copy(isLoading = false, problem = result.problem()) }
             }
@@ -115,21 +118,28 @@ class VerbaActivityViewModel(private val client: VerbaClient) : ViewModel() {
             return
         }
         mutableState.update { it.copy(items = it.items.markedRead(item.key)) }
-        viewModelScope.launch { client.markActivityRead(key) }
+        viewModelScope.launch {
+            client.markActivityRead(key)
+            onCountsChanged()
+        }
     }
 
     fun markAllRead() {
         mutableState.update { it.copy(items = it.items.allRead()) }
-        viewModelScope.launch { client.markAllActivitySeen() }
+        viewModelScope.launch {
+            client.markAllActivitySeen()
+            onCountsChanged()
+        }
     }
 }
 
 @Composable
 fun VerbaActivityContent() {
     val client = LocalVerbaClient.current
-    val activity: VerbaActivityViewModel = viewModel(key = "verba-activity", factory = viewModelFactory { initializer { VerbaActivityViewModel(client) } })
+    val hubController = LocalVerbaHub.current
+    val activity: VerbaActivityViewModel = viewModel(key = "verba-activity", factory = viewModelFactory { initializer { VerbaActivityViewModel(client, hubController::refreshCounts) } })
     val state by activity.state.collectAsStateWithLifecycle()
-    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val hub by hubController.state.collectAsStateWithLifecycle()
     val colors = LocalAikuColors.current
     val opener = rememberVerbaLinkOpener()
     val today = remember { LocalDate.now() }
@@ -150,7 +160,10 @@ fun VerbaActivityContent() {
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = colors.link,
-                modifier = Modifier.clickable(role = Role.Button, onClick = activity::markAllRead).padding(6.dp),
+                modifier = Modifier.clickable(role = Role.Button) {
+                    hubController.clearActivityCount()
+                    activity.markAllRead()
+                }.padding(6.dp),
             )
         }
     }

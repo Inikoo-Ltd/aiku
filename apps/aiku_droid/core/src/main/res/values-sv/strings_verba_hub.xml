@@ -127,7 +127,7 @@
     <string name="verba_search_hint">Sök meddelanden, chattar och personer</string>
     <string name="verba_search_chats">Chattar</string>
     <string name="verba_search_people">Personer</string>
-    <string name="verba_search_messages">Meddelanden i V·Desks</string>
+    <string name="verba_search_messages">Meddelanden</string>
     <string name="verba_search_too_short">Skriv minst 3 bokstäver</string>
     <string name="verba_search_nothing">Inget hittades</string>
     <string name="verba_search_failed">Sökningen fungerade inte</string>
