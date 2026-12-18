@@ -1215,5 +1215,12 @@
         "other": "Njezinih :count razgovora vraća se na uobičajeno mjesto. Nijedan razgovor ni poruka se ne briše."
     },
     ":name in": ":name u",
-    "No categories yet": "Još nema kategorija"
+    "No categories yet": "Još nema kategorija",
+    "Bulleted list (Ctrl+Shift+8)": "Popis s grafičkim oznakama (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Kod (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Blok koda (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Numerirani popis (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Citat (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter uljepšava i šalje",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter šalje · Ctrl+Shift+Enter uljepšava i šalje"
 }

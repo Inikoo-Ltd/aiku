@@ -1215,5 +1215,12 @@
         "other": "Cele :count de conversații ale ei revin la locul obișnuit. Nicio conversație și niciun mesaj nu se șterg."
     },
     ":name in": ":name în",
-    "No categories yet": "Încă nu există categorii"
+    "No categories yet": "Încă nu există categorii",
+    "Bulleted list (Ctrl+Shift+8)": "Listă cu buline (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Cod (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Bloc de cod (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Listă numerotată (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Citat (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter îmbunătățește și trimite",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter trimite · Ctrl+Shift+Enter îmbunătățește și trimite"
 }

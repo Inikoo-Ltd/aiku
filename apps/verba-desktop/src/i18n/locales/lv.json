@@ -1215,5 +1215,12 @@
         "other": "Tās :count sarunas atgriežas ierastajā vietā. Neviena saruna vai ziņa netiek dzēsta."
     },
     ":name in": ":name atrodas",
-    "No categories yet": "Vēl nav kategoriju"
+    "No categories yet": "Vēl nav kategoriju",
+    "Bulleted list (Ctrl+Shift+8)": "Aizzīmju saraksts (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Kods (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Koda bloks (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Numurēts saraksts (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Citāts (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter sakārto un nosūta",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter nosūta · Ctrl+Shift+Enter sakārto un nosūta"
 }

@@ -1215,5 +1215,12 @@
         "other": "As suas :count conversas voltam ao lugar habitual. Nenhuma conversa ou mensagem é eliminada."
     },
     ":name in": ":name em",
-    "No categories yet": "Ainda sem categorias"
+    "No categories yet": "Ainda sem categorias",
+    "Bulleted list (Ctrl+Shift+8)": "Lista com marcadores (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Código (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Bloco de código (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Lista numerada (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Citação (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter melhora e envia",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter envia · Ctrl+Shift+Enter melhora e envia"
 }

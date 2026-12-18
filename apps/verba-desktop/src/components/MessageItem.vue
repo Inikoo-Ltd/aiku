@@ -93,7 +93,15 @@ const translationEntry = computed<[string, string] | null>(() => {
 })
 const translation = computed(() => translationEntry.value?.[1] ?? null)
 
-const shownText = computed(() => plainTextOf(translation.value && !showOriginal.value ? translation.value : props.message.body))
+function withHandles(text: string | null | undefined): string {
+    return (text ?? "").replace(/<@(\d{1,10})>/g, (token, id: string) => {
+        const userId = Number(id)
+        const person = verba.coworkers.find((coworker) => coworker.id === userId)
+        return person?.handle ? `@${person.handle}` : token
+    })
+}
+
+const shownText = computed(() => plainTextOf(withHandles(translation.value && !showOriginal.value ? translation.value : props.message.body)))
 const chatOfMessage = computed(() => verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid) ?? activeConversation.value)
 const isOneToOne = computed(() => chatOfMessage.value?.type === "dm" && !chatOfMessage.value.team && !chatOfMessage.value.context_type)
 const mentionable = computed(() => {
@@ -400,8 +408,7 @@ function onBodyClick(event: MouseEvent) {
                     <span class="alert-seen">{{ t("Last seen :when", { when: agoText(message.alert.last_seen_at) }) }}</span>
                 </div>
                 <div v-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
-                <div v-else-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
-            <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
+                <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
                 <div v-if="message.alert.status !== 'resolved'" class="alert-actions">
                     <button v-if="message.alert.status === 'open'" type="button" class="button primary" :disabled="isAlertBusy" @click="actOnAlert('acknowledge')">{{ t("I'm on it") }}</button>
                     <button type="button" class="button" :disabled="isAlertBusy" @click="actOnAlert('resolve')"><Icon :icon="faCheck" /> {{ t("Resolve") }}</button>
@@ -417,6 +424,7 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" class="button call-back" :disabled="isCallingBack || !!calls.active" @click="callBack"><Icon :icon="callCard.callKind === 'video' ? faVideo : faPhone" /> {{ callCard.actionLabel }}</button>
             </div>
             <InlineMessageEditor v-else-if="isEditing" :text="message.body ?? ''" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="isEditing = false" />
+            <div v-else-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
             <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
             <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
             <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>

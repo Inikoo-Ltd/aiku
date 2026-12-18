@@ -23,9 +23,9 @@ function formatInline(escaped: string, options: RenderOptions = {}): string {
     const formatted = escaped
         .replace(urlPattern, (url) => `<a href="${url}" data-external="1">${url}</a>`)
         .replace(/`([^`\n]+)`/g, "<code>$1</code>")
-        .replace(/(^|[\s(])\*([^*\n]+)\*(?=[\s).,!?:;]|$)/g, "$1<strong>$2</strong>")
-        .replace(/(^|[\s(])_([^_\n]+)_(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
-        .replace(/(^|[\s(])~([^~\n]+)~(?=[\s).,!?:;]|$)/g, "$1<del>$2</del>")
+        .replace(/(^|[\s(>])\*([^*\n]+)\*(?=[\s).,!?:;<]|$)/g, "$1<strong>$2</strong>")
+        .replace(/(^|[\s(>])_([^_\n]+)_(?=[\s).,!?:;<]|$)/g, "$1<em>$2</em>")
+        .replace(/(^|[\s(>])~([^~\n]+)~(?=[\s).,!?:;<]|$)/g, "$1<del>$2</del>")
     if (options.plainMentions) {
         return formatted
     }

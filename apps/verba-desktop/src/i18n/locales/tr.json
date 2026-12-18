@@ -1196,5 +1196,12 @@
         "other": ":count sohbeti olağan yerine döner. Hiçbir sohbet veya mesaj silinmez."
     },
     ":name in": ":name şurada",
-    "No categories yet": "Henüz kategori yok"
+    "No categories yet": "Henüz kategori yok",
+    "Bulleted list (Ctrl+Shift+8)": "Madde işaretli liste (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Kod (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Kod bloğu (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Numaralı liste (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Alıntı (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter düzeltir ve gönderir",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter gönderir · Ctrl+Shift+Enter düzeltir ve gönderir"
 }

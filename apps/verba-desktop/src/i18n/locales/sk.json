@@ -1234,5 +1234,12 @@
         "other": "Jej :count chatov sa vráti na obvyklé miesto. Žiadny chat ani správa sa neodstráni."
     },
     ":name in": ":name v",
-    "No categories yet": "Zatiaľ žiadne kategórie"
+    "No categories yet": "Zatiaľ žiadne kategórie",
+    "Bulleted list (Ctrl+Shift+8)": "Odrážkový zoznam (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Kód (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Blok kódu (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Číslovaný zoznam (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Citát (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter správu upraví a odošle",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter odošle · Ctrl+Shift+Enter upraví a odošle"
 }

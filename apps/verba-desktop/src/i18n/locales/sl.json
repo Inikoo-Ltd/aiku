@@ -1234,5 +1234,12 @@
         "other": "Njenih :count pogovorov se vrne na običajno mesto. Noben pogovor ali sporočilo se ne izbriše."
     },
     ":name in": ":name v",
-    "No categories yet": "Še ni kategorij"
+    "No categories yet": "Še ni kategorij",
+    "Bulleted list (Ctrl+Shift+8)": "Seznam s pikami (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Koda (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Blok kode (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Oštevilčen seznam (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Citat (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter izboljša in pošlje",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter pošlje · Ctrl+Shift+Enter izboljša in pošlje"
 }

@@ -1234,5 +1234,12 @@
         "other": "Її :count чату повернуться на звичне місце. Жоден чат чи повідомлення не буде видалено."
     },
     ":name in": ":name у",
-    "No categories yet": "Категорій ще немає"
+    "No categories yet": "Категорій ще немає",
+    "Bulleted list (Ctrl+Shift+8)": "Маркований список (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Код (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Блок коду (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Нумерований список (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Цитата (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter покращує й надсилає",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter надсилає · Ctrl+Shift+Enter покращує й надсилає"
 }

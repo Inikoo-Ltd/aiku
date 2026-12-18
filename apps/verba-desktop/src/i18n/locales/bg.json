@@ -1196,5 +1196,12 @@
         "other": "Неговите :count чата се връщат на обичайното си място. Нито чат, нито съобщение се изтрива."
     },
     ":name in": ":name в",
-    "No categories yet": "Още няма категории"
+    "No categories yet": "Още няма категории",
+    "Bulleted list (Ctrl+Shift+8)": "Списък с точки (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Код (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Блок с код (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Номериран списък (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Цитат (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter подобрява и изпраща",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter изпраща · Ctrl+Shift+Enter подобрява и изпраща"
 }

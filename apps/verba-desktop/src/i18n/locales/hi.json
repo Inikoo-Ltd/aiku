@@ -1196,5 +1196,12 @@
         "other": "इसकी :count चैट अपनी सामान्य जगह पर लौट जाती हैं। कोई चैट या संदेश नहीं हटता।"
     },
     ":name in": ":name इसमें",
-    "No categories yet": "अभी कोई श्रेणी नहीं"
+    "No categories yet": "अभी कोई श्रेणी नहीं",
+    "Bulleted list (Ctrl+Shift+8)": "बुलेट वाली सूची (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "कोड (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "कोड ब्लॉक (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "क्रमांकित सूची (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "उद्धरण (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter सुधारकर भेजता है",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter भेजता है · Ctrl+Shift+Enter सुधारकर भेजता है"
 }

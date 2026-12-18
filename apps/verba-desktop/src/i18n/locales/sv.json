@@ -1196,5 +1196,12 @@
         "other": "Dess :count chattar går tillbaka till sin vanliga plats. Ingen chatt eller inget meddelande tas bort."
     },
     ":name in": ":name i",
-    "No categories yet": "Inga kategorier än"
+    "No categories yet": "Inga kategorier än",
+    "Bulleted list (Ctrl+Shift+8)": "Punktlista (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Kod (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Kodblock (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Numrerad lista (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Citat (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter förbättrar och skickar",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter skickar · Ctrl+Shift+Enter förbättrar och skickar"
 }

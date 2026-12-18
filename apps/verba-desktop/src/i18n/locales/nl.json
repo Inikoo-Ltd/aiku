@@ -1196,5 +1196,12 @@
         "other": "De :count chats gaan terug naar hun gewone plek. Er wordt geen chat of bericht verwijderd."
     },
     ":name in": ":name in",
-    "No categories yet": "Nog geen categorieën"
+    "No categories yet": "Nog geen categorieën",
+    "Bulleted list (Ctrl+Shift+8)": "Lijst met opsommingstekens (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "Code (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Codeblok (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "Genummerde lijst (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "Citaat (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter verbetert en verstuurt",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter verstuurt · Ctrl+Shift+Enter verbetert en verstuurt"
 }

@@ -1196,5 +1196,12 @@
         "other": "यसका :count च्याटहरू आफ्नो सामान्य ठाउँमा फर्किन्छन्। कुनै च्याट वा सन्देश मेटिँदैन।"
     },
     ":name in": ":name यसमा",
-    "No categories yet": "अहिलेसम्म कुनै श्रेणी छैन"
+    "No categories yet": "अहिलेसम्म कुनै श्रेणी छैन",
+    "Bulleted list (Ctrl+Shift+8)": "बुलेट सूची (Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "कोड (Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "कोड ब्लक (Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "क्रमबद्ध सूची (Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "उद्धरण (Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enter ले सुधारेर पठाउँछ",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enter ले पठाउँछ · Ctrl+Shift+Enter ले सुधारेर पठाउँछ"
 }

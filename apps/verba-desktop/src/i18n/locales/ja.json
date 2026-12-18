@@ -1177,5 +1177,12 @@
         "other": "このカテゴリの :count 件のチャットは元の場所に戻ります。チャットやメッセージは削除されません。"
     },
     ":name in": ":name の場所",
-    "No categories yet": "カテゴリはまだありません"
+    "No categories yet": "カテゴリはまだありません",
+    "Bulleted list (Ctrl+Shift+8)": "箇条書き(Ctrl+Shift+8)",
+    "Code (Ctrl+Shift+C)": "コード(Ctrl+Shift+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "コードブロック(Ctrl+Alt+Shift+C)",
+    "Numbered list (Ctrl+Shift+7)": "番号付きリスト(Ctrl+Shift+7)",
+    "Quote (Ctrl+Shift+9)": "引用(Ctrl+Shift+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Shift+Enterで整えて送信",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Enterで送信 · Ctrl+Shift+Enterで整えて送信"
 }

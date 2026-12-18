@@ -1215,5 +1215,12 @@
         "other": "Ses :count discussions retournent à leur place habituelle. Aucune discussion ni aucun message n’est supprimé."
     },
     ":name in": ":name dans",
-    "No categories yet": "Pas encore de catégorie"
+    "No categories yet": "Pas encore de catégorie",
+    "Bulleted list (Ctrl+Shift+8)": "Liste à puces (Ctrl+Maj+8)",
+    "Code (Ctrl+Shift+C)": "Code (Ctrl+Maj+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Bloc de code (Ctrl+Alt+Maj+C)",
+    "Numbered list (Ctrl+Shift+7)": "Liste numérotée (Ctrl+Maj+7)",
+    "Quote (Ctrl+Shift+9)": "Citation (Ctrl+Maj+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Maj+Entrée peaufine et envoie",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Entrée envoie · Ctrl+Maj+Entrée peaufine et envoie"
 }

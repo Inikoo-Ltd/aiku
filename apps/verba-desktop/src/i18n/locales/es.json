@@ -1215,5 +1215,12 @@
         "other": "Sus :count chats vuelven a su lugar de siempre. No se elimina ningún chat ni mensaje."
     },
     ":name in": ":name en",
-    "No categories yet": "Aún no hay categorías"
+    "No categories yet": "Aún no hay categorías",
+    "Bulleted list (Ctrl+Shift+8)": "Lista con viñetas (Ctrl+Mayús+8)",
+    "Code (Ctrl+Shift+C)": "Código (Ctrl+Mayús+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Bloque de código (Ctrl+Alt+Mayús+C)",
+    "Numbered list (Ctrl+Shift+7)": "Lista numerada (Ctrl+Mayús+7)",
+    "Quote (Ctrl+Shift+9)": "Cita (Ctrl+Mayús+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Mayús+Intro pule y envía",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Intro envía · Ctrl+Mayús+Intro pule y envía"
 }

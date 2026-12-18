@@ -1215,5 +1215,12 @@
         "other": "Le sue :count chat tornano al solito posto. Nessuna chat o messaggio viene eliminato."
     },
     ":name in": ":name in",
-    "No categories yet": "Ancora nessuna categoria"
+    "No categories yet": "Ancora nessuna categoria",
+    "Bulleted list (Ctrl+Shift+8)": "Elenco puntato (Ctrl+Maiusc+8)",
+    "Code (Ctrl+Shift+C)": "Codice (Ctrl+Maiusc+C)",
+    "Code block (Ctrl+Alt+Shift+C)": "Blocco di codice (Ctrl+Alt+Maiusc+C)",
+    "Numbered list (Ctrl+Shift+7)": "Elenco numerato (Ctrl+Maiusc+7)",
+    "Quote (Ctrl+Shift+9)": "Citazione (Ctrl+Maiusc+9)",
+    "Ctrl+Shift+Enter polishes and sends": "Ctrl+Maiusc+Invio rifinisce e invia",
+    "Enter sends · Ctrl+Shift+Enter polishes and sends": "Invio invia · Ctrl+Maiusc+Invio rifinisce e invia"
 }
