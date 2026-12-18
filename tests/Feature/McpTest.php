@@ -1333,6 +1333,19 @@ describe('warehouse tools', function () {
         $response->assertOk();
     });
 
+    test('stock levels show the currency, the locations and what is below its minimum', function () {
+        $location = \App\Models\Inventory\Location::factory()->create(['warehouse_id' => $this->warehouse->id, 'warehouse_area_id' => null, 'organisation_id' => $this->warehouse->organisation_id, 'group_id' => $this->warehouse->group_id, 'code' => 'BIN-A1']);
+        $short    = \App\Models\Inventory\OrgStock::factory()->create(['organisation_id' => $this->warehouse->organisation_id, 'group_id' => $this->warehouse->group_id, 'code' => 'SHORT-1', 'state' => 'active', 'quantity_in_locations' => 7, 'minimum_stock' => 20]);
+        \App\Models\Inventory\OrgStock::factory()->create(['organisation_id' => $this->warehouse->organisation_id, 'group_id' => $this->warehouse->group_id, 'code' => 'PLENTY-1', 'state' => 'active', 'quantity_in_locations' => 50, 'minimum_stock' => 20]);
+        \App\Models\Inventory\LocationOrgStock::create(['group_id' => $short->group_id, 'organisation_id' => $short->organisation_id, 'warehouse_id' => $this->warehouse->id, 'location_id' => $location->id, 'org_stock_id' => $short->id, 'quantity' => 7, 'type' => 'picking']);
+
+        AikuServer::actingAs($this->user)->tool(StockLevelsTool::class, ['warehouse' => $this->warehouse->slug, 'query' => 'SHORT-1'])
+            ->assertOk()->assertSee('BIN-A1')->assertSee('"currency":"'.$this->warehouse->organisation->currency->code.'"');
+
+        AikuServer::actingAs($this->user)->tool(StockLevelsTool::class, ['warehouse' => $this->warehouse->slug, 'below_minimum' => true])
+            ->assertOk()->assertSee('SHORT-1')->assertDontSee('PLENTY-1')->assertSee('"total":1');
+    });
+
     test('admin user gets delivery note summary', function () {
         $response = AikuServer::actingAs($this->user)->tool(DeliveryNotesSummaryTool::class, [
             'warehouse' => $this->warehouse->slug,
