@@ -292,3 +292,95 @@ test('people join and leave an open V·Desk, everyone in it gets the new members
     expect($inviteOnly->isActiveParticipant($this->plain))->toBeFalse();
     actingAs($this->plain)->postJson(route('grp.chat.staff.conversations.leave', $this->conversation->ulid))->assertForbidden();
 });
+
+test('Verba text v1 becomes the same nodes as Slack text: markers, code, quotes, nested lists, links and no HTML, per .ai/rules/verba-text.md', function () {
+    $parse = fn (string $text) => \App\Actions\Chat\Staff\Text\ParseVerbaText::make()->nodes($text);
+
+    expect($parse('*bold* _italic_ ~strike~ `*not bold*` snake_case_name 2*3*4'))->toBe([['type' => 'paragraph', 'children' => [
+        ['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'bold']]],
+        ['type' => 'text', 'text' => ' '],
+        ['type' => 'italic', 'children' => [['type' => 'text', 'text' => 'italic']]],
+        ['type' => 'text', 'text' => ' '],
+        ['type' => 'strike', 'children' => [['type' => 'text', 'text' => 'strike']]],
+        ['type' => 'text', 'text' => ' '],
+        ['type' => 'code', 'text' => '*not bold*'],
+        ['type' => 'text', 'text' => ' snake_case_name 2*3*4'],
+    ]]]);
+
+    expect($parse("before\n```\n*kept* <b>\n```\n> quoted *line*\n> second\nafter"))->toBe([
+        ['type' => 'paragraph', 'children' => [['type' => 'text', 'text' => 'before']]],
+        ['type' => 'pre', 'text' => '*kept* <b>'],
+        ['type' => 'quote', 'children' => [['type' => 'paragraph', 'children' => [
+            ['type' => 'text', 'text' => 'quoted '],
+            ['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'line']]],
+            ['type' => 'br'],
+            ['type' => 'text', 'text' => 'second'],
+        ]]]],
+        ['type' => 'paragraph', 'children' => [['type' => 'text', 'text' => 'after']]],
+    ]);
+
+    expect($parse("• one\n    3. deep\n    4. deeper\n- two\n* three"))->toBe([['type' => 'list', 'ordered' => false, 'start' => 1, 'items' => [
+        [['type' => 'text', 'text' => 'one'], ['type' => 'list', 'ordered' => true, 'start' => 3, 'items' => [
+            [['type' => 'text', 'text' => 'deep']],
+            [['type' => 'text', 'text' => 'deeper']],
+        ]]],
+        [['type' => 'text', 'text' => 'two']],
+        [['type' => 'text', 'text' => 'three']],
+    ]]]);
+
+    expect($parse('See https://en.wikipedia.org/wiki/Tea_(drink). Or [the shop](https://aw.example/shop_now), not [bad](javascript:alert(1)) & a<b <i>x</i>'))->toBe([['type' => 'paragraph', 'children' => [
+        ['type' => 'text', 'text' => 'See '],
+        ['type' => 'link', 'url' => 'https://en.wikipedia.org/wiki/Tea_(drink)', 'text' => 'https://en.wikipedia.org/wiki/Tea_(drink)'],
+        ['type' => 'text', 'text' => '. Or '],
+        ['type' => 'link', 'url' => 'https://aw.example/shop_now', 'text' => 'the shop'],
+        ['type' => 'text', 'text' => ', not [bad](javascript:alert(1)) & a<b <i>x</i>'],
+    ]]]);
+
+    expect($parse('*see https://aw.example/a_b_c*'))->toBe([['type' => 'paragraph', 'children' => [
+        ['type' => 'bold', 'children' => [['type' => 'text', 'text' => 'see '], ['type' => 'link', 'url' => 'https://aw.example/a_b_c', 'text' => 'https://aw.example/a_b_c']]],
+    ]]]);
+});
+
+test('Verba text v1 mentions are ids shown by chat name; conversations are named only to people who may open them; emoji resolve or stay as typed', function () {
+    $this->viewer->update(['nickname' => "Vee{$this->s}"]);
+    $hidden = StoreStaffConversation::run($this->plain, ['user_ids' => [$this->user->id]]);
+    $unknown = 'no_such_emoji_'.strtolower($this->s);
+    $parse  = fn (string $text, ?User $viewer = null) => \App\Actions\Chat\Staff\Text\ParseVerbaText::make()->nodes($text, viewer: $viewer);
+
+    $nodes = $parse("Hi <@{$this->viewer->id}> and <@999999999>, <@here>! <#{$this->conversation->ulid}> <#{$hidden->ulid}> :speech_balloon: :{$unknown}:", $this->viewer)[0]['children'];
+
+    expect($nodes[1])->toBe(['type' => 'user', 'id' => null, 'user_id' => $this->viewer->id, 'name' => "Vee{$this->s}"])
+        ->and($nodes[3])->toBe(['type' => 'user', 'id' => null, 'user_id' => 999999999, 'name' => null])
+        ->and($nodes[5])->toBe(['type' => 'broadcast', 'range' => 'here'])
+        ->and($nodes[7])->toMatchArray(['type' => 'channel', 'id' => $this->conversation->ulid])
+        ->and($nodes[7])->not->toHaveKey('is_private')
+        ->and($nodes[9])->toBe(['type' => 'channel', 'id' => $hidden->ulid, 'name' => null, 'is_private' => true])
+        ->and($nodes[11])->toMatchArray(['type' => 'emoji', 'name' => 'speech_balloon', 'unicode' => '💬'])
+        ->and($nodes[13])->toBe(['type' => 'text', 'text' => ":{$unknown}:"])
+        ->and(\App\Actions\Chat\Staff\Text\ParseVerbaText::plainText($parse("*Hi* <@{$this->viewer->id}>\n• one\n• two")))->toBe("Hi @Vee{$this->s}\n• one\n• two");
+});
+
+test('Bodies saved before Verba text v1 read their @handles against their own mentions only, a page at a time', function () {
+    $this->viewer->update(['nickname' => "vee{$this->s}"]);
+    $this->plain->update(['nickname' => null]);
+    $message = fn (int $id, string $body, array $mentions) => (new \App\Models\Chat\StaffMessage())->forceFill(['id' => $id, 'body' => $body, 'mentions' => $mentions]);
+
+    $queries = queriesWhile(function () use ($message, &$nodes) {
+        $nodes = \App\Actions\Chat\Staff\Text\ParseVerbaText::make()->handle([
+            $message(1, "Ask @vee{$this->s}. and @{$this->plain->username}", [$this->viewer->id]),
+            $message(2, "Ask @vee{$this->s} too", [$this->plain->id]),
+            $message(3, '**not v1** @nobody', []),
+        ]);
+    });
+
+    expect($nodes[1][0]['children'])->toBe([
+        ['type' => 'text', 'text' => 'Ask '],
+        ['type' => 'user', 'id' => null, 'user_id' => $this->viewer->id, 'name' => "vee{$this->s}"],
+        ['type' => 'text', 'text' => '.'],
+        ['type' => 'text', 'text' => ' and '],
+        ['type' => 'text', 'text' => '@'.$this->plain->username],
+    ])
+        ->and($nodes[2][0]['children'][1])->toBe(['type' => 'text', 'text' => "@vee{$this->s}"])
+        ->and($nodes[3][0]['children'])->toBe([['type' => 'text', 'text' => '**not v1** @nobody']])
+        ->and(count($queries))->toBe(1);
+});
