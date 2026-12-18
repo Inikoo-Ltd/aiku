@@ -28,6 +28,7 @@ use App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiRoyalMailGbShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiCttEsShipping;
 use App\Actions\Dispatching\Shipment\ApiCalls\CallApiVigoShipping;
+use App\Actions\Dispatching\Shipment\ApiCalls\CallApiDxShipping;
 use App\Actions\Ordering\Order\Hydrators\OrderHydrateShipments;
 use App\Actions\OrgAction;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
@@ -154,6 +155,7 @@ class StoreShipment extends OrgAction
                     'ctt-es' => CallApiCttEsShipping::run($parent, $shipper),
                     'royal-mail-gb' => CallApiRoyalMailGbShipping::run($parent, $shipper),
                     'vigo' => CallApiVigoShipping::run($parent, $shipper),
+                    'dx' => CallApiDxShipping::run($parent, $shipper),
                     default => [
                         'status'    => 'error',
                         'errorData' => [
