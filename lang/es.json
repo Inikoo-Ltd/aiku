@@ -38784,5 +38784,15 @@
     "The line is shipped, its quantity can only be lowered": "La línea está enviada, su cantidad solo se puede reducir",
     "Aura's suggestion is baking, any minute now": "La sugerencia de Aura se está preparando, lista en cualquier momento",
     "Aura's suggestion is baking, ready in about :minutes min": "La sugerencia de Aura se está preparando, lista en unos :minutes min",
+    "Download PDF (:count)": "Descargar PDF (:count)",
+    "Tick purchase orders in the list to download them as one PDF, grouped by supplier": "Marque órdenes de compra en la lista para descargarlas en un solo PDF, agrupadas por proveedor",
+    "Select at most :max purchase orders": "Seleccione como máximo :max órdenes de compra",
+    "Purchase order no.": "N.º de orden de compra",
+    "Supplier's address": "Dirección del proveedor",
+    "Ship to address": "Dirección de envío",
+    "packed in :pack's": "en packs de :pack",
+    "packed in :pack's, :units units per carton, :packs packs per carton": "en packs de :pack, :units unidades por caja, :packs packs por caja",
+    "u. = Units; pks. = Packs; C. = Cartons;": "u. = Unidades; pks. = Packs; C. = Cajas;",
+    ":reference +:count more": ":reference +:count más",
     "Still in English": "Todavía en inglés"
 }

@@ -38022,5 +38022,15 @@
     "The line is shipped, its quantity can only be lowered": "Linia este expediată, cantitatea ei poate fi doar redusă",
     "Aura's suggestion is baking, any minute now": "Sugestia Aurei se pregătește, gata în orice moment",
     "Aura's suggestion is baking, ready in about :minutes min": "Sugestia Aurei se pregătește, gata în aproximativ :minutes min",
+    "Download PDF (:count)": "Descărcați PDF-ul (:count)",
+    "Tick purchase orders in the list to download them as one PDF, grouped by supplier": "Bifați comenzile de achiziție din listă pentru a le descărca într-un singur PDF, grupate după furnizor",
+    "Select at most :max purchase orders": "Numărul maxim de comenzi de achiziție selectate: :max",
+    "Purchase order no.": "Nr. comandă de achiziție",
+    "Supplier's address": "Adresa furnizorului",
+    "Ship to address": "Adresa de expediere",
+    "packed in :pack's": "ambalate câte :pack",
+    "packed in :pack's, :units units per carton, :packs packs per carton": "ambalate câte :pack, unități per cutie: :units, pachete per cutie: :packs",
+    "u. = Units; pks. = Packs; C. = Cartons;": "u. = Unități; pks. = Pachete; C. = Cutii;",
+    ":reference +:count more": ":reference +:count în plus",
     "Still in English": "Încă în engleză"
 }

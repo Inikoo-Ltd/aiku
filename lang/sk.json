@@ -38801,5 +38801,15 @@
     "The line is shipped, its quantity can only be lowered": "Riadok je odoslaný, jeho množstvo možno iba znížiť",
     "Aura's suggestion is baking, any minute now": "Návrh od Aury sa pripravuje, bude hneď",
     "Aura's suggestion is baking, ready in about :minutes min": "Návrh od Aury sa pripravuje, hotový asi o :minutes min",
+    "Download PDF (:count)": "Stiahnuť PDF (:count)",
+    "Tick purchase orders in the list to download them as one PDF, grouped by supplier": "Označte nákupné objednávky v zozname a stiahnite ich v jednom PDF, zoskupené podľa dodávateľa",
+    "Select at most :max purchase orders": "Maximálny počet vybraných nákupných objednávok: :max",
+    "Purchase order no.": "Číslo nákupnej objednávky",
+    "Supplier's address": "Adresa dodávateľa",
+    "Ship to address": "Adresa doručenia",
+    "packed in :pack's": "balené po :pack",
+    "packed in :pack's, :units units per carton, :packs packs per carton": "balené po :pack, jednotiek v kartóne: :units, balení v kartóne: :packs",
+    "u. = Units; pks. = Packs; C. = Cartons;": "u. = Jednotky; pks. = Balenia; C. = Kartóny;",
+    ":reference +:count more": ":reference + ďalšie: :count",
     "Still in English": "Stále v angličtine"
 }
