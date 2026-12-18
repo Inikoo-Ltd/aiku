@@ -2441,5 +2441,6 @@ test('HELP-5123 a quantity typed on a carried job row puts away only that much a
 
     $allMovements = \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $orgStock->id)->where('location_id', $shelf->id)->where('type', \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PRODUCTION)->whereNotIn('id', $typedMovements->pluck('id'))->orderBy('id')->get();
     expect($allMovements->pluck('parent_id')->all())->toBe([$second->job_order_id, $third->job_order_id])
-        ->and($allMovements->pluck('note')->unique()->all())->toBe(['Production output: put away all']);
+        ->and($allMovements->pluck('note')->unique()->all())->toBe(['Production output: put away all'])
+        ->and((fn () => $this->putAwayNote([0.5, 0.5]))->call(\App\Actions\Dispatching\ProductionOutput\PutAwayFinishedJobOrder::make()))->toBe('Production output: 1 SKO typed, shared by the jobs of the row, oldest first');
 });

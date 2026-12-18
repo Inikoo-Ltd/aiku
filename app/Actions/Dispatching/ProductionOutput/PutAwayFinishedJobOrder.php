@@ -167,7 +167,13 @@ class PutAwayFinishedJobOrder extends OrgAction
             return __('Production output: put away all');
         }
 
-        return __('Production output: :quantity SKOs typed, shared by the jobs of the row, oldest first', ['quantity' => trimDecimalZeros(array_sum($quantities))]);
+        $typed = array_sum($quantities);
+
+        return trans_choice(
+            'Production output: :quantity SKO typed, shared by the jobs of the row, oldest first|Production output: :quantity SKOs typed, shared by the jobs of the row, oldest first',
+            $typed,
+            ['quantity' => trimDecimalZeros($typed)]
+        );
     }
 
     /**
