@@ -4,6 +4,7 @@ const props = withDefaults(defineProps<{
     color?: string
     maxSize?: number
     outline?: string
+    pile?: boolean
 }>(), {
     count: 40,
     color: "#ffffff",
@@ -37,6 +38,10 @@ const flakes = Array.from({ length: props.count }, () => ({
                 animationDelay: flake.delay,
                 '--snow-drift': flake.drift,
             }">❄&#xFE0E;</span>
+        <svg v-if="pile" class="snow-pile absolute bottom-0 left-0 h-24 w-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+            <path d="M0 10 C8 4 16 9 24 6 C34 2 42 8 52 5 C62 2 70 9 80 5 C88 2 94 6 100 4 L100 24 L0 24 Z" fill="#eef3f9" />
+            <path d="M0 15 C10 10 18 14 28 11 C38 8 46 13 56 10 C66 7 76 13 86 10 C92 8 96 11 100 9 L100 24 L0 24 Z" fill="#ffffff" />
+        </svg>
     </div>
 </template>
 
@@ -46,6 +51,21 @@ const flakes = Array.from({ length: props.count }, () => ({
     animation-timing-function: linear;
     animation-iteration-count: infinite;
     will-change: transform;
+}
+
+.snow-pile {
+    transform-origin: bottom;
+    filter: drop-shadow(0 -1px 2px rgba(60, 80, 110, 0.35));
+    animation: snow-pile-grow 180s ease-out forwards;
+}
+
+@keyframes snow-pile-grow {
+    from {
+        transform: scaleY(0.05);
+    }
+    to {
+        transform: scaleY(1);
+    }
 }
 
 @keyframes snowfall {
