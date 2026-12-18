@@ -43,6 +43,16 @@ enum SupplierSubmissionStateEnum: string
             || ($type === SupplierSubmissionTypeEnum::PRICE_CHANGE && $this->isOpen());
     }
 
+    /**
+     * A "can't make any more" report stands until procurement finds it wrong (not proceeding).
+     *
+     * @return array<int, self>
+     */
+    public static function cannotMakeStillStands(): array
+    {
+        return [self::RECEIVED, self::UNDER_REVIEW, self::MORE_INFORMATION_REQUESTED, self::ACCEPTED];
+    }
+
     public function isOpen(): bool
     {
         return in_array($this, [self::RECEIVED, self::UNDER_REVIEW], true);

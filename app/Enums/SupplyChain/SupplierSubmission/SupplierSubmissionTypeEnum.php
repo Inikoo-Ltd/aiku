@@ -23,6 +23,7 @@ enum SupplierSubmissionTypeEnum: string
     case CONTACT = 'contact';
     case MATERIAL_PLANNING = 'material_planning';
     case TERMS_CHANGE = 'terms_change';
+    case CANNOT_MAKE = 'cannot_make';
 
     public static function labels(): array
     {
@@ -36,6 +37,7 @@ enum SupplierSubmissionTypeEnum: string
             'contact'             => __('New contact'),
             'material_planning'   => __('Material planning'),
             'terms_change'        => __('Terms change request'),
+            'cannot_make'         => __("Can't make any more"),
         ];
     }
 }

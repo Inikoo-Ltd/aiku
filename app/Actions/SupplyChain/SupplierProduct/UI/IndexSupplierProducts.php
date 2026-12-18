@@ -12,6 +12,7 @@ use App\Actions\Goods\UI\ShowGoodsDashboard;
 use App\Actions\Helpers\Upload\UI\IndexUploadReports;
 use App\Actions\Procurement\WithParentSiblingsNavigation;
 use App\Actions\OrgAction;
+use App\Actions\SupplyChain\SupplierProduct\MoveSupplierProductsToSupplier;
 use App\Actions\Traits\Authorisations\WithSupplyChainAuthorisation;
 use App\Actions\Overview\ShowGroupOverviewHub;
 use App\Actions\SupplyChain\Agent\UI\ShowAgent;
@@ -532,7 +533,7 @@ class IndexSupplierProducts extends OrgAction
             default                          => null,
         };
 
-        if (!$agent || !CopySupplierProductsToSupplier::make()->getAccessibleAgents($request->user())->contains('id', $agent->id)) {
+        if (!$agent || !MoveSupplierProductsToSupplier::canMove($request->user())) {
             return null;
         }
 

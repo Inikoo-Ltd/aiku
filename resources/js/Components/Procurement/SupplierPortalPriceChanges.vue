@@ -16,9 +16,9 @@ import { useFormatTime } from "@/Composables/useFormatTime"
 import { useLocaleStore } from "@/Stores/locale"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faImage, faPen, faQuestionCircle, faTag } from "@fal"
+import { faBan, faImage, faPen, faQuestionCircle, faTag } from "@fal"
 
-library.add(faImage, faPen, faQuestionCircle, faTag)
+library.add(faBan, faImage, faPen, faQuestionCircle, faTag)
 
 interface PriceChange extends EditedSubmission {
 	state_label: string
@@ -43,6 +43,7 @@ interface ProductRow {
 	moq: number | null
 	units_per_carton: number | null
 	price_change: PriceChange | null
+	cannot_make_reported_at: string | null
 }
 
 const props = defineProps<{
@@ -60,6 +61,16 @@ const props = defineProps<{
 const isPhone = useMediaQuery("(max-width: 767px)")
 const selected = ref<ProductRow | null>(null)
 const editing = computed(() => (selected.value?.price_change?.editable ? selected.value.price_change : null))
+const cannotMakeLabel = ctrans("Can't make it any more")
+const reporting = ref<ProductRow | null>(null)
+const isReporting = computed({
+	get: () => reporting.value !== null,
+	set: (value: boolean) => {
+		if (!value) {
+			reporting.value = null
+		}
+	},
+})
 const isOpen = computed({
 	get: () => selected.value !== null,
 	set: (value: boolean) => {
@@ -159,9 +170,15 @@ const stateClass: Record<string, string> = {
 								</dl>
 								<div v-if="row.price_change.feedback" class="rounded bg-gray-50 p-2 text-sm text-gray-700">{{ row.price_change.feedback }}</div>
 							</template>
-							<Button v-if="canChange(row)" type="tertiary" size="xs" :label="row.price_change?.editable ? ctrans('Edit') : ctrans('Adjust price')" @click="selected = row">
-								<template #icon><FontAwesomeIcon :icon="row.price_change?.editable ? 'fal fa-pen' : 'fal fa-tag'" fixed-width aria-hidden="true" /></template>
-							</Button>
+							<div v-if="canChange(row)" class="flex flex-wrap items-center gap-2">
+								<Button type="tertiary" size="xs" :label="row.price_change?.editable ? ctrans('Edit') : ctrans('Adjust price')" @click="selected = row">
+									<template #icon><FontAwesomeIcon :icon="row.price_change?.editable ? 'fal fa-pen' : 'fal fa-tag'" fixed-width aria-hidden="true" /></template>
+								</Button>
+								<span v-if="row.cannot_make_reported_at" class="text-xs text-gray-500">{{ ctrans("Reported as no longer made (:date)", { date: day(row.cannot_make_reported_at) }) }}</span>
+								<Button v-else type="tertiary" size="xs" :label="cannotMakeLabel" @click="reporting = row">
+									<template #icon><FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" /></template>
+								</Button>
+							</div>
 						</li>
 					</ul>
 				</template>
@@ -214,9 +231,15 @@ const stateClass: Record<string, string> = {
 					<span class="text-xs text-gray-600">{{ item.price_change?.feedback ?? "" }}</span>
 				</template>
 				<template #cell(actions)="{ item }: { item: ProductRow }">
-					<Button v-if="canChange(item)" type="tertiary" size="xxs" :label="item.price_change?.editable ? ctrans('Edit') : ctrans('Adjust price')" @click="selected = item">
-						<template #icon><FontAwesomeIcon :icon="item.price_change?.editable ? 'fal fa-pen' : 'fal fa-tag'" fixed-width aria-hidden="true" /></template>
-					</Button>
+					<div v-if="canChange(item)" class="flex items-center justify-end gap-2 whitespace-nowrap">
+						<Button type="tertiary" size="xxs" :label="item.price_change?.editable ? ctrans('Edit') : ctrans('Adjust price')" @click="selected = item">
+							<template #icon><FontAwesomeIcon :icon="item.price_change?.editable ? 'fal fa-pen' : 'fal fa-tag'" fixed-width aria-hidden="true" /></template>
+						</Button>
+						<span v-if="item.cannot_make_reported_at" class="text-xs text-gray-500">{{ ctrans("Can't make: :date", { date: day(item.cannot_make_reported_at) }) }}</span>
+						<Button v-else type="tertiary" size="xxs" :label="cannotMakeLabel" @click="reporting = item">
+							<template #icon><FontAwesomeIcon icon="fal fa-ban" fixed-width aria-hidden="true" /></template>
+						</Button>
+					</div>
 				</template>
 			</Table>
 		</div>
@@ -242,6 +265,18 @@ const stateClass: Record<string, string> = {
 				:suggestion="suggestionFor(selected)"
 				locked-type="price_change"
 				@done="selected = null" />
+		</Dialog>
+
+		<Dialog v-model:visible="isReporting" modal :header="reporting ? `${cannotMakeLabel} · ${reporting.code}` : ''" class="w-[calc(100vw-2rem)] max-w-xl">
+			<SupplierPortalForms
+				v-if="reporting"
+				:key="'cannot-make-' + reporting.id"
+				:forms="forms"
+				:products="[{ id: reporting.id, code: reporting.code, name: reporting.name }]"
+				:currency="currency"
+				:editing="null"
+				locked-type="cannot_make"
+				@done="reporting = null" />
 		</Dialog>
 	</div>
 </template>

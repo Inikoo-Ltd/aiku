@@ -123,6 +123,7 @@ class IndexPurchaseOrderTransactions extends OrgAction
             'supplierProduct.currency',
             'supplierProduct.supplier',
             'supplierProduct.image',
+            'supplierProduct.openCannotMakeReport',
             'orgSupplierProduct.orgSupplier',
             'organisation.currency',
             'orgStock.tradeUnits.image',

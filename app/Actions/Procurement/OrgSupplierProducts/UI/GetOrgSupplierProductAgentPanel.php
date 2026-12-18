@@ -10,6 +10,9 @@ namespace App\Actions\Procurement\OrgSupplierProducts\UI;
 
 use App\Actions\SupplyChain\SupplierStockFamily\GetProductionCalendarAdvice;
 use App\Enums\SupplyChain\SupplierProduct\PackagingTermPayerEnum;
+use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierCannotMake;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierCannotMakeReasonEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductAvailabilityStatusEnum;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductUnavailableReasonEnum;
 use App\Models\Goods\TradeUnit;
@@ -147,6 +150,14 @@ class GetOrgSupplierProductAgentPanel
                 'note'            => $supplierProduct->availability_note,
                 'status_options'  => SupplierProductAvailabilityStatusEnum::labels(),
                 'reason_options'  => SupplierProductUnavailableReasonEnum::labels(),
+            ],
+            'cannot_make'   => [
+                'report'  => ($report = $supplierProduct->openCannotMakeReport) ? [
+                    'summary' => NotifyPurchasingOfSupplierCannotMake::summary($report),
+                    'state'   => SupplierSubmissionStateEnum::labels()[$report->state->value],
+                ] : null,
+                'reasons' => SupplierCannotMakeReasonEnum::labels(),
+                'route'   => $canEdit ? $this->route('grp.models.org.org_supplier_product.cannot_make', $orgSupplierProduct, $viewingOrganisation) : null,
             ],
             'update_route'  => $canEdit ? $this->route('grp.models.org.org_supplier_product.agent_details.update', $orgSupplierProduct, $viewingOrganisation) : null,
         ];

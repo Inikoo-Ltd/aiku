@@ -67,6 +67,7 @@ class SupplierPortalPriceChangesResource extends JsonResource
             'moq'          => $this->minimum_carton_order ? (int) $this->minimum_carton_order : null,
             'units_per_carton' => $this->units_per_carton ? (int) $this->units_per_carton : null,
             'price_change' => $priceChange,
+            'cannot_make_reported_at' => $this->openCannotMakeReport?->submitted_at,
         ];
     }
 }

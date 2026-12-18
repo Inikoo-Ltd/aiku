@@ -8,6 +8,8 @@
 
 namespace App\Actions\Procurement\ShoppingListItem\UI;
 
+use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierCannotMake;
+use App\Models\SupplyChain\SupplierProduct;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\SupplyChain\UI\ShowSupplyChainDashboard;
@@ -96,6 +98,12 @@ class ShowShoppingListBoard extends OrgAction
             ->get()
             ->groupBy('supplier_id');
 
+        $cannotMake = SupplierProduct::whereIn('id', $rows->pluck('supplier_product_id')->unique())
+            ->with('openCannotMakeReport')
+            ->get()
+            ->filter(fn (SupplierProduct $supplierProduct) => $supplierProduct->openCannotMakeReport)
+            ->mapWithKeys(fn (SupplierProduct $supplierProduct) => [$supplierProduct->id => NotifyPurchasingOfSupplierCannotMake::summary($supplierProduct->openCannotMakeReport)]);
+
         $agents = [];
 
         foreach ($rows->groupBy('agent_id') as $agentRows) {
@@ -126,6 +134,7 @@ class ShowShoppingListBoard extends OrgAction
                         'total_cartons'         => $cartons,
                         'minimum_carton_order'  => $moq,
                         'moq_progress'          => $moqProgress,
+                        'cannot_make'           => $cannotMake->get($productRow->supplier_product_id),
                         'orgs'                  => $productRows->map(fn ($row) => [
                             'id'                 => $row->id,
                             'organisation_code'  => $row->organisation_code,

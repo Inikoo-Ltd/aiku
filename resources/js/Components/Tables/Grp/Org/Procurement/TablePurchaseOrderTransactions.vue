@@ -1040,6 +1040,11 @@ function orgStockRoute(item: { org_stock_id?: number }) {
                     </component>
                     <span v-if="item.is_free_replacement" v-tooltip="ctrans('No payment to the supplier for these units')" class="whitespace-nowrap rounded bg-green-50 px-1.5 text-[10px] font-semibold uppercase leading-5 text-green-700 ring-1 ring-inset ring-green-200">{{ ctrans('Free') }}</span>
                 </div>
+                <div v-if="item.cannot_make" class="flex w-fit items-start gap-1 text-xs text-red-700">
+                    <FontAwesomeIcon :icon="faExclamationCircle" fixed-width class="mt-0.5" aria-hidden="true" />
+                    <Link v-if="item.cannot_make.url" :href="item.cannot_make.url" class="hover:underline">{{ item.cannot_make.summary }}</Link>
+                    <span v-else>{{ item.cannot_make.summary }}</span>
+                </div>
                 <div v-if="item.cancellation?.reason" class="flex w-fit items-start gap-1 text-xs text-red-700">
                     <FontAwesomeIcon :icon="faMinusCircle" fixed-width class="mt-0.5" aria-hidden="true" />
                     {{ ctrans('Cancel reason: :reason', { reason: item.cancellation.reason }) }}

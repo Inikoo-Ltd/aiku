@@ -17,6 +17,10 @@ use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\InertiaTable\InertiaTable;
 use App\Models\Procurement\OrgSupplier;
 use App\Models\Procurement\ShoppingListItem;
+use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierCannotMake;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionTypeEnum;
+use App\Models\SupplyChain\SupplierSubmission;
 use App\Models\SysAdmin\Organisation;
 use App\Services\QueryBuilder;
 use Closure;
@@ -56,7 +60,7 @@ class IndexShoppingListItems extends OrgAction
                 ->where('org_supplier_products.org_supplier_id', $this->orgSupplier->id);
         }
 
-        return $queryBuilder
+        $paginator = $queryBuilder
             ->select([
                 'shopping_list_items.id',
                 'shopping_list_items.quantity_units',
@@ -74,12 +78,31 @@ class IndexShoppingListItems extends OrgAction
                 'agents.code as agent_code',
                 'users.contact_name as added_by_name',
             ])
+            ->selectSub(
+                fn ($query) => $query->from('supplier_submissions')
+                    ->whereColumn('supplier_submissions.supplier_product_id', 'shopping_list_items.supplier_product_id')
+                    ->where('supplier_submissions.type', SupplierSubmissionTypeEnum::CANNOT_MAKE->value)
+                    ->whereIn('supplier_submissions.state', array_map(fn (SupplierSubmissionStateEnum $state) => $state->value, SupplierSubmissionStateEnum::cannotMakeStillStands()))
+                    ->orderByDesc('supplier_submissions.id')
+                    ->limit(1)
+                    ->select('supplier_submissions.id'),
+                'cannot_make_submission_id'
+            )
             ->defaultSort('-created_at')
             ->allowedFilters([$globalSearch])
             ->allowedSorts(['supplier_product_code', 'priority', 'needed_by', 'state', 'created_at'])
             ->orderByDesc('shopping_list_items.id')
             ->withPaginator(null, tableName: request()->route()->getName())
             ->withQueryString();
+
+        $reports = SupplierSubmission::whereIn('id', collect($paginator->items())->pluck('cannot_make_submission_id')->filter())->get()->keyBy('id');
+
+        return $paginator->through(function ($item) use ($reports) {
+            $report               = $reports->get($item->cannot_make_submission_id);
+            $item->cannot_make = $report ? NotifyPurchasingOfSupplierCannotMake::summary($report) : null;
+
+            return $item;
+        });
     }
 
     public function tableStructure(): Closure

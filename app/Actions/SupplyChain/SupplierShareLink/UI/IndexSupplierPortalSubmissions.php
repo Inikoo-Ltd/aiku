@@ -44,7 +44,8 @@ class IndexSupplierPortalSubmissions
     {
         return SupplierSubmission::query()
             ->where('supplier_submissions.supplier_id', $supplier->id)
-            ->where('supplier_submissions.type', '!=', SupplierSubmissionTypeEnum::PRICE_CHANGE);
+            ->where('supplier_submissions.type', '!=', SupplierSubmissionTypeEnum::PRICE_CHANGE)
+            ->where(fn (Builder $query) => $query->whereNotNull('supplier_submissions.supplier_share_link_id')->orWhere('supplier_submissions.type', '!=', SupplierSubmissionTypeEnum::CANNOT_MAKE));
     }
 
     /**

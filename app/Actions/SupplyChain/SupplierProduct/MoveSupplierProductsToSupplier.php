@@ -37,6 +37,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Validation\ValidationException;
+use App\Models\SysAdmin\User;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
@@ -55,7 +56,16 @@ class MoveSupplierProductsToSupplier extends OrgAction
             return true;
         }
 
-        return CopySupplierProductsToSupplier::make()->canEditSupplier($this->supplier, $request->user());
+        return self::canMove($request->user());
+    }
+
+    /**
+     * Moving or merging changes the product and its cost for every organisation that buys it, so it is for supply chain
+     * only; agent staff do not get it (INI-644).
+     */
+    public static function canMove(?User $user): bool
+    {
+        return (bool) $user?->authTo('supply-chain.edit');
     }
 
     /**

@@ -17,6 +17,7 @@ use App\Enums\Procurement\PurchaseOrder\PurchaseOrderStateEnum;
 use App\Models\Procurement\PurchaseOrder;
 use App\Models\Procurement\PurchaseOrderTransaction;
 use Illuminate\Support\Facades\DB;
+use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderReference;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
@@ -72,6 +73,7 @@ class GetPurchaseOrderChangeSupplierOptions extends OrgAction
         return [
             'blocked_reason' => ChangePurchaseOrderSupplier::blockedReason($purchaseOrder),
             'is_correction'  => $isCorrection,
+            'can_rename'     => UpdatePurchaseOrderReference::canRename($purchaseOrder, request()->user()),
             'reference'      => $purchaseOrder->reference,
             'slug'           => $purchaseOrder->slug,
             'supplier'       => [

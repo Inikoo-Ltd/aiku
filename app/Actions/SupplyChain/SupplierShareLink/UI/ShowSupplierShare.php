@@ -18,6 +18,7 @@ use App\Actions\SupplyChain\SupplierShareLink\ResolveSupplierPortalProfile;
 use App\Actions\SupplyChain\SupplierSubmission\ImportSupplierPortalProductProposals;
 use App\Actions\SupplyChain\SupplierSubmission\StoreSupplierPortalSubmission;
 use App\Enums\SupplyChain\SupplierPortalContact\SupplierPortalContactDesignationEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierCannotMakeReasonEnum;
 use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionTypeEnum;
 use App\Exports\SupplyChain\SupplierProductProposalTemplateExport;
 use App\Http\Resources\GoodsIn\StockDeliveryFeedbackResource;
@@ -248,6 +249,7 @@ class ShowSupplierShare
             'max_files'         => StoreSupplierPortalSubmission::MAX_FILES,
             'max_file_mb'       => (int) (StoreSupplierPortalSubmission::MAX_FILE_KB / 1024),
             'designations'      => collect(SupplierPortalContactDesignationEnum::labels())->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
+            'cannot_make_reasons' => collect(SupplierCannotMakeReasonEnum::labels())->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
         ];
     }
 

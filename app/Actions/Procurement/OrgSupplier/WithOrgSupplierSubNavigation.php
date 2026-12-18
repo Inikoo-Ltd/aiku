@@ -238,7 +238,7 @@ trait WithOrgSupplierSubNavigation
                     ],
                 ],
             ]),
-            ...(!$orgAgent && in_array($parent->supplier->code, RepairSupplierProductsSupplier::REPAIRABLE_SUPPLIER_CODES, true) ? [
+            ...(!$orgAgent && in_array($parent->supplier->code, RepairSupplierProductsSupplier::REPAIRABLE_SUPPLIER_CODES, true) && RepairSupplierProductsSupplier::canRepairIn($this->organisation, $parent->supplier) ? [
                 [
                     'label'    => __('Repair'),
                     'route'    => self::orgSupplierRoute($this->organisation->slug, $parent, 'show.repair_supplier_products.index'),

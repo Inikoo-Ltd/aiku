@@ -94,8 +94,7 @@ class RepairSupplierProductsSupplier extends OrgAction
     public static function canRepairIn(Organisation $organisation, Supplier $supplier): bool
     {
         return $supplier->agent_id
-            && ($organisation->agent?->id === $supplier->agent_id
-                || OrgAgent::where('organisation_id', $organisation->id)->where('agent_id', $supplier->agent_id)->exists());
+            && OrgAgent::where('organisation_id', $organisation->id)->where('agent_id', $supplier->agent_id)->exists();
     }
 
     public function rules(): array

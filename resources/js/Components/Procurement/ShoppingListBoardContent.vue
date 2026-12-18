@@ -31,6 +31,7 @@ interface Product {
     total_cartons: number | null
     minimum_carton_order: number | null
     moq_progress: number | null
+    cannot_make: string | null
     orgs: OrgLine[]
     oldest_created_at: string
 }
@@ -152,6 +153,7 @@ function proposeDismiss(line: OrgLine) {
                         <div>
                             <span class="font-medium">{{ product.code }}</span> — {{ product.name }}
                             <span class="text-sm text-gray-500">({{ product.total_units }} u<span v-if="product.total_cartons"> / {{ product.total_cartons }} ctn</span>)</span>
+                            <div v-if="product.cannot_make" class="text-xs text-red-700">{{ product.cannot_make }}</div>
                         </div>
                         <div v-if="product.minimum_carton_order" class="w-40">
                             <div class="h-2 rounded bg-gray-200">

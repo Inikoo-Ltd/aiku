@@ -16,6 +16,7 @@ use App\Actions\Traits\Authorisations\WithSupplyChainAuthorisation;
 use App\Actions\Traits\UI\WithBucketNavigation;
 use App\Enums\Goods\TradeUnit\TradeAttachmentScopeEnum;
 use App\Enums\SupplyChain\SupplierPortalContact\SupplierPortalContactDesignationEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierCannotMakeReasonEnum;
 use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
 use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionTypeEnum;
 use App\Models\CRM\Customer;
@@ -71,6 +72,7 @@ class ShowSupplierSubmission extends OrgAction
             SupplierSubmissionTypeEnum::CONTACT => trim(Arr::get($data, 'name', '').' · '.Arr::get($data, 'email', ''), ' ·'),
             SupplierSubmissionTypeEnum::MATERIAL_PLANNING => trim(($productCode ?? '').' · '.Arr::get($data, 'material', ''), ' ·'),
             SupplierSubmissionTypeEnum::TERMS_CHANGE => Str::limit((string) Arr::get($data, 'requested_change', ''), 80),
+            SupplierSubmissionTypeEnum::CANNOT_MAKE => trim(($productCode ?? '').' · '.(SupplierCannotMakeReasonEnum::labels()[Arr::get($data, 'cannot_make_reason', '')] ?? ''), ' ·'),
         };
     }
 
@@ -254,9 +256,11 @@ class ShowSupplierSubmission extends OrgAction
                 'type_label'   => SupplierSubmissionTypeEnum::labels()[$supplierSubmission->type->value],
                 'state'        => $supplierSubmission->state->value,
                 'state_label'  => SupplierSubmissionStateEnum::labels()[$supplierSubmission->state->value],
-                'data'         => $supplierSubmission->type === SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT
-                    ? [...Arr::except($supplierSubmission->data, [DecideSupplierSubmission::HISTORY_KEY]), 'document_type' => TradeAttachmentScopeEnum::labels()[Arr::get($supplierSubmission->data, 'document_type', '')] ?? Arr::get($supplierSubmission->data, 'document_type')]
-                    : Arr::except($supplierSubmission->data ?? [], [DecideSupplierSubmission::HISTORY_KEY]),
+                'data'         => match ($supplierSubmission->type) {
+                    SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT => [...Arr::except($supplierSubmission->data, [DecideSupplierSubmission::HISTORY_KEY]), 'document_type' => TradeAttachmentScopeEnum::labels()[Arr::get($supplierSubmission->data, 'document_type', '')] ?? Arr::get($supplierSubmission->data, 'document_type')],
+                    SupplierSubmissionTypeEnum::CANNOT_MAKE         => [...Arr::except($supplierSubmission->data ?? [], [DecideSupplierSubmission::HISTORY_KEY, 'reported_by_user_id']), 'cannot_make_reason' => SupplierCannotMakeReasonEnum::labels()[Arr::get($supplierSubmission->data, 'cannot_make_reason', '')] ?? null],
+                    default                                         => Arr::except($supplierSubmission->data ?? [], [DecideSupplierSubmission::HISTORY_KEY]),
+                },
                 'current'      => $current,
                 'feedback'     => $supplierSubmission->feedback,
                 'expires_on'   => $supplierSubmission->expires_on?->toDateString(),
@@ -282,7 +286,15 @@ class ShowSupplierSubmission extends OrgAction
                 'is_final'       => $supplierSubmission->type === SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT && in_array($supplierSubmission->state, DecideSupplierSubmission::FINAL_STATES, true),
                 'can_override'   => DecideSupplierSubmission::canOverride($request->user()),
                 'route'          => ['name' => 'grp.models.supplier_submission.decide', 'parameters' => ['supplierSubmission' => $supplierSubmission->id]],
-                'states'         => collect(SupplierSubmissionStateEnum::labels())->except([SupplierSubmissionStateEnum::DRAFT->value, SupplierSubmissionStateEnum::RECEIVED->value])->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
+                'states'         => collect(SupplierSubmissionStateEnum::labels())->except([SupplierSubmissionStateEnum::DRAFT->value, SupplierSubmissionStateEnum::RECEIVED->value])
+                    ->merge($supplierSubmission->type === SupplierSubmissionTypeEnum::CANNOT_MAKE ? [
+                        SupplierSubmissionStateEnum::ACCEPTED->value       => __('Noted, finding another supplier'),
+                        SupplierSubmissionStateEnum::NOT_PROCEEDING->value => __('Not right'),
+                    ] : [])
+                    ->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
+                'discontinue_url' => $supplierSubmission->type === SupplierSubmissionTypeEnum::CANNOT_MAKE && $supplierSubmission->supplier_product_id
+                    ? route('grp.majordomo.redirect_supplier_product', [$supplierSubmission->supplier_product_id])
+                    : null,
                 'applies'        => in_array($supplierSubmission->type, [SupplierSubmissionTypeEnum::COMPANY_DETAILS, SupplierSubmissionTypeEnum::PHOTOS, SupplierSubmissionTypeEnum::REFERRAL, SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT, SupplierSubmissionTypeEnum::PRICE_CHANGE, SupplierSubmissionTypeEnum::CONTACT], true),
                 'shops'          => $supplierSubmission->type === SupplierSubmissionTypeEnum::REFERRAL ? DecideSupplierSubmission::shopOptions($supplierSubmission->group_id) : [],
                 'company_fields' => ApplySupplierSubmission::COMPANY_FIELDS,

@@ -26,6 +26,10 @@ function resolve(item: { id: number }, accept: boolean) {
 
 <template>
     <Table :resource="data" :name="tab" class="mt-5">
+        <template #cell(supplier_product_code)="{ item }">
+            <span class="whitespace-nowrap">{{ item.supplier_product_code }}</span>
+            <div v-if="item.cannot_make" class="text-xs text-red-700">{{ item.cannot_make }}</div>
+        </template>
         <template #cell(quantity_units)="{ item }">
             {{ item.quantity_units }} u
             <span v-if="item.units_per_carton_snapshot"> ({{ Math.round((item.quantity_units / item.units_per_carton_snapshot) * 100) / 100 }} ctn)</span>

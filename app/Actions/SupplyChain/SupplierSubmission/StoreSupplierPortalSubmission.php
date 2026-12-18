@@ -45,6 +45,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * tells the product's buyers each time it is sent with something new; it never approves any compliance.
  * A compliance document is always about one product; each time it is sent with something new the product's buyers,
  * the compliance team and the supplier's owner (when another contact sent it) are told.
+ * "Can't make any more" changes nothing on the product: its buyers are told and procurement answers it (INI-644).
  */
 class StoreSupplierPortalSubmission
 {
@@ -111,6 +112,9 @@ class StoreSupplierPortalSubmission
         }
         if ($type === SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT && $isNews) {
             NotifyOfSupplierComplianceDocument::run($submission);
+        }
+        if ($type === SupplierSubmissionTypeEnum::CANNOT_MAKE && $isNews) {
+            NotifyPurchasingOfSupplierCannotMake::run($submission, null);
         }
 
         return $submission;
@@ -281,6 +285,17 @@ class StoreSupplierPortalSubmission
             SupplierSubmissionTypeEnum::TERMS_CHANGE => [
                 'requested_change' => ['required', 'string', 'max:2000'],
             ],
+            SupplierSubmissionTypeEnum::CANNOT_MAKE => [
+                'supplier_product_id' => $this->submission
+                    ? ['required', Rule::in([$this->submission->supplier_product_id])]
+                    : ['bail', 'required', ...array_slice($product, 1), function (string $attribute, mixed $value, \Closure $fail) {
+                        if (ReportSupplierProductCannotMake::alreadyReported((int) $value)) {
+                            $fail(__('We already have a report that this product can no longer be made.'));
+                        }
+                    }],
+                ...ReportSupplierProductCannotMake::reportRules(),
+                ...$files('pdf,jpg,jpeg,png', false),
+            ],
         };
 
         if ($this->type === SupplierSubmissionTypeEnum::COMPANY_DETAILS) {
@@ -353,7 +368,7 @@ class StoreSupplierPortalSubmission
     public function inSubmission(string $token, int $submission, Request $request): RedirectResponse
     {
         $this->link       = SupplierShareLink::findLiveByToken($token);
-        $this->submission = SupplierSubmission::where('supplier_id', $this->link->supplier_id)->findOrFail($submission);
+        $this->submission = SupplierSubmission::where('supplier_id', $this->link->supplier_id)->whereNotNull('supplier_share_link_id')->findOrFail($submission);
         $this->type       = $this->submission->type;
         abort_if($this->link->needsCode() || !$this->submission->state->isEditableBySupplier($this->type), 403);
 

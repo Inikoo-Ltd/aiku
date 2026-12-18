@@ -556,8 +556,11 @@ class ChangePurchaseOrderSupplier extends OrgAction
     public function asController(PurchaseOrder $purchaseOrder, ActionRequest $request): PurchaseOrder
     {
         $this->initialisation($purchaseOrder->organisation, $request);
+        $modelData = UpdatePurchaseOrderReference::canRename($purchaseOrder, $request->user())
+            ? $this->validatedData
+            : Arr::except($this->validatedData, ['reference']);
 
-        return $this->handle($purchaseOrder, $this->validatedData, $request->user());
+        return $this->handle($purchaseOrder, $modelData, $request->user());
     }
 
     public function action(PurchaseOrder $purchaseOrder, array $modelData, ?User $user = null): PurchaseOrder

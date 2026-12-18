@@ -8,6 +8,7 @@
 
 /** @noinspection PhpUnhandledExceptionInspection */
 
+use App\Actions\SupplyChain\SupplierProduct\RepairSupplierProductsSupplier;
 use App\Actions\Goods\Stock\StoreStock;
 use App\Enums\Goods\Stock\StockStateEnum;
 use App\Actions\GoodsIn\StockDelivery\StoreStockDelivery;
@@ -4046,7 +4047,7 @@ test('storing an org supplier product twice for the same org supplier returns th
         ->and($first->stats()->count())->toBe(1);
 });
 
-test('agent repairs products filed under AWChina: moves them to the real supplier, or retires them into the twin it already has', function () {
+test('procurement repairs products filed under AWChina, agent staff no longer (INI-644): moves them to the real supplier, or retires them into the twin it already has', function () {
     [$awcOrgSupplier, $toMove] = createAgentOrgSupplierWithProduct($this);
     $awc = $awcOrgSupplier->supplier;
     $awc->update(['code' => 'AWC2']);
@@ -4129,20 +4130,16 @@ test('agent repairs products filed under AWChina: moves them to the real supplie
     $agentOrganisation = $this->agent->organisation;
     $awcInAgent        = OrgSupplier::where('supplier_id', $awc->id)->where('organisation_id', $agentOrganisation->id)->first()
         ?? StoreOrgSupplier::make()->action($agentOrganisation, $awc);
-    $realInAgent       = OrgSupplier::where('supplier_id', $realSupplier->id)->where('organisation_id', $agentOrganisation->id)->first()
-        ?? StoreOrgSupplier::make()->action($agentOrganisation, $realSupplier);
+
+    expect(RepairSupplierProductsSupplier::canRepairIn($agentOrganisation, $awcInAgent->supplier))->toBeFalse()
+        ->and(RepairSupplierProductsSupplier::canRepairIn($awcOrgSupplier->organisation, $awc))->toBeTrue();
 
     $this->withoutVite()
-        ->get(route('grp.org.agent.org_suppliers.show.repair_supplier_products.index', [$agentOrganisation->slug, $awcInAgent->supplier->slug]))
+        ->get(route('grp.org.procurement.org_suppliers.show.repair_supplier_products.index', [$awcOrgSupplier->organisation->slug, $awcOrgSupplier->slug]))
         ->assertInertia(fn ($page) => $page
             ->component('Procurement/RepairSupplierProducts')
             ->where('data.meta.total', 0)
-            ->where('active.state', 'active')
             ->where('suppliers', fn ($suppliers) => collect($suppliers)->pluck('id')->contains($realSupplier->id)));
-
-    $this->get(route('grp.org.agent.org_suppliers.show.repair_supplier_products.index', [$agentOrganisation->slug, $realInAgent->supplier->slug]))->assertNotFound();
-    $this->get(route('grp.org.procurement.org_suppliers.show.repair_supplier_products.index', [$awcOrgSupplier->organisation->slug, $awcOrgSupplier->slug]))
-        ->assertInertia(fn ($page) => $page->component('Procurement/RepairSupplierProducts'));
 });
 
 test('a preferred supplier set on the master SKO becomes the preferred supplier of that SKO in every organisation', function () {

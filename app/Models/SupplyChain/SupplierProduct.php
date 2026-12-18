@@ -15,6 +15,8 @@ use App\Enums\SupplyChain\SupplierProduct\SupplierProductStateEnum;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductUnavailableReasonEnum;
 use App\Enums\SupplyChain\SupplierProduct\SupplierProductTradeUnitCompositionEnum;
 use App\Enums\SupplyChain\SupplierProduct\SupplierUnitEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionStateEnum;
+use App\Enums\SupplyChain\SupplierSubmission\SupplierSubmissionTypeEnum;
 use App\Models\Goods\Stock;
 use App\Models\Goods\TradeUnit;
 use App\Models\Helpers\Currency;
@@ -351,5 +353,16 @@ class SupplierProduct extends Model implements HasMedia, Auditable
     public function livePackingSpec(): HasOne
     {
         return $this->hasOne(SupplierProductPackingSpec::class)->ofMany(['version' => 'max'], fn (Builder $query) => $query->live());
+    }
+
+    /**
+     * The latest report from the supplier or its agent that the product can no longer be made, while procurement has
+     * not found it wrong (INI-644).
+     */
+    public function openCannotMakeReport(): HasOne
+    {
+        return $this->hasOne(SupplierSubmission::class)->ofMany(['id' => 'max'], fn (Builder $query) => $query
+            ->where('type', SupplierSubmissionTypeEnum::CANNOT_MAKE)
+            ->whereIn('state', SupplierSubmissionStateEnum::cannotMakeStillStands()));
     }
 }

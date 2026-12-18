@@ -11,7 +11,6 @@ namespace App\Actions\Procurement\OrgSupplierProducts;
 
 use App\Actions\Inventory\OrgStockHasOrgSupplierProduct\AttachOrgSupplierProductToOrgStock;
 use App\Actions\OrgAction;
-use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\Traits\Authorisations\WithProcurementEditAuthorisation;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\OrgStockHasOrgSupplierProduct;
@@ -34,7 +33,6 @@ use Lorisleiva\Actions\ActionRequest;
  */
 class LinkOrgSupplierProductToGroupSko extends OrgAction
 {
-    use WithAgentOrganisation;
     use WithProcurementEditAuthorisation;
 
     public function handle(OrgSupplierProduct $orgSupplierProduct): OrgStockHasOrgSupplierProduct
@@ -66,7 +64,7 @@ class LinkOrgSupplierProductToGroupSko extends OrgAction
     public function asController(Organisation $organisation, OrgSupplierProduct $orgSupplierProduct, ActionRequest $request): RedirectResponse
     {
         $this->initialisation($organisation, $request);
-        $this->authorizeProcurementRecord($orgSupplierProduct);
+        abort_unless($orgSupplierProduct->organisation_id === $organisation->id, 404);
         $this->handle($orgSupplierProduct);
 
         return back();

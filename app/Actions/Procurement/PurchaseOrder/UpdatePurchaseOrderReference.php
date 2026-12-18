@@ -19,8 +19,8 @@ use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * Renames a purchase order from its page heading, for the buyer and for the agent the order was placed through, until
- * it is settled, cancelled or not received. The slug follows the new reference, so the order's URL changes with it;
+ * Renames a purchase order from its page heading, for the buyer only (the reference is the buying organisation's
+ * numbering, so agent staff cannot rename it, INI-644), until it is settled, cancelled or not received. The slug follows the new reference, so the order's URL changes with it;
  * references stay unique within the organisation, follow the format UpdatePurchaseOrder asks for, and every earlier
  * one is kept in data.previous_references with who changed it and when.
  */
@@ -64,14 +64,9 @@ class UpdatePurchaseOrderReference extends OrgAction
         return !in_array($purchaseOrder->state, [PurchaseOrderStateEnum::SETTLED, PurchaseOrderStateEnum::CANCELLED, PurchaseOrderStateEnum::NOT_RECEIVED], true);
     }
 
-    public static function canRename(PurchaseOrder $purchaseOrder, ActionRequest $request): bool
+    public static function canRename(PurchaseOrder $purchaseOrder, ?User $user): bool
     {
-        if ($request->user()->authTo("procurement.{$purchaseOrder->organisation_id}.edit")) {
-            return true;
-        }
-
-        return self::agentOrganisationId($purchaseOrder) !== null
-            && $request->user()->authTo('procurement.'.self::agentOrganisationId($purchaseOrder).'.edit');
+        return (bool) $user?->authTo("procurement.{$purchaseOrder->organisation_id}.edit");
     }
 
     public static function agentOrganisationId(PurchaseOrder $purchaseOrder): ?int
@@ -85,7 +80,7 @@ class UpdatePurchaseOrderReference extends OrgAction
             return true;
         }
 
-        return self::canRename($this->purchaseOrder, $request);
+        return self::canRename($this->purchaseOrder, $request->user());
     }
 
     public function rules(): array

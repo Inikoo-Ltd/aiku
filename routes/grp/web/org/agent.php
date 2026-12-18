@@ -22,7 +22,6 @@ use App\Actions\GoodsIn\StockDelivery\UI\ShowAgentContainersBoard;
 use App\Actions\GoodsIn\StockDelivery\UI\EditStockDelivery;
 use App\Actions\GoodsIn\StockDelivery\UI\ShowStockDelivery;
 use App\Actions\Procurement\AgentLabel\DownloadAgentArtefactLabelPdf;
-use App\Actions\SupplyChain\SupplierProduct\UI\IndexRepairSupplierProducts;
 use App\Actions\Procurement\AgentLabel\FetchAgentOrgStockBarcodeLabelOptions;
 use App\Actions\Procurement\AgentLabel\PdfAgentOrgStockBarcodeLabels;
 use App\Actions\Procurement\AgentLabel\PdfAgentOrgStockBarcodeLabel;
@@ -128,7 +127,6 @@ Route::prefix('suppliers')->as('org_suppliers.')->group(function () {
     Route::get('{supplier}/supplier-products/{supplierProduct}', [ShowOrgSupplierProduct::class, 'inOrgSupplier'])->middleware(ResolveAgentOrganisationSelection::class)->name('show.supplier_products.show');
     Route::get('{supplier}/purchase-orders', [IndexPurchaseOrders::class, 'inOrgSupplier'])->middleware(ResolveAgentOrganisationSelection::class)->name('show.purchase_orders.index');
     Route::get('{supplier}/containers', [IndexStockDeliveries::class, 'inOrgSupplier'])->middleware(ResolveAgentOrganisationSelection::class)->name('show.stock_deliveries.index');
-    Route::get('{supplier}/repair', IndexRepairSupplierProducts::class)->middleware(ResolveAgentOrganisationSelection::class)->name('show.repair_supplier_products.index');
     Route::get('{supplier}/supplier-portal', [ShowSupplierPortalAccess::class, 'inAgentOrgSupplier'])->middleware(ResolveAgentOrganisationSelection::class)->name('show.supplier_portal');
     Route::get('{supplier}/supplier-portal/links/{supplierShareLink}', [ShowSupplierDirectLink::class, 'inAgentOrgSupplier'])->middleware(ResolveAgentOrganisationSelection::class)->name('show.supplier_portal.links.show')->withoutScopedBindings();
     Route::get('{supplier}/supplier-portal/emails/{supplierPortalContact}', [ShowSupplierPortalContact::class, 'inAgentOrgSupplier'])->middleware(ResolveAgentOrganisationSelection::class)->name('show.supplier_portal.emails.show')->withoutScopedBindings();

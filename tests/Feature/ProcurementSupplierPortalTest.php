@@ -3,6 +3,16 @@
 /** @noinspection PhpUnhandledExceptionInspection */
 
 use App\Actions\Procurement\PurchaseOrder\StorePurchaseOrder;
+use App\Actions\Procurement\OrgAgent\StoreOrgAgent;
+use App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrderReference;
+use App\Actions\Procurement\PurchaseOrder\UI\GetPurchaseOrderChangeSupplierOptions;
+use App\Actions\SupplyChain\SupplierShareLink\UI\IndexSupplierPortalSubmissions;
+use App\Actions\SupplyChain\Agent\StoreAgent;
+use App\Actions\SupplyChain\SupplierProduct\MoveSupplierProductsToSupplier;
+use App\Actions\SupplyChain\SupplierSubmission\NotifyPurchasingOfSupplierCannotMake;
+use App\Http\Resources\Procurement\PurchaseOrderTransactionResource;
+use App\Models\Procurement\OrgAgent;
+use App\Models\SupplyChain\Agent;
 use App\Actions\Procurement\PurchaseOrderTransaction\StorePurchaseOrderTransaction;
 use App\Actions\Goods\TradeUnit\StoreTradeUnit;
 use App\Actions\SupplyChain\SupplierProduct\SyncSupplierProductTradeUnits;
@@ -1553,4 +1563,78 @@ test('HELP-5312 each buying organisation keeps its own preferred port of import 
     $this->patch(route('grp.models.supplier.update', $supplier->id), ['delivery_type' => 'parcel'])->assertSessionHasNoErrors();
     expect($otherOrgSupplier->fresh()->preferred_port_of_import)->toBeNull()
         ->and(\App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh())['preferred_port_of_import'])->toBeNull();
+});
+
+test('INI-644 a supplier says it can no longer make a product: nothing changes on it, its buyer is told, and its order lines show the report until we find it not right', function () {
+    [$supplier, $supplierProduct, $token] = portalSupplier($this);
+    $buyer         = $this->adminGuest->getUser();
+    $orgSupplier   = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->firstOrFail();
+    $purchaseOrder = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+    $transaction   = StorePurchaseOrderTransaction::make()->action($purchaseOrder, $supplierProduct->historicSupplierProduct, $this->orgStocks[0], PurchaseOrderTransaction::factory()->definition());
+    $purchaseOrder->updateQuietly(['submitted_at' => now(), 'buyer_id' => $buyer->id]);
+    $productBefore = fn () => $supplierProduct->fresh()->only(['state', 'is_available', 'availability_status', 'unavailable_reason', 'cost']);
+    $before        = $productBefore();
+    Auth::logout();
+    Notification::fake();
+
+    $submit = route('grp.supplier_share.submit', [$token, 'cannot_make']);
+    $this->post($submit, ['supplier_product_id' => $supplierProduct->id, 'cannot_make_reason' => 'other'])->assertSessionHasErrors('note');
+    $this->post($submit, ['supplier_product_id' => $supplierProduct->id, 'cannot_make_reason' => 'tooling', 'note' => 'Moulds broken'])->assertSessionHasNoErrors();
+    expect($productBefore())->toBe($before);
+    Notification::assertSentToTimes($buyer, SupplierProductAvailabilityChangedNotification::class, 1);
+    $this->post($submit, ['supplier_product_id' => $supplierProduct->id, 'cannot_make_reason' => 'tooling'])->assertSessionHasErrors('supplier_product_id');
+    $this->get(route('grp.supplier_share.show', $token))
+        ->assertInertia(fn ($page) => $page->where('price_changes.data.0.cannot_make_reported_at', fn ($reportedAt) => $reportedAt !== null));
+
+    $report = SupplierSubmission::where('supplier_id', $supplier->id)->where('type', SupplierSubmissionTypeEnum::CANNOT_MAKE)->sole();
+    $line   = fn () => (new PurchaseOrderTransactionResource(PurchaseOrderTransaction::with('supplierProduct.openCannotMakeReport')->find($transaction->id)))->toArray(request());
+
+    actingAs($buyer);
+    expect($line()['cannot_make']['summary'])->toContain('can no longer make this')->toContain('Moulds broken')
+        ->and($line()['cannot_make']['url'])->toBe(route('grp.supply-chain.supplier_submissions.show', $report->id));
+
+    $this->post(route('grp.models.supplier_submission.decide', $report->id), ['state' => 'accepted'])->assertSessionHasNoErrors();
+    expect($productBefore())->toBe($before)
+        ->and($line()['cannot_make'])->not->toBeNull();
+
+    $this->post(route('grp.models.supplier_submission.decide', $report->id), ['state' => 'not_proceeding', 'feedback' => 'We still get them'])->assertSessionHasNoErrors();
+    expect($line()['cannot_make'])->toBeNull();
+});
+
+test('INI-644 agent staff report a product the supplier can no longer make, but cannot rename a client order, move supplier products or link a client SKO', function () {
+    Notification::fake();
+    $orgAgent = OrgAgent::orderBy('id')->first()
+        ?? StoreOrgAgent::make()->action($this->organisation, StoreAgent::make()->action($this->group, Agent::factory()->definition()), []);
+    [$orgSupplier, $orgSupplierProduct] = createAgentOrgSupplierWithProduct($this, $orgAgent);
+    $agentOrganisation                  = $orgAgent->agent->organisation;
+    $purchaseOrder                      = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+
+    $supplyChainWorker = userWithOnlyPermissions($this->organisation, ['supply-chain.edit']);
+    $agentStaff        = userWithOnlyPermissions($agentOrganisation, ["procurement.$agentOrganisation->id.edit", "procurement.$agentOrganisation->id.view"]);
+
+    expect(UpdatePurchaseOrderReference::canRename($purchaseOrder, $agentStaff))->toBeFalse()
+        ->and(UpdatePurchaseOrderReference::canRename($purchaseOrder, $this->adminGuest->getUser()))->toBeTrue()
+        ->and(MoveSupplierProductsToSupplier::canMove($agentStaff))->toBeFalse()
+        ->and(MoveSupplierProductsToSupplier::canMove($supplyChainWorker))->toBeTrue();
+
+    $this->post(route('grp.models.org.org_supplier_product.link_group_sko', [$agentOrganisation->id, $orgSupplierProduct->id]))->assertNotFound();
+
+    $report = route('grp.models.org.org_supplier_product.cannot_make', [$agentOrganisation->id, $orgSupplierProduct->id]);
+    $this->post($report, ['cannot_make_reason' => 'line_stopped'])->assertSessionHasNoErrors();
+    $submission = $orgSupplierProduct->supplierProduct->fresh()->openCannotMakeReport;
+    expect($submission)->not->toBeNull()
+        ->and($submission->data['reported_by_user_id'])->toBe($agentStaff->id)
+        ->and($submission->supplier_share_link_id)->toBeNull()
+        ->and(NotifyPurchasingOfSupplierCannotMake::summary($submission))->toContain('(agent) said on')->toContain('Production line stopped');
+    $this->post($report, ['cannot_make_reason' => 'line_stopped'])->assertSessionHasErrors('cannot_make_reason');
+
+    [, $notTheAgentsProduct] = independentOrgSupplierFixture($this);
+    $this->post(route('grp.models.org.org_supplier_product.cannot_make', [$agentOrganisation->id, $notTheAgentsProduct->id]), ['cannot_make_reason' => 'tooling'])->assertNotFound();
+
+    expect(GetPurchaseOrderChangeSupplierOptions::make()->handle($purchaseOrder)['can_rename'])->toBeFalse();
+
+    $token = basename(StoreSupplierShareLink::make()->handle($orgSupplier->supplier, ['days' => 7])['url']);
+    Auth::logout();
+    $this->post(route('grp.supplier_share.submission.update', [$token, $submission->id]), ['cannot_make_reason' => 'other', 'note' => 'Edited'])->assertNotFound();
+    expect(IndexSupplierPortalSubmissions::make()->handle($orgSupplier->supplier, 'submissions')->pluck('id'))->not->toContain($submission->id);
 });

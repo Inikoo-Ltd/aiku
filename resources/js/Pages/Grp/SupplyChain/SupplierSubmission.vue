@@ -54,6 +54,7 @@ const props = defineProps<{
 		route: RouteTarget
 		states: { value: string; label: string }[]
 		applies: boolean
+	discontinue_url?: string | null
 		shops: { value: number; label: string }[]
 		company_fields: string[]
 		designations: Record<string, string>
@@ -106,6 +107,8 @@ const fieldLabels: Record<string, string> = {
 	whatsapp: "WhatsApp",
 	wechat: "WeChat",
 	requested_change: ctrans("Change asked"),
+	cannot_make_reason: ctrans("Reason"),
+	reported_by_name: ctrans("Reported by the agent"),
 }
 
 const locale = useLocaleStore()
@@ -208,6 +211,10 @@ const save = () => form.post(route(props.decide.route.name, props.decide.route.p
 
 			<section class="space-y-3 rounded-lg border border-gray-200 bg-white p-4 text-sm">
 				<h2 class="text-xs font-semibold text-gray-600">{{ ctrans("Decision") }}</h2>
+				<p v-if="submission.type === 'cannot_make'" class="text-xs text-gray-500">
+					{{ ctrans("Nothing changes on the product by itself. Find another supplier, or discontinue it from the product page (managers only). Until you say it is not right, orders of this product show this report.") }}
+					<Link v-if="decide.discontinue_url" :href="decide.discontinue_url" class="primaryLink whitespace-nowrap">{{ submission.product?.code }}</Link>
+				</p>
 				<p v-if="submission.type === 'terms_change'" class="text-xs text-gray-500">
 					{{ ctrans("Accepting changes nothing by itself: change the terms on the supplier's Terms & Agreement box, then tell the supplier here.") }}
 					<Link :href="submission.supplier.url" class="primaryLink whitespace-nowrap">{{ submission.supplier.code }}</Link>

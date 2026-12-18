@@ -10,7 +10,6 @@
 namespace App\Actions\SupplyChain\SupplierProduct\Json;
 
 use App\Actions\OrgAction;
-use App\Actions\SupplyChain\SupplierProduct\CopySupplierProductsToSupplier;
 use App\Actions\SupplyChain\SupplierProduct\MoveSupplierProductsToSupplier;
 use App\Models\SupplyChain\Agent;
 use App\Models\SupplyChain\SupplierProduct;
@@ -22,7 +21,7 @@ class GetSupplierProductMoveTargets extends OrgAction
 
     public function authorize(ActionRequest $request): bool
     {
-        return CopySupplierProductsToSupplier::make()->getAccessibleAgents($request->user())->contains('id', $this->agent->id);
+        return MoveSupplierProductsToSupplier::canMove($request->user());
     }
 
     public function rules(): array

@@ -310,7 +310,7 @@ class ShowPurchaseOrder extends OrgAction
                         },
                     ]),
                 ],
-                'rename_reference'         => ($this->canEdit || $this->agentCanEdit) && UpdatePurchaseOrderReference::isRenameable($purchaseOrder) ? [
+                'rename_reference'         => UpdatePurchaseOrderReference::canRename($purchaseOrder, $request->user()) && UpdatePurchaseOrderReference::isRenameable($purchaseOrder) ? [
                     'availability_route' => [
                         'name'       => 'grp.json.purchase_order.reference_availability',
                         'parameters' => [

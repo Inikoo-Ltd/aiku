@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { computed, inject, ref, watch } from "vue"
-import { router } from "@inertiajs/vue3"
+import { router, useForm } from "@inertiajs/vue3"
 import axios from "axios"
 import { notify } from "@kyvg/vue3-notification"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -61,6 +61,11 @@ const props = defineProps<{
             note: string | null
             status_options: Record<string, string>
             reason_options: Record<string, string>
+        }
+        cannot_make: {
+            report: { summary: string; state: string } | null
+            reasons: Record<string, string>
+            route: routeType | null
         }
         production_calendar: {
             months: Record<string, string | null>
@@ -262,6 +267,15 @@ const saveAvailability = () =>
     )
 
 const toOptions = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
+
+const cannotMakeForm = useForm({ cannot_make_reason: null as string | null, note: "" })
+const reportCannotMake = () => {
+    const reportRoute = props.panel.cannot_make.route
+    if (!reportRoute) {
+        return
+    }
+    cannotMakeForm.post(route(reportRoute.name, reportRoute.parameters), { preserveScroll: true, onSuccess: () => cannotMakeForm.reset() })
+}
 
 const statusTone: Record<string, "emerald" | "amber" | "red"> = { available: "emerald", limited: "amber", unavailable: "red" }
 const statusOptions = computed(() =>
@@ -631,6 +645,24 @@ const card = "rounded-xl border border-gray-200 bg-white p-4 shadow-sm scroll-mt
                     <dd v-if="panel.availability.available_from" class="text-gray-500">{{ ctrans("Available from :date", { date: panel.availability.available_from }) }}</dd>
                     <dd v-if="panel.availability.note" class="text-gray-500">{{ panel.availability.note }}</dd>
                 </dl>
+            </section>
+
+            <section v-if="panel.cannot_make.report || panel.cannot_make.route" id="agent-cannot-make" :class="card">
+                <h3 :class="sectionTitle">{{ ctrans("Can't make any more") }}</h3>
+                <div v-if="panel.cannot_make.report" class="space-y-1 text-sm">
+                    <p class="text-gray-800">{{ panel.cannot_make.report.summary }}</p>
+                    <p class="text-xs text-gray-500">{{ panel.cannot_make.report.state }}</p>
+                </div>
+                <div v-else class="space-y-2">
+                    <p class="text-xs text-gray-500">{{ ctrans("The supplier can no longer make this product? Tell purchasing why. Nothing changes on the product: purchasing decides what to do.") }}</p>
+                    <Select v-model="cannotMakeForm.cannot_make_reason" :options="toOptions(panel.cannot_make.reasons)" optionLabel="label" optionValue="value"
+                        :placeholder="ctrans('Reason')" class="w-full" :class="fieldFocusClass" />
+                    <Textarea v-model="cannotMakeForm.note" :placeholder="cannotMakeForm.cannot_make_reason === 'other' ? ctrans('Note (required)') : ctrans('Note')" rows="2" autoResize class="w-full !text-sm" :class="fieldFocusClass" />
+                    <p v-for="(error, field) in cannotMakeForm.errors" :key="field" class="text-xs text-red-600">{{ error }}</p>
+                    <div class="flex justify-end">
+                        <Button type="tertiary" :label="ctrans('Tell purchasing')" :loading="cannotMakeForm.processing" :disabled="!cannotMakeForm.cannot_make_reason" @click="reportCannotMake" />
+                    </div>
+                </div>
             </section>
         </div>
     </div>

@@ -29,7 +29,8 @@ use Lorisleiva\Actions\ActionRequest;
  * supplier, pictures on the supplier product, a referral as a prospect of the shop chosen here, a compliance
  * document on the trade unit of its product, a price change as the product cost. A new product idea is never applied by itself. Not
  * proceeding with a price change lifts the hold it put on the product, at the cost it had. A compliance document is
- * also decided by the compliance team or a buyer of its product (canReviewComplianceDocument). An accepted price change
+ * also decided by the compliance team or a buyer of its product (canReviewComplianceDocument), and a "can't make any
+ * more" report by a buyer of its product too; accepting it only notes it, nothing is applied (INI-644). An accepted price change
  * can also reprice the lines of its product on draft and submitted orders (update_open_purchase_orders).
  */
 class DecideSupplierSubmission extends OrgAction
@@ -135,19 +136,26 @@ class DecideSupplierSubmission extends OrgAction
             return true;
         }
 
-        return $supplierSubmission->type === SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT && self::canReviewComplianceDocument($user, $supplierSubmission);
+        return match ($supplierSubmission->type) {
+            SupplierSubmissionTypeEnum::COMPLIANCE_DOCUMENT => self::canReviewComplianceDocument($user, $supplierSubmission),
+            SupplierSubmissionTypeEnum::CANNOT_MAKE         => self::isBuyerOf($user, $supplierSubmission),
+            default                                         => false,
+        };
     }
 
     /**
-     * A compliance document is reviewed by the compliance team or by a buyer of the product: anyone who edits
-     * procurement in an organisation that buys it.
+     * A compliance document is reviewed by the compliance team or by a buyer of the product.
      */
     public static function canReviewComplianceDocument(User $user, SupplierSubmission $supplierSubmission): bool
     {
-        if ($user->authTo('compliance.edit')) {
-            return true;
-        }
+        return $user->authTo('compliance.edit') || self::isBuyerOf($user, $supplierSubmission);
+    }
 
+    /**
+     * Anyone who edits procurement in an organisation that buys the product.
+     */
+    public static function isBuyerOf(User $user, SupplierSubmission $supplierSubmission): bool
+    {
         $organisationIds = $supplierSubmission->supplierProduct?->orgSupplierProducts()
             ->whereHas('organisation', fn ($query) => $query->where('type', '!=', OrganisationTypeEnum::AGENT))
             ->pluck('organisation_id') ?? collect();

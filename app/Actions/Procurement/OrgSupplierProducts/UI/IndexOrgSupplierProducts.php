@@ -589,7 +589,7 @@ class IndexOrgSupplierProducts extends OrgAction
                     ? collect(SupplierProductStateEnum::labels())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all()
                     : null,
                 'organisation_state_options' => collect(OrgSupplierProductStateEnum::labels())->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
-                'link_group_sko_route' => $request->user()->authTo("procurement.{$this->organisation->id}.edit")
+                'link_group_sko_route' => !$this->getOrganisationAgent($this->organisation) && $request->user()->authTo("procurement.{$this->organisation->id}.edit")
                     ? ['name' => 'grp.models.org.org_supplier_product.link_group_sko', 'parameters' => ['organisation' => $this->organisation->id]]
                     : null,
                 'copy_products' => $this->getCopyProducts($request),

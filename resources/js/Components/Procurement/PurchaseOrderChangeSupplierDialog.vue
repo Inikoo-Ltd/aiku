@@ -62,6 +62,7 @@ type Money = {
 type Options = {
 	blocked_reason: string | null
 	is_correction: boolean
+	can_rename?: boolean
 	reference: string
 	slug: string
 	supplier: { code: string; name: string }
@@ -370,7 +371,7 @@ async function submit() {
 
 					<label v-else class="block space-y-1">
 						<span class="block text-xs text-gray-500">{{ ctrans("New reference") }} <span class="text-red-500">*</span></span>
-						<InputText v-model="reference" :class="fieldFocusClass" fluid />
+						<InputText v-model="reference" :class="fieldFocusClass" fluid :disabled="options.can_rename === false" />
 						<span v-if="reference.trim() !== options.reference" class="block text-xs text-gray-500">{{ ctrans("The order's URL changes with its reference") }}</span>
 						<span v-if="errors.reference" class="block text-xs text-red-600">{{ errors.reference }}</span>
 					</label>

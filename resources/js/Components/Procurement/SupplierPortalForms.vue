@@ -34,6 +34,7 @@ export interface PortalForms {
 	max_files: number
 	max_file_mb: number
 	designations: { value: string; label: string }[]
+	cannot_make_reasons?: { value: string; label: string }[]
 }
 
 interface CompanyNow {
@@ -127,6 +128,7 @@ const blank = () => ({
 	whatsapp: "",
 	wechat: "",
 	requested_change: "",
+	cannot_make_reason: null as string | null,
 	...companyNow.value,
 	draft: false,
 	files: [] as File[],
@@ -143,7 +145,7 @@ watch(
 			form.supplier_product_id = props.products[0].id
 			form.moq = props.products[0].moq ?? null
 		}
-		if (!editing && props.lockedType === "material_planning" && props.products.length === 1) {
+		if (!editing && (props.lockedType === "material_planning" || props.lockedType === "cannot_make") && props.products.length === 1) {
 			form.supplier_product_id = props.products[0].id
 		}
 		if (editing) {
@@ -263,6 +265,7 @@ const fieldsFor: Record<string, string[]> = {
 	price_change: ["supplier_product_id", "proposed_price", "moq", "effective_from", "effective_until", "reason"],
 	material_planning: ["supplier_product_id", "material", "reserve_by", "note", "files"],
 	terms_change: ["requested_change"],
+	cannot_make: ["supplier_product_id", "cannot_make_reason", "note", "files"],
 }
 
 const isoDate = (date: Date | null) => (date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : null)
@@ -465,6 +468,12 @@ const caption = "font-medium text-gray-700"
 			<template v-else-if="type === 'terms_change'">
 				<p class="text-xs text-gray-500 md:col-span-2">{{ ctrans("Tell us what you would like to change in the terms and why. Our buyers review it and change the terms if we agree.") }}</p>
 				<label :class="[label, 'md:col-span-2']"><span :class="caption">{{ ctrans("What to change") }} <span class="text-red-500">*</span></span><Textarea v-model="form.requested_change" rows="4" autoResize :placeholder="ctrans('e.g. Production time is now 90 days')" /></label>
+			</template>
+
+			<template v-else-if="type === 'cannot_make'">
+				<p class="text-xs text-gray-500 md:col-span-2">{{ ctrans("Tell our buyers you can no longer make this product, and why. Nothing changes on your product list: our buyers will look for another way and answer you here.") }}</p>
+				<label :class="[label, 'md:col-span-2']"><span :class="caption">{{ ctrans("Why") }} <span class="text-red-500">*</span></span><Select v-model="form.cannot_make_reason" :options="forms.cannot_make_reasons ?? []" optionLabel="label" optionValue="value" /></label>
+				<label :class="[label, 'md:col-span-2']"><span :class="caption">{{ ctrans("Note") }} <span v-if="form.cannot_make_reason === 'other'" class="text-red-500">*</span></span><Textarea v-model="form.note" rows="3" autoResize :placeholder="ctrans('e.g. The moulds broke and will not be remade')" /></label>
 			</template>
 
 			<div v-if="fieldsFor[type].includes('files')" class="flex flex-col gap-1 text-sm md:col-span-2">
