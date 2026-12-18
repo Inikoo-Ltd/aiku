@@ -23,7 +23,7 @@ import GifPicker from "./GifPicker.vue"
 import LinkDialog from "./LinkDialog.vue"
 import ScheduledDialog from "./ScheduledDialog.vue"
 import TimeDialog from "./TimeDialog.vue"
-import { t, tp } from "../i18n"
+import { localeTag, t, tp } from "../i18n"
 import { drafts, dropHeldVoice, heldVoices, holdVoice } from "../state/drafts"
 import { devicePreferences } from "../desktop/desktop"
 import VoicePlayer from "./VoicePlayer.vue"
@@ -35,7 +35,10 @@ const alsoToChannel = ref(false)
 const MAX_FILES = 5
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024
-const MAX_TEXT = 5000
+const VERBA_MAX_CHARACTERS = 5000
+const VERBA_COUNT_SHOWN_FROM = 4000
+const SLACK_MAX_CHARACTERS = 40000
+const SLACK_COUNT_SHOWN_FROM = 36000
 const MAX_VOICE_SECONDS = 180
 
 const draft = ref("")
@@ -171,7 +174,16 @@ const canSchedule = computed(() => {
 })
 const polishLabel = computed(() => (verba.settings?.polish_button === "polish" ? t("Polish with AI") : t("Polish & send")))
 const canSend = computed(() => !isSending.value && !props.writeBlockedReason && (!!draft.value.trim() || files.value.length > 0))
-const isTooLong = computed(() => draft.value.length > MAX_TEXT)
+const maxCharacters = computed(() => (isVerba.value ? VERBA_MAX_CHARACTERS : SLACK_MAX_CHARACTERS))
+const draftCharacters = computed(() => Array.from(draft.value.trim()).length)
+const isTooLong = computed(() => draftCharacters.value > maxCharacters.value)
+const showsLength = computed(() => draftCharacters.value >= (isVerba.value ? VERBA_COUNT_SHOWN_FROM : SLACK_COUNT_SHOWN_FROM))
+const lengthText = computed(() => {
+    const replacements = { count: draftCharacters.value.toLocaleString(localeTag()), max: maxCharacters.value.toLocaleString(localeTag()) }
+    return isTooLong.value
+        ? t("Too long to send: :count of :max characters. Shorten it or send it in parts.", replacements)
+        : t(":count of :max characters. Longer messages cannot be sent.", replacements)
+})
 
 watch(targetKey, (key, previousKey) => {
     if (recorder.value && previousKey) {
@@ -505,7 +517,7 @@ async function sendLater(date: Date) {
     openPanel.value = null
     const target = verba.active
     const text = draft.value.trim()
-    if (!target || !text) {
+    if (!target || !text || isTooLong.value) {
         return
     }
     problem.value = null
@@ -689,7 +701,7 @@ defineExpose({ addFiles, focus: () => box.value?.focus() })
                         <button type="button" class="tool" :title="t('Record a voice note')" :aria-label="t('Record a voice note')" :disabled="isSending" @click="startRecording"><Icon :icon="faMicrophone" /></button>
                     </template>
                     <span class="spacer" />
-                    <span v-if="isTooLong" class="problem">{{ t("Too long to send: :length of :max characters", { length: draft.length, max: MAX_TEXT }) }}</span>
+                    <span v-if="showsLength" :class="isTooLong ? 'problem' : 'muted-text'" :role="isTooLong ? 'alert' : 'status'">{{ lengthText }}</span>
                     <button v-if="draft.trim()" type="button" class="polish" :disabled="isSending" :title="t('Ctrl+Shift+Enter polishes and sends')" @click="polish()">{{ polishLabel }}</button>
                     <div class="send-group" :class="{ ready: canSend && !isTooLong }">
                         <button type="submit" class="send" :disabled="!canSend || isTooLong" :aria-label="t('Send')" :title="t('Enter sends · Ctrl+Shift+Enter polishes and sends')">
@@ -697,7 +709,7 @@ defineExpose({ addFiles, focus: () => box.value?.focus() })
                         </button>
                         <template v-if="canSchedule">
                             <span class="send-divider" aria-hidden="true" />
-                            <button type="button" class="send later" :aria-label="t('Send later')" :title="t('Send later')" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
+                            <button type="button" class="send later" :disabled="isTooLong" :aria-label="t('Send later')" :title="t('Send later')" @click="togglePanel('later', $event)"><Icon :icon="faChevronDown" /></button>
                         </template>
                     </div>
                 </div>
