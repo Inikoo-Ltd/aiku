@@ -10,8 +10,10 @@ namespace App\Actions\Web\SearchConsole;
 
 use App\Actions\Web\Seo\GetSeoPeriods;
 use App\Helpers\ComparePeriod;
+use App\Models\Web\SeoSite;
 use App\Models\Web\Website;
 use App\Services\SearchConsole\SearchConsoleClient;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -24,15 +26,15 @@ class GetWebsiteSearchConsoleStats
 
     /**
      * The Google Search figures of the period and, when comparing, the same figures over the compared
-     * period, its daily records moved onto the matching days of the period.
+     * period, its daily records moved onto the matching days of the period. An SEO site without a website of ours
+     * reads the property connected on it (INI-759).
      */
-    public function handle(Website $website, ?string $fromDate = null, ?string $toDate = null, ?ComparePeriod $compare = null): array
+    public function handle(Website|SeoSite $website, ?string $fromDate = null, ?string $toDate = null, ?ComparePeriod $compare = null): array
     {
-        $isConnected = (bool) Arr::get($website->data, 'gcp.siteUrl');
+        $siteUrl     = $website instanceof SeoSite ? $website->search_console_site_url : Arr::get($website->data, 'gcp.siteUrl');
+        $isConnected = (bool) $siteUrl;
 
-        $latestStoredDay = DB::connection('aiku_no_sticky')->table('search_console_website_days')
-            ->where('website_id', $website->id)
-            ->max('date');
+        $latestStoredDay = $this->days($website)->max('date');
 
         $daily = $this->daily($website, $fromDate ? Carbon::parse($fromDate) : null, $toDate ? Carbon::parse($toDate) : null);
 
@@ -60,7 +62,7 @@ class GetWebsiteSearchConsoleStats
 
         return array_merge([
             'is_connected'          => $isConnected,
-            'site_url'              => Arr::get($website->data, 'gcp.siteUrl'),
+            'site_url'              => $siteUrl,
             'service_account_email' => $isConnected ? null : SearchConsoleClient::serviceAccountEmail($website),
             'latest_stored_day'     => $latestStoredDay,
         ], $this->summary($daily), [
@@ -68,10 +70,16 @@ class GetWebsiteSearchConsoleStats
         ]);
     }
 
-    private function daily(Website $website, ?Carbon $from, ?Carbon $to): Collection
+    private function days(Website|SeoSite $subject): Builder
     {
-        return DB::connection('aiku_no_sticky')->table('search_console_website_days')
-            ->where('website_id', $website->id)
+        return $subject instanceof SeoSite
+            ? DB::connection('aiku_no_sticky')->table('seo_search_console_days')->where('seo_site_id', $subject->id)
+            : DB::connection('aiku_no_sticky')->table('search_console_website_days')->where('website_id', $subject->id);
+    }
+
+    private function daily(Website|SeoSite $website, ?Carbon $from, ?Carbon $to): Collection
+    {
+        return $this->days($website)
             ->when($from, fn ($query) => $query->where('date', '>=', $from->toDateString()))
             ->when($to, fn ($query) => $query->where('date', '<=', $to->toDateString()))
             ->groupBy('date')

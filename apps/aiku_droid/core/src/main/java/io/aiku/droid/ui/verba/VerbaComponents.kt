@@ -229,7 +229,11 @@ fun conversationTitle(conversation: VerbaConversation, myId: Long, hub: VerbaHub
             return hub.nameOf(other.id, other.name)
         }
     }
-    return conversation.name?.takeIf { it.isNotBlank() } ?: conversation.contextLabel.orEmpty()
+    val named = conversation.name?.takeIf { it.isNotBlank() } ?: conversation.contextLabel?.takeIf { it.isNotBlank() }
+    if (named == null && VerbaPeopleRules.isUnnamedGroup(conversation)) {
+        return VerbaPeopleRules.groupTitle(conversation.participants.filter { it.id != myId }.map { hub.nameOf(it.id, it.name) })
+    }
+    return named.orEmpty()
 }
 
 @Composable
@@ -267,6 +271,7 @@ fun VerbaChatRow(
     hasMention: Boolean = false,
     isMuted: Boolean = false,
     onLongPress: (() -> Unit)? = null,
+    isUnread: Boolean = unread > 0,
 ) {
     val colors = LocalAikuColors.current
     val starLabel = stringResource(if (isStarred) R.string.verba_unstar else R.string.verba_star)
@@ -292,7 +297,7 @@ fun VerbaChatRow(
                     Text(
                         text = title,
                         fontSize = 15.sp,
-                        fontWeight = if (unread > 0) FontWeight.Bold else FontWeight.SemiBold,
+                        fontWeight = if (isUnread) FontWeight.Bold else FontWeight.SemiBold,
                         color = colors.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -303,7 +308,7 @@ fun VerbaChatRow(
                 Text(text = preview, fontSize = 13.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(text = time, fontSize = 12.sp, color = if (unread > 0) colors.link else colors.textTertiary, fontWeight = if (unread > 0) FontWeight.SemiBold else FontWeight.Normal)
+                Text(text = time, fontSize = 12.sp, color = if (isUnread) colors.link else colors.textTertiary, fontWeight = if (isUnread) FontWeight.SemiBold else FontWeight.Normal)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (isMuted) {
                         Icon(painter = painterResource(R.drawable.ic_verba_bell_off), contentDescription = stringResource(R.string.verba_muted_label), tint = colors.textTertiary, modifier = Modifier.size(14.dp))

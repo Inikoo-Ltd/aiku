@@ -30,8 +30,8 @@ fun VerbaCallsSection() {
 
 @Suppress("UNUSED_PARAMETER")
 fun NavGraphBuilder.verbaHubExtrasDestinations(container: AppContainer) {
-    composable<VerbaSettingsRoute> { VerbaSettingsScreen() }
-    composable<VerbaSearchRoute> { VerbaSearchScreen() }
+    composable<VerbaSettingsRoute> { entry -> VerbaSettingsScreen(initialTab = entry.toRoute<VerbaSettingsRoute>().tab) }
+    composable<VerbaSearchRoute> { entry -> VerbaSearchScreen(route = entry.toRoute<VerbaSearchRoute>()) }
     composable<VerbaCallSummaryUlidRoute> { entry ->
         val route = entry.toRoute<VerbaCallSummaryUlidRoute>()
         VerbaCallSummaryScreen(callUlid = route.callUlid, fallbackTitle = route.title)

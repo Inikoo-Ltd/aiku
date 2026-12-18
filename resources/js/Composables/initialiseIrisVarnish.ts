@@ -254,6 +254,7 @@ export const recordWebsiteHit = () => {
       analytics_webpage: usePage().props.webpage_slug,
       analytics_page_title: document.title,
       analytics_app: isRetina ? "retina" : "iris",
+      ab_test: usePage().props.ab_test ?? null,
   }
 
   // Fire-and-forget request used only to record hit analytics.

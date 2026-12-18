@@ -129,7 +129,7 @@
     <string name="verba_search_hint">Szukaj wiadomości, czatów i osób</string>
     <string name="verba_search_chats">Czaty</string>
     <string name="verba_search_people">Osoby</string>
-    <string name="verba_search_messages">Wiadomości w V·Deskach</string>
+    <string name="verba_search_messages">Wiadomości</string>
     <string name="verba_search_too_short">Wpisz co najmniej 3 litery</string>
     <string name="verba_search_nothing">Nic nie znaleziono</string>
     <string name="verba_search_failed">Wyszukiwanie nie zadziałało</string>

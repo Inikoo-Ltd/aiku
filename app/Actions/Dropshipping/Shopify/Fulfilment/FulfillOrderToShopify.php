@@ -82,11 +82,7 @@ class FulfillOrderToShopify extends OrgAction
         foreach ($shipments as $shipment) {
             $trackingNumbers = array_map(fn ($num) => (string)$num, $shipment->trackings);
             $numbers         = array_merge($numbers, $trackingNumbers);
-            $shipmentUrls    = $shipment->tracking_urls ?: [];
-            if (!$shipmentUrls && $shipment->shipper?->api_shipper == 'ctt-es') {
-                $shipmentUrls = CallApiCttEsShipping::trackingUrls($trackingNumbers);
-            }
-            $urls = array_merge($urls, $shipmentUrls);
+            $urls            = array_merge($urls, $shipment->tracking_urls ?: []);
         }
 
 

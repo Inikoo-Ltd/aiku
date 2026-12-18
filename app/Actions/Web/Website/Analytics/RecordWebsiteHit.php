@@ -73,7 +73,8 @@ class RecordWebsiteHit
                 currentUrl: request()->header('referer'),
                 referrer: $request->input('original_referer'),
                 geoLocation: $geoLocation,
-                visitorUuid: $visitorUuid
+                visitorUuid: $visitorUuid,
+                abTest: is_array($request->input('ab_test')) ? $request->input('ab_test') : null
             )->delay(now()->addSeconds(5));
         }
 

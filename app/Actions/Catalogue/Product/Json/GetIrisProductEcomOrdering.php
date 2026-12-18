@@ -9,6 +9,7 @@
 
 namespace App\Actions\Catalogue\Product\Json;
 
+use App\Actions\Catalogue\Product\GetProductIncomingStock;
 use App\Actions\Ordering\PreOrder\GetProductPreOrder;
 use App\Actions\IrisAction;
 use App\Models\Catalogue\Product;
@@ -51,7 +52,11 @@ class GetIrisProductEcomOrdering extends IrisAction
             }
 
 
+            $expectedBackInStock = $product->available_quantity > 0 ? null : GetProductIncomingStock::make()->earliestIncoming($product);
+
             $response = [
+                'expected_back_in_stock_at'          => $expectedBackInStock['eta'] ?? null,
+                'expected_back_in_stock_is_estimate' => $expectedBackInStock['is_estimate'] ?? false,
                 'is_favourite'                      => (bool)$favourite,
                 'back_in_stock'                     => $back_in_stock,
                 'back_in_stock_id'                  => $back_in_stock_id,

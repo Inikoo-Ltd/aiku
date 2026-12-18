@@ -24,6 +24,7 @@ const shareFailed = ref(false)
 
 const label = computed(() => {
     if (!props.message.assistant) return null
+    if (props.message.assistant.agent) return props.message.assistant.agent
     return props.message.assistant.of
         ? ctrans("Answer by :name's assistant", { name: props.message.assistant.of })
         : ctrans("Assistant")
@@ -33,6 +34,7 @@ const status = computed(() => {
     const question = props.message.question
     if (question?.status === "working") return ctrans("Aiku is working on it…")
     if (question?.status === "waiting") {
+        if (question.agent) return ctrans("Waiting for :name…", { name: question.agent })
         return question.route === "own_assistant"
             ? ctrans("Waiting for :name's assistant", { name: question.asker })
             : ctrans("Waiting for Aiku…")

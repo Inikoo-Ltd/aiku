@@ -93,7 +93,7 @@ class RouteNotPickedLinesToOtherWarehouse
         $goods  = round(array_sum(array_column($lines, 'goods_amount')), 2);
         $weight = round(array_sum(array_column($lines, 'weight')));
         $reason = $lines
-            ? ResolveCrossDispatch::make()->shippingRefusalFor($order, $best['orgPartner']->partner, $goods, $weight)?->value
+            ? ResolveCrossDispatch::make()->shippingRefusalFor($order, $best['orgPartner']->partner, $goods, $weight, ResolveCrossDispatch::make()->landedCostOf(array_map(fn (array $line) => ['org_stock_id' => $line['sister_org_stock_id'], 'quantity' => $line['quantity']], $lines)))?->value
             : 'sister_cannot_take_them';
 
         return [

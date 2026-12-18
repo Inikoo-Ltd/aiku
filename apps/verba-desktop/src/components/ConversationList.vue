@@ -141,7 +141,7 @@ function shiftCategory(section: SidebarSection, step: -1 | 1) {
 
 function markSectionRead(section: SidebarSection) {
     headingMenu.value = null
-    section.rows.filter((row) => row.unread > 0 || row.hasMention).forEach((row) => void markTargetRead(row.target))
+    section.rows.filter((row) => row.unread > 0 || row.hasMention || row.hasNew).forEach((row) => void markTargetRead(row.target))
 }
 
 function askDelete(section: SidebarSection) {
@@ -312,7 +312,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                             v-else
                             type="button"
                             class="row"
-                            :class="{ active: isSameTarget(row.target, verba.active), unread: row.unread > 0, muted: row.isMuted, 'menu-open': menuFor?.row.key === row.key, dragging: draggingRow?.key === row.key }"
+                            :class="{ active: isSameTarget(row.target, verba.active), unread: row.unread > 0 || row.hasNew, muted: row.isMuted, 'menu-open': menuFor?.row.key === row.key, dragging: draggingRow?.key === row.key }"
                             :draggable="canCategorise(row)"
                             @dragstart="startDrag(row, $event)"
                             @dragend="endDrag"
@@ -348,7 +348,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
         <FloatingLayer v-if="menuFor" :anchor="menuFor.point ? null : menuFor.anchor" :point="menuFor.point" @close="menuFor = null">
             <div class="menu row-menu" role="menu" @mouseover="closeCategoryListFrom">
                 <button type="button" @click="act(menuFor.row, (row) => openTarget(row.target))"><Icon :icon="faComments" /> {{ t("Open") }}</button>
-                <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
+                <button v-if="menuFor.row.unread > 0 || menuFor.row.hasMention || menuFor.row.hasNew" type="button" @click="act(menuFor.row, (row) => markRowRead(row))"><Icon :icon="faEnvelopeOpen" /> {{ t("Mark as read") }}</button>
                 <button v-else type="button" @click="act(menuFor.row, (row) => markTargetUnread(row.target))"><Icon :icon="faEnvelope" /> {{ t("Mark as unread") }}</button>
                 <button type="button" @click="act(menuFor.row, (row) => toggleStar(row.target))"><Icon :icon="isStarred(menuFor.row.target) ? faStarSolid : faStarRegular" /> {{ isStarred(menuFor.row.target) ? t("Remove from Starred") : t("Add to Starred") }}</button>
                 <div v-if="currentPart && canCategorise(menuFor.row)" class="submenu-anchor">

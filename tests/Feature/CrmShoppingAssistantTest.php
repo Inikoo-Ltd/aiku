@@ -2218,9 +2218,16 @@ test('a restock date comes only from a recent open order or a delivery on its wa
     $deliveryId = DB::table('stock_deliveries')->insertGetId([...$ids, 'slug' => 'sd-'.$token, 'parent_type' => 'OrgSupplier', 'parent_id' => 1, 'parent_code' => 'SUP', 'parent_name' => 'Supplier', 'reference' => 'SD'.$token, 'date' => now(), 'currency_id' => $this->shop->currency_id, 'cost_data' => '{}', 'data' => json_encode(['estimated_receiving_date' => now()->addDays(10)->toDateString()]), 'state' => 'dispatched']);
     DB::table('stock_delivery_items')->insert([...$ids, 'stock_delivery_id' => $deliveryId, 'org_stock_id' => $onItsWay->id, 'data' => '{}', 'unit_quantity' => 5]);
 
+    $fromPartner       = shoppingAssistantOrgStock($this);
+    $partnerDeliveryId = DB::table('stock_deliveries')->insertGetId([...$ids, 'slug' => 'sdp-'.$token, 'parent_type' => 'OrgPartner', 'parent_id' => 1, 'parent_code' => 'PAR', 'parent_name' => 'Partner', 'reference' => 'SDP'.$token, 'date' => now(), 'currency_id' => $this->shop->currency_id, 'cost_data' => '{}', 'data' => '{}', 'state' => 'received', 'received_at' => now()]);
+    DB::table('stock_delivery_items')->insert([...$ids, 'stock_delivery_id' => $partnerDeliveryId, 'org_stock_id' => $fromPartner->id, 'data' => '{}', 'unit_quantity' => 5]);
+
     $estimate = fn (array $orgStocks) => App\Actions\CRM\ShoppingAssistant\GetProductRestockEstimate::run(shoppingAssistantProductOn($this, array_map(fn ($orgStock) => $orgStock->id, $orgStocks)));
 
     expect($estimate([$recent]))->toMatchArray(['status' => 'expected'])
+        ->and($estimate([$fromPartner])['status'])->toBe('expected')
+        ->and($estimate([$fromPartner])['date']->between(now()->startOfDay(), now()->addDays(5)))->toBeTrue()
+        ->and($estimate([$fromPartner, $noDate])['status'])->toBe('on_order_no_date')
         ->and($estimate([$recent])['date']->toDateString())->toBe(now()->addDays(20)->toDateString())
         ->and($estimate([$old])['status'])->toBe('not_on_order')
         ->and($estimate([$noDate])['status'])->toBe('on_order_no_date')

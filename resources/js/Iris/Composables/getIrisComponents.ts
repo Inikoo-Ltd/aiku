@@ -127,6 +127,7 @@ const RelatedProductcategoryFormMaster = async(() => import("@/Iris/Components/I
 const TabsIris = async(() => import("@/Iris/Components/IrisBlocks/TabsIris.vue"))
 const FaqDepartment = async(() => import("@/Iris/Components/IrisBlocks/FaqDepartment.vue"))
 const TopFamiliesIris = async(() => import("@/Iris/Components/IrisBlocks/TopFamiliesIris.vue"))
+const AutoBannerIris = async(() => import("@/Iris/Components/IrisBlocks/AutoBannerIris.vue"))
 const BlogListIris = async(() => import("@/Iris/Components/IrisBlocks/BlogListIris.vue"))
 const BlogCategoriesIris = async(() => import("@/Iris/Components/IrisBlocks/BlogCategoriesIris.vue"))
 const CategoryComparisonIris = async(() => import("@/Iris/Components/IrisBlocks/CategoryComparisonIris.vue"))
@@ -252,6 +253,7 @@ const components = (shop_type?: string): Record<string, Component> => {
 		'tabs' : TabsIris,
 		'faq-department' : FaqDepartment,
 		'top-families' : TopFamiliesIris,
+		'auto-banner' : AutoBannerIris,
 		'blog-list' : BlogListIris,
 		'blog-categories' : BlogCategoriesIris,
 		'category-comparison' : CategoryComparisonIris

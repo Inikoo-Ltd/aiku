@@ -694,7 +694,7 @@ class ShowOrder extends OrgAction
                 'payments_accounts'     => $paymentAccountData,
                 'state'                 => $order->state->value,
                 'route_recalculate_vat' => [
-                    'showButton' => !in_array($order->state, [
+                    'showButton' => $order->awaitsReissuedInvoice() || !in_array($order->state, [
                         OrderStateEnum::DISPATCHED,
                         OrderStateEnum::FINALISED,
                         OrderStateEnum::CANCELLED

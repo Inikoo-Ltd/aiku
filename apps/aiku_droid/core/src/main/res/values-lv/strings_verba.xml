@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Pārsūtīts</string>
     <string name="verba_forward_failed">Ziņa netika pārsūtīta</string>
     <string name="verba_search_in_chat">Meklēt čatā</string>
-    <string name="verba_search_close">Aizvērt meklēšanu</string>
-    <string name="verba_search_position">%1$d no %2$d</string>
-    <string name="verba_search_older">Vecāks rezultāts</string>
-    <string name="verba_search_newer">Jaunāks rezultāts</string>
 
     <string name="verba_join_title">Pievienoties Verba</string>
     <string name="verba_join_body">Savienojiet savu Slack ar Verba, lai rakstītu tiešajās ziņās un darba čatos.</string>
@@ -290,4 +286,22 @@
         <item quantity="one">Aktivizējās %1$d reizes</item>
         <item quantity="other">Aktivizējās %1$d reizes</item>
     </plurals>
+
+    <string name="verba_me_you">Jūs: %1$s</string>
+    <string name="verba_me_active">Aktīvs</string>
+    <string name="verba_me_paused_until">Paziņojumi apturēti līdz %1$s</string>
+    <string name="verba_me_paused_until_back_on">Paziņojumi apturēti, līdz tos atkal ieslēgsiet</string>
+    <string name="verba_me_status_until">līdz %1$s</string>
+    <string name="verba_me_status_until_cleared">līdz to notīrīsiet</string>
+    <string name="verba_me_set_status">Iestatīt statusu</string>
+    <string name="verba_me_pause">Apturēt paziņojumus</string>
+    <string name="verba_me_resume">Atsākt paziņojumus</string>
+    <string name="verba_me_pause_30">30 minūtes</string>
+    <string name="verba_me_pause_60">1 stundu</string>
+    <string name="verba_me_pause_240">4 stundas</string>
+    <string name="verba_me_pause_480">8 stundas</string>
+    <string name="verba_me_pause_until_back_on">Līdz es to atkal ieslēgšu</string>
+    <string name="verba_me_dark_mode">Tumšais režīms</string>
+    <string name="verba_me_settings">Iestatījumi</string>
+    <string name="verba_me_sign_out">Izrakstīties</string>
 </resources>

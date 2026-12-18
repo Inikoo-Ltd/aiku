@@ -337,7 +337,7 @@ class ReceiveJobOrderIntoStock extends OrgAction
             }
         }
 
-        DeductProductionRawMaterials::run($item->jobOrder->production, $consumptionByOrgStock, $userId);
+        DeductProductionRawMaterials::run($item->jobOrder->production, $consumptionByOrgStock, $userId, $item->jobOrder);
     }
 
     /**

@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">İletildi</string>
     <string name="verba_forward_failed">Mesaj iletilmedi</string>
     <string name="verba_search_in_chat">Sohbette ara</string>
-    <string name="verba_search_close">Aramayı kapat</string>
-    <string name="verba_search_position">%1$d / %2$d</string>
-    <string name="verba_search_older">Daha eski eşleşme</string>
-    <string name="verba_search_newer">Daha yeni eşleşme</string>
 
     <string name="verba_join_title">Verba\'ya katılın</string>
     <string name="verba_join_body">Doğrudan mesajlara ve iş sohbetlerine yazmak için Slack hesabınızı Verba\'ya bağlayın.</string>
@@ -287,4 +283,22 @@
         <item quantity="one">%1$d kez tetiklendi</item>
         <item quantity="other">%1$d kez tetiklendi</item>
     </plurals>
+
+    <string name="verba_me_you">Siz: %1$s</string>
+    <string name="verba_me_active">Etkin</string>
+    <string name="verba_me_paused_until">Bildirimler %1$s saatine kadar duraklatıldı</string>
+    <string name="verba_me_paused_until_back_on">Bildirimler siz tekrar açana kadar duraklatıldı</string>
+    <string name="verba_me_status_until">%1$s saatine kadar</string>
+    <string name="verba_me_status_until_cleared">siz temizleyene kadar</string>
+    <string name="verba_me_set_status">Durum ayarla</string>
+    <string name="verba_me_pause">Bildirimleri duraklat</string>
+    <string name="verba_me_resume">Bildirimleri sürdür</string>
+    <string name="verba_me_pause_30">30 dakika</string>
+    <string name="verba_me_pause_60">1 saat</string>
+    <string name="verba_me_pause_240">4 saat</string>
+    <string name="verba_me_pause_480">8 saat</string>
+    <string name="verba_me_pause_until_back_on">Ben tekrar açana kadar</string>
+    <string name="verba_me_dark_mode">Koyu mod</string>
+    <string name="verba_me_settings">Ayarlar</string>
+    <string name="verba_me_sign_out">Oturumu kapat</string>
 </resources>

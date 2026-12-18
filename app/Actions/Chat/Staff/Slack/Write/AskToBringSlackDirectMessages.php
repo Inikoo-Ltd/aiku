@@ -58,11 +58,12 @@ class AskToBringSlackDirectMessages
             return false;
         }
 
-        $workspaceName = $gaps['workspace'] ?? __('Slack');
+        $authorLocale  = $author->language?->code ?: 'en';
+        $workspaceName = $gaps['workspace'] ?? __('Slack', [], $authorLocale);
         SendStaffBotMessage::run(
             $author,
-            __(':name would like to read your messages from :workspace in Verba 👋', ['name' => $asker->chatName(), 'workspace' => $workspaceName]),
-            __('Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.', ['name' => $asker->chatName(), 'workspace' => $workspaceName]),
+            __(':name would like to read your messages from :workspace in Verba 👋', ['name' => $asker->chatName(), 'workspace' => $workspaceName], $authorLocale),
+            __('Your side of your Slack chat with :name in :workspace shows as a gap in Verba. To bring it, open your profile, go to Slack and say yes for :workspace. It is entirely your choice.', ['name' => $asker->chatName(), 'workspace' => $workspaceName], $authorLocale),
             $gaps['bring_url']
         );
 

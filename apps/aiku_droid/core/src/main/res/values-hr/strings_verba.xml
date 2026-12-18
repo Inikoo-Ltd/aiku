@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Proslijeđeno</string>
     <string name="verba_forward_failed">Poruka nije proslijeđena</string>
     <string name="verba_search_in_chat">Pretraži u razgovoru</string>
-    <string name="verba_search_close">Zatvori pretraživanje</string>
-    <string name="verba_search_position">%1$d od %2$d</string>
-    <string name="verba_search_older">Stariji rezultat</string>
-    <string name="verba_search_newer">Noviji rezultat</string>
 
     <string name="verba_join_title">Pridružite se Verbi</string>
     <string name="verba_join_body">Povežite svoj Slack s Verbom da biste pisali u izravnim porukama i radnim razgovorima.</string>
@@ -290,4 +286,22 @@
         <item quantity="few">Aktivirano %1$d puta</item>
         <item quantity="other">Aktivirano %1$d puta</item>
     </plurals>
+
+    <string name="verba_me_you">Vi: %1$s</string>
+    <string name="verba_me_active">Aktivan</string>
+    <string name="verba_me_paused_until">Obavijesti su pauzirane do %1$s</string>
+    <string name="verba_me_paused_until_back_on">Obavijesti su pauzirane dok ih ponovno ne uključite</string>
+    <string name="verba_me_status_until">do %1$s</string>
+    <string name="verba_me_status_until_cleared">dok ga ne očistite</string>
+    <string name="verba_me_set_status">Postavi status</string>
+    <string name="verba_me_pause">Pauziraj obavijesti</string>
+    <string name="verba_me_resume">Nastavi obavijesti</string>
+    <string name="verba_me_pause_30">30 minuta</string>
+    <string name="verba_me_pause_60">1 sat</string>
+    <string name="verba_me_pause_240">4 sata</string>
+    <string name="verba_me_pause_480">8 sati</string>
+    <string name="verba_me_pause_until_back_on">Dok ga ponovno ne uključim</string>
+    <string name="verba_me_dark_mode">Tamni način</string>
+    <string name="verba_me_settings">Postavke</string>
+    <string name="verba_me_sign_out">Odjava</string>
 </resources>

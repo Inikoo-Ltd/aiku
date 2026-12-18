@@ -8,6 +8,7 @@
 
 namespace App\Models\Dispatching;
 
+use App\Actions\Dispatching\Shipment\ApiCalls\CallApiCttEsShipping;
 use App\Enums\Dispatching\Shipment\ShipmentDeliveryTypeEnum;
 use App\Enums\Dispatching\Shipment\ShipmentLabelTypeEnum;
 use App\Models\Catalogue\Shop;
@@ -18,6 +19,7 @@ use App\Models\SysAdmin\Organisation;
 use App\Models\Traits\InCustomer;
 use Eloquent;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -104,6 +106,21 @@ class Shipment extends Model
 
     protected $guarded = [];
 
+    /**
+     * CTT Spain shipments booked before PRE-192 have no stored link, so it is built from their trackings.
+     */
+    protected function trackingUrls(): Attribute
+    {
+        return Attribute::get(function (?string $value): ?array {
+            $urls = $this->fromJson($value);
+
+            if (!$urls && $this->shipper?->api_shipper == 'ctt-es') {
+                return CallApiCttEsShipping::trackingUrls($this->trackings ?? []);
+            }
+
+            return $urls;
+        });
+    }
 
     public function shipper(): BelongsTo
     {

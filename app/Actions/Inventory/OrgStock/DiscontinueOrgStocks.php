@@ -143,7 +143,7 @@ class DiscontinueOrgStocks extends OrgAction
     /**
      * Every product is independent: one that fails (a page url already taken, for instance) is
      * reported and the others still come back. The families touched are always hydrated, and a
-     * family that is active again gets its closed page reopened here, not in UpdateProductCategory,
+     * family with a product back on sale that is active again gets its closed page reopened here, not in UpdateProductCategory,
      * because that action also runs in bulk hydrations where a closed page may be deliberate.
      *
      * @param  Collection<int, OrgStock>  $orgStocks
@@ -166,13 +166,16 @@ class DiscontinueOrgStocks extends OrgAction
         $failed      = [];
         $families    = [];
 
+        $familiesBackOnSale = [];
+
         foreach (Product::whereIn('id', $allowedIds)->with(['shop.website', 'webpage', 'family'])->get() as $product) {
             try {
-                $webpageBefore = $product->webpage?->state?->value;
-                $product       = UpdateProduct::make()->action($product, ['state' => ProductStateEnum::ACTIVE, 'is_for_sale' => true]);
-                $webpageAction = null;
+                $webpageBefore  = $product->webpage?->state?->value;
+                $goesBackOnSale = GetProductsToReactivateWithOrgStocks::goesBackOnSale($product);
+                $product        = UpdateProduct::make()->action($product, ['state' => ProductStateEnum::ACTIVE] + ($goesBackOnSale ? ['is_for_sale' => true] : []));
+                $webpageAction  = null;
 
-                if (!$product->webpage && $product->shop->website) {
+                if ($goesBackOnSale && !$product->webpage && $product->shop->website) {
                     if ($product->is_main) {
                         $webpage = StoreProductWebpage::run($product);
                         PublishWebpage::make()->action($webpage, ['comment' => 'reactivated with SKO']);
@@ -182,6 +185,10 @@ class DiscontinueOrgStocks extends OrgAction
                     }
                 } elseif ($webpageBefore === 'closed' && $product->webpage?->refresh()->state?->value !== 'closed') {
                     $webpageAction = 'reopened';
+                }
+
+                if ($goesBackOnSale && $product->family) {
+                    $familiesBackOnSale[$product->family->id] = true;
                 }
 
                 $reactivated[] = [
@@ -214,7 +221,7 @@ class DiscontinueOrgStocks extends OrgAction
                 $family = $family->refresh();
                 $page   = $family->webpage;
 
-                if ($family->state === ProductCategoryStateEnum::ACTIVE && $page && $page->state === WebpageStateEnum::CLOSED) {
+                if (isset($familiesBackOnSale[$family->id]) && $family->state === ProductCategoryStateEnum::ACTIVE && $page && $page->state === WebpageStateEnum::CLOSED) {
                     ReopenWebpage::run($page);
                     $familiesReopened[] = ['id' => $family->id, 'code' => $family->code];
                 }

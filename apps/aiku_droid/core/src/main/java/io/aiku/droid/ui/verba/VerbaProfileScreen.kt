@@ -39,6 +39,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
+import io.aiku.droid.data.api.startDirect
+import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.LocalToasts
+import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.navigation.VerbaSearchRoute
+import androidx.compose.ui.platform.LocalResources
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
 import io.aiku.droid.ui.components.PullRefresh
@@ -62,8 +69,12 @@ private enum class ProfileSheet { None, Nickname, Wallpaper }
 fun VerbaProfileScreen(userId: Long, conversationUlid: String?) {
     val client = LocalVerbaClient.current
     val navigator = LocalAppNavigator.current
-    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val hubController = LocalVerbaHub.current
+    val hub by hubController.state.collectAsStateWithLifecycle()
     val opener = rememberDirectOpener()
+    val startCall = rememberCallStarter()
+    val toasts = LocalToasts.current
+    val resources = LocalResources.current
     val colors = LocalAikuColors.current
     var card by remember { mutableStateOf<io.aiku.droid.ui.verba.VerbaProfileCard?>(null) }
     var shared by remember { mutableStateOf<VerbaSharedPage?>(null) }
@@ -92,6 +103,19 @@ fun VerbaProfileScreen(userId: Long, conversationUlid: String?) {
     val openChat = {
         if (conversation != null) navigator.open(VerbaChatRoute(ulid = conversation.ulid, title = nickname ?: name)) else opener(userId, nickname ?: name)
     }
+    val direct = conversation?.takeIf { it.isDirect } ?: VerbaPeopleRules.existingDirect(hub.conversations, userId, hub.settings?.userId)
+    val directUlid: suspend () -> String? = {
+        direct?.ulid ?: (client.startDirect(userId) as? GoodsOutResult.Loaded)?.value?.also { hubController.replaceConversation(it) }?.ulid
+    }
+    val coworker = hub.coworker(userId)
+    val toggleTeam = {
+        hubController.toggleTeam(userId) { outcome, isInTeam ->
+            when (outcome) {
+                VerbaChangeOutcome.Done -> toasts.show(resources.getString(if (isInTeam) R.string.verba_profile_added_team else R.string.verba_profile_removed_team), ToastKind.Success)
+                is VerbaChangeOutcome.Refused -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_change_failed), ToastKind.Error)
+            }
+        }
+    }
 
     AppScreen(
         header = { AppHeader(title = stringResource(R.string.verba_profile_title)) },
@@ -108,11 +132,36 @@ fun VerbaProfileScreen(userId: Long, conversationUlid: String?) {
                 ProfileHead(card = loaded, nickname = nickname)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     ProfileAction(icon = R.drawable.ic_ui_chat, label = stringResource(R.string.verba_profile_message), onClick = openChat, modifier = Modifier.weight(1f))
-                    if (hub.settings?.isCallsEnabled == true && conversation?.canCall == true) {
-                        ProfileAction(icon = R.drawable.ic_ui_phone, label = stringResource(R.string.verba_chat_voice_call), onClick = openChat, modifier = Modifier.weight(1f))
-                        ProfileAction(icon = R.drawable.ic_verba_video, label = stringResource(R.string.verba_chat_video_call), onClick = openChat, modifier = Modifier.weight(1f))
+                    if (hub.settings?.isCallsEnabled == true && !loaded.isMe && direct?.canCall != false) {
+                        ProfileAction(icon = R.drawable.ic_ui_phone, label = stringResource(R.string.verba_chat_voice_call), onClick = { startCall(nickname ?: name, false, directUlid) }, modifier = Modifier.weight(1f))
+                        ProfileAction(icon = R.drawable.ic_verba_video, label = stringResource(R.string.verba_chat_video_call), onClick = { startCall(nickname ?: name, true, directUlid) }, modifier = Modifier.weight(1f))
                     }
-                    ProfileAction(icon = R.drawable.ic_ui_search, label = stringResource(R.string.verba_profile_search), onClick = openChat, modifier = Modifier.weight(1f))
+                    if (direct != null) {
+                        ProfileAction(
+                            icon = R.drawable.ic_ui_search,
+                            label = stringResource(R.string.verba_profile_search),
+                            onClick = { navigator.open(VerbaSearchRoute(conversationUlid = direct.ulid, title = nickname ?: name)) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+                if (!loaded.isMe && coworker != null) {
+                    AikuButton(
+                        text = stringResource(if (coworker.isInTeam) R.string.verba_profile_remove_team else R.string.verba_profile_add_team),
+                        onClick = toggleTeam,
+                        style = ButtonStyle.Outline,
+                        icon = R.drawable.ic_verba_group_line,
+                        height = 44.dp,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                if (direct != null) {
+                    VerbaDetailsEntry(
+                        icon = R.drawable.ic_fa_chart_network,
+                        title = stringResource(R.string.verba_stats_title),
+                        summary = null,
+                        onClick = { navigator.open(VerbaStatsRoute(title = nickname ?: name, conversationUlid = direct.ulid)) },
+                    )
                 }
                 if (conversation != null) {
                     VerbaSharedSummary(

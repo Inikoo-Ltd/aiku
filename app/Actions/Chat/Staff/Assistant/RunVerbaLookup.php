@@ -44,15 +44,26 @@ class RunVerbaLookup
      * The commerce tools hide from people with SQL access only to steer their own assistant, so that is not asked here;
      * the tickets tool checks who may use it nowhere else.
      *
+     * @param  array<int, string>|null  $only  the look-ups a Verba agent was given; null for all of them
+     *
      * @return array<string, Tool>
      */
-    public static function toolsFor(User $user): array
+    public static function toolsFor(User $user, ?array $only = null): array
     {
         return collect(self::TOOLS)
             ->reject(fn (string $tool) => $tool === TicketsTool::class && !Ticket::canUseAssistant($user))
             ->map(fn (string $tool) => app($tool))
             ->keyBy(fn (Tool $tool) => $tool->name())
+            ->when($only !== null, fn ($tools) => $tools->only($only))
             ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public static function names(): array
+    {
+        return array_map(fn (string $tool) => app($tool)->name(), self::TOOLS);
     }
 
     /**

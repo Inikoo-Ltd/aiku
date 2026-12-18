@@ -433,6 +433,7 @@ const isModalParcels = ref(false)
 const parcelsCopy = ref([...toRaw(props.boxStats?.parcels || [])])
 const palletTypes = computed<{ id: number; code: string; name: string }[]>(() => props.boxStats?.pallet_types ?? [])
 const palletCode = (id: number | null | undefined) => palletTypes.value.find((type) => type.id === id)?.code
+const newParcel = () => ({ weight: null, dimensions: [...(props.boxStats?.usual_parcel_dimensions ?? [5, 5, 5])] })
 const onDeleteParcel = (index: number) => {
 	parcelsCopy.value.splice(index, 1)
 }
@@ -835,7 +836,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 								{{ ctrans("Edit") }}
 								<FontAwesomeIcon icon="fal fa-pencil" size="sm" class="text-gray-400" fixed-width aria-hidden="true" />
 							</div>
-							<div v-else @click="async () => (parcelsCopy = [{ weight: null, dimensions: [5, 5, 5]}], onSubmitParcels())" class="cursor-pointer text-gray-400 hover:text-gray-600">
+							<div v-else @click="async () => (parcelsCopy = [newParcel()], onSubmitParcels())" class="cursor-pointer text-gray-400 hover:text-gray-600">
 								{{ ctrans("Add") }}
 								<FontAwesomeIcon icon="fas fa-plus" size="sm" class="text-gray-400" fixed-width aria-hidden="true" />
 							</div>
@@ -1288,7 +1289,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 				<!-- Repeat for more rows -->
 				<div class=" grid grid-cols-12 mt-2">
 					<div></div>
-					<div @click="() => parcelsCopy.push({ weight: null, dimensions: [5, 5, 5]})" class="hover:bg-gray-200 cursor-pointer border border-dashed border-gray-400 col-span-11 text-center py-1.5 text-xs rounded">
+					<div @click="() => parcelsCopy.push(newParcel())" class="hover:bg-gray-200 cursor-pointer border border-dashed border-gray-400 col-span-11 text-center py-1.5 text-xs rounded">
 						<FontAwesomeIcon icon="fas fa-plus" class="text-gray-500" fixed-width aria-hidden="true" />
 						{{ ctrans("Add another parcel") }}
 					</div>

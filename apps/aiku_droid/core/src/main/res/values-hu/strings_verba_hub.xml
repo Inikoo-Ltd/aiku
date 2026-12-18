@@ -127,7 +127,7 @@
     <string name="verba_search_hint">Üzenetek, csevegések és személyek keresése</string>
     <string name="verba_search_chats">Csevegések</string>
     <string name="verba_search_people">Személyek</string>
-    <string name="verba_search_messages">Üzenetek a V·Deskekben</string>
+    <string name="verba_search_messages">Üzenetek</string>
     <string name="verba_search_too_short">Írjon be legalább 3 betűt</string>
     <string name="verba_search_nothing">Nincs találat</string>
     <string name="verba_search_failed">A keresés nem sikerült</string>

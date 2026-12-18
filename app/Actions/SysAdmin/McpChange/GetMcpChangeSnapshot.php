@@ -32,6 +32,7 @@ use App\Models\Ordering\UpcomingTransaction;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Actions\Web\StaticWebsite\GetStaticWebsiteContentState;
 use App\Models\Web\StaticWebsite;
+use App\Models\Goods\TradeUnit;
 use Illuminate\Support\Arr;
 use App\Mcp\Tools\AikuMailshotContentTool;
 use App\Models\Comms\Mailshot;
@@ -108,6 +109,7 @@ class GetMcpChangeSnapshot
             McpChangeTypeEnum::ORG_STOCK_AUTO_ORDERING => $this->orgStockAutoOrdering($target),
             McpChangeTypeEnum::ORG_STOCK_FLAGS => $this->orgStockFlags($target),
             McpChangeTypeEnum::PRODUCT_PACKAGING => $this->productPackaging($target),
+            McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING => $this->tradeUnitNonPackaging($target),
             McpChangeTypeEnum::STAFF_CHAT_LISTS => $this->staffChatLists($target),
             McpChangeTypeEnum::MAILSHOT_CONTENT => $this->mailshotContent($target),
             McpChangeTypeEnum::WEBPAGE_CONTENT => isset($target['model_has_web_block_ids'])
@@ -478,6 +480,12 @@ class GetMcpChangeSnapshot
         if ($type === McpChangeTypeEnum::PRODUCT_PACKAGING) {
             return collect($snapshot['trade_units'])
                 ->map(fn (array $tradeUnit) => $tradeUnit['code'].': '.($tradeUnit['packaging_family'] ?? 'no packaging'))
+                ->implode('; ');
+        }
+
+        if ($type === McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING) {
+            return collect($snapshot['trade_units'])
+                ->map(fn (array $tradeUnit) => $tradeUnit['code'].': '.(collect($tradeUnit['non_packaging_materials'])->map(fn ($grams, string $material) => $material.' '.$grams.' g')->implode(', ') ?: 'none'))
                 ->implode('; ');
         }
 
@@ -1010,6 +1018,24 @@ class GetMcpChangeSnapshot
                 ->orderBy('trade_units.id')
                 ->get(['trade_units.id', 'trade_units.code', 'trade_units.packaging_family_id', 'packaging_families.code as packaging_family'])
                 ->mapWithKeys(fn ($row) => [$row->id => ['code' => $row->code, 'packaging_family_id' => $row->packaging_family_id, 'packaging_family' => $row->packaging_family]])
+                ->all(),
+        ];
+    }
+
+    /**
+     * Grams per unit of each non-packaging material, sorted so the same weights always read the same.
+     */
+    private function tradeUnitNonPackaging(array $target): array
+    {
+        return [
+            'trade_units' => TradeUnit::whereIn('id', $target['trade_unit_ids'])
+                ->orderBy('id')
+                ->get(['id', 'code', 'compliance'])
+                ->mapWithKeys(fn (TradeUnit $tradeUnit) => [$tradeUnit->id => [
+                    'code'                    => $tradeUnit->code,
+                    'non_packaging_materials' => collect(Arr::get($tradeUnit->compliance ?? [], 'non_packaging_materials', []))
+                        ->map(fn ($grams) => (float) $grams)->sortKeys()->all(),
+                ]])
                 ->all(),
         ];
     }

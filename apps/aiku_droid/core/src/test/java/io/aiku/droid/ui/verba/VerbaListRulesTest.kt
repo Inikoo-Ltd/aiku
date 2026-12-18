@@ -1,0 +1,229 @@
+package io.aiku.droid.ui.verba
+
+import io.aiku.droid.data.api.VerbaCategoryJson
+import io.aiku.droid.data.api.VerbaChatCategory
+import io.aiku.droid.data.api.VerbaConversation
+import io.aiku.droid.data.api.VerbaJson
+import io.aiku.droid.data.api.VerbaMarkedUnread
+import io.aiku.droid.data.api.VerbaMessage
+import io.aiku.droid.data.api.VerbaSections
+import io.aiku.droid.data.api.VerbaSettings
+import io.aiku.droid.data.api.VerbaSlackAuthor
+import io.aiku.droid.data.api.VerbaSlackChannel
+import io.aiku.droid.data.api.VerbaSlackDesks
+import io.aiku.droid.data.api.VerbaSlackMessage
+import io.aiku.droid.data.api.VerbaTeam
+import io.aiku.droid.data.api.VerbaUnreadCounts
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VerbaListRulesTest {
+
+    private val ulidA = "01JD5Z7Q8XK3M4N5P6R7S8T9V0"
+    private val ulidB = "01JD5Z7Q8XK3M4N5P6R7S8T9V1"
+    private val ulidC = "01JD5Z7Q8XK3M4N5P6R7S8T9V2"
+
+    private val work = VerbaChatCategory(id = "c1", section = VerbaSections.VERBS, name = "Work", items = listOf("dm-$ulidA"))
+    private val friends = VerbaChatCategory(id = "c2", section = VerbaSections.VERBS, name = "Friends")
+    private val shipping = VerbaChatCategory(id = "c3", section = VerbaSections.DESKS, name = "Shipping", items = listOf("slack-7"))
+    private val urgent = VerbaChatCategory(id = "c4", section = VerbaSections.VERBS, name = "Urgent")
+
+    @Test
+    fun settingsReadTheCategoriesSavedOnTheAccount() {
+        val settings = VerbaJson.json.decodeFromString<VerbaSettings>(
+            """{"user_id":3,"starred":["dm-$ulidB"],"categories":[{"id":"c1","section":"verbs","name":"Work","items":["dm-$ulidA","slack-9"]},{"id":"c3","section":"desks","name":"Shipping","items":[]}]}""",
+        )
+
+        assertEquals(2, settings.categories.size)
+        assertEquals(listOf("dm-$ulidA", "slack-9"), settings.categories[0].items)
+        assertEquals("desks", settings.categories[1].section)
+        assertTrue(VerbaJson.json.decodeFromString<VerbaSettings>("""{"user_id":3}""").categories.isEmpty())
+    }
+
+    @Test
+    fun categoriesAreSentWithEveryField() {
+        val sent = VerbaCategoryJson.of(listOf(friends, work))
+
+        assertEquals("c2", sent[0].jsonObject["id"]?.jsonPrimitive?.content)
+        assertEquals("verbs", sent[0].jsonObject["section"]?.jsonPrimitive?.content)
+        assertEquals(0, sent[0].jsonObject["items"]?.jsonArray?.size)
+        assertEquals("dm-$ulidA", sent[1].jsonObject["items"]?.jsonArray?.get(0)?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun unreadAnswersAndCountsAreRead() {
+        val verba = VerbaJson.json.decodeFromString<VerbaMarkedUnread>("""{"unread_count":4,"has_mention":true}""")
+        val slack = VerbaJson.json.decodeFromString<VerbaMarkedUnread>("""{"unread_count":2,"unread_mentions":1,"last_read_ts":"1733212800.000100"}""")
+        val quiet = VerbaJson.json.decodeFromString<VerbaMarkedUnread>("""{"unread_count":1,"unread_mentions":0}""")
+        val counts = VerbaJson.json.decodeFromString<VerbaUnreadCounts>("""{"unread":5,"call_summaries":2,"missed_calls":3}""")
+
+        assertEquals(4, verba.unreadCount)
+        assertTrue(verba.isMentioned)
+        assertTrue(slack.isMentioned)
+        assertEquals(1, slack.unreadMentions)
+        assertFalse(quiet.isMentioned)
+        assertEquals(VerbaUnreadCounts(unread = 5, callSummaries = 2, missedCalls = 3), counts)
+    }
+
+    @Test
+    fun callsCountMissedCallsAndSummariesOnlyWhileCallsAreOn() {
+        val counts = VerbaHubState(activityUnread = 4, missedCalls = 2, callSummariesUnread = 1)
+
+        assertEquals(4, counts.unreadActivity)
+        assertEquals(0, counts.unreadCalls)
+        assertEquals(3, counts.copy(settings = VerbaSettings(isCallsEnabled = true)).unreadCalls)
+    }
+
+    @Test
+    fun aNewCategoryIsTrimmedAndTakesTheChatFromItsOldCategory() {
+        val created = VerbaChatCategoryRules.created(listOf(work, shipping), VerbaSections.VERBS, "  Suppliers and partners from abroad, every one  ", "dm-$ulidA", "c9")!!
+
+        assertEquals(listOf("c1", "c3", "c9"), created.map { it.id })
+        assertTrue(created[0].items.isEmpty())
+        assertEquals(listOf("dm-$ulidA"), created[2].items)
+        assertEquals(VerbaChatCategoryRules.NAME_LENGTH, created[2].name.length)
+        assertNull(VerbaChatCategoryRules.created(listOf(work), VerbaSections.VERBS, "   ", null, "c9"))
+        assertNull(VerbaChatCategoryRules.created(emptyList(), VerbaSections.HOME, "Home", null, "c9"))
+    }
+
+    @Test
+    fun aSectionHoldsAtMostThirtyCategories() {
+        val full = (1..VerbaChatCategoryRules.PER_SECTION).map { VerbaChatCategory(id = "v$it", section = VerbaSections.VERBS, name = "V$it") }
+
+        assertFalse(VerbaChatCategoryRules.canAdd(full, VerbaSections.VERBS))
+        assertTrue(VerbaChatCategoryRules.canAdd(full, VerbaSections.DESKS))
+        assertNull(VerbaChatCategoryRules.created(full, VerbaSections.VERBS, "One more", null, "c99"))
+    }
+
+    @Test
+    fun newIdsFitWhatAikuAccepts() {
+        val id = VerbaChatCategoryRules.newId(1_765_900_000_000, 1_679_615)
+
+        assertTrue(id.length <= 24)
+        assertTrue(Regex("^[A-Za-z0-9_-]{1,24}$").matches(id))
+        assertTrue(id.startsWith("c"))
+    }
+
+    @Test
+    fun renamingKeepsTheOrderAndIgnoresBlankOrUnchangedNames() {
+        val renamed = VerbaChatCategoryRules.renamed(listOf(work, friends), "c2", " Family ")!!
+
+        assertEquals(listOf("Work", "Family"), renamed.map { it.name })
+        assertNull(VerbaChatCategoryRules.renamed(listOf(work), "c1", "Work"))
+        assertNull(VerbaChatCategoryRules.renamed(listOf(work), "c1", " "))
+        assertNull(VerbaChatCategoryRules.renamed(listOf(work), "missing", "Other"))
+    }
+
+    @Test
+    fun movingSwapsWithTheNextCategoryOfTheSameSection() {
+        val categories = listOf(work, shipping, friends, urgent)
+
+        assertEquals(listOf("c2", "c3", "c1", "c4"), VerbaChatCategoryRules.moved(categories, "c1", 1)!!.map { it.id })
+        assertEquals(listOf("c1", "c3", "c4", "c2"), VerbaChatCategoryRules.moved(categories, "c2", 1)!!.map { it.id })
+        assertFalse(VerbaChatCategoryRules.canMove(categories, "c1", -1))
+        assertFalse(VerbaChatCategoryRules.canMove(categories, "c3", 1))
+        assertFalse(VerbaChatCategoryRules.canMove(categories, "c4", 1))
+        assertNull(VerbaChatCategoryRules.moved(categories, "c4", 1))
+    }
+
+    @Test
+    fun deletingACategoryKeepsTheOthers() {
+        assertEquals(listOf("c3"), VerbaChatCategoryRules.deleted(listOf(work, shipping), "c1")!!.map { it.id })
+        assertNull(VerbaChatCategoryRules.deleted(listOf(work), "missing"))
+    }
+
+    @Test
+    fun aChatMovesBetweenCategoriesOrOutOfThem() {
+        val moved = VerbaChatCategoryRules.withChatIn(listOf(work, friends), "dm-$ulidA", "c2")!!
+        val removed = VerbaChatCategoryRules.withChatIn(listOf(work, friends), "dm-$ulidA", null)!!
+
+        assertTrue(moved[0].items.isEmpty())
+        assertEquals(listOf("dm-$ulidA"), moved[1].items)
+        assertTrue(removed.all { it.items.isEmpty() })
+        assertNull(VerbaChatCategoryRules.withChatIn(listOf(work), "dm-$ulidA", "c1"))
+        assertNull(VerbaChatCategoryRules.withChatIn(listOf(work), "dm-$ulidB", "missing"))
+        assertEquals(work, VerbaChatCategoryRules.categoryOf(listOf(work, shipping), VerbaSections.VERBS, "dm-$ulidA"))
+        assertNull(VerbaChatCategoryRules.categoryOf(listOf(work, shipping), VerbaSections.DESKS, "dm-$ulidA"))
+    }
+
+    @Test
+    fun listsPlaceCategorisedChatsAndLeaveStarredTeamsAndNotesInTheirPlace() {
+        val inWork = VerbaConversation(ulid = ulidA)
+        val starred = VerbaConversation(ulid = ulidB)
+        val team = VerbaConversation(ulid = ulidC, type = "group", team = VerbaTeam())
+        val categories = listOf(work.copy(items = listOf("dm-$ulidA", "dm-$ulidB", "dm-$ulidC")), friends)
+        val starredKeys = setOf("dm-$ulidB")
+
+        val split = VerbaChatCategoryRules.split(listOf(inWork, starred, team), categories) { VerbaCategoryKeys.of(it, starredKeys) }
+
+        assertEquals(listOf(ulidA), split.inCategory("c1").map { it.ulid })
+        assertTrue(split.inCategory("c2").isEmpty())
+        assertEquals(listOf(ulidB, ulidC), split.rest.map { it.ulid })
+        assertNull(VerbaCategoryKeys.of(VerbaSlackChannel(id = 1, isNotes = true), emptySet()))
+        assertFalse(VerbaCategoryKeys.canCategorise(team))
+        assertEquals(listOf(categories[0], friends), VerbaChatCategoryRules.shown(categories, isFiltering = false) { split.inCategory(it.id).isNotEmpty() })
+        assertEquals(listOf(categories[0]), VerbaChatCategoryRules.shown(categories, isFiltering = true) { split.inCategory(it.id).isNotEmpty() })
+    }
+
+    @Test
+    fun categorisedDesksStayInTheList() {
+        val hub = VerbaHubState(
+            settings = VerbaSettings(categories = listOf(shipping)),
+            desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 7, isInList = false), VerbaSlackChannel(id = 8, isInList = false))),
+        )
+
+        assertEquals(listOf(7L), hub.deskChannels.map { it.id })
+    }
+
+    @Test
+    fun markAllAsReadInVDesksUsesReadAllOnlyWhenNoSlackDirectIsUnread() {
+        val hub = VerbaHubState(
+            conversations = listOf(VerbaConversation(ulid = ulidA, type = "group", unreadCount = 2), VerbaConversation(ulid = ulidB, type = "group")),
+            desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 7, unread = 3), VerbaSlackChannel(id = 8))),
+        )
+
+        val plan = VerbaReadAll.planFor(VerbaSections.DESKS, hub)
+        assertEquals(listOf(ulidA), plan.conversationUlids)
+        assertEquals(listOf(7L), plan.slackChannelIds)
+        assertTrue(plan.isEverySlackDesk)
+
+        val withDirect = hub.copy(desks = hub.desks.copy(directChannels = listOf(VerbaSlackChannel(id = 9, unread = 1))))
+        assertFalse(VerbaReadAll.planFor(VerbaSections.DESKS, withDirect).isEverySlackDesk)
+        assertEquals(listOf(9L), VerbaReadAll.planFor(VerbaSections.VERBS, withDirect).slackChannelIds)
+
+        val applied = VerbaReadAll.applied(hub, plan)
+        assertEquals(0, applied.conversations.first { it.ulid == ulidA }.unreadCount)
+        assertEquals(0, applied.desks.channels.first { it.id == 7L }.unread)
+        assertTrue(VerbaReadAll.planFor(VerbaSections.DESKS, applied).isEmpty)
+    }
+
+    @Test
+    fun markAllAsReadInVOpsTakesOnlyUnreadOpsChats() {
+        val hub = VerbaHubState(
+            conversations = listOf(
+                VerbaConversation(ulid = ulidA, type = "group", contextType = "Order", hasMention = true),
+                VerbaConversation(ulid = ulidB, type = "group", contextType = "Order"),
+                VerbaConversation(ulid = ulidC, unreadCount = 1),
+            ),
+        )
+
+        assertEquals(listOf(ulidA), VerbaReadAll.planFor(VerbaSections.OPS, hub).conversationUlids)
+        assertEquals(listOf(ulidC), VerbaReadAll.planFor(VerbaSections.VERBS, hub).conversationUlids)
+        assertTrue(VerbaReadAll.planFor(VerbaSections.ACTIVITY, hub).isEmpty)
+    }
+
+    @Test
+    fun onlyMessagesFromOthersCanBeMarkedUnread() {
+        assertTrue(VerbaUnreadRules.canMarkUnread(VerbaMessage(id = 5, userId = 2), myId = 1))
+        assertFalse(VerbaUnreadRules.canMarkUnread(VerbaMessage(id = 5, userId = 1), myId = 1))
+        assertTrue(VerbaUnreadRules.canMarkUnread(VerbaSlackMessage(id = 1, ts = "1733212800.000100", author = VerbaSlackAuthor(userId = 2)), myId = 1))
+        assertFalse(VerbaUnreadRules.canMarkUnread(VerbaSlackMessage(id = 1, ts = "1733212800.000100", author = VerbaSlackAuthor(userId = 1)), myId = 1))
+        assertFalse(VerbaUnreadRules.canMarkUnread(VerbaSlackMessage(id = 1, ts = "1733212800.000100", isSystem = true), myId = 1))
+    }
+}

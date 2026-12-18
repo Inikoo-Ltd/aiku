@@ -8,6 +8,7 @@
 
 namespace App\Actions\Web\WebVital;
 
+use App\Actions\Web\WebpageAbTest\GetRunningWebpageAbTest;
 use App\Models\Web\Webpage;
 use App\Models\Web\Website;
 use Illuminate\Support\Arr;
@@ -38,15 +39,32 @@ class StoreWebVitalSample
         DB::table('web_vital_samples')->insert([
             'website_id' => $website->id,
             'webpage_id' => $webpageId,
+            'webpage_ab_test_variant_id' => $this->abTestVariantId($webpageId, Arr::get($modelData, 'ab_test')),
             'device'     => $modelData['device'],
             'created_at' => now(),
         ] + array_merge(array_fill_keys(self::METRICS, null), $sample));
+    }
+
+    private function abTestVariantId(?int $webpageId, mixed $abTest): ?int
+    {
+        if (!$webpageId || !is_array($abTest)) {
+            return null;
+        }
+
+        $runningTest = GetRunningWebpageAbTest::run($webpageId);
+
+        if (!$runningTest || $runningTest['id'] !== (int) Arr::get($abTest, 'id')) {
+            return null;
+        }
+
+        return $runningTest['variants'][(string) Arr::get($abTest, 'variant')]['id'] ?? null;
     }
 
     public function rules(): array
     {
         return [
             'webpage_id' => ['nullable', 'integer'],
+            'ab_test'    => ['nullable', 'array'],
             'device'     => ['required', 'in:desktop,phone'],
             'lcp'        => ['nullable', 'integer', 'between:0,120000'],
             'inp'        => ['nullable', 'integer', 'between:0,120000'],

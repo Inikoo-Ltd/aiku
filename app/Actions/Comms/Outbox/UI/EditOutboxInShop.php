@@ -161,8 +161,8 @@ class EditOutboxInShop extends OrgAction
                         'interval' => [
                             'type' => 'input_number',
                             'label' => __('Send After Cart Abandoned (Hours)'),
-                            'placeholder' => __('Hours after the first item was added to the cart'),
-                            'information' => __('Number of hours to wait after the first item was added to the cart before sending this reminder.'),
+                            'placeholder' => __('Hours after the customer last changed the cart'),
+                            'information' => __('Number of hours to wait after the customer last changed the cart before sending this reminder. The 2nd and 3rd reminders are only sent after the one before them. A customer gets at most one reminder every 2 days.'),
                             'required' => true,
                             'value' => $outbox->interval
                         ],

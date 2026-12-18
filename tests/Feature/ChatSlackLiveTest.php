@@ -1337,12 +1337,15 @@ test('A Slack DM names the workspace of its gaps and says whose they are; a memb
         ->whereHas('conversation.participants', fn ($query) => $query->where('users.id', $this->bee->id))->count();
     $ask  = fn (User $user, int $userId) => actingAs($user)->postJson(route('grp.chat.staff.slack.bring_ask.store', ['slackChannel' => $channel->id]), ['user_id' => $userId]);
     $before = $asks();
+    $this->viewer->update(['language_id' => \App\Models\Helpers\Language::where('code', 'sk')->value('id')]);
+    $this->bee->update(['language_id' => \App\Models\Helpers\Language::where('code', 'en')->value('id')]);
 
     $ask($this->stranger, $this->bee->id)->assertForbidden();
     $ask($this->viewer, $this->stranger->id)->assertUnprocessable()->assertJsonValidationErrors('user_id');
     $ask($this->viewer, $this->bee->id)->assertOk()->assertExactJson(['asked' => true]);
     $ask($this->viewer, $this->bee->id)->assertOk()->assertExactJson(['asked' => true]);
     expect($asks())->toBe($before + 1)
+        ->and(\App\Models\Chat\StaffMessage::where('body', 'like', '%si chce vo Verbe%')->count())->toBe(0)
         ->and(\App\Actions\Chat\Staff\Slack\GetSlackDirectGaps::make()->handle($channel, $this->viewer)['others'][0]['asked'])->toBeTrue();
 
     $connection = \App\Models\Chat\SlackConnection::create([

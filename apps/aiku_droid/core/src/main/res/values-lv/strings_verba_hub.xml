@@ -128,7 +128,7 @@
     <string name="verba_search_hint">Meklēt ziņas, čatus un cilvēkus</string>
     <string name="verba_search_chats">Čati</string>
     <string name="verba_search_people">Cilvēki</string>
-    <string name="verba_search_messages">Ziņas V·Desk</string>
+    <string name="verba_search_messages">Ziņojumi</string>
     <string name="verba_search_too_short">Ievadiet vismaz 3 burtus</string>
     <string name="verba_search_nothing">Nekas netika atrasts</string>
     <string name="verba_search_failed">Meklēšana neizdevās</string>

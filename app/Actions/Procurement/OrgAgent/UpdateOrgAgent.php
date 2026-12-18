@@ -89,11 +89,21 @@ class UpdateOrgAgent extends OrgAction
             'status'      => ['sometimes', 'required', 'boolean'],
             'order_container' => ['sometimes', 'required', Rule::enum(OrgAgentOrderContainerEnum::class)],
             'local_costs_percentage' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100'],
+            'cho_penalty_percentage' => $this->asAction || $request->user()?->isGroupAdminThemselves()
+                ? ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100']
+                : ['prohibited'],
             'money_request_payer_user_ids'   => ['sometimes', 'nullable', 'array'],
             'money_request_payer_user_ids.*' => ['integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)],
             'money_request_cc_user_ids'      => ['sometimes', 'nullable', 'array'],
             'money_request_cc_user_ids.*'    => ['integer', Rule::exists('users', 'id')->where('group_id', $this->organisation->group_id)],
         ], $this->procurementSerialReferenceRules());
+    }
+
+    public function getValidationMessages(): array
+    {
+        return [
+            'cho_penalty_percentage.prohibited' => __('Only group admins can change the CHO penalty.'),
+        ];
     }
 
     public function afterValidator(Validator $validator): void

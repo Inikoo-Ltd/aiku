@@ -8,6 +8,59 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
     var statusText: String?
     var isOnline: Bool
     var isApp = false
+    var statusUntil: Date?
+    var quietUntil: Date?
+    var leaveUntil: String?
+
+    var isQuiet: Bool {
+        quietUntil.map { $0 > .now } ?? false
+    }
+
+    var leaveEnd: Date? {
+        guard let leaveUntil else { return nil }
+        let end = leaveUntil.count == 10 ? VerbaRemote.date(leaveUntil + "T23:59:59Z") : VerbaRemote.date(leaveUntil)
+        return end.flatMap { $0 >= .now ? $0 : nil }
+    }
+
+    @MainActor
+    var shownStatus: String? {
+        if let leaveEnd {
+            let isPartOfDay = leaveUntil?.count != 10 && Calendar.current.component(.second, from: leaveEnd) == 0
+            let formatter = DateFormatter()
+            formatter.locale = L10n.formatLocale
+            if isPartOfDay {
+                formatter.dateFormat = "HH:mm"
+            } else {
+                formatter.timeZone = leaveUntil?.count == 10 ? TimeZone(identifier: "UTC") : .current
+                formatter.setLocalizedDateFormatFromTemplate("EEE d MMM")
+            }
+            return "🌴 " + L10n.format("On leave until %@", formatter.string(from: leaveEnd))
+        }
+        if let statusUntil, statusUntil <= .now { return nil }
+        guard statusEmoji != nil || statusText != nil else { return nil }
+        let label = [statusText, statusUntil.map { L10n.format("until %@", Self.timeLabel($0)) }].compactMap { $0 }.joined(separator: " · ")
+        return [statusEmoji ?? "💬", label].filter { !$0.isEmpty }.joined(separator: " ")
+    }
+
+    @MainActor
+    var presenceLabel: String {
+        if let quietUntil, isQuiet {
+            return Calendar.current.component(.year, from: quietUntil) >= 2099 ? L10n.text("Do not disturb") : L10n.format("Do not disturb until %@", Self.timeLabel(quietUntil))
+        }
+        return L10n.text(isOnline ? "Active" : "Offline")
+    }
+
+    @MainActor
+    private static func timeLabel(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = L10n.formatLocale
+        if Calendar.current.isDateInToday(date) {
+            formatter.dateFormat = "HH:mm"
+        } else {
+            formatter.setLocalizedDateFormatFromTemplate("EEE d MMM HH:mm")
+        }
+        return formatter.string(from: date)
+    }
 
     var initials: String {
         let words = name.split(separator: " ").prefix(2)
@@ -68,6 +121,7 @@ enum VerbaListGroup: Hashable, Sendable {
     case groups
     case general
     case privateDesks
+    case archived
 }
 
 struct VerbaChat: Identifiable, Hashable, Sendable {
@@ -93,6 +147,10 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var canAttachSlack = false
     var isOpenChannel = false
     var wallpaper: VerbaChatWallpaper?
+    var hasHistory = false
+    var memberEvents: [VerbaMemberEvent] = []
+    var contextURL: URL?
+    var task: VerbaChatTask?
 
     var isSlack: Bool {
         slackChannelID != nil
@@ -311,6 +369,41 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var voiceURL: String?
     var isCallEntry = false
     var isSlack = false
+    var slackText: String?
+    var moreFiles: [VerbaExtraFile] = []
+
+    var editText: String {
+        slackText.map(VerbaRemote.slackBoxText) ?? body
+    }
+}
+
+struct VerbaMemberEvent: Hashable, Sendable {
+    let who: String?
+    let kind: String
+    let at: Date?
+    let subject: String?
+
+    var what: String? {
+        switch kind {
+        case "created": "Created it"
+        case "invited": "Invited"
+        case "joined": "Joined it"
+        case "left": "Left it"
+        case "removed": "Removed, no longer works here"
+        case "opened": "Made it open"
+        case "made_private": "Made it private"
+        default: nil
+        }
+    }
+}
+
+struct VerbaExtraFile: Hashable, Sendable {
+    let name: String
+    let kind: String
+    let size: String
+    let isImage: Bool
+    var imageURL: String?
+    var fileURL: String?
 }
 
 struct VerbaReceipt: Hashable, Sendable {
@@ -337,13 +430,21 @@ struct VerbaActivityItem: Identifiable, Hashable, Sendable {
     let chatID: String
     var who: String?
     var readKey: String?
+    var summaryCallUlid: String?
+    var messageID: Int?
 }
 
 enum VerbaCallOutcome: Hashable, Sendable {
     case live
     case noAnswer
     case missed
+    case declined
+    case cancelled
     case answered(minutes: Int)
+
+    var isBad: Bool {
+        self == .missed || self == .noAnswer || self == .declined
+    }
 }
 
 struct VerbaCallEntry: Identifiable, Hashable, Sendable {
@@ -362,12 +463,30 @@ struct VerbaCallEntry: Identifiable, Hashable, Sendable {
     var callUlid: String?
     var conversationUlid: String?
     var otherPersonID: Int?
+    var isIncoming = true
+    var canCallBack = false
+    var canJoin = false
 }
 
 struct VerbaBookmark: Identifiable, Hashable, Sendable {
     let id: Int
     let title: String
     let url: URL?
+    var emojiName: String?
+    var emoji: String?
+
+    init(_ bookmark: VerbaAPISlackBookmark) {
+        id = bookmark.id
+        title = bookmark.title ?? ""
+        url = bookmark.url.flatMap(URL.init(string:))
+        emojiName = bookmark.emojiName
+        emoji = bookmark.emoji?.unicode
+    }
+}
+
+struct VerbaSlackInvitee: Identifiable, Hashable, Sendable {
+    let id: String
+    let name: String
 }
 
 struct VerbaTypist: Hashable, Sendable {
@@ -396,6 +515,10 @@ struct VerbaStory: Identifiable, Hashable, Sendable {
     let place: String
     var imageURL: String?
     var chatID = ""
+    var importance = 0
+
+    var isCelebration: Bool { category == "Celebrations" }
+    var isImportant: Bool { !isCelebration && importance >= 4 }
 }
 
 struct VerbaStatusPreset: Identifiable, Hashable, Sendable {

@@ -2709,6 +2709,38 @@ test('StoreLeave handle creates a leave with pending approval records', function
     expect(\App\Models\HumanResources\LeaveApprovalRecord::where('leave_id', $leave->id)->count())->toBeGreaterThanOrEqual(1);
 });
 
+test('StoreLeave approves at once a leave whose type does not require approval', function () {
+    $employee = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id' => $this->group->id,
+    ]);
+
+    createLeaveApproverFixture($this->organisation, 1);
+
+    $leaveType = StoreLeaveType::make()->action($this->organisation, [
+        'code'              => 'NA'.rand(10000, 99999),
+        'name'              => 'No approval type',
+        'category'          => \App\Enums\HumanResources\Leave\LeaveCategoryEnum::MEDICAL,
+        'requires_approval' => false,
+    ]);
+
+    $leave = StoreLeave::make()->handle($employee, [
+        'type' => $leaveType->code,
+        'start_date' => now()->addDays(5)->toDateString(),
+        'end_date' => now()->addDays(6)->toDateString(),
+    ]);
+
+    expect($leave->status)->toBe(LeaveStatusEnum::APPROVED)
+        ->and($leave->leave_type_id)->toBe($leaveType->id)
+        ->and($leave->approved_at)->not->toBeNull()
+        ->and(\App\Models\HumanResources\LeaveApprovalRecord::where('leave_id', $leave->id)->count())->toBe(0)
+        ->and($leave->isEditableByEmployee())->toBeTrue();
+
+    $leaveType->update(['requires_approval' => true]);
+
+    expect($leave->fresh()->isEditableByEmployee())->toBeFalse();
+});
+
 test('StoreUserFromEmployee authorisation comes from the human resources trait', function () {
     expect(class_uses_recursive(StoreUserFromEmployee::class))
         ->toContain(WithHumanResourcesEditAuthorisation::class)
@@ -7521,4 +7553,16 @@ test('a leave request is sent to the approver of the department, and to the appr
     $ownLeave->update(['status' => LeaveStatusEnum::APPROVED, 'start_date' => today()->toDateString(), 'end_date' => today()->toDateString()]);
 
     expect($leave->approversToAsk()->pluck('user_id'))->toContain($generalApprover->user_id)->not->toContain($manager->id);
+});
+
+test('employee search lists the record someone left after their current one', function () {
+    $search = \App\Actions\Search\SearchHr::partialMock();
+    $search->shouldAllowMockingProtectedMethods()->shouldReceive('rawDocuments')->andReturn([
+        ['id' => '664', 'contact_name' => 'Rehired Worker', 'state' => EmployeeStateEnum::LEFT->value],
+        ['id' => '676', 'contact_name' => 'Rehired Worker', 'state' => EmployeeStateEnum::WORKING->value],
+    ]);
+
+    $employees = $search->handle('rehired', [])['results']['employees'];
+
+    expect(array_column($employees, 'id'))->toBe([676, 664]);
 });

@@ -8,6 +8,9 @@
 
 namespace App\Actions\Web\Webpage;
 
+use App\Actions\Web\WebsiteFeaturedLine\CheckWebsiteHomepageBanners;
+use App\Enums\Web\WebpageAbTest\WebpageAbTestStateEnum;
+use App\Models\Web\WebpageAbTest;
 use App\Actions\Catalogue\Product\Hydrators\ProductHydrateHasLiveWebpage;
 use App\Actions\Helpers\Deployment\StoreDeployment;
 use App\Actions\Helpers\Snapshot\StoreWebpageSnapshot;
@@ -117,6 +120,17 @@ class PublishWebpage extends OrgAction
         }
         UpdateWebpageIsDifferentWhenLoggedIn::run($webpage);
         BreakWebpageCache::run($webpage);
+
+        $testedWebpageIds = WebpageAbTest::where('state', WebpageAbTestStateEnum::RUNNING)
+            ->whereHas('variants', fn ($query) => $query->where('source_webpage_id', $webpage->id))
+            ->pluck('webpage_id');
+        foreach (Webpage::whereIn('id', $testedWebpageIds)->get() as $testedWebpage) {
+            BreakWebpageCache::run($testedWebpage);
+        }
+
+        if ($webpage->id === $webpage->website?->storefront_id) {
+            CheckWebsiteHomepageBanners::dispatch($webpage->website)->delay(5);
+        }
         BreakBlogListingsCache::run($webpage);
         TranslateWebsiteTexts::dispatchIfTranslated($webpage->website, $webpage);
         $this->expireUntilPublishGrant($webpage, Arr::get($modelData, 'publisher_id'));

@@ -46,6 +46,7 @@ const isLoadingButton = ref<string | boolean>(false)
 const isDeleteShipment = ref<number | null>(null)
 const isLoadingSubmitParcels = ref(false)
 const parcelsCopy = ref<any[]>([])
+const newParcel = () => ({ weight: null, dimensions: [...(selectedDispatchableReturn.value?.usualParcelDimensions ?? [5, 5, 5])] })
 const formTrackingNumber = useForm<{ shipping_id: any; tracking_number: string }>({
     shipping_id: "",
     tracking_number: "",
@@ -1063,7 +1064,7 @@ const locationRoute = (item: any) => {
                             @click="onOpenModalParcels"
                             :label="ctrans('Edit')" icon="fal fa-pencil" type="tertiary" size="xs" />
                         <Button v-else-if="canEditParcels"
-                            @click="() => (parcelsCopy = [{ weight: null, dimensions: [5, 5, 5] }], onSubmitParcels())"
+                            @click="() => (parcelsCopy = [newParcel()], onSubmitParcels())"
                             :label="ctrans('Add')" icon="fas fa-plus" type="tertiary" size="xs" />
                     </div>
                 </div>
@@ -1243,7 +1244,7 @@ const locationRoute = (item: any) => {
             </div>
             <div class="grid grid-cols-12 mt-2">
                 <div></div>
-                <div @click="() => parcelsCopy.push({ weight: null, dimensions: [5, 5, 5]})" class="hover:bg-gray-200 cursor-pointer border border-dashed border-gray-400 col-span-11 text-center py-1.5 text-xs rounded">
+                <div @click="() => parcelsCopy.push(newParcel())" class="hover:bg-gray-200 cursor-pointer border border-dashed border-gray-400 col-span-11 text-center py-1.5 text-xs rounded">
                     <FontAwesomeIcon icon="fas fa-plus" class="text-gray-500" fixed-width aria-hidden="true" />
                     {{ ctrans("Add another parcel") }}
                 </div>

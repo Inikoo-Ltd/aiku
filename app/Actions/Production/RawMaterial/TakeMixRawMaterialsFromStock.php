@@ -9,6 +9,8 @@
 namespace App\Actions\Production\RawMaterial;
 
 use App\Models\Production\ArtefactManufactureTask;
+use App\Models\Production\JobOrder;
+use App\Models\Production\JobOrderItemTask;
 use App\Models\Production\ManufactureTaskSession;
 use Lorisleiva\Actions\Concerns\AsObject;
 
@@ -35,6 +37,25 @@ class TakeMixRawMaterialsFromStock
             $consumption[$orgStock->id]['quantity'] += $kg * (float) $recipeStepRawMaterial->quantity_per_unit / $kgPerArtefact;
         }
 
-        DeductProductionRawMaterials::run($session->production, $consumption, $session->user_id);
+        DeductProductionRawMaterials::run($session->production, $consumption, $session->user_id, $this->jobOrder($session));
+    }
+
+    /**
+     * The job order the mix went to, when it went to just one; a mix shared by several orders links to none (HELP-5337).
+     */
+    private function jobOrder(ManufactureTaskSession $session): ?JobOrder
+    {
+        $jobOrderItemTaskIds = $session->shares()->pluck('job_order_item_task_id')
+            ->push($session->job_order_item_task_id)
+            ->filter()
+            ->unique();
+
+        $jobOrderIds = JobOrderItemTask::whereIn('id', $jobOrderItemTaskIds)
+            ->pluck('job_order_id')
+            ->push($session->job_order_id)
+            ->filter()
+            ->unique();
+
+        return $jobOrderIds->count() == 1 ? JobOrder::find($jobOrderIds->first()) : null;
     }
 }

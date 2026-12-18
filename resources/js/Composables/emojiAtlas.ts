@@ -97,6 +97,9 @@ export function paintGlyphs(canvas: HTMLCanvasElement, glyphs: string[], cellWid
     }
     drawing.clearRect(0, 0, canvas.width, canvas.height)
     glyphs.forEach((glyph, index) => {
+        if (!glyph) {
+            return
+        }
         const cell = cellOf(glyph)
         if (atlas) {
             drawing.drawImage(atlas, cell.x, cell.y, cell.size, cell.size, Math.round((index * cellWidth + (cellWidth - CELL) / 2) * scale), Math.round(((height - CELL) / 2) * scale), cell.size, cell.size)

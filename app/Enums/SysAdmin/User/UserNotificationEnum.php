@@ -17,6 +17,7 @@ enum UserNotificationEnum: string
     case TICKET_COMMENT = 'ticket_comment';
     case TICKET_MENTION = 'ticket_mention';
     case TICKET_NEEDS_REPLY = 'ticket_needs_reply';
+    case PREMONITION_FIXED = 'premonition_fixed';
     case PURCHASE_ORDER_STAGE_BY_AGENT = 'purchase_order_stage_by_agent';
     case PURCHASE_ORDER_PRICE_ANSWERED = 'purchase_order_price_answered';
     case PURCHASE_ORDERS_STUCK = 'purchase_orders_stuck';
@@ -47,6 +48,7 @@ enum UserNotificationEnum: string
     case PRODUCT_DEVELOPMENT_MENTION = 'product_development_mention';
     case PRODUCT_DEVELOPMENT_FILES = 'product_development_files';
     case PRODUCT_DEVELOPMENT_DIGEST = 'product_development_digest';
+    case PRODUCT_DEVELOPMENT_BUYERS_LIST = 'product_development_buyers_list';
     case GOOGLE_ADS_CLICK_CAPTURE_DROP = 'google_ads_click_capture_drop';
     case MANUFACTURE_PAYROLL_CHANGED = 'manufacture_payroll_changed';
     case MANUFACTURE_OVERTIME_REMINDER = 'manufacture_overtime_reminder';
@@ -66,6 +68,7 @@ enum UserNotificationEnum: string
         self::PRODUCT_DEVELOPMENT_MENTION,
         self::PRODUCT_DEVELOPMENT_FILES,
         self::PRODUCT_DEVELOPMENT_DIGEST,
+        self::PRODUCT_DEVELOPMENT_BUYERS_LIST,
     ];
 
     public const array PROCUREMENT_EVENTS = [
@@ -107,6 +110,7 @@ enum UserNotificationEnum: string
             self::TICKET_COMMENT     => __('New comment on my ticket'),
             self::TICKET_MENTION     => __('Someone @mentions me on a ticket'),
             self::TICKET_NEEDS_REPLY => __('My ticket needs more information from me'),
+            self::PREMONITION_FIXED  => __('Engineers fix a problem found in a customer chat I handled, so I can tell the customer'),
             self::PURCHASE_ORDER_STAGE_BY_AGENT => __('An agent moves one of my purchase orders to another stage'),
             self::PURCHASE_ORDER_PRICE_ANSWERED => __('An organisation answers a new price or quantity I asked about'),
             self::PURCHASE_ORDERS_STUCK         => __('The weekly list of purchase orders past their expected date'),
@@ -136,6 +140,7 @@ enum UserNotificationEnum: string
             self::PRODUCT_DEVELOPMENT_MENTION   => __('Someone @mentions me on a product development'),
             self::PRODUCT_DEVELOPMENT_FILES     => __('A file I need is uploaded to one of my product developments'),
             self::PRODUCT_DEVELOPMENT_DIGEST    => __('The daily summary of the product developments I own'),
+            self::PRODUCT_DEVELOPMENT_BUYERS_LIST => __('Every component of a product development I buy for is approved, so its buyer\'s list is ready to review'),
             self::GOOGLE_ADS_CLICK_CAPTURE_DROP => __('Aiku recorded fewer than 85% of yesterday\'s Google Ads clicks of a shop I market'),
             self::MANUFACTURE_PAYROLL_CHANGED   => __('The production manager changes a week already locked for payroll'),
             self::MANUFACTURE_OVERTIME_REMINDER => __('On Monday, the overtime of last week nobody has approved or rejected yet, before payroll locks'),
@@ -211,6 +216,7 @@ enum UserNotificationEnum: string
             self::TICKET_COMMENT     => 'fal fa-comment-lines',
             self::TICKET_MENTION     => 'fal fa-at',
             self::TICKET_NEEDS_REPLY => 'fal fa-question-circle',
+            self::PREMONITION_FIXED  => 'fal fa-bowling-ball',
             self::PURCHASE_ORDER_STAGE_BY_AGENT => 'fal fa-truck-loading',
             self::PURCHASE_ORDER_PRICE_ANSWERED => 'fal fa-tags',
             self::PURCHASE_ORDERS_STUCK         => 'fal fa-hourglass-half',
@@ -241,6 +247,7 @@ enum UserNotificationEnum: string
             self::PRODUCT_DEVELOPMENT_MENTION   => 'fal fa-at',
             self::PRODUCT_DEVELOPMENT_FILES     => 'fal fa-paperclip',
             self::PRODUCT_DEVELOPMENT_DIGEST    => 'fal fa-list',
+            self::PRODUCT_DEVELOPMENT_BUYERS_LIST => 'fal fa-shopping-cart',
             self::GOOGLE_ADS_CLICK_CAPTURE_DROP => 'fal fa-chart-line-down',
             self::MANUFACTURE_PAYROLL_CHANGED   => 'fal fa-lock',
             self::MANUFACTURE_OVERTIME_REMINDER => 'fal fa-user-clock',

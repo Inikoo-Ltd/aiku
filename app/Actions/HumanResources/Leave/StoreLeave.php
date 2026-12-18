@@ -11,7 +11,9 @@ use App\Models\HumanResources\EmployeeLeaveBalance;
 use App\Models\HumanResources\Holiday;
 use App\Models\HumanResources\Leave;
 use App\Models\HumanResources\LeaveApprovalRecord;
+use App\Notifications\LeaveApprovedNotification;
 use App\Notifications\LeaveRequestedNotification;
+use Illuminate\Support\Facades\Notification;
 use App\Models\HumanResources\LeaveType;
 use App\Models\HumanResources\Timesheet;
 use App\Services\HumanResources\LeaveConcurrencyService;
@@ -45,6 +47,15 @@ class StoreLeave extends OrgAction
         $session = $modelData['session'] ?? 'Full';
         $durationDays = $isHalfDay ? 1 : $this->calculateDurationDays($startDate, $endDate, $employee);
 
+        $this->selectedLeaveType ??= LeaveTypeResolver::findForOrganisationByCode(
+            organisationId: $employee->organisation_id,
+            code: (string) $modelData['type'],
+            onlyActive: true
+        );
+
+        // A leave type that does not require approval is approved as soon as it is requested.
+        $autoApproved = $this->selectedLeaveType && !$this->selectedLeaveType->requires_approval;
+
         $leave = Leave::create([
             'group_id' => $employee->group_id,
             'organisation_id' => $employee->organisation_id,
@@ -58,7 +69,8 @@ class StoreLeave extends OrgAction
             'is_half_day' => $isHalfDay,
             'session' => $session,
             'reason' => $modelData['reason'] ?? null,
-            'status' => LeaveStatusEnum::PENDING,
+            'status' => $autoApproved ? LeaveStatusEnum::APPROVED : LeaveStatusEnum::PENDING,
+            'approved_at' => $autoApproved ? now() : null,
         ]);
 
         if (isset($modelData['attachments'])) {
@@ -71,6 +83,17 @@ class StoreLeave extends OrgAction
                     ])
                     ->toMediaCollection('attachments');
             }
+        }
+
+        if ($autoApproved) {
+            $balance = ApproveLeave::make()->applyBalanceDeduction($leave);
+
+            if ($leave->organisation->email) {
+                Notification::route('mail', $leave->organisation->email)
+                    ->notify(new LeaveApprovedNotification($leave, $balance));
+            }
+
+            return $leave;
         }
 
         foreach (LeaveRequestedNotification::sendToApprovers($leave) as $approver) {
@@ -449,7 +472,9 @@ class StoreLeave extends OrgAction
             ->with('notification', [
                 'status' => 'success',
                 'title' => __('Success!'),
-                'description' => __('Leave request submitted successfully.'),
+                'description' => $leave->status === LeaveStatusEnum::APPROVED
+                    ? __('Leave request approved.')
+                    : __('Leave request submitted successfully.'),
             ]);
     }
 

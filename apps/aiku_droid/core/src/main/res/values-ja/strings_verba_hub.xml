@@ -126,7 +126,7 @@
     <string name="verba_search_hint">メッセージ、チャット、ユーザーを検索</string>
     <string name="verba_search_chats">チャット</string>
     <string name="verba_search_people">ユーザー</string>
-    <string name="verba_search_messages">V·Desk内のメッセージ</string>
+    <string name="verba_search_messages">メッセージ</string>
     <string name="verba_search_too_short">3文字以上入力してください</string>
     <string name="verba_search_nothing">見つかりませんでした</string>
     <string name="verba_search_failed">検索できませんでした</string>

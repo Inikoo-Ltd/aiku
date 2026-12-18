@@ -48,7 +48,7 @@ class UpdateOrderDeliveryAddress extends OrgAction
 
         $customer = $order->customer;
 
-        if ($order->canChangeTaxCategory()) {
+        if ($order->canChangeTaxCategory() || $order->awaitsReissuedInvoice()) {
             $taxCategory = GetTaxCategory::run(
                 country: $order->organisation->country,
                 taxNumber: $customer->taxNumber,

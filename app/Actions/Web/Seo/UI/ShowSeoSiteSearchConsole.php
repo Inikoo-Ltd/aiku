@@ -32,8 +32,9 @@ use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
- * The Search Console tab of our own SEO site: Google Search clicks, impressions and positions in the
- * period, the queries, the low CTR queries and each webpage's performance (INI-715).
+ * The Search Console tab of an SEO site: Google Search clicks, impressions and positions in the period, the
+ * queries, the low CTR queries and, for our own websites, each webpage's performance (INI-715). A site without a
+ * website of ours reads the property connected on it with Check access (INI-759).
  */
 class ShowSeoSiteSearchConsole extends OrgAction
 {
@@ -44,12 +45,13 @@ class ShowSeoSiteSearchConsole extends OrgAction
 
     public const array TABS = [WebsitePerformanceTablesEnum::SEARCH_QUERIES->value, WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value, WebsitePerformanceTablesEnum::WEBPAGES->value];
 
+    public const array SEO_SITE_TABS = [WebsitePerformanceTablesEnum::SEARCH_QUERIES->value, WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value];
+
     private ComparePeriod $compare;
 
     public function asController(SeoSite $seoSite, ActionRequest $request): SeoSite
     {
-        $this->internalWebsite($seoSite);
-        $this->initialisationFromGroup(group(), $request)->withTab(self::TABS);
+        $this->initialisationFromGroup(group(), $request)->withTab($seoSite->website ? self::TABS : self::SEO_SITE_TABS);
         $this->compare = ComparePeriod::fromRequest($request, ComparePeriodEnum::PREVIOUS_PERIOD);
 
         return $seoSite;
@@ -57,7 +59,7 @@ class ShowSeoSiteSearchConsole extends OrgAction
 
     public function htmlResponse(SeoSite $site, ActionRequest $request): Response
     {
-        $website      = $this->internalWebsite($site);
+        $website      = $site->website ?? $site;
         $userSettings = $request->user()->settings;
         $interval     = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
 
@@ -78,10 +80,14 @@ class ShowSeoSiteSearchConsole extends OrgAction
                     $fromDate ? Carbon::parse($toDate ?? today())->startOfDay() : null,
                     ComparePeriodEnum::PREVIOUS_PERIOD
                 ),
-                'domain'    => $website->domain,
-                'tabs'      => [
+                'domain'     => $website->domain,
+                'connection' => $site->website ? null : [
+                    'connect'    => ['name' => 'grp.models.group.seo_site.search_console.connect', 'parameters' => [$site->id], 'method' => 'post'],
+                    'disconnect' => ['name' => 'grp.models.group.seo_site.search_console.disconnect', 'parameters' => [$site->id], 'method' => 'delete'],
+                ],
+                'tabs'       => [
                     'current'    => $this->tab,
-                    'navigation' => WebsitePerformanceTablesEnum::navigationOnly(self::TABS),
+                    'navigation' => WebsitePerformanceTablesEnum::navigationOnly($site->website ? self::TABS : self::SEO_SITE_TABS),
                 ],
                 'search'    => fn () => GetWebsiteSearchConsoleStats::run($website, $fromDate, $toDate, $this->compare),
 
@@ -110,7 +116,7 @@ class ShowSeoSiteSearchConsole extends OrgAction
     /**
      * Only the table of the open tab is built.
      */
-    private function tableStructure(Website $website): Closure
+    private function tableStructure(Website|SeoSite $website): Closure
     {
         return match (WebsitePerformanceTablesEnum::from($this->tab)) {
             WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES => IndexSearchConsoleQueries::make()->tableStructure(prefix: WebsitePerformanceTablesEnum::SEARCH_OPPORTUNITIES->value, lowCtrOnly: true),

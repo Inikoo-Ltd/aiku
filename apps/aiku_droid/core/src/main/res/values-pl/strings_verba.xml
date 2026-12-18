@@ -257,10 +257,6 @@
     <string name="verba_forwarded_toast">Przekazano</string>
     <string name="verba_forward_failed">Wiadomość nie została przekazana</string>
     <string name="verba_search_in_chat">Szukaj w czacie</string>
-    <string name="verba_search_close">Zamknij wyszukiwanie</string>
-    <string name="verba_search_position">%1$d z %2$d</string>
-    <string name="verba_search_older">Starszy wynik</string>
-    <string name="verba_search_newer">Nowszy wynik</string>
 
     <string name="verba_join_title">Dołącz do Verba</string>
     <string name="verba_join_body">Połącz swój Slack z Verba, aby pisać w wiadomościach bezpośrednich i czatach roboczych.</string>
@@ -293,4 +289,22 @@
         <item quantity="many">Uruchomiono %1$d razy</item>
         <item quantity="other">Uruchomiono %1$d razy</item>
     </plurals>
+
+    <string name="verba_me_you">Ty: %1$s</string>
+    <string name="verba_me_active">Aktywny</string>
+    <string name="verba_me_paused_until">Powiadomienia wstrzymane do %1$s</string>
+    <string name="verba_me_paused_until_back_on">Powiadomienia wstrzymane do czasu ich włączenia</string>
+    <string name="verba_me_status_until">do %1$s</string>
+    <string name="verba_me_status_until_cleared">do czasu wyczyszczenia</string>
+    <string name="verba_me_set_status">Ustaw status</string>
+    <string name="verba_me_pause">Wstrzymaj powiadomienia</string>
+    <string name="verba_me_resume">Wznów powiadomienia</string>
+    <string name="verba_me_pause_30">Na 30 minut</string>
+    <string name="verba_me_pause_60">Na 1 godzinę</string>
+    <string name="verba_me_pause_240">Na 4 godziny</string>
+    <string name="verba_me_pause_480">Na 8 godzin</string>
+    <string name="verba_me_pause_until_back_on">Do czasu ponownego włączenia</string>
+    <string name="verba_me_dark_mode">Tryb ciemny</string>
+    <string name="verba_me_settings">Ustawienia</string>
+    <string name="verba_me_sign_out">Wyloguj się</string>
 </resources>

@@ -3539,6 +3539,7 @@ test('an order email with a PO, a send line and an items table becomes a return 
         ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x item to Bo Example- PO attached', [$row('HELP5051-BALM', 1)], 1), $codes)['customer_reference'])->toBe('5052 example')
         ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x item to Bo Example -PO attached', [$row('HELP5051-BALM', 1)], 1), $codes)['customer_reference'])->toBe('5052 example')
         ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('Please send 1 x item to Bo Smith-Example', [$row('HELP5051-BALM', 1)], 1), $codes)['customer_reference'])->toBe('5052 smith-example')
+        ->and(ImportPalletReturnFromOrderEmail::parse('Shopify PO 5052 - please pick', $mail('send 1 x item</span></p><p><span>to Bo Smith-Example , PO attached</span></p><p><span>Bo Smith Example</span></p><p><span>2 Test Street</span></p><p><span>Testtown</span></p><p><span>TE1 1ST', [$row('HELP5051-BALM', 1)], 1), $codes))->toMatchArray(['customer_reference' => '5052 smith-example', 'delivery' => ['address' => ['address_line_1' => '2 Test Street', 'address_line_2' => null, 'locality' => 'Testtown', 'postal_code' => 'TE1 1ST', 'country_code' => 'GB'], 'contact_name' => 'Bo Smith Example', 'phone' => null, 'email' => null]])
         ->and(ImportPalletReturnFromOrderEmail::parse('Brand 455 Shopify, PO 5054, please pick / dispatch', $mail('Please can you send 1 item to Doug Example as per the attached order:', [$row('5105051', 1)], 1), $codes)['items'])->toBe([['code' => '5105051', 'quantity' => 1.0]])
         ->and(ImportPalletReturnFromOrderEmail::parse('RE: Brand Shopify, PO 5051, please pick', $html, $codes))->toBeNull()
         ->and(ImportPalletReturnFromOrderEmail::parse('Brand retailer order, please pick', $html, $codes))->toBeNull()
@@ -3611,7 +3612,8 @@ test('an order email with a PO, a send line and an items table becomes a return 
         ->and(ShippingPalletReturnResource::make($palletReturn)->resolve())->toMatchArray(['to_contact_name' => 'Ada Testperson', 'to_phone' => '+447000000001', 'to_email' => 'orders-5051@example.test'])
         ->and(ShippingPalletReturnResource::make($palletReturn->replicate()->fill(['data' => []]))->resolve()['to_email'])->toBe($fulfilmentCustomer->customer->email)
         ->and(ShippingPalletReturnResource::make($palletReturn->replicate()->fill(['data' => UpdatePalletReturn::withRecipient([], ['company_name' => 'Javelin', 'contact_name' => 'Kate Testperson', 'email' => 'kate@example.test', 'phone' => ' '])]))->resolve())
-        ->toMatchArray(['to_company_name' => 'Javelin', 'to_contact_name' => 'Kate Testperson', 'to_first_name' => 'Kate', 'to_last_name' => 'Testperson', 'to_email' => 'kate@example.test', 'to_phone' => $fulfilmentCustomer->customer->phone])
+        ->toMatchArray(['to_company_name' => 'Javelin', 'to_contact_name' => 'Kate Testperson', 'to_first_name' => 'Kate', 'to_last_name' => 'Testperson', 'to_email' => 'kate@example.test', 'to_phone' => ''])
+        ->and(ShippingPalletReturnResource::make($palletReturn->replicate()->fill(['data' => []]))->resolve()['to_phone'])->toBe($fulfilmentCustomer->customer->phone)
         ->and(UpdatePalletReturn::withRecipient(['destination' => ['company_name' => 'Javelin', 'contact_name' => 'Kate Testperson', 'first_name' => 'Kate', 'last_name' => 'Testperson']], ['contact_name' => '']))->toBe(['destination' => ['company_name' => 'Javelin']])
         ->and($palletReturn->customer_notes)->toContain('1 Test Street');
 
@@ -4438,6 +4440,8 @@ test('fulfilment orders take stock from pallets in fulfilment picking locations 
         ->and($quantityFrom($return, $pickingPallet))->toBe(0.0)
         ->and($importRow(['reference' => 'pick-face-5153', 'quantity' => 506]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
         ->and($importRow(['reference' => 'no-such-sko-5264', 'quantity' => 1]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::FAILED->value)
+        ->and($quantityFrom($return, $bulkPallet))->toBe(1.0)
+        ->and($importRow(['reference' => 'pick-face-5153', 'quantity' => null]))->toBe(\App\Enums\Helpers\Import\UploadRecordStatusEnum::COMPLETE->value)
         ->and($quantityFrom($return, $bulkPallet))->toBe(1.0);
     $return->items()->delete();
 

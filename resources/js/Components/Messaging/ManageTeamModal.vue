@@ -14,6 +14,7 @@ import { faTimes, faPlus, faUser } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import Image from "@/Common/Components/Image.vue"
 import Modal from "@/Components/Utils/Modal.vue"
+import InputText from "primevue/inputtext"
 import type { StaffCoworker } from "@/Stores/staff-messaging"
 
 library.add(faTimes, faPlus, faUser)
@@ -28,7 +29,7 @@ const emit = defineEmits<{
 }>()
 
 const search = ref("")
-const searchInput = ref<HTMLInputElement | null>(null)
+const searchInput = ref<{ $el: HTMLInputElement } | null>(null)
 const coworkers = ref<StaffCoworker[]>([])
 const teamMembers = ref<StaffCoworker[]>([])
 let searchTimeout: ReturnType<typeof setTimeout> | null = null
@@ -61,7 +62,7 @@ const closeModal = () => emit("close")
 
 onMounted(() => {
     fetchCoworkers("")
-    setTimeout(() => searchInput.value?.focus(), 50)
+    setTimeout(() => searchInput.value?.$el.focus(), 50)
 })
 </script>
 
@@ -74,12 +75,12 @@ onMounted(() => {
             </button>
         </div>
 
-        <input
+        <InputText
             ref="searchInput"
             v-model="search"
-            type="text"
             :placeholder="ctrans('Find a coworker…')"
-            class="w-full px-3 py-2 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-indigo-500 mb-4"
+            class="mb-4 w-full"
+            size="small"
             @input="onSearchInput" />
 
         <div class="text-xs text-gray-400 mb-1">{{ ctrans('In my team') }} ({{ teamMembers.length }})</div>
@@ -87,7 +88,9 @@ onMounted(() => {
             <div v-for="coworker in teamMembers" :key="'team-' + coworker.id" class="flex items-center gap-x-2 py-2">
                 <div class="relative h-6 w-6 rounded-full overflow-hidden bg-gray-100 shrink-0">
                     <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
-                    <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-gray-400" fixed-width aria-hidden="true" />
+                    <span v-else class="flex h-full w-full items-center justify-center text-gray-400">
+                        <FontAwesomeIcon icon="fal fa-user" fixed-width aria-hidden="true" />
+                    </span>
                     <StaffPresenceDot class="absolute bottom-0 right-0" :user-id="coworker.id" />
                 </div>
                 <span class="flex-1 text-sm truncate text-gray-900">{{ coworker.name }}</span>
@@ -103,11 +106,13 @@ onMounted(() => {
             <div v-for="coworker in otherCoworkers" :key="'other-' + coworker.id" class="flex items-center gap-x-2 py-2">
                 <div class="relative h-6 w-6 rounded-full overflow-hidden bg-gray-100 shrink-0">
                     <Image v-if="coworker.avatar" :src="coworker.avatar" :alt="coworker.name" image-cover />
-                    <FontAwesomeIcon v-else icon="fal fa-user" class="flex items-center justify-center h-full text-gray-400" fixed-width aria-hidden="true" />
+                    <span v-else class="flex h-full w-full items-center justify-center text-gray-400">
+                        <FontAwesomeIcon icon="fal fa-user" fixed-width aria-hidden="true" />
+                    </span>
                     <StaffPresenceDot class="absolute bottom-0 right-0" :user-id="coworker.id" />
                 </div>
                 <span class="flex-1 text-sm truncate text-gray-900">{{ coworker.name }}</span>
-                <button class="text-gray-400 hover:text-indigo-600 shrink-0" @click="toggleTeam(coworker)" v-tooltip="ctrans('Add to my team')">
+                <button class="text-gray-400 hover:text-[var(--app-accent)] shrink-0" @click="toggleTeam(coworker)" v-tooltip="ctrans('Add to my team')">
                     <FontAwesomeIcon icon="fal fa-plus" fixed-width aria-hidden="true" />
                 </button>
             </div>

@@ -43,7 +43,7 @@ class ShowSeoSiteOverview extends OrgAction
 
     public function htmlResponse(SeoSite $site, ActionRequest $request): Response
     {
-        $audits = $site->audits()->where('state', SeoAuditStateEnum::COMPLETED)->orderByDesc('id')->get(['id', 'finished_at', 'cost', 'formula_version']);
+        $audits = $site->audits()->where('state', SeoAuditStateEnum::COMPLETED)->orderByDesc('id')->get(['id', 'user_id', 'finished_at', 'cost', 'formula_version']);
 
         $audit    = $audits->firstWhere('id', (int) $request->query('audit')) ?? $audits->first();
         $previous = $audit ? ($audits->firstWhere('id', (int) $request->query('compare')) ?? $audits->first(fn (SeoAudit $a) => $a->id < $audit->id)) : null;
@@ -63,7 +63,7 @@ class ShowSeoSiteOverview extends OrgAction
             ],
             'site'        => $this->siteHeader($site),
             'tabs'        => SeoSiteTabsEnum::workspace($site, SeoSiteTabsEnum::OVERVIEW),
-            'audits'      => $audits->map(fn (SeoAudit $a) => ['id' => $a->id, 'date' => $a->finished_at, 'cost' => $a->cost !== null ? (float) $a->cost : null])->values(),
+            'audits'      => $audits->map(fn (SeoAudit $a) => ['id' => $a->id, 'date' => $a->finished_at, 'cost' => $a->cost !== null ? (float) $a->cost : null, 'scheduled' => $a->user_id === null])->values(),
             'audit'       => $audit ? [
                 'id'              => $audit->id,
                 'date'            => $audit->finished_at,

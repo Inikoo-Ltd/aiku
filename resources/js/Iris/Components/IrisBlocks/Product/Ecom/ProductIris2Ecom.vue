@@ -515,7 +515,7 @@ onMounted(async () => {
                     v-if="layout?.iris?.is_logged_in && isPurchasable && product.step_discount?.steps?.length"
                     class="mt-3" :stepDiscount="product.step_discount" :specialOfferPercentageOff="specialOfferPercentageOff"
                     :currencyCode="product.currency_code ?? currency?.code" :originalPrice="product.price"
-                    :unit="product.unit" :quantity="orderedQuantity" :isSubmitting="isDesktopStepSyncing"
+                    :unit="product.unit" :units="product.units" :quantity="orderedQuantity" :isSubmitting="isDesktopStepSyncing"
                     @selectQuantity="onSelectStepQuantityDesktop" />
 
 
@@ -524,7 +524,7 @@ onMounted(async () => {
                     <div v-if="layout?.iris?.is_logged_in" class="w-full">
                         <PreOrderInfo v-if="layout?.iris?.is_logged_in && product.pre_order && !(product.stock > 0)" class="mb-3" :preOrder="customerData?.pre_order ?? product.pre_order" :stock="product.stock" />
                         <EcomAddToBasketv2 v-if="product.stock > 0 || product.pre_order" ref="_desktopAddToBasket" v-model:product="product" :customerData="customerData" :specialOfferPercentageOff="specialOfferPercentageOff" :key="keyCustomer" :buttonStyle="getStyles(fieldValue?.button?.properties, screenType)"  class="button-basket"/>
-                        <ButtonOutOfStock v-else :product="product" />
+                        <ButtonOutOfStock :customerData="customerData" v-else :product="product" />
                     </div>
 
                     <LinkIris v-else :href="urlLoginWithRedirect()"
@@ -839,7 +839,7 @@ onMounted(async () => {
             <StepDiscountOffer
                 v-if="layout?.iris?.is_logged_in && isPurchasable && product.step_discount?.steps?.length"
                 :stepDiscount="product.step_discount" :specialOfferPercentageOff="specialOfferPercentageOff" :currencyCode="product.currency_code ?? currency?.code"
-                :originalPrice="product.price" :unit="product.unit" :quantity="orderedQuantity"
+                :originalPrice="product.price" :unit="product.unit" :units="product.units" :quantity="orderedQuantity"
                 :isSubmitting="isMobileStepSyncing" @selectQuantity="onSelectStepQuantityMobile" />
 
             <!-- STOCK + FAVOURITE -->
@@ -866,7 +866,7 @@ onMounted(async () => {
             <!-- ADD TO CART -->
             <PreOrderInfo v-if="layout?.iris?.is_logged_in && product.pre_order && !(product.stock > 0)" class="mb-3" :preOrder="customerData?.pre_order ?? product.pre_order" :stock="product.stock" />
             <EcomAddToBasketv2 v-if="product.stock > 0 || (product.pre_order && layout?.iris?.is_logged_in)" ref="_mobileAddToBasket" v-model:product="product" :customerData="customerData" :specialOfferPercentageOff="specialOfferPercentageOff" :key="keyCustomer" class="w-full button-basket" />
-            <ButtonOutOfStock v-else :product="product" />
+            <ButtonOutOfStock :customerData="customerData" v-else :product="product" />
 
             <!-- DOWNLOAD -->
             <a :href="marketingMaterialUrl"

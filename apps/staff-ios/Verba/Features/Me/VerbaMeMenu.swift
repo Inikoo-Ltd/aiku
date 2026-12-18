@@ -107,6 +107,7 @@ struct VerbaStatusSheet: View {
     @State private var text = ""
     @State private var emoji: String?
     @State private var clearAfter: VerbaClearAfter = .today
+    @State private var pickedUntil = Date().addingTimeInterval(3600)
     @State private var isSaving = false
     @State private var problem: String?
     private let store = VerbaStore.shared
@@ -114,11 +115,12 @@ struct VerbaStatusSheet: View {
     var body: some View {
         VerbaSheet(title: "Set a status") {
             HStack(spacing: 8) {
-                Text(verbatim: emoji ?? "🙂").font(.system(size: 18))
+                VerbaStatusEmojiButton(emoji: $emoji)
                 TextField(L10n.text("What's your status?"), text: $text)
                     .font(.system(size: 15))
             }
-            .padding(.horizontal, 12)
+            .padding(.leading, 4)
+            .padding(.trailing, 12)
             .frame(height: 44)
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.accent, lineWidth: 1.5))
             .padding(.bottom, 6)
@@ -158,6 +160,9 @@ struct VerbaStatusSheet: View {
                 .frame(height: 42)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
             }
+            if clearAfter == .pick {
+                VerbaStatusUntilPicker(until: $pickedUntil)
+            }
             if let problem {
                 Text(verbatim: problem)
                     .font(.system(size: 13))
@@ -173,7 +178,7 @@ struct VerbaStatusSheet: View {
                 VerbaSecondaryButton(title: "Cancel") { tabs.showsStatus = false }
                 VerbaPrimaryButton(title: "Save", isCompact: true) {
                     let trimmed = text.trimmingCharacters(in: .whitespaces)
-                    save(emoji: trimmed.isEmpty ? nil : (emoji ?? "💬"), text: trimmed.isEmpty ? nil : trimmed)
+                    save(emoji: emoji, text: trimmed.isEmpty ? nil : trimmed)
                 }
                 .disabled(isSaving)
             }
@@ -183,6 +188,7 @@ struct VerbaStatusSheet: View {
             emoji = store.myStatusEmoji
             text = store.myStatusText ?? ""
             clearAfter = store.myStatusClearAfter ?? .today
+            pickedUntil = store.myStatusUntil.flatMap { $0 > .now ? $0 : nil } ?? Date().addingTimeInterval(3600)
         }
     }
 
@@ -190,7 +196,7 @@ struct VerbaStatusSheet: View {
         isSaving = true
         problem = nil
         Task {
-            let failure = await store.setStatus(emoji: emoji, text: text, clearAfter: clearAfter)
+            let failure = await store.setStatus(emoji: emoji, text: text, clearAfter: clearAfter, pickedUntil: pickedUntil)
             isSaving = false
             if let failure {
                 problem = failure

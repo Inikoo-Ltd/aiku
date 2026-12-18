@@ -23,6 +23,7 @@ import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 import { DESK_EMOJI_NAMES } from "@/Components/Messaging/deskEmojiNames"
 import { boxTextToDoc, deskDocToSlackText } from "@/Components/Messaging/deskMarkup"
 import EmojiPicker from "@/Components/Messaging/EmojiPicker.vue"
+import { loadCustomEmoji, pickableCustomEmoji } from "@/Composables/useCustomEmoji"
 import { useIsVerbaPhone } from "@/Composables/useVerbaPhone"
 import VoiceRecorder from "@/Components/Messaging/VoiceRecorder.vue"
 
@@ -35,7 +36,7 @@ export interface DeskPerson {
     outside?: boolean
 }
 
-type Suggestion = { kind: "@" | "#"; person: DeskPerson } | { kind: ":"; name: string; unicode: string }
+type Suggestion = { kind: "@" | "#"; person: DeskPerson } | { kind: ":"; name: string; unicode: string; url?: string }
 
 const props = withDefaults(defineProps<{
     modelValue?: string
@@ -53,6 +54,8 @@ const props = withDefaults(defineProps<{
     attachDisabled?: boolean
     voice?: boolean
     voiceDisabledReason?: string | null
+    /** A Slack conversation: only Slack's own custom emoji, as Slack shows Verba-made ones as text. */
+    slackOnly?: boolean
 }>(), { modelValue: "", people: () => [], channels: () => [] })
 
 const emit = defineEmits<{
@@ -101,11 +104,15 @@ const matching = (list: DeskPerson[], query: string, kind: "@" | "#"): Suggestio
 const emojiFor = (query: string): Suggestion[] => {
     const wanted = query.toLowerCase()
     if (wanted.length < 2) return []
+    void loadCustomEmoji()
     const seen = new Set<string>()
-    return [...DESK_EMOJI_NAMES.filter(([name]) => name.startsWith(wanted)), ...DESK_EMOJI_NAMES.filter(([name]) => !name.startsWith(wanted) && name.includes(wanted))]
+    const standard = [...DESK_EMOJI_NAMES.filter(([name]) => name.startsWith(wanted)), ...DESK_EMOJI_NAMES.filter(([name]) => !name.startsWith(wanted) && name.includes(wanted))]
         .filter(([, unicode]) => !seen.has(unicode) && !!seen.add(unicode))
-        .slice(0, 8)
-        .map(([name, unicode]) => ({ kind: ":", name, unicode }))
+        .map(([name, unicode]): Suggestion => ({ kind: ":", name, unicode }))
+    const customs = pickableCustomEmoji(props.slackOnly)
+    const custom = [...customs.filter((emoji) => emoji.name.startsWith(wanted)), ...customs.filter((emoji) => !emoji.name.startsWith(wanted) && emoji.name.includes(wanted))]
+        .map((emoji): Suggestion => ({ kind: ":", name: emoji.name, unicode: `:${emoji.name}:`, url: emoji.url }))
+    return [...standard.slice(0, 5), ...custom.slice(0, 8 - Math.min(5, standard.length)), ...standard.slice(5)].slice(0, 8)
 }
 
 const renderSuggestions = (kind: "@" | "#" | ":") => () => ({
@@ -313,7 +320,8 @@ defineExpose({
                     <span class="truncate">{{ item.person.label }}</span>
                 </template>
                 <template v-else>
-                    <span class="w-5 text-center text-lg leading-none">{{ item.unicode }}</span>
+                    <img v-if="item.url" :src="item.url" alt="" class="h-5 w-5 object-contain">
+                    <span v-else class="w-5 text-center text-lg leading-none">{{ item.unicode }}</span>
                     <span class="truncate">:{{ item.name }}:</span>
                 </template>
             </button>
@@ -384,7 +392,7 @@ defineExpose({
         </div>
 
         <Popover ref="emojiPopover" @show="isEmojiOpen = true; realignEmojiPopoverOnceRendered()" @hide="isEmojiOpen = false">
-            <EmojiPicker @pick="insertEmoji" />
+            <EmojiPicker with-custom :slack-only="slackOnly" @pick="insertEmoji" />
         </Popover>
     </div>
 </template>

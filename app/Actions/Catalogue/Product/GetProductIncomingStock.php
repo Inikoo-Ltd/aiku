@@ -42,6 +42,9 @@ use Lorisleiva\Actions\Concerns\AsObject;
  *
  * A late line is not dated for the customer, except goods already in our warehouse or late on the way,
  * which get restock_eta from how long such deliveries took before (INI-727).
+ *
+ * A worked out date never lands on a weekend or a day in the organisation's HR holidays, it moves to the next
+ * open day (HELP-5322), and is only late once that day has passed. Dates staff typed stay as typed.
  */
 class GetProductIncomingStock
 {
@@ -52,6 +55,9 @@ class GetProductIncomingStock
 
     /** @var array<string, array<int, float>> */
     private array $durations = [];
+
+    /** @var array<int, Collection<int, object{from: string, to: string}>> */
+    private array $closures = [];
 
     private const int RESTOCK_WINDOW_DAYS = 14;
 
@@ -281,9 +287,10 @@ class GetProductIncomingStock
             ->get()
             ->filter(fn ($row) => $row->quantity > 0)
             ->map(function ($row) {
+                $typedEta          = $row->is_lead_time_eta ? $this->openDate($row->typed_eta, $row->organisation_id) : $row->typed_eta;
                 $isPartnerEstimate = !$row->typed_eta && $row->parent_type === 'OrgPartner';
                 $partnerArrival    = $isPartnerEstimate ? $this->partnerDeliveryArrival($row) : null;
-                $isOverdue         = $partnerArrival ? $partnerArrival->isPast() : $row->typed_eta && $this->isOverdue($row->typed_eta);
+                $isOverdue         = $partnerArrival ? $partnerArrival->isPast() : $typedEta && $this->isOverdue($typedEta);
 
                 return [
                 'type'              => 'stock_delivery',
@@ -299,11 +306,11 @@ class GetProductIncomingStock
                 'state_label'       => self::stockDeliveryStateLabel($row->state),
                 'quantity'          => (float) $row->quantity,
                 'eta'               => match (true) {
-                    (bool) $partnerArrival => $this->estimate($partnerArrival, 0),
+                    (bool) $partnerArrival => $this->estimate($partnerArrival, 0, $row->organisation_id),
                     $isPartnerEstimate     => $this->partnerNotDispatchedEta($row),
-                    default                => $this->eta($row->typed_eta),
+                    default                => $this->eta($typedEta),
                 },
-                'is_estimate'       => $row->typed_eta ? $row->is_lead_time_eta || $this->isOverdue($row->typed_eta) : $row->parent_type === 'OrgPartner',
+                'is_estimate'       => $typedEta ? $row->is_lead_time_eta || $this->isOverdue($typedEta) : $row->parent_type === 'OrgPartner',
                 'is_overdue'        => $isOverdue,
                 'restock_eta'       => $this->restockEta($row, $isOverdue),
                 'organisation_slug' => $row->organisation_slug,
@@ -363,6 +370,7 @@ class GetProductIncomingStock
                 'purchase_orders.parent_code',
                 'purchase_orders.parent_type',
                 'purchase_orders.agent_id',
+                'purchase_orders.organisation_id',
                 'purchase_orders.delivery_state',
                 DB::raw(self::PURCHASE_ORDER_TYPED_DATE.' as typed_eta'),
                 DB::raw(self::PURCHASE_ORDER_STAFF_DATE.' as staff_eta'),
@@ -374,7 +382,10 @@ class GetProductIncomingStock
             ])
             ->get()
             ->filter(fn ($row) => $row->quantity > 0)
-            ->map(fn ($row) => [
+            ->map(function ($row) {
+                $typedEta = $row->staff_eta === null ? $this->openDate($row->typed_eta, $row->organisation_id) : $row->typed_eta;
+
+                return [
                 'type'              => 'purchase_order',
                 'supplier_name'     => $row->parent_name,
                 'supplier_code'     => $row->parent_code,
@@ -387,11 +398,12 @@ class GetProductIncomingStock
                 'state'             => $row->delivery_state,
                 'state_label'       => PurchaseOrderDeliveryStateEnum::labels()[$row->delivery_state],
                 'quantity'          => (float) $row->quantity,
-                'eta'               => $this->eta($row->typed_eta),
-                'is_estimate'       => $row->typed_eta !== null && ($row->staff_eta === null || $this->isOverdue($row->typed_eta)),
-                'is_overdue'        => $row->typed_eta !== null && $this->isOverdue($row->typed_eta),
+                'eta'               => $this->eta($typedEta),
+                'is_estimate'       => $typedEta !== null && ($row->staff_eta === null || $this->isOverdue($typedEta)),
+                'is_overdue'        => $typedEta !== null && $this->isOverdue($typedEta),
                 'organisation_slug' => $row->organisation_slug,
-            ])
+                ];
+            })
             ->values()
             ->all();
     }
@@ -406,7 +418,7 @@ class GetProductIncomingStock
     private function partnerDeliveryArrival(object $row): ?Carbon
     {
         if ($row->received_at) {
-            return Carbon::parse($row->received_at)->addDay();
+            return $this->openDay(Carbon::parse($row->received_at)->addDay(), $row->organisation_id);
         }
 
         if (!$row->dispatched_at) {
@@ -415,8 +427,11 @@ class GetProductIncomingStock
 
         $dispatchedAt = Carbon::parse($row->dispatched_at);
 
-        return $dispatchedAt->copy()->addMinutes((int) round($this->partnerDurations($row)['transit'] * 1440))
-            ->max($dispatchedAt->copy()->addDay()->endOfDay());
+        return $this->openDay(
+            $dispatchedAt->copy()->addMinutes((int) round($this->partnerDurations($row)['transit'] * 1440))
+                ->max($dispatchedAt->copy()->addDay()->endOfDay()),
+            $row->organisation_id
+        );
     }
 
     /**
@@ -440,7 +455,7 @@ class GetProductIncomingStock
                 return null;
             }
 
-            return $this->fixedEta(Carbon::parse($row->received_at), $this->usualDays($this->placingDays($row->organisation_id), self::RESTOCK_WINDOW_DAYS));
+            return $this->fixedEta(Carbon::parse($row->received_at), $this->usualDays($this->placingDays($row->organisation_id), self::RESTOCK_WINDOW_DAYS), $row->organisation_id);
         }
 
         if ($row->state !== StockDeliveryStateEnum::DISPATCHED->value || !$isOverdue || !$row->dispatched_at || !$row->typed_eta) {
@@ -459,19 +474,20 @@ class GetProductIncomingStock
         return $this->fixedEta(
             $dispatchedAt,
             $this->usualDays($this->transitDays("parent:$row->parent_type:$row->parent_id", fn ($query) => $query->where('parent_type', $row->parent_type)->where('parent_id', $row->parent_id)), $ceiling)
-                ?? $this->usualDays($this->transitDays("organisation:$row->organisation_id:$row->parent_type", fn ($query) => $query->where('organisation_id', $row->organisation_id)->where('parent_type', $row->parent_type)), $ceiling)
+                ?? $this->usualDays($this->transitDays("organisation:$row->organisation_id:$row->parent_type", fn ($query) => $query->where('organisation_id', $row->organisation_id)->where('parent_type', $row->parent_type)), $ceiling),
+            $row->organisation_id
         );
     }
 
-    private function fixedEta(Carbon $from, ?float $days): ?string
+    private function fixedEta(Carbon $from, ?float $days, int $organisationId): ?string
     {
         if ($days === null) {
             return null;
         }
 
-        $expected = $from->copy()->addMinutes((int) round($days * 1440));
+        $expected = $this->openDay($from->copy()->addMinutes((int) round($days * 1440)), $organisationId);
 
-        return $expected->isPast() ? null : $this->estimate($expected, 0);
+        return $expected->isPast() ? null : $this->estimate($expected, 0, $organisationId);
     }
 
     /**
@@ -541,7 +557,7 @@ class GetProductIncomingStock
     {
         $durations = $this->partnerDurations($row);
 
-        return $this->estimate(now(), $durations['dispatch'] + $durations['transit']);
+        return $this->estimate(now(), $durations['dispatch'] + $durations['transit'], $row->organisation_id);
     }
 
     /**
@@ -598,6 +614,7 @@ class GetProductIncomingStock
                 'partner_shopping_list_items.id',
                 'partner_shopping_list_items.state',
                 'partner_shopping_list_items.org_partner_id',
+                'partner_shopping_list_items.organisation_id',
                 'partner_shopping_list_items.partner_organisation_id',
                 'partner_shopping_list_items.quantity',
                 'partner_shopping_list_items.created_at',
@@ -661,8 +678,8 @@ class GetProductIncomingStock
             ];
 
             if ($item->state === ShoppingListItemStateEnum::ORDERED->value) {
-                $expectedArrival = Carbon::parse($item->transaction_created_at)->addMinutes((int) round($toBuyer * 1440));
-                $lines[]         = $line($item->order_reference, __('Picked by :partner', ['partner' => $item->partner_name]), (float) $item->quantity, $this->estimate($expectedArrival, 0), $expectedArrival->isPast());
+                $expectedArrival = $this->openDay(Carbon::parse($item->transaction_created_at)->addMinutes((int) round($toBuyer * 1440)), $item->organisation_id);
+                $lines[]         = $line($item->order_reference, __('Picked by :partner', ['partner' => $item->partner_name]), (float) $item->quantity, $this->estimate($expectedArrival, 0, $item->organisation_id), $expectedArrival->isPast());
                 continue;
             }
 
@@ -676,12 +693,12 @@ class GetProductIncomingStock
             $waiting    = (float) $item->quantity - $inTheBay - $ready;
 
             if ($inTheBay > 0) {
-                $lines[] = $line($item->partner_name, __('Ready to ship from :partner', ['partner' => $item->partner_name]), $inTheBay, $this->estimate(now(), $toBuyer));
+                $lines[] = $line($item->partner_name, __('Ready to ship from :partner', ['partner' => $item->partner_name]), $inTheBay, $this->estimate(now(), $toBuyer, $item->organisation_id));
             }
 
             if ($ready > 0) {
                 $pickedAround = Carbon::parse($item->created_at)->addMinutes((int) round($durations['pick_wait'] * 1440))->max(now());
-                $lines[]      = $line($item->partner_name, __('In stock at :partner, waiting to be picked', ['partner' => $item->partner_name]), $ready, $this->estimate($pickedAround, $toBuyer));
+                $lines[]      = $line($item->partner_name, __('In stock at :partner, waiting to be picked', ['partner' => $item->partner_name]), $ready, $this->estimate($pickedAround, $toBuyer, $item->organisation_id));
             }
 
             if ($waiting <= 0) {
@@ -694,26 +711,48 @@ class GetProductIncomingStock
             }
 
             if ($item->job_order_reference) {
-                $expectedMade = Carbon::parse($item->job_order_started_at)->addMinutes((int) round($durations['production'] * 1440));
+                $expectedMade = $this->openDay(Carbon::parse($item->job_order_started_at)->addMinutes((int) round($durations['production'] * 1440)), $item->partner_organisation_id);
                 $artisan      = $artisans->get($item->job_order_employee_id);
                 $label        = $artisan
                     ? __('Being made at :partner by :artisan', ['partner' => $item->partner_name, 'artisan' => $artisan])
                     : __('Being made at :partner', ['partner' => $item->partner_name]);
-                $lines[]      = $line($item->job_order_reference, $label, $waiting, $this->estimate($expectedMade->max(now()), $toBuyer), $expectedMade->isPast());
+                $lines[]      = $line($item->job_order_reference, $label, $waiting, $this->estimate($expectedMade->max(now()), $toBuyer, $item->organisation_id), $expectedMade->isPast());
                 continue;
             }
 
             $byLeadTime   = Carbon::parse($item->created_at)->addDays((int) ($item->measured_lead_time_days ?? $item->estimated_lead_time_days ?? $leadTimeDays->get($item->org_partner_id)));
             $byProduction = now()->addMinutes((int) round(($durations['production'] + $toBuyer) * 1440));
-            $lines[]      = $line($item->partner_name, __('Not scheduled yet at :partner', ['partner' => $item->partner_name]), $waiting, $byLeadTime->max($byProduction)->max(now()->addDay())->toDateString());
+            $lines[]      = $line($item->partner_name, __('Not scheduled yet at :partner', ['partner' => $item->partner_name]), $waiting, $this->estimate($byLeadTime->max($byProduction), 0, $item->organisation_id));
         }
 
         return $lines;
     }
 
-    private function estimate(Carbon $from, float $days): string
+    private function estimate(Carbon $from, float $days, int $organisationId): string
     {
-        return $from->copy()->addMinutes((int) round($days * 1440))->max(now()->addDay())->toDateString();
+        return $this->openDay($from->copy()->addMinutes((int) round($days * 1440))->max(now()->addDay()), $organisationId)->toDateString();
+    }
+
+    private function openDate(?string $date, int $organisationId): ?string
+    {
+        return $date ? $this->openDay(Carbon::parse($date), $organisationId)->toDateString() : null;
+    }
+
+    private function openDay(Carbon $date, int $organisationId): Carbon
+    {
+        $closures = $this->closures[$organisationId] ??= DB::table('holidays')
+            ->where('organisation_id', $organisationId)
+            ->whereDate('to', '>=', now()->subMonth()->toDateString())
+            ->get(['from', 'to']);
+
+        $day = $date->copy();
+        while ($day->isWeekend() || $closures->contains(
+            fn ($closure) => substr($closure->from, 0, 10) <= $day->toDateString() && substr($closure->to, 0, 10) >= $day->toDateString()
+        )) {
+            $day->addDay();
+        }
+
+        return $day;
     }
 
     /**

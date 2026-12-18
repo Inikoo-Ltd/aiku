@@ -8,6 +8,7 @@
 
 namespace App\Actions\Catalogue\Shop;
 
+use App\Actions\Helpers\Translations\SyncShopTextsFromMaster;
 use App\Actions\Catalogue\Collection\SyncCollectionWebsiteOrderFromMaster;
 use App\Models\Catalogue\Collection;
 use App\Actions\Ordering\Order\CheckClaimCompensation;
@@ -470,6 +471,9 @@ class UpdateShop extends OrgAction
         }
 
         // Catalogue Descriptions etc.
+
+        $textsSwitchedToMaster = array_values(array_filter(SyncShopTextsFromMaster::TYPES, fn (string $type) => Arr::get($modelData, $type.'_follow_master')
+            && !data_get($shop->settings, 'catalog.'.$type.'_follow_master')));
 
         if (Arr::has($modelData, 'collection_follow_master')) {
             data_set($modelData, 'settings.catalog.collection_follow_master', Arr::pull($modelData, 'collection_follow_master'));
@@ -963,6 +967,10 @@ class UpdateShop extends OrgAction
         }
         $changes = $shop->getChanges();
         $shop->refresh();
+
+        foreach ($textsSwitchedToMaster as $type) {
+            SyncShopTextsFromMaster::dispatch($shop, $type);
+        }
 
         if ($collectionProductOrderSwitchedToMaster) {
             Collection::where('shop_id', $shop->id)->whereNotNull('master_collection_id')->get()

@@ -13,6 +13,7 @@ namespace Tests\Feature;
 use App\Actions\Billables\Charge\StoreCharge;
 use App\Actions\Api\Retina\Dropshipping\Product\StoreDataFeed;
 use App\Actions\Catalogue\Product\UpdateProduct;
+use App\Actions\Catalogue\ProductCategory\StoreProductCategory;
 use App\Actions\Catalogue\Shop\StoreShop;
 use App\Actions\Catalogue\Shop\UpdateShop;
 use App\Actions\CRM\Customer\ApproveCustomer;
@@ -24,10 +25,12 @@ use App\Enums\Catalogue\Charge\ChargeTriggerEnum;
 use App\Enums\Catalogue\Charge\ChargeTypeEnum;
 use App\Enums\Catalogue\Product\ProductStateEnum;
 use App\Enums\Catalogue\Product\ProductStatusEnum;
+use App\Enums\Catalogue\ProductCategory\ProductCategoryTypeEnum;
 use App\Enums\Catalogue\Shop\ShopStateEnum;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
+use App\Models\Catalogue\ProductCategory;
 use App\Models\Catalogue\Shop;
 use App\Models\Dropshipping\CustomerClient;
 use App\Models\Dropshipping\Platform;
@@ -457,6 +460,43 @@ test('retina api products search by name keeps the catalogue filters', function 
         ->and($searchIds('Zephyrine'))->not->toContain($this->product->id);
 
     deleteJson(route('retina.api.dropshipping.products.my_product.delete', $portfolioId))->assertOk();
+});
+
+test('retina api products search by family, sub department or department keeps the catalogue filters', function () {
+    Sanctum::actingAs($this->dropshippingChannel, ['retina', 'retina:read', 'retina:write']);
+
+    $department    = $this->product->department;
+    $subDepartment = StoreProductCategory::make()->action($department, array_merge(ProductCategory::factory()->definition(), [
+        'type' => ProductCategoryTypeEnum::SUB_DEPARTMENT->value,
+    ]));
+    $originalSubDepartmentId = $this->product->sub_department_id;
+    $this->product->updateQuietly(['sub_department_id' => $subDepartment->id]);
+
+    $categories = [
+        'department'     => $department,
+        'sub_department' => $subDepartment,
+        'family'         => $this->product->family,
+    ];
+    foreach ($categories as $type => $category) {
+        $category->updateQuietly(['code' => "zq-$type", 'name' => "Ready Quillon$type Flowers"]);
+    }
+
+    $searchIds = fn (string $type, string $search) => collect(getJson(route('retina.api.dropshipping.products.index', ['type' => $type, 'search' => $search]))->assertOk()->json('data'))->pluck('id');
+
+    foreach (array_keys($categories) as $type) {
+        foreach (array_keys($categories) as $searchedCategory) {
+            expect($searchIds($type, "Quillon$searchedCategory flowers")->contains($this->product->id))->toBe($type === $searchedCategory)
+                ->and($searchIds($type, "zq-$searchedCategory")->contains($this->product->id))->toBe($type === $searchedCategory);
+        }
+    }
+
+    $this->product->updateQuietly(['is_for_sale' => false]);
+    foreach (array_keys($categories) as $type) {
+        expect($searchIds($type, "Quillon$type flowers"))->toBeEmpty()
+            ->and($searchIds($type, "zq-$type"))->toBeEmpty();
+    }
+
+    $this->product->updateQuietly(['is_for_sale' => true, 'sub_department_id' => $originalSubDepartmentId]);
 });
 
 test('retina api a product removed from the channel is found and added again', function () {

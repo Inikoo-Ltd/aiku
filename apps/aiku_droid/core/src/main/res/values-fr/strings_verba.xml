@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Transféré</string>
     <string name="verba_forward_failed">Le message n\'a pas été transféré</string>
     <string name="verba_search_in_chat">Rechercher dans la discussion</string>
-    <string name="verba_search_close">Fermer la recherche</string>
-    <string name="verba_search_position">%1$d sur %2$d</string>
-    <string name="verba_search_older">Résultat plus ancien</string>
-    <string name="verba_search_newer">Résultat plus récent</string>
 
     <string name="verba_join_title">Rejoindre Verba</string>
     <string name="verba_join_body">Connectez votre Slack à Verba pour écrire dans les messages directs et les discussions de travail.</string>
@@ -290,4 +286,22 @@
         <item quantity="many">Déclenchée %1$d fois</item>
         <item quantity="other">Déclenchée %1$d fois</item>
     </plurals>
+
+    <string name="verba_me_you">Vous : %1$s</string>
+    <string name="verba_me_active">Actif</string>
+    <string name="verba_me_paused_until">Notifications en pause jusqu\'à %1$s</string>
+    <string name="verba_me_paused_until_back_on">Notifications en pause jusqu\'à leur réactivation</string>
+    <string name="verba_me_status_until">jusqu\'à %1$s</string>
+    <string name="verba_me_status_until_cleared">jusqu\'à ce que vous l\'effaciez</string>
+    <string name="verba_me_set_status">Définir un statut</string>
+    <string name="verba_me_pause">Mettre les notifications en pause</string>
+    <string name="verba_me_resume">Réactiver les notifications</string>
+    <string name="verba_me_pause_30">Pendant 30 minutes</string>
+    <string name="verba_me_pause_60">Pendant 1 heure</string>
+    <string name="verba_me_pause_240">Pendant 4 heures</string>
+    <string name="verba_me_pause_480">Pendant 8 heures</string>
+    <string name="verba_me_pause_until_back_on">Jusqu\'à ce que je le réactive</string>
+    <string name="verba_me_dark_mode">Mode sombre</string>
+    <string name="verba_me_settings">Paramètres</string>
+    <string name="verba_me_sign_out">Se déconnecter</string>
 </resources>

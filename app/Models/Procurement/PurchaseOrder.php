@@ -427,14 +427,19 @@ class PurchaseOrder extends Model implements Auditable, HasMedia
     }
 
     /**
-     * An order the buyer ships themselves: straight from a supplier in another country (India, Nepal...). An agent
-     * books the shipping of its own orders, and a supplier in the buyer's country delivers. A supplier with no
-     * country on its address counts as abroad.
+     * An order the buyer ships themselves: from a supplier in another country, straight or through an agent that hands
+     * the goods to a shipping agent (forwarder: India, Nepal...). An agent that sends its orders on the next container
+     * (China, Indonesia) ships them itself, and a supplier in the buyer's country delivers. A supplier with no country
+     * on its address counts as abroad.
      */
     public function buyerBooksShipping(): bool
     {
-        if ($this->parent_type !== 'OrgSupplier' || $this->isAgentOrder()) {
+        if ($this->parent_type !== 'OrgSupplier') {
             return false;
+        }
+
+        if ($this->isAgentOrder()) {
+            return $this->choMode() === 'forwarder';
         }
 
         $supplierCountryId = $this->parent?->supplier?->address?->country_id;

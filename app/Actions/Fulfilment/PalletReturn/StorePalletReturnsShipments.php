@@ -55,7 +55,7 @@ class StorePalletReturnsShipments extends OrgAction
         return PalletReturn::query()
             ->where('warehouse_id', $warehouse->id)
             ->whereIn('id', $palletReturnIds)
-            ->with(['deliveryAddress', 'fulfilment'])
+            ->with(['deliveryAddress', 'fulfilment', 'fulfilmentCustomer'])
             ->orderBy('id')
             ->get()
             ->map(function (PalletReturn $palletReturn) use ($plan, $apiShippers, $batchShipper, $weight, $shipperIdsByReturn) {
@@ -106,7 +106,7 @@ class StorePalletReturnsShipments extends OrgAction
         }
 
         if (!$this->hasParcelWeights($palletReturn)) {
-            $palletReturn->update(['parcels' => [['weight' => $weight, 'dimensions' => [5, 5, 5]]]]);
+            $palletReturn->update(['parcels' => [['weight' => $weight, 'dimensions' => $palletReturn->fulfilmentCustomer->usualParcelDimensions()]]]);
         }
 
         try {

@@ -75,6 +75,8 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Enums/SysAdmin/User/UserNotificationEnum.php | .ai/rules/user.md |
 | app/Actions/Helpers/Video/** | .ai/rules/video.md |
 | app/Actions/Web/WebBlock/** | .ai/rules/web-block.md |
+| app/Actions/Web/WebpageAbTest/** | .ai/rules/webpage-ab-test.md |
 | app/Actions/Web/Webpage/** | .ai/rules/webpage.md |
+| app/Actions/Web/WebsiteFeaturedLine/** | .ai/rules/website-featured-line.md |
 | app/Actions/Chat/Whatsapp/** | .ai/rules/whatsapp.md |
 | app/Actions/Dropshipping/Zentrada/** | .ai/rules/zentrada.md |

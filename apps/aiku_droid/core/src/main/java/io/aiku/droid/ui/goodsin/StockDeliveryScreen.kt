@@ -673,14 +673,23 @@ private fun DoneItems(delivery: StockDelivery) {
         val placements = item.placements.map { placement ->
             stringResource(R.string.goodsin_placed_quantity, quantityText(placement.quantity, placement.quantityLabel), placement.location?.code.orEmpty())
         }
+        val isShort = item.isPlacedShort
         ItemRow(
             code = item.code,
             subtitle = placements.joinToString(LIST_SEPARATOR).ifBlank { item.name },
-            chip = item.stateLabel.takeIf { it.isNotBlank() },
-            chipTone = if (item.state == StockDeliveryState.CANCELLED) Tone.Danger else Tone.Success,
+            chip = if (item.isRestNotReceived) stringResource(R.string.goodsin_rest_not_received) else item.stateLabel.takeIf { it.isNotBlank() },
+            chipTone = when {
+                item.state == StockDeliveryState.CANCELLED || item.isRestNotReceived -> Tone.Danger
+                isShort -> Tone.Warn
+                else -> Tone.Success
+            },
             done = quantityText(item.skoPlaced, item.skoPlacedLabel),
-            required = quantityText(item.skoChecked ?: item.skoExpected, item.skoCheckedLabel ?: item.skoExpectedLabel),
-            quantityTone = Tone.Success,
+            required = if (isShort) {
+                quantityText(item.skoExpected, item.skoExpectedLabel)
+            } else {
+                quantityText(item.skoChecked ?: item.skoExpected, item.skoCheckedLabel ?: item.skoExpectedLabel)
+            },
+            quantityTone = if (isShort) Tone.Warn else Tone.Success,
             imageUrl = item.sko?.imageUrl,
         )
     }

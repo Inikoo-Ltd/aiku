@@ -204,7 +204,7 @@ const activeItems = computed(() =>
                         <span
                             v-else-if="item.state"
                             class="shrink-0 text-[10px] px-2 py-0.5 rounded-full capitalize"
-                            :class="item.state === 'active' ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-500'"
+                            :class="['active', 'working'].includes(item.state) ? 'bg-green-100 text-green-600' : item.state === 'left' ? 'bg-red-600 text-white font-semibold' : 'bg-gray-100 text-gray-500'"
                         >
                             {{ item.state.replaceAll('_', ' ') }}
                         </span>

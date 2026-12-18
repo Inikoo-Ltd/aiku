@@ -551,6 +551,10 @@ function onBodyClick(event: MouseEvent) {
     color: var(--chat-muted);
 }
 
+.text :deep(.md-number) {
+    font-variant-numeric: tabular-nums;
+}
+
 .text :deep(.md-rule) {
     margin: 6px 0;
     border: 0;

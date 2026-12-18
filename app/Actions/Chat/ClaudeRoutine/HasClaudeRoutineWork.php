@@ -44,6 +44,10 @@ class HasClaudeRoutineWork
             return VerbaQuestion::waitingForAikuRoutine($group->id)->exists();
         }
 
+        if ($job === ClaudeRoutineJobEnum::VERBA_AGENTS) {
+            return VerbaQuestion::waitingForAgents($group->id)->notClaimedByAgentRun()->whereHas('agent')->exists();
+        }
+
         if ($job === ClaudeRoutineJobEnum::FULFILMENT_ORDER_EMAILS) {
             return AiOrderEmail::where('group_id', $group->id)->where('state', AiOrderEmail::STATE_WAITING)->exists();
         }

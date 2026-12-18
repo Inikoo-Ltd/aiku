@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">Weitergeleitet</string>
     <string name="verba_forward_failed">Die Nachricht wurde nicht weitergeleitet</string>
     <string name="verba_search_in_chat">Im Chat suchen</string>
-    <string name="verba_search_close">Suche schließen</string>
-    <string name="verba_search_position">%1$d von %2$d</string>
-    <string name="verba_search_older">Älterer Treffer</string>
-    <string name="verba_search_newer">Neuerer Treffer</string>
 
     <string name="verba_join_title">Verba beitreten</string>
     <string name="verba_join_body">Verbinden Sie Ihr Slack mit Verba, um in Direktnachrichten und Arbeitschats zu schreiben.</string>
@@ -287,4 +283,22 @@
         <item quantity="one">%1$d Mal ausgelöst</item>
         <item quantity="other">%1$d Mal ausgelöst</item>
     </plurals>
+
+    <string name="verba_me_you">Sie: %1$s</string>
+    <string name="verba_me_active">Aktiv</string>
+    <string name="verba_me_paused_until">Benachrichtigungen pausiert bis %1$s</string>
+    <string name="verba_me_paused_until_back_on">Benachrichtigungen pausiert, bis Sie sie wieder einschalten</string>
+    <string name="verba_me_status_until">bis %1$s</string>
+    <string name="verba_me_status_until_cleared">bis Sie ihn löschen</string>
+    <string name="verba_me_set_status">Status setzen</string>
+    <string name="verba_me_pause">Benachrichtigungen pausieren</string>
+    <string name="verba_me_resume">Benachrichtigungen fortsetzen</string>
+    <string name="verba_me_pause_30">Für 30 Minuten</string>
+    <string name="verba_me_pause_60">Für 1 Stunde</string>
+    <string name="verba_me_pause_240">Für 4 Stunden</string>
+    <string name="verba_me_pause_480">Für 8 Stunden</string>
+    <string name="verba_me_pause_until_back_on">Bis ich es wieder einschalte</string>
+    <string name="verba_me_dark_mode">Dunkelmodus</string>
+    <string name="verba_me_settings">Einstellungen</string>
+    <string name="verba_me_sign_out">Abmelden</string>
 </resources>

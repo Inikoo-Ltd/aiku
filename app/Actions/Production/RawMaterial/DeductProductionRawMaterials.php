@@ -14,6 +14,7 @@ use App\Enums\Inventory\LocationStock\LocationStockTypeEnum;
 use App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum;
 use App\Models\Inventory\LocationOrgStock;
 use App\Models\Inventory\OrgStock;
+use App\Models\Production\JobOrder;
 use App\Models\Production\Production;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsObject;
@@ -25,9 +26,11 @@ class DeductProductionRawMaterials
     /**
      * Takes raw materials out of stock, from the factory location first; a negative quantity puts them back.
      *
+     * Each movement links to the job order the materials went to, so stock history shows it (HELP-5337).
+     *
      * @param  array<int, array{orgStock: OrgStock, quantity: float}>  $consumptionByOrgStock  units of each raw material, by org stock id
      */
-    public function handle(Production $production, array $consumptionByOrgStock, ?int $userId): void
+    public function handle(Production $production, array $consumptionByOrgStock, ?int $userId, ?JobOrder $jobOrder = null): void
     {
         foreach ($consumptionByOrgStock as $consumption) {
             $orgStock = $consumption['orgStock'];
@@ -56,6 +59,7 @@ class DeductProductionRawMaterials
                 'quantity' => -$consumption['quantity'] / $orgStock->packedIn(),
                 'type'     => OrgStockMovementTypeEnum::PRODUCTION,
                 'user_id'  => $userId,
+                ...($jobOrder ? ['parent_type' => class_basename(JobOrder::class), 'parent_id' => $jobOrder->id] : []),
             ]);
         }
     }

@@ -90,9 +90,6 @@ data class VerbaSharedPage(
 }
 
 @Serializable
-data class VerbaChatStats(val messages: Int = 0, val people: Int = 0)
-
-@Serializable
 data class VerbaWallpaperSaved(val wallpaper: VerbaWallpaper? = null, @SerialName("is_set") val isSet: Boolean = false)
 
 data class VerbaSharedGroup(val month: YearMonth?, val items: List<VerbaSharedItem>)
@@ -127,9 +124,4 @@ suspend fun VerbaClient.saveChatWallpaper(conversationUlid: String?, slackChanne
 suspend fun VerbaClient.sharedInChat(conversationUlid: String?, slackChannelId: Long?, kind: String = "all", cursor: String? = null): GoodsOutResult<VerbaSharedPage> {
     val path = if (slackChannelId != null) "slack/$slackChannelId/files-links" else "conversations/$conversationUlid/files-links"
     return getAs(path, listOfNotNull("kind" to kind, cursor?.let { "cursor" to it }))
-}
-
-suspend fun VerbaClient.weekStats(conversationUlid: String?, slackChannelId: Long?): GoodsOutResult<VerbaChatStats> {
-    val path = if (slackChannelId != null) "slack/$slackChannelId/stats" else "conversations/$conversationUlid/stats"
-    return getAs(path, listOf("range" to "7d"))
 }

@@ -18,10 +18,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -58,6 +61,8 @@ import io.aiku.droid.ui.navigation.VerbaCallRoute
 import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -81,12 +86,10 @@ data class VerbaCallListUiState(
     val hasMore: Boolean get() = hasLoaded && page < lastPage
 }
 
-class VerbaCallListViewModel(private val client: VerbaClient) : ViewModel() {
+class VerbaCallListViewModel(private val client: VerbaClient, private val onCallsSeen: () -> Unit = {}) : ViewModel() {
 
     private val mutableState = MutableStateFlow(VerbaCallListUiState())
     val state: StateFlow<VerbaCallListUiState> = mutableState.asStateFlow()
-
-    private var hasMarkedSeen = false
 
     fun choose(filter: VerbaCallFilter) {
         if (filter == mutableState.value.filter && mutableState.value.hasLoaded) {
@@ -112,9 +115,8 @@ class VerbaCallListViewModel(private val client: VerbaClient) : ViewModel() {
                 }
                 else -> mutableState.update { it.copy(isLoading = false, live = liveCalls ?: it.live, problem = result.problem()) }
             }
-            if (!hasMarkedSeen && result is GoodsOutResult.Loaded) {
-                hasMarkedSeen = true
-                client.markCallsSeen()
+            if (result is GoodsOutResult.Loaded && client.markCallsSeen() is GoodsOutResult.Loaded) {
+                onCallsSeen()
             }
         }
     }
@@ -139,9 +141,10 @@ class VerbaCallListViewModel(private val client: VerbaClient) : ViewModel() {
 @Composable
 fun VerbaCallListContent() {
     val client = LocalVerbaClient.current
-    val calls: VerbaCallListViewModel = viewModel(key = "verba-calls", factory = viewModelFactory { initializer { VerbaCallListViewModel(client) } })
+    val hubController = LocalVerbaHub.current
+    val calls: VerbaCallListViewModel = viewModel(key = "verba-calls", factory = viewModelFactory { initializer { VerbaCallListViewModel(client, hubController::clearCallCounts) } })
     val state by calls.state.collectAsStateWithLifecycle()
-    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val hub by hubController.state.collectAsStateWithLifecycle()
     val colors = LocalAikuColors.current
     val today = remember { LocalDate.now() }
     val yesterday = stringResource(R.string.verba_yesterday)
@@ -316,6 +319,39 @@ fun VerbaCallSummaryScreen(callUlid: String, fallbackTitle: String) {
     var problem by remember { mutableStateOf<GoodsOutProblem?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var attempt by remember { mutableStateOf(0) }
+    val language = VerbaRecordingTranslations.languageFor(LocalConfiguration.current.locales[0].toLanguageTag())
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var translations by remember { mutableStateOf(emptyMap<String, VerbaRecordingTranslation>()) }
+    var showsOriginal by remember { mutableStateOf(emptySet<String>()) }
+    var translatingUlid by remember { mutableStateOf<String?>(null) }
+    var translateProblems by remember { mutableStateOf(emptyMap<String, String>()) }
+    val translate = { recording: VerbaRecording ->
+        val target = language
+        if (target != null && translatingUlid == null) {
+            translatingUlid = recording.ulid
+            translateProblems = translateProblems - recording.ulid
+            scope.launch {
+                val answers = coroutineScope {
+                    listOf(
+                        VerbaRecordingTranslations.SUMMARY,
+                        VerbaRecordingTranslations.DECISIONS,
+                        VerbaRecordingTranslations.ACTION_ITEMS,
+                        VerbaRecordingTranslations.TRANSCRIPT,
+                    ).map { part -> async { client.translateRecording(recording.ulid, part, target.tag) } }.awaitAll()
+                }
+                val loaded = answers.mapNotNull { (it as? GoodsOutResult.Loaded)?.value }
+                if (loaded.size == answers.size) {
+                    translations = translations + (recording.ulid to VerbaRecordingTranslations.of(loaded[0], loaded[1], loaded[2], loaded[3]))
+                    showsOriginal = showsOriginal - recording.ulid
+                } else {
+                    val reason = answers.firstNotNullOfOrNull { (VerbaChatViewModel.changeOutcomeOf(it) as? VerbaChangeOutcome.Refused)?.reason }
+                    translateProblems = translateProblems + (recording.ulid to (reason ?: resources.getString(R.string.verba_summary_translate_failed)))
+                }
+                translatingUlid = null
+            }
+        }
+    }
 
     LaunchedEffect(callUlid, attempt) {
         isLoading = true
@@ -340,15 +376,48 @@ fun VerbaCallSummaryScreen(callUlid: String, fallbackTitle: String) {
             loaded == null && problem != null -> GoodsOutLoadProblem(problem = problem!!, title = stringResource(R.string.verba_summary_failed), onRetry = { attempt += 1 })
             loaded == null -> SkeletonListCard()
             else -> loaded.recordings.forEach { recording ->
-                VerbaRecordingSummary(recording = recording)
+                val translation = translations[recording.ulid]
+                VerbaRecordingSummary(
+                    recording = recording,
+                    translation = translation?.takeIf { recording.ulid !in showsOriginal },
+                    translate = if (language != null && VerbaRecordingTranslations.canTranslate(recording, language)) {
+                        VerbaTranslateAction(
+                            languageName = stringResource(language.label),
+                            isTranslated = translation != null,
+                            isTranslating = translatingUlid == recording.ulid,
+                            problem = translateProblems[recording.ulid],
+                            onClick = {
+                                when {
+                                    translation == null -> translate(recording)
+                                    recording.ulid in showsOriginal -> showsOriginal = showsOriginal - recording.ulid
+                                    else -> showsOriginal = showsOriginal + recording.ulid
+                                }
+                            },
+                        )
+                    } else {
+                        null
+                    },
+                )
             }
         }
     }
 }
 
+private data class VerbaTranslateAction(
+    val languageName: String,
+    val isTranslated: Boolean,
+    val isTranslating: Boolean,
+    val problem: String?,
+    val onClick: () -> Unit,
+)
+
 @Composable
-private fun VerbaRecordingSummary(recording: VerbaRecording) {
+private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaRecordingTranslation?, translate: VerbaTranslateAction?) {
     val colors = LocalAikuColors.current
+    val summaryText = translation?.summary ?: recording.summaryText
+    val decisions = translation?.decisions ?: recording.decisions
+    val actionItems = translation?.actionItems ?: recording.actionItems
+    val transcript = translation?.transcript ?: recording.transcript
     val shape = RoundedCornerShape(12.dp)
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -361,24 +430,36 @@ private fun VerbaRecordingSummary(recording: VerbaRecording) {
         )
         when {
             recording.status == "failed" -> Text(text = stringResource(R.string.verba_summary_none), color = colors.textSecondary)
-            recording.summaryText.isNullOrBlank() -> Text(text = stringResource(R.string.verba_summary_pending), color = colors.textSecondary)
-            else -> Text(text = recording.summaryText!!, fontSize = 15.sp, color = colors.text)
+            summaryText.isNullOrBlank() -> Text(text = stringResource(R.string.verba_summary_pending), color = colors.textSecondary)
+            else -> Text(text = summaryText.orEmpty(), fontSize = 15.sp, color = colors.text)
         }
-        if (recording.decisions.isNotEmpty()) {
+        if (decisions.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_decisions))
-            recording.decisions.forEach { Text(text = "• $it", fontSize = 14.sp, color = colors.text) }
+            decisions.forEach { Text(text = "• $it", fontSize = 14.sp, color = colors.text) }
         }
-        if (recording.actionItems.isNotEmpty()) {
+        if (actionItems.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_actions))
-            recording.actionItems.forEach { Text(text = "• $it", fontSize = 14.sp, color = colors.text) }
+            actionItems.forEach { Text(text = "• $it", fontSize = 14.sp, color = colors.text) }
+        }
+        if (translate != null) {
+            val isShowingTranslation = translate.isTranslated && translation != null
+            AikuButton(
+                text = if (isShowingTranslation) stringResource(R.string.verba_action_show_original) else stringResource(R.string.verba_summary_translate_into, translate.languageName),
+                onClick = { if (!translate.isTranslating) translate.onClick() },
+                style = ButtonStyle.Soft,
+                icon = R.drawable.ic_verba_translate,
+                isLoading = translate.isTranslating,
+                height = 40.dp,
+            )
+            translate.problem?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
         }
         if (recording.people.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_people))
             Text(text = recording.people.joinToString { it.name }, fontSize = 14.sp, color = colors.textSecondary)
         }
-        if (recording.transcript.isNotEmpty()) {
+        if (transcript.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_transcript))
-            recording.transcript.forEach { line ->
+            transcript.forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = formatClockSeconds(line.at), fontSize = 12.sp, color = colors.textTertiary)
                     Text(text = "${line.speaker}: ${line.text}", fontSize = 14.sp, color = colors.text, modifier = Modifier.weight(1f))

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\ClaudeRoutine;
 
+use App\Actions\Chat\Staff\Assistant\ClaimVerbaAgentQuestion;
 use App\Enums\CRM\Livechat\ClaudeRoutineJobEnum;
 use App\Models\Chat\ClaudeRoutine;
 use App\Models\SysAdmin\Group;
@@ -31,6 +32,9 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * again: it counts as started and the job waits out its gap. A start Claude refused did not happen,
  * so the next account may go at once; the refused one waits (429, or 400 when it is paused on
  * claude.ai) or stops until it is switched on again or gets a new key.
+ *
+ * A Verba agents run works one question: the start takes it and sends the run its one-time code as
+ * the fire text, and gives it back when every account refused.
  */
 class StartClaudeRoutines
 {
@@ -93,14 +97,26 @@ class StartClaudeRoutines
             return null;
         }
 
-        foreach ($ready as $routine) {
-            if (!$this->claim($routine)) {
+        $runCode = null;
+        if ($job === ClaudeRoutineJobEnum::VERBA_AGENTS) {
+            $runCode = ClaimVerbaAgentQuestion::run($routines->first()->group_id);
+            if ($runCode === null) {
                 return null;
             }
+        }
 
-            if ($this->start($routine)) {
+        foreach ($ready as $routine) {
+            if (!$this->claim($routine)) {
+                break;
+            }
+
+            if ($this->start($routine, $runCode)) {
                 return $job->value.' on '.$routine->account;
             }
+        }
+
+        if ($runCode !== null) {
+            ClaimVerbaAgentQuestion::make()->release($runCode);
         }
 
         return null;
@@ -109,7 +125,7 @@ class StartClaudeRoutines
     /**
      * @return bool whether the routine started, or may have
      */
-    private function start(ClaudeRoutine $routine): bool
+    private function start(ClaudeRoutine $routine, ?string $text = null): bool
     {
         $before = $routine->last_started_at;
 
@@ -119,7 +135,7 @@ class StartClaudeRoutines
                 ->withoutRedirecting()
                 ->connectTimeout(10)
                 ->timeout(30)
-                ->send('POST', sprintf(self::URL, $routine->trigger_id));
+                ->send('POST', sprintf(self::URL, $routine->trigger_id), $text === null ? [] : ['json' => ['text' => $text]]);
         } catch (DecryptException) {
             return $this->refused($routine, $before, __('The saved key cannot be read. Enter it again.'), ['stopped_at' => now()]);
         } catch (ConnectionException) {
