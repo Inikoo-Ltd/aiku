@@ -9,6 +9,8 @@
 namespace App\Actions\Helpers\Translations;
 
 use App\Actions\Catalogue\Product\UpdateProduct;
+use App\Actions\Catalogue\TextVersion\RecordCatalogueTextVersion;
+use App\Models\Catalogue\CatalogueTextVersion;
 use App\Actions\Catalogue\ProductCategory\UpdateProductCategory;
 use App\Actions\Web\Webpage\UpdateWebpage;
 use App\Models\Catalogue\Product;
@@ -16,6 +18,7 @@ use App\Models\Catalogue\ProductCategory;
 use App\Models\Helpers\Language;
 use App\Models\Masters\MasterAsset;
 use App\Models\Masters\MasterProductCategory;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
 use RuntimeException;
@@ -64,14 +67,20 @@ class SyncTextFromMaster
 
         $english  = Language::where('code', 'en')->first();
         $language = $model->shop->language;
-        $brief    = GetCatalogueTranslationBrief::run($language, $model instanceof Product ? $model->family : $model);
+        $brief    = GetCatalogueTranslationBrief::run($language, $model instanceof Product ? $model->family : $model, $model->shop);
         $echoed   = [];
+        $localCheck = [];
 
-        $translate = function (string $field, ?string $text) use ($english, $language, $brief, &$echoed): ?string {
+        $translate = function (string $field, ?string $text) use ($english, $language, $brief, &$echoed, &$localCheck): ?string {
             if (blank($text)) {
                 return $text;
             }
             $translated = Translate::run($text, $english, $language, 'catalogue', throwOnFailure: true, brief: $brief);
+            if (str_contains($translated, GetCatalogueTranslationBrief::NEEDS_LOCAL_CHECK)) {
+                $localCheck[$field] = true;
+
+                return null;
+            }
             if ($language->code !== 'en' && $translated === $text && mb_strlen($text) >= self::ECHO_MIN_LENGTH) {
                 $echoed[] = $field;
 
@@ -135,6 +144,12 @@ class SyncTextFromMaster
             $this->saveValid($webpageData, fn (array $data) => UpdateWebpage::make()->action($model->webpage, $data));
         }
 
+        $data            = $model->fresh()->data ?? [];
+        $needsLocalCheck = Arr::except($data['needs_local_check'] ?? [], $fields) + $localCheck;
+        if ($needsLocalCheck !== ($data['needs_local_check'] ?? [])) {
+            $model->updateQuietly(['data' => [...$data, 'needs_local_check' => $needsLocalCheck]]);
+        }
+
         if ($echoed) {
             throw new RuntimeException('Master text came back untranslated for '.class_basename($model).' '.$model->id.': '.implode(', ', $echoed));
         }
@@ -162,6 +177,8 @@ class SyncTextFromMaster
         if (!$data) {
             return;
         }
+
+        $save = fn (array $data) => RecordCatalogueTextVersion::as(CatalogueTextVersion::SOURCE_MASTER, fn () => $save($data));
 
         try {
             $save($data);
