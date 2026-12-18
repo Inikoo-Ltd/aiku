@@ -246,4 +246,16 @@
     <string name="verba_release_calls_summaries">कॉल के बाद सारांश</string>
     <string name="verba_release_first">पहला रिलीज़</string>
     <string name="verba_release_first_sections">Verbs, V·Ops और V·Desks</string>
+    <string name="verba_formatting">फ़ॉर्मैटिंग</string>
+    <string name="verba_formatting_shown">दिख रहा है</string>
+    <string name="verba_formatting_hidden">छिपा है</string>
+    <string name="verba_format_bold">बोल्ड</string>
+    <string name="verba_format_italic">इटैलिक</string>
+    <string name="verba_format_strike">स्ट्राइकथ्रू</string>
+    <string name="verba_format_numbered">क्रमांकित सूची</string>
+    <string name="verba_format_bulleted">बुलेट सूची</string>
+    <string name="verba_format_quote">उद्धरण</string>
+    <string name="verba_format_code">कोड</string>
+    <string name="verba_format_code_block">कोड ब्लॉक</string>
+    <string name="verba_mention_someone">किसी का उल्लेख करें</string>
 </resources>

@@ -246,4 +246,16 @@
     <string name="verba_release_calls_summaries">Sammanfattningar efter samtalet</string>
     <string name="verba_release_first">Första versionen</string>
     <string name="verba_release_first_sections">Verbs, V·Ops och V·Desks</string>
+    <string name="verba_formatting">Formatering</string>
+    <string name="verba_formatting_shown">Visas</string>
+    <string name="verba_formatting_hidden">Dold</string>
+    <string name="verba_format_bold">Fet</string>
+    <string name="verba_format_italic">Kursiv</string>
+    <string name="verba_format_strike">Genomstruken</string>
+    <string name="verba_format_numbered">Numrerad lista</string>
+    <string name="verba_format_bulleted">Punktlista</string>
+    <string name="verba_format_quote">Citat</string>
+    <string name="verba_format_code">Kod</string>
+    <string name="verba_format_code_block">Kodblock</string>
+    <string name="verba_mention_someone">Nämn någon</string>
 </resources>

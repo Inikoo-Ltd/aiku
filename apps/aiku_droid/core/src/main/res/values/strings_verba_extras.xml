@@ -252,4 +252,17 @@
     <string name="verba_release_calls_summaries">Summaries after the call</string>
     <string name="verba_release_first">First release</string>
     <string name="verba_release_first_sections">Verbs, V·Ops and V·Desks</string>
+    <string name="verba_formatting">Formatting</string>
+    <string name="verba_formatting_shown">Shown</string>
+    <string name="verba_formatting_hidden">Hidden</string>
+    <string name="verba_format_bold">Bold</string>
+    <string name="verba_format_italic">Italic</string>
+    <string name="verba_format_strike">Strikethrough</string>
+    <string name="verba_format_numbered">Numbered list</string>
+    <string name="verba_format_bulleted">Bulleted list</string>
+    <string name="verba_format_quote">Quote</string>
+    <string name="verba_format_code">Code</string>
+    <string name="verba_format_code_block">Code block</string>
+    <string name="verba_mention_someone">Mention someone</string>
+    <string name="verba_formatting_glyph" translatable="false">Aa</string>
 </resources>

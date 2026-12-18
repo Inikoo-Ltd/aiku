@@ -258,4 +258,16 @@
     <string name="verba_release_calls_summaries">Zhrnutia po hovore</string>
     <string name="verba_release_first">Prvé vydanie</string>
     <string name="verba_release_first_sections">Verbs, V·Ops a V·Desks</string>
+    <string name="verba_formatting">Formátovanie</string>
+    <string name="verba_formatting_shown">Zobrazené</string>
+    <string name="verba_formatting_hidden">Skryté</string>
+    <string name="verba_format_bold">Tučné</string>
+    <string name="verba_format_italic">Kurzíva</string>
+    <string name="verba_format_strike">Prečiarknuté</string>
+    <string name="verba_format_numbered">Číslovaný zoznam</string>
+    <string name="verba_format_bulleted">Zoznam s odrážkami</string>
+    <string name="verba_format_quote">Citát</string>
+    <string name="verba_format_code">Kód</string>
+    <string name="verba_format_code_block">Blok kódu</string>
+    <string name="verba_mention_someone">Spomenúť niekoho</string>
 </resources>

@@ -258,4 +258,16 @@
     <string name="verba_release_calls_summaries">Podsumowania po połączeniu</string>
     <string name="verba_release_first">Pierwsze wydanie</string>
     <string name="verba_release_first_sections">Verbs, V·Ops i V·Desks</string>
+    <string name="verba_formatting">Formatowanie</string>
+    <string name="verba_formatting_shown">Widoczne</string>
+    <string name="verba_formatting_hidden">Ukryte</string>
+    <string name="verba_format_bold">Pogrubienie</string>
+    <string name="verba_format_italic">Kursywa</string>
+    <string name="verba_format_strike">Przekreślenie</string>
+    <string name="verba_format_numbered">Lista numerowana</string>
+    <string name="verba_format_bulleted">Lista punktowana</string>
+    <string name="verba_format_quote">Cytat</string>
+    <string name="verba_format_code">Kod</string>
+    <string name="verba_format_code_block">Blok kodu</string>
+    <string name="verba_mention_someone">Wspomnij o kimś</string>
 </resources>

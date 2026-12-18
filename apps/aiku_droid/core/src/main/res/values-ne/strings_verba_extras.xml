@@ -246,4 +246,16 @@
     <string name="verba_release_calls_summaries">कलपछि सारांशहरू</string>
     <string name="verba_release_first">पहिलो रिलिज</string>
     <string name="verba_release_first_sections">Verbs, V·Ops र V·Desks</string>
+    <string name="verba_formatting">ढाँचा</string>
+    <string name="verba_formatting_shown">देखाइएको</string>
+    <string name="verba_formatting_hidden">लुकाइएको</string>
+    <string name="verba_format_bold">बाक्लो</string>
+    <string name="verba_format_italic">छड्के</string>
+    <string name="verba_format_strike">काटिएको</string>
+    <string name="verba_format_numbered">क्रमाङ्कित सूची</string>
+    <string name="verba_format_bulleted">बुलेट सूची</string>
+    <string name="verba_format_quote">उद्धरण</string>
+    <string name="verba_format_code">कोड</string>
+    <string name="verba_format_code_block">कोड ब्लक</string>
+    <string name="verba_mention_someone">कसैलाई उल्लेख गर्नुहोस्</string>
 </resources>
