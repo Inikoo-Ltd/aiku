@@ -645,7 +645,7 @@ test('an eBay orders page that answers with an error imports nothing and does no
         ->and($ebayUser->debugWebhooks()->count())->toBe(0);
 });
 
-function dispatchedEbayOrder($ctx, EbayUser $ebayUser, bool $withShipment = true, string $shipperName = 'Royal Mail', string $tradeAs = 'Royal Mail'): Order
+function dispatchedEbayOrder($ctx, EbayUser $ebayUser, bool $withShipment = true, string $shipperName = 'Royal Mail', string $tradeAs = 'Royal Mail', string $tracking = 'RM123456789GB'): Order
 {
     $ebayOrder = ebayOrder();
     fakeEbay($ctx, [
@@ -668,7 +668,7 @@ function dispatchedEbayOrder($ctx, EbayUser $ebayUser, bool $withShipment = true
 
     if ($withShipment) {
         $shipper = StoreShipper::make()->action($ctx->organisation, ['code' => 'RM'.Str::random(4), 'name' => $shipperName, 'trade_as' => $tradeAs]);
-        StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => 'RM123456789GB']);
+        StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => $tracking]);
     }
 
     return $order->refresh();
@@ -743,6 +743,24 @@ test('a multi-parcel eBay order is fulfilled with the first parcel tracking, as 
     'trackings filled' => [['APC001', 'APC002']],
     'tracking only'    => [[]],
 ]);
+
+test('a manual shipment tracking number typed with spaces is sent to eBay without them', function () {
+    $ebayUser = ebayChannel($this);
+    listedEbayPortfolio($this, $ebayUser);
+    $order = dispatchedEbayOrder($this, $ebayUser, tracking: 'YD 1637 5703 2GB');
+
+    expect($order->currentDeliveryNote()->shipments()->first()->trackings)->toBe(['YD 1637 5703 2GB']);
+
+    fakeEbay($this, [
+        '/shipping_fulfillment' => fn () => Http::response('', 201),
+    ]);
+
+    FulfillOrderToEbay::run($order);
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), '/shipping_fulfillment')
+        && $request->data()['trackingNumber'] === 'YD163757032GB'
+        && $request->data()['shippingCarrierCode'] === 'RoyalMail');
+});
 
 test('an eBay order dispatched without a shipment is fulfilled without tracking instead of crashing the dispatch', function () {
     $ebayUser = ebayChannel($this);
