@@ -4,7 +4,7 @@ const props = withDefaults(defineProps<{
     color?: string
     maxSize?: number
     outline?: string
-    pile?: boolean
+    pile?: string
 }>(), {
     count: 40,
     color: "#ffffff",
@@ -38,7 +38,7 @@ const flakes = Array.from({ length: props.count }, () => ({
                 animationDelay: flake.delay,
                 '--snow-drift': flake.drift,
             }">❄&#xFE0E;</span>
-        <svg v-if="pile" class="snow-pile absolute bottom-0 left-0 h-24 w-full" viewBox="0 0 100 24" preserveAspectRatio="none">
+        <svg v-if="pile" class="snow-pile absolute left-0 w-full" :class="pile" viewBox="0 0 100 24" preserveAspectRatio="none">
             <path d="M0 10 C8 4 16 9 24 6 C34 2 42 8 52 5 C62 2 70 9 80 5 C88 2 94 6 100 4 L100 24 L0 24 Z" fill="#eef3f9" />
             <path d="M0 15 C10 10 18 14 28 11 C38 8 46 13 56 10 C66 7 76 13 86 10 C92 8 96 11 100 9 L100 24 L0 24 Z" fill="#ffffff" />
         </svg>

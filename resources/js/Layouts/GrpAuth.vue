@@ -47,7 +47,7 @@ if (props.brandName) {
     <div :style="{'background-image': background, 'background-size': 'cover', 'background-position': 'center'}"
           class="relative min-h-[100dvh] w-screen overflow-hidden flex items-center justify-center bg-[#fbf7ee] sm:px-6 lg:px-8">
         <Head><link rel="stylesheet" href="https://fonts.bunny.net/css?family=caveat:400&display=swap" /></Head>
-        <Snowfall v-if="isChristmas" pile :count="50" :max-size="28" outline="0 0 1px rgba(60, 80, 110, 0.9), 0 0 5px rgba(60, 80, 110, 0.45)" />
+        <Snowfall v-if="isChristmas" pile="bottom-0 h-24" :count="50" :max-size="28" outline="0 0 1px rgba(60, 80, 110, 0.9), 0 0 5px rgba(60, 80, 110, 0.45)" />
         <AuthQuote v-if="!brandName" :public-site-url="publicSiteUrl" />
         <a v-if="!brandName" :href="publicSiteUrl" class="absolute top-8 left-10 flex items-center gap-x-3 select-none hover:opacity-80" title="About aiku">
             <span class="relative">
