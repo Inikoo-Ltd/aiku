@@ -5084,6 +5084,8 @@ describe('customer service tools', function () {
         Illuminate\Support\Carbon::setTestNow(Illuminate\Support\Carbon::parse('next saturday 12:00', $this->shop->timezoneName()));
 
         $whatsapp = mcpTestWhatsappChat($this->shop, $this->csCustomer, 'Do you deliver to Malta?', now()->subMinutes(30));
+        $otherChats = App\Models\Chat\MetaChatSession::where('id', '!=', $whatsapp->id)->where('is_spam', false)->pluck('id');
+        App\Models\Chat\MetaChatSession::whereIn('id', $otherChats)->update(['is_spam' => true]);
         $listed   = function () use ($whatsapp) {
             Illuminate\Support\Facades\Auth::setUser($this->user);
 
@@ -5144,6 +5146,7 @@ describe('customer service tools', function () {
             ->and($whatsapp->aiOutcomes()->exists())->toBeFalse();
         $whatsapp->messages()->forceDelete();
         $whatsapp->forceDelete();
+        App\Models\Chat\MetaChatSession::whereIn('id', $otherChats)->update(['is_spam' => false]);
         $this->shop->update(['type' => $shopType, 'settings' => $settings]);
         $this->organisation->update(['settings' => $orgSettings]);
         Illuminate\Support\Carbon::setTestNow();
