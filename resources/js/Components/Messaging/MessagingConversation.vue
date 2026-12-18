@@ -77,6 +77,7 @@ import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SlackMessageRow, { type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import SlackMessageComposer, { type SlackSentMessage } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 import SlackMessageFiles from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
+import SlackNodes, { type SlackNode } from "@/Components/Messaging/Slack/SlackNodes.vue"
 import { attachmentIconFor } from "@/Components/Tickets/TicketAttachmentPreview.vue"
 import { formatBytes } from "@/Composables/useUploadLimits"
 import { useTypeToFocus } from "@/Composables/useTypeToFocus"
@@ -512,6 +513,14 @@ const outsiders = computed<StaffParticipant[]>(() => {
         .map((person) => ({ id: person.id, name: person.name, handle: person.handle, avatar: person.avatar ?? null }))
 })
 const NOT_TOLD = () => ctrans("Not a member of this channel: won't be notified.")
+const nodesOf = (message: StaffMessage): SlackNode[] | null => {
+    if (!showOriginal.value[message.id] && myLanguageId.value && message.translations?.[myLanguageId.value]) {
+        return message.translation_nodes?.[myLanguageId.value] ?? null
+    }
+    return message.client_status ? null : message.nodes ?? null
+}
+const bodyTone = (message: StaffMessage) => (isDesk.value ? "desk" : message.user_id === myId.value ? "own" : "other")
+const notToldIn = (message: StaffMessage) => outsiders.value.filter((person) => !message.mentions?.includes(person.id)).map((person) => person.id)
 const mentionPeople = computed<DeskPerson[]>(() => [
     ...mentionable.value.map((participant) => ({ id: String(participant.id), label: participant.handle ?? participant.name ?? "", avatar: participant.avatar ?? null })),
     ...outsiders.value.map((person) => ({ id: String(person.id), label: person.handle ?? "", avatar: person.avatar ?? null, outside: true })),
@@ -1898,7 +1907,7 @@ const onReactionPick = (emoji: string) => {
                             </div>
                             <p v-if="changeError?.id === message.id" class="mt-1 text-xs text-red-600" role="alert">{{ changeError.text }}</p>
                         </div>
-                        <div v-else-if="messageText(message) && (!message.voice || showTranscript[message.id])" class="whitespace-pre-wrap break-words"><span v-html="renderBody(message, messageText(message))" /><span v-if="message.is_edited" class="ml-1 text-xs opacity-60">({{ ctrans("edited") }})</span></div>
+                        <div v-else-if="messageText(message) && (!message.voice || showTranscript[message.id])" class="whitespace-pre-wrap break-words"><SlackNodes v-if="nodesOf(message)" :nodes="nodesOf(message)!" :tone="bodyTone(message)" :not-told="notToldIn(message)" /><span v-else v-html="renderBody(message, messageText(message))" /><span v-if="message.is_edited" class="ml-1 text-xs opacity-60">({{ ctrans("edited") }})</span></div>
                         <button
                             v-if="!message.gif_url && hasTranslation(message) && (!message.voice || showTranscript[message.id])"
                             class="text-xxs underline opacity-70 mt-1"

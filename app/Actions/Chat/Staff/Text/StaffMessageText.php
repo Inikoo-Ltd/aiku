@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Text;
 
 use App\Models\Chat\StaffCall;
+use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\Request;
@@ -21,6 +22,46 @@ use Illuminate\Http\Request;
 class StaffMessageText
 {
     private const string REQUEST_KEY = 'verba-text';
+
+    private const string PREVIEWS_KEY = 'verba-text-previews';
+
+    /**
+     * @param  iterable<StaffConversation>  $conversations
+     */
+    public static function preparePreviews(?Request $request, iterable $conversations, ?User $viewer = null): void
+    {
+        $items = [];
+        foreach ($conversations as $conversation) {
+            $text = self::lastMessageText($conversation);
+            if ($text !== null) {
+                $items[$conversation->id] = ['text' => $text, 'mentions' => [], 'is_old' => true];
+            }
+        }
+        if ($items === [] || !$request) {
+            return;
+        }
+
+        $previews = array_map(fn (array $nodes) => ParseVerbaText::plainText($nodes), ParseVerbaText::make()->many($items, $viewer ?? $request->user()));
+        $request->attributes->set(self::PREVIEWS_KEY, array_replace($request->attributes->get(self::PREVIEWS_KEY, []), $previews));
+    }
+
+    public static function previewOf(StaffConversation $conversation, ?Request $request = null): ?string
+    {
+        $text = self::lastMessageText($conversation);
+        if ($text === null) {
+            return null;
+        }
+        $prepared = $request?->attributes->get(self::PREVIEWS_KEY, [])[$conversation->id] ?? null;
+
+        return $prepared ?? ParseVerbaText::plainText(ParseVerbaText::make()->nodes($text, viewer: $request?->user()));
+    }
+
+    private static function lastMessageText(StaffConversation $conversation): ?string
+    {
+        $text = StaffCall::entryText($conversation->getAttribute('last_message_body'));
+
+        return $text === null || $text === '' ? null : (string) $text;
+    }
 
     /**
      * @param  iterable<StaffMessage>  $messages

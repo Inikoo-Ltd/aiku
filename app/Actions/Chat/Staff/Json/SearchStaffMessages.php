@@ -85,7 +85,17 @@ class SearchStaffMessages
             ->limit(self::MAX_RESULTS + 1)
             ->get();
 
-        $items = $messages->take(self::MAX_RESULTS)->map(fn (StaffMessage $message) => [
+        $shown = $messages->take(self::MAX_RESULTS);
+        $texts = [];
+        foreach ($shown as $message) {
+            $texts[$message->id] = \App\Actions\Chat\Staff\Text\ParseVerbaText::itemOf(
+                $message,
+                mb_stripos((string) $message->body, $search) === false ? (string) ($message->translations->first()?->body ?? $message->body) : (string) $message->body
+            );
+        }
+        $plain = array_map(fn (array $nodes) => \App\Actions\Chat\Staff\Text\ParseVerbaText::plainText($nodes), \App\Actions\Chat\Staff\Text\ParseVerbaText::make()->many($texts, $viewer));
+
+        $items = $shown->map(fn (StaffMessage $message) => [
             'message_id'        => $message->id,
             'conversation_ulid' => $message->conversation?->ulid,
             'where'             => $this->titleOf($message->conversation, $viewer),
@@ -94,10 +104,7 @@ class SearchStaffMessages
             'user_id'           => $message->user_id,
             'author'            => $message->authorName(),
             'sent_at'           => $message->created_at?->toIso8601String(),
-            'text'              => $this->excerpt(
-                mb_stripos((string) $message->body, $search) === false ? (string) ($message->translations->first()?->body ?? $message->body) : (string) $message->body,
-                $search
-            ),
+            'text'              => $this->excerpt($plain[$message->id] ?? '', $search),
         ])->values()->all();
 
         return [

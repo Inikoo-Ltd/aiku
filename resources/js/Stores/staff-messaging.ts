@@ -5,6 +5,7 @@
  */
 
 import type { SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
+import type { SlackNode } from "@/Components/Messaging/Slack/SlackNodes.vue"
 import { defineStore } from "pinia"
 import { markRaw } from "vue"
 import axios from "axios"
@@ -46,6 +47,9 @@ export interface StaffMessage {
     is_forwarded?: boolean
     is_edited?: boolean
     body: string
+    nodes?: SlackNode[]
+    plain?: string
+    translation_nodes?: Record<string, SlackNode[]>
     mentions?: number[]
     mentioned_me?: boolean
     language_id: number | null
@@ -135,7 +139,7 @@ export const callEntryText = (call: NonNullable<StaffMessage["call"]>, myId?: nu
     return isScreen ? ctrans("Screen share, :duration", { duration }) : ctrans("Call, :duration", { duration })
 }
 
-const previewOf = (message: StaffMessage): string => message.call ? callEntryText(message.call, usePage().props?.auth?.user?.id) : message.body
+const previewOf = (message: StaffMessage): string => message.call ? callEntryText(message.call, usePage().props?.auth?.user?.id) : message.plain ?? message.body
 
 export interface StaffConversation {
     ulid: string

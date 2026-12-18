@@ -124,6 +124,7 @@ class GetStaffConversations
         });
         $people = new Collection($conversations->pluck('participants')->flatten(1)->unique('id')->values()->all());
         $request->attributes->set('staff-last-seen-wanted', $people->modelKeys());
+        \App\Actions\Chat\Staff\Text\StaffMessageText::preparePreviews($request, $conversations);
 
         return $resources->additional(['avatars' => (object) GetStaffCoworkers::make()->avatarsByUser($people), 'tabs' => StaffChatTabs::of($request->user())]);
     }

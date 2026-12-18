@@ -707,3 +707,15 @@ test('Verba messages come with nodes and plain text beside the body, for transla
     }
     expect($queriesFor())->toBe($before + 1);
 });
+
+test('the chat list preview, search results and Activity show a Verba message as plain text, never its markers (.ai/rules/verba-text.md)', function () {
+    $conversation = StoreStaffConversation::run($this->other, ['user_ids' => [$this->me->id]]);
+    SendStaffMessage::run($conversation, $this->other, ['body' => "*Bay 4* is _ready_ for @{$this->me->username}"]);
+    Sanctum::actingAs($this->me, ['mobile']);
+    $plain = 'Bay 4 is ready for @'.$this->me->chatName();
+
+    $listed = collect(getJson(route('grp.api.mobile.verba.staff.conversations.index'), $this->headers)->assertOk()->json('data'))->firstWhere('ulid', $conversation->ulid);
+    expect($listed['last_message'])->toBe($plain)
+        ->and(getJson(route('grp.api.mobile.verba.staff.search', ['q' => 'Bay 4']), $this->headers)->assertOk()->json('items.0.text'))->toBe($plain)
+        ->and(collect(getJson(route('grp.api.mobile.verba.staff.activity.items'), $this->headers)->assertOk()->json('items'))->pluck('text')->all())->toContain($plain);
+});
