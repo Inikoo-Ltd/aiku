@@ -19,8 +19,9 @@ use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
- * Invite people to a V·Desk (INI-703): anyone in it adds them, nobody joins by themselves. Only V·Desks that live in aiku:
- * V·Teams and the Alerts feed take their members from positions, and a V·Desk linked to Slack from its Slack channel.
+ * Invite people to a V·Desk (INI-703): its creator, and the other members while the creator lets them (INI-761), add them;
+ * nobody joins by themselves. Only V·Desks that live in aiku: V·Teams and the Alerts feed take their members from
+ * positions, and a V·Desk linked to Slack from its Slack channel.
  */
 class AddStaffConversationMembers
 {
@@ -79,8 +80,7 @@ class AddStaffConversationMembers
 
     public static function allows(StaffConversation $conversation, User $user): bool
     {
-        return $conversation->isVerbration() && !$conversation->isTeam() && !$conversation->isAlertsFeed() && $conversation->slack_channel_id === null
-            && $conversation->isActiveParticipant($user);
+        return $conversation->mayInvite($user);
     }
 
     public function authorize(ActionRequest $request): bool

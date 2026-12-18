@@ -18,7 +18,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Someone joined, left or was invited to a V·Desk (INI-479), or it was opened or made private (INI-703): everyone in it, and the person who left, get the new member list and the
+ * Someone joined, left, was invited or removed (INI-479, INI-761), or a V·Desk was opened, made private, had its invite rule or photo changed (INI-703, INI-761): everyone in it, and the person who left, get the new member list and the
  * joined/left lines at once instead of on the next reload.
  */
 class StaffConversationMembersChanged implements ShouldBroadcastNow
@@ -46,7 +46,7 @@ class StaffConversationMembersChanged implements ShouldBroadcastNow
     }
 
     /**
-     * @return array{conversation_ulid: string, is_open: bool, participants: mixed, member_events: list<array<string, mixed>>}
+     * @return array{conversation_ulid: string, is_open: bool, participants: mixed, member_events: list<array<string, mixed>>, creator_id: int|null, members_can_invite: bool|null, image: mixed}
      */
     public function broadcastWith(): array
     {
@@ -58,6 +58,9 @@ class StaffConversationMembersChanged implements ShouldBroadcastNow
             'is_open'           => (bool) $conversation->is_open,
             'participants'      => $resource['participants'],
             'member_events'     => $resource['member_events'],
+            'creator_id'        => $resource['creator_id'],
+            'members_can_invite' => $resource['members_can_invite'],
+            'image'             => $resource['image'],
         ];
     }
 }

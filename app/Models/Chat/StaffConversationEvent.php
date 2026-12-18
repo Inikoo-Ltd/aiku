@@ -14,7 +14,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * What happened to a V·Desk's members and access, and who did it (INI-703): created, invited, joined, left, opened,
- * made_private. Anyone in a desk may invite or open it, so this is what answers "why is this open" and "who added them".
+ * made_private, and from INI-761 kicked (removed by its creator), members_invite, creator_invites, photo_changed and
+ * photo_removed. This is what answers "why is this open" and "who added them".
  *
  * @property int $id
  * @property int $staff_conversation_id

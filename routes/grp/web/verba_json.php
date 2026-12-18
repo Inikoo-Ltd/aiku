@@ -64,6 +64,10 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/conversations/{staffConversation}/members', \App\Actions\Chat\Staff\AddStaffConversationMembers::class)->middleware('throttle:20,1,staff-desk-invite')->name('conversations.members.store');
     Route::patch('/conversations/{staffConversation}/access', \App\Actions\Chat\Staff\UpdateStaffConversationAccess::class)->middleware('throttle:20,1,staff-desk-access')->name('conversations.access.update');
     Route::post('/conversations/{staffConversation}/leave', \App\Actions\Chat\Staff\LeaveStaffOpenChannel::class)->name('conversations.leave');
+    Route::delete('/conversations/{staffConversation}/members/{user:id}', \App\Actions\Chat\Staff\RemoveStaffConversationMember::class)->withoutScopedBindings()->middleware('throttle:30,1,staff-desk-remove')->name('conversations.members.destroy');
+    Route::patch('/conversations/{staffConversation}/settings', \App\Actions\Chat\Staff\UpdateStaffConversationSettings::class)->middleware('throttle:20,1,staff-desk-settings')->name('conversations.settings.update');
+    Route::post('/conversations/{staffConversation}/image', \App\Actions\Chat\Staff\UpdateStaffConversationImage::class)->middleware('throttle:20,1,staff-desk-image')->name('conversations.image.update');
+    Route::delete('/conversations/{staffConversation}/image', \App\Actions\Chat\Staff\UpdateStaffConversationImage::class)->middleware('throttle:20,1,staff-desk-image')->name('conversations.image.destroy');
     Route::patch('/messages/{staffMessage}', \App\Actions\Chat\Staff\EditStaffMessage::class)->middleware('throttle:60,1,staff-message-edit')->name('messages.update');
     Route::delete('/messages/{staffMessage}', \App\Actions\Chat\Staff\DeleteStaffMessage::class)->middleware('throttle:60,1,staff-message-delete')->name('messages.delete');
     Route::post('/messages/{staffMessage}/pin', \App\Actions\Chat\Staff\ToggleStaffMessagePin::class)->middleware('throttle:60,1,staff-message-pin')->name('messages.pin.toggle');

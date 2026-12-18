@@ -181,7 +181,7 @@ const memberGroups = computed(() => {
     return groups
 })
 const isDeskWithHistory = computed(() => props.conversation.type === "group" && !!props.conversation.name && !props.conversation.team && !props.conversation.context_type && !props.conversation.is_alerts_feed)
-const canLeave = computed(() => (!!props.conversation.is_open || !!props.conversation.can_invite) && props.conversation.type === "group" && !props.conversation.team && !props.conversation.context_type && !props.conversation.my_left_at)
+const canLeave = computed(() => (!!props.conversation.is_open || props.conversation.members_can_invite != null) && props.conversation.type === "group" && !props.conversation.team && !props.conversation.context_type && !props.conversation.my_left_at)
 const isLeaveOpen = ref(false)
 const isLeaving = ref(false)
 const leaveError = ref<string | null>(null)
@@ -358,7 +358,7 @@ const otherParticipants = computed(() => participants.value.filter((p) => p.id !
 const displayName = computed(() => props.conversation.name || otherParticipants.value.map((p) => nameFor(p.id, p.name)).join(", "))
 const headerName = computed(() => props.conversation.name || (otherParticipants.value.length === 1 ? nameWithOriginal(otherParticipants.value[0].id, otherParticipants.value[0].name) : displayName.value))
 const authorName = (message: StaffMessage) => nameFor(message.user_id, message.user_name)
-const displayAvatar = computed(() => (isGroupChat.value ? null : otherParticipants.value[0]?.avatar ?? null))
+const displayAvatar = computed(() => (isGroupChat.value ? props.conversation.image ?? null : otherParticipants.value[0]?.avatar ?? null))
 const lastSeenAt = computed(() => props.conversation.type === "dm" && otherParticipants.value[0]?.last_seen_at ? otherParticipants.value[0].last_seen_at : null)
 
 const now = ref(Date.now())

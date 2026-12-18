@@ -34,7 +34,7 @@ class LeaveStaffOpenChannel
     {
         $conversation = $request->route('staffConversation');
 
-        return ($conversation->is_open || AddStaffConversationMembers::allows($conversation, $request->user())) && $conversation->isVerbration() && !$conversation->isTeam() && $conversation->isActiveParticipant($request->user());
+        return ($conversation->is_open || $conversation->isAikuDesk()) && $conversation->isVerbration() && !$conversation->isTeam() && $conversation->isActiveParticipant($request->user());
     }
 
     /**

@@ -883,7 +883,10 @@ onUnmounted(() => {
                     :key="'dm-' + conversation.ulid"
                     class="group flex h-6 w-full items-center gap-x-2 px-3 text-left hover:bg-[var(--chat-line)]"
                     @click="store.openConversation(conversation.ulid)">
-                    <FontAwesomeIcon v-if="conversation.type === 'group'" icon="fal fa-comments" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
+                    <span v-if="conversation.type === 'group' && conversation.image" class="flex w-5 shrink-0 justify-center">
+                        <TicketUserAvatar :name="conversationTitle(conversation)" :avatar="conversation.image" size="xs" class="!h-3 !w-3 !text-[5px]" />
+                    </span>
+                    <FontAwesomeIcon v-else-if="conversation.type === 'group'" icon="fal fa-comments" class="!w-5 shrink-0 text-xxs text-[var(--chat-muted)]" fixed-width aria-hidden="true" />
                     <span v-else class="relative flex w-5 shrink-0 justify-center">
                         <TicketUserAvatar :name="conversationTitle(conversation)" :avatar="conversationAvatar(conversation)" size="xs" class="!h-3 !w-3 !text-[5px]" />
                         <StaffPresenceDot class="absolute -bottom-0.5 right-0" size="h-1 w-1" ring="ring-[var(--chat-bg)]" :user-id="conversationOtherId(conversation)" />
