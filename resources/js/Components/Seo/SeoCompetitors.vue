@@ -69,7 +69,7 @@ const form = useForm({ domain: "", label: "" })
 const addCompetitor = () => {
     form.post(route(props.addRoute.name, props.addRoute.parameters), {
         preserveScroll: true,
-        only: [props.tab],
+        only: [props.tab, "site"],
         onSuccess: () => form.reset(),
     })
 }
@@ -80,7 +80,7 @@ const suggestionError = ref<string | null>(null)
 const addSuggestion = (domain: string) => {
     router.post(route(props.addRoute.name, props.addRoute.parameters), { domain }, {
         preserveScroll: true,
-        only: [props.tab],
+        only: [props.tab, "site"],
         onStart: () => {
             addingDomain.value = domain
             suggestionError.value = null
@@ -106,7 +106,7 @@ const save = (competitor: Competitor) => {
 
     editForm.patch(route(competitor.update_route.name, competitor.update_route.parameters), {
         preserveScroll: true,
-        only: [props.tab],
+        only: [props.tab, "site"],
         onSuccess: () => editing.value = null,
     })
 }
@@ -118,7 +118,7 @@ const remove = (competitor: Competitor) => {
 
     router.delete(route(competitor.delete_route.name, competitor.delete_route.parameters), {
         preserveScroll: true,
-        only: [props.tab],
+        only: [props.tab, "site"],
     })
 }
 </script>

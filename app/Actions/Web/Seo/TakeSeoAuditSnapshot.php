@@ -7,13 +7,18 @@
 
 namespace App\Actions\Web\Seo;
 
+use App\Enums\Web\Seo\SeoSiteOwnershipEnum;
 use App\Models\Web\SeoAiMention;
 use App\Models\Web\SeoBacklinkSummary;
 use App\Models\Web\SeoDomainKeyword;
 use App\Models\Web\SeoDomainOverview;
 use App\Models\Web\SeoDomainProfile;
+use App\Models\Web\SeoDomainTraffic;
 use App\Models\Web\SeoPageSpeed;
+use App\Models\Web\SeoReferringDomain;
 use App\Models\Web\SeoSite;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -28,6 +33,9 @@ class TakeSeoAuditSnapshot
     public const int TOP_KEYWORDS = 100;
 
     public const int TOP_PAGES = 20;
+
+    /** Months of traffic history kept for the Overview's trend (INI-687) */
+    public const int TREND_MONTHS = 24;
 
     /** Figures compared between snapshots; the order is the order on the page */
     public const array SITE_FIGURES = [
@@ -66,6 +74,10 @@ class TakeSeoAuditSnapshot
             ...$this->topKeywordsAndPages($site),
             'performance'   => $this->performance($site),
             'profile'       => $this->profile($site),
+            'traffic_trend'   => $this->trafficTrend($site),
+            'authority'       => $this->authority($site),
+            'search_console'  => $this->searchConsole($site),
+            'keyword_overlap' => $this->keywordOverlap($site),
             'competitors'   => $site->competitors
                 ->map(fn ($competitor) => $this->domain($site, StoreSerpResult::normaliseDomain($competitor->domain), $mentions))
                 ->values()
@@ -99,6 +111,116 @@ class TakeSeoAuditSnapshot
                 ->map(fn ($rows, $url) => ['url' => $url, 'keywords' => $rows->count(), 'estimated_traffic' => round($rows->sum('estimated_traffic'), 2)])
                 ->sortByDesc('estimated_traffic')->take(self::TOP_PAGES)->values()->all(),
         ];
+    }
+
+    /**
+     * The site's estimated organic and paid visits per month in its market, from DataForSEO Labs (INI-687).
+     */
+    private function trafficTrend(SeoSite $site): array
+    {
+        return SeoDomainTraffic::where('domain', $site->domain)
+            ->where('country_code', $site->country_code)
+            ->where('language_code', strtolower((string) $site->language_code))
+            ->where('month', '>=', today()->startOfMonth()->subMonths(self::TREND_MONTHS)->toDateString())
+            ->orderBy('month')
+            ->get(['month', 'organic_traffic', 'paid_traffic'])
+            ->map(fn (SeoDomainTraffic $row) => [
+                'month'           => $row->month->toDateString(),
+                'organic_traffic' => $row->organic_traffic !== null ? round((float) $row->organic_traffic) : null,
+                'paid_traffic'    => $row->paid_traffic !== null ? round((float) $row->paid_traffic) : null,
+            ])->all();
+    }
+
+    /**
+     * What the Authority Rating card shows besides the score (INI-687): the live referring domains outside our
+     * group, those first seen and lost in the last 30 days, the ten strongest, and the share of backlinks from our sites.
+     */
+    private function authority(SeoSite $site): ?array
+    {
+        $live = SeoReferringDomain::where('domain', $site->domain)->whereNull('lost_at');
+
+        $totals = (clone $live)
+            ->selectRaw('COUNT(*) AS live, COUNT(*) FILTER (WHERE NOT is_own_website) AS external, COUNT(*) FILTER (WHERE NOT is_own_website AND first_seen >= ?) AS new_30, SUM(backlinks) AS backlinks, SUM(backlinks) FILTER (WHERE is_own_website) AS own_backlinks, MAX(last_fetched_at) AS fetched_at', [now()->subDays(30)])
+            ->first();
+
+        if (!$totals?->fetched_at) {
+            return null;
+        }
+
+        $mainDomains = SeoBacklinkSummary::where('domain', $site->domain)->orderByDesc('date')->value('referring_main_domains');
+
+        return [
+            'is_partial'                 => $mainDomains !== null && $totals->live < 0.9 * $mainDomains,
+            'stored_referring_domains'   => (int) $totals->live,
+            'external_referring_domains' => (int) $totals->external,
+            'new_30'                     => (int) $totals->new_30,
+            'lost_30'                    => SeoReferringDomain::where('domain', $site->domain)->where('is_own_website', false)->where('lost_at', '>=', now()->subDays(30))->count(),
+            'own_backlinks_share'        => $totals->backlinks > 0 ? round(100 * $totals->own_backlinks / $totals->backlinks, 1) : null,
+            'top_referring_domains'      => (clone $live)->where('is_own_website', false)
+                ->orderByRaw('rank DESC NULLS LAST')->orderByDesc('backlinks')->limit(10)
+                ->get(['referring_domain', 'rank', 'backlinks'])
+                ->map(fn (SeoReferringDomain $row) => ['domain' => $row->referring_domain, 'rank' => $row->rank, 'backlinks' => $row->backlinks])
+                ->all(),
+            'date'                       => Carbon::parse($totals->fetched_at)->toDateString(),
+        ];
+    }
+
+    /**
+     * Google Search Console clicks, impressions and average position of the 28 days up to the last day Google
+     * reported, for our own sites only (INI-687): read from the website's days, or the SEO site's own connection.
+     */
+    private function searchConsole(SeoSite $site): ?array
+    {
+        if ($site->ownership !== SeoSiteOwnershipEnum::INTERNAL) {
+            return null;
+        }
+
+        $days = $site->website_id
+            ? DB::table('search_console_website_days')->where('website_id', $site->website_id)
+            : DB::table('seo_search_console_days')->where('seo_site_id', $site->id);
+
+        $to = (clone $days)->max('date');
+        if (!$to) {
+            return null;
+        }
+
+        $from = Carbon::parse($to)->subDays(27)->toDateString();
+        $row  = (clone $days)->whereBetween('date', [$from, $to])
+            ->selectRaw('SUM(clicks) AS clicks, SUM(impressions) AS impressions, SUM(position * impressions) / NULLIF(SUM(impressions), 0) AS position')
+            ->first();
+
+        return [
+            'clicks'      => (int) $row->clicks,
+            'impressions' => (int) $row->impressions,
+            'position'    => $row->position !== null ? round((float) $row->position, 1) : null,
+            'from'        => $from,
+            'to'          => Carbon::parse($to)->toDateString(),
+        ];
+    }
+
+    /**
+     * For each competitor, how many of its stored ranked keywords the site also ranks for in the same market (INI-687).
+     * Only the keywords stored for both domains count, so it is the overlap of their top keywords, not of all of them.
+     */
+    private function keywordOverlap(SeoSite $site): array
+    {
+        $language   = strtolower((string) $site->language_code);
+        $domains    = $site->competitors->map(fn ($competitor) => StoreSerpResult::normaliseDomain($competitor->domain))->all();
+
+        return SeoDomainKeyword::query()->from('seo_domain_keywords as theirs')
+            ->leftJoin('seo_domain_keywords as ours', fn ($join) => $join->on('ours.keyword', '=', 'theirs.keyword')
+                ->on('ours.country_code', '=', 'theirs.country_code')
+                ->on('ours.language_code', '=', 'theirs.language_code')
+                ->where('ours.domain', $site->domain))
+            ->whereIn('theirs.domain', $domains)
+            ->where('theirs.country_code', $site->country_code)
+            ->where('theirs.language_code', $language)
+            ->groupBy('theirs.domain')
+            ->selectRaw('theirs.domain, COUNT(*) AS keywords, COUNT(ours.id) AS shared')
+            ->orderByDesc('shared')
+            ->get()
+            ->map(fn ($row) => ['domain' => $row->domain, 'keywords' => (int) $row->keywords, 'shared' => (int) $row->shared])
+            ->all();
     }
 
     /**

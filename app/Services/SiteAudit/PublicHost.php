@@ -14,8 +14,8 @@ use RuntimeException;
 
 /**
  * Whether a host typed by staff, or found on a site that is not ours, may be fetched: it must not
- * resolve to a private, loopback, link-local or reserved address. A host that does not resolve is
- * let through, since nothing can be fetched from it.
+ * resolve to a private, loopback, link-local or reserved address. A host without an address is
+ * refused too: curl would look it up again by itself, and that answer could be a private one.
  */
 class PublicHost
 {
@@ -23,7 +23,7 @@ class PublicHost
 
     private const int CACHE_MAX_HOSTS = 1000;
 
-    /** @var array<string, array{0: string|false|null, 1: int}> */
+    /** @var array<string, array{0: string|false, 1: int}> */
     private static array $cache = [];
 
     private static ?Closure $resolver = null;
@@ -55,7 +55,7 @@ class PublicHost
                 return Create::rejectionFor(new RuntimeException(__(':url is not a public internet address.', ['url' => (string) $uri])));
             }
 
-            if ($address !== null && !filter_var($host, FILTER_VALIDATE_IP)) {
+            if (!filter_var($host, FILTER_VALIDATE_IP)) {
                 $port                              = $uri->getPort() ?? ($uri->getScheme() === 'http' ? 80 : 443);
                 $options['curl'][CURLOPT_RESOLVE] = [$host.':'.$port.':'.(str_contains($address, ':') ? '['.$address.']' : $address)];
             }
@@ -87,16 +87,16 @@ class PublicHost
     }
 
     /**
-     * The address to connect to when every address of the host is public, null when it does not
-     * resolve, false when one is not public.
+     * The address to connect to when every address of the host is public, false when one is not
+     * public or it has none. No answer is not cached, so a passing DNS failure is retried.
      */
-    private static function publicAddress(string $host): string|false|null
+    private static function publicAddress(string $host): string|false
     {
         if ($host === '') {
             return false;
         }
 
-        [$address, $checkedAt] = self::$cache[$host] ?? [null, 0];
+        [$address, $checkedAt] = self::$cache[$host] ?? [false, 0];
 
         if ($checkedAt && time() - $checkedAt < self::CACHE_SECONDS) {
             return $address;
@@ -107,8 +107,13 @@ class PublicHost
         }
 
         $addresses = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (self::$resolver ?? self::resolve(...))($host);
-        $isPublic  = collect($addresses)->every(fn (string $address) => filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false);
-        $address   = $isPublic ? (array_values($addresses)[0] ?? null) : false;
+
+        if ($addresses === []) {
+            return false;
+        }
+
+        $isPublic = collect($addresses)->every(fn (string $address) => filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false);
+        $address  = $isPublic ? array_values($addresses)[0] : false;
 
         self::$cache[$host] = [$address, time()];
 

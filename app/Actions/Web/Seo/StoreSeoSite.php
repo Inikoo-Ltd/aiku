@@ -78,7 +78,7 @@ class StoreSeoSite extends OrgAction
                 },
                 function (string $attribute, mixed $value, Closure $fail) {
                     if (is_string($value) && !PublicHost::allows('https://'.$value)) {
-                        $fail(__('This domain points to a private network address, not a public website.'));
+                        $fail(__('This domain does not point to a public website.'));
                     }
                 },
             ],

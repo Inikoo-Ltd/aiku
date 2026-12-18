@@ -293,7 +293,7 @@ test('a host resolving to a private, loopback or cloud metadata address is refus
     expect(App\Services\SiteAudit\PublicHost::allows('http://127.0.0.1/'))->toBeFalse()
         ->and(App\Services\SiteAudit\PublicHost::allows('http://[::1]:8080/'))->toBeFalse()
         ->and(App\Services\SiteAudit\PublicHost::allows('https://public.aw-test-ssrf.co.uk/a'))->toBeTrue()
-        ->and(App\Services\SiteAudit\PublicHost::allows('https://unknown.aw-test-ssrf.co.uk/'))->toBeTrue();
+        ->and(App\Services\SiteAudit\PublicHost::allows('https://unknown.aw-test-ssrf.co.uk/'))->toBeFalse();
 
     try {
         App\Actions\Web\Seo\StoreSeoSite::make()->action(group(), ['domain' => 'metadata.aw-test-ssrf.co.uk', 'country_code' => 'GB', 'language_code' => 'en', 'status' => 'research', 'plan' => 'free']);
@@ -393,6 +393,29 @@ test('a fetch of a site that is not ours connects to the address its host was ch
     expect(fn () => Http::withMiddleware(App\Services\SiteAudit\PublicHost::pinned())->get('https://rebind.aw-test.co.uk/again'))
         ->toThrow(RuntimeException::class, 'not a public internet address')
         ->and($pins)->not->toHaveKey('https://rebind.aw-test.co.uk/again');
+});
+
+test('a host without an address at the check is refused, and the refusal is not cached, INI-742', function () {
+    $answers = [];
+    App\Services\SiteAudit\PublicHost::resolveWith(function (string $host) use (&$answers) {
+        return $answers;
+    });
+    $pins = [];
+    Http::fake(function ($request, array $options) use (&$pins) {
+        $pins[$request->url()] = $options['curl'][CURLOPT_RESOLVE] ?? null;
+
+        return Http::response('', 200);
+    });
+
+    expect(App\Services\SiteAudit\PublicHost::allows('https://silent.aw-test.co.uk/'))->toBeFalse()
+        ->and(fn () => Http::withMiddleware(App\Services\SiteAudit\PublicHost::pinned())->get('https://silent.aw-test.co.uk/page'))
+        ->toThrow(RuntimeException::class, 'not a public internet address')
+        ->and($pins)->toBeEmpty();
+
+    $answers = ['93.184.215.14'];
+    Http::withMiddleware(App\Services\SiteAudit\PublicHost::pinned())->get('https://silent.aw-test.co.uk/page');
+
+    expect($pins['https://silent.aw-test.co.uk/page'])->toBe(['silent.aw-test.co.uk:443:93.184.215.14']);
 });
 
 test('a paid external crawl stops at its page cap and a free one at the free cap', function () {

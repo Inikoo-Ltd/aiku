@@ -26,7 +26,7 @@ class AskSeoAiPrompts
 
     public const int DAYS_BETWEEN_RUNS = 7;
 
-    private const int STALE_HOURS = 6;
+    public const int STALE_HOURS = 6;
 
     public string $commandSignature = 'seo:ask_ai_prompts';
 

@@ -78,6 +78,7 @@ class ShowSeoSiteTraffic extends OrgAction
                 'disconnect' => ['name' => 'grp.models.group.seo_site.ga4.disconnect', 'parameters' => [$site->id], 'method' => 'delete'],
             ],
             'traffic'    => fn () => GetSeoGa4Traffic::run($site, $fromDate, $toDate, $compare),
+            'ga4_properties' => fn () => $request->session()->get('ga4_properties', []),
         ])
             ->table(fn (InertiaTable $table) => $table->name('ga4_channels')
                 ->column(key: 'channel', label: __('Channel'), canBeHidden: false)

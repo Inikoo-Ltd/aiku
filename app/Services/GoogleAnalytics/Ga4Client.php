@@ -49,34 +49,45 @@ class Ga4Client
     }
 
     /**
-     * The property whose web stream is on the site's domain, www or not, among those the account can read.
+     * The GA4 properties the account can read, with the hosts of their web streams; matches_domain marks those
+     * with a stream on the site's domain, www or not.
+     *
+     * @return array<int, array{property: string, name: string, account: string, hosts: array<int, string>, matches_domain: bool}>
      */
-    public static function findProperty(SeoSite $site): ?string
+    public static function listProperties(SeoSite $site): array
     {
         $credentials = SearchConsoleClient::credentials($site);
 
         if (!$credentials) {
-            return null;
+            return [];
         }
 
         $admin  = new GoogleAnalyticsAdmin(self::client($credentials));
-        $domain = Str::of($site->domain)->lower()->after('www.')->toString();
+        $domain = self::bareHost($site->domain);
 
-        $properties = self::logged($site, 'accountSummaries.list', fn () => collect($admin->accountSummaries->listAccountSummaries(['pageSize' => 200])->getAccountSummaries() ?? [])
-            ->flatMap(fn ($account) => collect($account->getPropertySummaries() ?? [])->map(fn ($property) => $property->getProperty()))
+        $summaries = self::logged($site, 'accountSummaries.list', fn () => collect($admin->accountSummaries->listAccountSummaries(['pageSize' => 200])->getAccountSummaries() ?? [])
+            ->flatMap(fn ($account) => collect($account->getPropertySummaries() ?? [])->map(fn ($property) => [
+                'property' => (string) $property->getProperty(),
+                'name'     => (string) $property->getDisplayName(),
+                'account'  => (string) $account->getDisplayName(),
+            ]))
             ->all());
 
-        foreach ($properties as $property) {
-            $hosts = self::logged($site, 'dataStreams.list', fn () => collect($admin->properties_dataStreams->listPropertiesDataStreams($property)->getDataStreams() ?? [])
-                ->map(fn ($stream) => Str::of((string) parse_url((string) $stream->getWebStreamData()?->getDefaultUri(), PHP_URL_HOST))->lower()->after('www.')->toString())
+        return array_map(function (array $summary) use ($admin, $site, $domain) {
+            $hosts = self::logged($site, 'dataStreams.list', fn () => collect($admin->properties_dataStreams->listPropertiesDataStreams($summary['property'])->getDataStreams() ?? [])
+                ->map(fn ($stream) => self::bareHost((string) parse_url((string) $stream->getWebStreamData()?->getDefaultUri(), PHP_URL_HOST)))
+                ->filter()
+                ->unique()
+                ->values()
                 ->all());
 
-            if (in_array($domain, $hosts, true)) {
-                return $property;
-            }
-        }
+            return [...$summary, 'hosts' => $hosts, 'matches_domain' => in_array($domain, $hosts, true)];
+        }, $summaries);
+    }
 
-        return null;
+    public static function bareHost(string $host): string
+    {
+        return Str::of($host)->lower()->chopStart('www.')->toString();
     }
 
     /**

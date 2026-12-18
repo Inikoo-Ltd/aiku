@@ -7,6 +7,8 @@
 import { computed, inject, ref, type Ref } from "vue"
 import { router } from "@inertiajs/vue3"
 import Chart from "primevue/chart"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { faCopy, faPlug } from "@fal"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeltaBadge from "@/Components/DataDisplay/Dashboard/DeltaBadge.vue"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -15,6 +17,8 @@ import type { SearchPerformance } from "@/Components/Seo/seoCharts"
 import { ctrans } from "@/Composables/useTrans"
 import { useLocaleStore } from "@/Stores/locale"
 import type { routeType } from "@/types/route"
+
+library.add(faCopy, faPlug)
 
 const props = defineProps<{
     search: SearchPerformance

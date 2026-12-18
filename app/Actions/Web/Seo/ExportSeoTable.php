@@ -599,7 +599,7 @@ class ExportSeoTable extends OrgAction
         $domains = array_values(array_filter(array_map('trim', explode(',', (string) $request->query('gap_domains', '')))));
         abort_if($domains === [], 404);
 
-        abort_unless((bool) $site, 404);
+        abort_unless($site?->hasPaidFeatures(), 404);
 
         $gap          = GetKeywordGap::run($site, $domains);
         $group        = (string) $request->query('group', 'missing');

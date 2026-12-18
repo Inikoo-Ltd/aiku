@@ -38,6 +38,11 @@ beforeAll(function () {
 beforeEach(function () {
     list($this->organisation, $this->user, $this->shop) = createShop();
     $this->website = createWebsite($this->shop);
+    App\Services\SiteAudit\PublicHost::resolveWith(fn (string $host) => ['93.184.215.14']);
+});
+
+afterEach(function () {
+    App\Services\SiteAudit\PublicHost::resolveWith(null);
 });
 
 test('a website gets one Internal SEO site, and syncing again changes nothing', function () {
@@ -732,6 +737,19 @@ test('Core Web Vitals of a site come from the Chrome UX Report of its origin, ww
 
     expect(App\Actions\Web\Seo\FetchSeoPageSpeed::run($internal))->toBe(['mobile' => 'visitors', 'desktop' => 'no_data'])
         ->and(App\Models\Web\SeoPageSpeed::where('seo_site_id', $internal->id)->where('strategy', 'mobile')->value('field_scope'))->toBe('visitors');
+
+    $audit = fn () => App\Models\Web\SeoAudit::create(['seo_site_id' => $site->id, 'state' => App\Enums\Web\Seo\SeoAuditStateEnum::RUNNING, 'plan' => $site->plan, 'started_at' => now()]);
+    App\Models\Web\SeoPageSpeed::where('seo_site_id', $site->id)->delete();
+
+    $answered = $audit();
+    SeoApiContext::run($site->id, $answered->id, fn () => App\Actions\Web\Seo\FetchSeoPageSpeed::run($site));
+
+    $failed = $audit();
+    SeoApiContext::run($site->id, $failed->id, fn () => SeoApiRequest::create(['provider' => 'google', 'endpoint' => 'chromeuxreport/v1/records:queryRecord', 'is_success' => false, 'rows' => 0, 'duration_ms' => 1, 'cost' => 0, 'error' => 'Permission denied on the service.']));
+
+    expect(App\Actions\Web\Seo\FetchSeoPageSpeed::chromeAnswered($answered->id))->toBeTrue()
+        ->and(App\Actions\Web\Seo\FetchSeoPageSpeed::chromeAnswered($failed->id))->toBeFalse()
+        ->and(App\Actions\Web\Seo\FetchSeoPageSpeed::chromeAnswered($audit()->id))->toBeFalse();
 });
 
 test('a domain profile keeps technologies for 30 days and WHOIS for 90, WHOIS only on Paid, and the snapshot and estimate use it', function () {
@@ -870,6 +888,7 @@ test('the SEO team manages the competitors of any SEO site from its Competitors 
             ->where('workspace.current', 'competitors')
             ->where('maxCompetitors', 5)
             ->where('keyword_gap.paid_only', true));
+    Pest\Laravel\get(route('grp.seo.sites.export_table', [$site->id, 'keyword_gap', 'gap_domains' => 'rival-two.co.uk']))->assertNotFound();
 
     $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
     Pest\Laravel\get(route('grp.org.shops.show.seo.competitors.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'comparison']))
@@ -1000,6 +1019,9 @@ test('the AI visibility tab works for any SEO site: prompts, brand names, answer
     $prompt->refresh()->update(['last_run_at' => null, 'queued_at' => null]);
     Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))
         ->assertSessionHas('notification', fn (array $notification) => $notification['title'] === 'Sending 1 prompt to ChatGPT');
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.ai_visibility_run.store', $site->id))
+        ->assertSessionHas('notification', fn (array $notification) => $notification['title'] === '1 prompt is still being asked');
 
     $internal = SyncSeoSites::make()->syncWebsite($this->website->refresh());
     Pest\Laravel\get(route('grp.org.shops.show.seo.ai_visibility.show', [$this->organisation->slug, $this->shop->slug, 'tab' => 'prompts']))
@@ -1496,4 +1518,90 @@ test('the nightly index status stores the sitemaps Google read and the canonical
 
     expect($props['sitemaps'][0]['path'])->toBe('https://www.help5325.test/sitemap.xml')
         ->and(collect($props['webpages']['data'])->firstWhere('id', $webpages[0]->id)['google'])->toMatchArray(['google_canonical' => 'https://www.other.test/page-0', 'is_other_canonical' => true]);
+});
+
+test('GA4 check access lists the properties our account sees with the domain one marked, saves only a property the account can read, INI-760', function () {
+    Pest\Laravel\actingAs($this->user);
+    Illuminate\Support\Facades\Queue::fake();
+    $site = SeoSite::updateOrCreate(
+        ['group_id' => $this->shop->group_id, 'domain' => 'aw-test-ga4-picker.co.uk', 'country_code' => 'GB'],
+        ['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'plan' => SeoSitePlanEnum::PAID, 'language_code' => 'en', 'ga4_property' => null]
+    );
+    $settings = group()->settings;
+    group()->update(['settings' => data_set($settings, 'gcp.oauthClientSecret', base64_encode(json_encode(['type' => 'service_account', 'client_email' => 'aiku@test.iam.gserviceaccount.com'])))]);
+    $properties = [
+        ['property' => 'properties/1', 'name' => 'Client shop', 'account' => 'Client', 'hosts' => ['aw-test-ga4-picker.co.uk'], 'matches_domain' => true],
+        ['property' => 'properties/2', 'name' => 'Client app', 'account' => 'Client', 'hosts' => ['shop.other-host.com'], 'matches_domain' => false],
+    ];
+    App\Actions\Web\Seo\ListSeoSiteGa4Properties::shouldRun()->andReturn($properties, $properties, $properties, []);
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.ga4.connect', $site->id))
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('ga4_properties', $properties);
+    expect($site->refresh()->ga4_property)->toBeNull();
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.ga4.connect', $site->id), ['property' => 'properties/999'])->assertSessionHasErrors('ga4');
+    expect($site->refresh()->ga4_property)->toBeNull();
+
+    Pest\Laravel\post(route('grp.models.group.seo_site.ga4.connect', $site->id), ['property' => 'properties/2'])->assertSessionHasNoErrors();
+    expect($site->refresh()->ga4_property)->toBe('properties/2');
+    App\Actions\Web\Seo\FetchSeoSiteGa4::assertPushed();
+
+    $site->update(['ga4_property' => null]);
+    Pest\Laravel\post(route('grp.models.group.seo_site.ga4.connect', $site->id))->assertSessionHasErrors('ga4');
+
+    expect(App\Services\GoogleAnalytics\Ga4Client::bareHost('WWW.Aw-Test.co.uk'))->toBe('aw-test.co.uk')
+        ->and(App\Services\GoogleAnalytics\Ga4Client::bareHost('awww.co.uk'))->toBe('awww.co.uk');
+
+    group()->update(['settings' => $settings]);
+});
+
+test('the snapshot keeps the traffic trend, the Authority extras, Search Console for our own sites and the keyword overlap with competitors, INI-687', function () {
+    $domain = 'aw-test-extras.co.uk';
+    $rival  = 'aw-test-extras-rival.co.uk';
+    $site   = SeoSite::firstOrCreate(['group_id' => $this->shop->group_id, 'domain' => $domain, 'country_code' => 'GB'], ['ownership' => SeoSiteOwnershipEnum::INTERNAL, 'status' => SeoSiteStatusEnum::ACTIVE, 'language_code' => 'en']);
+    $site->competitors()->firstOrCreate(['domain' => $rival]);
+
+    App\Models\Web\SeoDomainTraffic::whereIn('domain', [$domain, $rival])->delete();
+    App\Models\Web\SeoReferringDomain::where('domain', $domain)->delete();
+    App\Models\Web\SeoDomainKeyword::whereIn('domain', [$domain, $rival])->delete();
+    App\Models\Web\SeoSearchConsoleDay::where('seo_site_id', $site->id)->delete();
+    App\Models\Web\SeoBacklinkSummary::where('domain', $domain)->delete();
+
+    foreach ([30, 2, 1] as $monthsAgo) {
+        App\Models\Web\SeoDomainTraffic::create(['domain' => $domain, 'country_code' => 'GB', 'language_code' => 'en', 'month' => today()->startOfMonth()->subMonths($monthsAgo), 'organic_traffic' => 100 * $monthsAgo, 'paid_traffic' => 0]);
+    }
+
+    $referring = fn (string $from, bool $own, int $rank, int $backlinks, ?Carbon\Carbon $firstSeen = null, ?Carbon\Carbon $lostAt = null) => App\Models\Web\SeoReferringDomain::create([
+        'domain' => $domain, 'referring_domain' => $from, 'rank' => $rank, 'backlinks' => $backlinks, 'is_own_website' => $own,
+        'first_seen' => $firstSeen ?? now()->subYear(), 'first_fetched_at' => now()->subMonths(3), 'last_fetched_at' => now(), 'lost_at' => $lostAt,
+    ]);
+    $referring('strong.example', false, 50, 10);
+    $referring('fresh.example', false, 20, 5, now()->subDays(3));
+    $referring('ours.example', true, 60, 85);
+    $referring('gone.example', false, 30, 4, null, now()->subDays(5));
+
+    foreach ([1, 20, 40] as $daysAgo) {
+        App\Models\Web\SeoSearchConsoleDay::create(['seo_site_id' => $site->id, 'date' => today()->subDays($daysAgo), 'country' => 'gbr', 'device' => 'DESKTOP', 'clicks' => 10, 'impressions' => 100, 'position' => 4]);
+    }
+
+    $rank = fn (string $on, string $keyword) => App\Models\Web\SeoDomainKeyword::create(['domain' => $on, 'country_code' => 'GB', 'language_code' => 'en', 'keyword' => $keyword, 'position' => 3, 'fetched_at' => now()]);
+    $rank($domain, 'soap');
+    $rank($rival, 'soap');
+    $rank($rival, 'candles');
+
+    $figures = TakeSeoAuditSnapshot::run($site->refresh());
+
+    expect(collect($figures['traffic_trend'])->pluck('organic_traffic')->all())->toBe([200.0, 100.0])
+        ->and($figures['authority'])->toMatchArray(['is_partial' => false, 'external_referring_domains' => 2, 'new_30' => 1, 'lost_30' => 1, 'own_backlinks_share' => 85.0])
+        ->and(collect($figures['authority']['top_referring_domains'])->pluck('domain')->all())->toBe(['strong.example', 'fresh.example'])
+        ->and($figures['search_console'])->toMatchArray(['clicks' => 20, 'impressions' => 200, 'position' => 4.0])
+        ->and($figures['keyword_overlap'])->toBe([['domain' => $rival, 'keywords' => 2, 'shared' => 1]]);
+
+    App\Models\Web\SeoBacklinkSummary::create(['domain' => $domain, 'date' => today(), 'referring_main_domains' => 100]);
+    $site->update(['ownership' => SeoSiteOwnershipEnum::EXTERNAL, 'plan' => SeoSitePlanEnum::FREE]);
+    $external = TakeSeoAuditSnapshot::run($site->refresh());
+
+    expect($external['search_console'])->toBeNull()
+        ->and($external['authority']['is_partial'])->toBeTrue();
 });

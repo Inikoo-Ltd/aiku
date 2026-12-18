@@ -73,6 +73,19 @@ class RunSeoAiVisibility extends OrgAction
             ]);
         }
 
+        $beingAsked = SeoAiPrompt::where('seo_site_id', $this->site->id)
+            ->where('is_active', true)
+            ->where('queued_at', '>=', now()->subHours(AskSeoAiPrompts::STALE_HOURS))
+            ->count();
+
+        if ($beingAsked) {
+            return back()->with('notification', [
+                'status'      => 'info',
+                'title'       => trans_choice(':count prompt is still being asked|:count prompts are still being asked', $beingAsked, ['count' => $beingAsked]),
+                'description' => __('ChatGPT has not answered yet; the answers appear within a few minutes. The mentions of this site and its competitors are being fetched.'),
+            ]);
+        }
+
         $next = self::nextPromptDate($this->site);
 
         return back()->with('notification', [

@@ -170,7 +170,7 @@
                                 · CLS {{ $n($speed['cls']) }}</div>
                             <div class="small muted">{{ $speed['field_scope'] === 'visitors' ? __("Measured in our own visitors' browsers: Chrome has too few users of this site.") : __('Chrome users of the whole site, from the Chrome UX Report.') }}</div>
                         @else
-                            <div class="muted">{{ __('Chrome has too few users of this site to report it.') }}</div>
+                            <div class="muted">{{ $chromeAnswered ? __('Chrome has too few users of this site to report it.') : __('Not measured: the Chrome UX Report did not answer for this audit.') }}</div>
                         @endif
                     </td>
                 @endforeach

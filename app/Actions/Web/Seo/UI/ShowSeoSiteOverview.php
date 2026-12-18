@@ -11,6 +11,7 @@ use App\Actions\Web\Seo\ToggleSeoReportSubscription;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\CompareSeoAudits;
+use App\Actions\Web\Seo\FetchSeoPageSpeed;
 use App\Enums\UI\Web\SeoSiteTabsEnum;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\InertiaTable\InertiaTable;
@@ -69,6 +70,7 @@ class ShowSeoSiteOverview extends OrgAction
                 'date'            => $audit->finished_at,
                 'formula_version' => $audit->formula_version,
                 'figures'         => $audit->figures,
+                'chrome_answered' => FetchSeoPageSpeed::chromeAnswered($audit->id),
                 'scores'          => $audit->scores->mapWithKeys(fn (SeoAuditScore $score) => [$score->score_key => $this->score($score, $previous)]),
             ] : null,
             'comparison'  => $comparison,
@@ -79,10 +81,10 @@ class ShowSeoSiteOverview extends OrgAction
             ],
         ])->table(fn (InertiaTable $table) => $table->name('positioning')
             ->column(key: 'domain', label: __('Domain'), canBeHidden: false)
-            ->column(key: 'keywords', label: __('Organic keywords'), align: 'right', canBeHidden: false)
-            ->column(key: 'estimated_traffic', label: __('Estimated traffic'), align: 'right', canBeHidden: false)
-            ->column(key: 'top_10', label: __('Keywords in the top 10'), align: 'right', canBeHidden: false)
-            ->column(key: 'referring_main_domains', label: __('Referring main domains'), align: 'right', canBeHidden: false)
+            ->column(key: 'keywords', label: __('Keywords'), align: 'right', canBeHidden: false)
+            ->column(key: 'estimated_traffic', label: __('Est. traffic'), align: 'right', canBeHidden: false)
+            ->column(key: 'top_10', label: __('Top 10'), align: 'right', canBeHidden: false)
+            ->column(key: 'referring_main_domains', label: __('Ref. main domains'), align: 'right', canBeHidden: false)
             ->column(key: 'ai_mentions', label: __('AI mentions'), align: 'right', canBeHidden: false)
             ->column(key: 'ai_overview_keywords', label: __('AI Overview citations'), align: 'right', canBeHidden: false))
             ->table(function (InertiaTable $table) use ($audit, $comparison) {

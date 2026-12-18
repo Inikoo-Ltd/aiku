@@ -10,6 +10,7 @@ namespace App\Actions\Web\Seo\UI;
 use App\Actions\OrgAction;
 use App\Actions\Traits\Authorisations\WithShopPpcPermissions;
 use App\Actions\Web\Seo\CompareSeoAudits;
+use App\Actions\Web\Seo\FetchSeoPageSpeed;
 use App\Enums\Web\Seo\SeoAuditStateEnum;
 use App\Models\Web\SeoAudit;
 use App\Models\Web\SeoAuditScore;
@@ -48,6 +49,7 @@ class ExportSeoAuditPdf extends OrgAction
             'site'       => $site->loadMissing('competitors'),
             'audit'      => $audit,
             'figures'    => $audit->figures ?? [],
+            'chromeAnswered' => FetchSeoPageSpeed::chromeAnswered($audit->id),
             'scores'     => $audit->scores->mapWithKeys(fn (SeoAuditScore $score) => [$score->score_key => ShowSeoSiteOverview::make()->score($score, $previous)]),
             'comparison' => $previous ? CompareSeoAudits::run($audit, $previous) : null,
             'topKeywords' => self::TOP_KEYWORDS,

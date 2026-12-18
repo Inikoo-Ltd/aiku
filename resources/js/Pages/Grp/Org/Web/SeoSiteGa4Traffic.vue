@@ -4,9 +4,13 @@
   -->
 
 <script setup lang="ts">
-import { computed, ref } from "vue"
+import { computed, ref, watch } from "vue"
 import { Head, router } from "@inertiajs/vue3"
 import Chart from "primevue/chart"
+import RadioButton from "primevue/radiobutton"
+import { library } from "@fortawesome/fontawesome-svg-core"
+import { faCopy, faPlug, faCheck } from "@fal"
+import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import Table from "@/Components/Table/Table.vue"
@@ -25,6 +29,10 @@ import { PageHeadingTypes } from "@/types/PageHeading"
 import { Intervals, Settings } from "@/types/Components/Dashboard"
 import { routeType } from "@/types/route"
 import { Navigation } from "@/types/Tabs"
+
+library.add(faCopy, faPlug, faCheck)
+
+type Ga4Property = { property: string, name: string, account: string, hosts: string[], matches_domain: boolean }
 
 type Totals = { days_with_data: number, sessions: number, users: number, new_users: number, engaged_sessions: number, conversions: number, revenue: number, organic_sessions: number }
 
@@ -49,6 +57,7 @@ const props = defineProps<{
         channels: { channel: string, sessions: number, users: number, conversions: number, revenue: number }[]
         landing_pages: { landing_page: string, sessions: number, conversions: number }[]
     }
+    ga4_properties?: Ga4Property[]
 }>()
 
 const locale = useLocaleStore()
@@ -58,9 +67,16 @@ const number = (value: number | null | undefined) => value === null || value ===
 const isSending = ref(false)
 const connectionError = ref<string | null>(null)
 
-const send = (target: routeType) => {
+const selectedProperty = ref<string | null>(null)
+
+watch(() => props.ga4_properties, (properties) => {
+    selectedProperty.value = properties?.find((property) => property.matches_domain)?.property ?? null
+}, { immediate: true })
+
+const send = (target: routeType, data: Record<string, string> = {}) => {
     router.visit(route(target.name, target.parameters), {
         method: target.method as "post" | "delete",
+        data,
         preserveScroll: true,
         preserveState: true,
         onStart: () => {
@@ -126,8 +142,31 @@ const compareReloadOnly = ["compare", "traffic"]
                         <span class="break-all font-mono text-xs text-gray-900">{{ traffic.service_account_email }}</span>
                         <Button type="tertiary" size="xs" icon="fal fa-copy" :label="ctrans('Copy')" class="ml-2" @click="copyEmail" />
                     </p>
-                    <p class="mt-2">{{ ctrans("In GA4 open Admin, then Property access management, then Add users. Paste the account with the Viewer role, then check access here. Aiku finds the property whose web stream is on this domain.") }}</p>
+                    <p class="mt-2">{{ ctrans("In GA4 open Admin, then Property access management, then Add users. Paste the account with the Viewer role, then check access here and pick the property of this site.") }}</p>
                     <Button type="secondary" class="mt-3" :label="ctrans('Check access')" icon="fal fa-plug" :loading="isSending" @click="send(connection.connect)" />
+                    <fieldset v-if="ga4_properties?.length" class="mt-4 max-w-2xl">
+                        <legend class="font-medium text-gray-900">{{ ctrans("GA4 properties our account can see") }}</legend>
+                        <ul class="mt-2 divide-y divide-gray-100 rounded-lg ring-1 ring-gray-200">
+                            <li v-for="option in ga4_properties" :key="option.property">
+                                <label class="flex cursor-pointer items-start gap-3 px-3 py-2 hover:bg-gray-50">
+                                    <RadioButton v-model="selectedProperty" :value="option.property" :inputId="option.property" name="ga4_property" class="mt-0.5" />
+                                    <span class="min-w-0">
+                                        <span class="flex flex-wrap items-baseline gap-x-2">
+                                            <span class="text-gray-900">{{ option.name }}</span>
+                                            <span class="whitespace-nowrap font-mono text-xs text-gray-500">{{ option.property }}</span>
+                                            <span v-if="option.matches_domain" class="rounded bg-[var(--app-accent-soft)] px-1.5 text-xs text-[var(--app-accent-deep)]">{{ ctrans("Web stream on :domain", { domain }) }}</span>
+                                        </span>
+                                        <span class="block text-xs text-gray-500">
+                                            {{ option.account }}<template v-if="option.hosts.length"> · {{ option.hosts.join(", ") }}</template>
+                                        </span>
+                                    </span>
+                                </label>
+                            </li>
+                        </ul>
+                        <Button type="tertiary" class="mt-3" :label="ctrans('Connect')" :disabled="!selectedProperty" :loading="isSending" @click="selectedProperty && send(connection.connect, { property: selectedProperty })">
+                            <template #icon><FontAwesomeIcon icon="fal fa-check" class="text-green-600" fixed-width aria-hidden="true" /></template>
+                        </Button>
+                    </fieldset>
                 </template>
                 <p v-else class="mt-1">{{ ctrans("No Google service account is set up on this installation.") }}</p>
                 <p v-if="connectionError" role="alert" class="mt-2 text-red-700">{{ connectionError }}</p>

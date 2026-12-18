@@ -20,6 +20,8 @@ import SeoDelta from "@/Components/Seo/Ui/SeoDelta.vue"
 import SeoScoreGauge from "@/Components/Seo/Ui/SeoScoreGauge.vue"
 import SeoBarList from "@/Components/Seo/Ui/SeoBarList.vue"
 import { compact, positionClass, staticTable, youTag } from "@/Components/Seo/Ui/seoUi"
+import { accentColor } from "@/Components/Seo/seoCharts"
+import Chart from "primevue/chart"
 import { coreWebVitalRating, ratingStyles } from "@/Components/DataDisplay/coreWebVitals"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -57,7 +59,7 @@ const props = defineProps<{
     site: { id: number, domain: string, ownership: string, status: string, plan: string | null, country_code: string | null, competitors: string[] }
     tabs: { current: string, navigation: Navigation, routes: Record<string, routeType> }
     audits: { id: number, date: string, cost: number | null, scheduled: boolean }[]
-    audit: { id: number, date: string, formula_version: string | null, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
+    audit: { id: number, date: string, formula_version: string | null, chrome_answered: boolean, figures: { site: DomainFigures, competitors: DomainFigures[], top_keywords?: TopKeyword[], top_pages?: { url: string, keywords: number, estimated_traffic: number }[] } | null, scores: Record<string, Score> } | null
     comparison: { previous_audit_id: number, previous_date: string | null, formula_changed: boolean, figures: Record<string, { current: number | null, previous: number | null, change: number | null }> } | null
     routes: { self: routeType, portfolio: routeType, pdf: routeType | null }
 }>()
@@ -130,6 +132,8 @@ const GATES: Record<string, string> = {
 }
 
 const auditOptions = computed(() => props.audits.map((audit) => ({ value: audit.id, label: useFormatTime(audit.date) + (audit.cost !== null ? ` · $${locale.number(audit.cost)}` : "") + (audit.scheduled ? ` · ${ctrans("scheduled")}` : "") })))
+
+const selectPt = { label: { class: "!w-auto !whitespace-normal" } }
 
 const pick = (audit: number, compare?: number | null) => router.get(route(props.routes.self.name, props.routes.self.parameters), { audit, ...(compare ? { compare } : {}) }, { preserveScroll: true })
 
@@ -253,6 +257,59 @@ const cannibalised = computed(() => ((props.audit?.figures as { cannibalisation?
 
 const citedKeywords = computed(() => (props.audit?.figures?.top_keywords ?? []).filter((keyword) => keyword.in_ai_overview).slice(0, 5))
 
+const day = (date: string, formatTime?: string) => useFormatTime(`${date.slice(0, 10)}T00:00:00`, formatTime ? { formatTime } : undefined)
+
+const dataDate = (key: string) => {
+    const date = (props.audit?.figures?.site.data_dates as Record<string, string | null> | undefined)?.[key]
+
+    return date ? day(date) : "-"
+}
+
+const aiVisibilitySource = computed(() => ctrans("DataForSEO Labs :overview, LLM Mentions :ai, ChatGPT answers to our prompts in the 28 days to :audit", { overview: dataDate("overview"), ai: dataDate("ai"), audit: props.audit ? useFormatTime(props.audit.date) : "-" }))
+
+type Extras = {
+    traffic_trend?: { month: string, organic_traffic: number | null, paid_traffic: number | null }[]
+    authority?: { is_partial?: boolean, stored_referring_domains?: number, external_referring_domains: number, new_30: number, lost_30: number, own_backlinks_share: number | null, top_referring_domains: { domain: string, rank: number | null, backlinks: number | null }[], date: string } | null
+    search_console?: { clicks: number, impressions: number, position: number | null, from: string, to: string } | null
+    keyword_overlap?: { domain: string, keywords: number, shared: number }[]
+}
+
+const extras = computed(() => (props.audit?.figures ?? {}) as Extras)
+
+const trafficTrendChart = computed(() => {
+    const months = extras.value.traffic_trend ?? []
+    if (months.length < 2) {
+        return null
+    }
+
+    const series = [
+        { key: "organic_traffic", label: ctrans("Organic"), colour: accentColor() },
+        { key: "paid_traffic", label: ctrans("Paid"), colour: "#9ca3af" },
+    ] as const
+
+    return {
+        labels: months.map((month) => day(month.month, "MMM yy")),
+        datasets: series.map((line) => ({ label: line.label, data: months.map((month) => month[line.key]), borderColor: line.colour, backgroundColor: line.colour, borderWidth: 2, pointRadius: 2, tension: 0.2 })),
+    }
+})
+
+const trafficTrendOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    interaction: { mode: "index", intersect: false },
+    plugins: {
+        legend: { position: "bottom", labels: { boxWidth: 10, color: "#4b5563" } },
+        tooltip: { callbacks: { label: (context: { dataset: { label: string }, raw: number | null }) => `${context.dataset.label}: ${context.raw === null ? "-" : locale.number(context.raw)}` } },
+    },
+    scales: {
+        x: { grid: { display: false }, ticks: { color: "#6b7280", maxRotation: 0, autoSkipPadding: 16 } },
+        y: { min: 0, border: { display: false }, grid: { color: "#f3f4f6" }, ticks: { color: "#6b7280", callback: (value: number) => locale.number(value) } },
+    },
+}
+
+const overlapRows = computed(() => (extras.value.keyword_overlap ?? []).map((row) => ({ key: row.domain, label: row.domain, value: row.shared, display: number(row.shared), note: ctrans("of :count", { count: number(row.keywords) }) })))
+
 const BETTER_DOWN = ["lost_keywords", "down_keywords", "broken_backlinks", "spam_score", "cannibalised_keywords", "cannibalised_traffic"]
 
 const topPages = computed(() => (props.audit?.figures?.top_pages ?? []).map((page) => ({ key: page.url, label: page.url.replace(/^https?:\/\/(www\.)?/, ""), value: page.estimated_traffic, display: short(page.estimated_traffic), note: ctrans(":count kw", { count: page.keywords }) })))
@@ -272,13 +329,13 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
     <div class="space-y-4 bg-gray-50/60 px-4 py-4">
         <section v-if="audit" class="flex flex-wrap items-end justify-between gap-3" :aria-label="ctrans('Snapshots')">
             <div class="flex flex-wrap items-end gap-3 text-sm">
-                <label class="flex flex-col gap-1">
+                <label class="flex max-w-full shrink-0 flex-col gap-1">
                     <span class="text-xs font-medium text-gray-500">{{ ctrans("Audit") }}</span>
-                    <Select :modelValue="audit.id" :options="auditOptions" optionLabel="label" optionValue="value" class="h-10 w-64 max-w-full items-center" @update:modelValue="(id: number) => pick(id)" />
+                    <Select :modelValue="audit.id" :options="auditOptions" optionLabel="label" optionValue="value" class="min-h-10 max-w-full items-center" :pt="selectPt" @update:modelValue="(id: number) => pick(id)" />
                 </label>
-                <label v-if="audits.length > 1" class="flex flex-col gap-1">
+                <label v-if="audits.length > 1" class="flex max-w-full shrink-0 flex-col gap-1">
                     <span class="text-xs font-medium text-gray-500">{{ ctrans("Compared with") }}</span>
-                    <Select :modelValue="comparison?.previous_audit_id ?? null" :options="auditOptions.filter((option) => option.value !== audit!.id)" optionLabel="label" optionValue="value" class="h-10 w-64 max-w-full items-center" @update:modelValue="(id: number) => pick(audit!.id, id)" />
+                    <Select :modelValue="comparison?.previous_audit_id ?? null" :options="auditOptions.filter((option) => option.value !== audit!.id)" optionLabel="label" optionValue="value" class="min-h-10 max-w-full items-center" :pt="selectPt" @update:modelValue="(id: number) => pick(audit!.id, id)" />
                 </label>
             </div>
             <a v-if="routes.pdf" :href="route(routes.pdf.name, routes.pdf.parameters)" target="_blank" rel="noopener" class="inline-flex h-10 items-center gap-2 rounded-lg bg-white px-3 text-sm font-medium text-gray-700 shadow-sm ring-1 ring-gray-300 hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--app-accent)]">
@@ -352,6 +409,50 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                             <h3 class="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Most points lost") }}</h3>
                             <SeoBarList :rows="lostRows(audit.scores[meta.key])" label-width="minmax(0, 9rem)" capitalize />
                         </template>
+
+                        <div v-if="meta.key === 'visibility' && extras.search_console" class="mt-4 rounded-lg bg-gray-50 p-3">
+                            <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Google Search Console") }}</h3>
+                            <dl class="mt-2 grid grid-cols-3 gap-2 text-sm">
+                                <div>
+                                    <dt class="text-xs text-gray-500">{{ ctrans("Clicks") }}</dt>
+                                    <dd class="font-semibold tabular-nums text-gray-900">{{ short(extras.search_console.clicks) }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-gray-500">{{ ctrans("Impressions") }}</dt>
+                                    <dd class="font-semibold tabular-nums text-gray-900">{{ short(extras.search_console.impressions) }}</dd>
+                                </div>
+                                <div>
+                                    <dt class="text-xs text-gray-500">{{ ctrans("Avg. position") }}</dt>
+                                    <dd class="font-semibold tabular-nums text-gray-900">{{ number(extras.search_console.position) }}</dd>
+                                </div>
+                            </dl>
+                            <p class="mt-2 text-xs text-gray-500">{{ ctrans("Context, not scored. :from to :to.", { from: day(extras.search_console.from), to: day(extras.search_console.to) }) }}</p>
+                        </div>
+
+                        <div v-if="meta.key === 'authority_rating' && extras.authority" class="mt-4 rounded-lg bg-gray-50 p-3">
+                            <h3 class="text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Not scored") }}</h3>
+                            <dl class="mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 text-sm">
+                                <dt class="text-gray-500">{{ ctrans("Referring domains outside our group") }}</dt>
+                                <dd class="text-right tabular-nums text-gray-900">{{ number(extras.authority.external_referring_domains) }}</dd>
+                                <dt class="text-gray-500">{{ ctrans("New and lost, last 30 days") }}</dt>
+                                <dd class="text-right tabular-nums"><span class="text-green-700">+{{ number(extras.authority.new_30) }}</span> / <span class="text-red-700">−{{ number(extras.authority.lost_30) }}</span></dd>
+                                <dt class="text-gray-500">{{ ctrans("Backlinks from our group sites") }}</dt>
+                                <dd class="text-right tabular-nums text-gray-900">{{ extras.authority.own_backlinks_share === null ? "-" : `${number(extras.authority.own_backlinks_share)}%` }}</dd>
+                                <dt class="text-gray-500">{{ ctrans("DataForSEO rank (includes group links)") }}</dt>
+                                <dd class="text-right tabular-nums text-gray-900">{{ number(figure("rank")) }}</dd>
+                            </dl>
+                            <template v-if="extras.authority.top_referring_domains.length">
+                                <h3 class="mt-3 text-xs font-semibold uppercase tracking-wide text-gray-500">{{ ctrans("Top 10 referring domains") }}</h3>
+                                <ol class="mt-1 divide-y divide-gray-100 text-sm">
+                                    <li v-for="row in extras.authority.top_referring_domains" :key="row.domain" class="flex items-center justify-between gap-3 py-1">
+                                        <span class="min-w-0 truncate text-gray-900">{{ row.domain }}</span>
+                                        <span class="shrink-0 text-xs tabular-nums text-gray-500">{{ ctrans("rank :rank", { rank: row.rank ?? "-" }) }}</span>
+                                    </li>
+                                </ol>
+                            </template>
+                            <p v-if="extras.authority.is_partial" class="mt-2 text-xs text-amber-700">{{ ctrans("Counted on the :count strongest referring domains we store, not all of them.", { count: number(extras.authority.stored_referring_domains) }) }}</p>
+                            <p class="mt-2 text-xs text-gray-500">{{ ctrans("DataForSEO Backlinks, :date.", { date: day(extras.authority.date) }) }}</p>
+                        </div>
                     </template>
                     <p v-else class="text-sm text-gray-500">{{ ctrans("Not available for this audit.") }}</p>
 
@@ -393,14 +494,25 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                                     {{ performance[device]!.field_scope === "visitors" ? ctrans("Measured in our own visitors' browsers: Chrome has too few users of this site.") : ctrans("Chrome users of the whole site, from the Chrome UX Report.") }}
                                 </p>
                             </template>
-                            <p v-else class="mt-2 text-sm text-gray-500">{{ ctrans("Chrome has too few users of this site to report it.") }}</p>
+                            <p v-else class="mt-2 text-sm text-gray-500">{{ audit?.chrome_answered ? ctrans("Chrome has too few users of this site to report it.") : ctrans("Not measured: the Chrome UX Report did not answer for this audit.") }}</p>
                         </article>
                     </div>
                 </SeoCard>
             </section>
 
+            <section v-if="trafficTrendChart || overlapRows.length" class="grid gap-4 lg:grid-cols-3">
+                <SeoCard v-if="trafficTrendChart" class="lg:col-span-2" :title="ctrans('Traffic trend')" :source="ctrans('Estimated monthly visits from Google in the site\'s market, DataForSEO Labs, to :month', { month: day(extras.traffic_trend![extras.traffic_trend!.length - 1].month, 'MMM yy') })">
+                    <div class="h-64" role="img" :aria-label="ctrans('Estimated organic and paid visits per month')">
+                        <Chart type="line" :data="trafficTrendChart" :options="trafficTrendOptions" class="h-full" />
+                    </div>
+                </SeoCard>
+                <SeoCard v-if="overlapRows.length" :title="ctrans('Keyword overlap')" :source="ctrans('Keywords of each competitor the site also ranks for, among the top keywords stored for both, DataForSEO Labs :date', { date: dataDate('overview') })">
+                    <SeoBarList :rows="overlapRows" label-width="minmax(0, 11rem)" />
+                </SeoCard>
+            </section>
+
             <section v-if="aiVisibility.length || figure('cannibalised_keywords') !== null || figure('ga4_organic_sessions') !== null" class="grid gap-4 lg:grid-cols-2">
-                <SeoCard v-if="aiVisibility.length" :title="ctrans('AI visibility')" :source="ctrans('DataForSEO Labs and LLM Mentions, ChatGPT answers to our prompts')">
+                <SeoCard v-if="aiVisibility.length" :title="ctrans('AI visibility')" :source="aiVisibilitySource">
                     <dl class="grid gap-4 sm:grid-cols-3">
                         <SeoKpi
                             v-for="item in aiVisibility"
@@ -534,7 +646,7 @@ const componentLabel = (component: Component) => component.group ? ctrans(compon
                     </template>
                     <template v-for="key in POSITIONING_FIGURES" :key="key" #[`cell(${key})`]="{ item: row }">
                         <div class="flex items-center justify-end gap-2 tabular-nums">
-                            <span class="hidden h-1.5 w-16 overflow-hidden rounded-full bg-gray-100 sm:block" aria-hidden="true">
+                            <span class="hidden h-1.5 w-10 shrink-0 overflow-hidden rounded-full bg-gray-100 xl:block" aria-hidden="true">
                                 <span class="block h-full rounded-full" :class="row.ours ? 'bg-[var(--app-accent)]' : 'bg-gray-400'" :style="{ width: `${(typeof row[key] === 'number' ? row[key] as number : 0) / competitorMax(key) * 100}%` }" />
                             </span>
                             {{ short(typeof row[key] === "number" ? row[key] as number : null) }}

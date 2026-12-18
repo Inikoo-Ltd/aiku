@@ -33,6 +33,8 @@ class FetchSeoPageSpeed
 
     private const string ENDPOINT = 'https://chromeuxreport.googleapis.com/v1/records:queryRecord';
 
+    private const string LOGGED_ENDPOINT = 'chromeuxreport/v1/records:queryRecord';
+
     private const array METRICS = ['largest_contentful_paint', 'interaction_to_next_paint', 'cumulative_layout_shift'];
 
     /**
@@ -50,6 +52,17 @@ class FetchSeoPageSpeed
         }
 
         return $results;
+    }
+
+    /**
+     * Whether the Chrome UX Report answered every request of the audit, so a device without figures
+     * means Chrome has no data for the site rather than that it was never measured.
+     */
+    public static function chromeAnswered(int $seoAuditId): bool
+    {
+        $requests = SeoApiRequest::where('seo_audit_id', $seoAuditId)->where('endpoint', self::LOGGED_ENDPOINT)->pluck('is_success');
+
+        return $requests->isNotEmpty() && $requests->every(fn (bool $isSuccess) => $isSuccess);
     }
 
     private function fetch(SeoSite $site, string $device, string $formFactor, string $visitorDevice): string
@@ -101,7 +114,7 @@ class FetchSeoPageSpeed
 
         SeoApiRequest::create([
             'provider'    => 'google',
-            'endpoint'    => 'chromeuxreport/v1/records:queryRecord',
+            'endpoint'    => self::LOGGED_ENDPOINT,
             'seo_site_id' => $site->id,
             'is_success'  => $error === null,
             'rows'        => $response?->successful() ? 1 : 0,
