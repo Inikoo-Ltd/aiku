@@ -9,6 +9,7 @@
 namespace App\Actions\Ordering\Order\UpdateState;
 
 use App\Actions\Production\JobOrder\FillToOrder;
+use App\Actions\Production\PartnerShippingList\AssignToProduceLinesAutomatically;
 use App\Actions\Ordering\PreOrder\HydratePreOrderReservedStock;
 use App\Enums\Ordering\PreOrder\PreOrderStateEnum;
 use App\Actions\Accounting\CreditTransaction\StoreCreditTransaction;
@@ -51,6 +52,8 @@ use App\Models\Accounting\Invoice;
 use App\Models\Accounting\Payment;
 use App\Models\Accounting\PaymentAccountShop;
 use App\Models\Ordering\Order;
+use App\Models\Procurement\PartnerShoppingListItem;
+use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Models\Ordering\Transaction;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
@@ -109,6 +112,7 @@ class CancelOrder extends OrgAction
 
             ReopenPartnerShoppingListItemsOfTransactions::run($order->transactions()->pluck('id')->all());
             FillToOrder::make()->dismissForCancelledOrder($order);
+            $this->releaseOwnToProduceLines($order);
 
             /** A bank fee we absorbed was never received, so it is cancelled rather than given back */
             $bankFeePayments = $order->absorbedBankFeePayments();
@@ -427,5 +431,27 @@ class CancelOrder extends OrgAction
         $this->initialisationFromShop($order->shop, $request);
 
         return $this->handle($order, $this->validatedData);
+    }
+
+    /**
+     * A To Produce line raised for the order's own shortfall is not needed once the order is cancelled. Nobody would
+     * close it: an untouched one is dismissed, one already on a job becomes a plain restock line, which the job
+     * closes when it is received (INI-762). Untouched automatic jobs are taken back first, as for fill lines.
+     */
+    private function releaseOwnToProduceLines(Order $order): void
+    {
+        $ownLines = fn () => PartnerShoppingListItem::whereIn('transaction_id', $order->transactions()->select('id'))
+            ->whereNull('partner_organisation_id')
+            ->where('state', ShoppingListItemStateEnum::OPEN)
+            ->get();
+
+        rescue(fn () => AssignToProduceLinesAutomatically::make()->takeBackUntouched($order, $ownLines()->pluck('transaction_id')->unique()->values()->all(), true));
+        $lines = $ownLines();
+
+        foreach ($lines as $line) {
+            $line->update($line->job_order_id
+                ? ['transaction_id' => null]
+                : ['state' => ShoppingListItemStateEnum::DISMISSED, 'dismiss_reason' => 'order cancelled', 'dismissed_at' => now()]);
+        }
     }
 }

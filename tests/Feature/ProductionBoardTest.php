@@ -2052,6 +2052,38 @@ test('an order raises to produce lines for stock already promised to earlier ord
     expect($submit())->toBe([]);
 });
 
+test('cancelling an order dismisses its untouched to produce lines and leaves the ones on a job as restock lines', function () {
+    [, , $shop] = createShop();
+    [, $product] = createProduct($shop);
+    $orgStock    = $product->orgStocks()->first();
+    if (!Artefact::where('organisation_id', $shop->organisation_id)->where('org_stock_id', $orgStock->id)->exists()) {
+        StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'CANCELLED-01', 'name' => 'Cancelled'])
+            ->update(['org_stock_id' => $orgStock->id]);
+    }
+    $customer = createCustomer($shop);
+    $order    = \App\Actions\Ordering\Order\StoreOrder::make()->action($customer, [
+        'reference'        => 'CANCELLED-'.uniqid(),
+        'date'             => date('Y-m-d'),
+        'customer_id'      => $customer->id,
+        'delivery_address' => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+        'billing_address'  => new \App\Models\Helpers\Address(\App\Models\Helpers\Address::factory()->definition()),
+    ]);
+    \App\Actions\Ordering\Transaction\StoreTransaction::make()->action($order, $product->historicAsset, array_merge(\App\Models\Ordering\Transaction::factory()->definition(), ['quantity_ordered' => 2]));
+    $order->update(['state' => \App\Enums\Ordering\Order\OrderStateEnum::SUBMITTED]);
+    $orgStock->update(['quantity_in_locations' => 0, 'quantity_available' => 0]);
+
+    [$untouched] = \App\Actions\Production\PartnerShippingList\StoreToProduceItemsFromOrder::run($order->refresh());
+    $onJob       = $untouched->replicate();
+    $onJob->fill(['job_order_id' => StoreJobOrder::make()->action($this->production, [])->id])->save();
+
+    \App\Actions\Ordering\Order\UpdateState\CancelOrder::make()->action($order->refresh());
+
+    expect($untouched->refresh()->state)->toBe(\App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::DISMISSED)
+        ->and($untouched->dismiss_reason)->toBe('order cancelled')
+        ->and($onJob->refresh()->state)->toBe(\App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum::OPEN)
+        ->and($onJob->transaction_id)->toBeNull();
+});
+
 test('stock made for an order still waiting to be paid is not free for the next order, which raises its own to produce line', function () {
     [, , $shop] = createShop();
     [, $product] = createProduct($shop);

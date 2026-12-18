@@ -73,6 +73,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | tests/** | .ai/rules/tests.md |
 | app/Mcp/Tools/CustomerService*, app/Mcp/Tools/Verba* | .ai/rules/tools.md |
 | app/Enums/UI/** | .ai/rules/u-i.md |
+| app/Actions/Ordering/Order/UpdateState/CancelOrder.php | .ai/rules/update-state.md |
 | app/Enums/SysAdmin/User/UserNotificationEnum.php | .ai/rules/user.md |
 | app/Actions/Chat/Staff/**, app/Http/Resources/Chat/**, app/Mcp/Tools/Verba*, resources/js/Components/Messaging/**, apps/verba-desktop/**, apps/aiku_droid/** | .ai/rules/verba-text.md |
 | app/Actions/Helpers/Video/** | .ai/rules/video.md |
