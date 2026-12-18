@@ -8,6 +8,7 @@
 
 namespace App\Actions\Iris\Docs;
 
+use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Models\Web\Website;
 use Inertia\Inertia;
 use Lorisleiva\Actions\ActionRequest;
@@ -24,9 +25,7 @@ class ShowIrisDocs
      */
     public function handle(Website $website): array
     {
-        $this->ensureDropshippingWebsite($website);
-
-        $everything = $this->everything();
+        $everything = $this->everything($website);
         $language   = $this->language($website);
 
         return $everything
@@ -44,7 +43,8 @@ class ShowIrisDocs
         $website = $request->input('website');
 
         $response = Inertia::render('Docs/DocsIndex', [
-            'docs' => $this->handle($website),
+            'docs'  => $this->handle($website),
+            'intro' => $website->shop->type === ShopTypeEnum::FULFILMENT ? __('How to send orders from the stock we keep for you, step by step.') : null,
         ])->withViewData([
             'browserTitle' => __('Help and guides').' | '.$website->name,
         ])->toResponse($request);

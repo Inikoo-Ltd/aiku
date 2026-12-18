@@ -6,6 +6,7 @@ import { docCategoryLabel, DOC_CATEGORY_ORDER, type DocSummary } from "@/Iris/Co
 
 const props = defineProps<{
 	docs: DocSummary[]
+	intro?: string | null
 }>()
 
 const search = ref("")
@@ -42,7 +43,7 @@ const groups = computed(() => {
 				{{ ctrans("Help and guides") }}
 			</h1>
 			<p class="mt-3 max-w-2xl text-base text-gray-500">
-				{{ ctrans("How to connect your store, add products and handle orders, step by step.") }}
+				{{ intro ?? ctrans("How to connect your store, add products and handle orders, step by step.") }}
 			</p>
 
 			<label for="docs-search" class="sr-only">{{ ctrans("Search the guides") }}</label>

@@ -25,9 +25,16 @@ trait WithIrisDocs
 
     public const string PATH = 'docs';
 
-    protected function ensureDropshippingWebsite(Website $website): void
+    /**
+     * Dropshipping and fulfilment websites each have their own guides; other websites have none.
+     */
+    protected function docsDirectory(Website $website): string
     {
-        abort_unless($website->shop->type === ShopTypeEnum::DROPSHIPPING, 404);
+        return match ($website->shop->type) {
+            ShopTypeEnum::DROPSHIPPING => BlogPosts::DROPSHIPPING_DOCS,
+            ShopTypeEnum::FULFILMENT   => BlogPosts::FULFILMENT_DOCS,
+            default                    => abort(404),
+        };
     }
 
     /**
@@ -43,9 +50,9 @@ trait WithIrisDocs
         return strtolower($website->shop->language->code ?? 'en');
     }
 
-    protected function everything(): Collection
+    protected function everything(Website $website): Collection
     {
-        return BlogPosts::everything(BlogPosts::DROPSHIPPING_DOCS);
+        return BlogPosts::everything($this->docsDirectory($website));
     }
 
     /**

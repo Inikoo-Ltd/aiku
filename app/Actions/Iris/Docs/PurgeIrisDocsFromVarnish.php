@@ -24,14 +24,14 @@ class PurgeIrisDocsFromVarnish
 
     public string $commandSignature = 'iris:purge-docs';
 
-    public string $commandDescription = 'Purge the dropshipping websites /docs pages from Varnish after the guides change';
+    public string $commandDescription = 'Purge the dropshipping and fulfilment websites /docs pages from Varnish after the guides change';
 
     /**
      * @return array<int, string>
      */
     public function handle(Website $website): array
     {
-        $paths = $this->everything()
+        $paths = $this->everything($website)
             ->filter(fn (array $doc) => $this->isForWebsite($doc, $website))
             ->map(fn (array $doc) => '/'.self::PATH.'/'.$doc['slug'])
             ->prepend('/'.self::PATH)
@@ -47,7 +47,7 @@ class PurgeIrisDocsFromVarnish
 
     public static function forShop(Shop $shop): void
     {
-        if ($shop->type === ShopTypeEnum::DROPSHIPPING && $shop->website && config('iris.cache.varnish')) {
+        if (in_array($shop->type, [ShopTypeEnum::DROPSHIPPING, ShopTypeEnum::FULFILMENT], true) && $shop->website && config('iris.cache.varnish')) {
             self::dispatch($shop->website);
         }
     }
@@ -57,7 +57,7 @@ class PurgeIrisDocsFromVarnish
         Nightwatch::dontSample();
 
         Website::query()
-            ->whereHas('shop', fn ($query) => $query->where('type', ShopTypeEnum::DROPSHIPPING)->where('state', ShopStateEnum::OPEN))
+            ->whereHas('shop', fn ($query) => $query->whereIn('type', [ShopTypeEnum::DROPSHIPPING, ShopTypeEnum::FULFILMENT])->where('state', ShopStateEnum::OPEN))
             ->get()
             ->each(fn (Website $website) => $command->info($website->domain.': '.count($this->handle($website)).' paths purged'));
 

@@ -105,6 +105,8 @@ class BlogPosts
 
     public const string DROPSHIPPING_DOCS = 'dropshipping/docs';
 
+    public const string FULFILMENT_DOCS = 'fulfilment/docs';
+
     /**
      * @return Collection<int, array{slug:string,title:string,summary:string,date:Carbon,tags:array<int,string>,body:string,html:string}>
      */

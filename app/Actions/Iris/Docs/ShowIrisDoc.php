@@ -26,12 +26,10 @@ class ShowIrisDoc
      */
     public function handle(Website $website, string $slug): array
     {
-        $this->ensureDropshippingWebsite($website);
-
-        $doc = BlogPosts::find($slug, BlogPosts::DROPSHIPPING_DOCS);
+        $doc = BlogPosts::find($slug, $this->docsDirectory($website));
         abort_unless($doc && $this->isForWebsite($doc, $website), 404);
 
-        $everything   = $this->everything();
+        $everything   = $this->everything($website);
         $language     = $doc['lang'] === 'en' ? $this->language($website) : $doc['lang'];
         $translations = $everything->where('base_slug', $doc['base_slug'])->sortBy(fn (array $other) => $other['lang'] === 'en' ? '' : $other['lang'])->values();
         $english      = $translations->firstWhere('lang', 'en');

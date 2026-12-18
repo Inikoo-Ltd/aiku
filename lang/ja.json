@@ -2787,5 +2787,6 @@
     "Could not mark this page as checked.": "このページを確認済みにできませんでした。",
     "Mark as checked": "確認済みにする",
     "Add at least one item to the order before you submit it.": "注文を送信する前に、少なくとも1つの商品を追加してください。",
-    "Choose the delivery address, or set the order as a collection, before you submit it.": "注文を送信する前に、配送先住所を選択するか、注文を引き取りに設定してください。"
+    "Choose the delivery address, or set the order as a collection, before you submit it.": "注文を送信する前に、配送先住所を選択するか、注文を引き取りに設定してください。",
+    "How to send orders from the stock we keep for you, step by step.": "お預かりしている在庫から注文を発送する方法を順を追って説明します。"
 }

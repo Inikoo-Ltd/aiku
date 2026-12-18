@@ -2515,3 +2515,19 @@ test('staff set the own-brand calculator prices in the website settings (HELP-50
 
     $this->website->update(['settings' => Arr::except($this->website->settings, ['production_calculator'])]);
 });
+
+test('a fulfilment website serves its own guides, not the dropshipping ones', function () {
+    $website = $this->website;
+    $shop    = $website->shop->replicate();
+    $shop->type = ShopTypeEnum::FULFILMENT;
+    $shop->setRelation('language', (new Language())->forceFill(['code' => 'en']));
+    $website->setRelation('shop', $shop);
+
+    $slugs = collect(ShowIrisDocs::make()->handle($website))->pluck('slug');
+
+    expect($slugs)->toContain('sending-orders-from-your-stock')
+        ->not->toContain('placing-orders-manually')
+        ->and(ShowIrisDoc::make()->handle($website, 'sending-orders-from-your-stock')['doc']['html'])->toContain('Dropshipping dispatch');
+
+    expect(fn () => ShowIrisDoc::make()->handle($website, 'placing-orders-manually'))->toThrow(NotFoundHttpException::class);
+});
