@@ -328,6 +328,7 @@ onMounted(() => {
 					:summary="summary"
 					:sales="sales"
 					:feedback="feedback"
+					:delivery-feedback="delivery_feedback"
 					:open-orders="openOrders"
 					:orders="purchase_order_stages"
 					:theme="navigationTheme"
