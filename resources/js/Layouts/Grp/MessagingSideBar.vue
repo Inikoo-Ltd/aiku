@@ -78,8 +78,8 @@ const stripBadgeGroups = computed(() => [
         icon: "fal fa-life-ring",
         label: ctrans("Tickets"),
         counts: [
-            { key: "queue", label: ctrans("Tickets to fix"), class: "text-lime-300", value: layout.ticket_badges?.queue ? sumBadgeCounts(layout.ticket_badges.queue, ["assigned_to_me", "collaborating", "replied", "qa_to_check"]) : 0 },
-            { key: "mine", label: ctrans("My tickets"), class: "text-lime-100", value: sumBadgeCounts(layout.ticket_badges?.mine, ["to_do", "in_progress", "waiting"]) },
+            { key: "queue", label: ctrans("Tickets to fix"), class: "text-[var(--chat-lime)]", value: layout.ticket_badges?.queue ? sumBadgeCounts(layout.ticket_badges.queue, ["assigned_to_me", "collaborating", "replied", "qa_to_check"]) : 0 },
+            { key: "mine", label: ctrans("My tickets"), class: "text-[var(--chat-text)]", value: sumBadgeCounts(layout.ticket_badges?.mine, ["to_do", "in_progress", "waiting"]) },
         ],
     },
     {
@@ -87,9 +87,9 @@ const stripBadgeGroups = computed(() => [
         icon: "fal fa-tasks",
         label: ctrans("Tasks"),
         counts: [
-            { key: "mine", label: ctrans("My tasks"), class: "text-cyan-300", value: sumBadgeCounts(layout.task_badges?.mine, ["todo", "in_progress"]) },
-            { key: "created", label: ctrans("Tasks I created"), class: "text-cyan-100", value: layout.task_badges?.created?.open ?? 0 },
-            { key: "review", label: ctrans("To review & publish"), class: "text-teal-200", value: layout.task_badges?.review?.open ?? 0 },
+            { key: "mine", label: ctrans("My tasks"), class: "text-[var(--chat-cyan)]", value: sumBadgeCounts(layout.task_badges?.mine, ["todo", "in_progress"]) },
+            { key: "created", label: ctrans("Tasks I created"), class: "text-[var(--chat-text)]", value: layout.task_badges?.created?.open ?? 0 },
+            { key: "review", label: ctrans("To review & publish"), class: "text-[var(--chat-teal)]", value: layout.task_badges?.review?.open ?? 0 },
         ],
     },
     {
@@ -106,8 +106,8 @@ const stripBadgeGroups = computed(() => [
         label: ctrans("Orders"),
         counts: [
             { key: "dispatching", label: ctrans("Orders waiting in the warehouse"), class: "text-[var(--chat-yellow)]", value: layout?.dispatching_waiting_count ?? 0 },
-            { key: "dispatching_production", label: ctrans("Items waiting for production"), class: "text-teal-300", value: layout?.dispatching_production_count ?? 0 },
-            { key: "crm_waiting", label: ctrans("Orders waiting in CRM"), class: "text-purple-300", value: layout?.crm_waiting_count ?? 0 },
+            { key: "dispatching_production", label: ctrans("Items waiting for production"), class: "text-[var(--chat-teal)]", value: layout?.dispatching_production_count ?? 0 },
+            { key: "crm_waiting", label: ctrans("Orders waiting in CRM"), class: "text-[var(--chat-purple)]", value: layout?.crm_waiting_count ?? 0 },
             { key: "crm_return", label: ctrans("Orders with returns"), class: "text-[var(--chat-cyan)]", value: layout?.crm_return_count ?? 0 },
             { key: "faire", label: ctrans("Faire orders not imported"), class: "text-[var(--chat-cyan)]", value: layout?.faire_skipped_count ?? 0 },
         ],
@@ -117,7 +117,7 @@ const stripBadgeGroups = computed(() => [
         icon: "fal fa-cube",
         label: ctrans("Catalogue"),
         counts: [
-            { key: "master", label: ctrans("Prices not matching master"), class: "text-rose-300", value: layout?.master_updated_count ?? 0 },
+            { key: "master", label: ctrans("Prices not matching master"), class: "text-[var(--chat-rose)]", value: layout?.master_updated_count ?? 0 },
             { key: "review", label: ctrans("Master text changed"), class: "text-[var(--chat-green)]", value: layout?.products_need_review_count ?? 0 },
         ],
     },

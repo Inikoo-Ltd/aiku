@@ -101,7 +101,8 @@ const monthsBetween = (from: string, to: string): number => {
 
 const visit = (from: string, to: string) => {
 	const [first, last] = from <= to ? [from, to] : [to, from]
-	router.get(route(route().current() as string, route().params), first === last ? { from: first } : { from: first, to: last }, {
+	const { from: _from, to: _to, ...routeParams } = route().params
+	router.get(route(route().current() as string, routeParams), first === last ? { from: first } : { from: first, to: last }, {
 		preserveState: true,
 		preserveScroll: true,
 		replace: true,
@@ -115,16 +116,31 @@ const pickerValueOf = (from: string, to: string): (Date | null)[] => [monthToDat
 const pickerValue = ref<(Date | null)[] | null>(pickerValueOf(props.from, props.to))
 watch(() => [props.from, props.to], () => (pickerValue.value = pickerValueOf(props.from, props.to)))
 
-const onPickerChange = (value: (Date | null)[] | null) => {
-	pickerValue.value = value
-	const [start, end] = value ?? []
-	if (start && end) visit(dateToMonth(start), dateToMonth(end))
+const firstClickedMonth = ref<string | null>(null)
+const datePicker = ref<InstanceType<typeof DatePicker> & { overlayVisible: boolean } | null>(null)
+
+const onPickerShow = () => (firstClickedMonth.value = null)
+
+const onMonthClick = (date: Date) => {
+	const month = dateToMonth(date)
+	if (firstClickedMonth.value === null) {
+		firstClickedMonth.value = month
+		pickerValue.value = [date, null]
+		return
+	}
+	const first = firstClickedMonth.value
+	firstClickedMonth.value = null
+	pickerValue.value = pickerValueOf(first <= month ? first : month, first <= month ? month : first)
+	visit(first, month)
+	if (datePicker.value) datePicker.value.overlayVisible = false
 }
 
 const onPickerHide = () => {
-	const [start, end] = pickerValue.value ?? []
-	if (start && !end && dateToMonth(start) !== props.from) visit(dateToMonth(start), dateToMonth(start))
-	if (!start) pickerValue.value = pickerValueOf(props.from, props.to)
+	const month = firstClickedMonth.value
+	firstClickedMonth.value = null
+	if (month !== null && (month !== props.from || props.from !== props.to)) {
+		visit(month, month)
+	}
 }
 
 const shiftPeriod = (direction: 1 | -1) => {
@@ -173,6 +189,7 @@ const formatPercentage = (percentage: number | null) => (percentage === null ? "
 						<template #icon><FontAwesomeIcon icon="fal fa-chevron-left" fixed-width aria-hidden="true" /></template>
 					</Button>
 					<DatePicker
+						ref="datePicker"
 						:modelValue="pickerValue"
 						selectionMode="range"
 						view="month"
@@ -183,7 +200,8 @@ const formatPercentage = (percentage: number | null) => (percentage === null ? "
 						:class="fieldFocusClass"
 						:pt="datePickerPt"
 						:aria-label="ctrans('Month or range of months')"
-						@update:modelValue="onPickerChange"
+						@date-select="onMonthClick"
+						@show="onPickerShow"
 						@hide="onPickerHide" />
 					<Button type="tertiary" size="xs" :tooltip="ctrans('Next period')" :aria-label="ctrans('Next period')" @click="shiftPeriod(1)">
 						<template #icon><FontAwesomeIcon icon="fal fa-chevron-right" fixed-width aria-hidden="true" /></template>

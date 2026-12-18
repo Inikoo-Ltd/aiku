@@ -238,6 +238,13 @@ const readableOnRail = (colour: string, theme: typeof useChatThemes[string]): st
         && contrastBetween(mix, theme.line) >= MIN_CONTRAST_ON_HOVERED_ROW) ?? theme.text
 }
 
+const countHues: Record<string, { dark: string, light: string }> = {
+    lime: { dark: '#bef264', light: '#4d7c0f' },
+    teal: { dark: '#5eead4', light: '#0f766e' },
+    purple: { dark: '#d8b4fe', light: '#7e22ce' },
+    rose: { dark: '#fda4af', light: '#be123c' },
+}
+
 const verbaVariables = (theme: typeof useChatThemes[string]): Record<string, string> => {
     const sidebar = theme.dark ? theme.bgAlt : mixColours(theme.bgAlt, theme.text, 0.04)
     const header = theme.dark
@@ -294,6 +301,7 @@ export const applyChatTheme = (key?: string) => {
     root.style.setProperty('--chat-cyan', readableOnRail(railTheme.cyan, railTheme))
     root.style.setProperty('--chat-red', railTheme.red)
     root.style.setProperty('--chat-yellow', readableOnRail(railTheme.yellow, railTheme))
+    Object.entries(countHues).forEach(([hue, shades]) => root.style.setProperty(`--chat-${hue}`, readableOnRail(railTheme.dark ? shades.dark : shades.light, railTheme)))
 
     verbaVariableNames.forEach((name) => root.style.removeProperty(name))
     if (!theme.rail) {
