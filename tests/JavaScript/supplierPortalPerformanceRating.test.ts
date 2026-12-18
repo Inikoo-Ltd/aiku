@@ -61,7 +61,7 @@ const summaryWith = (changes: object | null) => ({
 })
 const customers = (rating: number | null, reviews: number) => ({ customers: { rating, reviews, refund_percent: null, recent: [] } })
 
-const performanceCard = async (props: object) => {
+const card = async (label: string, props: object) => {
 	const html = await renderToString(createSSRApp({
 		render: () => h(component, {
 			supplier: { code: "SUP", name: "Supplier" },
@@ -72,13 +72,16 @@ const performanceCard = async (props: object) => {
 			...props,
 		}),
 	}))
-	const card = html.match(/<article data-card="Performance rating">(.*?)<\/article>/s)
-	assert.ok(card, "the Performance rating card is shown")
+	const found = html.match(new RegExp(`<article data-card="${label}">(.*?)</article>`, "s"))
+	assert.ok(found, `the ${label} card is shown`)
 
-	return { html: card[1], text: card[1].replace(/<!--.*?-->/gs, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }
+	return { html: found[1], text: found[1].replace(/<!--.*?-->/gs, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() }
 }
 
-test("shows the customer rating, the average delivery rating and the CHO time together", async () => {
+const performanceCard = (props: object) => card("Performance rating", props)
+const speedCard = (production: object | null) => card("Speed rating", { summary: summaryWith(production) })
+
+test("shows the customer rating and the average delivery rating, without the CHO time", async () => {
 	const { text } = await performanceCard({
 		summary: summaryWith({}),
 		feedback: customers(4.67, 6),
@@ -87,19 +90,42 @@ test("shows the customer rating, the average delivery rating and the CHO time to
 
 	assert.match(text, /Customer feedback ★ 4\.67 \/ 5 \(6\)/)
 	assert.match(text, /Delivery feedback ★ 4\.33 \/ 5 \(3\)/)
-	assert.match(text, /Production time to CHO 40\.5 days/)
-	assert.match(text, /4\.5 days below the 45 day target/)
-	assert.match(text, /#2 of 7 suppliers in Indonesia/)
+	assert.doesNotMatch(text, /CHO/)
 })
 
 test("a delivery card with only item notes does not count in the delivery rating", async () => {
-	const { text } = await performanceCard({ summary: summaryWith({}), feedback: customers(null, 0), deliveryFeedback: [{ rating: 4 }, { rating: null }] })
+	const { text } = await performanceCard({ feedback: customers(null, 0), deliveryFeedback: [{ rating: 4 }, { rating: null }] })
 
 	assert.match(text, /Delivery feedback ★ 4\.00 \/ 5 \(1\)/)
 })
 
+test("says there is no feedback instead of showing a zero rating", async () => {
+	const { text } = await performanceCard({ feedback: customers(null, 0), deliveryFeedback: [] })
+
+	assert.match(text, /No public reviews yet/)
+	assert.match(text, /No delivery feedback yet/)
+	assert.doesNotMatch(text, /★|NaN/)
+})
+
+test("each rating loads on its own, so a slow one does not hide the other", async () => {
+	const { html, text } = await performanceCard({ feedback: customers(4.5, 2) })
+
+	assert.match(text, /Customer feedback ★ 4\.50/)
+	assert.equal(html.match(/skeleton/g)?.length, 1)
+	assert.doesNotMatch(text, /No delivery feedback yet/)
+})
+
+test("the speed rating shows the CHO time, the gap to the target and the position in the country", async () => {
+	const { html, text } = await speedCard({})
+
+	assert.match(text, /Production time to CHO 40\.5 days/)
+	assert.match(text, /4\.5 days below the 45 day target/)
+	assert.match(text, /#2 of 7 suppliers in Indonesia/)
+	assert.match(html, /bg-green-50/)
+})
+
 test("a supplier slower than the target and with too few orders is told so and not ranked", async () => {
-	const { html, text } = await performanceCard({ summary: summaryWith({ average: 50, position: null }), feedback: customers(null, 0), deliveryFeedback: [] })
+	const { html, text } = await speedCard({ average: 50, position: null })
 
 	assert.match(text, /\+5 days above the 45 day target/)
 	assert.match(html, /bg-amber-50/)
@@ -107,26 +133,17 @@ test("a supplier slower than the target and with too few orders is told so and n
 	assert.doesNotMatch(text, /suppliers in Indonesia/)
 })
 
-test("says there is no data instead of showing a zero rating", async () => {
-	const { text } = await performanceCard({ summary: summaryWith({ average: null, orders: 0, position: null }), feedback: customers(null, 0), deliveryFeedback: [] })
+test("the speed rating says there is not enough data without handed over orders or without a country", async () => {
+	for (const production of [{ average: null, orders: 0, position: null }, null]) {
+		const { text } = await speedCard(production)
 
-	assert.match(text, /No public reviews yet/)
-	assert.match(text, /No delivery feedback yet/)
-	assert.match(text, /Not enough data to rank/)
-	assert.doesNotMatch(text, /★|NaN/)
+		assert.match(text, /Not enough data to rank/)
+		assert.doesNotMatch(text, /NaN|null|target/)
+	}
 })
 
-test("each rating loads on its own, so a slow one does not hide the others", async () => {
-	const { html, text } = await performanceCard({ feedback: customers(4.5, 2) })
+test("the speed rating waits for the summary", async () => {
+	const { text } = await card("Speed rating", {})
 
-	assert.match(text, /Customer feedback ★ 4\.50/)
-	assert.equal(html.match(/skeleton/g)?.length, 2)
-	assert.doesNotMatch(text, /No delivery feedback yet/)
-})
-
-test("a supplier without a country still sees its feedback ratings, without the CHO row", async () => {
-	const { text } = await performanceCard({ summary: { ...summaryWith(null), country: null }, feedback: customers(4.5, 2), deliveryFeedback: [] })
-
-	assert.match(text, /Customer feedback ★ 4\.50/)
-	assert.doesNotMatch(text, /CHO/)
+	assert.equal(text, "loading")
 })

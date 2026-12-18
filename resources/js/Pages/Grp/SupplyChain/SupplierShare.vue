@@ -326,7 +326,6 @@ onMounted(() => {
 					:buyers="loadedDetails?.buyers"
 					:contacts-loading="!loadedDetails"
 					:summary="summary"
-					:sales="sales"
 					:feedback="feedback"
 					:delivery-feedback="delivery_feedback"
 					:open-orders="openOrders"
