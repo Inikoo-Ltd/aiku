@@ -25,6 +25,8 @@ interface PeriodTarget {
     sales_so_far: number
     invoices?: number
     last_year_so_far: number
+    sales_complete_days: number
+    last_year_complete_days: number
     last_year_total: number
     expected: number
     pipeline: { amount: number, orders: number, submitted_amount: number, in_warehouse_amount: number }
@@ -100,10 +102,10 @@ const target = computed(() => periodData.value.target.amount)
 const invoicedWidth = computed(() => percentOf(periodData.value.sales_so_far, target.value))
 
 const versusLastYear = computed(() => {
-    if (!(periodData.value.last_year_so_far > 0)) {
+    if (!(periodData.value.last_year_complete_days > 0)) {
         return null
     }
-    return ((periodData.value.sales_so_far / periodData.value.last_year_so_far) - 1) * 100
+    return ((periodData.value.sales_complete_days / periodData.value.last_year_complete_days) - 1) * 100
 })
 
 const expectedVersusTarget = computed(() => (target.value ? (periodData.value.expected / target.value) * 100 : null))
@@ -219,8 +221,8 @@ const aheadBehindLine = computed(() => {
     const lastYear = periodData.value.chart.last_year
     return thisYearLine.value.map((point: any, index: number) => {
         const isPartialMonth = index === thisYear.length - 1
-        const comparedTo = isPartialMonth ? periodData.value.last_year_so_far : lastYear[index]
-        const sales = isPartialMonth ? periodData.value.sales_so_far : thisYear[index]
+        const comparedTo = isPartialMonth ? periodData.value.last_year_complete_days : lastYear[index]
+        const sales = isPartialMonth ? periodData.value.sales_complete_days : thisYear[index]
         return { x: point.x, y: comparedTo ? Math.round(((sales / comparedTo) - 1) * 1000) / 10 : null }
     })
 })
@@ -282,14 +284,14 @@ const monthRows = computed(() => {
     return lastYear.map((_, index) => {
         const isPartial = index === thisYear.length - 1
         const isForecast = index >= thisYear.length && expected[index] != null && expected[index - 1] != null
-        const lastYearInMonth = isPartial ? periodData.value.last_year_so_far - (lastYear[index - 1] ?? 0) : inMonth(lastYear, index)
+        const lastYearInMonth = isPartial ? periodData.value.last_year_complete_days - (lastYear[index - 1] ?? 0) : inMonth(lastYear, index)
         const sales = index < thisYear.length - 1 ? inMonth(thisYear, index)
-            : isPartial ? periodData.value.sales_so_far - (thisYear[index - 1] ?? 0)
+            : isPartial ? periodData.value.sales_complete_days - (thisYear[index - 1] ?? 0)
             : isForecast ? inMonth(expected, index) : null
         const salesToDate = index < thisYear.length - 1 ? thisYear[index]
-            : isPartial ? periodData.value.sales_so_far
+            : isPartial ? periodData.value.sales_complete_days
             : isForecast ? expected[index] : null
-        const lastYearToDate = isPartial ? periodData.value.last_year_so_far : lastYear[index]
+        const lastYearToDate = isPartial ? periodData.value.last_year_complete_days : lastYear[index]
         return {
             month: index + 1,
             kind: isPartial ? "partial" : isForecast ? "forecast" : index < thisYear.length ? "actual" : "future",
@@ -522,7 +524,7 @@ const donutOptions = {
                     </thead>
                     <tbody>
                         <tr v-for="row in monthRows" :key="row.month" :class="row.kind === 'forecast' ? 'italic text-gray-400' : 'text-gray-700'">
-                            <td class="py-0.5">{{ dayLabel(row.month) }}<span v-if="row.kind === 'partial'" class="text-gray-400"> · {{ ctrans("so far") }}</span><span v-if="row.kind === 'forecast'"> · {{ ctrans("forecast") }}</span></td>
+                            <td class="py-0.5">{{ dayLabel(row.month) }}<span v-if="row.kind === 'partial'" class="text-gray-400"> · {{ ctrans("to yesterday") }}</span><span v-if="row.kind === 'forecast'"> · {{ ctrans("forecast") }}</span></td>
                             <td class="py-0.5 text-right text-gray-500">{{ money(row.lastYear) }}</td>
                             <td class="py-0.5 text-right">{{ row.sales === null ? "—" : money(row.sales) }}</td>
                             <td class="py-0.5 text-right" :class="row.change === null ? '' : row.change < 0 ? 'text-red-600' : 'text-green-600'">{{ row.change === null ? "" : (row.change > 0 ? "+" : "") + row.change.toFixed(1) + "%" }}</td>

@@ -2496,7 +2496,7 @@ test('shop year sales target compares the same days last year, January included,
         ->and($block['remaining_days'])->toBe(296)
         ->and($block['chart']['this_year'])->toBe([1100.0, 3200.0, 3800.0])
         ->and($block['chart']['weekly_versus_last_year'])->toHaveCount(10)
-        ->and(last($block['chart']['weekly_versus_last_year']))->toBe(['x' => 2.323, 'y' => 20.0])
+        ->and(last($block['chart']['weekly_versus_last_year']))->toBe(['x' => 2.29, 'y' => 20.0])
         ->and($block['children'])->toBe([])
         ->and($block['expected'])->toBe(round(3800 + 6500 * (3800 / 3500), 2))
         ->and($block['target']['amount'])->toEqualWithDelta(10000 * (1 + $growth), 0.05)
@@ -2514,6 +2514,15 @@ test('shop year sales target compares the same days last year, January included,
     expect($block['target']['amount'])->toEqualWithDelta(8000 * (1 + $growth) + 5000, 0.05)
         ->and($block['target']['is_default'])->toBeFalse()
         ->and($block['target']['months_set'])->toBe(1);
+
+    $seed(TimeSeriesFrequencyEnum::DAILY, ['2030-03-10' => 400, '2031-03-10' => 50]);
+    $block = GetShopYearSalesTarget::run($shop, null, $today);
+
+    expect($block['sales_so_far'])->toBe(3850.0)
+        ->and($block['last_year_so_far'])->toBe(3900.0)
+        ->and($block['sales_complete_days'])->toBe(3800.0)
+        ->and($block['last_year_complete_days'])->toBe(3500.0)
+        ->and(last($block['chart']['weekly_versus_last_year']))->toBe(['x' => 2.29, 'y' => 20.0]);
 });
 
 test('organisation target adds up its shops, leaving closed shops out of the target', function () {

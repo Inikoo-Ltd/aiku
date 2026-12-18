@@ -257,6 +257,7 @@ class GetShopMonthSalesTarget
         $lastYearDays  = $lastYearStart->daysInMonth;
         $salesSoFar    = array_sum($thisYearDaily);
         $lastYearSoFar = array_sum(array_filter($lastYearDaily, fn ($day) => $day <= $dayOfMonth, ARRAY_FILTER_USE_KEY));
+        $beforeToday   = fn ($day) => $day < $dayOfMonth;
         $remainingDays = $daysInMonth - $dayOfMonth;
         $gap           = $targetAmount === null ? null : max(0, $targetAmount - $salesSoFar - $pipeline['amount']);
         $daysThisWeek  = (int) $today->diffInDays($today->copy()->endOfWeek()->min($monthStart->copy()->endOfMonth())->startOfDay()) + 1;
@@ -270,6 +271,8 @@ class GetShopMonthSalesTarget
             'sales_so_far'     => round($salesSoFar, 2),
             'invoices'         => $invoices,
             'last_year_so_far' => round($lastYearSoFar, 2),
+            'sales_complete_days'     => round(array_sum(array_filter($thisYearDaily, $beforeToday, ARRAY_FILTER_USE_KEY)), 2),
+            'last_year_complete_days' => round(array_sum(array_filter($lastYearDaily, $beforeToday, ARRAY_FILTER_USE_KEY)), 2),
             'last_year_total'  => round(array_sum($lastYearDaily), 2),
             'expected'         => round($restOfMonth !== null ? $salesSoFar + array_sum(array_column($restOfMonth, 0)) : $this->expected($salesSoFar, $lastYearSoFar, $lastYearDaily, $dayOfMonth, $daysInMonth), 2),
             'pipeline'         => $pipeline,

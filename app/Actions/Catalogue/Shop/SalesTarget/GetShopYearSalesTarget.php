@@ -130,6 +130,10 @@ class GetShopYearSalesTarget
             + $this->dailySalesTotal($sales, $shopIds, $lastYearMonthStart, $lastYearSameDay, $currency);
         $lastYearTotal = array_sum($lastYearMonthly);
 
+        $yesterday            = $today->copy()->subDay();
+        $salesCompleteDays    = $salesSoFar - $this->dailySalesTotal($sales, $shopIds, $today, $today, $currency);
+        $lastYearCompleteDays = $lastYearSoFar - $this->dailySalesTotal($sales, $shopIds, $lastYearSameDay, $lastYearSameDay, $currency);
+
         $targets            = $sales['targets']->whereIn('shop_id', $targetShopIds)->values();
         $targetsByShopMonth = $targets->groupBy(fn (ShopSalesTarget $target) => $target->shop_id.'-'.$target->month->month);
 
@@ -159,6 +163,8 @@ class GetShopYearSalesTarget
             'sales_so_far'      => round($salesSoFar, 2),
             'invoices'          => $this->sumInvoiceCounts($sales['invoices'], $shopIds),
             'last_year_so_far'  => round($lastYearSoFar, 2),
+            'sales_complete_days'     => round($salesCompleteDays, 2),
+            'last_year_complete_days' => round($lastYearCompleteDays, 2),
             'last_year_total'   => round($lastYearTotal, 2),
             'expected'          => round($restOfYear !== null ? $salesSoFar + array_sum(array_column($restOfYear, 0)) : $this->expected($salesSoFar, $lastYearSoFar, $lastYearTotal, $today), 2),
             'pipeline'          => $pipeline,
@@ -178,7 +184,7 @@ class GetShopYearSalesTarget
                 'days'      => range(1, 12),
                 'this_year' => $this->cumulative($thisYearMonthly, $monthOfYear),
                 'last_year' => $this->cumulative($lastYearMonthly, 12),
-                'weekly_versus_last_year' => $this->weeklyVersusLastYear($sales, $shopIds, $yearStart, $today, $currency),
+                'weekly_versus_last_year' => $yesterday->lt($yearStart) ? [] : $this->weeklyVersusLastYear($sales, $shopIds, $yearStart, $yesterday, $currency),
                 'forecast'  => $restOfYear !== null ? $this->yearForecastLine($salesSoFar, $thisYearMonthly[$monthOfYear], $monthOfYear, $restOfYear) : null,
             ],
             'children'          => $children,

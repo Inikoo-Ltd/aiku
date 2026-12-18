@@ -89,7 +89,8 @@ class GenerateSalesTargetTips
             'needed_per_day'               => $block['needed_per_day'],
             'needed_this_week'             => $block['needed_this_week'],
             'expected_month_end'           => $block['expected'],
-            'invoiced_same_days_last_year' => $block['last_year_so_far'],
+            'invoiced_until_yesterday'     => $block['sales_complete_days'],
+            'invoiced_same_days_last_year' => $block['last_year_complete_days'],
             'last_year_whole_month'        => $block['last_year_total'],
         ];
     }
