@@ -549,6 +549,10 @@ useSlackLive(() => (hasPrivateDesks.value && myId.value ? "grp.slack-direct." + 
 
 const groupsEl = ref<HTMLElement | null>(null)
 const openGroup = async (group: "channels" | "dms" | "ask" | "alerts") => {
+    if (group === "alerts" && alertsFeed.value) {
+        store.openConversation(alertsFeed.value.ulid)
+        return
+    }
     activeTab.value = "messages"
     if (!layout.messagingSidebar.show) expandSidebar()
     await nextTick()
