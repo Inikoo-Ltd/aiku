@@ -16,6 +16,7 @@ use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * One custom emoji of the Slack workspace, with aiku's copy of its image; an alias ("alias:other") has no image of its own.
+ * A name Slack gets after someone made it in Verba becomes Slack's, with Slack's image: in Slack it can only mean that.
  */
 class StoreSlackEmoji
 {
@@ -27,8 +28,11 @@ class StoreSlackEmoji
     {
         $aliasFor = str_starts_with($value, 'alias:') ? substr($value, 6) : null;
         $emoji    = SlackEmoji::createOrFirst(['name' => $name]);
+        if (!$emoji->is_from_slack) {
+            $emoji->media_id = null;
+        }
         $urlChanged = $emoji->url !== ($aliasFor ? null : $value);
-        $emoji->fill(['alias_for' => $aliasFor, 'url' => $aliasFor ? null : $value, 'removed_in_slack_at' => null])->save();
+        $emoji->fill(['alias_for' => $aliasFor, 'url' => $aliasFor ? null : $value, 'removed_in_slack_at' => null, 'is_from_slack' => true, 'removed_at' => null])->save();
 
         if (!$aliasFor && ($urlChanged || !$emoji->media_id)) {
             $this->copyImage($emoji);
@@ -57,12 +61,12 @@ class StoreSlackEmoji
      */
     public function markRemoved(array $names): int
     {
-        return SlackEmoji::whereIn('name', $names)->whereNull('removed_in_slack_at')->update(['removed_in_slack_at' => now()]);
+        return SlackEmoji::fromSlack()->whereIn('name', $names)->whereNull('removed_in_slack_at')->update(['removed_in_slack_at' => now()]);
     }
 
     private function rename(string $oldName, string $newName, string $value): void
     {
-        $emoji = SlackEmoji::where('name', $oldName)->first();
+        $emoji = SlackEmoji::fromSlack()->where('name', $oldName)->first();
         if (!$emoji || SlackEmoji::where('name', $newName)->exists()) {
             $this->markRemoved([$oldName]);
             $this->handle($newName, $value);
@@ -71,7 +75,7 @@ class StoreSlackEmoji
         }
 
         $emoji->update(['name' => $newName]);
-        SlackEmoji::where('alias_for', $oldName)->update(['alias_for' => $newName]);
+        SlackEmoji::fromSlack()->where('alias_for', $oldName)->update(['alias_for' => $newName]);
         $this->handle($newName, $value);
     }
 

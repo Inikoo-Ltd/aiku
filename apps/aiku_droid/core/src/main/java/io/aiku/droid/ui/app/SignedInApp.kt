@@ -235,6 +235,7 @@ import io.aiku.droid.ui.navigation.HomeRoute
 import io.aiku.droid.ui.navigation.InboxRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
 import io.aiku.droid.ui.verba.LIVE_VERBA_LIST_EVENTS
+import io.aiku.droid.ui.verba.LIVE_VERBA_COUNT_EVENTS
 import io.aiku.droid.ui.verba.LocalVerbaHub
 import io.aiku.droid.ui.verba.LocalVerbaClient
 import io.aiku.droid.ui.verba.LocalVerbaPhonePush
@@ -437,6 +438,7 @@ private fun WarehouseApp(
         LifecycleEventEffect(Lifecycle.Event.ON_START) { verbaHub.refresh() }
         LaunchedEffect(verbaHub) { container.pushInbox.arrivals.collect { verbaHub.refresh() } }
         LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_VERBA_LIST_EVENTS, live = container.liveUpdates) { verbaHub.refresh() }
+        LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_VERBA_COUNT_EVENTS, live = container.liveUpdates) { verbaHub.refreshCounts() }
     }
     val isClockingSessionExpired by clockingViewModel.isSessionExpired.collectAsStateWithLifecycle()
     val isHrSessionExpired = listOfNotNull(
@@ -1091,6 +1093,7 @@ fun verbaTabOf(section: String): MainTab = when (section) {
     VerbaSections.DESKS -> MainTab.VerbaDesks
     VerbaSections.ACTIVITY -> MainTab.VerbaActivity
     VerbaSections.CALLS -> MainTab.VerbaCalls
+    VerbaSections.ALERTS -> MainTab.VerbaAlerts
     else -> MainTab.Home
 }
 
@@ -1201,6 +1204,7 @@ private class NavControllerNavigator(
             MainTab.VerbaDesks -> VerbaRoute(VerbaSections.DESKS)
             MainTab.VerbaActivity -> VerbaRoute(VerbaSections.ACTIVITY)
             MainTab.VerbaCalls -> VerbaRoute(VerbaSections.CALLS)
+            MainTab.VerbaAlerts -> VerbaRoute(VerbaSections.ALERTS)
         }
         val owner = RouteOwners.ownerOf(route)
         if (owner != null && owner != app) {

@@ -691,12 +691,7 @@ const submitEdit = () => {
 				</template>
 
 				<template #cell(actions)="{ item: leave }">
-					<div
-						v-if="
-							leave.status === 'pending' &&
-							typeOptions.find((opt) => opt.value === leave.type)?.category ===
-								'medical'
-						">
+					<div v-if="leave.is_editable_by_employee">
 						<Button
 							@click="openEditModal(leave)"
 							:label="ctrans('Edit')"

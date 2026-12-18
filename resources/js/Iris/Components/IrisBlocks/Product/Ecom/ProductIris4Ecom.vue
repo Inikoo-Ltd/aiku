@@ -574,7 +574,7 @@ onMounted(async () => {
                         <div class="col-span-3 space-y-1.5 pt-1.5">
                             <div>
                                 <span class="font-bold">{{ locale.currencyFormat(currency?.code, product.price || 0) }}</span>
-                                <template v-if="product.units > 1">
+                                <template v-if="product.units > 0 && product.units != 1">
                                     ({{ locale.currencyFormat(currency?.code, product.price_per_unit || 0) }}/{{ product.unit }})
                                 </template>
                                 <template v-else>/{{ product.unit }}</template>
@@ -582,7 +582,7 @@ onMounted(async () => {
 
                             <div v-if="bestOffer" :class="discountedPriceColorClass">
                                 <span class="font-bold">{{ locale.currencyFormat(currency?.code, product.discounted_price || 0) }}</span>
-                                <template v-if="product.units > 1">
+                                <template v-if="product.units > 0 && product.units != 1">
                                     ({{ locale.currencyFormat(currency?.code, product.discounted_price_per_unit || 0) }}/{{ product.unit }})
                                 </template>
                                 <template v-else>/{{ product.unit }}</template>
@@ -650,7 +650,7 @@ onMounted(async () => {
                         <EcomAddToBasketv2 v-if="!showSizesTable && (product.stock > 0 || product.pre_order)" ref="_desktopAddToBasket" v-model:product="product"
                             :customerData="customerData" :specialOfferPercentageOff="specialOfferPercentageOff" :key="keyCustomer" :holdQuantity="showPriceLadder" :sizeLabel="currentSizeLabel"
                             :buttonStyle="getStyles(fieldValue?.button?.properties, screenType)" class="button-basket" />
-                        <ButtonOutOfStock v-else-if="!(product.stock > 0 || product.pre_order)" :product="product" />
+                        <ButtonOutOfStock :customerData="customerData" v-else-if="!(product.stock > 0 || product.pre_order)" :product="product" />
                     </div>
 
                     <LinkIris v-else-if="!showSizesTable" :href="urlLoginWithRedirect()"
@@ -840,7 +840,7 @@ onMounted(async () => {
                     <div class="col-span-3 space-y-1.5 pt-1.5">
                         <div>
                             <span class="font-bold">{{ locale.currencyFormat(currency?.code, product.price || 0) }}</span>
-                            <template v-if="product.units > 1">
+                            <template v-if="product.units > 0 && product.units != 1">
                                 ({{ locale.currencyFormat(currency?.code, product.price_per_unit || 0) }}/{{ product.unit }})
                             </template>
                             <template v-else>/{{ product.unit }}</template>
@@ -848,7 +848,7 @@ onMounted(async () => {
 
                         <div v-if="bestOffer" :class="discountedPriceColorClass">
                             <span class="font-bold">{{ locale.currencyFormat(currency?.code, product.discounted_price || 0) }}</span>
-                            <template v-if="product.units > 1">
+                            <template v-if="product.units > 0 && product.units != 1">
                                 ({{ locale.currencyFormat(currency?.code, product.discounted_price_per_unit || 0) }}/{{ product.unit }})
                             </template>
                             <template v-else>/{{ product.unit }}</template>
@@ -923,7 +923,7 @@ onMounted(async () => {
                 <EcomAddToBasketv2 v-if="!showSizesTable && (product.stock > 0 || product.pre_order)" ref="_mobileAddToBasket" v-model:product="product"
                     :customerData="customerData" :specialOfferPercentageOff="specialOfferPercentageOff" :key="keyCustomer" :holdQuantity="showPriceLadder" :sizeLabel="currentSizeLabel"
                     :buttonStyle="getStyles(fieldValue?.button?.properties, screenType)" class="button-basket w-full" />
-                <ButtonOutOfStock v-else-if="!(product.stock > 0 || product.pre_order)" :product="product" />
+                <ButtonOutOfStock :customerData="customerData" v-else-if="!(product.stock > 0 || product.pre_order)" :product="product" />
             </template>
 
             <LinkIris v-else-if="!showSizesTable" :href="urlLoginWithRedirect()"

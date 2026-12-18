@@ -104,6 +104,26 @@ class VerbaRateLimiter(private val perSecond: Double, private val burst: Double 
     }
 }
 
+class VerbaMeetingCodes {
+    private val codes = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    fun rememberCode(code: String) {
+        code.takeIf { it.isNotBlank() }?.let(codes::add)
+    }
+
+    fun rememberLink(link: String?) {
+        codeOf(link)?.let(::rememberCode)
+    }
+
+    fun canEnd(meetingUrl: String?): Boolean = codeOf(meetingUrl)?.let { it in codes } == true
+
+    companion object {
+        val madeHere = VerbaMeetingCodes()
+
+        fun codeOf(link: String?): String? = (VerbaLinks.targetOf(link?.trim()) as? VerbaLinkTarget.Meeting)?.code
+    }
+}
+
 object VerbaCallData {
     val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 

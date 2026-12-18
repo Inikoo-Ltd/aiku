@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">Forwarded</string>
     <string name="verba_forward_failed">The message was not forwarded</string>
     <string name="verba_search_in_chat">Search in chat</string>
-    <string name="verba_search_close">Close search</string>
-    <string name="verba_search_position">%1$d of %2$d</string>
-    <string name="verba_search_older">Older match</string>
-    <string name="verba_search_newer">Newer match</string>
 
     <string name="verba_join_title">Join Verba</string>
     <string name="verba_join_body">Connect your Slack to Verba to write in direct messages and work chats.</string>
@@ -269,4 +265,40 @@
     <string name="verba_settings_translate_body">Messages from others show in your language. Tap Show original under one to read what was written.</string>
     <string name="verba_action_show_original">Show original</string>
     <string name="verba_personal_notes">Personal notes</string>
+
+    <string name="verba_section_alerts">Alerts</string>
+    <string name="verba_alerts_needs_look">Alerts: something needs a look</string>
+    <string name="verba_alerts_only_aiku">Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.</string>
+    <string name="verba_alert_needs_someone">Needs someone</string>
+    <string name="verba_alert_on_it">%1$s is on it</string>
+    <string name="verba_alert_someone_on_it">Someone is on it</string>
+    <string name="verba_alert_resolved_by">Resolved by %1$s</string>
+    <string name="verba_alert_resolved">Resolved</string>
+    <string name="verba_alert_last_seen">Last seen %1$s</string>
+    <string name="verba_alert_just_now">just now</string>
+    <string name="verba_alert_take">I\'m on it</string>
+    <string name="verba_alert_resolve">Resolve</string>
+    <string name="verba_alert_failed">The alert could not be changed. Try again.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Fired %1$d time</item>
+        <item quantity="other">Fired %1$d times</item>
+    </plurals>
+
+    <string name="verba_me_you">You: %1$s</string>
+    <string name="verba_me_active">Active</string>
+    <string name="verba_me_paused_until">Notifications paused until %1$s</string>
+    <string name="verba_me_paused_until_back_on">Notifications paused until you turn them back on</string>
+    <string name="verba_me_status_until">until %1$s</string>
+    <string name="verba_me_status_until_cleared">until you clear it</string>
+    <string name="verba_me_set_status">Set a status</string>
+    <string name="verba_me_pause">Pause notifications</string>
+    <string name="verba_me_resume">Resume notifications</string>
+    <string name="verba_me_pause_30">For 30 minutes</string>
+    <string name="verba_me_pause_60">For 1 hour</string>
+    <string name="verba_me_pause_240">For 4 hours</string>
+    <string name="verba_me_pause_480">For 8 hours</string>
+    <string name="verba_me_pause_until_back_on">Until I turn it back on</string>
+    <string name="verba_me_dark_mode">Dark mode</string>
+    <string name="verba_me_settings">Settings</string>
+    <string name="verba_me_sign_out">Sign out</string>
 </resources>

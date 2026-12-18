@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">Doorgestuurd</string>
     <string name="verba_forward_failed">Het bericht is niet doorgestuurd</string>
     <string name="verba_search_in_chat">Zoeken in chat</string>
-    <string name="verba_search_close">Zoeken sluiten</string>
-    <string name="verba_search_position">%1$d van %2$d</string>
-    <string name="verba_search_older">Oudere treffer</string>
-    <string name="verba_search_newer">Nieuwere treffer</string>
 
     <string name="verba_join_title">Lid worden van Verba</string>
     <string name="verba_join_body">Koppel je Slack aan Verba om te schrijven in directe berichten en werkchats.</string>
@@ -269,4 +265,40 @@
     <string name="verba_settings_translate_body">Berichten van anderen verschijnen in jouw taal. Tik eronder op Origineel tonen om te lezen wat er geschreven is.</string>
     <string name="verba_action_show_original">Origineel tonen</string>
     <string name="verba_personal_notes">Persoonlijke notities</string>
+
+    <string name="verba_section_alerts">Waarschuwingen</string>
+    <string name="verba_alerts_needs_look">Waarschuwingen: er moet iets bekeken worden</string>
+    <string name="verba_alerts_only_aiku">Alleen Aiku plaatst nieuwe berichten in Waarschuwingen. Kies Antwoorden bij een waarschuwing om erover te praten.</string>
+    <string name="verba_alert_needs_someone">Heeft iemand nodig</string>
+    <string name="verba_alert_on_it">%1$s is ermee bezig</string>
+    <string name="verba_alert_someone_on_it">Iemand is ermee bezig</string>
+    <string name="verba_alert_resolved_by">Opgelost door %1$s</string>
+    <string name="verba_alert_resolved">Opgelost</string>
+    <string name="verba_alert_last_seen">Laatst gezien %1$s</string>
+    <string name="verba_alert_just_now">zojuist</string>
+    <string name="verba_alert_take">Ik ben ermee bezig</string>
+    <string name="verba_alert_resolve">Oplossen</string>
+    <string name="verba_alert_failed">De melding kon niet worden gewijzigd. Probeer het opnieuw.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">%1$d keer afgegaan</item>
+        <item quantity="other">%1$d keer afgegaan</item>
+    </plurals>
+
+    <string name="verba_me_you">Jij: %1$s</string>
+    <string name="verba_me_active">Actief</string>
+    <string name="verba_me_paused_until">Meldingen gepauzeerd tot %1$s</string>
+    <string name="verba_me_paused_until_back_on">Meldingen gepauzeerd totdat je ze weer aanzet</string>
+    <string name="verba_me_status_until">tot %1$s</string>
+    <string name="verba_me_status_until_cleared">totdat je hem wist</string>
+    <string name="verba_me_set_status">Status instellen</string>
+    <string name="verba_me_pause">Meldingen pauzeren</string>
+    <string name="verba_me_resume">Meldingen hervatten</string>
+    <string name="verba_me_pause_30">Voor 30 minuten</string>
+    <string name="verba_me_pause_60">Voor 1 uur</string>
+    <string name="verba_me_pause_240">Voor 4 uur</string>
+    <string name="verba_me_pause_480">Voor 8 uur</string>
+    <string name="verba_me_pause_until_back_on">Totdat ik het weer aanzet</string>
+    <string name="verba_me_dark_mode">Donkere modus</string>
+    <string name="verba_me_settings">Instellingen</string>
+    <string name="verba_me_sign_out">Afmelden</string>
 </resources>

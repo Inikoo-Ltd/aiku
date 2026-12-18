@@ -66,6 +66,10 @@ function formatLine(line: string, options: RenderOptions): string {
     if (bullet) {
         return `${bullet[1]}<span class="md-bullet">•</span> ${formatInline(escapeHtml(bullet[2]), options)}`
     }
+    const numbered = /^(\s*)(\d{1,9}[.)])\s+(.*)$/.exec(line)
+    if (numbered) {
+        return `${numbered[1]}<span class="md-bullet md-number">${numbered[2]}</span> ${formatInline(escapeHtml(numbered[3]), options)}`
+    }
     return formatInline(escapeHtml(line), options)
 }
 
@@ -96,6 +100,7 @@ interface SlackNode {
     user_name?: string
     user_id?: number | null
     channel_name?: string
+    range?: string
     elements?: SlackNode[]
     children?: SlackNode[]
     nodes?: SlackNode[]
@@ -139,6 +144,13 @@ export function setPersonNamer(namer: (userId: number | null | undefined, name: 
 
 export function slackNodesText(nodes: unknown[] | null | undefined): string {
     return (nodes ?? []).map((node) => slackNodeText(node as SlackNode)).join("").replace(/\n{3,}/g, "\n\n").trim()
+}
+
+export function callsEveryoneIn(nodes: unknown[] | null | undefined): boolean {
+    return (nodes ?? []).some((item) => {
+        const node = item as SlackNode
+        return (node.type === "broadcast" && (node.range === "here" || node.range === "channel")) || callsEveryoneIn(node.elements ?? node.children ?? node.nodes)
+    })
 }
 
 export function mentionsIn(nodes: unknown[] | null | undefined): Mention[] {

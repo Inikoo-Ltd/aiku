@@ -12,10 +12,41 @@ struct VerbaCallTile: Identifiable {
     let screen: VideoTrack?
 }
 
+enum VerbaCallDataMode: String, CaseIterable, Sendable {
+    case auto, low, audio
+
+    private static let key = "verba.call.dataMode"
+
+    static var remembered: VerbaCallDataMode {
+        UserDefaults.standard.string(forKey: key).flatMap(VerbaCallDataMode.init(rawValue:)) ?? .auto
+    }
+
+    func remember() {
+        UserDefaults.standard.set(rawValue, forKey: Self.key)
+    }
+
+    var title: String {
+        switch self {
+        case .auto: "Auto"
+        case .low: "Low data"
+        case .audio: "Audio only"
+        }
+    }
+
+    var hint: String {
+        switch self {
+        case .auto: "Best quality your connection allows."
+        case .low: "Smaller video both ways, for a slow network."
+        case .audio: "No camera video either way. Voices and shared screens stay."
+        }
+    }
+}
+
 struct VerbaCallRoomEvents: Sendable {
     let changed: @MainActor @Sendable () -> Void
     let disconnected: @MainActor @Sendable () -> Void
     let chat: @MainActor @Sendable (_ identity: String, _ name: String, _ text: String) -> Void
+    let mark: @MainActor @Sendable (_ identity: String, _ name: String, _ mark: VerbaCallMark) -> Void
 }
 
 @MainActor
@@ -25,6 +56,7 @@ final class VerbaCallRoom {
 
     let room: Room
     private let listener: VerbaCallRoomListener
+    private var appliedQuality: [String: VideoQuality] = [:]
 
     init(events: VerbaCallRoomEvents) {
         listener = VerbaCallRoomListener(events: events)
@@ -47,8 +79,33 @@ final class VerbaCallRoom {
         _ = try? await room.localParticipant.setMicrophone(enabled: isOn)
     }
 
-    func setCamera(isOn: Bool) async {
-        _ = try? await room.localParticipant.setCamera(enabled: isOn)
+    func setCamera(isOn: Bool, dataMode: VerbaCallDataMode = .auto) async {
+        let options = dataMode == .low ? CameraCaptureOptions(dimensions: .h360_169, fps: 15) : nil
+        _ = try? await room.localParticipant.setCamera(enabled: isOn && dataMode != .audio, captureOptions: options)
+    }
+
+    func switchCamera() async {
+        let track = room.localParticipant.firstCameraPublication?.track as? LocalVideoTrack
+        _ = try? await (track?.capturer as? CameraCapturer)?.switchCameraPosition()
+    }
+
+    func apply(_ dataMode: VerbaCallDataMode) async {
+        for participant in room.remoteParticipants.values {
+            for publication in participant.trackPublications.values {
+                guard let remote = publication as? RemoteTrackPublication, remote.kind == .video else { continue }
+                let isScreen = remote.source == .screenShareVideo
+                if dataMode == .audio, !isScreen {
+                    try? await remote.set(subscribed: false)
+                    continue
+                }
+                try? await remote.set(subscribed: true)
+                let quality: VideoQuality = dataMode == .low && !isScreen ? .low : .high
+                if appliedQuality[remote.sid.stringValue] != quality {
+                    appliedQuality[remote.sid.stringValue] = quality
+                    try? await remote.set(videoQuality: quality)
+                }
+            }
+        }
     }
 
     func setSpeaker(isOn: Bool) {
@@ -63,6 +120,10 @@ final class VerbaCallRoom {
         } catch {
             return false
         }
+    }
+
+    func sendMark(_ data: Data) async {
+        try? await room.localParticipant.publish(data: data, options: DataPublishOptions(topic: VerbaCallMark.topic, reliable: true))
     }
 
     func tiles(personID: (String) -> Int?) -> [VerbaCallTile] {
@@ -158,9 +219,15 @@ private final class VerbaCallRoomListener: NSObject, RoomDelegate, @unchecked Se
     }
 
     func room(_ room: Room, participant: RemoteParticipant?, didReceiveData data: Data, forTopic topic: String, encryptionType: EncryptionType) {
-        guard topic == VerbaCallRoom.chatTopic, let participant, let text = VerbaCallRoom.chatText(from: data) else { return }
+        guard let participant else { return }
         let identity = participant.identity?.stringValue ?? ""
         let name = participant.name ?? ""
+        if topic == VerbaCallMark.topic, let mark = VerbaCallMark.read(data) {
+            let received = events.mark
+            Task { @MainActor in received(identity, name, mark) }
+            return
+        }
+        guard topic == VerbaCallRoom.chatTopic, let text = VerbaCallRoom.chatText(from: data) else { return }
         let chat = events.chat
         Task { @MainActor in chat(identity, name, text) }
     }

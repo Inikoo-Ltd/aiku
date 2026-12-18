@@ -781,13 +781,24 @@ test('HELP-5291 a liquid sold by volume has its net weight emptied, which marks 
     expect(fn () => UpdateProductDevelopmentChecklistItem::make()->action($netWeight->fresh(), $this->user, ['operation' => 'save', 'value' => null]))->toThrow(ValidationException::class)
         ->and($tradeUnit->fresh()->net_weight)->toBe(100);
 
+    app()->setLocale('zh-Hans');
+    $chineseError = null;
+    try {
+        UpdateProductDevelopmentChecklistItem::make()->action($netWeight->fresh(), $this->user, ['operation' => 'save', 'value' => null]);
+    } catch (ValidationException $exception) {
+        $chineseError = $exception->errors()['value'][0];
+    }
+    expect($chineseError)->toBe('请输入净重，液体请先填写净容量');
+
     App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($tradeUnit->fresh(), ['net_volume' => 120]);
     UpdateProductDevelopmentChecklistItem::make()->action($netWeight->fresh(), $this->user, ['operation' => 'save', 'value' => null]);
 
     expect($tradeUnit->fresh()->net_weight)->toBeNull()
         ->and($tradeUnit->fresh()->net_volume)->toBe(120)
         ->and($netWeight->fresh()->state)->toBe(ProductDevelopmentChecklistItemStateEnum::NOT_APPLICABLE)
-        ->and($netWeight->fresh()->na_reason)->toBe('Sold by volume');
+        ->and($netWeight->fresh()->na_reason)->toBe('Sold by volume')
+        ->and(__($netWeight->fresh()->na_reason))->toBe('按容量销售');
+    app()->setLocale('en');
 
     App\Actions\Goods\TradeUnit\UpdateTradeUnit::make()->action($tradeUnit->fresh(), ['net_weight' => null]);
     expect($tradeUnit->fresh()->net_weight)->toBeNull();

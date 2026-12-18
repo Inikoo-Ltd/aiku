@@ -70,6 +70,8 @@ data class VerbaConversation(
     @SerialName("is_alerts_feed") val isAlertsFeed: Boolean = false,
     @SerialName("pinned_count") val pinnedCount: Int? = null,
     val team: VerbaTeam? = null,
+    @SerialName("slack_attached") val isSlackAttached: Boolean = false,
+    @SerialName("can_attach_slack") val canAttachSlack: Boolean = false,
 ) {
     val isOps: Boolean get() = contextType != null
     val isDirect: Boolean get() = type == "dm"
@@ -137,14 +139,78 @@ data class VerbaMessage(
     val call: JsonObject? = null,
     val question: JsonElement? = null,
     @SerialName("is_alert_note") val isAlertNote: Boolean = false,
+    val alert: VerbaAlert? = null,
+    val approval: VerbaApproval? = null,
+    val assistant: VerbaAssistant? = null,
     @SerialName("created_at") val createdAt: String? = null,
 ) {
     val hasQuestion: Boolean get() = question != null && question !is JsonNull
+    val questionInfo: VerbaQuestion?
+        get() = (question as? JsonObject)?.let { runCatching { VerbaJson.json.decodeFromJsonElement(VerbaQuestion.serializer(), it) }.getOrNull() }
     val reactionsByEmoji: Map<String, List<Long>> get() = VerbaJson.longListsOf(reactions)
     val translationsByLanguage: Map<String, String> get() = VerbaJson.stringsOf(translations)
     fun translationFor(languageId: Long?): String? = languageId?.let { translationsByLanguage[it.toString()] }?.takeIf { it != body }
     val isCallEntry: Boolean get() = call != null
 }
+
+@Serializable
+data class VerbaAlert(
+    val id: Long,
+    val status: String = OPEN,
+    val occurrences: Int = 1,
+    @SerialName("last_seen_at") val lastSeenAt: String? = null,
+    @SerialName("acknowledged_by") val acknowledgedBy: String? = null,
+    @SerialName("acknowledged_at") val acknowledgedAt: String? = null,
+    @SerialName("resolved_by") val resolvedBy: String? = null,
+    @SerialName("resolved_at") val resolvedAt: String? = null,
+) {
+    val isOpen: Boolean get() = status == OPEN
+    val isResolved: Boolean get() = status == RESOLVED
+
+    companion object {
+        const val OPEN = "open"
+        const val ACKNOWLEDGED = "acknowledged"
+        const val RESOLVED = "resolved"
+    }
+}
+
+@Serializable
+data class VerbaApproval(
+    val ulid: String,
+    val status: String = EXPIRED,
+    val tool: String = "",
+    val details: String? = null,
+) {
+    val isPending: Boolean get() = status == PENDING
+
+    companion object {
+        const val PENDING = "pending"
+        const val APPROVED = "approved"
+        const val DECLINED = "declined"
+        const val EXPIRED = "expired"
+
+        fun decidedStatusOf(status: String?): String = status?.takeIf { it == APPROVED || it == DECLINED } ?: EXPIRED
+    }
+}
+
+@Serializable
+data class VerbaQuestion(
+    val route: String? = null,
+    val status: String? = null,
+    @SerialName("is_private") val isPrivate: Boolean = false,
+    @SerialName("is_shared") val isShared: Boolean = false,
+    val asker: String? = null,
+) {
+    companion object {
+        const val OWN_ASSISTANT = "own_assistant"
+        const val WAITING = "waiting"
+        const val WORKING = "working"
+        const val ANSWERED = "answered"
+    }
+}
+
+@Serializable
+data class VerbaAssistant(val of: String? = null, val share: String? = null)
 
 @Serializable
 data class VerbaMessages(val data: List<VerbaMessage> = emptyList())
@@ -198,6 +264,7 @@ data class VerbaSettings(
     @SerialName("polish_button") val polishButton: String = "polish_and_send",
     @SerialName("chat_auto_translate") val isAutoTranslate: Boolean = true,
     val starred: List<String> = emptyList(),
+    val categories: List<VerbaChatCategory> = emptyList(),
     val nicknames: Map<String, String> = emptyMap(),
     @SerialName("calls_enabled") val isCallsEnabled: Boolean = false,
     val join: VerbaJoinState = VerbaJoinState(),
@@ -207,6 +274,14 @@ data class VerbaSettings(
     fun isStarred(key: String): Boolean = key in starred
     fun nicknameOf(userId: Long): String? = nicknames[userId.toString()]?.takeIf { it.isNotBlank() }
 }
+
+@Serializable
+data class VerbaChatCategory(
+    val id: String,
+    val section: String,
+    val name: String,
+    val items: List<String> = emptyList(),
+)
 
 @Serializable
 data class VerbaSettingsEnvelope(val data: VerbaSettings)
@@ -266,6 +341,7 @@ data class VerbaSlackDesks(
     @SerialName("slack_live_team_channels") val liveTeamChannels: List<String> = emptyList(),
     @SerialName("desk_starred") val starred: List<String> = emptyList(),
     @SerialName("slack_listed_channels") val listedChannels: List<VerbaListedDesk> = emptyList(),
+    @SerialName("is_verba_admin") val isVerbaAdmin: Boolean = false,
 ) {
     val everyChannel: List<VerbaSlackChannel> get() = (channels + privateChannels.map { it.copy(isPrivate = true) }).distinctBy { it.id }
 
@@ -283,7 +359,25 @@ data class VerbaSlackDesksEnvelope(val data: VerbaSlackDesks)
 data class VerbaSlackWrite(
     val allowed: Boolean = false,
     val reason: String? = null,
+    @SerialName("stand_in") val isStandIn: Boolean = false,
     @SerialName("max_file_bytes") val maxFileBytes: Long? = null,
+    @SerialName("max_large_file_bytes") val maxLargeFileBytes: Long? = null,
+    val people: List<VerbaSlackMentionable> = emptyList(),
+) {
+    val canSend: Boolean get() = allowed && (reason == null || isStandIn)
+}
+
+@Serializable
+data class VerbaSlackMentionable(val id: String, val label: String = "", val outside: Boolean = false)
+
+@Serializable
+data class VerbaSlackGapAuthor(@SerialName("user_id") val userId: Long, val name: String = "", val asked: Boolean = false)
+
+@Serializable
+data class VerbaSlackGaps(
+    val workspace: String? = null,
+    val mine: Boolean = false,
+    val others: List<VerbaSlackGapAuthor> = emptyList(),
 )
 
 @Serializable
@@ -302,6 +396,8 @@ data class VerbaSlackChannelHeader(
     val write: VerbaSlackWrite = VerbaSlackWrite(),
     val bookmarks: List<VerbaSlackBookmark> = emptyList(),
     @SerialName("is_mine") val isMine: Boolean? = null,
+    @SerialName("is_listed") val isListed: Boolean? = null,
+    @SerialName("direct_gaps") val directGaps: VerbaSlackGaps? = null,
     @SerialName("pinned_count") val pinnedCount: Int = 0,
     val wallpaper: VerbaWallpaper? = null,
     @SerialName("wallpaper_is_set") val isWallpaperSet: Boolean = false,
@@ -336,6 +432,7 @@ data class VerbaSlackMessage(
     val reactions: List<VerbaSlackReaction> = emptyList(),
     @SerialName("my_reactions") val myReactions: List<String> = emptyList(),
     val files: JsonElement? = null,
+    @SerialName("voice_listened_by") val voiceListenedBy: List<Long> = emptyList(),
 ) {
     val text: String get() = VerbaJson.textOf(nodes).trim()
 
@@ -355,13 +452,20 @@ data class VerbaSlackMessages(
 data class VerbaUpload(val name: String, val mimeType: String, val sizeBytes: Long?, val open: () -> java.io.InputStream?) {
     val isVideo: Boolean get() = mimeType.startsWith("video/") || name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
 
-    val maxBytes: Long get() = if (isVideo) VIDEO_MAX_BYTES else FILE_MAX_BYTES
+    val isChunkedVideo: Boolean get() = sizeBytes != null && name.length <= MAX_NAME_LENGTH && name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
+
+    val maxBytes: Long get() = when {
+        isChunkedVideo -> VerbaChunks.CHUNKED_VIDEO_MAX_BYTES
+        isVideo -> VIDEO_MAX_BYTES
+        else -> FILE_MAX_BYTES
+    }
 
     val isTooBig: Boolean get() = (sizeBytes ?: 0L) > maxBytes
 
     companion object {
         const val VIDEO_MAX_BYTES = 100L * 1024L * 1024L
         const val FILE_MAX_BYTES = 25L * 1024L * 1024L
+        const val MAX_NAME_LENGTH = 200
         val VIDEO_EXTENSIONS = setOf("mp4", "m4v", "mov", "qt", "webm", "mkv", "avi", "3gp", "3g2", "mpeg", "mpg", "ogv", "wmv", "flv", "ts", "mts", "m2ts")
     }
 }
@@ -381,6 +485,7 @@ object VerbaSections {
     const val DESKS = "desks"
     const val ACTIVITY = "activity"
     const val CALLS = "calls"
+    const val ALERTS = "alerts"
 
-    val all = listOf(HOME, OPS, VERBS, DESKS, ACTIVITY, CALLS)
+    val all = listOf(HOME, OPS, VERBS, DESKS, ACTIVITY, CALLS, ALERTS)
 }

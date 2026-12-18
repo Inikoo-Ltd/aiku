@@ -7,12 +7,13 @@ import { ctrans } from "@/Composables/useTrans"
 import Fieldset from "primevue/fieldset"
 
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
-import { faHelmetBattle, faStar, faGlobe, faUserHardHat } from "@fas"
+import { faHelmetBattle, faStar, faGlobe, faUserHardHat, faUserSlash } from "@fas"
 import { faClipboardCheck, faCircle, faStore, faPeopleArrows, faAd } from "@fal"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { routeType } from "@/types/route"
+import { useFormatTime } from "@/Composables/useFormatTime"
 
-library.add(faClipboardCheck, faHelmetBattle, faStar, faCircle, faGlobe, faUserHardHat, faStore, faPeopleArrows, faAd)
+library.add(faClipboardCheck, faHelmetBattle, faStar, faCircle, faGlobe, faUserHardHat, faStore, faPeopleArrows, faAd, faUserSlash)
 
 const props = defineProps<{
     form: {
@@ -41,6 +42,13 @@ const props = defineProps<{
         current_organisation: {
             slug: string
             name: string
+        }
+        // Organisations where the user's only employee record is one they left: positions there give no access
+        left_employments?: {
+            [organisationSlug: string]: {
+                left_at: string | null
+                url: string
+            }
         }
         updatePseudoJobPositionsRoute: routeType
         updateOrganisationPermissionsRoute: routeType
@@ -388,10 +396,18 @@ const organisationPositionCounts = ref({})
                     <div class="flex items-center gap-x-1.5">
                         <FontAwesomeIcon v-if="organisation.type_icon" v-tooltip="organisation.type_icon.tooltip" :icon="organisation.type_icon.icon" class="opacity-60" fixed-width aria-hidden="true" />
                         {{ organisation.name }}
-                        <FontAwesomeIcon v-if="fieldData.current_organisation?.slug === organisation.slug" v-tooltip="ctrans('Employee in this company')" icon="fas fa-star" class="opacity-50 text-xxs" fixed-width
+                        <FontAwesomeIcon v-if="fieldData.current_organisation?.slug === organisation.slug && !fieldData.left_employments?.[organisation.slug]" v-tooltip="ctrans('Employee in this company')" icon="fas fa-star" class="opacity-50 text-xxs" fixed-width
                                          aria-hidden="true" />
+                        <span v-if="fieldData.left_employments?.[organisation.slug]"
+                              class="inline-flex items-center gap-x-1 rounded bg-red-600 px-1.5 py-0.5 text-xs font-semibold text-white whitespace-nowrap">
+                            <FontAwesomeIcon icon="fas fa-user-slash" fixed-width aria-hidden="true" />
+                            {{ fieldData.left_employments[organisation.slug].left_at
+                                ? ctrans("Left :date", { date: useFormatTime(fieldData.left_employments[organisation.slug].left_at, { formatTime: "dd MMM yyyy" }) })
+                                : ctrans("Left") }}
+                        </span>
                     </div>
-                    <div v-tooltip="ctrans('Number job positions')" class="pl-3 pr-2 tabular-nums">
+                    <div v-if="fieldData.left_employments?.[organisation.slug]" class="pl-3 pr-2 text-gray-400">—</div>
+                    <div v-else v-tooltip="ctrans('Number job positions')" class="pl-3 pr-2 tabular-nums">
                         <transition name="spin-to-right"><span :key="organisationPositionCounts[organisation.slug]">{{ organisationPositionCounts[organisation.slug] }}</span></transition>
                         /{{ organisation.number_job_positions }}
                     </div>
@@ -399,7 +415,20 @@ const organisationPositionCounts = ref({})
 
                 <Collapse as="section" :when="organisation.slug == selectedOrganisation?.slug">
                     <!-- {{ form[fieldName] }} -->
-                    <div v-if="options?.[organisation.slug]" class="rounded-md mb-2">
+                    <div v-if="fieldData.left_employments?.[organisation.slug]"
+                         class="mb-2 rounded-md border-2 border-red-600 bg-red-50 p-3 text-sm text-red-800">
+                        <div class="flex items-center gap-x-2 font-semibold">
+                            <FontAwesomeIcon icon="fas fa-user-slash" fixed-width aria-hidden="true" />
+                            {{ ctrans("Left this company") }}
+                        </div>
+                        <div class="mt-1">
+                            {{ ctrans("This person is no longer an employee here, so job positions in this company give no access and cannot be changed.") }}
+                        </div>
+                        <a :href="fieldData.left_employments[organisation.slug].url" class="mt-1 inline-block underline text-gray-700">
+                            {{ ctrans("See the employee record") }}
+                        </a>
+                    </div>
+                    <div v-else-if="options?.[organisation.slug]" class="rounded-md mb-2">
                         <EmployeePosition
                             :key="'employeePosition' + organisation.slug "
                             :form="form[fieldName]"

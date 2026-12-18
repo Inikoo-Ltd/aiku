@@ -35,6 +35,7 @@ enum McpChangeTypeEnum: string
     case ORG_STOCK_FLAGS = 'org_stock_flags';
     case INFO_WEBSITE_CONTENT = 'info_website_content';
     case PRODUCT_PACKAGING = 'product_packaging';
+    case TRADE_UNIT_NON_PACKAGING = 'trade_unit_non_packaging';
     case STAFF_CHAT_LISTS = 'staff_chat_lists';
     case CUSTOMS_INVOICE = 'customs_invoice';
     case MASTER_PRE_ORDER = 'master_pre_order';
@@ -70,6 +71,7 @@ enum McpChangeTypeEnum: string
             'org_stock_flags'       => __('SKO on demand, made in-house or made fresh'),
             'info_website_content'  => __('Info website pages and shared parts'),
             'product_packaging'     => __('Product packaging weighed'),
+            'trade_unit_non_packaging' => __('Non-packaging materials of trade units'),
             'staff_chat_lists'      => __('Who gets Ask CRM and Ask warehouse questions'),
             'customs_invoice'       => __('Customs invoices for a truck to a partner'),
             'master_pre_order'      => __('Master products on pre-order'),
@@ -98,7 +100,7 @@ enum McpChangeTypeEnum: string
             McpChangeTypeEnum::MASTER_PRICES, McpChangeTypeEnum::MASTER_PRE_ORDER, McpChangeTypeEnum::STARTER_PACK => 'can_use_mcp_prices',
             McpChangeTypeEnum::STOCK_DELIVERY_COSTS => 'can_use_mcp_costing',
             McpChangeTypeEnum::CUSTOMER_SERVICE, McpChangeTypeEnum::CHAT_SPAM, McpChangeTypeEnum::CHAT_CLOSED => 'can_use_mcp_customer_service',
-            McpChangeTypeEnum::TRADE_UNIT_PROPERTIES, McpChangeTypeEnum::PRODUCT_PACKAGING => 'can_use_mcp_goods',
+            McpChangeTypeEnum::TRADE_UNIT_PROPERTIES, McpChangeTypeEnum::PRODUCT_PACKAGING, McpChangeTypeEnum::TRADE_UNIT_NON_PACKAGING => 'can_use_mcp_goods',
             McpChangeTypeEnum::STOCK_LOCATIONS => 'can_use_mcp_locations',
             McpChangeTypeEnum::INFO_WEBSITE_CONTENT => 'can_use_mcp_info_websites',
             McpChangeTypeEnum::STAFF_CHAT_LISTS => 'can_use_mcp_settings',

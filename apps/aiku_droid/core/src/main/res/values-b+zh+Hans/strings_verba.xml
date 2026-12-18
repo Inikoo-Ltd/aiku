@@ -251,10 +251,6 @@
     <string name="verba_forwarded_toast">已转发</string>
     <string name="verba_forward_failed">消息未转发</string>
     <string name="verba_search_in_chat">在聊天中搜索</string>
-    <string name="verba_search_close">关闭搜索</string>
-    <string name="verba_search_position">第 %1$d 个，共 %2$d 个</string>
-    <string name="verba_search_older">上一个结果</string>
-    <string name="verba_search_newer">下一个结果</string>
 
     <string name="verba_join_title">加入 Verba</string>
     <string name="verba_join_body">将您的 Slack 连接到 Verba，即可在私信和工作聊天中发言。</string>
@@ -267,4 +263,39 @@
     <string name="verba_settings_translate_body">他人的消息会以您的语言显示。点按消息下方的“显示原文”即可阅读原文。</string>
     <string name="verba_action_show_original">显示原文</string>
     <string name="verba_personal_notes">个人笔记</string>
+
+    <string name="verba_section_alerts">警报</string>
+    <string name="verba_alerts_needs_look">警报：有事项需要查看</string>
+    <string name="verba_alerts_only_aiku">只有 Aiku 会在警报中发布新消息。如需讨论某条警报，请点击该警报的“回复”。</string>
+    <string name="verba_alert_needs_someone">需要负责人</string>
+    <string name="verba_alert_on_it">%1$s 正在处理</string>
+    <string name="verba_alert_someone_on_it">已有人在处理</string>
+    <string name="verba_alert_resolved_by">由 %1$s 解决</string>
+    <string name="verba_alert_resolved">已解决</string>
+    <string name="verba_alert_last_seen">最后在线 %1$s</string>
+    <string name="verba_alert_just_now">刚刚</string>
+    <string name="verba_alert_take">我来处理</string>
+    <string name="verba_alert_resolve">标为已解决</string>
+    <string name="verba_alert_failed">无法更改此警报。请重试。</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="other">触发 %1$d 次</item>
+    </plurals>
+
+    <string name="verba_me_you">您：%1$s</string>
+    <string name="verba_me_active">活跃</string>
+    <string name="verba_me_paused_until">通知已暂停，至 %1$s</string>
+    <string name="verba_me_paused_until_back_on">通知已暂停，直到您重新开启</string>
+    <string name="verba_me_status_until">至 %1$s</string>
+    <string name="verba_me_status_until_cleared">直到您清除</string>
+    <string name="verba_me_set_status">设置状态</string>
+    <string name="verba_me_pause">暂停通知</string>
+    <string name="verba_me_resume">恢复通知</string>
+    <string name="verba_me_pause_30">30 分钟</string>
+    <string name="verba_me_pause_60">1 小时</string>
+    <string name="verba_me_pause_240">4 小时</string>
+    <string name="verba_me_pause_480">8 小时</string>
+    <string name="verba_me_pause_until_back_on">直到我重新开启</string>
+    <string name="verba_me_dark_mode">深色模式</string>
+    <string name="verba_me_settings">设置</string>
+    <string name="verba_me_sign_out">退出登录</string>
 </resources>

@@ -257,10 +257,6 @@
     <string name="verba_forwarded_toast">Przekazano</string>
     <string name="verba_forward_failed">Wiadomość nie została przekazana</string>
     <string name="verba_search_in_chat">Szukaj w czacie</string>
-    <string name="verba_search_close">Zamknij wyszukiwanie</string>
-    <string name="verba_search_position">%1$d z %2$d</string>
-    <string name="verba_search_older">Starszy wynik</string>
-    <string name="verba_search_newer">Nowszy wynik</string>
 
     <string name="verba_join_title">Dołącz do Verba</string>
     <string name="verba_join_body">Połącz swój Slack z Verba, aby pisać w wiadomościach bezpośrednich i czatach roboczych.</string>
@@ -273,4 +269,42 @@
     <string name="verba_settings_translate_body">Wiadomości innych są wyświetlane w Twoim języku. Stuknij Pokaż oryginał pod wiadomością, aby przeczytać, co napisano.</string>
     <string name="verba_action_show_original">Pokaż oryginał</string>
     <string name="verba_personal_notes">Notatki osobiste</string>
+
+    <string name="verba_section_alerts">Alerty</string>
+    <string name="verba_alerts_needs_look">Alerty: coś wymaga uwagi</string>
+    <string name="verba_alerts_only_aiku">Nowe wiadomości w Alertach publikuje tylko Aiku. Naciśnij Odpowiedz przy alercie, aby o nim porozmawiać.</string>
+    <string name="verba_alert_needs_someone">Potrzebuje osoby</string>
+    <string name="verba_alert_on_it">%1$s się tym zajmuje</string>
+    <string name="verba_alert_someone_on_it">Ktoś się tym zajmuje</string>
+    <string name="verba_alert_resolved_by">Rozwiązane przez: %1$s</string>
+    <string name="verba_alert_resolved">Rozwiązane</string>
+    <string name="verba_alert_last_seen">Ostatnio widziany: %1$s</string>
+    <string name="verba_alert_just_now">przed chwilą</string>
+    <string name="verba_alert_take">Zajmuję się tym</string>
+    <string name="verba_alert_resolve">Rozwiąż</string>
+    <string name="verba_alert_failed">Nie udało się zmienić alertu. Spróbuj ponownie.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Uruchomiono %1$d razy</item>
+        <item quantity="few">Uruchomiono %1$d razy</item>
+        <item quantity="many">Uruchomiono %1$d razy</item>
+        <item quantity="other">Uruchomiono %1$d razy</item>
+    </plurals>
+
+    <string name="verba_me_you">Ty: %1$s</string>
+    <string name="verba_me_active">Aktywny</string>
+    <string name="verba_me_paused_until">Powiadomienia wstrzymane do %1$s</string>
+    <string name="verba_me_paused_until_back_on">Powiadomienia wstrzymane do czasu ich włączenia</string>
+    <string name="verba_me_status_until">do %1$s</string>
+    <string name="verba_me_status_until_cleared">do czasu wyczyszczenia</string>
+    <string name="verba_me_set_status">Ustaw status</string>
+    <string name="verba_me_pause">Wstrzymaj powiadomienia</string>
+    <string name="verba_me_resume">Wznów powiadomienia</string>
+    <string name="verba_me_pause_30">Na 30 minut</string>
+    <string name="verba_me_pause_60">Na 1 godzinę</string>
+    <string name="verba_me_pause_240">Na 4 godziny</string>
+    <string name="verba_me_pause_480">Na 8 godzin</string>
+    <string name="verba_me_pause_until_back_on">Do czasu ponownego włączenia</string>
+    <string name="verba_me_dark_mode">Tryb ciemny</string>
+    <string name="verba_me_settings">Ustawienia</string>
+    <string name="verba_me_sign_out">Wyloguj się</string>
 </resources>

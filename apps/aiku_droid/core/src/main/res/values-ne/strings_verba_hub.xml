@@ -127,7 +127,7 @@
     <string name="verba_search_hint">सन्देश, च्याट र मानिसहरू खोज्नुहोस्</string>
     <string name="verba_search_chats">च्याटहरू</string>
     <string name="verba_search_people">मानिसहरू</string>
-    <string name="verba_search_messages">V·Desks मा सन्देशहरू</string>
+    <string name="verba_search_messages">सन्देशहरू</string>
     <string name="verba_search_too_short">कम्तीमा 3 अक्षर टाइप गर्नुहोस्</string>
     <string name="verba_search_nothing">केही भेटिएन</string>
     <string name="verba_search_failed">खोजले काम गरेन</string>

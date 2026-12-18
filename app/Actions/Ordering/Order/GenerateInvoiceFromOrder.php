@@ -95,10 +95,15 @@ class GenerateInvoiceFromOrder extends OrgAction
         }
 
         return DB::transaction(function () use ($order) {
-            Order::lockForUpdate()->whereKey($order->id)->first();
-            $order->refresh();
+            $order->setRawAttributes(Order::withTrashed()->lockForUpdate()->findOrFail($order->id)->getAttributes(), true);
             $billingAddress = $order->billingAddress;
             $updatedData    = [];
+
+            /** HELP-5342: an invoice deleted to be re-issued follows the order's current addresses, e.g. a delivery moved to the UK */
+            if ($order->awaitsReissuedInvoice()) {
+                UpdateOrderReCalculateVAT::make()->handle($order);
+                $order->unsetRelation('taxCategory');
+            }
 
             $this->applyLineTaxCategories($order);
             $order->unsetRelation('transactions');

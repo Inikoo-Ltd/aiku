@@ -4877,6 +4877,16 @@ test('carrier api ctt-es success', function () {
     expect($shipment)->toBeInstanceOf(Shipment::class)
         ->and($shipment->tracking_urls)->toBe(['https://www.cttexpress.com/localizador-de-envios/?sc=CTT1']);
 
+    $shipment->update(['tracking_urls' => []]);
+    $shipment = $shipment->fresh();
+    expect($shipment->getRawOriginal('tracking_urls'))->toBe('[]')
+        ->and(\App\Http\Resources\Dispatching\RetinaShipmentsResource::make($shipment)->resolve()['formatted_tracking_urls'])
+        ->toBe([['url' => 'https://www.cttexpress.com/localizador-de-envios/?sc=CTT1', 'tracking' => 'CTT1']]);
+
+    $shipper->update(['api_shipper' => null]);
+    expect($shipment->fresh()->tracking_urls)->toBe([]);
+    $shipper->update(['api_shipper' => 'ctt-es']);
+
     \Illuminate\Support\Facades\Http::assertSent(fn ($request) => str_contains($request->url(), '/manifest/v2.0/shippings')
         && $request['shipping_type_code'] === (in_array($request['recipient_country_code'], ['ES', 'PT'], true) ? 'C24' : 'CIES'));
 });
@@ -7330,6 +7340,10 @@ test('a customer return waits as expected until the warehouse receives it, HELP-
         ->and($form['lines'][0]['transaction_id'])->toBe($item->transaction_id)
         ->and($form['lines'][0]['returnable'])->toBe(5);
 
+    $item->update(['quantity_returned' => 4.0004]);
+    expect(\App\Actions\GoodsIn\ReturnDeliveryNote\GetCustomerReturnForm::forOrder($order->refresh())['lines'][0]['returnable'])->toBe(3);
+    $item->update(['quantity_returned' => 0]);
+
     expect(fn () => \App\Actions\GoodsIn\ReturnDeliveryNote\StoreCustomerReturnDeliveryNotes::make()->action($order, ['quantities' => [$item->transaction_id => 6], 'reason' => 'Too many']))
         ->toThrow(\Illuminate\Validation\ValidationException::class);
 
@@ -7373,7 +7387,7 @@ test('a customer return waits as expected until the warehouse receives it, HELP-
 
     get(route('grp.org.warehouses.show.incoming.return_delivery_notes.show', [$this->organisation->slug, $this->warehouse->slug, $return->slug]))
         ->assertOk()
-        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->has('timelines.expected')->etc());
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->has('timelines.expected')->where('notes.note_list.1.note', 'Customers did not like the scent')->etc());
     get(route('grp.org.shops.show.settings.edit', [$this->organisation->slug, $shop->slug]))->assertOk();
 
     patch(route('grp.models.return_delivery_note.state.received', [$return->id]))->assertSessionHasNoErrors()->assertRedirect();

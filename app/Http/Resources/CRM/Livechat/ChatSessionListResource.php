@@ -97,7 +97,6 @@ class ChatSessionListResource extends JsonResource
                 : null,
             'has_attachments' => (bool) ($this->has_attachments ?? false),
             'has_aura_draft' => (bool) ($this->has_aura_draft ?? false),
-            'aura_draft_at' => $this->resource->auraDraftExpectedAt()?->toISOString(),
             'guest_identifier' => $this->guest_identifier,
             'created_at' => $this->created_at,
             'priority' => $this->priority,

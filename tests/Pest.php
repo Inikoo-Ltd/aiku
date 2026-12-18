@@ -66,6 +66,10 @@ $seedFaker = function (): void {
 uses(TestCase::class)->beforeEach(function () use ($seedFaker): void {
     $seedFaker->call($this);
     $this->withoutVite();
+    /* Auditing is switched off per model class (static), and actions called with audit: false never
+       switch it back on: one test leaving Employee unaudited made audit checks in later files fail
+       at random, depending on which worker ran which file. */
+    \App\Models\HumanResources\Employee::enableAuditing();
 })->in('Feature');
 uses(TestCase::class)->beforeEach($seedFaker)->in('Unit');
 uses(TestCase::class)->group('integration')->beforeEach($seedFaker)->in('Integration');

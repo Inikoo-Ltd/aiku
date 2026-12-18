@@ -255,10 +255,6 @@
     <string name="verba_forwarded_toast">Reencaminhada</string>
     <string name="verba_forward_failed">A mensagem não foi reencaminhada</string>
     <string name="verba_search_in_chat">Pesquisar na conversa</string>
-    <string name="verba_search_close">Fechar pesquisa</string>
-    <string name="verba_search_position">%1$d de %2$d</string>
-    <string name="verba_search_older">Resultado anterior</string>
-    <string name="verba_search_newer">Resultado seguinte</string>
 
     <string name="verba_join_title">Aderir ao Verba</string>
     <string name="verba_join_body">Ligue o seu Slack ao Verba para escrever em mensagens diretas e conversas de trabalho.</string>
@@ -271,4 +267,41 @@
     <string name="verba_settings_translate_body">As mensagens dos outros aparecem no seu idioma. Toque em Mostrar original por baixo de uma para ler o que foi escrito.</string>
     <string name="verba_action_show_original">Mostrar original</string>
     <string name="verba_personal_notes">Notas pessoais</string>
+
+    <string name="verba_section_alerts">Alertas</string>
+    <string name="verba_alerts_needs_look">Alertas: algo precisa de atenção</string>
+    <string name="verba_alerts_only_aiku">Só o Aiku publica novas mensagens em Alertas. Prima Responder num alerta para falar sobre ele.</string>
+    <string name="verba_alert_needs_someone">Precisa de alguém</string>
+    <string name="verba_alert_on_it">%1$s está a tratar disto</string>
+    <string name="verba_alert_someone_on_it">Alguém está a tratar disto</string>
+    <string name="verba_alert_resolved_by">Resolvido por %1$s</string>
+    <string name="verba_alert_resolved">Resolvido</string>
+    <string name="verba_alert_last_seen">Visto pela última vez %1$s</string>
+    <string name="verba_alert_just_now">agora mesmo</string>
+    <string name="verba_alert_take">Estou a tratar disto</string>
+    <string name="verba_alert_resolve">Resolver</string>
+    <string name="verba_alert_failed">Não foi possível alterar o alerta. Tente novamente.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Disparado %1$d vezes</item>
+        <item quantity="many">Disparado %1$d vezes</item>
+        <item quantity="other">Disparado %1$d vezes</item>
+    </plurals>
+
+    <string name="verba_me_you">Você: %1$s</string>
+    <string name="verba_me_active">Ativo</string>
+    <string name="verba_me_paused_until">Notificações em pausa até %1$s</string>
+    <string name="verba_me_paused_until_back_on">Notificações em pausa até as voltar a ativar</string>
+    <string name="verba_me_status_until">até %1$s</string>
+    <string name="verba_me_status_until_cleared">até o limpar</string>
+    <string name="verba_me_set_status">Definir um estado</string>
+    <string name="verba_me_pause">Pausar notificações</string>
+    <string name="verba_me_resume">Retomar notificações</string>
+    <string name="verba_me_pause_30">Durante 30 minutos</string>
+    <string name="verba_me_pause_60">Durante 1 hora</string>
+    <string name="verba_me_pause_240">Durante 4 horas</string>
+    <string name="verba_me_pause_480">Durante 8 horas</string>
+    <string name="verba_me_pause_until_back_on">Até eu voltar a ativar</string>
+    <string name="verba_me_dark_mode">Modo escuro</string>
+    <string name="verba_me_settings">Definições</string>
+    <string name="verba_me_sign_out">Terminar sessão</string>
 </resources>

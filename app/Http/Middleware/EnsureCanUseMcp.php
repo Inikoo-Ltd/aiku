@@ -8,6 +8,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Chat\VerbaAgent;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,8 +17,12 @@ class EnsureCanUseMcp
 {
     public function handle(Request $request, Closure $next): Response
     {
-        if (!$request->user()?->can_use_mcp) {
+        $user = $request->user();
+        if (!$user?->can_use_mcp) {
             abort(403, 'MCP access is not enabled for this user.');
+        }
+        if (($user->is_bot && $user->username === VerbaAgent::ROUTINE_USERNAME) !== $request->is('mcp/verba-agents')) {
+            abort(403, 'This account cannot use this address.');
         }
 
         return $next($request);

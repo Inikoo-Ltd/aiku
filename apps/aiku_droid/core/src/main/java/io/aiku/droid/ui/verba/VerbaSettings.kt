@@ -9,11 +9,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -35,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -55,15 +61,23 @@ import io.aiku.droid.ui.components.ToggleRow
 import io.aiku.droid.ui.goodsout.extra.PlainTextField
 import io.aiku.droid.ui.navigation.MainTab
 import io.aiku.droid.ui.theme.LocalAikuColors
+import io.aiku.droid.ui.theme.VerbaSidebarTheme
 import kotlinx.serialization.json.JsonObject
 
+object VerbaSettingsTabs {
+    const val LOOK = "look"
+    const val NOTIFICATIONS = "notifications"
+    const val STATUS = "status"
+    val all = listOf(LOOK, NOTIFICATIONS, STATUS)
+}
+
 @Composable
-fun VerbaSettingsScreen() {
+fun VerbaSettingsScreen(initialTab: String = VerbaSettingsTabs.LOOK) {
     val hubController = LocalVerbaHub.current
     val hub by hubController.state.collectAsStateWithLifecycle()
     val toasts = LocalToasts.current
     val resources = LocalResources.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tab by rememberSaveable { mutableIntStateOf(VerbaSettingsTabs.all.indexOf(initialTab).coerceAtLeast(0)) }
     val settings = hub.settings
     val save: (JsonObject, VerbaSettings?) -> Unit = { changes, optimistic ->
         val before = hub.settings
@@ -122,6 +136,13 @@ private fun VerbaLookAndFeel(settings: VerbaSettings, save: (JsonObject, VerbaSe
     GroupLabel(text = stringResource(R.string.verba_settings_preview))
     VerbaLookPreview(settings = settings)
 
+    GroupLabel(text = stringResource(R.string.verba_settings_sidebar_colour))
+    VerbaSidebarPicker(
+        chosen = VerbaSidebarTheme.ofKey(settings.chatTheme) ?: VerbaSidebarTheme.Default,
+        offered = VerbaSidebarTheme.offered(settings.chatThemes),
+        onChoose = { theme -> save(VerbaSettingsChanges.sidebarTheme(theme.key), settings.copy(chatTheme = theme.key)) },
+    )
+
     GroupLabel(text = stringResource(R.string.verba_settings_bubble_colour))
     SegmentedControl(
         options = listOf(stringResource(R.string.verba_settings_follow_theme), stringResource(R.string.verba_settings_custom_colour)),
@@ -178,6 +199,44 @@ private fun VerbaLookAndFeel(settings: VerbaSettings, save: (JsonObject, VerbaSe
         settings.wallpaper.colours.forEach { colour ->
             VerbaSwatch(colour = colourOf(colour.hex), isSelected = stored.colour == colour.key, label = colour.key, onClick = { setLook("colour", colour.key) })
         }
+    }
+}
+
+@Composable
+private fun VerbaSidebarPicker(chosen: VerbaSidebarTheme, offered: List<VerbaSidebarTheme>, onChoose: (VerbaSidebarTheme) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        offered.chunked(SIDEBAR_COLUMNS).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                row.forEach { theme ->
+                    VerbaSidebarTile(theme = theme, isSelected = theme == chosen, onClick = { onChoose(theme) }, modifier = Modifier.weight(1f))
+                }
+                repeat(SIDEBAR_COLUMNS - row.size) { Spacer(modifier = Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerbaSidebarTile(theme: VerbaSidebarTheme, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalAikuColors.current
+    val shape = RoundedCornerShape(10.dp)
+    val swatchShape = RoundedCornerShape(6.dp)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .clip(shape)
+            .background(if (isSelected) colors.soft else colors.surface)
+            .border(if (isSelected) 2.dp else 1.dp, if (isSelected) colors.focus else colors.border, shape)
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .padding(6.dp),
+    ) {
+        Row(modifier = Modifier.fillMaxWidth().height(36.dp).clip(swatchShape).border(1.dp, colors.border, swatchShape)) {
+            Box(modifier = Modifier.width(44.dp).fillMaxHeight().background(Color(theme.sidebar)), contentAlignment = Alignment.CenterStart) {
+                Box(modifier = Modifier.padding(start = 6.dp).size(width = 5.dp, height = 16.dp).clip(RoundedCornerShape(2.dp)).background(Color(theme.accent)))
+            }
+            Box(modifier = Modifier.weight(1f).fillMaxHeight().background(colors.surface))
+        }
+        Text(text = stringResource(theme.label), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -304,4 +363,5 @@ private fun VerbaNotificationsAndBox(settings: VerbaSettings, save: (JsonObject,
 fun colourOf(hex: String): Color = runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrDefault(Color.Transparent)
 
 private const val NONE = "none"
+private const val SIDEBAR_COLUMNS = 3
 private const val HEX_INPUT_LENGTH = 7

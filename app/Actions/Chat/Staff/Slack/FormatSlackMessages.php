@@ -31,9 +31,9 @@ class FormatSlackMessages
 
     private const array LAYOUT_BLOCKS = ['section', 'header', 'divider', 'context', 'actions', 'image'];
 
-    private const string ATOM = '/`([^`\n]+)`|<([^<>\n]*)>|:([a-z0-9_+\'-]+):(?::(skin-tone-[2-6]):)?/u';
+    private const string ATOM = '/`([^`\n]+)`|<([^<>\n]*)>|:([a-z0-9_+\'-]+):(?::(skin-tone-[2-6]):)?|\[([^\]\n]+)\]\((?:<([^<>|\n]+)(?:\|[^<>\n]*)?>|(https?:\/\/[^\s<>()]+))\)/u';
 
-    private const array MARKERS = ['*' => 'bold', '_' => 'italic', '~' => 'strike'];
+    private const array MARKERS = ['**' => 'bold', '__' => 'bold', '~~' => 'strike', '*' => 'bold', '_' => 'italic', '~' => 'strike'];
 
     /** @var array<string, true> */
     private array $userIds = [];
@@ -356,10 +356,22 @@ class FormatSlackMessages
                 continue;
             }
 
-            if (preg_match('/^\s*(?:[•◦▪]|(\d+)\.) /u', $line, $start)) {
+            if (preg_match('/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/', $line)) {
+                $flush();
+                $nodes[] = ['type' => 'divider'];
+                continue;
+            }
+
+            if (preg_match('/^\s{0,3}#{1,6}\s+(.+?)(?:\s+#+)?\s*$/u', $line, $heading)) {
+                $flush();
+                $nodes[] = ['type' => 'header', 'children' => $this->inline($heading[1], $depth)];
+                continue;
+            }
+
+            if (preg_match('/^\s*(?:[•◦▪*+-]|(\d+)\.) /u', $line, $start)) {
                 $flush();
                 $ordered = isset($start[1]) && $start[1] !== '';
-                $pattern = $ordered ? '/^\s*\d+\. (.*)$/u' : '/^\s*[•◦▪] (.*)$/u';
+                $pattern = $ordered ? '/^\s*\d+\. (.*)$/u' : '/^\s*[•◦▪*+-] (.*)$/u';
                 $items   = [];
                 while ($index < $count && preg_match($pattern, $lines[$index], $item)) {
                     $items[] = $this->inline($item[1], $depth);
@@ -391,9 +403,9 @@ class FormatSlackMessages
     }
 
     /**
-     * Code, Slack's <…> sequences and emoji are taken out first, so nothing inside them is read as formatting, then
-     * *bold*, _italic_ and ~strike~ open only after a non-word character and close only before one, as in Slack,
-     * so snake_case and 2*3*4 stay as written.
+     * Code, Slack's <…> sequences, emoji and Markdown [label](url) links are taken out first, so nothing inside them
+     * is read as formatting, then **bold**, __bold__, ~~strike~~ and Slack's *bold*, _italic_ and ~strike~ open only
+     * after a non-word character and close only before one, as in Slack, so snake_case and 2*3*4 stay as written.
      *
      * @return list<array<string, mixed>>
      */
@@ -404,6 +416,7 @@ class FormatSlackMessages
             $atom = match (true) {
                 ($match[1] ?? '') !== '' => ['type' => 'code', 'text' => $this->literal($match[1])],
                 ($match[3] ?? '') !== '' => $this->emoji($match[3], ($match[4] ?? '') ?: null),
+                ($match[5] ?? '') !== '' => $this->link($this->literal(($match[6] ?? '') ?: ($match[7] ?? '')), $this->literal($match[5])),
                 default                  => $this->angle($match[2] ?? ''),
             };
             if ($atom === null) {

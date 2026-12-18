@@ -14,6 +14,7 @@ use App\Actions\Traits\WithActionUpdate;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Models\CRM\WebUser;
 use App\Models\Dropshipping\WooCommerceUser;
+use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
 use Lorisleiva\Actions\Concerns\WithAttributes;
@@ -32,7 +33,10 @@ class DeleteWooCommerceUser extends OrgAction
             ]);
         }
 
+        $this->update($wooCommerceUser, ['settings' => Arr::except($wooCommerceUser->settings ?? [], 'webhooks')]);
         $wooCommerceUser->delete();
+
+        PruneWooWebhooks::dispatch($wooCommerceUser)->afterCommit();
     }
 
     public function authorize(ActionRequest $request): bool

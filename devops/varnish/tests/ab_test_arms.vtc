@@ -1,0 +1,67 @@
+varnishtest "HELP-5338 A/B test arms"
+server s1 {
+    rxreq
+    expect req.url == "/"
+    expect req.http.X-Aiku-Ab == <undef>
+    txresp -hdr "x-aiku-website: 7" -hdr "x-aiku-webpage: 42" -hdr "Content-Type: text/html" -body "control"
+    rxreq
+    expect req.url == "/"
+    expect req.http.X-Aiku-Ab == "12-b"
+    txresp -hdr "x-aiku-website: 7" -hdr "x-aiku-webpage: 42" -hdr "Content-Type: text/html" -body "arm-b"
+    rxreq
+    expect req.url == "/"
+    expect req.http.X-Aiku-Ab == "12-a"
+    txresp -hdr "x-aiku-website: 7" -hdr "x-aiku-webpage: 42" -hdr "Content-Type: text/html" -body "arm-a"
+    rxreq
+    expect req.url == "/?page=2"
+    expect req.http.X-Aiku-Ab == "12-b"
+    txresp -hdr "x-aiku-website: 7" -hdr "x-aiku-webpage: 42" -hdr "Content-Type: text/html" -body "arm-b-page-2"
+    rxreq
+    expect req.url == "/&aiku_ab=12-b"
+    expect req.http.X-Aiku-Ab == <undef>
+    txresp -hdr "x-aiku-website: 7" -hdr "x-aiku-webpage: 42" -hdr "Content-Type: text/html" -body "odd-path"
+    rxreq
+    expect req.url == "/"
+    expect req.http.X-Aiku-Ab == <undef>
+    txresp -hdr "x-aiku-website: 7" -hdr "x-aiku-webpage: 42" -hdr "Content-Type: text/html" -body "bot"
+} -start
+
+varnish v1 -vcl {
+__VCL__
+} -start
+
+client c1 {
+    txreq -url / -hdr "User-Agent: Mozilla/5.0 Chrome/150" -hdr "X-Aiku-Ab: 12-b"
+    rxresp
+    expect resp.body == "control"
+    txreq -url "/?&aiku_ab=12-b" -hdr "User-Agent: Mozilla/5.0 Chrome/150"
+    rxresp
+    expect resp.body == "arm-b"
+    txreq -url "/?aiku_ab=12-b" -hdr "User-Agent: Mozilla/5.0 Chrome/150"
+    rxresp
+    expect resp.body == "arm-b"
+    txreq -url "/?aiku_ab=12-a" -hdr "User-Agent: Mozilla/5.0 Chrome/150"
+    rxresp
+    expect resp.body == "arm-a"
+    txreq -url "/?aiku_ab=12-z" -hdr "User-Agent: Mozilla/5.0 Chrome/150"
+    rxresp
+    expect resp.body == "control"
+    txreq -url "/" -hdr "User-Agent: Mozilla/5.0 Chrome/150"
+    rxresp
+    expect resp.body == "control"
+    txreq -url "/?page=2&aiku_ab=12-b" -hdr "User-Agent: Mozilla/5.0 Chrome/150"
+    rxresp
+    expect resp.body == "arm-b-page-2"
+    txreq -url "/?aiku_ab=12-b" -hdr "User-Agent: Mozilla/5.0 Chrome/150" -hdr "Cookie: iris_vua=x"
+    rxresp
+    expect resp.body == "control"
+    txreq -url "/?aiku%5Fab=12-b" -hdr "User-Agent: Mozilla/5.0 Chrome/150"
+    rxresp
+    expect resp.body == "control"
+    txreq -url "/&aiku_ab=12-b" -hdr "User-Agent: Mozilla/5.0 Chrome/150"
+    rxresp
+    expect resp.body == "odd-path"
+    txreq -url "/?aiku_ab=12-b" -hdr "User-Agent: Mozilla/5.0 (compatible; ClaudeBot/1.0)"
+    rxresp
+    expect resp.body == "bot"
+} -run

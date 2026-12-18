@@ -264,7 +264,7 @@ class GetProductDevelopmentChecklistEditor
             'needs_supplier_product' => $targetField?->isOnSupplierProduct() && !$item?->supplierProduct,
             'can_clear'    => $targetField === ProductDevelopmentTargetFieldEnum::TRADE_UNIT_NET_WEIGHT,
             'value'        => $targetField ? self::liveValue($targetField, $item) : ($row->key === UploadProductDevelopmentFactoryPhoto::KEY ? $this->factoryPhotos($row) : ($row->value['text'] ?? null)),
-            'na_reason'    => $row->na_reason,
+            'na_reason'    => $row->na_reason === null ? null : __($row->na_reason),
             'saved_by'     => $row->completedBy?->contact_name ?: $row->completedBy?->username,
             'saved_at'     => $row->completed_at?->toIso8601String(),
             'can_edit'     => $this->access->canEditChecklistItem($this->viewer, $row),

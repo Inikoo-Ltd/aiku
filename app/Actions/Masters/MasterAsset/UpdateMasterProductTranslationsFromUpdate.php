@@ -45,12 +45,18 @@ class UpdateMasterProductTranslationsFromUpdate extends OrgAction
 
         $masterAsset->save();
 
-        PropagateMasterContentToProducts::run($masterAsset, array_keys(array_filter([
+        $changedTranslations = array_filter([
             'name'              => $name_i8n,
             'description_title' => $description_title_i8n,
             'description'       => $description_i8n,
             'description_extra' => $description_extra_i8n,
-        ])));
+        ]);
+
+        PropagateMasterContentToProducts::run(
+            $masterAsset,
+            array_keys($changedTranslations),
+            array_keys(array_filter($changedTranslations, fn (array $translations) => filled($translations['en'] ?? null)))
+        );
 
         return $masterAsset;
     }

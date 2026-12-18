@@ -58,8 +58,8 @@ export interface StaffMessage {
     gif_url?: string | null
     voice?: { url: string; duration: number | null; status: "transcribing" | "transcribed" | "not_transcribed" | null; listened_by: number[] } | null
     call?: { ulid: string; kind?: "voice" | "video" | "screen"; outcome: "answered" | "declined" | "missed" | "cancelled" | null; started_by_user_id: number; duration_seconds: number | null; joined: string[] } | null
-    question?: { route: "own_assistant" | "api"; status: "waiting" | "working" | "answered" | "limited" | "failed"; is_private: boolean; is_shared: boolean; asker: string } | null
-    assistant?: { of: string | null; share: string | null } | null
+    question?: { route: "own_assistant" | "api" | "aiku_routine" | "agent"; status: "waiting" | "working" | "answered" | "limited" | "failed" | "skipped"; is_private: boolean; is_shared: boolean; asker: string; agent?: string | null } | null
+    assistant?: { of: string | null; agent?: string | null; share: string | null } | null
     approval?: { ulid: string; status: "pending" | "approved" | "declined" | "expired"; tool: string; details: string | null } | null
     alert?: StaffAlert | null
     is_alert_note?: boolean

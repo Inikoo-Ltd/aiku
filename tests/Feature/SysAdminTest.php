@@ -24,6 +24,8 @@ use App\Actions\Helpers\Language\UI\GetLanguagesOptions;
 use App\Actions\Helpers\Media\HydrateMedia;
 use App\Actions\Helpers\TimeZone\UI\GetTimeZonesOptions;
 use App\Actions\HumanResources\Employee\StoreEmployee;
+use App\Actions\SysAdmin\User\GetUserOrganisationScopeJobPositionsData;
+use App\Enums\HumanResources\Employee\EmployeeStateEnum;
 use App\Actions\HumanResources\JobPosition\SyncEmployeeJobPositions;
 use App\Actions\UI\Grp\BreakUserUiProps;
 use App\Actions\UI\Grp\ShowGrpRoutesScript;
@@ -1373,6 +1375,32 @@ test('job positions that do not exist in the organisation are ignored', function
 
     expect($employee->jobPositions()->count())->toBe(1)
         ->and($employee->jobPositions()->where('job_positions.id', $jobPosition->id)->count())->toBe(1);
+})->depends('employee job position in another organisation');
+
+test('a rehired user is shown and edited through their current employee record, never the one they left', function (Employee $employee) {
+    $user         = $employee->getUser();
+    $organisation = $employee->organisation;
+
+    $leftEmployee = StoreEmployee::make()->action($organisation, Employee::factory()->definition());
+    $leftEmployee->update(['state' => EmployeeStateEnum::LEFT]);
+    $user->employees()->detach($employee->id);
+    $user->employees()->attach($leftEmployee->id, ['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id]);
+    $user->employees()->attach($employee->id, ['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id]);
+
+    expect($user->employeeInOrganisation($organisation->id)->id)->toBe($employee->id);
+
+    $jobPosition = $organisation->jobPositions()->where('code', 'hr-v')->first();
+    UpdateUserOrganisationPseudoJobPositions::make()->action($user, $organisation, ['permissions' => [$jobPosition->code => []]]);
+
+    expect($employee->jobPositions()->pluck('code')->all())->toBe(['hr-v'])
+        ->and($leftEmployee->jobPositions()->count())->toBe(0)
+        ->and(GetUserOrganisationScopeJobPositionsData::run($user, $organisation))->toHaveKey('hr-v');
+
+    $user->employees()->detach($employee->id);
+    expect(fn () => UpdateUserOrganisationPseudoJobPositions::make()->action($user, $organisation, ['permissions' => [$jobPosition->code => []]]))
+        ->toThrow(ValidationException::class);
+
+    $user->employees()->attach($employee->id, ['group_id' => $organisation->group_id, 'organisation_id' => $organisation->id]);
 })->depends('employee job position in another organisation');
 
 test('can show hr dashboard', function () {

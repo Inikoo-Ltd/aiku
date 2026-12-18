@@ -128,7 +128,7 @@
     <string name="verba_search_hint">Pretraži poruke, razgovore i osobe</string>
     <string name="verba_search_chats">Razgovori</string>
     <string name="verba_search_people">Osobe</string>
-    <string name="verba_search_messages">Poruke u V·Deskovima</string>
+    <string name="verba_search_messages">Poruke</string>
     <string name="verba_search_too_short">Upišite najmanje 3 slova</string>
     <string name="verba_search_nothing">Ništa nije pronađeno</string>
     <string name="verba_search_failed">Pretraživanje nije uspjelo</string>

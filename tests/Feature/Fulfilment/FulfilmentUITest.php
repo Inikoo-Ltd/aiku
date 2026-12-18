@@ -1640,6 +1640,28 @@ test('UI show pallet delivery (booked in)', function (PalletDelivery $palletDeli
 
 // Pallet Return
 
+test('pallet returns list shows the total of each return and sorts by it', function () {
+    $this->withoutExceptionHandling();
+    $originalTotal = $this->palletReturn->total_amount;
+    $this->palletReturn->updateQuietly(['total_amount' => 98765.43]);
+
+    $response = $this->get(route('grp.org.fulfilments.show.operations.pallet-returns.index', [
+        $this->organisation->slug,
+        $this->fulfilment->slug,
+        'returns_sort' => '-total_amount'
+    ]));
+
+    $this->palletReturn->updateQuietly(['total_amount' => $originalTotal]);
+
+    $response->assertInertia(function (AssertableInertia $page) {
+        $page
+            ->where('returns.data.0.id', $this->palletReturn->id)
+            ->where('returns.data.0.total_amount', fn ($total) => (float) $total === 98765.43)
+            ->where('returns.data.0.currency_code', $this->palletReturn->currency->code)
+            ->where('queryBuilderProps.returns.columns', fn ($columns) => collect($columns)->contains(fn ($column) => $column['key'] === 'total_amount' && $column['type'] === 'currency' && $column['sortable']));
+    });
+});
+
 test('UI Index pallet returns', function () {
     $this->withoutExceptionHandling();
     $response = $this->get(route('grp.org.fulfilments.show.operations.pallet-returns.index', [$this->organisation->slug, $this->fulfilment->slug]));
@@ -1857,7 +1879,7 @@ test('UI show pallet return with stored items', function () {
             ->has(
                 'pageHead',
                 fn (AssertableInertia $page) => $page
-                    ->where('title', $this->palletReturn->reference)
+                    ->where('title', $this->storedItemReturn->reference)
                     ->etc()
             )
             ->has('tabs');

@@ -257,10 +257,6 @@
     <string name="verba_forwarded_toast">Переслано</string>
     <string name="verba_forward_failed">Повідомлення не переслано</string>
     <string name="verba_search_in_chat">Пошук у чаті</string>
-    <string name="verba_search_close">Закрити пошук</string>
-    <string name="verba_search_position">%1$d з %2$d</string>
-    <string name="verba_search_older">Старіший збіг</string>
-    <string name="verba_search_newer">Новіший збіг</string>
 
     <string name="verba_join_title">Приєднатися до Verba</string>
     <string name="verba_join_body">Підключіть свій Slack до Verba, щоб писати в особистих повідомленнях і робочих чатах.</string>
@@ -273,4 +269,42 @@
     <string name="verba_settings_translate_body">Повідомлення інших показуються вашою мовою. Торкніться Показати оригінал під повідомленням, щоб прочитати, що було написано.</string>
     <string name="verba_action_show_original">Показати оригінал</string>
     <string name="verba_personal_notes">Особисті нотатки</string>
+
+    <string name="verba_section_alerts">Сповіщення про події</string>
+    <string name="verba_alerts_needs_look">Сповіщення про події: дещо потребує уваги</string>
+    <string name="verba_alerts_only_aiku">Нові повідомлення в «Сповіщеннях про події» публікує лише Aiku. Натисніть «Відповісти» під сповіщенням, щоб обговорити його.</string>
+    <string name="verba_alert_needs_someone">Потрібна людина</string>
+    <string name="verba_alert_on_it">%1$s цим займається</string>
+    <string name="verba_alert_someone_on_it">Хтось цим займається</string>
+    <string name="verba_alert_resolved_by">Вирішив(-ла) %1$s</string>
+    <string name="verba_alert_resolved">Вирішено</string>
+    <string name="verba_alert_last_seen">Був(-ла) в мережі: %1$s</string>
+    <string name="verba_alert_just_now">щойно</string>
+    <string name="verba_alert_take">Беруся за це</string>
+    <string name="verba_alert_resolve">Вирішити</string>
+    <string name="verba_alert_failed">Не вдалося змінити сповіщення. Спробуйте ще раз.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Спрацювало разів: %1$d</item>
+        <item quantity="few">Спрацювало разів: %1$d</item>
+        <item quantity="many">Спрацювало разів: %1$d</item>
+        <item quantity="other">Спрацювало разів: %1$d</item>
+    </plurals>
+
+    <string name="verba_me_you">Ви: %1$s</string>
+    <string name="verba_me_active">Активні</string>
+    <string name="verba_me_paused_until">Сповіщення призупинено до %1$s</string>
+    <string name="verba_me_paused_until_back_on">Сповіщення призупинено, доки ви їх не ввімкнете</string>
+    <string name="verba_me_status_until">до %1$s</string>
+    <string name="verba_me_status_until_cleared">доки ви не очистите</string>
+    <string name="verba_me_set_status">Встановити статус</string>
+    <string name="verba_me_pause">Призупинити сповіщення</string>
+    <string name="verba_me_resume">Відновити сповіщення</string>
+    <string name="verba_me_pause_30">На 30 хвилин</string>
+    <string name="verba_me_pause_60">На 1 годину</string>
+    <string name="verba_me_pause_240">На 4 години</string>
+    <string name="verba_me_pause_480">На 8 годин</string>
+    <string name="verba_me_pause_until_back_on">Доки я не ввімкну знову</string>
+    <string name="verba_me_dark_mode">Темний режим</string>
+    <string name="verba_me_settings">Налаштування</string>
+    <string name="verba_me_sign_out">Вийти</string>
 </resources>

@@ -43,6 +43,8 @@ const image = computed(() => props.product.web_images?.main?.gallery ?? props.pr
 
 const isInStock = computed(() => props.product.stock > 0)
 
+const isPack = computed(() => Number(props.product.units) > 0 && Number(props.product.units) !== 1)
+
 const isBestseller = computed(() => resolveProductBadge(props.product, true) === "bestseller")
 
 const isMerlinBestseller = computed(() => props.product.assistant_reason_code === "best_seller" || props.product.assistant_reason === ctrans("A best seller"))
@@ -142,10 +144,10 @@ const money = (amount: number) => locale.currencyFormat(currencyCode.value, amou
             <div v-if="layout?.iris?.is_logged_in" class="advisor-footer">
             <div class="advisor-price-row">
                 <span class="advisor-price">
-                    {{ money(product.price) }}<span v-if="product.units <= 1" class="advisor-price-unit">/{{ product.unit }}</span>
+                    {{ money(product.price) }}<span v-if="!isPack" class="advisor-price-unit">/{{ product.unit }}</span>
                 </span>
-                <span v-if="product.units > 1 && product.price_per_unit" class="advisor-price-per-unit">
-                    {{ money(product.price_per_unit) }}/{{ product.unit }}
+                <span v-if="isPack" class="advisor-price-per-unit">
+                    {{ money(product.price_per_unit ?? product.price / Number(product.units)) }}/{{ product.unit }}
                 </span>
             </div>
 

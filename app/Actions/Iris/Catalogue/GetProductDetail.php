@@ -78,7 +78,7 @@ class GetProductDetail extends IrisAction
         return [
             'label' => $offer->label ?? $offer->name,
             'unit'  => $product->unit,
-            'units' => (int)$product->units,
+            'units' => (float)$product->units,
             'steps' => $tiers,
         ];
     }

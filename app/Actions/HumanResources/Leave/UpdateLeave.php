@@ -243,14 +243,14 @@ class UpdateLeave extends OrgAction
                 abort(403, __('Only leave approvers can edit leave requests.'));
             }
         } else {
-            if ($leave->status !== LeaveStatusEnum::PENDING) {
-                abort(403, __('Only pending leaves can be edited.'));
-            }
-
             $leave->loadMissing('leaveType');
 
             if (!LeaveTypeResolver::isMedical($leave->leaveType, $leave->type)) {
                 abort(403, __('Only medical leave can be edited.'));
+            }
+
+            if (!$leave->isEditableByEmployee()) {
+                abort(403, __('Only pending leaves can be edited.'));
             }
         }
 

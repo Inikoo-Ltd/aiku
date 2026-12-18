@@ -300,6 +300,8 @@ class MatchBankTransactions
         $successfulPayments  = $this->successfulPayments($order);
         $sameAmountPaymentId = (clone $successfulPayments)->whereBetween('payments.amount', [$received - 0.01, $received + 0.01])->value('payments.id');
         $secondTransfer      = $sameAmountPaymentId && BankTransaction::where('payment_id', $sameAmountPaymentId)->where('id', '!=', $bankTransaction->id)->exists();
+        $paymentsThroughBank = (clone $successfulPayments)->whereHas('paymentAccount', fn ($query) => $query->whereIn('type', [PaymentAccountTypeEnum::BANK, PaymentAccountTypeEnum::CASH_ON_DELIVERY]));
+        $doublePayment       = 'order already paid by card or another method, this transfer may be a second payment';
 
         if ($order->state === OrderStateEnum::CANCELLED) {
             return $this->explainedByHandBankPayments($orders, $bankTransaction)
@@ -318,16 +320,21 @@ class MatchBankTransactions
             return [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'a second transfer of the same amount, the first one already paid this order'])];
         }
         if ($sameAmountPaymentId) {
-            return [BankTransactionMatchStateEnum::ALREADY_PAID, $order, array_merge($matchData, ['reason' => 'a payment of this amount is already on the order'])];
+            return (clone $paymentsThroughBank)->whereBetween('payments.amount', [$received - 0.01, $received + 0.01])->exists()
+                ? [BankTransactionMatchStateEnum::ALREADY_PAID, $order, array_merge($matchData, ['reason' => 'a payment of this amount is already on the order'])]
+                : [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => $doublePayment])];
         }
         $hasSuccessfulPayment = (clone $successfulPayments)->exists();
         if ($owed <= 0.01 && $order->absorbedBankFees() > 0) {
             return [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'a bank fee was absorbed on this order, the customer may be paying it'])];
         }
         if ($owed <= 0.01) {
+            $paysTheTotal = abs($received - (float)$order->total_amount) <= max(0.01, $this->feeTolerance($received, $bankTransaction));
+
             return match (true) {
                 !$hasSuccessfulPayment => [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'order owes nothing but has no payment'])],
-                abs($received - (float)$order->total_amount) <= max(0.01, $this->feeTolerance($received, $bankTransaction)),
+                $paysTheTotal && !$paymentsThroughBank->exists() => [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => $doublePayment])],
+                $paysTheTotal,
                 $this->explainedByHandBankPayments($orders, $bankTransaction) => [BankTransactionMatchStateEnum::ALREADY_PAID, $order, array_merge($matchData, ['reason' => 'order already settled'])],
                 default => [BankTransactionMatchStateEnum::REVIEW, $order, array_merge($matchData, ['reason' => 'order already settled by payments of another amount, the reference may name the wrong order'])],
             };

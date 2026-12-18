@@ -160,7 +160,7 @@ enum VerbaAccountChange: Sendable {
 }
 
 enum VerbaClearAfter: String, CaseIterable, Sendable {
-    case never, thirtyMinutes, oneHour, fourHours, today
+    case never, thirtyMinutes, oneHour, fourHours, today, pick
 
     var title: String {
         switch self {
@@ -169,6 +169,7 @@ enum VerbaClearAfter: String, CaseIterable, Sendable {
         case .oneHour: "1 hour"
         case .fourHours: "4 hours"
         case .today: "Today"
+        case .pick: "Pick a time"
         }
     }
 
@@ -179,6 +180,7 @@ enum VerbaClearAfter: String, CaseIterable, Sendable {
         case .oneHour: "60"
         case .fourHours: "240"
         case .today: "today"
+        case .pick: "pick"
         }
     }
 
@@ -189,7 +191,7 @@ enum VerbaClearAfter: String, CaseIterable, Sendable {
 
     func until(from now: Date = .now) -> Date? {
         switch self {
-        case .never: nil
+        case .never, .pick: nil
         case .thirtyMinutes: now.addingTimeInterval(30 * 60)
         case .oneHour: now.addingTimeInterval(60 * 60)
         case .fourHours: now.addingTimeInterval(240 * 60)

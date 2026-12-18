@@ -1,10 +1,19 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue"
+import { usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { prefillGlyphs } from "@/Composables/emojiAtlas"
 import { EMOJI_GROUPS, findEmoji, loadEmoji, loadedEmoji, lookUpEmoji, withTone, type EmojiEntry } from "@/Composables/emojiCatalogue"
 import { SKIN_TONES, emojiPreferences, readEmojiPreferences, rememberEmoji, setSkinTone } from "@/Composables/useEmojiPreferences"
+import { addCustomEmoji, customEmoji, customEmojiName, loadCustomEmoji, mayRemoveCustomEmoji, pickableCustomEmoji, removeCustomEmoji, type CustomEmoji } from "@/Composables/useCustomEmoji"
 import EmojiRowArt from "@/Components/Messaging/EmojiRowArt.vue"
+
+const props = defineProps<{
+    /** Verba only: offers the custom emoji. Customer chat, WhatsApp and statuses leave it off, as they cannot show them. */
+    withCustom?: boolean
+    /** In a Slack conversation: only Slack's own custom emoji, and no adding (Slack would show a Verba one as text). */
+    slackOnly?: boolean
+}>()
 
 const emit = defineEmits<{
     pick: [emoji: string]
@@ -17,10 +26,17 @@ const HEADING_HEIGHT = 28
 const OVERSCAN = 160
 const PREVIEW_DELAY_MS = 120
 
-type Section = { key: string, name: string, icon: string, entries: EmojiEntry[] }
+type Item = EmojiEntry | CustomEmoji
+type Section = { key: string, name: string, icon: string, entries: Item[] }
 type Line =
     | { kind: "heading", id: string, top: number, section: Section }
-    | { kind: "row", id: string, top: number, section: Section, start: number, entries: EmojiEntry[], glyphs: string[] }
+    | { kind: "row", id: string, top: number, section: Section, start: number, entries: Item[], glyphs: string[] }
+
+const isCustom = (item: Item): item is CustomEmoji => "url" in item
+const keyOf = (item: Item) => (isCustom(item) ? `:${item.name}:` : item.emoji)
+
+const page = usePage()
+const myId = computed<number | null>(() => (page.props as any).auth?.user?.id ?? null)
 
 const entries = shallowRef<EmojiEntry[]>(loadedEmoji())
 const filter = ref("")
@@ -28,7 +44,7 @@ const scroller = ref<HTMLElement | null>(null)
 const scrollTop = ref(0)
 const viewHeight = ref(300)
 const listWidth = ref(320)
-const hovered = shallowRef<EmojiEntry | null>(null)
+const hovered = shallowRef<Item | null>(null)
 const previewEmoji = ref("")
 const isToneOpen = ref(false)
 let scrollFrame = 0
@@ -49,6 +65,9 @@ onMounted(async () => {
         resizeObserver = new ResizeObserver(measure)
         resizeObserver.observe(scroller.value)
     }
+    if (props.withCustom) {
+        void loadCustomEmoji()
+    }
     if (!entries.value.length) {
         entries.value = await loadEmoji().catch(() => [])
     }
@@ -60,12 +79,21 @@ onBeforeUnmount(() => {
     resizeObserver?.disconnect()
 })
 
-const entriesOf = (emojis: string[]) => emojis.flatMap((emoji) => {
+const customs = computed(() => (props.withCustom ? pickableCustomEmoji(!!props.slackOnly) : []))
+const customByName = computed(() => new Map(customs.value.map((emoji) => [emoji.name, emoji])))
+
+const entriesOf = (emojis: string[]) => emojis.flatMap((emoji): Item[] => {
+    const name = customEmojiName(emoji)
+    if (name !== null) {
+        const custom = customByName.value.get(name)
+        return custom ? [custom] : []
+    }
     const found = lookUpEmoji(emoji)
     return found ? [found.entry] : []
 })
 
 const shown = (entry: EmojiEntry) => withTone(entry, emojiPreferences.tone)
+const glyphOf = (item: Item) => (isCustom(item) ? "" : shown(item))
 
 const sections = computed<Section[]>(() => {
     if (!entries.value.length) {
@@ -76,17 +104,27 @@ const sections = computed<Section[]>(() => {
         recent.length
             ? { key: "recent", name: "Recently used", icon: "🕘", entries: recent }
             : { key: "recent", name: "Often used", icon: "🕘", entries: entriesOf(OFTEN_USED) },
+        { key: "custom", name: "Custom", icon: "✨", entries: customs.value },
         ...EMOJI_GROUPS.map((group) => ({ key: String(group.id), name: group.label, icon: group.icon, entries: entries.value.filter((entry) => entry.group === group.id) })),
     ].filter((section) => section.entries.length)
 })
 
-const results = computed(() => {
+const findCustom = (text: string): CustomEmoji[] => {
+    const wanted = text.toLowerCase().replace(/:/g, "").trim().replace(/\s+/g, "_")
+    if (!wanted) {
+        return []
+    }
+    const starting = customs.value.filter((emoji) => emoji.name.startsWith(wanted))
+    return [...starting, ...customs.value.filter((emoji) => !emoji.name.startsWith(wanted) && emoji.name.includes(wanted))].slice(0, 80)
+}
+
+const results = computed<Item[] | null>(() => {
     const text = filter.value.trim()
     if (!text) {
         return null
     }
     if (/^[\p{L}\p{N}:_+ -]+$/u.test(text)) {
-        return findEmoji(entries.value, text, 160)
+        return [...findEmoji(entries.value, text, 160), ...findCustom(text)]
     }
     const found = lookUpEmoji(text)
     return found ? [found.entry] : []
@@ -102,7 +140,7 @@ const layout = computed(() => {
         top += HEADING_HEIGHT
         for (let start = 0; start < section.entries.length; start += COLUMNS) {
             const rowEntries = section.entries.slice(start, start + COLUMNS)
-            lines.push({ kind: "row", id: `${section.key}-${start}`, top, section, start, entries: rowEntries, glyphs: rowEntries.map(shown) })
+            lines.push({ kind: "row", id: `${section.key}-${start}`, top, section, start, entries: rowEntries, glyphs: rowEntries.map(glyphOf) })
             top += ROW_HEIGHT
         }
     }
@@ -127,7 +165,7 @@ const currentSection = computed(() => {
 
 watch(entries, (loaded) => {
     if (loaded.length) {
-        prefillGlyphs(layout.value.lines.flatMap((line) => (line.kind === "row" ? line.glyphs : [])))
+        prefillGlyphs(layout.value.lines.flatMap((line) => (line.kind === "row" ? line.glyphs.filter(Boolean) : [])))
     }
 }, { immediate: true })
 
@@ -141,17 +179,18 @@ watch(filter, () => {
 })
 
 const currentTone = computed(() => SKIN_TONES[emojiPreferences.tone] ?? SKIN_TONES[0])
-const codeOf = (entry: EmojiEntry) => (entry.codes[0] ? `:${entry.codes[0]}:` : entry.name)
+const codeOf = (item: Item) => (isCustom(item) ? `:${item.name}:` : item.codes[0] ? `:${item.codes[0]}:` : item.name)
+const describe = (item: Item) => (isCustom(item) ? (item.slack ? ctrans("Custom emoji from Slack") : ctrans("Made in Verba, not shown in Slack")) : item.name)
 
-function entryAt(event: Event): EmojiEntry | null {
+function entryAt(event: Event): Item | null {
     const button = (event.target as HTMLElement | null)?.closest<HTMLElement>("[data-index]")
     const key = button?.closest<HTMLElement>("[data-section]")?.dataset.section
     const section = listedSections.value.find((candidate) => candidate.key === key)
     return section?.entries[Number(button?.dataset.index)] ?? null
 }
 
-function pick(entry: EmojiEntry) {
-    const emoji = shown(entry)
+function pick(item: Item) {
+    const emoji = isCustom(item) ? `:${item.name}:` : shown(item)
     rememberEmoji(emoji)
     emit("pick", emoji)
 }
@@ -169,8 +208,9 @@ function onGridPoint(event: Event) {
         return
     }
     hovered.value = entry
+    isRemoveAsked.value = false
     clearTimeout(previewTimer)
-    previewTimer = setTimeout(() => (previewEmoji.value = hovered.value ? shown(hovered.value) : ""), PREVIEW_DELAY_MS)
+    previewTimer = setTimeout(() => (previewEmoji.value = hovered.value && !isCustom(hovered.value) ? shown(hovered.value) : ""), PREVIEW_DELAY_MS)
 }
 
 function chooseTone(tone: number) {
@@ -199,12 +239,148 @@ function onEscape(event: KeyboardEvent) {
     if (isToneOpen.value) {
         event.stopPropagation()
         isToneOpen.value = false
+    } else if (isAdding.value) {
+        event.stopPropagation()
+        closeAdd()
+    }
+}
+
+const canAdd = computed(() => !!props.withCustom && !props.slackOnly && customEmoji.canAdd)
+const hoveredRemovable = computed(() => (hovered.value && isCustom(hovered.value) && mayRemoveCustomEmoji(hovered.value, myId.value) ? hovered.value : null))
+const isRemoveAsked = ref(false)
+const isRemoving = ref(false)
+const removeError = ref("")
+
+async function confirmRemove() {
+    const emoji = hoveredRemovable.value
+    if (!emoji || isRemoving.value) {
+        return
+    }
+    isRemoving.value = true
+    removeError.value = ""
+    try {
+        await removeCustomEmoji(emoji.name)
+        hovered.value = null
+        isRemoveAsked.value = false
+    } catch {
+        removeError.value = ctrans("Could not remove it. Try again.")
+    } finally {
+        isRemoving.value = false
+    }
+}
+
+const isAdding = ref(false)
+const newName = ref("")
+const newImage = ref<File | null>(null)
+const newImageUrl = ref("")
+const addErrors = ref<{ name?: string, image?: string, other?: string }>({})
+const isSaving = ref(false)
+const fileInput = ref<HTMLInputElement | null>(null)
+const nameInput = ref<HTMLInputElement | null>(null)
+
+watch(newName, () => {
+    if (addErrors.value.name) {
+        addErrors.value = { ...addErrors.value, name: undefined }
+    }
+})
+
+const cleanName = computed(() => newName.value.trim().toLowerCase().replace(/:/g, "").replace(/\s+/g, "_"))
+
+async function openAdd() {
+    isAdding.value = true
+    newName.value = filter.value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "")
+    addErrors.value = {}
+    await nextTick()
+    nameInput.value?.focus()
+}
+
+function closeAdd() {
+    isAdding.value = false
+    newImage.value = null
+    if (newImageUrl.value) {
+        URL.revokeObjectURL(newImageUrl.value)
+    }
+    newImageUrl.value = ""
+    addErrors.value = {}
+}
+
+function onImageChosen(event: Event) {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null
+    if (newImageUrl.value) {
+        URL.revokeObjectURL(newImageUrl.value)
+    }
+    newImage.value = file
+    newImageUrl.value = file ? URL.createObjectURL(file) : ""
+    addErrors.value = { ...addErrors.value, image: undefined }
+    if (file && !cleanName.value) {
+        newName.value = file.name.replace(/\.[^.]+$/, "").toLowerCase().replace(/[^a-z0-9_-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 64)
+    }
+}
+
+async function saveNew() {
+    const errors: typeof addErrors.value = {}
+    if (!cleanName.value) {
+        errors.name = ctrans("Give it a name.")
+    } else if (!/^(?=[a-z0-9_-]*[a-z])[a-z0-9][a-z0-9_-]{0,63}$/.test(cleanName.value)) {
+        errors.name = ctrans("Use lowercase letters, numbers, - and _ only (up to 64), with at least one letter.")
+    }
+    if (!newImage.value) {
+        errors.image = ctrans("Choose an image.")
+    }
+    addErrors.value = errors
+    if (errors.name || errors.image || isSaving.value) {
+        return
+    }
+    isSaving.value = true
+    try {
+        const name = cleanName.value
+        await addCustomEmoji(name, newImage.value as File)
+        closeAdd()
+        filter.value = name
+    } catch (error: any) {
+        const fields = error?.response?.data?.errors ?? {}
+        addErrors.value = {
+            name: fields.name?.[0],
+            image: fields.image?.[0],
+            other: !fields.name && !fields.image ? (error?.response?.status === 429 ? ctrans("Too many at once. Wait a minute and try again.") : ctrans("Could not add it. Try again.")) : undefined,
+        }
+    } finally {
+        isSaving.value = false
     }
 }
 </script>
 
 <template>
     <div class="emoji-picker" role="dialog" :aria-label="ctrans('Emoji')" @keydown.esc="onEscape">
+        <form v-if="isAdding" class="add" @submit.prevent="saveNew">
+            <p class="add-title">{{ ctrans("Add a custom emoji") }}</p>
+            <p class="add-note">{{ ctrans("Everyone in Verba can use it. Slack does not show it.") }}</p>
+            <div class="add-image">
+                <button type="button" class="add-drop" :aria-label="ctrans('Choose an image')" @click="fileInput?.click()">
+                    <img v-if="newImageUrl" :src="newImageUrl" alt="" class="add-preview">
+                    <span v-else class="add-drop-text">{{ ctrans("Choose an image") }}</span>
+                </button>
+                <div class="add-image-text">
+                    <button type="button" class="add-link" @click="fileInput?.click()">{{ newImage ? ctrans("Choose another") : ctrans("Choose an image") }}</button>
+                    <small>{{ ctrans("Square works best. PNG, GIF, JPG or WebP, up to 2 MB.") }}</small>
+                </div>
+                <input ref="fileInput" type="file" accept="image/png,image/gif,image/jpeg,image/webp" class="hidden" @change="onImageChosen">
+            </div>
+            <p v-if="addErrors.image" class="add-error">{{ addErrors.image }}</p>
+            <label class="add-label" for="custom-emoji-name">{{ ctrans("Name") }}</label>
+            <div class="add-name">
+                <span aria-hidden="true">:</span>
+                <input id="custom-emoji-name" ref="nameInput" v-model="newName" class="filter" maxlength="66" autocomplete="off" spellcheck="false" placeholder="party_parrot">
+                <span aria-hidden="true">:</span>
+            </div>
+            <p v-if="addErrors.name" class="add-error">{{ addErrors.name }}</p>
+            <p v-if="addErrors.other" class="add-error">{{ addErrors.other }}</p>
+            <div class="add-actions">
+                <button type="button" class="add-button" @click="closeAdd">{{ ctrans("Cancel") }}</button>
+                <button type="submit" class="add-button primary" :disabled="isSaving">{{ isSaving ? ctrans("Adding…") : ctrans("Add") }}</button>
+            </div>
+        </form>
+        <template v-else>
         <div class="top">
             <input v-model="filter" class="filter" :placeholder="ctrans('Find an emoji')" :aria-label="ctrans('Find an emoji')">
             <div class="tone">
@@ -225,7 +401,9 @@ function onEscape(event: KeyboardEvent) {
                         <template v-for="line in visibleLines" :key="line.id">
                             <p v-if="line.kind === 'heading'" class="heading" :style="{ top: `${line.top}px` }">{{ ctrans(line.section.name) }}</p>
                             <div v-else class="row" :data-section="line.section.key" :style="{ top: `${line.top}px` }">
-                                <button v-for="(entry, offset) in line.entries" :key="entry.emoji" type="button" :data-index="line.start + offset" :aria-label="entry.name" :style="{ width: `${cellWidth}px` }" />
+                                <button v-for="(entry, offset) in line.entries" :key="keyOf(entry)" type="button" :data-index="line.start + offset" :aria-label="isCustom(entry) ? codeOf(entry) : entry.name" :style="{ width: `${cellWidth}px` }">
+                                    <img v-if="isCustom(entry)" :src="entry.url" alt="" class="custom" loading="lazy" draggable="false">
+                                </button>
                                 <EmojiRowArt :glyphs="line.glyphs" :cell-width="cellWidth" :height="ROW_HEIGHT" />
                             </div>
                         </template>
@@ -235,12 +413,26 @@ function onEscape(event: KeyboardEvent) {
             </div>
         </div>
         <div class="preview" aria-live="polite">
-            <template v-if="hovered">
-                <span class="preview-emoji">{{ previewEmoji }}</span>
-                <span class="preview-text"><strong>{{ codeOf(hovered) }}</strong><small>{{ hovered.name }}</small></span>
+            <template v-if="hovered && isRemoveAsked && hoveredRemovable">
+                <span class="preview-text"><strong>{{ ctrans("Remove :name?", { name: codeOf(hovered) }) }}</strong><small>{{ removeError || ctrans("Messages that already use it keep it.") }}</small></span>
+                <span class="preview-actions">
+                    <button type="button" class="add-button" @click="isRemoveAsked = false">{{ ctrans("Keep") }}</button>
+                    <button type="button" class="add-button primary" :disabled="isRemoving" @click="confirmRemove">{{ ctrans("Remove") }}</button>
+                </span>
             </template>
-            <span v-else class="preview-hint">{{ ctrans("Point at an emoji to see its name") }}</span>
+            <template v-else-if="hovered">
+                <img v-if="isCustom(hovered)" :src="hovered.url" alt="" class="preview-custom">
+                <span v-else class="preview-emoji">{{ previewEmoji }}</span>
+                <span class="preview-text"><strong>{{ codeOf(hovered) }}</strong><small>{{ describe(hovered) }}</small></span>
+                <button v-if="hoveredRemovable" type="button" class="add-link preview-end" @click="isRemoveAsked = true">{{ ctrans("Remove") }}</button>
+                <button v-else-if="canAdd" type="button" class="add-link preview-end" @click="openAdd">{{ ctrans("Add emoji") }}</button>
+            </template>
+            <template v-else>
+                <span class="preview-hint">{{ ctrans("Point at an emoji to see its name") }}</span>
+                <button v-if="canAdd" type="button" class="add-link preview-end" @click="openAdd">{{ ctrans("Add emoji") }}</button>
+            </template>
         </div>
+        </template>
     </div>
 </template>
 
@@ -488,5 +680,170 @@ function onEscape(event: KeyboardEvent) {
 .preview-hint {
     font-size: 11.5px;
     color: #6b7280;
+}
+
+.row button .custom {
+    display: block;
+    width: 22px;
+    height: 22px;
+    margin: 0 auto;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.preview-custom {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+}
+
+.preview-end,
+.preview-actions {
+    margin-left: auto;
+    flex: none;
+}
+
+.preview-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.add-link {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    font-size: 12.5px;
+    color: #374151;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+.add-link:hover {
+    color: #111827;
+}
+
+.add {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px 14px;
+    overflow-y: auto;
+}
+
+.add-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.add-note {
+    margin: 0 0 6px;
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.add-image {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.add-drop {
+    flex: none;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border: 1px dashed #d1d5db;
+    border-radius: 10px;
+    background: #f9fafb;
+    cursor: pointer;
+}
+
+.add-drop:hover {
+    border-color: #9ca3af;
+}
+
+.add-drop-text {
+    font-size: 11px;
+    color: #6b7280;
+    line-height: 1.2;
+}
+
+.add-preview {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+}
+
+.add-image-text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+}
+
+.add-image-text small {
+    font-size: 11.5px;
+    color: #6b7280;
+}
+
+.add-label {
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+}
+
+.add-name {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    color: #6b7280;
+}
+
+.add-error {
+    margin: 0;
+    font-size: 12px;
+    color: #b91c1c;
+}
+
+.add-actions {
+    margin-top: auto;
+    padding-top: 10px;
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.add-button {
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 4px 12px;
+    background: #ffffff;
+    font-size: 13px;
+    color: #374151;
+    cursor: pointer;
+}
+
+.add-button:hover {
+    background: #f3f4f6;
+}
+
+.add-button.primary {
+    border-color: #374151;
+    background: #374151;
+    color: #ffffff;
+}
+
+.add-button.primary:hover {
+    background: #1f2937;
+}
+
+.add-button:disabled {
+    opacity: 0.6;
+    cursor: default;
 }
 </style>

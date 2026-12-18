@@ -257,10 +257,6 @@
     <string name="verba_forwarded_toast">Přeposláno</string>
     <string name="verba_forward_failed">Zpráva nebyla přeposlána</string>
     <string name="verba_search_in_chat">Hledat v chatu</string>
-    <string name="verba_search_close">Zavřít hledání</string>
-    <string name="verba_search_position">%1$d z %2$d</string>
-    <string name="verba_search_older">Starší výsledek</string>
-    <string name="verba_search_newer">Novější výsledek</string>
 
     <string name="verba_join_title">Připojit se k Verba</string>
     <string name="verba_join_body">Připojte svůj Slack k Verba, abyste mohli psát v přímých zprávách a pracovních chatech.</string>
@@ -273,4 +269,42 @@
     <string name="verba_settings_translate_body">Zprávy ostatních se zobrazují ve vašem jazyce. Klepnutím na Zobrazit originál pod zprávou si přečtete, co bylo napsáno.</string>
     <string name="verba_action_show_original">Zobrazit originál</string>
     <string name="verba_personal_notes">Osobní poznámky</string>
+
+    <string name="verba_section_alerts">Upozornění</string>
+    <string name="verba_alerts_needs_look">Upozornění: něco vyžaduje pozornost</string>
+    <string name="verba_alerts_only_aiku">Nové zprávy v Upozorněních přidává jen Aiku. Chcete-li o upozornění diskutovat, klikněte na Odpovědět.</string>
+    <string name="verba_alert_needs_someone">Potřebuje někoho</string>
+    <string name="verba_alert_on_it">%1$s se na tom pracuje</string>
+    <string name="verba_alert_someone_on_it">Někdo na tom pracuje</string>
+    <string name="verba_alert_resolved_by">Vyřešil(a): %1$s</string>
+    <string name="verba_alert_resolved">Vyřešeno</string>
+    <string name="verba_alert_last_seen">Naposledy online: %1$s</string>
+    <string name="verba_alert_just_now">právě teď</string>
+    <string name="verba_alert_take">Pracuji na tom</string>
+    <string name="verba_alert_resolve">Vyřešit</string>
+    <string name="verba_alert_failed">Upozornění se nepodařilo změnit. Zkuste to znovu.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Spuštěno %1$d krát</item>
+        <item quantity="few">Spuštěno %1$d krát</item>
+        <item quantity="many">Spuštěno %1$d krát</item>
+        <item quantity="other">Spuštěno %1$d krát</item>
+    </plurals>
+
+    <string name="verba_me_you">Vy: %1$s</string>
+    <string name="verba_me_active">Aktivní</string>
+    <string name="verba_me_paused_until">Oznámení pozastavena do %1$s</string>
+    <string name="verba_me_paused_until_back_on">Oznámení pozastavena, dokud je znovu nezapnete</string>
+    <string name="verba_me_status_until">do %1$s</string>
+    <string name="verba_me_status_until_cleared">dokud ho nevymažete</string>
+    <string name="verba_me_set_status">Nastavit stav</string>
+    <string name="verba_me_pause">Pozastavit oznámení</string>
+    <string name="verba_me_resume">Obnovit oznámení</string>
+    <string name="verba_me_pause_30">Na 30 minut</string>
+    <string name="verba_me_pause_60">Na 1 hodinu</string>
+    <string name="verba_me_pause_240">Na 4 hodiny</string>
+    <string name="verba_me_pause_480">Na 8 hodin</string>
+    <string name="verba_me_pause_until_back_on">Dokud to znovu nezapnu</string>
+    <string name="verba_me_dark_mode">Tmavý režim</string>
+    <string name="verba_me_settings">Nastavení</string>
+    <string name="verba_me_sign_out">Odhlásit se</string>
 </resources>

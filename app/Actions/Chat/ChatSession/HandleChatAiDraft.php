@@ -125,7 +125,10 @@ class HandleChatAiDraft
             'edit_in_my_language' => self::editsInOwnLanguage($agent, self::replyLanguageId($chatSession, $draft)),
             'my_language'      => Language::find(self::staffLanguageId($agent, request()->user()) ?? 0)?->name,
             'customer_language' => Language::find(self::replyLanguageId($chatSession, $draft) ?? 0)?->name,
-        ] : null]);
+        ] : null,
+            'expected_at'      => $draft ? null : $chatSession->auraDraftExpectedAt()?->toISOString(),
+            'can_say_checking' => !$draft && SendChatCheckingMessage::canSend($chatSession),
+        ]);
     }
 
     /**

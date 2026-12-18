@@ -156,7 +156,7 @@ class JobOrderItemTask extends Model
 
     public function artefactsIn(float|int|string|null $stepQuantity = null): float
     {
-        return floor(round((float) ($stepQuantity ?? $this->quantity_made) / $this->unitsPerArtefact(), 3));
+        return ArtefactManufactureTask::wholeArtefacts((float) ($stepQuantity ?? $this->quantity_made), $this->unitsPerArtefact());
     }
 
     public function isInRecipe(): bool

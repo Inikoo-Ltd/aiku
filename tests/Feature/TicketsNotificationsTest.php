@@ -707,3 +707,48 @@ test('a reporter reply in the slack thread of a closed ticket is answered in the
         ->and($ticket->comments()->where('body', 'still broken')->exists())->toBeFalse();
     Http::assertSent(fn ($request) => str_contains($request->url(), 'chat.postMessage') && ($request['thread_ts'] ?? null) === '77.1' && str_contains($request['text'], $ticket->reference));
 });
+
+test('a resolved PRE ticket tells the staff on the chat whose draft named it, with a link to the chat', function () {
+    Notification::fake();
+    $holder   = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    $drafter  = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    $stranger = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    $leaver   = User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    setPermissionsTeamId($this->group->id);
+    foreach ([$holder, $drafter, $stranger] as $chatStaff) {
+        $chatStaff->givePermissionTo("chat-m.{$this->shop->id}");
+    }
+
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'Category search fails', 'type' => TicketTypeEnum::PREMONITION->value]);
+    $other  = StoreTicket::make()->action($this->group, ['subject' => 'Something else', 'type' => TicketTypeEnum::PREMONITION->value]);
+
+    $session = \App\Models\Chat\ChatSession::create(['ulid' => (string) Str::ulid(), 'status' => \App\Enums\CRM\Livechat\ChatSessionStatusEnum::ACTIVE, 'channel' => \App\Enums\CRM\Livechat\ChatChannelEnum::WEBSITE, 'shop_id' => $this->shop->id, 'web_user_id' => $this->webUser->id]);
+    $agent   = \App\Models\Chat\ChatAgent::create(['user_id' => $holder->id, 'max_concurrent_chats' => 5, 'language_id' => 68, 'is_online' => true, 'is_available' => true, 'current_chat_count' => 0]);
+    \App\Models\Chat\ChatAssignment::create(['chat_session_id' => $session->id, 'chat_agent_id' => $agent->id, 'status' => \App\Enums\CRM\Livechat\ChatAssignmentStatusEnum::RESOLVED, 'assigned_by' => \App\Enums\CRM\Livechat\ChatAssignmentAssignedByEnum::cases()[0], 'assigned_at' => now()]);
+    $draft = fn (array $premonitions, ?User $decidedBy) => \App\Models\Chat\ChatAiDraft::create([
+        'group_id'        => $this->shop->group_id, 'organisation_id' => $this->shop->organisation_id, 'shop_id' => $this->shop->id,
+        'chat_session_id' => $session->id, 'topic' => \App\Enums\CRM\Livechat\ChatTopicEnum::OTHER,
+        'facts'           => ['mode' => \App\Actions\Chat\ChatSession\DraftChatReply::ASSISTANT, 'premonitions' => $premonitions], 'text' => 'We are looking into it.',
+        'status'          => \App\Enums\CRM\Livechat\ChatAiDraftStatusEnum::USED, 'decided_by_user_id' => $decidedBy?->id,
+    ]);
+    $draft([$ticket->reference], $drafter);
+    $draft([$ticket->reference], $holder);
+    $draft([$other->reference], $stranger);
+    $draft([$ticket->reference], $leaver);
+
+    UpdateTicket::make()->action($ticket, ['status' => TicketStatusEnum::RESOLVED->value]);
+
+    $chatUrl = route('grp.org.chat.inbox.conversation', ['organisation' => $this->organisation->slug, 'chatSession' => $session->ulid]);
+    foreach ([$holder, $drafter] as $recipient) {
+        Notification::assertSentToTimes($recipient, TicketNotification::class, 1);
+        Notification::assertSentTo($recipient, TicketNotification::class, fn (TicketNotification $notification) => $notification->reason === 'premonition_fixed'
+            && $notification->url === $chatUrl
+            && $notification->subject === __(':reference is fixed: you can tell the customer', ['reference' => $ticket->reference])
+            && str_contains($notification->lines[0], $this->customer->reference));
+    }
+    Notification::assertNotSentTo([$stranger, $leaver], TicketNotification::class);
+
+    Notification::fake();
+    UpdateTicket::make()->action(StoreTicket::make()->action($this->group, ['subject' => 'A help ticket']), ['status' => TicketStatusEnum::RESOLVED->value]);
+    Notification::assertNotSentTo([$holder, $drafter], TicketNotification::class);
+});

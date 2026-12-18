@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">फ़ॉरवर्ड किया गया</string>
     <string name="verba_forward_failed">संदेश फ़ॉरवर्ड नहीं हुआ</string>
     <string name="verba_search_in_chat">चैट में खोजें</string>
-    <string name="verba_search_close">खोज बंद करें</string>
-    <string name="verba_search_position">%2$d में से %1$d</string>
-    <string name="verba_search_older">पुराना परिणाम</string>
-    <string name="verba_search_newer">नया परिणाम</string>
 
     <string name="verba_join_title">Verba से जुड़ें</string>
     <string name="verba_join_body">सीधे संदेशों और कार्य चैट में लिखने के लिए अपना Slack Verba से कनेक्ट करें।</string>
@@ -269,4 +265,40 @@
     <string name="verba_settings_translate_body">दूसरों के संदेश आपकी भाषा में दिखते हैं। जो लिखा गया था उसे पढ़ने के लिए किसी संदेश के नीचे मूल दिखाएँ पर टैप करें।</string>
     <string name="verba_action_show_original">मूल दिखाएँ</string>
     <string name="verba_personal_notes">व्यक्तिगत नोट्स</string>
+
+    <string name="verba_section_alerts">अलर्ट</string>
+    <string name="verba_alerts_needs_look">अलर्ट: कुछ देखने की ज़रूरत है</string>
+    <string name="verba_alerts_only_aiku">अलर्ट में केवल Aiku नए संदेश पोस्ट करता है। किसी अलर्ट पर बात करने के लिए उस पर जवाब दें दबाएं।</string>
+    <string name="verba_alert_needs_someone">किसी की ज़रूरत है</string>
+    <string name="verba_alert_on_it">%1$s इस पर काम कर रहे हैं</string>
+    <string name="verba_alert_someone_on_it">कोई इस पर काम कर रहा है</string>
+    <string name="verba_alert_resolved_by">%1$s ने हल किया</string>
+    <string name="verba_alert_resolved">हल हो गया</string>
+    <string name="verba_alert_last_seen">आखिरी बार %1$s देखा गया</string>
+    <string name="verba_alert_just_now">अभी-अभी</string>
+    <string name="verba_alert_take">मैं देख रहा हूं</string>
+    <string name="verba_alert_resolve">हल करें</string>
+    <string name="verba_alert_failed">अलर्ट बदला नहीं जा सका। फिर से कोशिश करें।</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">%1$d बार ट्रिगर हुआ</item>
+        <item quantity="other">%1$d बार ट्रिगर हुआ</item>
+    </plurals>
+
+    <string name="verba_me_you">आप: %1$s</string>
+    <string name="verba_me_active">सक्रिय</string>
+    <string name="verba_me_paused_until">सूचनाएं %1$s तक रोकी गई हैं</string>
+    <string name="verba_me_paused_until_back_on">सूचनाएं तब तक रोकी गई हैं जब तक आप उन्हें दोबारा चालू नहीं करते</string>
+    <string name="verba_me_status_until">%1$s तक</string>
+    <string name="verba_me_status_until_cleared">जब तक आप इसे साफ़ न करें</string>
+    <string name="verba_me_set_status">स्टेटस सेट करें</string>
+    <string name="verba_me_pause">सूचनाएं रोकें</string>
+    <string name="verba_me_resume">सूचनाएं फिर शुरू करें</string>
+    <string name="verba_me_pause_30">30 मिनट के लिए</string>
+    <string name="verba_me_pause_60">1 घंटे के लिए</string>
+    <string name="verba_me_pause_240">4 घंटे के लिए</string>
+    <string name="verba_me_pause_480">8 घंटे के लिए</string>
+    <string name="verba_me_pause_until_back_on">जब तक मैं इसे दोबारा चालू न करूं</string>
+    <string name="verba_me_dark_mode">डार्क मोड</string>
+    <string name="verba_me_settings">सेटिंग्स</string>
+    <string name="verba_me_sign_out">साइन आउट करें</string>
 </resources>

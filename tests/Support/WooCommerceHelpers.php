@@ -157,6 +157,8 @@ function wooFake(array $handlers = []): void
     $handlers = array_merge([
         'GET settings'                                     => Http::response(wooSettingsGroups()),
         'GET settings/products/woocommerce_dimension_unit' => Http::response(['value' => 'cm']),
+        'GET settings/products/woocommerce_weight_unit'    => Http::response(['value' => 'kg']),
+        'GET webhooks'                                     => Http::response([]),
         'GET settings/general/woocommerce_currency'        => wooError('woocommerce_rest_cannot_view', 'Sorry, you cannot list resources.', 403),
     ], $handlers);
 
@@ -175,6 +177,39 @@ function wooFake(array $handlers = []): void
     });
 
     Http::preventStrayRequests();
+}
+
+function wooWebhook(WooCommerceUser $wooCommerceUser, int $id, string $key, array $overrides = []): array
+{
+    return array_merge(['id' => $id, 'status' => 'active'], $wooCommerceUser->ownWooCommerceWebhooks()[$key], $overrides);
+}
+
+/**
+ * A store that keeps the webhooks it is given, answers them newest first and deletes them in batches.
+ */
+function wooFakeWebhookStore(array &$webhooks): array
+{
+    return [
+        'GET webhooks' => function (Request $request) use (&$webhooks) {
+            $query  = wooQuery($request);
+            $listed = collect($webhooks)
+                ->when($query['status'] !== 'all', fn ($all) => $all->where('status', $query['status']))
+                ->sortByDesc('id');
+
+            return Http::response($listed->forPage((int) $query['page'], (int) $query['per_page'])->values()->all());
+        },
+        'POST webhooks' => function (Request $request) use (&$webhooks) {
+            $webhook    = array_merge(['id' => collect($webhooks)->max('id') + 1, 'status' => 'active'], $request->data());
+            $webhooks[] = $webhook;
+
+            return Http::response($webhook, 201);
+        },
+        'POST webhooks/batch' => function (Request $request) use (&$webhooks) {
+            $webhooks = collect($webhooks)->whereNotIn('id', $request->data()['delete'])->values()->all();
+
+            return Http::response(['delete' => array_map(fn (int $id) => ['id' => $id], $request->data()['delete'])]);
+        },
+    ];
 }
 
 /**

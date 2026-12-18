@@ -82,6 +82,23 @@ data class VerbaRecordAmount(val value: Double = 0.0, val currency: String? = nu
 data class VerbaRecordFigure(val label: String = "", val value: Double? = null)
 
 @Serializable
+data class VerbaRecordAction(
+    val key: String = "",
+    val audience: String? = null,
+    @SerialName("context_type") val contextType: String? = null,
+    @SerialName("context_id") val contextId: Long? = null,
+)
+
+data class VerbaRecordAsk(val audience: String, val contextType: String, val contextId: Long) {
+    val isWarehouse: Boolean get() = audience == VerbaAudience.WAREHOUSE
+}
+
+object VerbaAudience {
+    const val WAREHOUSE = "warehouse"
+    const val CRM = "crm"
+}
+
+@Serializable
 data class VerbaRecordCard(
     val kind: String = "",
     val title: String? = null,
@@ -92,7 +109,20 @@ data class VerbaRecordCard(
     val date: String? = null,
     val figures: List<VerbaRecordFigure> = emptyList(),
     val url: String = "",
-)
+    val actions: List<VerbaRecordAction> = emptyList(),
+) {
+    val asks: List<VerbaRecordAsk>
+        get() = actions.mapNotNull { action ->
+            val audience = action.audience?.takeIf { it.isNotBlank() }
+            val contextType = action.contextType?.takeIf { it.isNotBlank() }
+            val contextId = action.contextId
+            if (action.key == ASK && audience != null && contextType != null && contextId != null) VerbaRecordAsk(audience, contextType, contextId) else null
+        }
+
+    companion object {
+        const val ASK = "ask"
+    }
+}
 
 @Serializable
 data class VerbaRecordCards(val cards: Map<String, VerbaRecordCard> = emptyMap())
@@ -116,6 +146,10 @@ object VerbaRecordSource {
 
 suspend fun VerbaClient.pinMessage(messageId: Long, isPinned: Boolean): GoodsOutResult<VerbaPinAnswer> =
     postAs("messages/$messageId/pin", buildJsonObject { put("pinned", isPinned) })
+
+suspend fun VerbaClient.acknowledgeAlert(alertId: Long): GoodsOutResult<VerbaAlert> = postAs("alerts/$alertId/acknowledge")
+
+suspend fun VerbaClient.resolveAlert(alertId: Long): GoodsOutResult<VerbaAlert> = postAs("alerts/$alertId/resolve")
 
 suspend fun VerbaClient.pins(ulid: String): GoodsOutResult<List<VerbaMessage>> =
     getAs<VerbaMessages>("conversations/$ulid/pins").map { it.data }

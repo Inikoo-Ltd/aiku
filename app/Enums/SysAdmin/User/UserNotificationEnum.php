@@ -17,6 +17,7 @@ enum UserNotificationEnum: string
     case TICKET_COMMENT = 'ticket_comment';
     case TICKET_MENTION = 'ticket_mention';
     case TICKET_NEEDS_REPLY = 'ticket_needs_reply';
+    case PREMONITION_FIXED = 'premonition_fixed';
     case PURCHASE_ORDER_STAGE_BY_AGENT = 'purchase_order_stage_by_agent';
     case PURCHASE_ORDER_PRICE_ANSWERED = 'purchase_order_price_answered';
     case PURCHASE_ORDERS_STUCK = 'purchase_orders_stuck';
@@ -109,6 +110,7 @@ enum UserNotificationEnum: string
             self::TICKET_COMMENT     => __('New comment on my ticket'),
             self::TICKET_MENTION     => __('Someone @mentions me on a ticket'),
             self::TICKET_NEEDS_REPLY => __('My ticket needs more information from me'),
+            self::PREMONITION_FIXED  => __('Engineers fix a problem found in a customer chat I handled, so I can tell the customer'),
             self::PURCHASE_ORDER_STAGE_BY_AGENT => __('An agent moves one of my purchase orders to another stage'),
             self::PURCHASE_ORDER_PRICE_ANSWERED => __('An organisation answers a new price or quantity I asked about'),
             self::PURCHASE_ORDERS_STUCK         => __('The weekly list of purchase orders past their expected date'),
@@ -214,6 +216,7 @@ enum UserNotificationEnum: string
             self::TICKET_COMMENT     => 'fal fa-comment-lines',
             self::TICKET_MENTION     => 'fal fa-at',
             self::TICKET_NEEDS_REPLY => 'fal fa-question-circle',
+            self::PREMONITION_FIXED  => 'fal fa-bowling-ball',
             self::PURCHASE_ORDER_STAGE_BY_AGENT => 'fal fa-truck-loading',
             self::PURCHASE_ORDER_PRICE_ANSWERED => 'fal fa-tags',
             self::PURCHASE_ORDERS_STUCK         => 'fal fa-hourglass-half',

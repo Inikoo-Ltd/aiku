@@ -6,7 +6,7 @@ struct VerbaChatListView: View {
     @Environment(VerbaTabs.self) private var tabs
     @Environment(ToastCenter.self) private var toasts
     @State private var filter = ""
-    @State private var collapsed: Set<VerbaListGroup> = []
+    @State private var collapsed: Set<VerbaListGroup> = [.archived]
     @State private var actionsChat: VerbaChat?
     @State private var wallpaperChat: VerbaChat?
     @State private var categoryChat: VerbaChat?
@@ -53,7 +53,7 @@ struct VerbaChatListView: View {
                         .padding(.bottom, 6)
                     ForEach(store.groups(in: section, filter: filter), id: \.group) { entry in
                         groupHeader(entry.group)
-                        if !collapsed.contains(entry.group) {
+                        if !collapsed.contains(entry.group) || (entry.group == .archived && !filter.trimmingCharacters(in: .whitespaces).isEmpty) {
                             ForEach(entry.chats) { chat in
                                 row(chat)
                             }
@@ -64,7 +64,13 @@ struct VerbaChatListView: View {
                                     .padding(.horizontal, 8)
                                     .padding(.vertical, 4)
                             }
+                            if entry.group == .verbs, let aikuUserID = askAikuUserID {
+                                askAikuRow(aikuUserID)
+                            }
                         }
+                    }
+                    if let aikuUserID = askAikuUserID, !store.groups(in: section, filter: filter).contains(where: { $0.group == .verbs }) {
+                        askAikuRow(aikuUserID)
                     }
                     loadState
                 }
@@ -230,6 +236,39 @@ struct VerbaChatListView: View {
         .accessibilityIdentifier("verba.chat.\(chat.id)")
     }
 
+    private var askAikuUserID: Int? {
+        section == .verbs && filter.trimmingCharacters(in: .whitespaces).isEmpty ? store.aikuUserID : nil
+    }
+
+    private func askAikuRow(_ aikuUserID: Int) -> some View {
+        Button {
+            Task {
+                let answer = await store.startChat(with: [aikuUserID])
+                if let chatID = answer.chatID {
+                    router.open(VerbaRoute.chat(id: chatID))
+                } else if let problem = answer.problem {
+                    toasts.show(problem, tone: .danger)
+                }
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "at")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(VerbaColor.sidebarText)
+                    .frame(width: 22)
+                Text("Ask Aiku")
+                    .font(.system(size: 15))
+                    .foregroundStyle(VerbaColor.sidebarText)
+                Spacer(minLength: 8)
+            }
+            .padding(.horizontal, 8)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("verba.chats.askAiku")
+    }
+
     private func markUnread(_ chat: VerbaChat) {
         Task { @MainActor in
             do {
@@ -382,6 +421,7 @@ extension VerbaListGroup {
         case .groups: "Group chats"
         case .general: "General"
         case .privateDesks: "Private channels"
+        case .archived: "Archived"
         }
     }
 }

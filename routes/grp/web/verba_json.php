@@ -57,6 +57,9 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::post('/alerts/{staffAlert}/resolve', \App\Actions\Chat\Staff\Alert\ResolveStaffAlert::class)->name('alerts.resolve');
     Route::post('/approvals/{verbaApproval}', \App\Actions\Chat\Staff\Assistant\DecideVerbaApproval::class)->middleware('throttle:30,1,verba-approval')->name('approvals.decide');
     Route::post('/questions/{verbaQuestion}/share', \App\Actions\Chat\Staff\Assistant\ShareVerbaAnswer::class)->middleware('throttle:30,1,verba-answer-share')->name('questions.share');
+    Route::get('/custom-emojis', \App\Actions\Chat\Staff\Emoji\GetStaffCustomEmojis::class)->name('custom_emojis.index');
+    Route::post('/custom-emojis', \App\Actions\Chat\Staff\Emoji\StoreStaffCustomEmoji::class)->middleware('throttle:20,1,verba-custom-emoji')->name('custom_emojis.store');
+    Route::delete('/custom-emojis/{slackEmoji:name}', \App\Actions\Chat\Staff\Emoji\RemoveStaffCustomEmoji::class)->middleware('throttle:20,1,verba-custom-emoji')->name('custom_emojis.destroy');
     Route::post('/messages/{staffMessage}/reactions', \App\Actions\Chat\Staff\ToggleStaffMessageReaction::class)->name('messages.reactions.toggle');
     Route::post('/conversations/{staffConversation}/members', \App\Actions\Chat\Staff\AddStaffConversationMembers::class)->middleware('throttle:20,1,staff-desk-invite')->name('conversations.members.store');
     Route::patch('/conversations/{staffConversation}/access', \App\Actions\Chat\Staff\UpdateStaffConversationAccess::class)->middleware('throttle:20,1,staff-desk-access')->name('conversations.access.update');

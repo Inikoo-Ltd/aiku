@@ -6,8 +6,9 @@
 -->
 
 <script setup lang="ts">
-import { computed, ref, watch } from "vue"
+import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
+import { usePrimeVue } from "primevue/config"
 import DatePicker from "primevue/datepicker"
 import Select from "primevue/select"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -60,6 +61,25 @@ const props = defineProps<{
 
 const locale = useLocaleStore()
 const isLoading = ref(false)
+
+const monthNamesIn = (month: "long" | "short"): string[] =>
+	Array.from({ length: 12 }, (_, index) => new Date(2000, index, 1).toLocaleDateString(locale.language.code, { month }))
+
+const primeVue = usePrimeVue()
+const appMonthNames = primeVue.config.locale?.monthNames
+const appMonthNamesShort = primeVue.config.locale?.monthNamesShort
+onMounted(() => {
+	if (primeVue.config.locale) {
+		primeVue.config.locale.monthNames = monthNamesIn("long")
+		primeVue.config.locale.monthNamesShort = monthNamesIn("short")
+	}
+})
+onBeforeUnmount(() => {
+	if (primeVue.config.locale) {
+		primeVue.config.locale.monthNames = appMonthNames
+		primeVue.config.locale.monthNamesShort = appMonthNamesShort
+	}
+})
 
 const monthToDate = (month: string): Date => {
 	const [year, monthNumber] = month.split("-").map(Number)
@@ -129,12 +149,12 @@ const onQuickPeriod = (index: number | null) => {
 	visit(quickPeriods.value[index].from, quickPeriods.value[index].to)
 }
 
-const datePickerPt = { pcInputText: { root: { class: "!w-56 !py-1.5 !text-sm" } } }
+const datePickerPt = { pcInputText: { root: { class: "!w-80 max-w-full !py-1.5 !text-sm" } } }
 const selectPt = { label: { class: "!py-1.5 !text-sm" } }
 const fieldFocusClass = "[&.p-focus]:!border-[var(--app-accent)] [&_input:focus]:!border-[var(--app-accent)]"
 
 const periodLabel = computed(() => {
-	const format = (month: string) => monthToDate(month).toLocaleDateString(undefined, { month: "long", year: "numeric" })
+	const format = (month: string) => monthToDate(month).toLocaleDateString(locale.language.code, { month: "long", year: "numeric" })
 	return props.from === props.to ? format(props.from) : `${format(props.from)} – ${format(props.to)}`
 })
 

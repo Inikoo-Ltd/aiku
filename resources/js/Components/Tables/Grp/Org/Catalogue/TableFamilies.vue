@@ -475,6 +475,7 @@ const getIntervalStateColor = (isPositive: boolean) => {
                     :icon="statusIcon(item.is_name_reviewed)" 
                     v-tooltip="!item.is_name_reviewed ? ctrans('Name needs a review') : ''" fixed-width 
                 />
+                <span v-if="item.in_english_fields?.includes('name')" class="ml-1 my-auto whitespace-nowrap rounded bg-amber-100 px-1 text-xs text-amber-700">{{ ctrans('In English') }}</span>
                 
                 <span class="ml-auto text-right" v-if="!item.is_name_reviewed && item.name_updated_at">
                     {{ ctrans('Master updated at') }}: <br>
@@ -493,6 +494,7 @@ const getIntervalStateColor = (isPositive: boolean) => {
                     :icon="statusIcon(item.is_description_reviewed)" 
                     v-tooltip="!item.is_description_reviewed ? ctrans('Description needs a review') : ''" fixed-width 
                 />
+                <span v-if="item.in_english_fields?.includes('description')" class="ml-1 my-auto whitespace-nowrap rounded bg-amber-100 px-1 text-xs text-amber-700">{{ ctrans('In English') }}</span>
                 
                 <span class="ml-auto text-right" v-if="!item.is_description_reviewed && item.description_updated_at">
                     {{ ctrans('Master updated at') }}: <br>
@@ -511,6 +513,7 @@ const getIntervalStateColor = (isPositive: boolean) => {
                     :icon="statusIcon(item.is_description_title_reviewed)" 
                     v-tooltip="!item.is_description_title_reviewed ? ctrans('Description Title needs a review') : ''" fixed-width 
                 />
+                <span v-if="item.in_english_fields?.includes('description_title')" class="ml-1 my-auto whitespace-nowrap rounded bg-amber-100 px-1 text-xs text-amber-700">{{ ctrans('In English') }}</span>
                 
                 <span class="ml-auto text-right" v-if="!item.is_description_title_reviewed && item.description_title_updated_at">
                     {{ ctrans('Master updated at') }}: <br>
@@ -529,6 +532,7 @@ const getIntervalStateColor = (isPositive: boolean) => {
                     :icon="statusIcon(item.is_description_extra_reviewed)" 
                     v-tooltip="!item.is_description_extra_reviewed ? ctrans('Extra Description needs a review') : ''" fixed-width 
                 />
+                <span v-if="item.in_english_fields?.includes('description_extra')" class="ml-1 my-auto whitespace-nowrap rounded bg-amber-100 px-1 text-xs text-amber-700">{{ ctrans('In English') }}</span>
                 
                 <span class="ml-auto text-right" v-if="!item.is_description_extra_reviewed && item.extra_description_updated_at">
                     {{ ctrans('Master updated at') }}: <br>

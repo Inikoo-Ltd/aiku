@@ -14,7 +14,9 @@ class AppLinksTest {
     fun verbaScreensAndRecordChatsBelongToVerba() {
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaRoute("ops")))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaChatRoute(ulid = "01J", title = "Sarah")))
-        assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSettingsRoute))
+        assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSettingsRoute()))
+        assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSearchRoute()))
+        assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaSearchRoute(conversationUlid = "01J", title = "Sarah")))
         assertEquals(AikuApp.Verba, RouteOwners.ownerOf(VerbaCallSummaryUlidRoute(callUlid = "01K", title = "Call")))
     }
 
@@ -45,6 +47,14 @@ class AppLinksTest {
     @Test
     fun aRouteSurvivesTheTripToASiblingApp() {
         val route = AskCrmRoute(context = "picking_session", id = 42, reference = "PS-0042")
+        val (className, json) = requireNotNull(RouteLinks.encode(route))
+
+        assertEquals(route, RouteLinks.decode(className, json))
+    }
+
+    @Test
+    fun aSearchLimitedToAChatSurvivesTheTrip() {
+        val route = VerbaSearchRoute(slackChannelId = 31, title = "#warehouse")
         val (className, json) = requireNotNull(RouteLinks.encode(route))
 
         assertEquals(route, RouteLinks.decode(className, json))

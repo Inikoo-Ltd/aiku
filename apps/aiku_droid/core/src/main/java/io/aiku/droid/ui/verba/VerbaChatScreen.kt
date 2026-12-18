@@ -10,8 +10,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,32 +40,25 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -86,24 +77,23 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import io.aiku.droid.R
+import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.MyWorkKind
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaFile
 import io.aiku.droid.data.api.VerbaMessage
+import io.aiku.droid.data.api.VerbaRecordAsk
 import io.aiku.droid.data.api.VerbaSettings
 import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.live.LiveChannelNames
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AppHeader
-import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.HeaderIconButton
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.MainBar
 import io.aiku.droid.ui.components.OfflineIndicator
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.ToastKind
-import io.aiku.droid.ui.components.animateFocusProgress
-import io.aiku.droid.ui.components.focusHalo
 import io.aiku.droid.ui.components.mimeTypeOf
 import io.aiku.droid.ui.components.rememberFileOpener
 import io.aiku.droid.ui.components.rememberRemoteImage
@@ -117,9 +107,9 @@ import io.aiku.droid.ui.navigation.PickingSessionRoute
 import io.aiku.droid.ui.navigation.VerbaChatRoute
 import io.aiku.droid.ui.navigation.VerbaDeskDetailsRoute
 import io.aiku.droid.ui.navigation.VerbaProfileRoute
+import io.aiku.droid.ui.navigation.VerbaSearchRoute
 import io.aiku.droid.ui.theme.LocalAikuColors
 import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -127,7 +117,7 @@ val VERBA_QUICK_REACTIONS = listOf("👍", "❤️", "😂", "😮", "🙏", "�
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessageId: Long? = null) {
+fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessageId: Long? = null, tab: MainTab? = null) {
     val state by chat.state.collectAsStateWithLifecycle()
     val hubController = LocalVerbaHub.current
     val hub by hubController.state.collectAsStateWithLifecycle()
@@ -139,7 +129,10 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val conversationControls = rememberConversationControls()
     val title = conversation?.let { conversationTitle(it, myId, hub) } ?: fallbackTitle
     val other = conversation?.takeIf { it.isDirect }?.participants?.firstOrNull { it.id != myId }
+    val isAlertsFeed = conversation?.isAlertsFeed == true
     var actionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
+    var slackActionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
+    var isConnectingSlack by remember { mutableStateOf(false) }
     var forwardFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var editFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var deleteFor by remember { mutableStateOf<VerbaMessage?>(null) }
@@ -150,6 +143,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     var isScheduledOpen by remember { mutableStateOf(false) }
     var isMenuOpen by remember { mutableStateOf(false) }
     val records by chat.records.state.collectAsStateWithLifecycle()
+    val askRecord = rememberVerbaRecordAsk(currentUlid = chat.ulid)
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     val showOutcome = { done: Int, failed: Int ->
@@ -160,19 +154,14 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             }
         }
     }
-    var searchQuery by rememberSaveable { mutableStateOf<String?>(null) }
-    var currentMatch by rememberSaveable { mutableIntStateOf(0) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val live = LocalLiveChannels.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val rows = remember(state.messages) { state.messages.asReversed() }
-    val matches = remember(rows, searchQuery) {
-        val query = searchQuery?.trim().orEmpty()
-        if (query.length < 2) emptyList() else rows.mapIndexedNotNull { index, message -> index.takeIf { message.searchableText().contains(query, ignoreCase = true) } }
-    }
 
     SessionExpiredGuard(isExpired = state.isSessionExpired)
+    DisposableEffect(chat) { onDispose { chat.releaseKeptUnread() } }
 
     LaunchedEffect(live, myId, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -182,15 +171,27 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                 .collect { chat.onLiveEvent(it, myId) }
         }
     }
+    LaunchedEffect(myId) { chat.knowMe(myId) }
+    val slackLive = state.slack?.liveChannel?.let { "private-$it" }
+    LaunchedEffect(slackLive, lifecycleOwner) {
+        slackLive ?: return@LaunchedEffect
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            live.events(slackLive)
+                .filter { it.event == LIVE_SLACK_MESSAGE }
+                .collect { chat.refreshSlack() }
+        }
+    }
     LaunchedEffect(rows.firstOrNull()?.id) {
         if (listState.firstVisibleItemIndex <= 2) {
             listState.animateScrollToItem(0)
         }
     }
-    LaunchedEffect(focusMessageId, rows.size) {
+    LaunchedEffect(focusMessageId, rows.size, state.hasOlder) {
         val index = rows.indexOfFirst { it.id == focusMessageId }
-        if (focusMessageId != null && index >= 0) {
-            listState.scrollToItem(index)
+        when {
+            focusMessageId == null -> Unit
+            index >= 0 -> listState.scrollToItem(index)
+            VerbaChatFocus.needsOlder(focusMessageId, oldestLoadedId = rows.lastOrNull { !VerbaDirectSlackRules.isSlackHalf(it.id) }?.id, hasOlder = state.hasOlder) -> chat.loadOlder()
         }
     }
     val isNearTop by remember { derivedStateOf { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index?.let { it >= rows.size - 3 } == true } }
@@ -204,6 +205,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     Column(modifier = Modifier.fillMaxSize().background(colors.background)) {
         AppHeader(
             title = title,
+            showBack = tab == null,
             kicker = headerKicker(conversation, other?.id, hub),
             leading = conversation?.let { shown -> { VerbaConversationAvatar(conversation = shown, myId = myId, hub = hub, size = 38.dp) } },
             actions = {
@@ -220,33 +222,6 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             },
         )
         OfflineIndicator()
-        if (searchQuery != null) {
-            VerbaChatSearchBar(
-                query = searchQuery.orEmpty(),
-                onQuery = {
-                    searchQuery = it
-                    currentMatch = 0
-                },
-                position = if (matches.isEmpty()) 0 else currentMatch + 1,
-                total = matches.size,
-                onPrevious = {
-                    if (matches.isNotEmpty()) {
-                        currentMatch = (currentMatch + 1) % matches.size
-                        scope.launch { listState.animateScrollToItem(matches[currentMatch]) }
-                    }
-                },
-                onNext = {
-                    if (matches.isNotEmpty()) {
-                        currentMatch = (currentMatch - 1 + matches.size) % matches.size
-                        scope.launch { listState.animateScrollToItem(matches[currentMatch]) }
-                    }
-                },
-                onClose = { searchQuery = null },
-            )
-            LaunchedEffect(matches) {
-                matches.firstOrNull()?.let { listState.animateScrollToItem(it) }
-            }
-        }
         conversation?.takeIf { it.isOps }?.let { RecordHeader(conversation = it) }
         Box(
             modifier = Modifier
@@ -274,6 +249,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                         val message = rows[index]
                         val previous = rows.getOrNull(index + 1)
                         val isRunStart = previous == null || previous.userId != message.userId || previous.isCallEntry || dayChanged(previous, message)
+                        val isSlackHalf = VerbaDirectSlackRules.isSlackHalf(message.id)
                         Column {
                             if (previous == null || dayChanged(previous, message)) {
                                 DayDivider(message = message)
@@ -285,12 +261,45 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                                 conversation = conversation,
                                 isRunStart = isRunStart,
                                 isTranslated = state.isShowingTranslation(message.id, hub.settings?.isAutoTranslate ?: true),
-                                highlight = searchQuery?.trim()?.takeIf { it.length >= 2 },
-                                isCurrentMatch = matches.getOrNull(currentMatch) == index,
-                                onReply = { chat.startReply(message) },
-                                onForward = { forwardFor = message },
-                                onLongPress = { actionsFor = message },
-                                onReact = { emoji -> chat.react(message, emoji, myId) },
+                                onReply = { if (!isSlackHalf) chat.startReply(message) },
+                                onForward = { if (!isSlackHalf) forwardFor = message },
+                                onLongPress = { if (isSlackHalf) slackActionsFor = message else actionsFor = message },
+                                alertActions = message.alert?.takeIf { isAlertsFeed }?.let { alert ->
+                                    val myName = hub.settings?.chatName?.takeIf { it.isNotBlank() } ?: staff.displayName
+                                    val onAlertDone = { outcome: VerbaChangeOutcome ->
+                                        if (outcome is VerbaChangeOutcome.Refused) {
+                                            toasts.show(outcome.reason ?: resources.getString(R.string.verba_alert_failed), ToastKind.Error)
+                                        }
+                                    }
+                                    VerbaAlertActions(
+                                        isBusy = alert.id in state.busyAlertIds,
+                                        onTake = { chat.changeAlert(message, isResolving = false, myName = myName, onDone = onAlertDone) },
+                                        onResolve = { chat.changeAlert(message, isResolving = true, myName = myName, onDone = onAlertDone) },
+                                    )
+                                },
+                                aikuActions = if (message.approval != null || message.assistant?.share != null) {
+                                    VerbaAikuActions(
+                                        isBusy = message.id in state.busyAikuMessageIds,
+                                        onDecide = { isApproved ->
+                                            chat.decideApproval(message, isApproved) { outcome ->
+                                                if (outcome is VerbaChangeOutcome.Refused) {
+                                                    toasts.show(outcome.reason ?: resources.getString(R.string.verba_change_failed), ToastKind.Error)
+                                                }
+                                            }
+                                        },
+                                        onShare = {
+                                            chat.shareAnswer(message) { outcome ->
+                                                if (outcome is VerbaChangeOutcome.Refused) {
+                                                    toasts.show(outcome.reason ?: resources.getString(R.string.verba_aiku_share_failed), ToastKind.Error)
+                                                }
+                                            }
+                                        },
+                                    )
+                                } else {
+                                    null
+                                },
+                                onAsk = askRecord,
+                                onReact = { emoji -> if (!isSlackHalf) chat.react(message, emoji, myId) },
                                 onToggleTranslation = { chat.toggleTranslation(message.id) },
                                 onOpenQuote = { quoteId ->
                                     val target = rows.indexOfFirst { it.id == quoteId }
@@ -314,7 +323,12 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             )
         }
         val polishButton = hub.settings?.polishButton
-        VerbaComposer(
+        if (!isAlertsFeed) {
+            VerbaDirectSlackNoteLine(note = VerbaDirectSlackRules.note(state.slack))
+        }
+        if (isAlertsFeed && state.replyTo == null) {
+            VerbaAlertsNote()
+        } else VerbaComposer(
             state = state,
             placeholder = stringResource(R.string.verba_chat_placeholder, title.substringBefore(' ')),
             hub = hub,
@@ -346,12 +360,24 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             modifier = Modifier.imePadding(),
         )
         if (!WindowInsets.isImeVisible) {
-            MainBar(active = MainTab.Verba)
+            MainBar(active = tab ?: MainTab.Verba)
         } else {
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
 
+    slackActionsFor?.let { message -> VerbaCopyOnlySheet(message = message, onDismiss = { slackActionsFor = null }) }
+    if (isConnectingSlack && conversation != null) {
+        VerbaAttachSlackSheet(
+            conversation = conversation,
+            title = title,
+            onAttached = {
+                hubController.refresh()
+                chat.load()
+            },
+            onDismiss = { isConnectingSlack = false },
+        )
+    }
     actionsFor?.let { message ->
         VerbaMessageActionsSheet(
             message = message,
@@ -373,6 +399,21 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             },
             onSeenBy = if (!VerbaReceipts.of(message, conversation, myId).isEmpty) { { seenByFor = message } } else null,
             onEditedVersions = if (state.earlierVersions[message.id].orEmpty().isNotEmpty()) { { versionsFor = message } } else null,
+            onMarkUnread = if (VerbaUnreadRules.canMarkUnread(message, myId)) {
+                {
+                    chat.markUnreadFrom(message) { result ->
+                        if (result is GoodsOutResult.Loaded) {
+                            hubController.state.value.conversations.firstOrNull { it.ulid == chat.ulid }?.let { listed ->
+                                hubController.replaceConversation(listed.copy(unreadCount = result.value.unreadCount, hasMention = result.value.isMentioned))
+                            }
+                        } else {
+                            showOutcome(R.string.verba_change_failed, R.string.verba_change_failed)(VerbaChatViewModel.changeOutcomeOf(result))
+                        }
+                    }
+                }
+            } else {
+                null
+            },
             onDismiss = { actionsFor = null },
         )
     }
@@ -458,7 +499,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             onToggleMute = muteTarget?.let { target -> { conversationControls.toggleMute(target) } },
             onSearch = {
                 isMenuOpen = false
-                searchQuery = ""
+                navigator.open(VerbaSearchRoute(conversationUlid = chat.ulid, title = title))
             },
             onDismiss = { isMenuOpen = false },
             onPinned = {
@@ -468,6 +509,24 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             onScheduled = {
                 isMenuOpen = false
                 isScheduledOpen = true
+            },
+            onStats = conversation?.takeUnless { it.isAlertsFeed }?.let { shown ->
+                {
+                    isMenuOpen = false
+                    navigator.open(VerbaStatsRoute(title = title, conversationUlid = shown.ulid))
+                }
+            },
+            onTeamVotes = conversation?.takeIf { it.team != null }?.let { team ->
+                {
+                    isMenuOpen = false
+                    navigator.open(VerbaTeamVotesRoute(conversationUlid = team.ulid, title = title))
+                }
+            },
+            onConnectSlack = conversation?.takeIf { it.canAttachSlack && !it.isSlackAttached }?.let {
+                {
+                    isMenuOpen = false
+                    isConnectingSlack = true
+                }
             },
         )
     }
@@ -550,13 +609,6 @@ private fun DayDivider(message: VerbaMessage) {
     }
 }
 
-fun VerbaMessage.searchableText(): String = listOfNotNull(
-    body,
-    file?.name,
-    attachments.joinToString(" ") { it.name },
-    translationsByLanguage.values.joinToString(" "),
-).joinToString(" ")
-
 @Composable
 fun VerbaMessageItem(
     message: VerbaMessage,
@@ -565,8 +617,6 @@ fun VerbaMessageItem(
     conversation: VerbaConversation?,
     isRunStart: Boolean,
     isTranslated: Boolean,
-    highlight: String?,
-    isCurrentMatch: Boolean,
     onReply: () -> Unit,
     onForward: () -> Unit,
     onLongPress: () -> Unit,
@@ -574,6 +624,9 @@ fun VerbaMessageItem(
     onToggleTranslation: () -> Unit,
     onOpenQuote: (Long) -> Unit,
     records: VerbaRecordState = VerbaRecordState(),
+    alertActions: VerbaAlertActions? = null,
+    aikuActions: VerbaAikuActions? = null,
+    onAsk: ((VerbaRecordAsk) -> Unit)? = null,
 ) {
     val settings = hub.settings
     val isMine = message.userId == myId
@@ -587,7 +640,7 @@ fun VerbaMessageItem(
         toLeft = VerbaSwipeAction(R.drawable.ic_verba_forward, stringResource(R.string.verba_action_forward), onForward),
         background = Color.Transparent,
     ) {
-        val content: @Composable () -> Unit = {
+        val body: @Composable () -> Unit = {
             MessageContent(
                 message = message,
                 myId = myId,
@@ -595,14 +648,17 @@ fun VerbaMessageItem(
                 isMine = isMine,
                 isOnColour = isBubbles && isMine,
                 isTranslated = isTranslated,
-                highlight = highlight,
-                isCurrentMatch = isCurrentMatch,
                 onToggleTranslation = onToggleTranslation,
                 onOpenQuote = onOpenQuote,
                 records = records,
                 participants = conversation?.participants.orEmpty(),
+                aikuActions = aikuActions,
+                onAsk = onAsk,
             )
         }
+        val content: @Composable () -> Unit = message.alert?.let { alert ->
+            { VerbaAlertCard(alert = alert, actions = alertActions, onReply = onReply, content = body) }
+        } ?: body
         val openProfile = { if (!isMine) navigator.open(VerbaProfileRoute(userId = message.userId, conversationUlid = conversation?.ulid)) }
         Column(modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.verba_message_actions))) {
             if (isBubbles) {
@@ -770,12 +826,12 @@ private fun MessageContent(
     isMine: Boolean,
     isOnColour: Boolean,
     isTranslated: Boolean,
-    highlight: String?,
-    isCurrentMatch: Boolean,
     onToggleTranslation: () -> Unit,
     onOpenQuote: (Long) -> Unit,
     records: VerbaRecordState,
     participants: List<io.aiku.droid.data.api.VerbaParticipant>,
+    aikuActions: VerbaAikuActions?,
+    onAsk: ((VerbaRecordAsk) -> Unit)?,
 ) {
     val colors = LocalAikuColors.current
     val textColour = if (isOnColour) textOn(ownBubbleColour(hub.settings)) else colors.text
@@ -829,8 +885,6 @@ private fun MessageContent(
             Text(
                 text = highlighted(
                     text = shownBody,
-                    query = highlight,
-                    isCurrentMatch = isCurrentMatch,
                     mentionNames = message.mentions.mapNotNull { id -> hub.coworker(id)?.name } + listOfNotNull(hub.settings?.chatName) + mentionHandles,
                     linkColour = linkColour,
                     onLink = openLink,
@@ -839,8 +893,10 @@ private fun MessageContent(
                 color = textColour,
             )
         }
-        VerbaRecordCards(cards = records.cardsFor(message.body))
+        VerbaRecordCards(cards = records.cardsFor(message.body), onAsk = onAsk)
         VerbaRecordChips(chips = records.chipsFor(message.id))
+        VerbaAikuNotes.of(message)?.let { note -> VerbaAikuLine(note = note, actions = aikuActions) }
+        message.approval?.let { approval -> VerbaApprovalCard(approval = approval, actions = aikuActions) }
         if (message.isEdited) {
             Text(text = stringResource(R.string.verba_chat_edited), fontSize = 11.sp, color = textColour.copy(alpha = 0.6f))
         }
@@ -856,7 +912,7 @@ private fun MessageContent(
 }
 
 @Composable
-private fun highlighted(text: String, query: String?, isCurrentMatch: Boolean, mentionNames: List<String>, linkColour: Color, onLink: (String) -> Unit): AnnotatedString {
+private fun highlighted(text: String, mentionNames: List<String>, linkColour: Color, onLink: (String) -> Unit): AnnotatedString {
     val colors = LocalAikuColors.current
     return buildAnnotatedString {
         append(text)
@@ -867,13 +923,6 @@ private fun highlighted(text: String, query: String?, isCurrentMatch: Boolean, m
                 val end = (start + 1 + name.substringBefore(' ').length).coerceAtMost(text.length)
                 addStyle(SpanStyle(color = colors.link, fontWeight = FontWeight.SemiBold, background = colors.soft), start, end)
                 start = text.indexOf("@${name.substringBefore(' ')}", end, ignoreCase = true)
-            }
-        }
-        if (!query.isNullOrBlank()) {
-            var start = text.indexOf(query, ignoreCase = true)
-            while (start >= 0) {
-                addStyle(SpanStyle(background = if (isCurrentMatch) colors.orange else colors.cautionSoft, color = colors.text), start, start + query.length)
-                start = text.indexOf(query, start + query.length, ignoreCase = true)
             }
         }
     }
@@ -1008,62 +1057,6 @@ private fun Reactions(message: VerbaMessage, myId: Long, isMine: Boolean, onReac
 }
 
 @Composable
-private fun VerbaChatSearchBar(query: String, onQuery: (String) -> Unit, position: Int, total: Int, onPrevious: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
-    val colors = LocalAikuColors.current
-    val focusRequester = remember { FocusRequester() }
-    val windowInfo = LocalWindowInfo.current
-    val keyboard = LocalSoftwareKeyboardController.current
-    val isEmptyOnOpen = rememberSaveable { query.isEmpty() }
-    val interactionSource = remember { MutableInteractionSource() }
-    val isFocused by interactionSource.collectIsFocusedAsState()
-    val focusProgress = animateFocusProgress(isFocused)
-    LaunchedEffect(Unit) {
-        if (isEmptyOnOpen) {
-            snapshotFlow { windowInfo.isWindowFocused }.first { it }
-            focusRequester.requestFocus()
-            keyboard?.show()
-        }
-    }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-    ) {
-        HeaderlessIcon(icon = R.drawable.ic_ui_back, description = stringResource(R.string.verba_search_close), onClick = onClose)
-        BasicTextField(
-            value = query,
-            onValueChange = onQuery,
-            singleLine = true,
-            textStyle = TextStyle(fontSize = 15.sp, color = colors.text),
-            cursorBrush = SolidColor(colors.focus),
-            interactionSource = interactionSource,
-            decorationBox = { field ->
-                Box {
-                    if (query.isEmpty()) {
-                        Text(text = stringResource(R.string.verba_search_in_chat), fontSize = 15.sp, color = colors.textTertiary)
-                    }
-                    field()
-                }
-            },
-            modifier = Modifier
-                .weight(1f)
-                .focusRequester(focusRequester)
-                .focusHalo(progress = focusProgress, color = colors.focus, cornerRadius = 8.dp)
-                .clip(ControlShape)
-                .border(1.dp, lerp(colors.border, colors.focus, focusProgress), ControlShape)
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-        )
-        Text(text = stringResource(R.string.verba_search_position, position, total), fontSize = 12.sp, color = colors.textSecondary)
-        HeaderlessIcon(icon = R.drawable.ic_ui_chevron_down, description = stringResource(R.string.verba_search_older), onClick = onPrevious, rotation = 180f)
-        HeaderlessIcon(icon = R.drawable.ic_ui_chevron_down, description = stringResource(R.string.verba_search_newer), onClick = onNext)
-    }
-    HorizontalDivider(thickness = 1.dp, color = colors.border)
-}
-
-@Composable
 fun HeaderlessIcon(icon: Int, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, rotation: Float = 0f, tint: Color = LocalAikuColors.current.textSecondary) {
     Box(
         contentAlignment = Alignment.Center,
@@ -1161,7 +1154,7 @@ private fun VerbaComposer(
             )
         }
         if (state.isSending && state.attachments.isNotEmpty()) {
-            Text(text = stringResource(R.string.verba_attachment_sending), fontSize = 12.sp, color = colors.textSecondary, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            VerbaSendingLine(progress = state.sendProgress)
         }
         Row(
             verticalAlignment = Alignment.Bottom,
@@ -1170,6 +1163,7 @@ private fun VerbaComposer(
         ) {
             HeaderlessIcon(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_chat_add), onClick = { picker.launch(arrayOf("*/*")) })
             VerbaGifButton(onPick = { url -> onDraft(url); onSend() })
+            VerbaEmojiButton(onPick = { emoji -> onDraft(state.draft + emoji) })
             val shape = RoundedCornerShape(20.dp)
             BasicTextField(
                 value = state.draft,
@@ -1236,6 +1230,7 @@ fun VerbaMessageActionsSheet(
     onTogglePin: (() -> Unit)? = null,
     onSeenBy: (() -> Unit)? = null,
     onEditedVersions: (() -> Unit)? = null,
+    onMarkUnread: (() -> Unit)? = null,
 ) {
     val colors = LocalAikuColors.current
     val clipboard = LocalClipboard.current
@@ -1279,6 +1274,7 @@ fun VerbaMessageActionsSheet(
                 onClick = close(onToggleTranslation),
             )
         }
+        onMarkUnread?.let { mark -> VerbaSheetAction(icon = R.drawable.ic_ui_mail, label = stringResource(R.string.verba_mark_unread), onClick = close(mark)) }
         onTogglePin?.let { toggle ->
             VerbaSheetAction(icon = R.drawable.ic_verba_pin, label = stringResource(if (message.isPinned) R.string.verba_action_unpin else R.string.verba_action_pin), onClick = close(toggle))
         }
@@ -1331,7 +1327,7 @@ fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     var query by remember { mutableStateOf("") }
-    val targets = hub.conversations.filter { it.myLeftAt == null }
+    val targets = hub.conversations.filter { it.myLeftAt == null && !it.isAlertsFeed }
     AikuBottomSheet(title = stringResource(R.string.verba_forward_title), onDismiss = onDismiss) {
         io.aiku.droid.ui.components.SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_forward_search))
         Spacer(modifier = Modifier.padding(top = 8.dp))

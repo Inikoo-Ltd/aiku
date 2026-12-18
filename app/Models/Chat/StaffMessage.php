@@ -8,6 +8,7 @@
 
 namespace App\Models\Chat;
 
+use App\Actions\Tasks\GetAikuAssistant;
 use App\Models\Helpers\Media;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -182,7 +183,8 @@ class StaffMessage extends Model implements HasMedia
 
     public function authorName(): string
     {
-        return $this->user?->chatName()
+        return $this->agentName()
+            ?? $this->user?->chatName()
             ?? ($this->slackAuthor?->display_name ?: $this->slackAuthor?->real_name ?: $this->slackAuthor?->name)
             ?? __('Slack');
     }
@@ -197,7 +199,28 @@ class StaffMessage extends Model implements HasMedia
      */
     public function authorKey(): string
     {
+        if ($this->agentName() !== null) {
+            return 'agent:'.$this->verbaQuestion->verba_agent_id;
+        }
+
         return $this->user_id ? 'user:'.$this->user_id : 'slack:'.$this->slack_user_id;
+    }
+
+    /**
+     * A Verba agent answers through the Aiku account; its answer, and the copy the asker shares, carry the agent's
+     * name, so they read as the agent's own and never run into the messages Aiku itself wrote just before (INI-460).
+     */
+    public function agentName(): ?string
+    {
+        if (!$this->verba_question_id || !$this->user_id) {
+            return null;
+        }
+        $question = $this->verbaQuestion;
+        if ($question?->route !== VerbaQuestion::ROUTE_AGENT || $this->user?->username !== GetAikuAssistant::USERNAME) {
+            return null;
+        }
+
+        return $question->agent?->name;
     }
 
     /**

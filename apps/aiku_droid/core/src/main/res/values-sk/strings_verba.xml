@@ -257,10 +257,6 @@
     <string name="verba_forwarded_toast">Preposlané</string>
     <string name="verba_forward_failed">Správa nebola preposlaná</string>
     <string name="verba_search_in_chat">Hľadať v chate</string>
-    <string name="verba_search_close">Zavrieť hľadanie</string>
-    <string name="verba_search_position">%1$d z %2$d</string>
-    <string name="verba_search_older">Starší výsledok</string>
-    <string name="verba_search_newer">Novší výsledok</string>
 
     <string name="verba_join_title">Pripojiť sa k Verba</string>
     <string name="verba_join_body">Pripojte svoj Slack k Verba, aby ste mohli písať v priamych správach a pracovných chatoch.</string>
@@ -273,4 +269,42 @@
     <string name="verba_settings_translate_body">Správy ostatných sa zobrazujú vo vašom jazyku. Ťuknutím na Zobraziť originál pod správou si prečítate, čo bolo napísané.</string>
     <string name="verba_action_show_original">Zobraziť originál</string>
     <string name="verba_personal_notes">Osobné poznámky</string>
+
+    <string name="verba_section_alerts">Upozornenia</string>
+    <string name="verba_alerts_needs_look">Upozornenia: niečo vyžaduje pozornosť</string>
+    <string name="verba_alerts_only_aiku">Nové správy v Upozorneniach pridáva iba Aiku. Ak chcete o upozornení diskutovať, kliknite na Odpovedať.</string>
+    <string name="verba_alert_needs_someone">Potrebuje niekoho</string>
+    <string name="verba_alert_on_it">%1$s sa tomu venuje</string>
+    <string name="verba_alert_someone_on_it">Niekto sa tomu venuje</string>
+    <string name="verba_alert_resolved_by">Vyriešil(a): %1$s</string>
+    <string name="verba_alert_resolved">Vyriešené</string>
+    <string name="verba_alert_last_seen">Naposledy online: %1$s</string>
+    <string name="verba_alert_just_now">práve teraz</string>
+    <string name="verba_alert_take">Venujem sa tomu</string>
+    <string name="verba_alert_resolve">Vyriešiť</string>
+    <string name="verba_alert_failed">Upozornenie sa nepodarilo zmeniť. Skúste to znova.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">Spustené %1$d-krát</item>
+        <item quantity="few">Spustené %1$d-krát</item>
+        <item quantity="many">Spustené %1$d-krát</item>
+        <item quantity="other">Spustené %1$d-krát</item>
+    </plurals>
+
+    <string name="verba_me_you">Vy: %1$s</string>
+    <string name="verba_me_active">Aktívny</string>
+    <string name="verba_me_paused_until">Oznámenia pozastavené do %1$s</string>
+    <string name="verba_me_paused_until_back_on">Oznámenia pozastavené, kým ich znova nezapnete</string>
+    <string name="verba_me_status_until">do %1$s</string>
+    <string name="verba_me_status_until_cleared">kým ho nevymažete</string>
+    <string name="verba_me_set_status">Nastaviť stav</string>
+    <string name="verba_me_pause">Pozastaviť oznámenia</string>
+    <string name="verba_me_resume">Obnoviť oznámenia</string>
+    <string name="verba_me_pause_30">Na 30 minút</string>
+    <string name="verba_me_pause_60">Na 1 hodinu</string>
+    <string name="verba_me_pause_240">Na 4 hodiny</string>
+    <string name="verba_me_pause_480">Na 8 hodín</string>
+    <string name="verba_me_pause_until_back_on">Kým to znova nezapnem</string>
+    <string name="verba_me_dark_mode">Tmavý režim</string>
+    <string name="verba_me_settings">Nastavenia</string>
+    <string name="verba_me_sign_out">Odhlásiť sa</string>
 </resources>

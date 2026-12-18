@@ -253,10 +253,6 @@
     <string name="verba_forwarded_toast">Továbbítva</string>
     <string name="verba_forward_failed">Az üzenet nem lett továbbítva</string>
     <string name="verba_search_in_chat">Keresés a csevegésben</string>
-    <string name="verba_search_close">Keresés bezárása</string>
-    <string name="verba_search_position">%1$d / %2$d</string>
-    <string name="verba_search_older">Régebbi találat</string>
-    <string name="verba_search_newer">Újabb találat</string>
 
     <string name="verba_join_title">Csatlakozás a Verbához</string>
     <string name="verba_join_body">Kapcsolja össze Slack-fiókját a Verbával, hogy közvetlen üzenetekben és munkacsevegésekben írhasson.</string>
@@ -269,4 +265,40 @@
     <string name="verba_settings_translate_body">Mások üzenetei az Ön nyelvén jelennek meg. Koppintson alatta az Eredeti megjelenítése elemre, hogy elolvassa, mit írtak.</string>
     <string name="verba_action_show_original">Eredeti megjelenítése</string>
     <string name="verba_personal_notes">Személyes jegyzetek</string>
+
+    <string name="verba_section_alerts">Riasztások</string>
+    <string name="verba_alerts_needs_look">Riasztások: valamit meg kell nézni</string>
+    <string name="verba_alerts_only_aiku">A Riasztásokban csak az Aiku tesz közzé új üzeneteket. Egy riasztásról a Válasz gombbal beszélhet.</string>
+    <string name="verba_alert_needs_someone">Gazdát keres</string>
+    <string name="verba_alert_on_it">%1$s foglalkozik vele</string>
+    <string name="verba_alert_someone_on_it">Valaki foglalkozik vele</string>
+    <string name="verba_alert_resolved_by">Lezárta: %1$s</string>
+    <string name="verba_alert_resolved">Lezárva</string>
+    <string name="verba_alert_last_seen">Utoljára látta: %1$s</string>
+    <string name="verba_alert_just_now">éppen most</string>
+    <string name="verba_alert_take">Foglalkozom vele</string>
+    <string name="verba_alert_resolve">Lezárás</string>
+    <string name="verba_alert_failed">A riasztást nem sikerült módosítani. Próbálja újra.</string>
+    <plurals name="verba_alert_fired">
+        <item quantity="one">%1$d alkalommal aktiválódott</item>
+        <item quantity="other">%1$d alkalommal aktiválódott</item>
+    </plurals>
+
+    <string name="verba_me_you">Ön: %1$s</string>
+    <string name="verba_me_active">Aktív</string>
+    <string name="verba_me_paused_until">Az értesítések szüneteltetve eddig: %1$s</string>
+    <string name="verba_me_paused_until_back_on">Az értesítések szüneteltetve, amíg újra be nem kapcsolja őket</string>
+    <string name="verba_me_status_until">eddig: %1$s</string>
+    <string name="verba_me_status_until_cleared">amíg nem törli</string>
+    <string name="verba_me_set_status">Állapot beállítása</string>
+    <string name="verba_me_pause">Értesítések szüneteltetése</string>
+    <string name="verba_me_resume">Értesítések folytatása</string>
+    <string name="verba_me_pause_30">30 percre</string>
+    <string name="verba_me_pause_60">1 órára</string>
+    <string name="verba_me_pause_240">4 órára</string>
+    <string name="verba_me_pause_480">8 órára</string>
+    <string name="verba_me_pause_until_back_on">Amíg újra be nem kapcsolom</string>
+    <string name="verba_me_dark_mode">Sötét mód</string>
+    <string name="verba_me_settings">Beállítások</string>
+    <string name="verba_me_sign_out">Kijelentkezés</string>
 </resources>

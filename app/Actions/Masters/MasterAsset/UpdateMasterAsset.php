@@ -19,6 +19,7 @@ use App\Actions\Catalogue\Product\AskShopkeeperToUpdateProductUnit;
 use App\Actions\Catalogue\Product\UpdateProduct;
 use App\Actions\Catalogue\Product\UpdateProductFamily;
 use App\Actions\Goods\Barcode\SyncBarcodeToMasterAsset;
+use App\Actions\Helpers\Translations\SyncTextFromMaster;
 use App\Actions\Helpers\Translations\Translate;
 use App\Actions\Catalogue\Product\TranslateProductGpsrText;
 use App\Actions\Masters\MasterAsset\Hydrators\MasterAssetHydrateAssets;
@@ -507,30 +508,23 @@ class UpdateMasterAsset extends OrgAction
 
         $seoImageChanged = $seoImage || $wasChanged('seo_image_url');
         if ($seoImageChanged || $wasChanged(['meta_description', 'seo_image_alt'])) {
-            $english = Language::where('code', 'en')->first();
+            $translatedFields = array_values(array_filter(SyncTextFromMaster::WEBPAGE_FIELDS, fn (string $field) => $wasChanged($field)));
 
-            foreach ($masterAsset->products()->with(['shop.language', 'webpage'])->get() as $product) {
+            foreach ($masterAsset->products()->with(['shop', 'webpage'])->get() as $product) {
                 if (!$product->webpage || !data_get($product->shop->settings, 'catalog.product_follow_master')) {
                     continue;
                 }
 
-                $webpageData = [];
-                if ($wasChanged('meta_description')) {
-                    $webpageData['description'] = Translate::run($masterAsset->meta_description, $english, $product->shop->language, 'catalogue');
-                }
-
-                if ($wasChanged('seo_image_alt')) {
-                    $webpageData['seo_image_alt'] = filled($masterAsset->seo_image_alt)
-                        ? Translate::run($masterAsset->seo_image_alt, $english, $product->shop->language, 'catalogue')
-                        : null;
+                if ($translatedFields) {
+                    SyncTextFromMaster::dispatch($product, $translatedFields);
                 }
 
                 if ($seoImageChanged) {
-                    $webpageData['seo_image_id']  = $masterAsset->seo_image_id;
-                    $webpageData['seo_image_url'] = $masterAsset->seo_image_url;
+                    UpdateWebpage::make()->action($product->webpage, [
+                        'seo_image_id'  => $masterAsset->seo_image_id,
+                        'seo_image_url' => $masterAsset->seo_image_url,
+                    ]);
                 }
-
-                UpdateWebpage::make()->action($product->webpage, $webpageData);
             }
         }
 

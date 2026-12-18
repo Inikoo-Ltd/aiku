@@ -902,6 +902,10 @@ use App\Actions\Web\Seo\RunSeoRankChecks;
 use App\Actions\Web\Seo\StartSeoAudit;
 use App\Actions\Web\Seo\StoreSeoSite;
 use App\Actions\Web\Seo\ToggleSeoKeywordWatch;
+use App\Actions\Web\SearchConsole\ConnectSeoSiteSearchConsole;
+use App\Actions\Web\SearchConsole\DisconnectSeoSiteSearchConsole;
+use App\Actions\Web\Seo\ConnectSeoSiteGa4;
+use App\Actions\Web\Seo\DisconnectSeoSiteGa4;
 use App\Actions\Web\Seo\ToggleSeoReportSubscription;
 use App\Actions\Web\Seo\UpdateSeoAiBrandNames;
 use App\Actions\Web\Seo\UpdateSeoAiPrompt;
@@ -938,6 +942,12 @@ use App\Actions\Web\Announcement\ToggleAnnouncement;
 use App\Actions\Web\Announcement\UpdateAnnouncement;
 use App\Actions\Web\Announcement\UploadImagesToAnnouncement;
 use App\Actions\Web\WebsiteDialog\DeleteWebsiteDialog;
+use App\Actions\Web\WebpageAbTest\StartWebpageAbTest;
+use App\Actions\Web\WebsiteFeaturedLine\ConfirmWebsiteHomepageBanners;
+use App\Actions\Web\WebsiteFeaturedLine\DeleteWebsiteFeaturedLineOverride;
+use App\Actions\Web\WebsiteFeaturedLine\StoreWebsiteFeaturedLineOverride;
+use App\Actions\Web\WebpageAbTest\StopWebpageAbTest;
+use App\Actions\Web\WebpageAbTest\StoreWebpageAbTest;
 use App\Actions\Web\WebsiteDialog\PublishWebsiteDialog;
 use App\Actions\Web\WebsiteDialog\ResetWebsiteDialog;
 use App\Actions\Web\WebsiteDialog\StoreWebsiteDialog;
@@ -1706,6 +1716,18 @@ Route::name('shop.')->prefix('shop/{shop:id}')->group(function () {
             Route::delete('{announcement}', DeleteAnnouncement::class)->name('delete')->withoutScopedBindings();
         });
 
+        Route::prefix('homepage-lines')->name('featured_line.')->group(function () {
+            Route::post('override', StoreWebsiteFeaturedLineOverride::class)->name('override')->withoutScopedBindings();
+            Route::post('confirm', ConfirmWebsiteHomepageBanners::class)->name('confirm')->withoutScopedBindings();
+            Route::delete('{websiteFeaturedLine:id}', DeleteWebsiteFeaturedLineOverride::class)->name('delete')->withoutScopedBindings();
+        });
+
+        Route::prefix('ab-tests')->name('ab_test.')->group(function () {
+            Route::post('/', StoreWebpageAbTest::class)->name('store')->withoutScopedBindings();
+            Route::patch('{webpageAbTest:id}/start', StartWebpageAbTest::class)->name('start')->withoutScopedBindings();
+            Route::patch('{webpageAbTest:id}/stop', StopWebpageAbTest::class)->name('stop')->withoutScopedBindings();
+        });
+
         Route::prefix('dialogs')->name('website_dialog.')->group(function () {
             Route::post('/', StoreWebsiteDialog::class)->name('store')->withoutScopedBindings();
             Route::post('{websiteDialog:id}/upload-images', UploadImagesToWebsiteDialog::class)->name('upload-images.store')->withoutScopedBindings();
@@ -2136,6 +2158,10 @@ Route::post('/group/seo-sites/{seoSite:id}/ai-visibility-run', RunSeoAiVisibilit
 Route::post('/group/seo-sites/{seoSite:id}/site-audit', StartSiteAudit::class)->name('group.seo_site.site_audit.store');
 Route::post('/group/seo-sites/{seoSite:id}/content-briefs', [StoreSeoContentBrief::class, 'inSeoSite'])->name('group.seo_site.content_brief.store');
 Route::post('/group/seo-sites/{seoSite:id}/report-subscription', ToggleSeoReportSubscription::class)->name('group.seo_site.report_subscription.toggle');
+Route::post('/group/seo-sites/{seoSite:id}/search-console', ConnectSeoSiteSearchConsole::class)->name('group.seo_site.search_console.connect');
+Route::delete('/group/seo-sites/{seoSite:id}/search-console', DisconnectSeoSiteSearchConsole::class)->name('group.seo_site.search_console.disconnect');
+Route::post('/group/seo-sites/{seoSite:id}/ga4', ConnectSeoSiteGa4::class)->name('group.seo_site.ga4.connect');
+Route::delete('/group/seo-sites/{seoSite:id}/ga4', DisconnectSeoSiteGa4::class)->name('group.seo_site.ga4.disconnect');
 
 Route::patch('/{mailshot:id}/mailshot', UpdateMailshot::class)->name('shop.mailshot.update');
 Route::patch('/{mailshot:id}/mailshot/url-utm', UpdateMailshotUrlUtm::class)->name('shop.mailshot.url-utm.update');

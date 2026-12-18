@@ -378,6 +378,7 @@ class ShowFulfilmentPickingSession extends OrgAction
                         'country' => $palletReturn->deliveryAddress->country?->name,
                     ] : null,
                     'parcels' => $boxStats['parcels'] ?? [],
+                    'usualParcelDimensions' => $boxStats['usual_parcel_dimensions'],
                     'shipments' => $boxStats['shipments'] ?? [],
                     'showRoute' => [
                         'name'       => $showRouteName,

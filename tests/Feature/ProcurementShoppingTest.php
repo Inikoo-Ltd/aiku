@@ -4516,6 +4516,39 @@ test('only users of the client who see its procurement and are not the agent\'s 
     expect(str_contains($page, '"money_request_payer_user_ids"'))->toBeTrue();
 });
 
+test('only a group admin sees and changes a client\'s CHO penalty, and the client\'s Edit agent refuses it from anyone else', function () {
+    $orgAgent          = createFreshOrgAgent($this);
+    $client            = $orgAgent->organisation;
+    $agentOrganisation = $orgAgent->agent->organisation;
+    $orgAgent->updateQuietly(['cho_penalty_percentage' => 1]);
+    setPermissionsTeamId($this->group->id);
+
+    $choPenaltyField = \App\Actions\Procurement\OrgAgent\UpdateOrgAgentChoPenaltyPercentage::fieldName($orgAgent);
+    $agentFeeField   = \App\Actions\Procurement\OrgAgent\UpdateOrgAgentFeePercentage::fieldName($orgAgent);
+    $settingsPage    = fn () => json_encode($this->withoutVite()->get(route('grp.org.agent.settings.edit', $agentOrganisation->slug))->assertOk()->viewData('page')['props']);
+
+    $agentAdmin = agentOrganisationAdmin($agentOrganisation, 'cho-a-'.Str::lower(Str::random(6)));
+    expect($agentAdmin->isGroupAdminThemselves())->toBeFalse();
+    actingAs($agentAdmin);
+    $page = $settingsPage();
+    expect(str_contains($page, "\"$agentFeeField\""))->toBeTrue()
+        ->and(str_contains($page, "\"$choPenaltyField\""))->toBeFalse();
+    $this->patch(route('grp.models.org_agent.cho_penalty.update', $orgAgent->id), [$choPenaltyField => 5])->assertForbidden();
+
+    $clientAdmin = agentOrganisationAdmin($client, 'cho-c-'.Str::lower(Str::random(6)));
+    actingAs($clientAdmin);
+    $this->patch(route('grp.models.org_agent.update', $orgAgent->id), ['cho_penalty_percentage' => 7])
+        ->assertSessionHasErrors(['cho_penalty_percentage' => 'Only group admins can change the CHO penalty.']);
+    expect((float) $orgAgent->refresh()->cho_penalty_percentage)->toBe(1.0);
+
+    $groupAdmin = $this->adminGuest->getUser();
+    expect($groupAdmin->isGroupAdminThemselves())->toBeTrue();
+    actingAs($groupAdmin);
+    expect(str_contains($settingsPage(), "\"$choPenaltyField\""))->toBeTrue();
+    $this->patch(route('grp.models.org_agent.cho_penalty.update', $orgAgent->id), [$choPenaltyField => 1.5])->assertSessionHasNoErrors();
+    expect((float) $orgAgent->refresh()->cho_penalty_percentage)->toBe(1.5);
+});
+
 test('the agent money requests page lists each open request\'s payers and copied users to remind, loaded once for the page', function () {
     $orgAgent      = createFreshOrgAgent($this);
     $agent         = $orgAgent->agent;

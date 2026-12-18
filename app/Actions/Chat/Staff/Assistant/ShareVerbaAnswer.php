@@ -26,7 +26,7 @@ class ShareVerbaAnswer
     {
         $shared = DB::transaction(function () use ($question) {
             $locked = VerbaQuestion::lockForUpdate()->find($question->id);
-            if (!$locked || $locked->route !== VerbaQuestion::ROUTE_OWN_ASSISTANT || $locked->status !== VerbaQuestion::STATUS_ANSWERED || !$locked->is_private_answer || $locked->shared_message_id || !$locked->answer || !$locked->message) {
+            if (!$locked || !in_array($locked->route, [VerbaQuestion::ROUTE_OWN_ASSISTANT, VerbaQuestion::ROUTE_AGENT], true) || $locked->status !== VerbaQuestion::STATUS_ANSWERED || !$locked->is_private_answer || $locked->shared_message_id || !$locked->answer || !$locked->message) {
                 return null;
             }
 

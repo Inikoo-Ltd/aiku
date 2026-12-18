@@ -127,7 +127,7 @@
     <string name="verba_search_hint">Търсене на съобщения, чатове и хора</string>
     <string name="verba_search_chats">Чатове</string>
     <string name="verba_search_people">Хора</string>
-    <string name="verba_search_messages">Съобщения във V·Desks</string>
+    <string name="verba_search_messages">Съобщения</string>
     <string name="verba_search_too_short">Въведете поне 3 букви</string>
     <string name="verba_search_nothing">Нищо не е намерено</string>
     <string name="verba_search_failed">Търсенето не проработи</string>

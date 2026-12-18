@@ -424,7 +424,8 @@ test('completed job order into stock converts units and deducts raw materials', 
         ->where('quantity', '<', 0)
         ->first();
     expect($deductionMovement)->not->toBeNull()
-        ->and((float) $deductionMovement->quantity)->toBe(-1.0);
+        ->and((float) $deductionMovement->quantity)->toBe(-1.0)
+        ->and([$deductionMovement->parent_type, $deductionMovement->parent_id])->toBe(['JobOrder', $jobOrder->id]);
 
     $inputLocationOrgStock->refresh();
     expect((float) $inputLocationOrgStock->quantity)->toBe(99.0);
@@ -1686,6 +1687,9 @@ test('HELP-4562 one mix and its Making cover every open line of any product that
         ->and((float) $mixOf($lineOther)->quantity_made)->toBe(10.0)
         ->and($powderLeft())->toBe(850.0);
 
+    $otherMixTake = \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $powderStock->id)->where('quantity', '<', 0)->latest('id')->first();
+    expect([$otherMixTake->parent_type, $otherMixTake->parent_id])->toBe(['JobOrder', $lineOther->job_order_id]);
+
     expect(fn () => \App\Actions\Production\ManufactureTaskSession\VoidManufactureTaskSession::make()->action($mixSession->refresh()))->toThrow(ValidationException::class, 'already received or closed');
     \App\Actions\Production\ManufactureTaskSession\VoidManufactureTaskSession::make()->action($otherMixSession->refresh());
     expect($powderLeft())->toBe(950.0)
@@ -1730,6 +1734,13 @@ test('a shared mix locks the job orders of every line its pool gives to, in id o
         'unit'        => RawMaterialUnitEnum::KILOGRAM->value,
         'unit_cost'   => 1,
     ]);
+    $powderStock = \App\Actions\Inventory\OrgStock\StoreOrgStock::make()->action($this->organisation, \App\Actions\Goods\Stock\StoreStock::make()->action($this->group, array_merge(\App\Models\Goods\Stock::factory()->definition(), ['state' => \App\Enums\Goods\Stock\StockStateEnum::ACTIVE])));
+    UpdateRawMaterial::make()->action($powder, ['org_stock_id' => $powderStock->id]);
+    $powderWarehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'WPL'.$suffix, 'name' => 'Lilac warehouse']);
+    $powderShelf     = \App\Actions\Inventory\Location\StoreLocation::make()->action(\App\Actions\Inventory\WarehouseArea\StoreWarehouseArea::make()->action($powderWarehouse, ['code' => 'APL'.$suffix, 'name' => 'Lilac area']), ['code' => 'LPL'.$suffix, 'name' => 'Lilac shelf'] + \App\Models\Inventory\Location::factory()->definition());
+    \App\Actions\Inventory\LocationOrgStock\StoreLocationOrgStock::make()->action($powderStock, $powderShelf, []);
+    \App\Actions\Inventory\OrgStockMovement\StoreOrgStockMovement::make()->action($powderStock, $powderShelf, ['quantity' => 1000, 'type' => \App\Enums\Inventory\OrgStockMovement\OrgStockMovementTypeEnum::PRODUCTION]);
+    $lastPowderTake = fn () => \App\Models\Inventory\OrgStockMovement::where('org_stock_id', $powderStock->id)->where('quantity', '<', 0)->latest('id')->first();
     $mixing = StoreManufactureTask::make()->action($this->production, ['code' => 'MXL'.$suffix, 'name' => 'Mixing '.$suffix, 'is_piece_rate' => false, 'is_recorded_in_kg' => true]);
     $making = StoreManufactureTask::make()->action($this->production, ['code' => 'MKL'.$suffix, 'name' => 'Making '.$suffix, 'is_piece_rate' => true]);
     $box    = function (string $code) use ($mixing, $making, $powder, $suffix) {
@@ -1769,13 +1780,16 @@ test('a shared mix locks the job orders of every line its pool gives to, in id o
         ->and($closing[0]['bindings'])->toContain($lineTwo->job_order_id)
         ->and($closing[1]['query'])->toContain('"manufacture_task_sessions"')
         ->and($session->refresh()->mix_pool_key)->not->toBeNull()
-        ->and($session->shares()->pluck('job_order_item_task_id')->all())->toContain($mixOf($lineTwo)->id);
+        ->and($session->shares()->pluck('job_order_item_task_id')->all())->toContain($mixOf($lineTwo)->id)
+        ->and($lastPowderTake()->parent_id)->toBeNull();
 
     $correcting = $locks(fn () => \App\Actions\Production\ManufactureTaskSession\CorrectManufactureTaskSessionQuantity::make()->action($session->refresh(), ['quantity_made' => 20], 'Supervisor'));
     expect($correcting[0]['query'])->toContain('"job_orders"')
         ->and($correcting[0]['bindings'])->toContain($lineTwo->job_order_id)
         ->and($correcting[1]['query'])->toContain('"manufacture_task_sessions"')
-        ->and((float) $session->refresh()->quantity_made)->toBe(20.0);
+        ->and((float) $session->refresh()->quantity_made)->toBe(20.0)
+        ->and($session->shares()->pluck('job_order_item_task_id')->all())->toContain($mixOf($lineTwo)->id)
+        ->and($lastPowderTake()->parent_id)->toBeNull();
 });
 
 test('INI-221 putting away a job order values every movement at FIFO in a bounded number of queries', function () {

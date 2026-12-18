@@ -511,7 +511,6 @@ const mapSession = (s: SessionAPI): Contact => ({
     shop: s.shop,
     language: (s as any).customer_language?.code ?? null,
     is_unanswered: (s as any).is_unanswered ?? false,
-    aura_draft_at: (s as any).aura_draft_at ?? null,
     organisation: s.organisation,
     ai_summary: s.ai_summary ?? null,
 })
@@ -2805,7 +2804,6 @@ const openChat = (c: Contact) => {
         blocking_tickets_count: (c as any).blocking_tickets_count ?? 0,
         open_tasks: c.open_tasks ?? [],
         is_unanswered: c.is_unanswered,
-        aura_draft_at: (c as any).aura_draft_at ?? null,
     } as SessionAPI
     messages.value = c.messages ?? []
     updateUrl(String(c.ulid))

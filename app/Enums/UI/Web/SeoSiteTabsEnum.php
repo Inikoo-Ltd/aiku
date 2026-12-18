@@ -44,7 +44,7 @@ enum SeoSiteTabsEnum: string
             self::COMPETITORS    => ['title' => __('Competitors'), 'icon' => 'fal fa-users', 'tooltip' => __('The competitors the site is compared with')],
             self::AI_VISIBILITY  => ['title' => __('AI visibility'), 'icon' => 'fal fa-robot', 'tooltip' => __('How AI answers mention the site')],
             self::SITE_AUDIT     => ['title' => __('Site audit'), 'icon' => 'fal fa-spider', 'tooltip' => __('Issues and pages of the latest audit crawl')],
-            self::TRAFFIC        => ['title' => __('Traffic'), 'icon' => 'fal fa-chart-line', 'tooltip' => __('Visitors, page views, journeys and conversions of our website')],
+            self::TRAFFIC        => ['title' => __('Traffic'), 'icon' => 'fal fa-chart-line', 'tooltip' => __('Visitors, sessions and conversions')],
             self::SEARCH_CONSOLE => ['title' => __('Search Console'), 'icon' => 'fab fa-google', 'tooltip' => __('Google Search clicks, impressions and positions')],
             self::PAGE_SPEED     => ['title' => __('Page speed'), 'icon' => 'fal fa-tachometer-alt', 'tooltip' => __('Core Web Vitals of our real visitors')],
             self::MISSING_PAGES  => ['title' => __('Missing pages'), 'icon' => 'fal fa-unlink', 'tooltip' => __('Paths visitors opened that have no page (404)')],
@@ -58,11 +58,12 @@ enum SeoSiteTabsEnum: string
     }
 
     /**
-     * Tabs that need our own website data: traffic, Search Console, visitors, our webpages.
+     * Tabs that need our own website data: visitors and our webpages. Traffic and Search Console work for any site,
+     * from GA4 and Search Console properties connected with Check access when there is no website of ours (INI-759, INI-760).
      */
     public function isInternalOnly(): bool
     {
-        return in_array($this, [self::TRAFFIC, self::SEARCH_CONSOLE, self::PAGE_SPEED, self::MISSING_PAGES, self::CONTENT], true);
+        return in_array($this, [self::PAGE_SPEED, self::MISSING_PAGES, self::CONTENT], true);
     }
 
     public function isAvailableFor(SeoSite $site): bool
