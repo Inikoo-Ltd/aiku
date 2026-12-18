@@ -10,6 +10,7 @@ namespace App\Actions\Chat\ChatSession;
 
 use App\Actions\Helpers\Translations\DetectLanguageWithJev;
 use App\Enums\CRM\Livechat\ChatAiDraftStatusEnum;
+use App\Enums\CRM\Livechat\ChatSenderTypeEnum;
 use App\Models\Chat\ChatAiDraft;
 use App\Models\Chat\ChatMessage;
 use App\Models\Chat\ChatSession;
@@ -70,7 +71,36 @@ class DraftChatReply
     {
         $chatLanguage = $chatSession->language ?? $chatSession->shop?->language;
 
-        return $trigger->originalLanguage ?? DetectLanguageWithJev::inConversation($text, $chatSession) ?? $chatSession->userLanguage ?? $chatLanguage;
+        return $trigger->originalLanguage ?? DetectLanguageWithJev::inConversation(self::wordsToRead($chatSession, $trigger, $text), $chatSession) ?? $chatSession->userLanguage ?? $chatLanguage;
+    }
+
+    /**
+     * An order reference, a code or a tracking number alone says nothing about the language: a
+     * Portuguese customer sending "AWP33944" was read as the chat's English and the Portuguese
+     * draft refused (PRE-215). Then the customer's earlier words are read instead, from any of
+     * their chats on this session. Tokens with a digit and links are not words; neither is a word
+     * under three letters ("YD", "ok").
+     */
+    private static function wordsToRead(ChatSession|MetaChatSession $chatSession, ChatMessage|MetaChatMessage $trigger, string $text): string
+    {
+        $hasWords = fn (string $text) => preg_match('/(?<![\p{L}\p{N}])\p{L}{3,}(?![\p{L}\p{N}])/u', (string) preg_replace('~\S*(\d|://|www\.)\S*~u', ' ', $text)) === 1;
+
+        if ($hasWords($text)) {
+            return $text;
+        }
+
+        $earlier = $chatSession->messages()
+            ->whereIn('sender_type', [ChatSenderTypeEnum::USER->value, ChatSenderTypeEnum::GUEST->value])
+            ->where('id', '<=', $trigger->id)
+            ->latest('id')
+            ->limit(10)
+            ->get()
+            ->map(fn ($message) => trim((string) ($message->original_text ?? $message->message_text ?? '')))
+            ->filter($hasWords)
+            ->reverse()
+            ->join("\n\n");
+
+        return $earlier !== '' ? $earlier : $text;
     }
 
     /**

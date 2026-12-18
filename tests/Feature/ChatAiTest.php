@@ -2405,3 +2405,33 @@ test('a dropshipping website chat gets an instant draft for the first question o
         $this->shop->update(['type' => $originalType, 'settings' => $originalSettings, 'send_chat_ai_suggestions' => $originalSuggests]);
     }
 });
+
+test('a customer turn that is only an order reference is answered in the language of their earlier words', function () {
+    fakeActionJobs(\App\Actions\Chat\ChatSession\ProcessChatMessageSideEffects::class, TranslateChatMessage::class);
+
+    $portuguese = Language::where('code', 'pt')->first();
+    $english    = Language::where('code', 'en')->first();
+    $session    = ChatSession::create([
+        'ulid'        => (string) Str::ulid(),
+        'status'      => ChatSessionStatusEnum::ACTIVE,
+        'channel'     => ChatChannelEnum::WEBSITE,
+        'shop_id'     => $this->shop->id,
+        'language_id' => $english->id,
+    ]);
+    $guest = fn (string $text) => ChatMessage::create([
+        'chat_session_id' => $session->id,
+        'message_type'    => ChatMessageTypeEnum::TEXT,
+        'sender_type'     => ChatSenderTypeEnum::GUEST,
+        'message_text'    => $text,
+    ]);
+
+    $guest('Só temos um problema, um dos copinhos do kit de chá vem partido');
+    $reference = $guest('AWP33944');
+
+    \App\Actions\Helpers\Translations\DetectLanguageWithJev::shouldRun()
+        ->andReturnUsing(fn (?string $text) => str_contains((string) $text, 'copinhos') ? $portuguese : $english);
+
+    expect(\App\Actions\Chat\ChatSession\DraftChatReply::replyLanguage($session, $reference, 'AWP33944')->code)->toBe('pt')
+        ->and(\App\Actions\Chat\ChatSession\DraftChatReply::replyLanguage($session, $reference, 'YD 1637 5703 2GB https://track.example/AWP-33944')->code)->toBe('pt')
+        ->and(\App\Actions\Chat\ChatSession\DraftChatReply::replyLanguage($session, $reference, 'Thanks, AWP33944')->code)->toBe('en');
+});
