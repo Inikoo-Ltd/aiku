@@ -30,12 +30,16 @@ class RestoreCatalogueTextVersion extends OrgAction
 
         $data = [$version->field => $version->text, 'is_'.$version->field.'_reviewed' => true];
 
-        return RecordCatalogueTextVersion::as(
+        $restored = RecordCatalogueTextVersion::as(
             CatalogueTextVersion::SOURCE_RESTORE,
             fn () => $model instanceof Product
                 ? UpdateProduct::make()->action($model, $data)
                 : UpdateProductCategory::make()->action($model, $data)
         );
+
+        CheckCatalogueTextVersions::clearNeedsLocalCheck($restored, [$version->field]);
+
+        return $restored;
     }
 
     public function authorize(ActionRequest $request): bool

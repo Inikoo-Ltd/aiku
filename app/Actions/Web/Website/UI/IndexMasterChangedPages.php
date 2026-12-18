@@ -22,6 +22,7 @@ use App\Services\QueryBuilder;
 use Closure;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -39,15 +40,23 @@ class IndexMasterChangedPages extends OrgAction
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
 
-        $paginator = QueryBuilder::for(CatalogueTextVersion::class)
+        $flagged = fn (string $table, string $type) => DB::table($table)
+            ->where('shop_id', $shop->id)
+            ->whereRaw("(data->'needs_local_check') is not null and (data->'needs_local_check') <> '[]'::jsonb and (data->'needs_local_check') <> '{}'::jsonb")
+            ->selectRaw("'$type' as model_type, id as model_id, updated_at as changed_at");
+
+        $union = DB::table('catalogue_text_versions')
             ->where('shop_id', $shop->id)
             ->whereIn('source', CatalogueTextVersion::MASTER_SOURCES)
             ->whereNull('checked_at')
+            ->selectRaw('model_type, model_id, created_at as changed_at')
+            ->unionAll($flagged('products', 'Product'))
+            ->unionAll($flagged('product_categories', 'ProductCategory'));
+
+        $paginator = QueryBuilder::for(CatalogueTextVersion::query()->fromSub($union, 'catalogue_text_versions'))
             ->groupBy('model_type', 'model_id')
             ->select(['model_type', 'model_id'])
-            ->selectRaw('max(created_at) as changed_at')
-            ->selectRaw("string_agg(distinct field, ',') as fields")
-            ->selectRaw('max(review_reason) as review_reason')
+            ->selectRaw('max(changed_at) as changed_at')
             ->defaultSort('-changed_at')
             ->allowedSorts(['changed_at'])
             ->withPaginator($prefix, tableName: request()->route()?->getName())
@@ -56,9 +65,20 @@ class IndexMasterChangedPages extends OrgAction
         $products   = Product::whereIn('id', $paginator->getCollection()->where('model_type', 'Product')->pluck('model_id'))->get()->keyBy('id');
         $categories = ProductCategory::whereIn('id', $paginator->getCollection()->where('model_type', 'ProductCategory')->pluck('model_id'))->get()->keyBy('id');
 
-        return $paginator->through(function ($row) use ($shop, $products, $categories) {
-            $isProduct = $row->model_type === 'Product';
-            $model     = $isProduct ? $products->get($row->model_id) : $categories->get($row->model_id);
+        $versionRows = CatalogueTextVersion::where('shop_id', $shop->id)
+            ->whereIn('source', CatalogueTextVersion::MASTER_SOURCES)
+            ->whereNull('checked_at')
+            ->whereIn('model_id', $paginator->getCollection()->pluck('model_id'))
+            ->get(['model_type', 'model_id', 'field', 'review_reason'])
+            ->groupBy(fn ($version) => $version->model_type.'-'.$version->model_id);
+
+        return $paginator->through(function ($row) use ($shop, $products, $categories, $versionRows) {
+            $isProduct  = $row->model_type === 'Product';
+            $model      = $isProduct ? $products->get($row->model_id) : $categories->get($row->model_id);
+            $versions   = $versionRows->get($row->model_type.'-'.$row->model_id, collect());
+            $flagFields = array_keys(array_filter($model?->data['needs_local_check'] ?? []));
+            $fields     = $versions->pluck('field')->merge($flagFields)->unique()->values();
+            $reason     = $flagFields ? self::NEEDS_LOCAL_CHECK : $versions->pluck('review_reason')->filter()->first();
 
             return [
                 'model_type'    => $row->model_type,
@@ -66,8 +86,8 @@ class IndexMasterChangedPages extends OrgAction
                 'type_label'    => $isProduct ? __('Product') : __('Family'),
                 'code'          => $model?->code,
                 'name'          => $model?->name,
-                'fields'        => array_map(fn (string $field) => __(ucfirst(str_replace('_', ' ', $field))), explode(',', $row->fields)),
-                'review_reason' => $row->review_reason === self::NEEDS_LOCAL_CHECK ? __('Needs a local check') : $row->review_reason,
+                'fields'        => $fields->map(fn (string $field) => __(ucfirst(str_replace('_', ' ', $field))))->all(),
+                'review_reason' => $reason === self::NEEDS_LOCAL_CHECK ? __('Needs a local check') : $reason,
                 'changed_at'    => $row->changed_at,
                 'edit_route'    => $model ? ($isProduct
                     ? ['name' => 'grp.org.shops.show.catalogue.products.all_products.edit', 'parameters' => [$shop->organisation->slug, $shop->slug, $model->slug]]

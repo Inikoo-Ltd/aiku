@@ -1881,3 +1881,25 @@ test('every text a master push writes is kept as a version with its source, the 
 
     expect(IndexMasterChangedPages::make()->handle($this->shop)->total())->toBe(0);
 });
+
+test('a product flagged needs_local_check shows in the master changed list with that reason, and the flag clears when the field is restored or the row is checked', function () {
+    CatalogueTextVersion::where('shop_id', $this->shop->id)->delete();
+    $this->product->updateQuietly(['data' => [...($this->product->data ?? []), 'needs_local_check' => ['name' => true, 'description' => true]]]);
+
+    $rows = IndexMasterChangedPages::make()->handle($this->shop);
+
+    expect($rows->total())->toBe(1)
+        ->and($rows->first()['review_reason'])->toBe('Needs a local check')
+        ->and($rows->first()['fields'])->toBe(['Name', 'Description']);
+
+    $version = CatalogueTextVersion::create(['shop_id' => $this->shop->id, 'model_type' => 'Product', 'model_id' => $this->product->id, 'field' => 'name', 'text' => $this->product->name, 'source' => 'earlier']);
+    RestoreCatalogueTextVersion::make()->handle($this->product->refresh(), $version);
+
+    expect($this->product->refresh()->data['needs_local_check'])->toBe(['description' => true])
+        ->and(IndexMasterChangedPages::make()->handle($this->shop)->total())->toBe(1);
+
+    CheckCatalogueTextVersions::make()->handle($this->shop, 'Product', $this->product->id);
+
+    expect($this->product->refresh()->data['needs_local_check'])->toBe([])
+        ->and(IndexMasterChangedPages::make()->handle($this->shop)->total())->toBe(0);
+});
