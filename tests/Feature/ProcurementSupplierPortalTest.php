@@ -1397,6 +1397,48 @@ test('HELP-5237 the purchase order PDF prints the supplier terms and the Supplie
         ->and($pdf->handle($purchaseOrder->fresh()))->toStartWith('%PDF');
 });
 
+test('HELP-5237 the purchase order PDF prints no deposit when the buyer waived it on that order, and the usual deposit otherwise', function () {
+    [$supplier, $supplierProduct] = portalSupplier($this);
+    actingAs($this->adminGuest->getUser());
+
+    $orgSupplier   = $supplier->orgSuppliers()->where('organisation_id', $this->organisation->id)->firstOrFail();
+    $purchaseOrder = StorePurchaseOrder::make()->action($orgSupplier, PurchaseOrder::factory()->definition());
+    StorePurchaseOrderTransaction::make()->action($purchaseOrder, $supplierProduct->historicSupplierProduct, $this->orgStocks[0], PurchaseOrderTransaction::factory()->definition());
+
+    $printedPdf = function () use ($purchaseOrder): string {
+        $pdf      = \App\Actions\Procurement\PurchaseOrder\PdfPurchaseOrder::make();
+        $viewData = (new ReflectionMethod($pdf, 'viewData'))->invoke($pdf, $purchaseOrder->fresh());
+
+        return view('procurement.templates.pdf.purchase-order-content', $viewData)->render();
+    };
+
+    expect($printedPdf())->toContain('<td>30%</td>')->not->toContain('No deposit');
+
+    \App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrder::make()->action($purchaseOrder->fresh(), ['deposit_amount' => 0]);
+
+    expect($printedPdf())->toContain('<td>No deposit</td>')->not->toContain('<td>30%</td>')
+        ->and(\App\Actions\SupplyChain\Supplier\GetSupplierTerms::run($supplier->fresh())['deposit'])->toBe('30%');
+
+    \App\Actions\Procurement\PurchaseOrder\UpdatePurchaseOrder::make()->action($purchaseOrder->fresh(), ['deposit_amount' => null]);
+
+    expect($printedPdf())->toContain('<td>30%</td>')->not->toContain('No deposit');
+});
+
+test('HELP-5237 the supplier portal terms box is translated in every language', function () {
+    $texts = [
+        'Terms & Agreement', 'Request a change', 'What we agreed with you. Only our buyers can change it: ask for a change here.',
+        'Currency', 'Shipping by', 'Incoterm', 'Production time', ':days days', 'Deposit', 'No deposit', 'Payment terms', 'Anything else agreed',
+        'Supplier Agreement', 'v:version signed on :date', 'Not signed yet', 'Not set', 'What to change',
+        'Full container', 'LCL (shared container)', 'Air freight', 'Parcel', 'Sea freight', 'Delivery to agent',
+    ];
+
+    foreach (['bg', 'cs', 'de', 'es', 'fr', 'hi', 'hr', 'hu', 'id', 'it', 'ja', 'lv', 'ne', 'nl', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv', 'tr', 'uk', 'zh-Hans'] as $locale) {
+        $translations = json_decode(file_get_contents(lang_path($locale.'.json')), true);
+
+        expect(array_values(array_filter($texts, fn (string $text) => blank($translations[$text] ?? null))))->toBe([], $locale);
+    }
+});
+
 test('HELP-5237 the supplier reads its terms on the Agreement tab and asks for a change, which buyers review without anything changing by itself', function () {
     [$supplier, , $token] = portalSupplier($this);
     actingAs($this->adminGuest->getUser());

@@ -127,7 +127,11 @@ class PdfPurchaseOrder extends OrgAction
             'agreedTerms'     => $this->agreedTerms[$purchaseOrder->id] ?? collect(),
             'agreedNotes'     => $this->agreedNotes[$purchaseOrder->id] ?? collect(),
             'supplierTerms'   => $counterparty instanceof Supplier
-                ? GetSupplierTerms::run($counterparty, $purchaseOrder->supplier_id === $counterparty->id ? $purchaseOrder->supplier_agreement_acceptance_id : null)
+                ? GetSupplierTerms::run(
+                    $counterparty,
+                    $purchaseOrder->supplier_id === $counterparty->id ? $purchaseOrder->supplier_agreement_acceptance_id : null,
+                    $purchaseOrder->deposit_amount !== null && (float) $purchaseOrder->deposit_amount == 0 && !$purchaseOrder->isDepositPaid()
+                )
                 : null,
             'totals'          => $lines->groupBy(fn ($transaction) => $transaction->currencyCodeIn($purchaseOrder))
                 ->map(fn ($transactions) => $transactions->sum(fn ($transaction) => (float)$transaction->net_amount)),

@@ -23,6 +23,7 @@ use Lorisleiva\Actions\Concerns\AsObject;
  * it here changes it everywhere; the agreed terms per organisation (SupplierAgreedTerm) are a separate record.
  * HELP-5312: only the preferred port of import differs per buying organisation, each keeping its own on its org supplier.
  * A purchase order names the Supplier Agreement acceptance it was confirmed under; otherwise the latest one counts.
+ * A purchase order the buyer marked as needing no deposit says so instead of the supplier's usual deposit.
  */
 class GetSupplierTerms
 {
@@ -43,11 +44,12 @@ class GetSupplierTerms
      *     supplier_agreement: array{version: int, accepted_at: string, accepted_by: string}|null
      * }
      */
-    public function handle(Supplier $supplier, ?int $supplierAgreementAcceptanceId = null): array
+    public function handle(Supplier $supplier, ?int $supplierAgreementAcceptanceId = null, bool $isDepositWaived = false): array
     {
         $deliveryType      = StockDeliveryTypeEnum::tryFrom((string) Arr::get($supplier->data, 'delivery_type'));
         $depositPercentage = Arr::get($supplier->settings, 'default_deposit_percentage');
         $depositIsDefault  = $depositPercentage === null || $depositPercentage === '';
+        $usualDeposit      = $depositIsDefault ? (float) SyncPurchaseOrderDepositPaid::DEFAULT_DEPOSIT_PERCENTAGE : (float) $depositPercentage;
         $productionTime    = Arr::get($supplier->data, 'production_waiting_time');
 
         return [
@@ -57,8 +59,8 @@ class GetSupplierTerms
             'incoterm'             => $this->incoterm($supplier),
             'preferred_port_of_import' => $this->preferredPortsOfImport($supplier),
             'production_time_days' => $productionTime === null || $productionTime === '' ? null : (int) $productionTime,
-            'deposit'              => $this->depositLabel($depositIsDefault ? (float) SyncPurchaseOrderDepositPaid::DEFAULT_DEPOSIT_PERCENTAGE : (float) $depositPercentage),
-            'deposit_is_default'   => $depositIsDefault,
+            'deposit'              => $this->depositLabel($isDepositWaived ? 0.0 : $usualDeposit),
+            'deposit_is_default'   => $depositIsDefault && !$isDepositWaived,
             'payment_terms'        => $this->filled(Arr::get($supplier->settings, 'payment_terms')),
             'note'                 => $this->filled(Arr::get($supplier->settings, 'terms_note')),
             'supplier_agreement'   => $this->supplierAgreement($supplier, $supplierAgreementAcceptanceId),
