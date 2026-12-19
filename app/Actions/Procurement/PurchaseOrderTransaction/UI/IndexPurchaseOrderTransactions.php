@@ -362,6 +362,7 @@ class IndexPurchaseOrderTransactions extends OrgAction
             ->join('stock_deliveries', 'stock_deliveries.id', 'stock_delivery_items.stock_delivery_id')
             ->whereRaw("(stock_delivery_items.data->>'purchase_order_transaction_id')::bigint = purchase_order_transactions.id")
             ->whereNotIn('stock_delivery_items.state', [StockDeliveryItemStateEnum::CANCELLED->value, StockDeliveryItemStateEnum::NOT_RECEIVED->value])
+            ->whereNull('stock_delivery_items.deleted_at')
             ->whereNull('stock_deliveries.deleted_at')
             ->selectRaw("coalesce(json_agg(json_build_object('id', stock_deliveries.id, 'reference', stock_deliveries.reference, 'slug', stock_deliveries.slug, 'state', stock_deliveries.state, 'unit_quantity', stock_delivery_items.unit_quantity, 'cbm', (".self::containerVolumeSql().")) order by stock_deliveries.id), '[]')");
     }

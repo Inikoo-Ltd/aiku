@@ -71,11 +71,9 @@ class ShowSupplierPortalPreview extends OrgAction
                 $blocked('product-proposals/import'),
                 $supplier->currency?->code
             ),
-        ])->table(IndexSupplierPortalPurchaseOrders::make()->tableStructure('purchase_orders'))
-            ->table(IndexSupplierPortalPriceChanges::make()->tableStructure($supplier, 'price_changes'))
-            ->table(IndexSupplierPortalProducts::make()->tableStructure($supplier, 'products'));
+        ]);
 
-        return ShowSupplierShare::make()->portalTables($response, $supplier)->toResponse($request);
+        return ShowSupplierShare::make()->portalTables($response, $supplier, $request)->toResponse($request);
     }
 
     public function search(Supplier $supplier, ActionRequest $request): JsonResponse

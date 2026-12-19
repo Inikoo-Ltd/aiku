@@ -86,6 +86,29 @@ function portalSupplier(object $test): array
     return [$supplier, $supplierProduct, $token];
 }
 
+test('a deferred reload of the supplier page computes only the props it asked for', function () {
+    [, $supplierProduct, $token] = portalSupplier($this);
+
+    $page = $this->get(route('grp.supplier_share.show', $token))->assertOk()->original->getData()['page'];
+    expect($page['props']['products']['data'][0]['id'])->toBe($supplierProduct->id);
+
+    $queries = [];
+    DB::listen(function ($query) use (&$queries) {
+        $queries[] = $query->sql;
+    });
+
+    $props = $this->get(route('grp.supplier_share.show', $token), [
+        'X-Inertia'                   => 'true',
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => $page['component'],
+        'X-Inertia-Partial-Data'      => 'owner',
+    ])->assertOk()->json('props');
+
+    expect($props)->toHaveKey('owner')
+        ->not->toHaveKeys(['products', 'purchase_orders', 'price_changes', 'valuation', 'agreement'])
+        ->and(collect($queries)->filter(fn ($sql) => str_contains($sql, 'supplier_products') || str_contains($sql, 'purchase_orders')))->toBeEmpty();
+});
+
 test('a supplier sends from its page only about its own products, and only while its link is live', function () {
     [$supplier, $supplierProduct, $token] = portalSupplier($this);
     [, $otherSupplierProduct]             = portalSupplier($this);

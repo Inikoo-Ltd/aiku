@@ -5610,3 +5610,10 @@ test('an agent downloads the purchase orders ticked on its list as one PDF, each
     $this->get(route('grp.org.agent.purchase_orders.selected_pdf', [$agentOrganisation->slug, 'ids' => [$purchaseOrders->first()->id, $notThroughTheAgent->id]]))->assertNotFound();
     $this->get(route('grp.org.agent.purchase_orders.selected_pdf', $agentOrganisation->slug))->assertSessionHasErrors('ids');
 });
+
+test('the containers of an agent warehouse line skip deleted delivery items, so the partial index on the line id is used', function () {
+    $query = \App\Models\Procurement\PurchaseOrderTransaction::query();
+    \App\Actions\Procurement\PurchaseOrderTransaction\UI\IndexPurchaseOrderTransactions::selectAgentWarehouseQuantities($query);
+
+    expect($query->toSql())->toContain('"stock_delivery_items"."deleted_at" is null');
+});

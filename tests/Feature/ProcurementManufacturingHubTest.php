@@ -4256,3 +4256,7 @@ describe('partner shopping list', function () {
             ->and($rescued())->toContain($this->buyerOrgStock->id);
     });
 });
+
+test('the sent shopping list finds the pieces of a line through an index on parent_id', function () {
+    expect(DB::table('pg_indexes')->where('tablename', 'partner_shopping_list_items')->where('indexname', 'partner_shopping_list_items_parent_id_index')->exists())->toBeTrue();
+});

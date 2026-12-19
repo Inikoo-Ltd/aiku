@@ -113,6 +113,8 @@ class ShowSupplierShare
 
     /**
      * Everything the supplier sees once in, the same whether the supplier or staff previewing it is looking.
+     * Every heavy prop is a closure: each of the deferred groups reloads the page, and a plain value would be
+     * computed again on every one of those reloads and thrown away.
      *
      * @return array<string, mixed>
      */
@@ -124,21 +126,21 @@ class ShowSupplierShare
 
         return [
             'needs_code'           => false,
-            'company'              => $this->company($supplier),
-            'agent'                => $this->agent($supplier),
-            'owner'                => GetSupplierPortalDetails::make()->owner($supplier),
+            'company'              => fn () => $this->company($supplier),
+            'agent'                => fn () => $this->agent($supplier),
+            'owner'                => fn () => GetSupplierPortalDetails::make()->owner($supplier),
             'summary'              => Inertia::defer(fn () => GetSupplierPortalSummary::make()->handle($supplier)),
             'details'              => Inertia::defer(fn () => GetSupplierPortalDetails::make()->handle($supplier), 'details'),
-            'valuation'            => $valuation->valuation($supplier),
-            'open_purchase_orders' => IndexSupplierPortalPurchaseOrders::make()->openCount($supplier),
+            'valuation'            => fn () => $valuation->valuation($supplier),
+            'open_purchase_orders' => fn () => IndexSupplierPortalPurchaseOrders::make()->openCount($supplier),
             'purchase_order_stages' => Inertia::defer(fn () => IndexSupplierPortalPurchaseOrderStages::make()->handle($supplier), 'stages'),
             'order_plan'           => Inertia::defer(fn () => $orderPlan->summary($supplier), 'order_plan'),
             'order_plan_products'  => Inertia::defer(fn () => JsonResource::collection($orderPlan->handle($supplier, 'order_plan_products'))
                 ->additional($orderPlan->facets($supplier, 'order_plan_products')), 'order_plan'),
             'order_now'            => Inertia::defer(fn () => GetSupplierPortalOrderNow::make()->handle($supplier, $token, GetSupplierPortalOrderNow::horizonMonths(request()->input('order_now_months'))), 'order_now'),
-            'order_proposals'      => JsonResource::collection(IndexSupplierPortalOrderProposals::make()->handle($supplier, 'order_proposals'))
+            'order_proposals'      => fn () => JsonResource::collection(IndexSupplierPortalOrderProposals::make()->handle($supplier, 'order_proposals'))
                 ->additional(IndexSupplierPortalOrderProposals::make()->facets($supplier, 'order_proposals')),
-            'submissions'          => JsonResource::collection(IndexSupplierPortalSubmissions::make()->handle($supplier, 'submissions'))
+            'submissions'          => fn () => JsonResource::collection(IndexSupplierPortalSubmissions::make()->handle($supplier, 'submissions'))
                 ->additional(IndexSupplierPortalSubmissions::make()->facets($supplier, 'submissions')),
             'order_plan_review_route' => $token === null
                 ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'path' => 'order-plan/review-request'])
@@ -148,11 +150,11 @@ class ShowSupplierShare
                 : route('grp.supplier_share.order_proposals.store', $token),
             'compliance'           => Inertia::defer(fn () => JsonResource::collection($compliance->handle($supplier, 'compliance'))
                 ->additional($compliance->facets($supplier, 'compliance')), 'compliance'),
-            'purchase_orders'      => SupplierPortalPurchaseOrdersResource::collection(IndexSupplierPortalPurchaseOrders::make()->handle($supplier, 'purchase_orders'))
+            'purchase_orders'      => fn () => SupplierPortalPurchaseOrdersResource::collection(IndexSupplierPortalPurchaseOrders::make()->handle($supplier, 'purchase_orders'))
                 ->additional(IndexSupplierPortalPurchaseOrders::make()->facets($supplier, 'purchase_orders')),
-            'products'             => JsonResource::collection(IndexSupplierPortalProducts::make()->handle($supplier, $token, 'products'))
+            'products'             => fn () => JsonResource::collection(IndexSupplierPortalProducts::make()->handle($supplier, $token, 'products'))
                 ->additional(IndexSupplierPortalProducts::make()->facets($supplier, 'products')),
-            'price_changes'        => SupplierPortalPriceChangesResource::collection(IndexSupplierPortalPriceChanges::make()->handle($supplier, 'price_changes'))
+            'price_changes'        => fn () => SupplierPortalPriceChangesResource::collection(IndexSupplierPortalPriceChanges::make()->handle($supplier, 'price_changes'))
                 ->additional(IndexSupplierPortalPriceChanges::make()->facets($supplier, 'price_changes')),
             'price_suggestions'    => Inertia::defer(fn () => GetSupplierPortalPriceSuggestions::make()->handle($supplier), 'price_suggestions'),
             'sales'               => Inertia::defer(fn () => ShowAgentSales::make()->handle($supplier, null, $valuation)),
@@ -164,7 +166,7 @@ class ShowSupplierShare
                     ->latest('sent_at')->get(),
                 $supplier->id
             ), 'delivery_feedback'),
-            'agreement'            => GetSupplierPortalAgreement::make()->handle(
+            'agreement'            => fn () => GetSupplierPortalAgreement::make()->handle(
                 $supplier,
                 $token === null ? route('grp.supply-chain.suppliers.portal_preview.blocked', [$supplier, 'agreement']) : route('grp.supplier_share.agreement.accept', $token)
             ),
@@ -197,11 +199,20 @@ class ShowSupplierShare
     }
 
     /**
-     * The tables of the portal pages beyond purchase orders, prices and products, the same for the supplier and staff previewing it.
+     * Every table of the portal, the same for the supplier and staff previewing it. A deferred group reloads the page
+     * without asking for queryBuilderProps, and building them counts the supplier's products, so they are left out then.
      */
-    public function portalTables(InertiaResponse $response, Supplier $supplier): InertiaResponse
+    public function portalTables(InertiaResponse $response, Supplier $supplier, Request $request): InertiaResponse
     {
-        return $response->table(IndexSupplierPortalSubmissions::make()->tableStructure($supplier, 'submissions'))
+        $partialData = $request->header('X-Inertia-Partial-Data');
+        if ($partialData !== null && !$request->hasHeader('X-Inertia-Partial-Except') && !in_array('queryBuilderProps', explode(',', $partialData))) {
+            return $response;
+        }
+
+        return $response->table(IndexSupplierPortalPurchaseOrders::make()->tableStructure('purchase_orders'))
+            ->table(IndexSupplierPortalPriceChanges::make()->tableStructure($supplier, 'price_changes'))
+            ->table(IndexSupplierPortalProducts::make()->tableStructure($supplier, 'products'))
+            ->table(IndexSupplierPortalSubmissions::make()->tableStructure($supplier, 'submissions'))
             ->table(IndexSupplierPortalOrderProposals::make()->tableStructure($supplier, 'order_proposals'))
             ->table(IndexSupplierPortalOrderPlan::make()->tableStructure('order_plan_products'))
             ->table(IndexSupplierPortalCompliance::make()->tableStructure('compliance'));
@@ -304,10 +315,8 @@ class ShowSupplierShare
                     route('grp.supplier_share.product_proposals.import', $token),
                     $supplier->currency?->code
                 ),
-            ])->table(IndexSupplierPortalPurchaseOrders::make()->tableStructure('purchase_orders'))
-                ->table(IndexSupplierPortalPriceChanges::make()->tableStructure($supplier, 'price_changes'))
-                ->table(IndexSupplierPortalProducts::make()->tableStructure($supplier, 'products'));
-            $response = $this->portalTables($response, $supplier);
+            ]);
+            $response = $this->portalTables($response, $supplier, $request);
         }
 
         return $response->toResponse($request)->withHeaders([
