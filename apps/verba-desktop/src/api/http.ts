@@ -48,6 +48,12 @@ const appSystem = (/Windows NT [\d.]+|Mac OS X [\d_]+|Linux [\w.-]+/i.exec(userA
 let appVersion = ""
 void getVersion().then((version) => (appVersion = version), () => undefined)
 
+const BACKGROUND_AFTER_MS = 30_000
+let lastUserInputAt = Date.now()
+;["pointermove", "pointerdown", "keydown", "wheel", "touchstart"].forEach((type) =>
+    window.addEventListener(type, () => (lastUserInputAt = Date.now()), { capture: true, passive: true }),
+)
+
 export async function apiRequest<T>(method: string, path: string, body?: unknown): Promise<T> {
     const headers: Record<string, string> = {
         "Accept": "application/json",
@@ -59,6 +65,9 @@ export async function apiRequest<T>(method: string, path: string, body?: unknown
     }
     if (appVersion) {
         headers["X-Aiku-App-Version"] = appVersion
+    }
+    if (Date.now() - lastUserInputAt > BACKGROUND_AFTER_MS) {
+        headers["X-Background-Request"] = "1"
     }
     if (connection.bearerToken) {
         headers.Authorization = `Bearer ${connection.bearerToken}`

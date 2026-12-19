@@ -1,5 +1,23 @@
 [
     {
+        "version": "0.2.32",
+        "date": "2026-12-19",
+        "title": "Online shows who is really there",
+        "image": null,
+        "sections": [
+            {
+                "heading": "People",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Leaving Verba open no longer keeps you active.",
+                        "text": "Verba only counts you as active while you use it, so colleagues see when you were last really at work, not just that the app is open."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.31",
         "date": "2026-12-18",
         "title": "Formatting as you type",
