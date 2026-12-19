@@ -25,6 +25,8 @@ import Icon from "@/Components/Icon.vue"
 import FractionDisplay from "@/Components/DataDisplay/FractionDisplay.vue"
 import JsBarcode from "jsbarcode"
 import { ctrans } from "@/Composables/useTrans"
+import { usePageMessages } from "@/Composables/usePageMessages"
+import axios from "axios"
 import { barcodePackContents } from "@/Composables/barcodePackContents"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Modal from "@/Components/Utils/Modal.vue"
@@ -87,19 +89,7 @@ const props = defineProps < {
         barcode_update_route?: routeType
         can_edit_unit_barcode?: boolean
         unit_barcode_update_route?: routeType
-        label_options?: {
-            sizes: { key: string; label: string }[]
-            default_size: string
-            layouts: { key: string; label: string }[]
-            fields: Record<string, {
-                key: string
-                label: string
-                available: boolean
-                checked: boolean
-                reason: string | null
-            }[]>
-            custom_text_max_length: number
-        }
+        label_options_route?: routeType
         label_route?: {
             name: string
             parameters: Record<string, string>
@@ -292,10 +282,27 @@ const applyBarcodeChange = (value: string | null, fromPool = false) => {
 
 const isLabelModalOpen = ref(false)
 const labelLevel = ref<string>("unit")
+const labelOptions = ref(null)
+const isLoadingLabelOptions = ref(false)
+const { reportError } = usePageMessages()
 
-const openLabelModal = (level: string) => {
-    labelLevel.value = level
-    isLabelModalOpen.value = true
+const openLabelModal = async (level: string) => {
+    if (!props.data.label_options_route || isLoadingLabelOptions.value) {
+        return
+    }
+
+    isLoadingLabelOptions.value = true
+
+    try {
+        const { data: response } = await axios.get(route(props.data.label_options_route.name, props.data.label_options_route.parameters))
+        labelOptions.value = response.options
+        labelLevel.value = level
+        isLabelModalOpen.value = true
+    } catch {
+        reportError(ctrans("Could not load the label options"))
+    } finally {
+        isLoadingLabelOptions.value = false
+    }
 }
 
 const confirm = useConfirm()
@@ -521,10 +528,12 @@ const saveBarcode = (value: string | null) => {
                             <div v-if="barcodePackContents(barcode)" class="whitespace-nowrap text-xs text-gray-400">{{ barcodePackContents(barcode) }}</div>
                         </div>
 
-                        <button v-if="barcode.number && data.label_route && data.label_options"
+                        <button v-if="barcode.number && data.label_route && data.label_options_route"
                             type="button"
                             v-tooltip="ctrans('Print PDF label')"
+                            :disabled="isLoadingLabelOptions"
                             class="min-w-0 max-w-full justify-self-start transition hover:opacity-60"
+                            :class="isLoadingLabelOptions ? 'cursor-wait opacity-60' : ''"
                             @click="openLabelModal(barcode.level)">
                             <svg :id="'barcode-' + barcode.level" class="h-14 max-w-full"></svg>
                         </button>
@@ -770,11 +779,11 @@ const saveBarcode = (value: string | null) => {
         </Modal>
 
         <OrgStockLabelModal
-            v-if="data.label_route && data.label_options"
+            v-if="data.label_route && labelOptions"
             :isOpen="isLabelModalOpen"
             :level="labelLevel"
             :labelRoute="data.label_route"
-            :options="data.label_options"
+            :options="labelOptions"
             @onClose="isLabelModalOpen = false" />
 
         <ConfirmDialog />

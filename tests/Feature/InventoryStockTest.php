@@ -55,6 +55,7 @@ use App\Actions\Inventory\OrgStock\RedoOrgStockTimeSeries;
 use App\Actions\Accounting\InvoiceTransaction\ProcessInvoiceTransactionTimeSeries;
 use App\Actions\Inventory\OrgStock\ProcessOrgStockTimeSeriesRecords;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
+use App\Enums\UI\Procurement\OrgStockTabsEnum;
 use App\Models\Accounting\InvoiceTransaction;
 use Illuminate\Support\Facades\Queue;
 use App\Actions\Accounting\InvoiceTransaction\DeleteInvoiceTransaction;
@@ -2117,4 +2118,50 @@ test('the sko page totals stock found and lost in audits with their reasons and 
         ->and($byQuantity['-2']['reason_label'])->toBe(OrgStockMovementReasonEnum::DAMAGED->label())
         ->and($byQuantity['-2']['note'])->toBe('Broken lid')
         ->and($byQuantity['-4']['reason_label'])->toBe('No reason recorded (Aurora)');
+});
+
+test('the sko page loads only what its open tab needs: label options on demand, one table, sales compared with the same period a year before', function () {
+    $warehouse = createWarehouse();
+    $orgStock  = StoreOrgStock::make()->action($this->organisation, StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE])));
+    $shelf     = StoreLocation::make()->action($warehouse, Location::factory()->definition());
+    StoreLocationOrgStock::make()->action($orgStock, $shelf, ['type' => LocationStockTypeEnum::STORING]);
+
+    $record = fn (string $frequency, string $from, string $period, float $sales, int $invoices) => [
+        'frequency' => TimeSeriesFrequencyEnum::from($frequency)->singleLetter(), 'from' => $from, 'to' => $from, 'period' => $period,
+        'sales_org_currency_external' => $sales, 'invoices' => $invoices, 'customers_invoiced' => $invoices,
+    ];
+    $yearly = $orgStock->timeSeries()->firstOrCreate(['frequency' => TimeSeriesFrequencyEnum::YEARLY], ['from' => '2024-01-01']);
+    $yearly->records()->createMany([$record('yearly', '2024-01-01', '2024', 100, 4), $record('yearly', '2025-01-01', '2025', 150, 6)]);
+    $quarterly = $orgStock->timeSeries()->firstOrCreate(['frequency' => TimeSeriesFrequencyEnum::QUARTERLY], ['from' => '2024-01-01']);
+    $quarterly->records()->createMany([$record('quarterly', '2024-04-01', '2024 Q2', 40, 2), $record('quarterly', '2025-01-01', '2025 Q1', 30, 1), $record('quarterly', '2025-04-01', '2025 Q2', 50, 3)]);
+
+    $showRoute = route('grp.org.warehouses.show.inventory.org_stocks.current_org_stocks.show', [$this->organisation->slug, $warehouse->slug, $orgStock->slug]);
+
+    DB::enableQueryLog();
+    $response = $this->get($showRoute);
+    $timeSeriesRecordQueries = collect(DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "org_stock_time_series_records"'))->count();
+    DB::disableQueryLog();
+
+    $response->assertInertia(fn (AssertableInertia $page) => $page
+        ->component('Org/Inventory/OrgStock')
+        ->where('master', true)
+        ->missing('queryBuilderProps')
+        ->missing('showcase.label_options')
+        ->where('showcase.label_options_route.name', 'grp.json.warehouse.org_stock.label_options')
+        ->where('showcase.stocks_management.locations.0.location.warehouse_slug', $warehouse->slug)
+        ->where('showcase.sales_data.total_sales', 250)
+        ->where('showcase.sales_data.total_customers', 6)
+        ->where('showcase.sales_data.yearly_sales.1.previous_year_sales', 100)
+        ->where('showcase.sales_data.yearly_sales.1.sales_delta_percentage', 50)
+        ->where('showcase.sales_data.quarterly_sales.2.quarter', 'Q2 25')
+        ->where('showcase.sales_data.quarterly_sales.2.previous_year_sales', 40)
+        ->where('showcase.sales_data.quarterly_sales.1.previous_year_sales', 0));
+    expect($timeSeriesRecordQueries)->toBe(2);
+
+    $this->get(route('grp.json.warehouse.org_stock.label_options', [$warehouse->slug, $orgStock->id]))
+        ->assertOk()
+        ->assertJsonStructure(['options' => ['sizes', 'levels', 'fields'], 'label_route' => ['name', 'parameters']]);
+
+    $this->get($showRoute.'?tab='.OrgStockTabsEnum::PURCHASE_ORDERS->value)->assertInertia(fn (AssertableInertia $page) => $page
+        ->where('queryBuilderProps', fn ($tables) => collect($tables)->keys()->all() === [OrgStockTabsEnum::PURCHASE_ORDERS->value]));
 });

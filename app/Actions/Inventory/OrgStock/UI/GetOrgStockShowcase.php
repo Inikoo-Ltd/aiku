@@ -40,13 +40,14 @@ class GetOrgStockShowcase
 
     public function handle(Warehouse $warehouse, OrgStock $orgStock): \Illuminate\Support\Collection
     {
-        $orgStock->load('locationOrgStocks');
         $dataTradeUnits = [];
         if ($orgStock->tradeUnits) {
             $dataTradeUnits = $this->getDataTradeUnit($orgStock->tradeUnits);
         }
 
-        $locations = LocationOrgStocksResource::collection($orgStock->locationOrgStocks()->with(['location', 'organisation', 'warehouse', 'orgStock'])->get())->toArray(request());
+        $locationOrgStocks = $orgStock->locationOrgStocks()->with(['location.organisation', 'location.warehouse'])->get()
+            ->each(fn ($locationOrgStock) => $locationOrgStock->setRelation('orgStock', $orgStock));
+        $locations = LocationOrgStocksResource::collection($locationOrgStocks)->toArray(request());
         usort($locations, function ($a, $b) {
             return $a['code'] <=> $b['code'];
         });
@@ -89,7 +90,13 @@ class GetOrgStockShowcase
                         'orgStock'     => $orgStock->slug,
                     ],
                 ],
-                'label_options'      => GetOrgStockLabelOptions::run($orgStock),
+                'label_options_route' => [
+                    'name'       => 'grp.json.warehouse.org_stock.label_options',
+                    'parameters' => [
+                        'warehouse' => $warehouse->slug,
+                        'orgStock'  => $orgStock->id,
+                    ],
+                ],
                 'future_orders'      => $this->getFutureOrders($orgStock, $warehouse),
                 'production'         => $this->getProduction($orgStock),
                 'is_quantity_excess' => in_array(GetOrganisationStockCoverBuckets::make()->bucketOf($orgStock), ['excess', 'dead'], true),

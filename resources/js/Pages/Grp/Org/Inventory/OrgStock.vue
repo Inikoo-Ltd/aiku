@@ -33,39 +33,22 @@ faInventory as faInventorySolid,
 import Breadcrumb from 'primevue/breadcrumb'
 import { computed, defineAsyncComponent, inject, ref } from "vue"
 import { useTabChange } from "@/Composables/tab-change"
-import ModelDetails from "@/Components/ModelDetails.vue"
-import TableOrgStockSupplierProducts from "@/Components/Tables/Grp/Org/Inventory/TableOrgStockSupplierProducts.vue"
-import TableProducts from "@/Components/Tables/Grp/Org/Catalogue/TableProducts.vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
-import TableLocations from "@/Components/Tables/Grp/Org/Inventory/TableLocations.vue"
 import StockShowcase from "@/Components/Showcases/Grp/StockShowcase.vue"
 import { capitalize } from "@/Composables/capitalize"
-import TablePurchaseOrders from "@/Components/Tables/Grp/Org/Procurement/TablePurchaseOrders.vue"
-import TableOrgStockMovements from "@/Components/Tables/Grp/Org/Inventory/TableOrgStockMovements.vue"
 import { ctrans } from "@/Composables/useTrans"
+import { providePageMessages } from "@/Composables/usePageMessages"
 import Button from "@/Components/Elements/Buttons/Button.vue"
-import OrgStockDiscontinuePreviewModal from "@/Components/Warehouse/Inventory/OrgStockDiscontinuePreviewModal.vue"
 import OrgStockEphemeralNote from "@/Components/Warehouse/Inventory/OrgStockEphemeralNote.vue"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { routeType } from "@/types/route"
 import { PageHeadingTypes } from "@/types/PageHeading"
 import { Tabs as TSTabs } from "@/types/Tabs"
-import TableTradeUnits from "@/Components/Tables/Grp/Goods/TableTradeUnits.vue"
-import { faWarning } from "@fortawesome/free-solid-svg-icons"
 import { Message } from "primevue"
-import TableStockCustomerClaims from "@/Components/Tables/Grp/Org/CRM/TableStockCustomerClaims.vue"
-import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
-import TableArtefactBatches from "@/Components/Tables/Grp/Org/Production/TableArtefactBatches.vue"
-import TableArtefactRecipe from "@/Components/Tables/Grp/Org/Production/TableArtefactRecipe.vue"
-import TableArtefactCompliance from "@/Components/Tables/Grp/Org/Production/TableArtefactCompliance.vue"
-import ArtefactLabels from "@/Components/Production/Artefact/ArtefactLabels.vue"
 import StocksManagement from "@/Components/Warehouse/Inventory/StocksManagement/StocksManagement.vue"
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/vue"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
-import FractionDisplay from "@/Components/DataDisplay/FractionDisplay.vue"
-import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
-import OrgStockFifo from "@/Components/Warehouse/Inventory/OrgStockFifo.vue"
-import OrgStockRevalueDialog, { type OrgStockRevalue } from "@/Components/Warehouse/Inventory/OrgStockRevalueDialog.vue"
+import type { OrgStockRevalue } from "@/Components/Warehouse/Inventory/OrgStockRevalueDialog.vue"
 
 library.add(
     faInventory,
@@ -91,7 +74,23 @@ library.add(
 )
 
 
-const ModelChangelog = defineAsyncComponent(() => import("@/Components/ModelChangelog.vue"))
+const ModelDetails = defineAsyncComponent(() => import("@/Components/ModelDetails.vue"))
+const TableOrgStockSupplierProducts = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/Inventory/TableOrgStockSupplierProducts.vue"))
+const TableProducts = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/Catalogue/TableProducts.vue"))
+const TableLocations = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/Inventory/TableLocations.vue"))
+const TablePurchaseOrders = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/Procurement/TablePurchaseOrders.vue"))
+const TableOrgStockMovements = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/Inventory/TableOrgStockMovements.vue"))
+const TableTradeUnits = defineAsyncComponent(() => import("@/Components/Tables/Grp/Goods/TableTradeUnits.vue"))
+const TableStockCustomerClaims = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/CRM/TableStockCustomerClaims.vue"))
+const TableHistories = defineAsyncComponent(() => import("@/Components/Tables/Grp/Helpers/TableHistories.vue"))
+const TableArtefactBatches = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/Production/TableArtefactBatches.vue"))
+const TableArtefactRecipe = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/Production/TableArtefactRecipe.vue"))
+const TableArtefactCompliance = defineAsyncComponent(() => import("@/Components/Tables/Grp/Org/Production/TableArtefactCompliance.vue"))
+const ArtefactLabels = defineAsyncComponent(() => import("@/Components/Production/Artefact/ArtefactLabels.vue"))
+const SalesAnalysis = defineAsyncComponent(() => import("@/Components/SalesAnalysis/SalesAnalysis.vue"))
+const OrgStockFifo = defineAsyncComponent(() => import("@/Components/Warehouse/Inventory/OrgStockFifo.vue"))
+const OrgStockDiscontinuePreviewModal = defineAsyncComponent(() => import("@/Components/Warehouse/Inventory/OrgStockDiscontinuePreviewModal.vue"))
+const OrgStockRevalueDialog = defineAsyncComponent(() => import("@/Components/Warehouse/Inventory/OrgStockRevalueDialog.vue"))
 
 const props = defineProps<{
     title: string,
@@ -109,7 +108,7 @@ const props = defineProps<{
     stock_history?: {}
     purchase_history?: {}
     fifo?: {}
-    master: {}
+    master: boolean
     masterRoute: routeType | null
     history?: {}
     feedbacks?: {}
@@ -136,10 +135,11 @@ const props = defineProps<{
 
 const isDiscontinuePreviewOpen = ref(false)
 const isRevalueOpen = ref(false)
+const { messages: pageMessages, dismiss: dismissPageMessage } = providePageMessages()
 
 let currentTab = ref(props.tabs.current)
 const deferredPropsOfTab: Record<string, string[]> = { showcase: ["sales_analysis_teaser"], sales_analysis: ["sales_analysis"] }
-const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab, deferredPropsOfTab[tabSlug] ?? [])
+const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab, deferredPropsOfTab[tabSlug] ?? [], ["queryBuilderProps"])
 
 const locale = inject("locale", aikuLocaleStructure)
 const stocksManagement = computed(() => (props.showcase as any)?.stocks_management)
@@ -203,8 +203,8 @@ const component = computed(() => {
             <Popover class="relative" v-slot="{ open }">
                 <PopoverButton
                     v-tooltip="ctrans('Click to view stock details')"
-                    class="group flex cursor-pointer items-center justify-between gap-x-3 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm transition hover:border-indigo-400 hover:bg-gray-50 focus:outline-none"
-                    :class="open ? 'ring-1 ring-indigo-400' : ''"
+                    class="group flex cursor-pointer items-center justify-between gap-x-3 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm transition hover:border-gray-400 hover:bg-gray-50 focus:outline-none"
+                    :class="open ? 'ring-1 ring-gray-400' : ''"
                 >
                     <template v-for="(item, key) in stocksManagement.summary" :key="key">
                         <span v-tooltip="item.icon_state.tooltip" class="flex items-center gap-x-1 text-gray-500 tabular-nums">
@@ -213,7 +213,7 @@ const component = computed(() => {
                         </span>
                     </template>
                     <span class="flex items-center border-l border-gray-200 pl-3 transition"
-                        :class="open ? 'text-indigo-600' : 'text-indigo-500 group-hover:text-indigo-600'"
+                        :class="open ? 'text-gray-700' : 'text-gray-500 group-hover:text-gray-700'"
                     >
                         <FontAwesomeIcon
                             :icon="faChevronDown"
@@ -248,6 +248,16 @@ const component = computed(() => {
             {{ ctrans("Stock location changes for this Org SKO may be overwritten during Aurora imports.") }}
         </Message>
     </div> -->
+    <div v-if="pageMessages.length" role="alert" class="mx-3 mt-3 space-y-2">
+        <Message
+            v-for="message in pageMessages"
+            :key="message.id"
+            :severity="message.severity"
+            closable
+            @close="dismissPageMessage(message.id)">
+            <span class="text-sm"><span v-if="message.title" class="font-medium">{{ message.title }}: </span>{{ message.text }}</span>
+        </Message>
+    </div>
     <OrgStockEphemeralNote :note="ephemeral_note" :updateRoute="ephemeral_note_route" />
     <Tabs :current="currentTab" :navigation="tabs['navigation']" @update:tab="handleTabUpdate" />
 
@@ -270,6 +280,7 @@ const component = computed(() => {
     <component :is="component" :data="props[currentTab]" :tab="currentTab" :reasons :org_stock_id :can_link_supplier_products :can_create_supplier_products :can_set_preferred_supplier :salesAnalysisTeaser="sales_analysis_teaser"></component>
 
     <OrgStockDiscontinuePreviewModal
+        v-if="discontinue_preview_route && isDiscontinuePreviewOpen"
         :isOpen="isDiscontinuePreviewOpen"
         :orgStockIds="[org_stock_id]"
         :previewRoute="discontinue_preview_route"
@@ -277,7 +288,7 @@ const component = computed(() => {
         @onClose="isDiscontinuePreviewOpen = false"
     />
 
-    <OrgStockRevalueDialog v-if="revalue" v-model:visible="isRevalueOpen" :revalue />
+    <OrgStockRevalueDialog v-if="revalue && isRevalueOpen" v-model:visible="isRevalueOpen" :revalue />
 </template>
 <style scoped>
 /* Remove default breadcrumb styles */

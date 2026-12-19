@@ -10,64 +10,55 @@ namespace App\Actions\Traits;
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 trait WithTimeSeriesData
 {
+    /**
+     * @var array<string, Collection>
+     */
+    private array $timeSeriesRecordsByFrequency = [];
+
     protected function timeSeriesSalesColumn(): string
     {
         return 'sales_grp_currency_external';
     }
 
+    /**
+     * Every record of the model's series of one frequency, newest first, read once however many of the
+     * figures below ask for it. A yearly series holds one row per year, a quarterly one four.
+     */
+    private function getTimeSeriesRecords(Model $model, TimeSeriesFrequencyEnum $frequency): ?Collection
+    {
+        $key = $model::class.':'.$model->getKey().':'.$frequency->value;
+
+        if (!array_key_exists($key, $this->timeSeriesRecordsByFrequency)) {
+            $timeSeries = $model->timeSeries()->where('frequency', $frequency)->first();
+
+            $this->timeSeriesRecordsByFrequency[$key] = $timeSeries?->records()->orderBy('from', 'desc')->get();
+        }
+
+        return $this->timeSeriesRecordsByFrequency[$key];
+    }
+
     protected function getYearlySalesData(Model $model, string $timeSeriesRecordsTable): array
     {
-        $yearlyTimeSeries = $model->timeSeries()
-            ->where('frequency', TimeSeriesFrequencyEnum::YEARLY)
-            ->first();
+        $records = $this->getTimeSeriesRecords($model, TimeSeriesFrequencyEnum::YEARLY);
 
-        if (!$yearlyTimeSeries) {
+        if ($records === null) {
             return [];
         }
 
         $salesColumn = $this->timeSeriesSalesColumn();
+        $byYear      = $records->reverse()->keyBy(fn ($record) => Carbon::parse($record->from)->year);
 
-        return $yearlyTimeSeries->records()
-            ->orderBy('from', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(function ($record) use ($timeSeriesRecordsTable, $salesColumn) {
-                $from = Carbon::parse($record->from);
-                $year = $from->year;
-
-                // Get previous year data
-                $previousYearRecord = DB::table($timeSeriesRecordsTable)
-                    ->where($this->getTimeSeriesForeignKey($timeSeriesRecordsTable), $record->{$this->getTimeSeriesForeignKey($timeSeriesRecordsTable)})
-                    ->whereYear('from', $year - 1)
-                    ->first();
-
-                $previousYearSales = $previousYearRecord->{$salesColumn} ?? 0;
-                $previousYearInvoices = $previousYearRecord->invoices ?? 0;
-
-                $salesDelta = $record->{$salesColumn} - $previousYearSales;
-                $salesDeltaPercentage = $previousYearSales > 0
-                    ? (($salesDelta / $previousYearSales) * 100)
-                    : 0;
-
-                $invoicesDelta = $record->invoices - $previousYearInvoices;
-                $invoicesDeltaPercentage = $previousYearInvoices > 0
-                    ? (($invoicesDelta / $previousYearInvoices) * 100)
-                    : 0;
+        return $records->take(5)
+            ->map(function ($record) use ($byYear, $salesColumn) {
+                $year = Carbon::parse($record->from)->year;
 
                 return [
                     'year' => $year,
-                    'total_sales' => (float) $record->{$salesColumn},
-                    'total_invoices' => (int) $record->invoices,
-                    'sales_delta' => (float) $salesDelta,
-                    'sales_delta_percentage' => (float) $salesDeltaPercentage,
-                    'previous_year_sales' => (float) $previousYearSales,
-                    'invoices_delta' => (int) $invoicesDelta,
-                    'invoices_delta_percentage' => (float) $invoicesDeltaPercentage,
-                    'previous_year_invoices' => (int) $previousYearInvoices,
+                    ...$this->salesComparedWithPreviousYear($record, $byYear->get($year - 1), $salesColumn),
                 ];
             })
             ->reverse()
@@ -77,57 +68,30 @@ trait WithTimeSeriesData
 
     protected function getQuarterlySalesData(Model $model, string $timeSeriesRecordsTable): array
     {
-        $quarterlyTimeSeries = $model->timeSeries()
-            ->where('frequency', TimeSeriesFrequencyEnum::QUARTERLY)
-            ->first();
+        $records = $this->getTimeSeriesRecords($model, TimeSeriesFrequencyEnum::QUARTERLY);
 
-        if (!$quarterlyTimeSeries) {
+        if ($records === null) {
             return [];
         }
 
-        $salesColumn = $this->timeSeriesSalesColumn();
+        $salesColumn  = $this->timeSeriesSalesColumn();
+        $byYearAndQuarter = $records->reverse()->keyBy(function ($record) {
+            $from = Carbon::parse($record->from);
 
-        return $quarterlyTimeSeries->records()
-            ->orderBy('from', 'desc')
-            ->limit(5)
-            ->get()
-            ->map(function ($record) use ($timeSeriesRecordsTable, $salesColumn) {
-                $from = Carbon::parse($record->from);
-                $year = $from->year;
+            return $from->year.'-'.$from->quarter;
+        });
+
+        return $records->take(5)
+            ->map(function ($record) use ($byYearAndQuarter, $salesColumn) {
+                $from    = Carbon::parse($record->from);
+                $year    = $from->year;
                 $quarter = $from->quarter;
 
-                // Get previous year same quarter data
-                $previousYearRecord = DB::table($timeSeriesRecordsTable)
-                    ->where($this->getTimeSeriesForeignKey($timeSeriesRecordsTable), $record->{$this->getTimeSeriesForeignKey($timeSeriesRecordsTable)})
-                    ->whereYear('from', $year - 1)
-                    ->whereRaw('EXTRACT(QUARTER FROM "from") = ?', [$quarter])
-                    ->first();
-
-                $previousYearSales = $previousYearRecord->{$salesColumn} ?? 0;
-                $previousYearInvoices = $previousYearRecord->invoices ?? 0;
-
-                $salesDelta = $record->{$salesColumn} - $previousYearSales;
-                $salesDeltaPercentage = $previousYearSales > 0
-                    ? (($salesDelta / $previousYearSales) * 100)
-                    : 0;
-
-                $invoicesDelta = $record->invoices - $previousYearInvoices;
-                $invoicesDeltaPercentage = $previousYearInvoices > 0
-                    ? (($invoicesDelta / $previousYearInvoices) * 100)
-                    : 0;
-
                 return [
-                    'quarter' => "Q{$quarter} " . substr((string)$year, -2),
+                    'quarter'        => "Q{$quarter} ".substr((string) $year, -2),
                     'quarter_number' => $quarter,
-                    'year' => $year,
-                    'total_sales' => (float) $record->{$salesColumn},
-                    'total_invoices' => (int) $record->invoices,
-                    'sales_delta' => (float) $salesDelta,
-                    'sales_delta_percentage' => (float) $salesDeltaPercentage,
-                    'previous_year_sales' => (float) $previousYearSales,
-                    'invoices_delta' => (int) $invoicesDelta,
-                    'invoices_delta_percentage' => (float) $invoicesDeltaPercentage,
-                    'previous_year_invoices' => (int) $previousYearInvoices,
+                    'year'           => $year,
+                    ...$this->salesComparedWithPreviousYear($record, $byYearAndQuarter->get(($year - 1).'-'.$quarter), $salesColumn),
                 ];
             })
             ->reverse()
@@ -135,58 +99,53 @@ trait WithTimeSeriesData
             ->toArray();
     }
 
-    protected function getTotalSalesData(Model $model): array
+    /**
+     * @return array{total_sales: float, total_invoices: int, sales_delta: float, sales_delta_percentage: float, previous_year_sales: float, invoices_delta: int, invoices_delta_percentage: float, previous_year_invoices: int}
+     */
+    private function salesComparedWithPreviousYear(object $record, ?object $previousYearRecord, string $salesColumn): array
     {
-        $yearlyTimeSeries = $model->timeSeries()
-            ->where('frequency', TimeSeriesFrequencyEnum::YEARLY)
-            ->first();
+        $previousYearSales    = $previousYearRecord->{$salesColumn} ?? 0;
+        $previousYearInvoices = $previousYearRecord->invoices ?? 0;
 
-        if (!$yearlyTimeSeries) {
-            return [
-                'all_sales_since' => null,
-                'total_sales' => 0,
-                'total_invoices' => 0,
-            ];
-        }
-
-        $allRecords = $yearlyTimeSeries->records()->orderBy('from', 'asc')->get();
-
-        if ($allRecords->isEmpty()) {
-            return [
-                'all_sales_since' => null,
-                'total_sales' => 0,
-                'total_invoices' => 0,
-            ];
-        }
+        $salesDelta    = $record->{$salesColumn} - $previousYearSales;
+        $invoicesDelta = $record->invoices - $previousYearInvoices;
 
         return [
-            'all_sales_since' => Carbon::parse($allRecords->first()->from)->toDateString(),
-            'total_sales' => (float) $allRecords->sum($this->timeSeriesSalesColumn()),
-            'total_invoices' => (int) $allRecords->sum('invoices'),
+            'total_sales'               => (float) $record->{$salesColumn},
+            'total_invoices'            => (int) $record->invoices,
+            'sales_delta'               => (float) $salesDelta,
+            'sales_delta_percentage'    => (float) ($previousYearSales > 0 ? (($salesDelta / $previousYearSales) * 100) : 0),
+            'previous_year_sales'       => (float) $previousYearSales,
+            'invoices_delta'            => (int) $invoicesDelta,
+            'invoices_delta_percentage' => (float) ($previousYearInvoices > 0 ? (($invoicesDelta / $previousYearInvoices) * 100) : 0),
+            'previous_year_invoices'    => (int) $previousYearInvoices,
+        ];
+    }
+
+    protected function getTotalSalesData(Model $model): array
+    {
+        $records = $this->getTimeSeriesRecords($model, TimeSeriesFrequencyEnum::YEARLY);
+
+        if (!$records || $records->isEmpty()) {
+            return [
+                'all_sales_since' => null,
+                'total_sales'     => 0,
+                'total_invoices'  => 0,
+            ];
+        }
+
+        $oldestFirst = $records->reverse();
+
+        return [
+            'all_sales_since' => Carbon::parse($oldestFirst->first()->from)->toDateString(),
+            'total_sales'     => (float) $oldestFirst->sum($this->timeSeriesSalesColumn()),
+            'total_invoices'  => (int) $oldestFirst->sum('invoices'),
         ];
     }
 
     protected function getTotalCustomersFromTimeSeries(Model $model, string $timeSeriesRecordsTable): int
     {
-        $yearlyTimeSeries = $model->timeSeries()
-            ->where('frequency', TimeSeriesFrequencyEnum::YEARLY)
-            ->first();
-
-        if (!$yearlyTimeSeries) {
-            return 0;
-        }
-
-        // Ambil customers_invoiced dari semua yearly records, gunakan max (karena biasanya aggregate per tahun)
-        $totalCustomers = $yearlyTimeSeries->records()->max('customers_invoiced') ?? 0;
-
-        return (int) $totalCustomers;
-    }
-
-    protected function getTimeSeriesForeignKey(string $timeSeriesRecordsTable): string
-    {
-        // Extract model name from table name
-        // e.g., 'product_category_time_series_records' -> 'product_category_time_series_id'
-        return str_replace('_records', '_id', $timeSeriesRecordsTable);
+        return (int) ($this->getTimeSeriesRecords($model, TimeSeriesFrequencyEnum::YEARLY)?->max('customers_invoiced') ?? 0);
     }
 
     protected function emptyTimeSeriesResponse(string $currency): array

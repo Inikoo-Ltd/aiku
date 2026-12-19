@@ -114,7 +114,7 @@ class ShowOrgStock extends OrgAction
         ];
 
 
-        return Inertia::render(
+        $inertiaResponse = Inertia::render(
             'Org/Inventory/OrgStock',
             [
                 'title'       => __('SKO') . ' (' . $orgStock->code . ')',
@@ -189,7 +189,7 @@ class ShowOrgStock extends OrgAction
                     'current'    => $this->tab,
                     'navigation' => $this->getTabsNavigation($artefact)
                 ],
-                'master'      => $hasMaster,
+                'master'      => (bool) $hasMaster,
                 'masterRoute' => $hasMaster ? [
                     'name'       => 'grp.goods.stocks.show',
                     'parameters' => [
@@ -281,14 +281,29 @@ class ShowOrgStock extends OrgAction
                     fn () => OrgStockSupplierProductsResource::collection(IndexOrgStockSupplierProducts::make()->inOrgStock($this->organisation, $orgStock, $request, OrgStockTabsEnum::SUPPLIER_PRODUCTS->value))
                     : Inertia::optional(fn () => OrgStockSupplierProductsResource::collection(IndexOrgStockSupplierProducts::make()->inOrgStock($this->organisation, $orgStock, $request, OrgStockTabsEnum::SUPPLIER_PRODUCTS->value)))
             ]
-        )
-        ->table(IndexTradeUnitsInOrgStock::make()->tableStructure(prefix: OrgStockTabsEnum::TRADE_UNITS->value))
-        ->table(IndexHistory::make()->tableStructure(prefix: OrgStockTabsEnum::HISTORY->value, model: $orgStock))
-        ->table(IndexCustomerClaimLinesInStock::make()->tableStructure(prefix: OrgStockTabsEnum::FEEDBACKS->value))
-        ->table(IndexPurchaseOrders::make()->tableStructure(parent: $orgStock, prefix: OrgStockTabsEnum::PURCHASE_ORDERS->value))
-        ->table(IndexOrgStockSupplierProducts::make()->tableStructure(prefix: OrgStockTabsEnum::SUPPLIER_PRODUCTS->value))
-        ->table(IndexArtefactBatches::make()->tableStructure(prefix: OrgStockTabsEnum::ARTEFACT_CURRENT_ORDERS->value, open: true))
-        ->table(IndexArtefactBatches::make()->tableStructure(artefact: $artefact, prefix: OrgStockTabsEnum::ARTEFACT_BATCHES->value));
+        );
+
+        $tableStructure = $this->tableStructure($orgStock, $artefact);
+
+        return $tableStructure ? $inertiaResponse->table($tableStructure) : $inertiaResponse;
+    }
+
+    /**
+     * Only the open tab's table is built (the other six were 22 KB on every load); a tab change asks
+     * for `queryBuilderProps` along with the tab.
+     */
+    private function tableStructure(OrgStock $orgStock, ?Artefact $artefact): ?Closure
+    {
+        return match (OrgStockTabsEnum::tryFrom((string) $this->tab)) {
+            OrgStockTabsEnum::TRADE_UNITS             => IndexTradeUnitsInOrgStock::make()->tableStructure(prefix: OrgStockTabsEnum::TRADE_UNITS->value),
+            OrgStockTabsEnum::HISTORY                 => IndexHistory::make()->tableStructure(prefix: OrgStockTabsEnum::HISTORY->value, model: $orgStock),
+            OrgStockTabsEnum::FEEDBACKS               => IndexCustomerClaimLinesInStock::make()->tableStructure(prefix: OrgStockTabsEnum::FEEDBACKS->value),
+            OrgStockTabsEnum::PURCHASE_ORDERS         => IndexPurchaseOrders::make()->tableStructure(parent: $orgStock, prefix: OrgStockTabsEnum::PURCHASE_ORDERS->value),
+            OrgStockTabsEnum::SUPPLIER_PRODUCTS       => IndexOrgStockSupplierProducts::make()->tableStructure(prefix: OrgStockTabsEnum::SUPPLIER_PRODUCTS->value),
+            OrgStockTabsEnum::ARTEFACT_CURRENT_ORDERS => IndexArtefactBatches::make()->tableStructure(prefix: OrgStockTabsEnum::ARTEFACT_CURRENT_ORDERS->value, open: true),
+            OrgStockTabsEnum::ARTEFACT_BATCHES        => IndexArtefactBatches::make()->tableStructure(artefact: $artefact, prefix: OrgStockTabsEnum::ARTEFACT_BATCHES->value),
+            default                                   => null,
+        };
     }
 
     private function artefactTab(?Artefact $artefact, OrgStockTabsEnum $tab, Closure $data): mixed
