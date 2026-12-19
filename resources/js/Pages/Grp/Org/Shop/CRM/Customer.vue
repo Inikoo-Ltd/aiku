@@ -5,11 +5,11 @@
   -->
 
 <script setup lang="ts">
-import { Head } from "@inertiajs/vue3"
+import { Head, router } from "@inertiajs/vue3"
 import PageHeading from "@/Components/Headings/PageHeading.vue"
 import { capitalize } from "@/Composables/capitalize"
 import { useTabChange } from "@/Composables/tab-change"
-import { computed, defineAsyncComponent, ref, inject } from "vue"
+import { computed, defineAsyncComponent, ref, inject, watch } from "vue"
 import type { Component } from "vue"
 import Tabs from "@/Components/Navigation/Tabs.vue"
 import TableProducts from "@/Components/Tables/Grp/Org/Catalogue/TableProducts.vue"
@@ -52,6 +52,8 @@ import { useForm } from "@inertiajs/vue3"
 import LoadingOverlay from "@/Components/Utils/LoadingOverlay.vue"
 import UpcomingTransactionsPanel from "@/Components/CRM/UpcomingTransactionsPanel.vue"
 import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
+import Message from "primevue/message"
+import { providePageMessages } from "@/Composables/usePageMessages"
 
 library.add(faStickyNote, faUsers, faGlobe, faMoneyBill, faGraduationCap, faTags, faCodeCommit, faPaperclip, faPaperPlane, faCube, faCodeBranch, faShoppingCart, faHeart, faQuestionCircle, faLightbulbOn, faRoute, faBrowser, faHatWizard, faFingerprint, faFileImage)
 
@@ -140,11 +142,17 @@ const props = defineProps<{
 }>()
 
 let currentTab = ref(props.tabs.current)
+const { messages: pageMessages, dismiss: dismissPageMessage } = providePageMessages()
 const isModalUploadOpen = ref(false)
 const isOrderModalOpen = ref(false)
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
 const isEmailModalOpen = ref(false)
+watch(isEmailModalOpen, (isOpen) => {
+    if (isOpen && !props.email_templates) {
+        router.reload({ only: ["email_templates", "email_template_values"] })
+    }
+})
 
 const orderForm = useForm({
     sales_channel_id: null as number | null
@@ -203,6 +211,12 @@ const layout = inject('layout')
             <StaffTaskPanel v-if="staff_task" :model-type="staff_task.model_type" :model-id="staff_task.model_id" class="mr-2" />
         </template>
     </PageHeading>
+
+    <div v-if="pageMessages.length" role="alert" class="mx-3 mt-3 space-y-2">
+        <Message v-for="message in pageMessages" :key="message.id" :severity="message.severity" closable @close="dismissPageMessage(message.id)">
+            <span class="text-sm"><span v-if="message.title" class="font-medium">{{ message.title }}: </span>{{ message.text }}</span>
+        </Message>
+    </div>
 
     <!-- Section: Box Note -->
     <div v-if="shop_data.type !== 'external'" class="relative">

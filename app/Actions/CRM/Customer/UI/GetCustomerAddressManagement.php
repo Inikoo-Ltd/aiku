@@ -67,9 +67,10 @@ class GetCustomerAddressManagement
                 ->toArray();
         } else {
             $palletReturnDeliveryAddressIds = Order::where('customer_id', $customer->id)
+                ->whereIn('delivery_address_id', $addresses->pluck('id'))
+                ->distinct()
                 ->pluck('delivery_address_id')
-                ->unique()
-                ->toArray();
+                ->all();
         }
 
         $forbiddenAddressIds = array_merge(

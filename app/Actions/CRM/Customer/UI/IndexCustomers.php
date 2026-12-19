@@ -307,36 +307,36 @@ class IndexCustomers extends OrgAction
 
     public function handle(Group|Organisation|Shop|Product|TrafficSource|Offer $parent, $prefix = null, ?TrafficSourcesTypeEnum $channelType = null): LengthAwarePaginator
     {
-        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
-            $query->where(function ($query) use ($value) {
-                $normalized = $this->normalizeSearchableText($value);
+        $globalSearch = AllowedFilter::callback('global', function ($query, $value) use ($parent) {
+            $inShop     = fn ($ids) => $ids->when($parent instanceof Shop, fn ($ids) => $ids->where('customers.shop_id', $parent->id));
+            $normalized = $this->normalizeSearchableText($value);
 
-                // Ignore if search token is less than 2 words
-                $searchTokens = array_values(array_filter(
-                    explode(' ', trim($normalized)),
-                    fn ($t) => strlen($t) >= 2
-                ));
+            $searchTokens = array_values(array_filter(
+                explode(' ', trim($normalized)),
+                fn ($t) => strlen($t) >= 2
+            ));
+            $postalCode = str_replace(' ', '', trim($normalized));
 
-                $query->where(function ($textQuery) use ($searchTokens) {
-                    foreach ($searchTokens as $searchToken) {
-                        $textQuery->where('searchable_text', 'ILIKE', "% {$searchToken}%");
-                    }
-                });
+            $matchingIds = null;
 
-                $postalCode = str_replace(' ', '', trim($normalized));
-
-                if (strlen($postalCode) >= 2) {
-                    $query->orWhereExists(function ($existsQuery) use ($postalCode) {
-                        $existsQuery->select(DB::raw(1))
-                            ->from('addresses')
-                            ->whereColumn('addresses.id', 'customers.address_id')
-                            ->whereRaw(
-                                "regexp_replace(lower(addresses.postal_code), '[^a-z0-9]', '', 'g') LIKE ?",
-                                ["{$postalCode}%"]
-                            );
-                    });
+            if ($searchTokens) {
+                $matchingIds = $inShop(DB::table('customers')->select('customers.id'));
+                foreach ($searchTokens as $searchToken) {
+                    $matchingIds->where('searchable_text', 'ILIKE', "% {$searchToken}%");
                 }
-            });
+            }
+
+            if (strlen($postalCode) >= 2) {
+                $byPostalCode = $inShop(DB::table('customers')->select('customers.id'))
+                    ->whereIn('customers.address_id', fn ($addressQuery) => $addressQuery->select('addresses.id')
+                        ->from('addresses')
+                        ->whereRaw("regexp_replace(lower(addresses.postal_code), '[^a-z0-9]', '', 'g') LIKE ?", ["{$postalCode}%"]));
+                $matchingIds = $matchingIds ? $matchingIds->union($byPostalCode) : $byPostalCode;
+            }
+
+            if ($matchingIds) {
+                $query->whereIn('customers.id', $matchingIds);
+            }
         });
 
         $tagFilter = AllowedFilter::callback('tag', function ($query, $value) {

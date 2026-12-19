@@ -33,7 +33,12 @@ class GetCustomerTimeline
 {
     use AsObject;
 
-    public function handle(Customer $customer): array
+    public const int SHOWCASE_EVENTS = 10;
+
+    /**
+     * @param  int|null  $recent  only the latest events, for the showcase's recent activity
+     */
+    public function handle(Customer $customer, ?int $recent = null): array
     {
         $cutoff = now()->subMonths(12);
         $limit  = 50;
@@ -49,7 +54,7 @@ class GetCustomerTimeline
         $this->appendWebActivityEvents($customer, $cutoff, $events);
 
         return [
-            'events' => $events->sortByDesc('timestamp')->values()->map(function (array $event) {
+            'events' => $events->sortByDesc('timestamp')->when($recent, fn (Collection $events) => $events->take($recent))->values()->map(function (array $event) {
                 unset($event['timestamp']);
                 return $event;
             })->all(),

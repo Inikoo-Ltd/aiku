@@ -35,7 +35,7 @@ class GetCustomerShowcase
             'index_tag' => [
                 'name'       => 'grp.json.customer.tags.index',
                 'parameters' => [
-                    'customer' => $customer,
+                    'customer' => $customer->slug,
                 ]
             ],
             'store_tag' => [

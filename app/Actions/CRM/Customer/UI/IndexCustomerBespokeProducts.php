@@ -113,9 +113,11 @@ class IndexCustomerBespokeProducts extends OrgAction
      */
     public static function exclusiveProducts(Customer $customer): Builder
     {
-        return Product::query()->where(fn (Builder $query) => $query
-            ->where('products.exclusive_for_customer_id', $customer->id)
-            ->orWhereIn('products.id', DB::table('product_has_exclusive_customers')->where('customer_id', $customer->id)->select('product_id')));
+        return Product::query()->whereIn(
+            'products.id',
+            DB::table('products')->where('exclusive_for_customer_id', $customer->id)->select('id')
+                ->union(DB::table('product_has_exclusive_customers')->where('customer_id', $customer->id)->select('product_id'))
+        );
     }
 
     public function tableStructure(?string $prefix = null, bool $withCost = false): Closure

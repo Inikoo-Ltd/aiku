@@ -128,19 +128,20 @@ class ShowCustomer extends OrgAction
         if (!$showsInserts) {
             unset($navigation[CustomerDropshippingTabsEnum::INSERTS->value]);
         }
-        $webUsersMeta = $this->getWebUserMeta($customer, $request);
-
-        $shopMeta      = [];
-        $subNavigation = null;
-        if ($this->parent instanceof Shop) {
-            if ($this->parent->type == ShopTypeEnum::DROPSHIPPING) {
-                $subNavigation = $this->getCustomerDropshippingSubNavigation($customer, $request);
-                unset($navigation[$tabs::FAVOURITES->value]);
-                unset($navigation[$tabs::REMINDERS->value]);
-            } else {
-                $subNavigation = $this->getCustomerSubNavigation($customer, $request);
-            }
+        $shopMeta = [];
+        if ($this->parent instanceof Shop && $this->parent->type == ShopTypeEnum::DROPSHIPPING) {
+            unset($navigation[$tabs::FAVOURITES->value]);
+            unset($navigation[$tabs::REMINDERS->value]);
         }
+        $subNavigation = function () use ($customer, $request) {
+            if (!$this->parent instanceof Shop) {
+                return null;
+            }
+
+            return $this->parent->type == ShopTypeEnum::DROPSHIPPING
+                ? $this->getCustomerDropshippingSubNavigation($customer, $request)
+                : $this->getCustomerSubNavigation($customer, $request);
+        };
 
         if ($request->route()->getName() == 'customers.show') {
             $shopMeta = [
@@ -162,20 +163,20 @@ class ShowCustomer extends OrgAction
             'Org/Shop/CRM/Customer',
             [
                 'title'            => __('Customer') . ' #' . $customer->reference,
-                'breadcrumbs'      => $this->getBreadcrumbs(
+                'breadcrumbs'      => fn () => $this->getBreadcrumbs(
                     $request->route()->getName(),
                     $request->route()->originalParameters()
                 ),
-                'navigation'       => [
+                'navigation'       => fn () => [
                     'previous' => $this->getPrevious($customer, $request),
                     'next'     => $this->getNext($customer, $request),
                 ],
-                'sales_channels'   => GetSalesChannelOptions::make()->getOptions($customer->shop),
+                'sales_channels'   => fn () => GetSalesChannelOptions::make()->getOptions($customer->shop),
                 'can_add_order'    => $this->shop->type == ShopTypeEnum::B2B
                     && $request->user()->authTo("orders.{$this->shop->id}.edit"),
                 'can_email_customer' => $canEmailCustomer,
-                'email_templates'    => $canEmailCustomer ? $this->emailTemplates($customer) : [],
-                'email_template_values' => $canEmailCustomer ? GetCustomerEmailTemplateValues::run($customer, $request->user()) : [],
+                'email_templates'    => Inertia::optional(fn () => $canEmailCustomer ? $this->emailTemplates($customer) : []),
+                'email_template_values' => Inertia::optional(fn () => $canEmailCustomer ? GetCustomerEmailTemplateValues::run($customer, $request->user()) : []),
                 'permissions'        => $permissions,
                 'can_make_custom_product' => $canMakeCustomProduct,
                 'custom_product_artefacts' => Inertia::optional(fn () => $canMakeCustomProduct ? StoreCustomerProductFromArtefact::artefactOptions($customer) : []),
@@ -187,7 +188,7 @@ class ShowCustomer extends OrgAction
                 ],
                 'gr_data'          => $grData,
                 'staff_task'       => ['model_type' => 'Customer', 'model_id' => $customer->id],
-                'pageHead'         => [
+                'pageHead'         => fn () => [
                     'title'         => $customer->name,
                     'icon'          => [
                         'icon'  => ['fal', 'fa-user'],
@@ -198,7 +199,7 @@ class ShowCustomer extends OrgAction
                     ],
                     'meta'          => array_filter([
                         $shopMeta,
-                        $webUsersMeta
+                        $this->getWebUserMeta($customer, $request)
                     ]),
                     'actions'       => array_values(array_filter([
                         PdfCustomerLetterOfAuthorisation::isAvailable($customer->shop) && $request->route()->getName() == 'grp.org.shops.show.crm.customers.show' ? [
@@ -223,7 +224,7 @@ class ShowCustomer extends OrgAction
                             ]
                         ] : null,
                     ])),
-                    'subNavigation' => $subNavigation,
+                    'subNavigation' => $subNavigation(),
                     'iconRight' => $customer->is_vip ? [
                         'tooltip' => __('VIP Customer'),
                         'icon' => 'fas fa-star',
@@ -278,9 +279,11 @@ class ShowCustomer extends OrgAction
                 $tabs::SHOWCASE->value            => $this->tab == $tabs::SHOWCASE->value ?
                     fn () => GetCustomerShowcase::run($customer, $permissions)
                     : Inertia::optional(fn () => GetCustomerShowcase::run($customer, $permissions)),
-                $tabs::TIMELINE->value            => $this->tab == $tabs::TIMELINE->value || $this->tab == $tabs::SHOWCASE->value ?
-                    fn () => GetCustomerTimeline::run($customer)
-                    : Inertia::optional(fn () => GetCustomerTimeline::run($customer)),
+                $tabs::TIMELINE->value            => match ($this->tab) {
+                    $tabs::TIMELINE->value => fn () => GetCustomerTimeline::run($customer),
+                    $tabs::SHOWCASE->value => fn () => GetCustomerTimeline::run($customer, GetCustomerTimeline::SHOWCASE_EVENTS),
+                    default                => Inertia::optional(fn () => GetCustomerTimeline::run($customer)),
+                },
 
                 $tabs::COMMUNICATIONS->value      => $this->tab == $tabs::COMMUNICATIONS->value ?
                     fn () => GetCustomerCommunications::run($customer)
@@ -525,14 +528,13 @@ class ShowCustomer extends OrgAction
 
     public function getPrevious(Customer $customer, ActionRequest $request): ?array
     {
-        $previous = Customer::where('slug', '<', $customer->slug)->when(
-            true,
-            function ($query) use ($customer, $request) {
-                if ($request->route()->getName() == 'shops.show.customers.show') {
-                    $query->where('customers.shop_id', $customer->shop_id);
-                }
+        $previous = Customer::where('slug', '<', $customer->slug)->when(true, function ($query) {
+            if ($this->parent instanceof Organisation) {
+                $query->where('customers.organisation_id', $this->parent->id);
+            } elseif ($this->parent instanceof Shop) {
+                $query->where('customers.shop_id', $this->parent->id);
             }
-        )->orderBy('slug', 'desc')->first();
+        })->orderBy('slug', 'desc')->first();
 
         return $this->getNavigation($previous, $request->route()->getName());
     }

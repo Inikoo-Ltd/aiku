@@ -60,7 +60,7 @@ import { faSpinnerThird } from "@fad"
 import { Tooltip } from "floating-vue"
 import EmailSubscription from "@/Components/EmailSubscription.vue"
 import CustomerClv from "@/Components/CustomerCLV.vue"
-import { notify } from "@kyvg/vue3-notification"
+import { usePageMessages } from "@/Composables/usePageMessages"
 import CustomerSalesVsRefunds from "@/Components/CustomerSalesVsRefunds.vue"
 import GoldReward from "@/Components/Utils/GoldReward.vue"
 import CustomerMiniTimeline from "@/Components/Showcases/Grp/CustomerMiniTimeline.vue"
@@ -327,6 +327,7 @@ function getAccentLabel(label: string): string {
     return label.split(' ').slice(0, 2).join(' ')
 }
 
+const { reportError } = usePageMessages()
 const isLoadingGiftOptOut = ref(false)
 const localGiftOptedOut = ref(props.gr_data?.is_gift_opted_out ?? false)
 
@@ -342,19 +343,8 @@ const onToggleGiftOptOut = async (optOut: boolean) => {
         )
 
         localGiftOptedOut.value = optOut
-
-        notify({
-            title: trans("Updated"),
-            text: optOut ? trans("Customer will not receive a free gift") : trans("Customer is now eligible for a free gift"),
-            type: 'success'
-        })
-
     } catch (error: any) {
-        notify({
-            title: trans("Something went wrong"),
-            text: error.message || trans("Please try again or contact administrator"),
-            type: 'error'
-        })
+        reportError(error?.response?.data?.message || error.message)
     } finally {
         isLoadingGiftOptOut.value = false
     }
@@ -377,19 +367,9 @@ const onSaveGrExtension = async (value: string) => {
 
         localGrExtendedUntil.value = value
 
-        notify({
-            title: trans("Updated"),
-            text: value ? trans("Gold reward extended until") + " " + value : trans("Gold reward extension removed"),
-            type: 'success'
-        })
-
         router.reload()
     } catch (error: any) {
-        notify({
-            title: trans("Something went wrong"),
-            text: error.message || trans("Please try again or contact administrator"),
-            type: 'error'
-        })
+        reportError(error?.response?.data?.message || error.message)
     } finally {
         isLoadingGrExtension.value = false
     }
@@ -401,6 +381,7 @@ const noteText = ref("")
 const noteImages = ref<File[]>([])
 const noteImagePreviews = ref<string[]>([])
 const isSubmittingNote = ref(false)
+const noteError = ref<string | null>(null)
 
 const onSelectNoteImages = (event: Event) => {
     const target = event.target as HTMLInputElement
@@ -432,6 +413,7 @@ const submitNote = async () => {
 
     try {
         isSubmittingNote.value = true
+        noteError.value = null
 
         const formData = new FormData()
         formData.append("note", noteText.value)
@@ -443,21 +425,11 @@ const submitNote = async () => {
             { headers: { "Content-Type": "multipart/form-data" } }
         )
 
-        notify({
-            title: trans("Success"),
-            text: trans("Note added to the timeline"),
-            type: "success"
-        })
-
         resetNoteForm()
         isModalNote.value = false
         router.reload({ only: ["timeline"] })
     } catch (error: any) {
-        notify({
-            title: trans("Something went wrong"),
-            text: error?.response?.data?.message || error.message || trans("Please try again or contact administrator"),
-            type: "error"
-        })
+        noteError.value = error?.response?.data?.message || error.message || trans("Please try again or contact administrator")
     } finally {
         isSubmittingNote.value = false
     }
@@ -507,7 +479,7 @@ const submitNote = async () => {
                 :href="route(data.orders_route.name, data.orders_route.parameters)"
                 class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
             >
-                <FontAwesomeIcon icon="fal fa-list-alt" class="text-indigo-500 text-xs" fixed-width />
+                <FontAwesomeIcon icon="fal fa-list-alt" class="text-gray-400 text-xs" fixed-width />
                 {{ trans("View Orders") }}
             </Link>
             <button
@@ -536,7 +508,7 @@ const submitNote = async () => {
             </a>
             <button
                 v-if="data.store_note_route"
-                @click="() => (isModalNote = true)"
+                @click="() => { noteError = null; isModalNote = true }"
                 class="inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium rounded-md border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
             >
                 <FontAwesomeIcon icon="fal fa-history" class="text-rose-500 text-xs" fixed-width />
@@ -710,7 +682,7 @@ const submitNote = async () => {
                                     <span v-html="data?.customer?.address.formatted_address" />
                                     <div v-if="data.address_management.can_open_address_management && data.shop.type !== 'external'"
                                          @click="() => isModalAddress = true"
-                                         class="w-fit pr-4 whitespace-nowrap select-none text-gray-500 hover:text-[--app-accent] underline cursor-pointer">
+                                         class="w-fit pr-4 whitespace-nowrap select-none text-gray-500 hover:text-gray-700 underline cursor-pointer">
                                         <span>{{ trans("Edit") }}</span>
                                     </div>
                                 </div>
@@ -728,7 +700,7 @@ const submitNote = async () => {
                                     <span v-html="data.customer.delivery_address.formatted_address" />
                                     <div v-if="data.address_management.can_open_address_management && data.shop.type !== 'external'"
                                          @click="() => isModalAddress = true"
-                                         class="w-fit pr-4 whitespace-nowrap select-none text-gray-500 hover:text-[--app-accent] underline cursor-pointer">
+                                         class="w-fit pr-4 whitespace-nowrap select-none text-gray-500 hover:text-gray-700 underline cursor-pointer">
                                         <span>{{ trans("Edit") }}</span>
                                     </div>
                                 </div>
@@ -920,7 +892,7 @@ const submitNote = async () => {
             <div v-if="data.offers?.length" class="mt-6">
                 <div class="flex items-center justify-between mb-3">
                     <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide flex items-center gap-1.5">
-                        <FontAwesomeIcon icon="fal fa-badge-percent" class="text-indigo-400" fixed-width />
+                        <FontAwesomeIcon icon="fal fa-badge-percent" class="text-gray-400" fixed-width />
                         {{ trans("Offers") }}
                     </span>
                     <button
@@ -969,7 +941,7 @@ const submitNote = async () => {
                                     {{ offer.is_active ? trans('Active') : offer.state_value }}
                                 </span>
                             </div>
-                            <div class="text-xs text-indigo-500 font-medium mt-0.5 truncate">{{ offer.label }}</div>
+                            <div class="text-xs text-gray-500 font-medium mt-0.5 truncate">{{ offer.label }}</div>
                             <div class="mt-1.5 flex items-center gap-1.5" style="font-size: 10px; color: #9ca3af;">
                                 <span class="font-mono">{{ offer.code }}</span>
                                 <template v-if="offer.start_at || offer.end_at">
@@ -992,7 +964,7 @@ const submitNote = async () => {
             <div v-if="data?.stats" class="grid grid-cols-2 gap-3">
                 <!-- Card: Historic CLV -->
                 <div class="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-3">
-                    <FontAwesomeIcon icon="fal fa-chart-line" class="text-lg text-indigo-400 flex-shrink-0" fixed-width />
+                    <FontAwesomeIcon icon="fal fa-chart-line" class="text-lg text-gray-400 flex-shrink-0" fixed-width />
                     <div class="min-w-0">
                         <div class="text-xs text-gray-500">{{ trans("Lifetime Value") }}</div>
                         <div class="text-sm font-semibold text-gray-800 tabular-nums truncate">
@@ -1097,7 +1069,7 @@ const submitNote = async () => {
         <div class="lg:col-span-1 flex flex-col gap-4">
             <!-- Balance Card -->
             <div v-if="data.shop.type !== 'external'"
-                 class="bg-indigo-50 border border-indigo-300 text-gray-700 flex flex-col justify-between px-4 py-5 sm:p-6 rounded-lg tabular-nums">
+                 class="bg-gray-50 border border-gray-200 text-gray-700 flex flex-col justify-between px-4 py-5 sm:p-6 rounded-lg tabular-nums">
                 <div class="w-full flex justify-between items-center">
                     <div>
                         <div class="text-base">
@@ -1115,14 +1087,14 @@ const submitNote = async () => {
                         <div v-if="data.permissions.edit_balance" class="flex items-center">
                             <div @click="() => isModalBalanceIncrease = true"
                                  v-tooltip="trans('Increase customer balance')"
-                                 class="cursor-pointer text-gray-400 hover:text-[--app-accent]">
+                                 class="cursor-pointer text-gray-400 hover:text-gray-600">
                                 <FontAwesomeIcon :icon="faArrowAltFromBottom" class="text-base"
                                                  tooltip="Decrease Balance" fixed-width aria-hidden="true" />
                             </div>
                             <span class="mx-2 text-gray-400">|</span>
                             <div @click="() => isModalBalanceDecrease = true"
                                  v-tooltip="trans('Decrease customer balance')"
-                                 class="cursor-pointer text-gray-400 hover:text-[--app-accent]">
+                                 class="cursor-pointer text-gray-400 hover:text-gray-600">
                                 <FontAwesomeIcon :icon="faArrowAltFromTop" class="text-base"
                                                  tooltip="Decrease Balance" fixed-width aria-hidden="true" />
                             </div>
@@ -1135,7 +1107,7 @@ const submitNote = async () => {
                     </span>
                     <Button v-if="refundableToCard > 0" type="tertiary" size="xs" :label="trans('Refund to card')" @click="isModalRefundBalance = true">
                         <template #icon>
-                            <FontAwesomeIcon :icon="faUndoAlt" class="text-[var(--app-accent)]" fixed-width aria-hidden="true" />
+                            <FontAwesomeIcon :icon="faUndoAlt" class="text-gray-500" fixed-width aria-hidden="true" />
                         </template>
                         <template #iconRight>
                             <span class="rounded border border-gray-400 px-1 text-[10px] font-semibold leading-4 text-gray-600">API</span>
@@ -1207,12 +1179,12 @@ const submitNote = async () => {
                 v-model="noteText"
                 rows="4"
                 :placeholder="trans('Write your note...')"
-                class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-[--app-accent] focus:ring-[--app-accent]"
+                class="w-full rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-gray-400 focus:ring-gray-400"
             />
 
             <!-- Image picker -->
             <div class="mt-3">
-                <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-indigo-600 hover:text-indigo-700">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-sm text-gray-700 hover:underline">
                     <FontAwesomeIcon icon="fal fa-paperclip" fixed-width />
                     {{ trans("Attach images") }}
                     <input type="file" accept="image/*" multiple class="hidden" @change="onSelectNoteImages" />
@@ -1232,6 +1204,8 @@ const submitNote = async () => {
                     </div>
                 </div>
             </div>
+
+            <p v-if="noteError" role="alert" class="mt-3 text-sm text-red-600">{{ noteError }}</p>
 
             <div class="mt-4 flex justify-end gap-2">
                 <ButtonPrimeVue severity="secondary" size="small" variant="outlined" @click="() => (isModalNote = false)">

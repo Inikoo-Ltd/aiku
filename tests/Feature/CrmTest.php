@@ -2775,7 +2775,8 @@ test('UI Index customer orders', function () {
                     ->has('subNavigation')
                     ->etc()
             )
-            ->has('data');
+            ->has('orders.data')
+            ->missing('data');
     });
 });
 
@@ -4218,6 +4219,42 @@ test('customer page opens for normal and dropshipping customers, reorders tab on
     get(route('grp.org.shops.show.crm.customers.show', [$this->organisation->slug, $dropshippingShop->slug, $dropshippingCustomer->slug]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->missing('tabs.navigation.reorders')->etc());
+});
+
+test('customer showcase sends only the recent timeline, tag route by slug and email templates on demand', function () {
+    $customer = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    foreach (range(1, 12) as $daysAgo) {
+        DB::table('customer_web_activities')->insert([
+            'group_id'        => $customer->group_id,
+            'organisation_id' => $customer->organisation_id,
+            'shop_id'         => $customer->shop_id,
+            'website_id'      => $this->website->id,
+            'customer_id'     => $customer->id,
+            'activity_type'   => 'page_view',
+            'page_url'        => "https://example.test/p{$daysAgo}",
+            'page_path'       => "/p{$daysAgo}",
+            'activity_date'   => now()->subDays($daysAgo)->toDateString(),
+        ]);
+    }
+    $url = fn (string $tab) => route('grp.org.shops.show.crm.customers.show', [$this->organisation->slug, $this->shop->slug, $customer->slug, 'tab' => $tab]);
+
+    $props    = get($url('showcase'))->assertOk()->viewData('page')['props'];
+    $timeline = get($url('timeline'))->assertOk()->viewData('page')['props']['timeline']['events'];
+    expect(count($timeline))->toBeGreaterThan(GetCustomerTimeline::SHOWCASE_EVENTS)
+        ->and(array_column($props['timeline']['events'], 'id'))->toBe(array_column(array_slice($timeline, 0, GetCustomerTimeline::SHOWCASE_EVENTS), 'id'))
+        ->and($props['showcase']['tag_routes']['index_tag']['parameters']['customer'])->toBe($customer->slug)
+        ->and($props)->not->toHaveKey('email_templates');
+});
+
+test('customers list search finds a customer by postal code prefix and by name', function () {
+    $marker   = 'Zq'.strtoupper(substr(uniqid(), -6));
+    $customer = StoreCustomer::make()->action($this->shop, array_merge(Customer::factory()->definition(), ['contact_name' => "Ana {$marker}", 'company_name' => '']));
+    $customer->address->update(['postal_code' => 'QX9 '.substr($marker, 2, 3)]);
+    $search = fn (string $value) => collect(get(route('grp.org.shops.show.crm.customers.index', [$this->organisation->slug, $this->shop->slug, 'filter' => ['global' => $value]]))
+        ->assertOk()->viewData('page')['props']['customers']['data'])->pluck('id')->all();
+
+    expect($search('qx9'.substr($marker, 2, 1)))->toContain($customer->id)
+        ->and($search($marker))->toBe([$customer->id]);
 });
 
 test('bespoke products tab lists the products exclusive to the customer with the cost to make, and no margin while the recipe has a gap', function () {
