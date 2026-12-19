@@ -128,6 +128,26 @@ const visibleCoworkers = computed(() => (showAllCoworkers.value ? sortedCoworker
 
 const isCoworkerOnline = (id: number) => reachOf(id) !== "offline"
 
+const canScrollFurther = (element: HTMLElement, deltaY: number) => {
+    const { overflowY } = getComputedStyle(element)
+    if (!["auto", "scroll"].includes(overflowY) || element.scrollHeight <= element.clientHeight) {
+        return false
+    }
+    return deltaY < 0 ? element.scrollTop > 0 : element.scrollTop + element.clientHeight < element.scrollHeight - 1
+}
+
+const keepWheelInWindow = (event: WheelEvent) => {
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
+        return
+    }
+    for (let element = event.target as HTMLElement | null; element && element !== event.currentTarget; element = element.parentElement) {
+        if (canScrollFurther(element, event.deltaY)) {
+            return
+        }
+    }
+    event.preventDefault()
+}
+
 const lastMessagePreview = (text: string | null) => (text ? useTruncate(text, 40) : "")
 
 const isChatOpenedFromPanel = ref(false)
@@ -500,7 +520,8 @@ onUnmounted(() => {
                         :key="w.ulid"
                         :data-window-ulid="w.ulid"
                         class="absolute bottom-0 h-[38rem] max-h-[calc(100dvh-6rem)] w-[28rem] origin-bottom transition-[right] duration-200 motion-reduce:transition-none"
-                        :style="{ right: `${chatRights[w.ulid]}px` }">
+                        :style="{ right: `${chatRights[w.ulid]}px` }"
+                        @wheel="keepWheelInWindow">
                         <MessagingConversation
                             :conversation="w.conversation"
                             @close="store.dismissWindow(w.ulid)"

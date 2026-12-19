@@ -1703,7 +1703,7 @@ const onReactionPick = (emoji: string) => {
             </Dialog>
         </div>
         <!-- Messages -->
-        <div v-show="activeTab === 'messages' && !opsLockedHere" ref="messagesContainer" class="flex-1 overflow-y-auto py-2" :class="isDesk ? 'text-[#1d1c1d] [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
+        <div v-show="activeTab === 'messages' && !opsLockedHere" ref="messagesContainer" class="flex-1 overflow-y-auto overscroll-contain py-2" :class="isDesk ? 'text-[#1d1c1d] [scrollbar-color:var(--vx-heat-2,#907390)_transparent] [scrollbar-width:thin]' : 'px-3'" :style="floatsHeader ? undefined : wallpaperStyle(conversation.wallpaper)" @scroll="onScroll">
             <div v-if="isLoadFailed" class="flex h-full flex-col items-center justify-center gap-3 px-5 text-center text-sm text-gray-600" role="alert">
                 {{ ctrans("The messages could not be loaded, try again") }}
                 <Button type="tertiary" class="bg-white" :label="ctrans('Retry')" @click="retryLoading">
