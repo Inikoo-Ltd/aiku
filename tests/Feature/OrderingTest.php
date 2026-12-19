@@ -7767,14 +7767,16 @@ test('default order alerts read the shops once however many shop roles the user 
         ->reject(fn ($role) => $this->user->roles()->where('roles.id', $role->id)->exists());
 
     $this->user->assignRole($added->all());
-
-    expect($added)->not->toBeEmpty()
-        ->and($countQueries())->toBeLessThanOrEqual(max($baseline, 2))
-        ->and(GetUserOrderAlerts::make()->defaultShopTypes($this->user->fresh()))->toHaveKey($this->shop->id);
+    $withRoles    = $countQueries();
+    $defaultShops = GetUserOrderAlerts::make()->defaultShopTypes($this->user->fresh());
 
     $added->each(fn ($role) => $this->user->removeRole($role));
     $this->user->update(['settings' => $settings]);
     $this->shop->update(['state' => $shopState]);
+
+    expect($added)->not->toBeEmpty()
+        ->and($withRoles)->toBeLessThanOrEqual(max($baseline, 2))
+        ->and($defaultShops)->toHaveKey($this->shop->id);
 });
 
 test('order alert settings are saved on the user and reach the layout', function () {
