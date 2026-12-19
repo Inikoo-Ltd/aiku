@@ -15,6 +15,7 @@ import { useScrollArrows } from '@/Composables/useScrollArrows'
 import ScrollFadeArrow from '@/Components/Utils/ScrollFadeArrow.vue'
 import { aikuLocaleStructure } from '@/Composables/useLocaleStructure'
 import { computed, nextTick, onMounted, onUnmounted, ref, Transition, watch, reactive, inject } from 'vue'
+import type { PropType } from 'vue'
 import qs from 'qs'
 import clone from 'lodash-es/clone'
 import filter from 'lodash-es/filter'
@@ -290,6 +291,10 @@ const props = defineProps(
         showWarningMessage: {
             type: Boolean,
             default: false,
+            required: false,
+        },
+        reloadExcept: {
+            type: Array as PropType<string[]>,
             required: false,
         }
     });
@@ -711,6 +716,7 @@ const visit = (url?: string) => {
             replace: true,
             preserveState: true,
             preserveScroll: true,
+            ...(props.reloadExcept?.length ? { except: props.reloadExcept } : {}),
             onBefore() {
                 isVisiting.value = true;
             },

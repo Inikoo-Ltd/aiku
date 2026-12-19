@@ -76,13 +76,12 @@ class IndexCustomers extends OrgAction
 
     private ?string $upcomingFilter = null;
 
-    private int $upcomingReadyCount = 0;
 
-    private int $upcomingOutOfStockCount = 0;
 
     private ?string $dicStatusFilter = null;
 
-    private ?array $dicStatus = null;
+    private ?array $upcomingCounts = null;
+
 
     private ?Closure $largestMatchingOrderNetAmount = null;
 
@@ -305,10 +304,10 @@ class IndexCustomers extends OrgAction
         return $this->handle($shop);
     }
 
-    public function handle(Group|Organisation|Shop|Product|TrafficSource|Offer $parent, $prefix = null, ?TrafficSourcesTypeEnum $channelType = null): LengthAwarePaginator
+    public function globalSearchFilter(?Shop $shop): AllowedFilter
     {
-        $globalSearch = AllowedFilter::callback('global', function ($query, $value) use ($parent) {
-            $inShop     = fn ($ids) => $ids->when($parent instanceof Shop, fn ($ids) => $ids->where('customers.shop_id', $parent->id));
+        return AllowedFilter::callback('global', function ($query, $value) use ($shop) {
+            $inShop     = fn ($ids) => $ids->when($shop, fn ($ids) => $ids->where('customers.shop_id', $shop->id));
             $normalized = $this->normalizeSearchableText($value);
 
             $searchTokens = array_values(array_filter(
@@ -338,6 +337,11 @@ class IndexCustomers extends OrgAction
                 $query->whereIn('customers.id', $matchingIds);
             }
         });
+    }
+
+    public function handle(Group|Organisation|Shop|Product|TrafficSource|Offer $parent, $prefix = null, ?TrafficSourcesTypeEnum $channelType = null): LengthAwarePaginator
+    {
+        $globalSearch = $this->globalSearchFilter($parent instanceof Shop ? $parent : null);
 
         $tagFilter = AllowedFilter::callback('tag', function ($query, $value) {
             $query->whereHas('tags', function ($tagQuery) use ($value) {
@@ -374,12 +378,7 @@ class IndexCustomers extends OrgAction
             $this->stateFilter = $this->getStateFilter();
             $this->statusFilter = $this->getStatusFilter();
             $this->upcomingFilter = $this->getUpcomingFilter();
-            $this->dicStatus      = GetCustomersDicStatus::run($parent);
-            $this->dicStatusFilter = $this->dicStatus && in_array(request()->input('dic'), GetCustomersDicStatus::STATUSES, true) ? request()->input('dic') : null;
-
-            $upcomingCounts = $this->getUpcomingCounts($parent->id);
-            $this->upcomingReadyCount = $upcomingCounts['ready'];
-            $this->upcomingOutOfStockCount = $upcomingCounts['outOfStock'];
+            $this->dicStatusFilter = GetCustomersDicStatus::appliesTo($parent) && in_array(request()->input('dic'), GetCustomersDicStatus::STATUSES, true) ? request()->input('dic') : null;
 
             $recipe = request()->input('filters', []);
 
@@ -807,21 +806,26 @@ class IndexCustomers extends OrgAction
         $filterProps = [];
 
         if ($this->parent instanceof Shop) {
-            $filterProps = [
-                'filtersStructure'    => GetCustomerFilterStructure::run($this->parent),
+            $upcomingCounts = fn () => $this->upcomingCounts ??= $this->getUpcomingCounts($this->parent->id);
+            $filterProps    = [
+                'filtersStructure'    => fn () => GetCustomerFilterStructure::run($this->parent),
                 'filters'             => $this->customerFilters,
                 'estimatedRecipients' => $this->estimatedRecipients,
                 'shop_id'             => $this->parent->id,
                 'shop_slug'           => $this->parent->slug,
-                'stateOptions'        => $this->getStateOptions($this->parent),
+                'stateOptions'        => fn () => $this->getStateOptions($this->parent),
                 'stateFilter'         => $this->stateFilter,
-                'statusOptions'       => $this->getStatusOptions($this->parent),
+                'statusOptions'       => fn () => $this->getStatusOptions($this->parent),
                 'statusFilter'        => $this->statusFilter,
-                'upcomingReadyCount'  => $this->upcomingReadyCount,
-                'upcomingOutOfStockCount' => $this->upcomingOutOfStockCount,
+                'upcomingReadyCount'  => fn () => $upcomingCounts()['ready'],
+                'upcomingOutOfStockCount' => fn () => $upcomingCounts()['outOfStock'],
                 'upcomingFilter'      => $this->upcomingFilter,
-                'dicStatus'           => $this->dicStatus ? [...$this->dicStatus, 'active' => $this->dicStatusFilter] : null,
-                'exportFields'        => $this->getExportFields(),
+                'dicStatus'           => function () {
+                    $dicStatus = GetCustomersDicStatus::run($this->parent);
+
+                    return $dicStatus ? [...$dicStatus, 'active' => $this->dicStatusFilter] : null;
+                },
+                'exportFields'        => fn () => $this->getExportFields(),
             ];
         }
 
@@ -863,12 +867,12 @@ class IndexCustomers extends OrgAction
         return Inertia::render(
             'Org/Shop/CRM/Customers',
             [
-                'breadcrumbs' => $this->getBreadcrumbs(
+                'breadcrumbs' => fn () => $this->getBreadcrumbs(
                     $request->route()->getName(),
                     $request->route()->originalParameters()
                 ),
                 'title'       => __('Customers').' @'.strtolower($this->parent->code) ?? $this->parent->name,
-                'pageHead'    => array_filter([
+                'pageHead'    => fn () => array_filter([
                     'title'         => $this->parent->code ?? $this->parent->name,
                     'model'         => __('Customers'),
                     'icon'          => [
@@ -878,7 +882,7 @@ class IndexCustomers extends OrgAction
                     'actions'       => $action,
                     'subNavigation' => $subNavigation,
                 ]),
-                'bankPaymentsNotice' => $this->parent instanceof Shop ? IndexBankIncoming::shopNotice($this->parent, $request->user()) : null,
+                'bankPaymentsNotice' => fn () => $this->parent instanceof Shop ? IndexBankIncoming::shopNotice($this->parent, $request->user()) : null,
                 // 'data' => CustomersResource::collection($customers),
                 'download_route' => [
                     'xlsx' => [

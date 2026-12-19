@@ -30,7 +30,6 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
-use Spatie\QueryBuilder\AllowedFilter;
 
 /**
  * Active customers are the ones invoiced within ACTIVE_MONTHS, the same rule as ReportCustomerShopTypeCoverage.
@@ -138,36 +137,7 @@ class IndexCustomerShopTypes extends OrgAction
 
     public function handle(Shop $shop, ?string $prefix = null): LengthAwarePaginator
     {
-        $globalSearch = AllowedFilter::callback('global', function ($query, $value) {
-            $query->where(function ($query) use ($value) {
-                $normalized = $this->normalizeSearchableText($value);
-
-                $searchTokens = array_values(array_filter(
-                    explode(' ', trim($normalized)),
-                    fn ($t) => strlen($t) >= 2
-                ));
-
-                $query->where(function ($textQuery) use ($searchTokens) {
-                    foreach ($searchTokens as $searchToken) {
-                        $textQuery->where('searchable_text', 'ILIKE', "% {$searchToken}%");
-                    }
-                });
-
-                $postalCode = str_replace(' ', '', trim($normalized));
-
-                if (strlen($postalCode) >= 2) {
-                    $query->orWhereExists(function ($existsQuery) use ($postalCode) {
-                        $existsQuery->select(DB::raw(1))
-                            ->from('addresses')
-                            ->whereColumn('addresses.id', 'customers.address_id')
-                            ->whereRaw(
-                                "regexp_replace(lower(addresses.postal_code), '[^a-z0-9]', '', 'g') LIKE ?",
-                                ["{$postalCode}%"]
-                            );
-                    });
-                }
-            });
-        });
+        $globalSearch = IndexCustomers::make()->globalSearchFilter($shop);
 
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);

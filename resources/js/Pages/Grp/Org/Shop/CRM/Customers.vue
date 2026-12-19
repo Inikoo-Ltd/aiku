@@ -46,6 +46,8 @@ const props = defineProps<{
     dicStatus?: InstanceType<typeof CustomersDicMeter>['$props']['status'] | null
 }>()
 
+const staticProps = ["breadcrumbs", "pageHead", "bankPaymentsNotice", "filtersStructure", "stateOptions", "statusOptions", "upcomingReadyCount", "upcomingOutOfStockCount", "dicStatus", "exportFields"]
+
 const downloadUrl = (type: string) => {
     if (props.download_route?.[type]?.name) {
         return route(props.download_route[type].name, props.download_route[type].parameters);
@@ -81,5 +83,5 @@ const downloadUrl = (type: string) => {
         :upcoming-filter="upcomingFilter ?? null" :export-fields="exportFields"
         estimate-label="Customers found" />
 
-    <TableCustomers :data="customers" />
+    <TableCustomers :data="customers" :reloadExcept="staticProps" />
 </template>
