@@ -613,7 +613,8 @@ trait WithWooCommerceApiRequest
     }
 
     /**
-     * The store's webhooks that deliver to this channel, newest first.
+     * The store's webhooks that deliver to this channel, newest first. Some stores serve a cached copy
+     * of the list that still shows deleted webhooks, so every read asks with a new query string.
      *
      * @return array<string, array<int, array{id: int, status: string}>>|null By key of ownWooCommerceWebhooks(), null when the store could not be read
      */
@@ -622,12 +623,14 @@ trait WithWooCommerceApiRequest
         $ownWebhooks = $this->ownWooCommerceWebhooks();
         $found       = array_fill_keys(array_keys($ownWebhooks), []);
         $page        = 1;
+        $nocache     = uniqid();
 
         do {
             $webhooks = $this->makeWooCommerceRequest('GET', 'webhooks', [
                 'status'   => $status,
                 'per_page' => 100,
                 'page'     => $page++,
+                'nocache'  => $nocache,
             ]);
 
             if (!$this->isOrderList($webhooks)) {

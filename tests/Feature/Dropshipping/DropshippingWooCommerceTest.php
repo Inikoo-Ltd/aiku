@@ -549,6 +549,29 @@ test('a store with copies of our webhooks is left with the one of each we hold, 
         ->and(wooSent('POST', 'webhooks/batch')->every(fn ($request) => count($request->data()['delete']) <= 100))->toBeTrue();
 });
 
+test('a store that caches its webhook list is read afresh after a prune, PRE-208', function () {
+    $wooCommerceUser = wooConnect(wooCustomer($this->shop));
+    $wooCommerceUser->update(['settings' => ['webhooks' => ['order_created' => 1, 'product_deleted' => 2], 'weight_option' => 'kg']]);
+    $webhooks = [];
+    foreach (range(1, 8, 2) as $id) {
+        $webhooks[] = wooWebhook($wooCommerceUser, $id, 'order_created');
+        $webhooks[] = wooWebhook($wooCommerceUser, $id + 1, 'product_deleted');
+    }
+
+    $store     = wooFakeWebhookStore($webhooks);
+    $pageCache = [];
+    wooFake(array_merge($store, [
+        'GET webhooks' => function ($request) use ($store, &$pageCache) {
+            return $pageCache[$request->url()] ??= $store['GET webhooks']($request);
+        },
+    ]));
+
+    $pruned = PruneWooWebhooks::run($wooCommerceUser);
+
+    expect($pruned['deleted'])->toBe(6)
+        ->and(PruneWooWebhooks::run($wooCommerceUser->refresh(), countOnly: true))->toMatchArray(['order_created' => 1, 'product_deleted' => 1, 'surplus' => 0]);
+});
+
 test('closing a channel takes our webhooks out of the store, PRE-208', function () {
     $wooCommerceUser = wooConnect(wooCustomer($this->shop));
     $webhooks        = [];
