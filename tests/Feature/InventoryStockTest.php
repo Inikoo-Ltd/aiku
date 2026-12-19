@@ -592,6 +592,18 @@ describe('packing change guard', function () {
             ['shelf', OrgStockMovementTypeEnum::PICKED, -70, ['org_amount' => -70]],
             ['production', OrgStockMovementTypeEnum::AUDIT, 276, ['audited_quantity' => 280]],
         ], 1.0],
+        'a packing change recounted one location at a time, days apart, PRE-217' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 800, ['cost_per_sku' => 1, 'org_amount' => 800, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 1525, ['cost_per_sku' => 1, 'org_amount' => 1525, 'days_ago' => 3]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -768, ['audited_quantity' => 32, 'days_ago' => 2]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -1464, ['audited_quantity' => 61]],
+        ], 25.0],
+        'a later count at another ratio is a new packing change' => [[
+            ['shelf', OrgStockMovementTypeEnum::PURCHASE, 800, ['cost_per_sku' => 1, 'org_amount' => 800, 'days_ago' => 3]],
+            ['production', OrgStockMovementTypeEnum::PURCHASE, 1525, ['cost_per_sku' => 1, 'org_amount' => 1525, 'days_ago' => 3]],
+            ['shelf', OrgStockMovementTypeEnum::AUDIT, -768, ['audited_quantity' => 32, 'days_ago' => 2]],
+            ['production', OrgStockMovementTypeEnum::AUDIT, -1220, ['audited_quantity' => 305]],
+        ], 125.0],
         'a change reverted on the same location' => [[
             ['shelf', OrgStockMovementTypeEnum::PURCHASE, 10, ['cost_per_sku' => 6, 'org_amount' => 60]],
             ['shelf', OrgStockMovementTypeEnum::AUDIT, 50, ['audited_quantity' => 60]],

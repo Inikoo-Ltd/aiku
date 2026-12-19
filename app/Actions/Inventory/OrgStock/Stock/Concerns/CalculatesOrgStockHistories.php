@@ -87,7 +87,10 @@ trait CalculatesOrgStockHistories
                 continue;
             }
             $locationKey = $conversion->location_id ?? 'none';
-            if ($change && (isset($change['locations'][$locationKey]) || $date->gt($change['startedAt']->copy()->addDay()))) {
+            $previous    = abs((float)$conversion->audited_quantity - (float)$conversion->quantity);
+            $rowRatio    = $previous > 0.000001 ? abs((float)$conversion->audited_quantity) / $previous : null;
+            if ($change && (isset($change['locations'][$locationKey])
+                || ($date->gt($change['startedAt']->copy()->addDay()) && !$this->continuesPackingChange($rowRatio, $change['from'] > 0.000001 ? $change['to'] / $change['from'] : 1.0)))) {
                 $close();
             }
             $change ??= ['startedAt' => $date, 'from' => 0.0, 'to' => 0.0, 'locations' => []];
@@ -341,7 +344,7 @@ trait CalculatesOrgStockHistories
 
         if (!isset($state['packingStartedAt'])
             || isset($state['packingLocations'][$locationKey])
-            || $date->gt(Carbon::parse($state['packingStartedAt'])->addDay())
+            || ($date->gt(Carbon::parse($state['packingStartedAt'])->addDay()) && !$this->continuesPackingChange($countRatio, $state['packingRatio']))
             || ($countRatio !== null && ($countRatio - 1) * ($state['packingRatio'] - 1) < 0)) {
             $state['packingStartedAt'] = $date->toDateTimeString('microsecond');
             $state['packingRatio']     = 1.0;
@@ -366,6 +369,17 @@ trait CalculatesOrgStockHistories
         if ($state['wac'] !== null) {
             $state['wac'] /= $rescale;
         }
+    }
+
+    /**
+     * Warehouses recount a packing change one location at a time, sometimes days apart (TASK-9028: AWHBL-Bag-06
+     * in Aroma, 4Y8 recounted in boxes of 25 the day the packing changed, 6W12 and 7Y3 left for later). A later
+     * row on a location the change has not reached yet, at the change's own ratio, still belongs to it: starting
+     * a new change there would rescale the stock by the same ratio a second time (PRE-217).
+     */
+    protected function continuesPackingChange(?float $rowRatio, float $changeRatio): bool
+    {
+        return $rowRatio !== null && $rowRatio > 0 && abs($changeRatio - 1) > 0.000001 && abs($rowRatio / $changeRatio - 1) < 0.15;
     }
 
     /**
