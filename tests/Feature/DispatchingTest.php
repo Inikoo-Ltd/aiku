@@ -7347,6 +7347,43 @@ test('the return delivery note lookup leads with the search index hits and still
     expect(collect($response->json('data'))->pluck('id'))->toContain($deliveryNote->id);
 });
 
+test('the return delivery note lookup never counts every dispatched note and matches text before the returnable checks', function () {
+    [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
+    $item->update(['state' => DeliveryNoteItemStateEnum::DISPATCHED, 'quantity_dispatched' => $item->quantity_picked]);
+    $deliveryNote->update(['state' => DeliveryNoteStateEnum::DISPATCHED, 'is_returned' => false]);
+    $this->shop->update(['is_aiku' => true]);
+
+    $lookup = function (array $filter) {
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = $query->sql;
+        });
+
+        $response = getJson(route('grp.json.delivery_note_valid_for_return', ['warehouse' => $this->warehouse->slug, ...$filter]));
+        $response->assertOk();
+
+        $lookupQueries = collect($queries)->filter(fn ($sql) => str_contains($sql, 'return_delivery_notes'));
+
+        return [$response, $lookupQueries];
+    };
+
+    [$response, $lookupQueries] = $lookup(['filter' => ['global' => $deliveryNote->reference]]);
+    expect(collect($response->json('data'))->pluck('id'))->toContain($deliveryNote->id)
+        ->and($response->json())->not->toHaveKey('meta.total')
+        ->and($lookupQueries)->toHaveCount(1)
+        ->and($lookupQueries->first())->not->toContain('count(*)')
+        ->and($lookupQueries->first())->toContain('union')
+        ->and($lookupQueries->first())->not->toContain('left join "addresses"');
+
+    [, $lookupQueries] = $lookup(['filter' => ['global' => 'GB']]);
+    expect($lookupQueries)->toHaveCount(1)
+        ->and($lookupQueries->first())->not->toContain('ILIKE');
+
+    [, $lookupQueries] = $lookup([]);
+    expect($lookupQueries)->toHaveCount(1)
+        ->and($lookupQueries->first())->not->toContain('count(*)');
+});
+
 test('a box with no findable delivery note is logged to identify and later identified into a return', function () {
     [$deliveryNote, $item] = handlingDeliveryNoteWithPicking($this);
     $item->update(['state' => DeliveryNoteItemStateEnum::DISPATCHED, 'quantity_dispatched' => $item->quantity_picked]);

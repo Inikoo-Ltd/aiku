@@ -9,10 +9,13 @@ use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
 use App\Enums\GoodsIn\ReturnDeliveryNote\ReturnDeliveryNoteStateEnum;
 use App\Http\Resources\Dispatching\DeliveryNote\DeliveryNotesForSelectResource;
 use App\Models\Dispatching\DeliveryNote;
+use App\Models\Dispatching\Shipment;
 use App\Models\Inventory\Warehouse;
+use App\Models\Ordering\Order;
 use App\Services\QueryBuilder;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Arr;
 use Lorisleiva\Actions\ActionRequest;
 use Spatie\QueryBuilder\AllowedFilter;
@@ -24,6 +27,8 @@ class GetDeliveryNoteValidForReturn extends OrgAction
     use WithTypesenseApi;
 
     protected const int HITS_LIMIT = 30;
+
+    protected const int MIN_TEXT_MATCH_LENGTH = 3;
 
     /**
      * What is written on a returned box is handwritten, partial or both, so the index arm
@@ -38,14 +43,15 @@ class GetDeliveryNoteValidForReturn extends OrgAction
         'num_typos'             => 2,
     ];
 
-    public function handle(Warehouse $warehouse): LengthAwarePaginator
+    public function handle(Warehouse $warehouse): Paginator
     {
         $term = request()->input('filter.global', '');
         $term = is_array($term) ? implode(' ', $term) : (string) $term;
         $ids  = $this->indexHits($term, $warehouse->organisation_id);
 
+        $organisationId = $warehouse->organisation_id;
 
-        $globalSearch = AllowedFilter::callback('global', function ($query, $value) use ($ids) {
+        $globalSearch = AllowedFilter::callback('global', function ($query, $value) use ($ids, $organisationId) {
 
             $exactRefSearch = null;
 
@@ -65,53 +71,20 @@ class GetDeliveryNoteValidForReturn extends OrgAction
                 $query->where('delivery_notes.reference', $exactRefSearch);
             }
 
-            $query
-                ->where(function ($query) use ($value, $ids, $exactRefSearch) {
-                    if ($ids) {
-                        $query->whereIn('delivery_notes.id', $ids);
-                    }
+            $query->where(function ($query) use ($value, $ids, $organisationId) {
+                if ($ids) {
+                    $query->whereIn('delivery_notes.id', $ids);
+                }
 
-                    if (!$exactRefSearch) {
-                        $query->orWhereWith('delivery_notes.reference', $value);
-                    }
-
-                    if (!$value) {
-                        return;
-                    }
-
-                    $query
-                        ->orWhereWith('delivery_notes.tracking_number', $value)
-                        ->orWhereWith('delivery_notes.contact_name', $value)
-                        ->orWhereWith('delivery_notes.company_name', $value)
-                        ->orWhereWith('customers.reference', $value)
-                        ->orWhereWith('customers.name', $value)
-                        ->orWhereWith('customers.company_name', $value)
-                        ->orWhereWith('customers.contact_name', $value)
-                        ->orWhereWith('addresses.address_line_1', $value)
-                        ->orWhereWith('addresses.address_line_2', $value)
-                        ->orWhereWith('addresses.locality', $value)
-                        ->orWhereWith('addresses.postal_code', $value)
-                        ->orWhereHas('orders', function ($orders) use ($value) {
-                            $orders->where(function ($orders) use ($value) {
-                                $orders->whereWith('orders.reference', $value)
-                                    ->orWhereWith('orders.customer_reference', $value)
-                                    ->orWhereWith('orders.external_id', $value)
-                                    ->orWhereWith('orders.tracking_number', $value);
-                            });
-                        })
-                        ->orWhereHas('shipments', function ($shipments) use ($value) {
-                            $shipments->where(function ($shipments) use ($value) {
-                                $shipments->whereWith('shipments.tracking', $value)
-                                    ->orWhereWith('shipments.reference', $value);
-                            });
-                        });
-                });
+                if (mb_strlen(trim($value)) >= self::MIN_TEXT_MATCH_LENGTH) {
+                    $query->orWhereIn('delivery_notes.id', self::textMatches($value, $organisationId));
+                }
+            });
         });
 
         $query = QueryBuilder::for(DeliveryNote::class);
         $query->leftJoin('shops', 'delivery_notes.shop_id', '=', 'shops.id');
         $query->leftJoin('customers', 'delivery_notes.customer_id', '=', 'customers.id');
-        $query->leftJoin('addresses', 'delivery_notes.address_id', '=', 'addresses.id');
 
         $query->where('delivery_notes.state', DeliveryNoteStateEnum::DISPATCHED);
         $query->where('delivery_notes.organisation_id', $warehouse->organisation_id);
@@ -149,8 +122,54 @@ class GetDeliveryNoteValidForReturn extends OrgAction
             ->defaultSort('-delivery_notes.date')
             ->select($selectColumns)
             ->allowedFilters([$globalSearch])
-            ->withPaginator(null, tableName: request()->route()->getName())
+            ->simplePaginate(QueryBuilder::recordsPerPage(null, tableName: request()->route()->getName()))
             ->withQueryString();
+    }
+
+    /**
+     * Each source is matched on its own and only the matching ids meet the returnable checks:
+     * filtering after joining every dispatched note to its items and address took 10-20 s.
+     */
+    public static function textMatches(string $value, int $organisationId): Builder
+    {
+        $dispatched = fn () => DeliveryNote::query()
+            ->where('delivery_notes.organisation_id', $organisationId)
+            ->where('delivery_notes.state', DeliveryNoteStateEnum::DISPATCHED);
+
+        $byNote = $dispatched()->select('delivery_notes.id')
+            ->where(fn ($query) => $query->whereWith('delivery_notes.reference', $value)
+                ->orWhereWith('delivery_notes.tracking_number', $value)
+                ->orWhereWith('delivery_notes.contact_name', $value)
+                ->orWhereWith('delivery_notes.company_name', $value));
+
+        $byCustomer = $dispatched()->select('delivery_notes.id')
+            ->join('customers', 'customers.id', '=', 'delivery_notes.customer_id')
+            ->where(fn ($query) => $query->whereWith('customers.reference', $value)
+                ->orWhereWith('customers.name', $value)
+                ->orWhereWith('customers.company_name', $value)
+                ->orWhereWith('customers.contact_name', $value));
+
+        $byAddress = $dispatched()->select('delivery_notes.id')
+            ->join('addresses', 'addresses.id', '=', 'delivery_notes.address_id')
+            ->where(fn ($query) => $query->whereWith('addresses.address_line_1', $value)
+                ->orWhereWith('addresses.address_line_2', $value)
+                ->orWhereWith('addresses.locality', $value)
+                ->orWhereWith('addresses.postal_code', $value));
+
+        $byOrder = Order::query()->select('delivery_note_order.delivery_note_id')
+            ->join('delivery_note_order', 'delivery_note_order.order_id', '=', 'orders.id')
+            ->where(fn ($query) => $query->whereWith('orders.reference', $value)
+                ->orWhereWith('orders.customer_reference', $value)
+                ->orWhereWith('orders.external_id', $value)
+                ->orWhereWith('orders.tracking_number', $value));
+
+        $byShipment = Shipment::query()->select('model_has_shipments.model_id')
+            ->join('model_has_shipments', 'model_has_shipments.shipment_id', '=', 'shipments.id')
+            ->where('model_has_shipments.model_type', (new DeliveryNote())->getMorphClass())
+            ->where(fn ($query) => $query->whereWith('shipments.tracking', $value)
+                ->orWhereWith('shipments.reference', $value));
+
+        return $byNote->union($byCustomer)->union($byAddress)->union($byOrder)->union($byShipment);
     }
 
     /**
@@ -201,12 +220,12 @@ class GetDeliveryNoteValidForReturn extends OrgAction
         );
     }
 
-    public function jsonResponse(LengthAwarePaginator $deliveryNotes): AnonymousResourceCollection
+    public function jsonResponse(Paginator $deliveryNotes): AnonymousResourceCollection
     {
         return DeliveryNotesForSelectResource::collection($deliveryNotes);
     }
 
-    public function asController(Warehouse $warehouse, ActionRequest $request): LengthAwarePaginator
+    public function asController(Warehouse $warehouse, ActionRequest $request): Paginator
     {
         $this->initialisationFromWarehouse($warehouse, $request);
 
