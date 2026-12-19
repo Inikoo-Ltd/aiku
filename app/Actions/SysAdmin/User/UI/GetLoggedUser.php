@@ -111,10 +111,15 @@ class GetLoggedUser
     {
         $open = fn () => StaffHelpGrant::onWriteConnection()->with(['granter', 'helper', 'conversation'])->whereNull('ended_at')->where('expires_at', '>', now());
 
+        $mine = $open()
+            ->where(fn ($query) => $query->where('granter_user_id', $user->id)->when(!$helping, fn ($query) => $query->orWhere('helper_user_id', $user->id)))
+            ->latest('id')
+            ->get();
+
         return [
             'helping' => $helping ? $open()->find(request()->attributes->get(StaffHelpGrant::REQUEST_ATTRIBUTE))?->toBanner() : null,
-            'offered' => $helping ? null : $open()->where('helper_user_id', $user->id)->where(fn ($query) => $query->whereNull('started_at')->orWhere('mode', StaffHelpGrant::MODE_TRUST))->latest('id')->first()?->toBanner(),
-            'granted' => $open()->where('granter_user_id', $user->id)->first()?->toBanner(),
+            'offered' => $helping ? null : $mine->first(fn (StaffHelpGrant $grant) => $grant->helper_user_id === $user->id && ($grant->started_at === null || $grant->mode === StaffHelpGrant::MODE_TRUST))?->toBanner(),
+            'granted' => $mine->firstWhere('granter_user_id', $user->id)?->toBanner(),
         ];
     }
 

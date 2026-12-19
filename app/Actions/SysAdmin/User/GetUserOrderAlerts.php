@@ -119,6 +119,7 @@ class GetUserOrderAlerts
     public function defaultShopTypes(User $user): array
     {
         $shopTypes = [];
+        $shops     = null;
 
         foreach ($this->rolesWithScope($user) as $role) {
             $baseName = $role->scope_type === 'Group' ? $role->name : preg_replace('/-\d+$/', '', $role->name);
@@ -132,7 +133,9 @@ class GetUserOrderAlerts
                 ? array_values(array_diff(OrderAlertTypeEnum::values(), [OrderAlertTypeEnum::ECOM_SMALL->value]))
                 : [OrderAlertTypeEnum::ECOM_BIG->value];
 
-            foreach ($this->shopIdsInScope($user, $role->scope_type, $role->scope_id) as $shopId) {
+            $shops ??= $this->alertableShops($user)->get(['id', 'organisation_id']);
+
+            foreach ($this->shopIdsInScope($shops, $role->scope_type, $role->scope_id) as $shopId) {
                 $shopTypes[$shopId] = array_values(array_unique(array_merge($shopTypes[$shopId] ?? [], $types)));
             }
         }
@@ -162,19 +165,17 @@ class GetUserOrderAlerts
     }
 
     /**
+     * @param  Collection<int, Shop>  $shops
      * @return array<int, int>
      */
-    private function shopIdsInScope(User $user, string $scopeType, int $scopeId): array
+    private function shopIdsInScope(Collection $shops, string $scopeType, int $scopeId): array
     {
-        if (!in_array($scopeType, ['Group', 'Organisation', 'Shop'], true)) {
-            return [];
-        }
-
-        return $this->alertableShops($user)
-            ->when($scopeType === 'Organisation', fn ($query) => $query->where('organisation_id', $scopeId))
-            ->when($scopeType === 'Shop', fn ($query) => $query->where('id', $scopeId))
-            ->pluck('id')
-            ->all();
+        return match ($scopeType) {
+            'Group'        => $shops->pluck('id')->all(),
+            'Organisation' => $shops->where('organisation_id', $scopeId)->pluck('id')->all(),
+            'Shop'         => $shops->where('id', $scopeId)->pluck('id')->all(),
+            default        => [],
+        };
     }
 
     private function alertableShops(User $user)

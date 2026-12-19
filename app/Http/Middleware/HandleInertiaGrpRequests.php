@@ -151,7 +151,7 @@ class HandleInertiaGrpRequests extends Middleware
         return array_merge(
             $firstLoadOnlyProps,
             [
-                'auth'  => [
+                'auth'  => fn () => [
                     'user' => $request->user() ? GetLoggedUser::run($request->user()) : null,
                 ],
                 'flash' => [

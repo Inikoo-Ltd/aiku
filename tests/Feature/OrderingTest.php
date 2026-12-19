@@ -257,6 +257,8 @@ use App\Events\RetinaBasketChangedEvent;
 use App\Models\SysAdmin\Organisation;
 use App\Enums\SysAdmin\Organisation\OrganisationTypeEnum;
 use App\Actions\SysAdmin\Organisation\StoreOrganisation;
+use App\Enums\SysAdmin\Authorisation\RolesEnum;
+use App\Models\SysAdmin\Role;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Facades\Event;
 use App\Models\SysAdmin\Permission;
@@ -7739,6 +7741,40 @@ test('only users who can see the shop orders may listen to its new order alerts'
     expect(GetUserOrderAlerts::make()->canHear($this->user, $this->shop->id))->toBeTrue()
         ->and(GetUserOrderAlerts::make()->canHear($nobody, $this->shop->id))->toBeFalse()
         ->and(GetUserOrderAlerts::run($nobody)['shops'])->toBe([]);
+});
+
+test('default order alerts read the shops once however many shop roles the user holds', function () {
+    $settings  = $this->user->settings;
+    $shopState = $this->shop->state;
+    $this->shop->update(['state' => ShopStateEnum::OPEN]);
+    $this->user->update(['settings' => Arr::except($settings ?? [], 'order_alerts')]);
+
+    $countQueries = function (): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        GetUserOrderAlerts::make()->defaultShopTypes($this->user->fresh());
+        $count = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $count;
+    };
+
+    $baseline = $countQueries();
+
+    $added = collect([RolesEnum::SHOP_ADMIN, RolesEnum::SHOPKEEPER_CLERK, RolesEnum::MARKETING_CLERK])
+        ->map(fn (RolesEnum $role) => Role::where('name', $role->value.'-'.$this->shop->id)->first())
+        ->filter()
+        ->reject(fn ($role) => $this->user->roles()->where('roles.id', $role->id)->exists());
+
+    $this->user->assignRole($added->all());
+
+    expect($added)->not->toBeEmpty()
+        ->and($countQueries())->toBeLessThanOrEqual(max($baseline, 2))
+        ->and(GetUserOrderAlerts::make()->defaultShopTypes($this->user->fresh()))->toHaveKey($this->shop->id);
+
+    $added->each(fn ($role) => $this->user->removeRole($role));
+    $this->user->update(['settings' => $settings]);
+    $this->shop->update(['state' => $shopState]);
 });
 
 test('order alert settings are saved on the user and reach the layout', function () {

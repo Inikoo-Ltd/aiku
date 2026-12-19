@@ -93,14 +93,14 @@ class GetUserOrganisationLayout
                 'route' => [
                     'name'       => 'grp.org.warehouses.show.infrastructure.dashboard',
                     'parameters' => [
-                        $warehouse->organisation->slug,
+                        $organisation->slug,
                         $warehouse->slug
                     ]
                 ],
                 'goods_out_route' => $user->hasAnyPermission(["dispatching.$warehouse->id.view", "fulfilment.$warehouse->id.view"]) ? [
                     'name'       => 'grp.org.warehouses.show.dispatching.backlog',
                     'parameters' => [
-                        $warehouse->organisation->slug,
+                        $organisation->slug,
                         $warehouse->slug
                     ]
                 ] : null,
@@ -114,7 +114,7 @@ class GetUserOrganisationLayout
     {
         $fulfilments = [];
 
-        $authorisedFulfilments = $user->authorisedFulfilments()->where('organisation_id', $organisation->id)->get();
+        $authorisedFulfilments = $user->authorisedFulfilments()->with('shop.website')->where('organisation_id', $organisation->id)->get();
 
         /** @var Fulfilment $fulfilment */
         foreach ($authorisedFulfilments as $fulfilment) {
@@ -130,7 +130,7 @@ class GetUserOrganisationLayout
                 'route' => [
                     'name'       => 'grp.org.fulfilments.show.operations.dashboard',
                     'parameters' => [
-                        $fulfilment->organisation->slug,
+                        $organisation->slug,
                         $fulfilment->slug
                     ]
                 ]
@@ -144,7 +144,7 @@ class GetUserOrganisationLayout
     {
         $shopsData = [];
 
-        $authorisedShops = $user->authorisedShops()->with('language')->where('organisation_id', $organisation->id)->where('shops.type', '!=', ShopTypeEnum::FULFILMENT)->get();
+        $authorisedShops = $user->authorisedShops()->with(['language', 'website'])->where('organisation_id', $organisation->id)->where('shops.type', '!=', ShopTypeEnum::FULFILMENT)->get();
 
         /** @var Shop $shop */
         foreach ($authorisedShops as $shop) {
@@ -164,7 +164,7 @@ class GetUserOrganisationLayout
                 'route'                => [
                     'name'       => 'grp.org.shops.show.dashboard.show',
                     'parameters' => [
-                        $shop->organisation->slug,
+                        $organisation->slug,
                         $shop->slug
                     ]
                 ],
