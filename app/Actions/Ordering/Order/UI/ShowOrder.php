@@ -446,7 +446,7 @@ class ShowOrder extends OrgAction
 
 
         $paymentAccountData = [];
-        foreach ($this->shop->paymentAccountShops as $paymentAccountShop) {
+        foreach ($this->shop->paymentAccountShops()->with('paymentAccount:id,name')->get() as $paymentAccountShop) {
             $paymentAccountData[] = [
                 'id'   => $paymentAccountShop->payment_account_id,
                 'name' => $paymentAccountShop->paymentAccount->name,
@@ -454,7 +454,7 @@ class ShowOrder extends OrgAction
         }
 
         $paymentsData = [];
-        foreach ($order->payments as $payment) {
+        foreach ($order->payments()->with('paymentAccount:id,type,code,name')->get() as $payment) {
             if ($payment->state === PaymentStateEnum::CANCELLED) {
                 continue;
             }
@@ -483,7 +483,7 @@ class ShowOrder extends OrgAction
                     $request->route()->getName(),
                     $request->route()->originalParameters()
                 ),
-                'navigation'  => [
+                'navigation'  => fn () => [
                     'previous' => $this->getPrevious($order, $request),
                     'next'     => $this->getNext($order, $request),
                 ],
@@ -522,7 +522,7 @@ class ShowOrder extends OrgAction
                         ], RouteOrderToOtherWarehouse::make()->warehouseOptions($order))
                         : [],
                 ] : null,
-                'warehouse_router' => ChooseWarehouseForOrder::make()->explain($order),
+                'warehouse_router' => fn () => ChooseWarehouseForOrder::make()->explain($order),
                 'move_warehouse' => fn () => $canEdit ? MoveOrderToWarehouse::make()->options($order) : null,
                 'email_customer' => $order->customer && StartCustomerEmailChat::canBeStartedBy($request->user(), $order->customer) ? [
                     'email'   => $order->customer->email,
@@ -533,7 +533,7 @@ class ShowOrder extends OrgAction
                     ],
                 ] : null,
                 'email_customer_out_of_stock_lines' => Inertia::optional(fn () => $this->getOutOfStockLines($order)),
-                'staff_chat'  => [
+                'staff_chat'  => fn () => [
                     'context_type' => 'Order',
                     'context_id'   => $order->id,
                     'audiences'    => \App\Actions\Chat\Staff\GetStaffAudience::offeredTo(request()->user(), [['key' => 'warehouse', 'label' => __('Ask warehouse')], ['key' => 'crm', 'label' => __('Ask CRM')]], $order),
@@ -630,7 +630,7 @@ class ShowOrder extends OrgAction
                     ] : null,
                 ],
 
-                'notes'                       => $this->getOrderNotes($order, $canEdit),
+                'notes'                       => fn () => $this->getOrderNotes($order, $canEdit),
                 'timelines'                   => $finalTimeline,
                 'readonly'                    => !$canEdit,
                 'can_edit'                    => $canEdit,
@@ -645,23 +645,24 @@ class ShowOrder extends OrgAction
                     'engine_label'            => ShopEngineEnum::from($this->shop->engine->value)->label(),
                     'external_shipping_label' => $this->shop->engine == ShopEngineEnum::FAIRE ? __('Ship with Faire') : __('External shipping')
                 ] : null,
-                'delivery_address_management' => GetOrderDeliveryAddressManagement::run(order: $order),
-                'packaging_inserts'           => GetOrderPackagingInserts::run($order, $canEdit),
+                'delivery_address_management' => fn () => GetOrderDeliveryAddressManagement::run(order: $order, withCountries: false),
+                'delivery_address_countries'  => Inertia::optional(fn () => GetOrderDeliveryAddressManagement::make()->countriesAddressData($order)),
+                'packaging_inserts'           => fn () => GetOrderPackagingInserts::run($order, $canEdit),
                 'billing_address_update_route' => [
                     'method'     => 'patch',
                     'name'       => 'grp.models.order.billing_address_update',
                     'parameters' => ['order' => $order->id]
                 ],
-                'contact_address'             => $order->customer ? AddressResource::make($order->customer->address)->getArray() : null,
-                'box_stats'                   => $this->getOrderBoxStatsWithMargins($order),
+                'contact_address'             => fn () => $order->customer ? AddressResource::make($order->customer->address)->getArray() : null,
+                'box_stats'                   => fn () => $this->getOrderBoxStatsWithMargins($order),
                 'currency'                    => CurrencyResource::make($order->currency)->toArray(request()),
                 'charges'                     => [
                     'premium_dispatch' => $orderCharges['premium_dispatch'] ? ChargeResource::make($orderCharges['premium_dispatch'])->toArray(request()) : null,
                     'extra_packing'    => $orderCharges['extra_packing'] ? ChargeResource::make($orderCharges['extra_packing'])->toArray(request()) : null,
                     'insurance'        => $orderCharges['insurance'] ? ChargeResource::make($orderCharges['insurance'])->toArray(request()) : null,
                 ],
-                'data'                        => OrderResource::make($order),
-                'pre_order'                   => $order->preOrder ? array_merge(GetPreOrderShowcase::run($order->preOrder), [
+                'data'                        => fn () => OrderResource::make($order),
+                'pre_order'                   => fn () => $order->preOrder ? array_merge(GetPreOrderShowcase::run($order->preOrder), [
                     'update_route'         => [
                         'name'       => 'grp.models.order.pre_order.update',
                         'parameters' => ['order' => $order->id],
@@ -680,7 +681,7 @@ class ShowOrder extends OrgAction
                         'name'       => 'grp.org.shops.show.crm.customers.edit',
                         'parameters' => [$order->organisation->slug, $order->shop->slug, $order->customer->slug],
                     ] : null,
-                'split_parts'                 => MoveOrderLinesToOtherWarehouse::splitParts($order),
+                'split_parts'                 => fn () => MoveOrderLinesToOtherWarehouse::splitParts($order),
                 'split_pre_order'             => $order->splitPreOrder ? [
                     'reference' => $order->splitPreOrder->order->reference,
                     'slug'      => $order->splitPreOrder->order->slug,
@@ -875,8 +876,8 @@ class ShowOrder extends OrgAction
                     : Inertia::optional(fn () => DispatchedEmailsInOrderResource::collection(IndexDispatchedEmailsInOrder::run(parent: $order, prefix: OrderTabsEnum::DISPATCHED_EMAILS->value))),
 
                 OrderTabsEnum::INVOICES->value => $this->tab == OrderTabsEnum::INVOICES->value ?
-                    fn () => InvoicesResource::collection(IndexInvoicesInOrder::run(order: $order, prefix: OrderTabsEnum::TRANSACTIONS->value))
-                    : Inertia::optional(fn () => InvoicesResource::collection(IndexInvoicesInOrder::run(order: $order, prefix: OrderTabsEnum::TRANSACTIONS->value))),
+                    fn () => InvoicesResource::collection(IndexInvoicesInOrder::run(order: $order, prefix: OrderTabsEnum::INVOICES->value))
+                    : Inertia::optional(fn () => InvoicesResource::collection(IndexInvoicesInOrder::run(order: $order, prefix: OrderTabsEnum::INVOICES->value))),
 
                 OrderTabsEnum::DELIVERY_NOTES->value => $this->tab == OrderTabsEnum::DELIVERY_NOTES->value ?
                     fn () => DeliveryNotesResource::collection(IndexDeliveryNotes::run(parent: $order, prefix: OrderTabsEnum::DELIVERY_NOTES->value))
@@ -887,8 +888,8 @@ class ShowOrder extends OrgAction
                     : Inertia::optional(fn () => ReturnDeliveryNotesResource::collection(IndexReturnDeliveryNotes::run(parent: $order, prefix: OrderTabsEnum::RETURNS->value))),
 
                 OrderTabsEnum::ATTACHMENTS->value => $this->tab == OrderTabsEnum::ATTACHMENTS->value ?
-                    fn () => AttachmentsResource::collection(IndexAttachments::run(parent: $order, prefix: OrderTabsEnum::DELIVERY_NOTES->value))
-                    : Inertia::optional(fn () => AttachmentsResource::collection(IndexAttachments::run(parent: $order, prefix: OrderTabsEnum::DELIVERY_NOTES->value))),
+                    fn () => AttachmentsResource::collection(IndexAttachments::run(parent: $order, prefix: OrderTabsEnum::ATTACHMENTS->value))
+                    : Inertia::optional(fn () => AttachmentsResource::collection(IndexAttachments::run(parent: $order, prefix: OrderTabsEnum::ATTACHMENTS->value))),
 
                 OrderTabsEnum::PAYMENTS->value => $this->tab == OrderTabsEnum::PAYMENTS->value ?
                     fn () => PaymentsResource::collection(IndexPayments::run(parent: $order, prefix: OrderTabsEnum::PAYMENTS->value))
@@ -1209,11 +1210,7 @@ class ShowOrder extends OrgAction
         if ($bucket = $this->backlogBucket($request)) {
             $previous = $this->getOrderBucketNeighbour($order, $request, $bucket, forward: false);
         } else {
-            $previous = Order::where('reference', '<', $order->reference)->when(true, function ($query) use ($order, $request) {
-                if ($request->route()->getName() == 'shops.show.orders.show') {
-                    $query->where('orders.shop_id', $order->shop_id);
-                }
-            })->orderBy('reference', 'desc')->first();
+            $previous = $this->getSiblingOrder($order, forward: false);
         }
 
         return $this->getNavigation($previous, $request->route()->getName());
@@ -1224,14 +1221,30 @@ class ShowOrder extends OrgAction
         if ($bucket = $this->backlogBucket($request)) {
             $next = $this->getOrderBucketNeighbour($order, $request, $bucket, forward: true);
         } else {
-            $next = Order::where('reference', '>', $order->reference)->when(true, function ($query) use ($order, $request) {
-                if ($request->route()->getName() == 'shops.show.orders.show') {
-                    $query->where('orders.shop_id', $order->shop_id);
-                }
-            })->orderBy('reference')->first();
+            $next = $this->getSiblingOrder($order, forward: true);
         }
 
         return $this->getNavigation($next, $request->route()->getName());
+    }
+
+    /**
+     * Previous / next without a backlog bucket walk the list the order was opened from: the customer's, the channel's or the client's orders, otherwise the shop's.
+     * The shop's list reads orders_shop_id_reference_index: without it Postgres walks the reference index through every other shop at a shop's newest order (1.5 s in production).
+     */
+    private function getSiblingOrder(Order $order, bool $forward): ?Order
+    {
+        $parent = $this->parent ?? null;
+
+        $siblings = match (true) {
+            $parent instanceof Customer             => Order::where('orders.customer_id', $order->customer_id),
+            $parent instanceof CustomerSalesChannel => Order::where('orders.customer_sales_channel_id', $order->customer_sales_channel_id),
+            $parent instanceof CustomerClient       => Order::where('orders.customer_client_id', $order->customer_client_id),
+            default                                 => Order::where('orders.shop_id', $order->shop_id),
+        };
+
+        return $siblings->where('reference', $forward ? '>' : '<', $order->reference)
+            ->orderBy('reference', $forward ? 'asc' : 'desc')
+            ->first();
     }
 
     private function getOrderBucketNeighbour(Order $order, ActionRequest $request, string $bucket, bool $forward): ?Order

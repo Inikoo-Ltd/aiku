@@ -1508,6 +1508,42 @@ test('UI show order navigation follows the bucket it was opened from', function 
 
 });
 
+test('UI show order sends the delivery country list only when the address dialog asks, and walks only the customer orders', function () {
+    $this->withoutExceptionHandling();
+
+    $makeOrder = function (Customer $customer) {
+        $modelData = Order::factory()->definition();
+        data_set($modelData, 'billing_address', new Address(Address::factory()->definition()));
+        data_set($modelData, 'delivery_address', new Address(Address::factory()->definition()));
+
+        return StoreOrder::make()->action($customer, $modelData)->refresh();
+    };
+
+    $customer      = StoreCustomer::make()->action($this->shop, Customer::factory()->definition());
+    $order         = $makeOrder($customer);
+    $otherCustomer = $makeOrder(StoreCustomer::make()->action($this->shop, Customer::factory()->definition()));
+
+    $url  = route('grp.org.shops.show.crm.customers.show.orders.show', [$this->organisation->slug, $this->shop->slug, $customer->slug, $order->slug]);
+    $page = get($url)->viewData('page');
+
+    $neighbours = array_filter([data_get($page, 'props.navigation.previous.label'), data_get($page, 'props.navigation.next.label')]);
+
+    expect($page['props'])->not->toHaveKey('delivery_address_countries')
+        ->and($page['props']['delivery_address_management']['addresses']['options']['countriesAddressData'])->toBeNull()
+        ->and($neighbours)->not->toContain($otherCustomer->reference)
+        ->and(array_diff($neighbours, $customer->orders()->pluck('reference')->all()))->toBeEmpty();
+
+    $countries = get($url, [
+        'X-Inertia'                   => 'true',
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'Org/Ordering/Order',
+        'X-Inertia-Partial-Data'      => 'delivery_address_countries',
+    ])->assertOk()->json('props');
+
+    expect($countries['delivery_address_countries'])->not->toBeEmpty()
+        ->and($countries)->not->toHaveKeys(['box_stats', 'delivery_address_management']);
+});
+
 test('UI show ordering backlog waiting crm items', function () {
     $this->withoutExceptionHandling();
     $response = get(route('grp.org.shops.show.ordering.backlog.waiting_items', [$this->organisation->slug, $this->shop]));

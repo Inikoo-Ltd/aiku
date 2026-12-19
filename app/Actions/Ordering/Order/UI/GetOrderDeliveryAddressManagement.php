@@ -18,7 +18,7 @@ class GetOrderDeliveryAddressManagement
 {
     use AsObject;
 
-    public function handle(Order $order, bool $isRetina = false): array
+    public function handle(Order $order, bool $isRetina = false, bool $withCountries = true): array
     {
 
 
@@ -71,7 +71,7 @@ class GetOrderDeliveryAddressManagement
                 'isCannotSelect'                 => true,
                 'address_list'                   => $addressCollection,
                 'options'                        => [
-                    'countriesAddressData' => GetAddressDataForShop::run($order->shop, excludeForbiddenBilling:false, excludeForbiddenDelivery:true)
+                    'countriesAddressData' => $withCountries ? $this->countriesAddressData($order) : null
                 ],
                 'pinned_address_id'              => $order->customer?->delivery_address_id,
                 'home_address_id'                => $order->customer?->address_id,
@@ -114,5 +114,10 @@ class GetOrderDeliveryAddressManagement
             ],
             'address_modal_title' => __('Delivery address for Order').' #'.$order->reference,
         ];
+    }
+
+    public function countriesAddressData(Order $order): array
+    {
+        return GetAddressDataForShop::run($order->shop, excludeForbiddenBilling: false, excludeForbiddenDelivery: true);
     }
 }

@@ -39,7 +39,8 @@ import PureTextarea from "@/Components/Pure/PureTextarea.vue"
 import { Timeline as TSTimeline } from "@/types/Timeline"
 import axios from "axios"
 import TableDeliveryNotes from "@/Components/Tables/Grp/Org/Dispatching/TableDeliveryNotes.vue"
-import { notify } from "@kyvg/vue3-notification"
+import { providePageMessages } from "@/Composables/usePageMessages"
+import PageMessages from "@/Components/Utils/PageMessages.vue"
 import OrderProductTable from "@/Components/Dropshipping/Orders/OrderProductTable.vue"
 import TableDispatchedEmailsInOrder from "@/Pages/Grp/Org/Ordering/TableDispatchedEmailsInOrder.vue"
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue"
@@ -215,6 +216,7 @@ const props = defineProps<{
         address_update_route: routeType,
         address_modal_title: string
     }
+    delivery_address_countries?: AddressManagement["options"]["countriesAddressData"]
     box_stats: {
         recipient?: {
             contact_name: string | null
@@ -382,6 +384,7 @@ const isModalProductListOpen = ref(false)
 const currentModalItemType = ref('product')
 const locale = inject("locale", aikuLocaleStructure)
 const confirm = useConfirm();
+const { reportError, reportWarning } = providePageMessages()
 const currentTab = ref(props.tabs?.current)
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
 
@@ -406,6 +409,21 @@ const component = computed(() => {
 const isLoadingButton = ref<string | boolean>(false)
 const isModalAddress = ref<boolean>(false)
 const isModalBillingAddress = ref<boolean>(false)
+const deliveryAddressCountries = ref(props.delivery_address_countries)
+watch(() => props.delivery_address_countries, (countries) => {
+    if (countries) {
+        deliveryAddressCountries.value = countries
+    }
+})
+watch([isModalAddress, isModalBillingAddress], ([isDeliveryOpen, isBillingOpen]) => {
+    if ((isDeliveryOpen || isBillingOpen) && !deliveryAddressCountries.value) {
+        router.reload({ only: ["delivery_address_countries"] })
+    }
+})
+const addressesWithCountries = computed(() => ({
+    ...props.delivery_address_management.addresses,
+    options: { countriesAddressData: deliveryAddressCountries.value },
+}))
 
 // Tabs: Products
 const formProducts = useForm({ historicAssetId: null, quantity_ordered: 1 })
@@ -420,11 +438,7 @@ const fetchPaymentMethod = async () => {
         const { data } = await axios.get(route(props.box_stats.products.payment.routes.fetch_payment_accounts.name, props.box_stats.products.payment.routes.fetch_payment_accounts.parameters))
         listPaymentMethod.value = data.data
     } catch (error) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: ctrans("Failed to fetch payment method list"),
-            type: "error"
-        })
+        reportError(ctrans("Failed to fetch payment method list"))
     } finally {
         isLoadingFetch.value = false
     }
@@ -478,11 +492,6 @@ const submitAddVoucher = async () => {
         isOpenModalAddVoucher.value = false
         voucherCode.value = ""
         router.reload()
-        notify({
-            title: ctrans("Success"),
-            text: ctrans("Successfully Add Voucher"),
-            type: "success",
-        })
     } catch (error: any) {
         addVoucherError.value =
             error?.response?.data?.errors?.voucher?.[0]
@@ -497,17 +506,8 @@ const submitRemoveVoucher = async () => {
     try {
         await axios.post(route("grp.models.order.remove_voucher", { order: props.data?.data?.id }))
         router.reload()
-        notify({
-            title: ctrans("Success"),
-            text: ctrans("Successfully Remove Voucher"),
-            type: "success",
-        })
     } catch (error: any) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: error?.response?.data?.message || ctrans("Failed to remove the voucher, please try again"),
-            type: "error",
-        })
+        reportError(error?.response?.data?.message || ctrans("Failed to remove the voucher, please try again"))
     } finally {
         isLoadingRemoveVoucher.value = false
     }
@@ -574,11 +574,7 @@ const onSubmitNote = async (closePopup: Function) => {
                 }
             })
     } catch (error) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: ctrans("Failed to update the note, try again."),
-            type: "error"
-        })
+        reportError(ctrans("Failed to update the note, try again."))
     }
 }
 
@@ -666,18 +662,9 @@ const onSubmitCancelOrder = () => {
             },
             onSuccess: () => {
                 isModalCancelOrder.value = false
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully cancel order"),
-                    type: "success",
-                })
             },
             onError: () => {
-                notify({
-                    title: ctrans("Error"),
-                    text: ctrans("Failed to cancel order"),
-                    type: "error",
-                })
+                reportError(ctrans("Failed to cancel order"), ctrans("Error"))
             }
         }
     )
@@ -712,11 +699,7 @@ const onSubmitSendUnpaid = () => {
                 isModalSendUnpaid.value = false
             },
             onError: (errors) => {
-                notify({
-                    title: ctrans("Error"),
-                    text: Object.values(errors ?? {})[0] as string || ctrans("Failed to send the order to the warehouse"),
-                    type: "error",
-                })
+                reportError(Object.values(errors ?? {})[0] as string || ctrans("Failed to send the order to the warehouse"), ctrans("Error"))
             }
         }
     )
@@ -754,11 +737,7 @@ const confirmChangeToCashOnDelivery = () => {
                         changeToCashOnDeliveryLoading.value = false
                     },
                     onError: (errors) => {
-                        notify({
-                            title: ctrans("Error"),
-                            text: Object.values(errors ?? {})[0] as string || ctrans("Failed to change the order to cash on delivery"),
-                            type: "error",
-                        })
+                        reportError(Object.values(errors ?? {})[0] as string || ctrans("Failed to change the order to cash on delivery"), ctrans("Error"))
                     }
                 }
             )
@@ -791,11 +770,7 @@ const confirmInvoiceOnly = (action) => {
                         invoiceOnlyLoading.value = false
                     },
                     onError: () => {
-                        notify({
-                            title: ctrans("Error"),
-                            text: ctrans("Failed to invoice order"),
-                            type: "error",
-                        })
+                        reportError(ctrans("Failed to invoice order"), ctrans("Error"))
                     }
                 }
             )
@@ -820,11 +795,7 @@ const updateCollection = async (e: Event) => {
         })
     } catch (error) {
         console.error(error)
-        notify({
-            title: ctrans("Something went wrong."),
-            text: ctrans("Failed to update to collection"),
-            type: "error",
-        })
+        reportError(ctrans("Failed to update to collection"))
     }
 }
 
@@ -849,7 +820,7 @@ const saveRecipient = () => {
         company_name: recipientForm.value.company_name || null,
     }, {
         preserveScroll: true,
-        onError: () => notify({ title: ctrans("Something went wrong."), text: ctrans("Failed to update recipient"), type: "error" }),
+        onError: () => reportError(ctrans("Failed to update recipient")),
     })
 }
 
@@ -865,11 +836,7 @@ const updateShippingExternal = async (e: boolean) => {
         })
     } catch (error) {
         console.error(error)
-        notify({
-            title: ctrans("Something went wrong."),
-            text: ctrans("Failed to update shipping method"),
-            type: "error",
-        })
+        reportError(ctrans("Failed to update shipping method"))
     }
 }
 
@@ -888,19 +855,8 @@ const updateCollectionType = () => {
         payload,
         {
             preserveScroll: true,
-            onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Collection type updated successfully"),
-                    type: "success",
-                })
-            },
             onError: () => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to update collection type"),
-                    type: "error",
-                })
+                reportError(ctrans("Failed to update collection type"))
             },
         }
     )
@@ -912,19 +868,8 @@ const updateCollectionNotes = () => {
         { shipping_notes: textValue.value },
         {
             preserveScroll: true,
-            onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Text updated successfully"),
-                    type: "success",
-                })
-            },
             onError: () => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to update text"),
-                    type: "error",
-                })
+                reportError(ctrans("Failed to update text"))
             },
         }
     )
@@ -948,11 +893,7 @@ const onRedispatch = () => {
                 isLoadingButton.value = false
             },
             onError: () => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to dispatch the order"),
-                    type: "error",
-                })
+                reportError(ctrans("Failed to dispatch the order"))
             },
         }
     )
@@ -971,11 +912,7 @@ const onCreateReplacement = (action: any) => {
             replacementLoading.value = false
         },
         onError: () => {
-            notify({
-                title: ctrans("Something went wrong"),
-                text: ctrans("Failed to create replacement"),
-                type: "error",
-            })
+            reportError(ctrans("Failed to create replacement"))
         },
     }
     )
@@ -1067,20 +1004,9 @@ const updateOrderCharge = (
             onStart: () => {
                 loadingRef.value = true
             },
-            onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: successText,
-                    type: "success"
-                })
-            },
             onError: () => {
                 chargeToggles.value[field] = previousValue
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: errorText,
-                    type: "error"
-                })
+                reportError(errorText)
             },
             onFinish: () => {
                 loadingRef.value = false
@@ -1164,19 +1090,8 @@ const updateShippingTbcAmount = (value: number, oldValue: number | null) => {
             onStart: () => {
                 isLoadingUpdateShippingTbcAmount.value = true
             },
-            onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully update shipping amount"),
-                    type: "success"
-                })
-            },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to update shipping amount"),
-                    type: "error"
-                })
+                reportError(ctrans("Failed to update shipping amount"))
             },
             onFinish: () => {
                 isLoadingUpdateShippingTbcAmount.value = false
@@ -1205,19 +1120,8 @@ const setShippingManualAmount = (v: number) => {
             onStart: () => {
                 isLoadingShippingManual.value = true
             },
-            onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully change shipping method to manual"),
-                    type: "success"
-                })
-            },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to set shipping method to manual"),
-                    type: "error"
-                })
+                reportError(ctrans("Failed to set shipping method to manual"))
             },
             onFinish: () => {
                 isLoadingShippingManual.value = false
@@ -1238,20 +1142,9 @@ const setShippingToAuto = (fieldSummary) => {
             onStart: () => {
                 isLoadingShippingManual.value = true
             },
-            onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully change shipping method to auto"),
-                    type: "success"
-                })
-            },
             onError: errors => {
                 set(fieldSummary, ['data', 'engine'], 'manual')
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: errors?.message || ctrans("Failed to set shipping method to auto"),
-                    type: "error"
-                })
+                reportError(errors?.message || ctrans("Failed to set shipping method to auto"))
             },
             onFinish: () => {
                 isLoadingShippingManual.value = false
@@ -1274,11 +1167,7 @@ const setOrderShipper = (shipperId: number) => {
                 isLoadingChangeShipper.value = true
             },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: errors?.message || ctrans("Failed to change shipper"),
-                    type: "error"
-                })
+                reportError(errors?.message || ctrans("Failed to change shipper"))
             },
             onFinish: () => {
                 isLoadingChangeShipper.value = false
@@ -1307,10 +1196,7 @@ const removeDiscount = async () => {
     const routeConfig = props.routes?.remove_discount
 
     if (!routeConfig) {
-        notify({
-            title: ctrans('Route not configured'),
-            type: 'error',
-        })
+        reportError(undefined, ctrans('Route not configured'))
         return
     }
 
@@ -1327,21 +1213,11 @@ const removeDiscount = async () => {
                 isLoadingSubmitNetAmount.value = true
             },
             onSuccess: () => {
-                notify({
-                    title: ctrans('Success'),
-                    text: ctrans('Successfully removed discount from all products'),
-                    type: 'success',
-                })
                 closeEditAllPercentageModal()
             },
             onError: (errors) => {
-                notify({
-                    title: ctrans('Something went wrong'),
-                    text:
-                        errors?.discretionary_discount_percentage ||
-                        ctrans('Failed to remove discount percentage from all products'),
-                    type: 'error',
-                })
+                reportError(errors?.discretionary_discount_percentage ||
+                        ctrans('Failed to remove discount percentage from all products'))
             },
             onFinish: () => {
                 isLoadingSubmitNetAmount.value = false
@@ -1354,10 +1230,7 @@ const restoreAllDiscount = async () => {
     const routeConfig = props.routes?.update_discount
 
     if (!routeConfig) {
-        notify({
-            title: ctrans('Route not configured'),
-            type: 'error',
-        })
+        reportError(undefined, ctrans('Route not configured'))
         return
     }
 
@@ -1374,21 +1247,11 @@ const restoreAllDiscount = async () => {
                 isLoadingSubmitNetAmount.value = true
             },
             onSuccess: () => {
-                notify({
-                    title: ctrans('Success'),
-                    text: ctrans('Successfully restore original discount data to all products'),
-                    type: 'success',
-                })
                 closeEditAllPercentageModal()
             },
             onError: (errors) => {
-                notify({
-                    title: ctrans('Something went wrong'),
-                    text:
-                        errors?.discretionary_discount_percentage ||
-                        ctrans('Failed to restore original discount data '),
-                    type: 'error',
-                })
+                reportError(errors?.discretionary_discount_percentage ||
+                        ctrans('Failed to restore original discount data '))
             },
             onFinish: () => {
                 isLoadingSubmitNetAmount.value = false
@@ -1399,21 +1262,14 @@ const restoreAllDiscount = async () => {
 
 const onSubmitEditAllPercentage = async () => {
     if (!isValidPercentage(editedAllPercentage.value)) {
-        notify({
-            title: ctrans('Invalid value'),
-            text: ctrans('Percentage must be between 0 and 100'),
-            type: 'warning',
-        })
+        reportWarning(ctrans('Percentage must be between 0 and 100'), ctrans('Invalid value'))
         return
     }
 
     const routeConfig = props.routes?.update_discount
 
     if (!routeConfig) {
-        notify({
-            title: ctrans('Route not configured'),
-            type: 'error',
-        })
+        reportError(undefined, ctrans('Route not configured'))
         return
     }
 
@@ -1430,21 +1286,11 @@ const onSubmitEditAllPercentage = async () => {
                 isLoadingSubmitNetAmount.value = true
             },
             onSuccess: () => {
-                notify({
-                    title: ctrans('Success'),
-                    text: ctrans('Successfully applied discount to all products'),
-                    type: 'success',
-                })
                 closeEditAllPercentageModal()
             },
             onError: (errors) => {
-                notify({
-                    title: ctrans('Something went wrong'),
-                    text:
-                        errors?.discretionary_discount_percentage ||
-                        ctrans('Failed to apply discount'),
-                    type: 'error',
-                })
+                reportError(errors?.discretionary_discount_percentage ||
+                        ctrans('Failed to apply discount'))
             },
             onFinish: () => {
                 isLoadingSubmitNetAmount.value = false
@@ -1481,19 +1327,10 @@ const updateCharge = (charge: {}) => {
                 setTimeout(() => {
                     charge.isRecentlySuccess = false
                 }, 2000)
-                notify({
-                    title: ctrans("Success!"),
-                    text: "Successfully edit net amount of the charge",
-                    type: "success",
-                })
                 // fetchChargesList(true)
             },
             onError: errors => {
-                notify({
-                title: ctrans("Something went wrong"),
-                text: error.message || ctrans("Please try again or contact administrator"),
-                type: 'error'
-            })
+                reportError(Object.values(errors ?? {})[0] as string || ctrans("Please try again or contact administrator"))
             },
             onFinish: () => {
                 charge.isLoading = false
@@ -1563,11 +1400,7 @@ const fetchChargesList = async (noLoading?: boolean) => {
 
         chargesList.value = response.data.data
     } catch (error: any) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: error.message || ctrans("Please try again or contact administrator"),
-            type: 'error'
-        })
+        reportError(error.message || ctrans("Please try again or contact administrator"))
     } finally {
         if (!noLoading) {
             isLoadingFetchCharges.value = false
@@ -1594,19 +1427,10 @@ const onRemoveCharge = (charge) => {
             },
             onSuccess: () => {
                 // notifySuccess(ctrans("Charge :chargeLabel successfully removed", { chargeLabel: charge.label }))
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Charge :chargeLabel successfully removed", { chargeLabel: charge.label ?? '' }),
-                    type: "success"
-                })
                 chargesList.value = chargesList.value.filter((item) => item.transaction_id !== charge.transaction_id)
             },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to remove charge :chargeLabel", { chargeLabel: charge.label ?? '' }),
-                    type: "error"
-                })
+                reportError(ctrans("Failed to remove charge :chargeLabel", { chargeLabel: charge.label ?? '' }))
             },
             onFinish: () => {
                 const idx = isLoadingRemoveCharge.value.indexOf(charge.transaction_id)
@@ -1644,18 +1468,9 @@ const submitNewCharge = async () => {
         dataNewChargeToAdd.value.label = ''
         dataNewChargeToAdd.value.amount = 0
         isOpenModalAddCharges.value = false
-        notify({
-            title: ctrans("Success"),
-            text: ctrans("Successfully add new charge"),
-            type: "success"
-        })
         router.reload()
     } catch (error: any) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: ctrans("Failed to add new charge"),
-            type: "error"
-        })
+        reportError(ctrans("Failed to add new charge"))
     } finally {
         isLoadingAddNewCharge.value = false
     }
@@ -1665,18 +1480,9 @@ const recalculateVat = async () => {
     isLoadingRecalculateVat.value = true;
     await axios.patch(route(props.route_recalculate_vat.name, props.route_recalculate_vat.parameters))
         .then(() => {
-            notify({
-                title: ctrans("Success"),
-                text: ctrans("Done re-calculating order VAT Charge"),
-                type: "success",
-            })
         })
         .catch((response) => {
-            notify({
-                title: ctrans("Error"),
-                text: ctrans("Failed to re-calculate order VAT Charge."),
-                type: "error",
-            })
+            reportError(ctrans("Failed to re-calculate order VAT Charge."), ctrans("Error"))
         })
         .finally(() => {
             isLoadingRecalculateVat.value = false;
@@ -1907,7 +1713,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                 :label="ctrans('Create return')"
                 v-tooltip="ctrans('Process the return if the product is sent back to the warehouse due to failed delivery or other reasons')"
                 :routeTarget="action.route"
-                @error="(e) => notify({ title: ctrans('Failed to create return'), text: e?.delivery_note || ctrans('Please try again later or contact administrator'), type: 'error' })"
+                @error="(e) => reportError(e?.delivery_note || ctrans('Please try again later or contact administrator'), ctrans('Failed to create return'))"
             />
         </template>
 
@@ -2049,6 +1855,8 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                 class="rounded bg-fuchsia-100 border border-fuchsia-300 px-1 text-xs font-semibold text-fuchsia-700 leading-tight">DS</span>
         </template>
     </PageHeading>
+
+    <PageMessages class="mx-3 mt-3" />
 
     <ProductionReviewBar v-if="production_review" :review="production_review" />
 
@@ -2206,7 +2014,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                             </div>
                             <div v-if="!props.readonly && props.data?.data?.state !== 'dispatched' && billing_address_update_route && !isEditLocked"
                                 @click="() => isModalBillingAddress = true"
-                                class="w-fit pr-4 cursor-pointer underline text-gray-500 hover:text-blue-700 whitespace-nowrap">
+                                class="w-fit pr-4 cursor-pointer underline text-gray-500 hover:text-gray-700 whitespace-nowrap">
                                 <span>{{ ctrans("Edit") }}</span>
                             </div>
                         </dd>
@@ -2501,11 +2309,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                                         :label="ctrans('Move :cus_balance to customer balance', { cus_balance: locale.currencyFormat(currency.code, Math.abs(Number(box_stats.products.excesses_payment?.amount))) })"
                                         size="xs" type="primary" full
                                         @error="(e) => {
-                                            notify({
-                                                title: ctrans('Something went wrong'),
-                                                text: e.message || ctrans('Please try again later or contact administrator.'),
-                                                type: 'error',
-                                            })
+                                            reportError(e.message || ctrans('Please try again later or contact administrator.'))
                                         }"
                                     />
                                 </div>
@@ -2826,6 +2630,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
 
                         <Modal :isOpen="isOpenEditAllPercentageModal" @onClose="closeEditAllPercentageModal"
                             width="w-full max-w-md">
+                            <PageMessages class="mb-4" />
                             <div class="text-center mb-4">
                                 <div class="font-semibold text-xl">
                                     {{ ctrans('Update all discretionary discount percentage') }}
@@ -3169,7 +2974,8 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                     class="w-full text-sm border border-gray-300 rounded px-2 py-1" />
             </div>
         </div>
-        <AddressEditModal v-if="props.shop_type === 'b2b'" :addresses="delivery_address_management.addresses"
+        <div v-if="!deliveryAddressCountries" class="skeleton h-40 rounded" />
+        <AddressEditModal v-else-if="props.shop_type === 'b2b'" :addresses="addressesWithCountries"
             :address="box_stats?.customer.addresses.delivery"
             :updateRoute="delivery_address_management.address_update_route" @submitted="() => (isModalAddress = false)"
             closeButton :copyAddress="contact_address">
@@ -3180,14 +2986,14 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
                         class="text-green-500" fixed-width aria-hidden="true" />
                 </div>
 
-                <div v-else class="underline text-sm text-gray-500 hover:text-blue-700 cursor-pointer">
+                <div v-else class="underline text-sm text-gray-500 hover:text-gray-700 cursor-pointer">
                     {{ ctrans("Copy from contact address") }}
                 </div>
             </template>
         </AddressEditModal>
 
         <DeliveryAddressManagementModal v-else :address_modal_title="delivery_address_management.address_modal_title"
-            :addresses="delivery_address_management.addresses"
+            :addresses="addressesWithCountries"
             :updateRoute="delivery_address_management.address_update_route" keyPayloadEdit="address"
             @onDone="() => (isModalAddress = false)" />
     </Modal>
@@ -3195,7 +3001,8 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
 
     <!-- Section: billing address edit -->
     <Modal :isOpen="isModalBillingAddress" @onClose="() => (isModalBillingAddress = false)" width="w-full max-w-xl">
-        <AddressEditModal v-if="billing_address_update_route" :addresses="delivery_address_management.addresses"
+        <div v-if="!deliveryAddressCountries" class="skeleton h-40 rounded" />
+        <AddressEditModal v-else-if="billing_address_update_route" :addresses="addressesWithCountries"
             :address="box_stats?.customer.addresses.billing" :title="ctrans('Billing address')"
             :updateRoute="billing_address_update_route" @submitted="() => (isModalBillingAddress = false)"
             closeButton />
@@ -3412,6 +3219,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
     </Modal>
 
     <Modal :isOpen="isModalCancelOrder" @onClose="isModalCancelOrder = false" width="w-[600px]">
+        <PageMessages class="mb-4" />
         <div class="isolate bg-white px-6 lg:px-8">
             <div class="mx-auto max-w-2xl text-center">
                 <h2 class="text-lg font-bold tracking-tight sm:text-2xl">
@@ -3476,6 +3284,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
     </Modal>
 
     <Modal :isOpen="isModalSendUnpaid" @onClose="isModalSendUnpaid = false" width="w-[600px]">
+        <PageMessages class="mb-4" />
         <div class="isolate bg-white px-6 lg:px-8">
             <div class="mx-auto max-w-2xl text-center">
                 <h2 class="text-lg font-bold tracking-tight sm:text-2xl">
@@ -3638,6 +3447,7 @@ const getShipmentFromPlatform = (deliveryNote: {}) => {
     </Modal>
 
     <Dialog v-model:visible="isOpenModalAddCharges" modal :header="ctrans('Add Discretionary Charges')" class="w-full max-w-lg" xstyle="{ width: '25rem' }">
+        <PageMessages class="mb-4" />
         <div class="isolate bg-white px-6 lg:px-8">
             <!-- <div class="mx-auto max-w-2xl text-center mb-4">
                 <h2 class="text-lg font-bold tracking-tight sm:text-2xl">

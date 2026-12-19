@@ -9,7 +9,7 @@
 namespace App\Http\Resources\Ordering;
 
 use App\Actions\Catalogue\Variant\GetVariantProductSizeLabel;
-use App\Http\Resources\Helpers\ImageResource;
+use App\Actions\Helpers\Images\GetPictureSources;
 use App\Models\Catalogue\Product;
 use App\Models\Helpers\Media;
 use App\Models\SysAdmin\User;
@@ -144,7 +144,7 @@ class TransactionsResource extends JsonResource
             'size_label'                     => GetVariantProductSizeLabel::make()->forBasketLine($this->variant_option_label, $this->asset_code, $this->product_unit, $this->product_units),
             'asset_type'                     => $this->asset_type,
             'units'                          => trimDecimalZeros($this->product_units),
-            'image'                          => $this->product_image_id ? ImageResource::make($media)->getArray() : null,
+            'image'                          => $media ? ['thumbnail' => GetPictureSources::run($media->getImage()->resize(0, 48))] : null,
             'product_slug'                   => $this->product_slug,
             'created_at'                     => $this->created_at,
             'currency_code'                  => $this->currency_code,

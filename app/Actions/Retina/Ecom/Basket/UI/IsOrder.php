@@ -12,7 +12,6 @@ use App\Actions\Ordering\Order\UI\ClearCancelledOrderSummary;
 use App\Actions\Ordering\Order\UpdateOrderIsShippingTBC;
 use App\Actions\Catalogue\PreferredShipping\WithPreferredShipperResolver;
 use App\Actions\Ordering\Order\GetOrderShippingOptions;
-use App\Actions\Helpers\Country\UI\GetAddressData;
 use App\Actions\Ordering\Order\CalculateOrderShipping;
 use App\Actions\Ordering\Order\GetVoucherData;
 use App\Actions\Retina\UI\Layout\GetPlatformLogo;
@@ -335,9 +334,6 @@ trait IsOrder
                         'email'        => $deliveryNote->email,
                         'address'      => [
                             'delivery' => AddressResource::make($deliveryNote->deliveryAddress ?? new Address()),
-                            'options'  => [
-                                'countriesAddressData' => GetAddressData::run()
-                            ]
                         ]
                     ],
                     'shipping_fields_update_route' => [
