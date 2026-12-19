@@ -156,7 +156,12 @@ const stats = computed(() => {
     ]
 })
 
-const usedModules = computed(() => (report.value?.modules ?? []).filter(module => module.seconds > 0 || module.views > 0))
+const moduleMetric = ref<"seconds" | "users">("seconds")
+const moduleMetricOptions = computed(() => [
+    { label: ctrans("Hours"), value: "seconds" },
+    { label: ctrans("People"), value: "users" },
+])
+const usedModules = computed(() => (report.value?.modules ?? []).filter(module => module.seconds > 0 || module.views > 0).sort((a, b) => b[moduleMetric.value] - a[moduleMetric.value]))
 const sectionPalette = ["#2563eb", "#d97706", "#7c3aed", "#db2777", "#0891b2", "#65a30d"]
 const moduleChart = computed(() => {
     const parents = [...new Set(usedModules.value.filter(module => module.module.includes(".")).map(module => module.module.split(".")[0]))]
@@ -166,13 +171,13 @@ const moduleChart = computed(() => {
     }
     return {
         labels: usedModules.value.map(module => module.module.replace(".", " · ")),
-        datasets: [{ label: ctrans("Hours"), data: usedModules.value.map(module => Number(hours(module.seconds))), backgroundColor: usedModules.value.map(module => colourOf(module.module)), borderRadius: 2, barThickness: 14 }],
+        datasets: [{ label: moduleMetric.value === "users" ? ctrans("People") : ctrans("Hours"), data: usedModules.value.map(module => moduleMetric.value === "users" ? module.users : Number(hours(module.seconds))), backgroundColor: usedModules.value.map(module => colourOf(module.module)), borderRadius: 2, barThickness: 14 }],
     }
 })
 const moduleChartHeight = computed(() => Math.max(160, usedModules.value.length * 22 + 30))
 const moduleOptions = {
     indexAxis: "y" as const, responsive: true, maintainAspectRatio: false, animation: false as const, plugins: { legend: { display: false } },
-    scales: { x: { beginAtZero: true, ticks: { callback: (value: string | number) => `${value} h` } }, y: { grid: { display: false } } },
+    scales: { x: { beginAtZero: true, ticks: { callback: (value: string | number) => moduleMetric.value === "users" ? value : `${value} h` } }, y: { grid: { display: false } } },
 }
 const openModuleAt = (event: MouseEvent) => {
     const chart = event.target instanceof HTMLCanvasElement ? ChartJS.getChart(event.target) : undefined
@@ -321,7 +326,10 @@ const comparedModules = computed(() => {
                 <UsageStats :stats="stats" compared />
                 <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <div class="rounded-lg border bg-white p-4">
-                        <div class="text-xs font-semibold text-gray-600">{{ ctrans("Where time goes (hours by module)") }}</div>
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="text-xs font-semibold text-gray-600">{{ moduleMetric === "users" ? ctrans("Who uses what (people by module)") : ctrans("Where time goes (hours by module)") }}</div>
+                            <SegmentedToggle v-model="moduleMetric" :options="moduleMetricOptions" :aria-label="ctrans('Measure')" />
+                        </div>
                         <div class="mt-2 cursor-pointer" :style="{ height: `${moduleChartHeight}px` }" @click="openModuleAt"><Bar :data="moduleChart" :options="moduleOptions" /></div>
                     </div>
                     <UsageDailyChart :daily="report.daily" />
