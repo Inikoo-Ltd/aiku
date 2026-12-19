@@ -45,6 +45,20 @@ use Vemcogroup\Translation\Translation as BaseTranslation;
  */
 class AppServiceProvider extends ServiceProvider
 {
+    /**
+     * Internal traffic between our servers is not recorded, except Typesense: litio reaches it at
+     * 10.0.0.3:8108 while boro uses localhost, so without it litio's searches look like they never
+     * call the index. Fio carries its token in the URL path.
+     */
+    public static function nightwatchSkipsOutgoingUrl(string $url): bool
+    {
+        if (str_contains($url, 'fioapi.fio.cz')) {
+            return true;
+        }
+
+        return str_contains($url, '10.0.0.') && !str_contains($url, ':8108/');
+    }
+
     public function register(): void
     {
         $this->useProcessReadHosts();
@@ -163,9 +177,7 @@ class AppServiceProvider extends ServiceProvider
             return $job->queue == 'aurora';
         });
 
-        Nightwatch::rejectOutgoingRequests(function (OutgoingRequest $request) {
-            return str_contains($request->url, '10.0.0.') || str_contains($request->url, 'fioapi.fio.cz');
-        });
+        Nightwatch::rejectOutgoingRequests(fn (OutgoingRequest $request) => self::nightwatchSkipsOutgoingUrl($request->url));
 
         if ($this->app->runningUnitTests()) {
             // ponytail: single PDO in tests; a real second connection self-deadlocks when
