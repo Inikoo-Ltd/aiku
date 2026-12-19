@@ -15,6 +15,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import DeskIcon from "@/Components/Messaging/DeskIcon.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { isOldVerbaWebApp, useVerbaDeviceOffers } from "@/Composables/useVerbaApp"
+import { isPhoneOrTablet } from "@/Composables/useWebPushDevice"
 
 library.add(faBell, faDesktop, faTimes)
 
@@ -30,14 +31,15 @@ const readDismissed = () => {
 
 const dismissed = ref(readDismissed())
 const { offersPush, busy, failed, enable } = useVerbaDeviceOffers()
-const visible = computed(() => !isOldVerbaWebApp && !dismissed.value && offersPush.value)
+const showsVerbaDesktop = isOldVerbaWebApp && !isPhoneOrTablet
+const visible = computed(() => !showsVerbaDesktop && !dismissed.value && offersPush.value)
 
 const desktopDownloadUrl = ref<string | null>(null)
 const ownPlatform = /Windows/i.test(navigator.userAgent) ? "windows" : /Mac/i.test(navigator.userAgent) ? "darwin" : /Linux|X11/i.test(navigator.userAgent) ? "linux" : null
 const firstOpenHelp = ownPlatform === "darwin" ? ctrans("On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.") : ownPlatform === "windows" ? ctrans("On Windows, if it says Windows protected your PC: click More info, then Run anyway.") : null
 
 onMounted(() => {
-    if (!isOldVerbaWebApp) {
+    if (!showsVerbaDesktop) {
         return
     }
     axios.get(route("grp.chat.staff.desktop.downloads"), { headers: { "X-Background-Request": "1" } })
@@ -58,7 +60,7 @@ const dismiss = () => {
 </script>
 
 <template>
-    <section v-if="isOldVerbaWebApp" class="mx-2 my-2 rounded-lg bg-[var(--desk-chip)] px-3 py-2.5 text-[13px] text-[var(--desk-text)]" :aria-label="ctrans('Verba Desktop')">
+    <section v-if="showsVerbaDesktop" class="mx-2 my-2 rounded-lg bg-[var(--desk-chip)] px-3 py-2.5 text-[13px] text-[var(--desk-text)]" :aria-label="ctrans('Verba Desktop')">
         <div class="flex items-start gap-2">
             <DeskIcon class="mt-0.5 text-lg" />
             <p class="min-w-0 flex-1 font-bold text-[var(--desk-strong)]">{{ ctrans("Verba is now Verba Desktop") }}</p>
