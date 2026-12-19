@@ -145,11 +145,11 @@ const setFilter = (key: BacklogFilterKey, value: string | null) => {
         url.searchParams.set(param, value)
     }
     url.searchParams.delete(`${props.backlog_filters?.prefix}Page`)
-    router.get(url.toString(), {}, { preserveState: true, preserveScroll: true, replace: true })
+    router.get(url.toString(), {}, { only: [props.backlog_filters!.prefix, 'backlog_filters'], preserveState: true, preserveScroll: true, replace: true })
 }
 
 const currentTab = useCurrentTab(props.tabs.current)
-const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab)
+const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab, [], ['backlog_filters'])
 
 const component = computed(() => {
     const components: any = {
@@ -202,11 +202,11 @@ const hasDateFilter = computed(() => /between(%5B|\[)/.test(usePage().url))
                 type="button"
                 class="flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 transition"
                 :class="backlog_filters.current[group.key] === option.value
-                    ? 'border-[var(--app-accent)] bg-[var(--app-accent)] text-[var(--app-accent-text)] shadow-sm'
+                    ? 'border-gray-400 bg-gray-200 font-medium text-gray-900 shadow-sm'
                     : 'border-gray-200 bg-gray-50 text-gray-600 hover:border-gray-300 hover:bg-white'"
                 @click="setFilter(group.key, option.value)">
                 <span>{{ option.label }}</span>
-                <span class="rounded-full px-1.5 text-xs tabular-nums" :class="backlog_filters.current[group.key] === option.value ? 'bg-white/20' : 'bg-white text-gray-500'">{{ backlog_filters.counts[group.key][option.value] }}</span>
+                <span class="rounded-full px-1.5 text-xs tabular-nums" :class="backlog_filters.current[group.key] === option.value ? 'bg-white text-gray-700' : 'bg-white text-gray-500'">{{ backlog_filters.counts[group.key][option.value] }}</span>
             </button>
             <button v-if="backlog_filters.current[group.key]" type="button" class="ml-2 text-xs text-gray-400 hover:text-gray-600" @click="setFilter(group.key, null)">× {{ ctrans("Clear") }}</button>
         </div>

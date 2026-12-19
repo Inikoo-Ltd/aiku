@@ -59,13 +59,11 @@ class ShowOrdersBacklog extends OrgAction
 
     public function htmlResponse(Group|Organisation|Shop $parent, ActionRequest $request): Response
     {
-        $waitingItemsData = $this->buildWaitingItemsData($parent, $request);
-        $tabsBox          = $this->getTabsBox($parent, $waitingItemsData);
-        $tabsBox[]        = $this->getPreOrdersTabsBox($parent);
+        $waitingItemsData = null;
+        $waitingItems     = function () use (&$waitingItemsData, $parent, $request): array {
+            return $waitingItemsData ??= $this->buildWaitingItemsData($parent, $request);
+        };
         $showConsolidated = $this->showsConsolidated($parent);
-        if ($showConsolidated) {
-            $tabsBox[] = $this->getConsolidatedTabsBox($parent);
-        }
 
         return Inertia::render(
             'Ordering/OrdersBacklog',
@@ -75,15 +73,15 @@ class ShowOrdersBacklog extends OrgAction
                 'pageHead'     => [
                     'title' => __('Orders backlog'),
                 ],
-                'tabs'         => [
+                'tabs'         => fn () => [
                     'current'    => $this->tab,
-                    'navigation' => $tabsBox
+                    'navigation' => $this->getBacklogTabsBox($parent, $waitingItems(), $showConsolidated),
                 ],
-                'backlog_filters' => in_array($this->tab, [OrdersBacklogTabsEnum::RETURNED->value, OrdersBacklogTabsEnum::CONSOLIDATED->value], true) ? null : $this->getBacklogFilters($parent, $request),
-                'attention'       => IndexOrders::make()->backlogAttention($parent) + ['waiting_items_route' => $waitingItemsData['route']],
-                'bankPaymentsNotice' => $parent instanceof Shop ? IndexBankIncoming::shopNotice($parent, $request->user()) : null,
-                'productionBlockedNotice' => $parent instanceof Group ? null : GetOrdersBlockedByProduction::make()->notice($parent),
-                'production_review_bulk_route' => !$parent instanceof Group && IndexOrders::make()->usesProductionReview($parent) ? [
+                'backlog_filters' => fn () => in_array($this->tab, [OrdersBacklogTabsEnum::RETURNED->value, OrdersBacklogTabsEnum::CONSOLIDATED->value], true) ? null : $this->getBacklogFilters($parent, $request),
+                'attention'       => fn () => IndexOrders::make()->backlogAttention($parent) + ['waiting_items_route' => $waitingItems()['route']],
+                'bankPaymentsNotice' => fn () => $parent instanceof Shop ? IndexBankIncoming::shopNotice($parent, $request->user()) : null,
+                'productionBlockedNotice' => fn () => $parent instanceof Group ? null : GetOrdersBlockedByProduction::make()->notice($parent),
+                'production_review_bulk_route' => fn () => !$parent instanceof Group && IndexOrders::make()->usesProductionReview($parent) ? [
                     'method'     => 'patch',
                     'name'       => 'grp.models.organisation.orders.production_review',
                     'parameters' => ['organisation' => $parent instanceof Shop ? $parent->organisation_id : $parent->id],
@@ -164,6 +162,17 @@ class ShowOrdersBacklog extends OrgAction
             ->table(IndexOrders::make()->tableStructure(parent: $parent, prefix: OrdersBacklogTabsEnum::PRE_ORDERS->value, bucket: OrdersBacklogTabsEnum::PRE_ORDERS->value))
             ->table(IndexReturnDeliveryNotes::make()->tableStructure(parent: $parent, prefix: OrdersBacklogTabsEnum::RETURNED->value, bucket: OrdersBacklogTabsEnum::RETURNED->value))
             ->table(IndexPartnerShipments::make()->tableStructure(OrdersBacklogTabsEnum::CONSOLIDATED->value));
+    }
+
+    protected function getBacklogTabsBox(Group|Organisation|Shop $parent, array $waitingItemsData, bool $showConsolidated): array
+    {
+        $tabsBox   = $this->getTabsBox($parent, $waitingItemsData);
+        $tabsBox[] = $this->getPreOrdersTabsBox($parent);
+        if ($showConsolidated) {
+            $tabsBox[] = $this->getConsolidatedTabsBox($parent);
+        }
+
+        return $tabsBox;
     }
 
     /**

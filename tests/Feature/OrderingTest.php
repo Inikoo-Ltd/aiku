@@ -571,7 +571,7 @@ test('customer orders search finds the order holding a product', function (Trans
     $ordersFound = fn (string $routeName, array $parameters, string $search) => collect(
         get(route($routeName, $parameters + ['orders_filter' => ['global' => $search]]))
             ->assertOk()
-            ->inertiaProps('data.data')
+            ->inertiaProps('orders.data')
     )->pluck('id');
 
     $customerRoute = 'grp.org.shops.show.crm.customers.show.orders.index';
@@ -6177,7 +6177,7 @@ test('the shop orders list flags a partner order and the channel filter separate
         $response = get($url.$query);
         $response->assertOk();
 
-        return collect($response->viewData('page')['props']['data']['data'])
+        return collect($response->viewData('page')['props']['orders']['data'])
             ->pluck('is_intercompany', 'reference');
     };
 
@@ -6215,7 +6215,7 @@ test('the shop orders list flags a collection order from its collection address 
     ]));
     $response->assertOk();
 
-    $flags = collect($response->viewData('page')['props']['data']['data'])->pluck('is_collection', 'reference');
+    $flags = collect($response->viewData('page')['props']['orders']['data'])->pluck('is_collection', 'reference');
 
     expect($flags->get($collectionOrder->reference))->toBeTrue()
         ->and($flags->get($deliveryOrder->reference))->toBeFalse();
@@ -6364,7 +6364,7 @@ test('the shop orders list sends the warehouse note so its icon shows next to th
     ]));
     $response->assertOk();
 
-    $warehouseNotes = collect($response->viewData('page')['props']['data']['data'])
+    $warehouseNotes = collect($response->viewData('page')['props']['orders']['data'])
         ->pluck('private_warehouse_note', 'reference');
 
     expect($warehouseNotes->get($order->reference))->toBe('Fragile, pack twice');
@@ -7987,6 +7987,42 @@ test('the orders backlog shows how long an order sits in its stage and flags the
     }
 });
 
+test('the orders backlog attention box counts every stage in one query, and a tab click builds only that tab and its filters', function () {
+    $indexOrders = \App\Actions\Ordering\Order\UI\IndexOrders::make();
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $attention = $indexOrders->backlogAttention($this->shop);
+    $queries   = count(DB::getQueryLog());
+    DB::disableQueryLog();
+    expect($queries)->toBe(2);
+
+    foreach ($attention['stages'] as $stage) {
+        $perStage = $indexOrders->backlogAttentionCounts($this->shop, $stage['tab']);
+        if ($stage['tab'] === 'submitted_unpaid') {
+            expect($stage['other_warehouse'])->toBe($perStage['other_warehouse']);
+        } else {
+            expect($stage)->toBe(['tab' => $stage['tab']] + $perStage);
+        }
+    }
+
+    $url  = route('grp.org.shops.show.ordering.backlog', [$this->organisation->slug, $this->shop->slug, 'tab' => 'handling']);
+    $page = get($url)->viewData('page');
+
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $response = get($url, ['X-Inertia' => 'true', 'X-Inertia-Version' => $page['version'], 'X-Inertia-Partial-Component' => $page['component'], 'X-Inertia-Partial-Data' => 'handling,backlog_filters']);
+    $partialQueries = collect(DB::getQueryLog())->pluck('query');
+    DB::disableQueryLog();
+
+    $response->assertOk();
+    $props = $response->json('props');
+    expect($props)->toHaveKeys(['handling', 'backlog_filters'])
+        ->not->toHaveKeys(['attention', 'tabs'])
+        ->and($props['backlog_filters']['prefix'])->toBe('handling')
+        ->and($partialQueries->filter(fn (string $query) => str_contains($query, ' as stage, ') || str_contains($query, 'from "pre_orders"')))->toBeEmpty();
+});
+
 test('an orders viewer reads an order but cannot change it, and accounts can still take payment', function () {
     $modelData = Order::factory()->definition();
     data_set($modelData, 'billing_address', new Address(Address::factory()->definition()));
@@ -8405,7 +8441,7 @@ test('searching the organisation orders by the number from a bank transfer finds
 
     get(route('grp.org.overview.orders.index', [$this->organisation->slug, 'filter' => ['global' => $number]]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('data.data', fn ($rows) => collect($rows)->contains('id', $order->id))
+            ->where('orders.data', fn ($rows) => collect($rows)->contains('id', $order->id))
             ->etc());
 });
 

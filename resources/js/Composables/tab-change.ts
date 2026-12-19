@@ -15,7 +15,7 @@ import type { Ref } from "vue"
  * A tab whose own prop is deferred, such as a slow Sales analysis, opens at once with only the
  * tabs and shows its placeholder while the prop is fetched.
  */
-export const useTabChange = (tabSlug: string, currentTab: Ref<string>, deferredProps: string[] = []) => {
+export const useTabChange = (tabSlug: string, currentTab: Ref<string>, deferredProps: string[] = [], alsoReload: string[] = []) => {
     if (tabSlug === currentTab.value) {
         return
     }
@@ -44,7 +44,7 @@ export const useTabChange = (tabSlug: string, currentTab: Ref<string>, deferredP
         targetUrl,
         {},
         {
-            only: deferredProps.includes(tabSlug) ? ['tabs'] : [tabSlug],  // Only reload the props with dynamic name tabSlug (i.e props.showcase, props.menu)
+            only: deferredProps.includes(tabSlug) ? ['tabs'] : [tabSlug, ...alsoReload],  // Only reload the props with dynamic name tabSlug (i.e props.showcase, props.menu)
             preserveState: true,
             preserveScroll: true,
             onSuccess: () => {

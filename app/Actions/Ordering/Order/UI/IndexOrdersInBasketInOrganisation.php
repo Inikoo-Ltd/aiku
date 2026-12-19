@@ -16,7 +16,6 @@ use App\Actions\Traits\Authorisations\Inventory\WithOrganisationOverviewAuthoris
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\UI\Ordering\OrdersInBasketTabsEnum;
 use App\Http\Resources\Ordering\OrdersResource;
-use App\Http\Resources\Sales\OrderResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\Organisation;
@@ -127,7 +126,6 @@ class IndexOrdersInBasketInOrganisation extends OrgAction
                     'subNavigation' => $subNavigation,
                     'actions'       => $actions
                 ],
-                'data'        => OrderResource::collection($orders),
 
                 'tabs' => [
                     'current'    => $this->tab,

@@ -154,17 +154,37 @@ class IndexOrders extends OrgAction
      */
     public function backlogAttention(Group|Organisation|Shop $parent): array
     {
+        $this->bucket = null;
+        $stageSql     = "case when orders.state = 'submitted' then case when coalesce(".self::PAID_ORDER_SQL.", false) then 'submitted_paid' else 'submitted_unpaid' end else orders.state end";
+        $rows         = $this->baseQuery($parent)->toBase()
+            ->whereIn('orders.state', array_unique(array_map(fn ($bucket) => str_starts_with($bucket, 'submitted') ? OrderStateEnum::SUBMITTED->value : $bucket, self::BACKLOG_STAGE_BUCKETS)))
+            ->selectRaw(
+                $stageSql.' as stage, '
+                .'count(*) filter (where '.$this->attentionSql('stuck').') as stuck, '
+                .'count(*) filter (where '.$this->attentionSql('waiting_stock').') as waiting_stock, '
+                .'count(*) filter (where '.$this->attentionSql('waiting_cs').') as waiting_cs, '
+                .'count(*) filter (where '.$this->attentionSql('other_warehouse').') as other_warehouse, '
+                .'count(*) as total, min('.self::STAGE_SINCE_SQL.') as oldest_since'
+            )
+            ->groupByRaw($stageSql)
+            ->get()
+            ->keyBy('stage');
+
         $stages = [];
         foreach (array_diff(self::BACKLOG_STAGE_BUCKETS, ['submitted_unpaid']) as $bucket) {
-            $stages[] = ['tab' => $bucket] + $this->backlogAttentionCounts($parent, $bucket);
+            $row      = $rows->get($bucket);
+            $stages[] = [
+                'tab'             => $bucket,
+                'stuck'           => (int) ($row->stuck ?? 0),
+                'waiting_stock'   => (int) ($row->waiting_stock ?? 0),
+                'waiting_cs'      => (int) ($row->waiting_cs ?? 0),
+                'other_warehouse' => (int) ($row->other_warehouse ?? 0),
+                'total'           => (int) ($row->total ?? 0),
+                'oldest_since'    => isset($row->oldest_since) ? Carbon::parse($row->oldest_since)->toIso8601String() : null,
+            ];
         }
+        $stages[] = ['tab' => 'submitted_unpaid', 'stuck' => 0, 'waiting_stock' => 0, 'waiting_cs' => 0, 'other_warehouse' => (int) ($rows->get('submitted_unpaid')->other_warehouse ?? 0), 'total' => 0, 'oldest_since' => null];
 
-        $this->bucket = OrdersBacklogTabsEnum::SUBMITTED_UNPAID->value;
-        $unpaid       = $this->baseQuery($parent);
-        $this->applyBucket($unpaid, $parent, null);
-        $stages[] = ['tab' => $this->bucket, 'stuck' => 0, 'waiting_stock' => 0, 'waiting_cs' => 0, 'other_warehouse' => $unpaid->whereRaw($this->attentionSql('other_warehouse'))->count(), 'total' => 0, 'oldest_since' => null];
-
-        $this->bucket = null;
         $oldest       = $this->baseQuery($parent)->toBase()
             ->where(function ($query) {
                 $query->whereIn('orders.state', array_diff(self::BACKLOG_STAGE_BUCKETS, ['submitted_unpaid', 'submitted_paid']))
@@ -1010,7 +1030,6 @@ class IndexOrders extends OrgAction
                     'subNavigation' => $subNavigation,
                     'actions'       => $actions
                 ],
-                'data'           => OrdersResource::collection($orders),
                 'submitRoute'    => [
                     'name'       => 'grp.models.customer.submitted_order.store',
                     'parameters' => [

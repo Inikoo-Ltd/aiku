@@ -16,7 +16,6 @@ use App\Actions\Traits\Authorisations\Inventory\WithGroupOverviewAuthorisation;
 use App\Enums\Ordering\Order\OrderStateEnum;
 use App\Enums\UI\Ordering\OrdersTabsEnum;
 use App\Http\Resources\Ordering\OrdersResource;
-use App\Http\Resources\Sales\OrderResource;
 use App\InertiaTable\InertiaTable;
 use App\Models\Ordering\Order;
 use App\Models\SysAdmin\Organisation;
@@ -210,7 +209,6 @@ class IndexOrdersInOrganisation extends OrgAction
                     'subNavigation' => $subNavigation,
                     'actions'       => $actions
                 ],
-                'data'        => OrderResource::collection($orders),
 
                 'tabs' => [
                     'current'    => $this->tab,
