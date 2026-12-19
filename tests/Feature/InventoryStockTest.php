@@ -2145,6 +2145,8 @@ test('the sko page loads only what its open tab needs: label options on demand, 
     $response->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Org/Inventory/OrgStock')
         ->where('master', true)
+        ->missing('tabs.navigation.images')
+        ->missing('tabs.navigation.attachments')
         ->missing('queryBuilderProps')
         ->missing('showcase.label_options')
         ->where('showcase.label_options_route.name', 'grp.json.warehouse.org_stock.label_options')

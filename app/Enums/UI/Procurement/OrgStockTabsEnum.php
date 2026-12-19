@@ -20,8 +20,6 @@ enum OrgStockTabsEnum: string
     case SALES_ANALYSIS = 'sales_analysis';
     case TRADE_UNITS = 'trade_units';
     case HISTORY = 'history';
-    case IMAGES = 'images';
-    case ATTACHMENTS = 'attachments';
     case FEEDBACKS = 'feedbacks';
     case PURCHASE_ORDERS = 'purchase_orders';
     case SUPPLIER_PRODUCTS = 'supplier_products';
@@ -64,20 +62,6 @@ enum OrgStockTabsEnum: string
             OrgStockTabsEnum::TRADE_UNITS => [
                 'title' => __('Trade units'),
                 'icon'  => 'fal fa-atom',
-            ],
-
-            OrgStockTabsEnum::ATTACHMENTS => [
-                'align' => 'right',
-                'type'  => 'icon',
-                'title' => __('Attachments'),
-                'icon'  => 'fal fa-paperclip',
-            ],
-
-            OrgStockTabsEnum::IMAGES => [
-                'align' => 'right',
-                'type'  => 'icon',
-                'title' => __('Images'),
-                'icon'  => 'fal fa-camera-retro',
             ],
 
             OrgStockTabsEnum::SHOWCASE => [
