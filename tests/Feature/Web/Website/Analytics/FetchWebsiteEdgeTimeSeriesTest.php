@@ -482,9 +482,13 @@ it('stores each visitor country per day and shows its edge copy share beside the
     $this->website->visitors()->create(['group_id' => $this->website->group_id, 'organisation_id' => $this->website->organisation_id, 'shop_id' => $this->website->shop_id, 'session_id' => Str::random(16), 'visitor_hash' => Str::random(16), 'ip_hash' => Str::random(16), 'device_type' => 'desktop', 'os' => 'macOS', 'browser' => 'Chrome', 'user_agent' => 'Mozilla/5.0', 'country_code' => 'SG', 'first_seen_at' => '2026-10-30 10:00:00', 'last_seen_at' => '2026-10-30 10:05:00', 'page_views' => 3]);
     $this->website->visitors()->create(['group_id' => $this->website->group_id, 'organisation_id' => $this->website->organisation_id, 'shop_id' => $this->website->shop_id, 'session_id' => Str::random(16), 'visitor_hash' => Str::random(16), 'ip_hash' => Str::random(16), 'device_type' => 'desktop', 'os' => 'macOS', 'browser' => 'Chrome', 'user_agent' => 'Mozilla/5.0', 'country_code' => 'FR', 'first_seen_at' => '2026-10-30 11:00:00', 'last_seen_at' => '2026-10-30 11:05:00', 'page_views' => 1]);
 
-    $countries = collect(GetWebsitesEdgeTraffic::run($this->organisation->group, $this->user, $this->website->slug, 7)['countries'])->keyBy('code');
+    $traffic   = GetWebsitesEdgeTraffic::run($this->organisation->group, $this->user, $this->website->slug, 7);
+    $countries = collect($traffic['countries'])->keyBy('code');
+    $day       = collect($traffic['daily'])->firstWhere('date', '2026-10-30');
     expect([$countries['SG']['edge_requests'], $countries['SG']['edge_requests_hit']])->toBe([80, 60])
-        ->and($countries['FR']['edge_requests'])->toBeNull();
+        ->and($countries['FR']['edge_requests'])->toBeNull()
+        ->and([$countries['SG']['sessions'], $countries['SG']['logged_in_sessions'], $countries['FR']['sessions']])->toBe([1, 0, 1])
+        ->and([$day['sessions'], $day['logged_in_sessions']])->toBe([2, 0]);
 });
 
 it('flags an edge redirect that differs from what our servers answer, or that loops', function () {

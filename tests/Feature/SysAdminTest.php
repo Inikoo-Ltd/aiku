@@ -2594,6 +2594,17 @@ test('user time series records aggregate requests and logins', function (User $u
     $insights = \App\Actions\SysAdmin\GetUsersInsights::run($user->group);
     expect($insights['logins'])->toBeGreaterThanOrEqual(1)
         ->and(collect($insights['top_users'])->pluck('username'))->toContain($user->username);
+
+    $sharesKey = "sysadmin-request-shares-{$user->group->id}-30";
+    $devices   = \Illuminate\Support\Facades\DB::table('user_requests')->where('group_id', $user->group->id)->where('date', '>=', now()->subDays(30))
+        ->selectRaw("coalesce(nullif(device, ''), 'unknown') as device, count(*) as requests")->groupBy('device')->orderByDesc('requests')->limit(10)->get();
+    $this->artisan('sysadmin:refresh-request-shares')->assertSuccessful();
+    expect(\Illuminate\Support\Facades\Cache::get($sharesKey)['devices']->all())->toEqual($devices->all());
+
+    \Illuminate\Support\Facades\Cache::put($sharesKey, ['devices' => collect([(object) ['device' => 'Warmed', 'requests' => 7]]), 'browsers' => collect()], 3600);
+    \Illuminate\Support\Facades\Cache::forget("sysadmin-users-insights-{$user->group->id}-30");
+    expect(\App\Actions\SysAdmin\GetUsersInsights::run($user->group)['devices']->first()->device)->toBe('Warmed');
+    \Illuminate\Support\Facades\Cache::forget($sharesKey);
 })->depends('SetUserAuthorisedModels command', 'process user request stores a request');
 
 /*

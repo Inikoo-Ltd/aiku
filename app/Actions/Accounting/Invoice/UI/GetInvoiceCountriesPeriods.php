@@ -40,11 +40,7 @@ class GetInvoiceCountriesPeriods
     {
         $key = "accounting-dashboard-invoice-countries:$organisation->id";
 
-        if ($refresh) {
-            Cache::forget($key);
-        }
-
-        return Cache::remember($key, now()->addHours(7), function () use ($organisation) {
+        $build = function () use ($organisation) {
             $periods = [];
             foreach (self::PERIODS as $interval) {
                 $this->setMarketingPeriod(['selected_interval' => $interval->value]);
@@ -85,7 +81,16 @@ class GetInvoiceCountriesPeriods
             }
 
             return $periods;
-        });
+        };
+
+        if ($refresh) {
+            $periods = $build();
+            Cache::put($key, $periods, now()->addHours(7));
+
+            return $periods;
+        }
+
+        return Cache::remember($key, now()->addHours(7), $build);
     }
 
     public function asCommand(Command $command): int

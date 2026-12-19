@@ -52,7 +52,6 @@ class GetWebsitePageConversionAnalytics extends OrgAction
             $trend        = $currentRate - $previousRate;
 
             $results[] = [
-                'page_path'         => '/'.ltrim((string) $webpage->url, '/'),
                 'page_url'          => $webpage->canonical_url ?: $webpage->url,
                 'conversion_rate'   => $currentRate,
                 'total_conversions' => $current['purchases'],

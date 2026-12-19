@@ -3335,6 +3335,24 @@ test('procurement dashboard lists stock levels linking to each bucket', function
     });
 });
 
+test('procurement dashboard stock levels count the same skos and inbound as the stock cover buckets and pipeline, for every source', function () {
+    foreach ([null, ...array_keys(App\Actions\Procurement\GetOrganisationStockCoverBuckets::SOURCES)] as $source) {
+        Illuminate\Support\Facades\Cache::flush();
+        $pipeline = App\Actions\Procurement\GetStockOutsPipeline::run($this->organisation, $source);
+
+        $this->get(route('grp.org.procurement.dashboard', [$this->organisation->slug, 'source' => $source]))
+            ->assertInertia(function (AssertableInertia $page) use ($source, $pipeline) {
+                foreach (App\Actions\Procurement\GetOrganisationStockCoverBuckets::run($this->organisation, null, $source) as $index => $bucket) {
+                    $page->where("stockLevels.$index.bucket", $bucket['bucket'])
+                        ->where("stockLevels.$index.label", $bucket['label'])
+                        ->where("stockLevels.$index.count", $bucket['count'])
+                        ->where("stockLevels.$index.in_transit", $pipeline[$bucket['bucket']]['in_transit'] ?? 0);
+                }
+                $page->etc();
+            });
+    }
+});
+
 test('stock outs are projected eight weeks ahead from forecast demand, each sko carrying the sales it would lose', function () {
     $stock    = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
     [$orgStock] = createOrgStocks($this->organisation, [$stock]);

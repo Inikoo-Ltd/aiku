@@ -2308,6 +2308,13 @@ it('shows each staff app with its last build, live and oldest allowed version, l
         ->where('apps.desktop.0.whats_new.title', 'Files open inside Verba'));
 
     Http::assertSent(fn (Illuminate\Http\Client\Request $request) => str_contains($request->url(), 'commits') && str_contains(urldecode($request->url()), 'path=apps/verba-desktop'));
+
+    $githubReads = fn () => collect(Http::recorded())->map(fn (array $sent) => $sent[0]->url())->filter(fn (string $url) => str_contains($url, 'api.github.com'));
+    $coldReads   = $githubReads();
+    expect($coldReads->count())->toBeGreaterThan(1)->toBe($coldReads->unique()->count());
+
+    $this->get(route('grp.devops.apps'))->assertOk();
+    expect($githubReads()->count())->toBe($coldReads->count());
 });
 
 it('keeps who uses each staff app, on which device, system, version and IP, and lists them under the right app and platform', function () {

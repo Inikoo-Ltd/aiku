@@ -91,9 +91,9 @@ class ShowWebsiteAnalyticsDashboard extends OrgAction
                     GetWebsiteCloudflareAnalytics::make()->action($website, $analyticReq),
                     [
                         'localAnalytics' => \App\Actions\Web\WebsiteVisitor\GetWebsiteVisitorAnalytics::make()->handle($website, $analyticReq),
-                        'pageConversionAnalytics' => \App\Actions\Web\WebsiteVisitor\GetWebsitePageConversionAnalytics::make()->handle($website, $analyticReq),
                     ]
-                )
+                ),
+                'pageConversionAnalytics' => Inertia::defer(fn () => \App\Actions\Web\WebsiteVisitor\GetWebsitePageConversionAnalytics::make()->handle($website, $analyticReq)),
 
 
             ]

@@ -30,6 +30,11 @@ class GetEstimatedEmailCost
      * `$costPerEmail` is accepted so a screen pricing several channels resolves the rate once rather
      * than looking the currency up again for every one of them.
      *
+     * Sends are counted on sent_at, not created_at: SES bills for a send, so a row that was created and
+     * never sent cost us nothing. They are counted per outbox, so each count is one range of the
+     * (outbox_id, sent_at) index: joined instead, the planner walked the whole index for the period,
+     * 19 million entries and 4 seconds for the group, to keep 72 thousand.
+     *
      * @param array<int, int>|\Illuminate\Support\Collection<int, int> $shopIds
      */
     public static function automated($shopIds, ?Carbon $from, ?Carbon $to, Currency $currency, ?float $costPerEmail = null): float
@@ -40,17 +45,17 @@ class GetEstimatedEmailCost
             return 0.0;
         }
 
-        $dispatched = DB::table('dispatched_emails as de')
-            ->join('outboxes as o', 'o.id', '=', 'de.outbox_id')
-            ->whereIn('o.shop_id', $shopIds)
-            ->whereIn('o.code', $codes)
-            /* On sent_at, not created_at: SES bills for a send, so a row that was created and never
-               sent cost us nothing and must not be charged. It is also the fast column - counting on
-               the unindexed created_at seq-scanned all 320 million rows and cost the dashboard 18
-               seconds a load. */
+        $sentPerOutbox = DB::table('dispatched_emails as de')
+            ->whereColumn('de.outbox_id', 'o.id')
             ->when($from, fn ($query) => $query->where('de.sent_at', '>=', $from))
             ->when($to, fn ($query) => $query->where('de.sent_at', '<=', $to))
-            ->count();
+            ->selectRaw('count(*) as total');
+
+        $dispatched = (int) DB::table('outboxes as o')
+            ->whereIn('o.shop_id', $shopIds)
+            ->whereIn('o.code', $codes)
+            ->joinLateral($sentPerOutbox, 'sent')
+            ->sum('sent.total');
 
         if (!$dispatched) {
             return 0.0;

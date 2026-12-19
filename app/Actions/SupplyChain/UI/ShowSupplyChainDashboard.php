@@ -18,12 +18,16 @@ use App\Actions\UI\Dashboards\ShowGroupDashboard;
 use App\Actions\UI\WithInertia;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Models\SupplyChain\Agent;
+use App\Models\SysAdmin\Group;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Laravel\Nightwatch\Facades\Nightwatch;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 class ShowSupplyChainDashboard extends OrgAction
 {
@@ -31,7 +35,46 @@ class ShowSupplyChainDashboard extends OrgAction
     use AsAction;
     use WithInertia;
 
-    private const array CACHE_FRESH_AND_STALE_SECONDS = [7200, 21600];
+    /**
+     * The stock levels and purchase order journey are rebuilt every two hours by the scheduler (this
+     * command), so a visit reads them instead of working them out; a copy is kept six hours in case
+     * the scheduler misses a run.
+     */
+    private const int CACHE_SECONDS = 21600;
+
+    public string $commandSignature = 'supply-chain:warm-overview';
+
+    private function stockLevelsKey(): string
+    {
+        return "supply-chain-overview:stock-levels-by-organisation:v7:{$this->group->id}";
+    }
+
+    private function poJourneyKey(): string
+    {
+        return "supply-chain-overview:po-journey:{$this->group->id}";
+    }
+
+    public function asCommand(Command $command): int
+    {
+        Nightwatch::dontSample();
+
+        Group::query()->each(function (Group $group) {
+            $this->group = $group;
+            foreach ([
+                fn () => Cache::put($this->stockLevelsKey(), $this->getStockLevelsByOrganisationAndSource(), self::CACHE_SECONDS),
+                fn () => Cache::put($this->poJourneyKey(), $this->getPurchaseOrderJourneySummary(), self::CACHE_SECONDS),
+                fn () => GetSearchDemandOpportunities::make()->handle($group, refresh: true),
+            ] as $warm) {
+                try {
+                    $warm();
+                } catch (Throwable $e) {
+                    report($e);
+                }
+            }
+        });
+
+        return 0;
+    }
 
     public function asController(ActionRequest $request): void
     {
@@ -87,11 +130,12 @@ class ShowSupplyChainDashboard extends OrgAction
         return $bySource;
     }
 
-    private function getPurchaseOrderJourneySummary(ActionRequest $request): array
+    /**
+     * Always the unfiltered journey: it is cached for every visitor, so a visitor's query string must not shape it.
+     */
+    private function getPurchaseOrderJourneySummary(): array
     {
-        $journey = ShowSupplyChainPurchaseOrderJourney::make()
-            ->initialisationFromGroup($this->group, $request)
-            ->handle($request);
+        $journey = ShowSupplyChainPurchaseOrderJourney::make()->forGroup($this->group);
 
         return [
             'currency'  => $this->group->currency->code,
@@ -334,8 +378,8 @@ class ShowSupplyChainDashboard extends OrgAction
                 ],
                 'dashboardCards' => $this->getDashboardCards(),
                 'stockOuts'      => Inertia::defer(fn () => GetStockOutsHistory::run($this->group, GetStockOutsHistory::make()->period($request->input('period')), $source)),
-                'stockLevelsByOrganisation' => Inertia::defer(fn () => Cache::flexible("supply-chain-overview:stock-levels-by-organisation:v7:{$this->group->id}", self::CACHE_FRESH_AND_STALE_SECONDS, fn () => $this->getStockLevelsByOrganisationAndSource())[$source ?? 'all']),
-                'poJourney'      => Inertia::defer(fn () => Cache::flexible("supply-chain-overview:po-journey:{$this->group->id}", self::CACHE_FRESH_AND_STALE_SECONDS, fn () => $this->getPurchaseOrderJourneySummary($request))),
+                'stockLevelsByOrganisation' => Inertia::defer(fn () => Cache::remember($this->stockLevelsKey(), self::CACHE_SECONDS, fn () => $this->getStockLevelsByOrganisationAndSource())[$source ?? 'all']),
+                'poJourney'      => Inertia::defer(fn () => Cache::remember($this->poJourneyKey(), self::CACHE_SECONDS, fn () => $this->getPurchaseOrderJourneySummary())),
                 'shoppingLists'  => Inertia::defer(fn () => $this->getShoppingLists()),
                 'search_demand'  => Inertia::defer(fn () => GetSearchDemandOpportunities::run($this->group)),
             ]

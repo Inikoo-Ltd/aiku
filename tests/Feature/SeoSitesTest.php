@@ -1520,6 +1520,32 @@ test('the nightly index status stores the sitemaps Google read and the canonical
         ->and(collect($props['webpages']['data'])->firstWhere('id', $webpages[0]->id)['google'])->toMatchArray(['google_canonical' => 'https://www.other.test/page-0', 'is_other_canonical' => true]);
 });
 
+test('the webpages table counts distinct search queries for the rows shown and when sorted by them, and its total matches its rows', function () {
+    Pest\Laravel\actingAs($this->user);
+    $this->user->update(['settings' => [...($this->user->settings ?? []), 'selected_interval' => 'all']]);
+    [$first, $second] = $this->website->webpages()->orderBy('id')->take(2)->get()->all();
+    $day   = fn (int $ago) => now()->subDays($ago)->toDateString();
+    $stamp = ['created_at' => now(), 'updated_at' => now()];
+    foreach ([$first, $second] as $webpage) {
+        DB::table('search_console_page_days')->insert(['website_id' => $this->website->id, 'webpage_id' => $webpage->id, 'date' => $day(2), 'page_url' => 'https://queries.test/'.$webpage->id, 'page_url_hash' => md5('queries-'.$webpage->id), 'clicks' => 1, 'impressions' => 10, 'position' => 3, ...$stamp]);
+    }
+    foreach ([[$first, 'tea', 2], [$first, 'tea', 3], [$first, 'cups', 3], [$second, 'pots', 2]] as [$webpage, $query, $ago]) {
+        DB::table('search_console_page_queries')->insert(['website_id' => $this->website->id, 'webpage_id' => $webpage->id, 'date' => $day($ago), 'page_url' => 'https://queries.test/'.$webpage->id, 'query' => $query, 'page_query_hash' => md5($webpage->id.$query.$ago), 'clicks' => 1, 'impressions' => 5, 'position' => 2, ...$stamp]);
+    }
+    $site  = SyncSeoSites::make()->syncWebsite($this->website->refresh());
+    $table = fn (array $query = []) => json_decode(json_encode(Pest\Laravel\get(route('grp.seo.sites.search_console', [$site->id, 'tab' => 'webpages', ...$query]))->assertOk()->viewData('page')['props']['webpages']), true);
+
+    foreach ([[], ['webpages_sort' => '-search_queries']] as $query) {
+        $rows = collect($table([...$query, 'webpages_perPage' => 150])['data'])->keyBy('id');
+        expect($rows[$first->id]['search_queries'])->toBe(2)
+            ->and($rows[$second->id]['search_queries'])->toBe(1);
+    }
+
+    $all = $table(['webpages_perPage' => 150]);
+    expect($table(['webpages_perPage' => 1])['meta']['total'])->toBe(count($all['data']))
+        ->and($table(['webpages_perPage' => 1, 'webpagesPage' => 99999])['meta']['total'])->toBe(count($all['data']));
+});
+
 test('GA4 check access lists the properties our account sees with the domain one marked, saves only a property the account can read, INI-760', function () {
     Pest\Laravel\actingAs($this->user);
     Illuminate\Support\Facades\Queue::fake();

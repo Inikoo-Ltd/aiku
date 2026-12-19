@@ -15,6 +15,8 @@ use App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases;
 use App\Enums\DevOps\StaffAppEnum;
 use App\Models\DevOps\StaffAppDevice;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -42,10 +44,38 @@ class GetStaffAppsStatus
 
     public const int SHOWN_DEVICES = 50;
 
+    /** @var array<string, array{0: string, 1: array<string, mixed>, 2: callable}>|null GitHub reads not cached yet, gathered on a first pass */
+    private ?array $pendingGitHub = null;
+
+    /** @var array<string, array|null> */
+    private array $fetchedGitHub = [];
+
     /**
+     * The GitHub reads the page needs are fetched together when none is cached: one after the other they
+     * kept a visit waiting about 3.5 seconds.
+     *
      * @return array{mobile: array<int, array<string, mixed>>, desktop: array<int, array<string, mixed>>}
      */
     public function handle(?Group $group = null): array
+    {
+        $this->pendingGitHub = [];
+        $status              = $this->status($group);
+        $pending             = $this->pendingGitHub;
+        $this->pendingGitHub = null;
+
+        if ($pending === []) {
+            return $status;
+        }
+
+        $this->fetchGitHub($pending);
+
+        return $this->status($group);
+    }
+
+    /**
+     * @return array{mobile: array<int, array<string, mixed>>, desktop: array<int, array<string, mixed>>}
+     */
+    protected function status(?Group $group): array
     {
         $mobile  = app(GetMobileAppVersion::class)->handle();
         $devices = StaffAppDevice::query()
@@ -314,6 +344,19 @@ class GetStaffAppsStatus
             return null;
         }
 
+        if (array_key_exists($cacheKey, $this->fetchedGitHub)) {
+            return $this->fetchedGitHub[$cacheKey];
+        }
+
+        if ($this->pendingGitHub !== null) {
+            $cached = Cache::get($cacheKey);
+            if ($cached === null) {
+                $this->pendingGitHub[$cacheKey] = [$path, $query, $shape];
+            }
+
+            return $cached;
+        }
+
         return Cache::remember($cacheKey, self::GITHUB_CACHE_SECONDS, function () use ($repo, $path, $query, $shape) {
             try {
                 $response = $this->github()->get("https://api.github.com/repos/$repo/$path", $query);
@@ -325,9 +368,32 @@ class GetStaffAppsStatus
         });
     }
 
-    protected function github(): PendingRequest
+    /**
+     * @param array<string, array{0: string, 1: array<string, mixed>, 2: callable}> $pending
+     */
+    protected function fetchGitHub(array $pending): void
     {
-        $request = Http::connectTimeout(5)->timeout(15)->acceptJson();
+        $repo      = config('services.github.repo');
+        $responses = Http::pool(fn (Pool $pool) => collect($pending)
+            ->map(fn (array $read, string $cacheKey) => $this->github($pool->as($cacheKey))->get("https://api.github.com/repos/$repo/$read[0]", $read[1]))
+            ->all());
+
+        foreach ($pending as $cacheKey => [, , $shape]) {
+            $response = $responses[$cacheKey] ?? null;
+            try {
+                $value = $response instanceof Response && $response->successful() ? $shape((array) $response->json()) : null;
+            } catch (Throwable) {
+                $value = null;
+            }
+
+            $this->fetchedGitHub[$cacheKey] = $value;
+            Cache::put($cacheKey, $value, self::GITHUB_CACHE_SECONDS);
+        }
+    }
+
+    protected function github(?PendingRequest $request = null): PendingRequest
+    {
+        $request = ($request ?? Http::createPendingRequest())->connectTimeout(5)->timeout(15)->acceptJson();
 
         return config('services.github.token') ? $request->withToken(config('services.github.token')) : $request;
     }

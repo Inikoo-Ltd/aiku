@@ -28,16 +28,22 @@ class GetSearchDemandOpportunities
      *
      * @return array{days: int, opportunities: array<int, array{query: string, searches: int, customers: int, websites: int, last_searched_at: string|null}>}
      */
-    public function handle(Group $group, ?Organisation $organisation = null, int $days = 180, int $limit = 15): array
+    public function handle(Group $group, ?Organisation $organisation = null, int $days = 180, int $limit = 15, bool $refresh = false): array
     {
         $cacheKey = 'search_demand_opportunities:v2:'.$group->id.':'.($organisation?->id ?? 'all').':'.$days.':'.$limit;
+        $build    = fn () => [
+            'days'          => $days,
+            'opportunities' => $this->compute($group, $organisation, $days, $limit),
+        ];
 
-        return Cache::remember($cacheKey, now()->addHour(), function () use ($group, $organisation, $days, $limit) {
-            return [
-                'days'          => $days,
-                'opportunities' => $this->compute($group, $organisation, $days, $limit),
-            ];
-        });
+        if ($refresh) {
+            $opportunities = $build();
+            Cache::put($cacheKey, $opportunities, now()->addHours(6));
+
+            return $opportunities;
+        }
+
+        return Cache::remember($cacheKey, now()->addHour(), $build);
     }
 
     protected function compute(Group $group, ?Organisation $organisation, int $days, int $limit): array

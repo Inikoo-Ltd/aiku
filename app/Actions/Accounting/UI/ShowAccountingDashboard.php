@@ -65,21 +65,21 @@ class ShowAccountingDashboard extends OrgAction
                 ],
 
 
-                'payment_methods' => [
+                'payment_methods' => fn () => [
                     'periods' => GetPaymentMethodsPeriods::run($organisation),
                     'route'   => [
                         'name'       => 'grp.org.accounting.payments.methods.index',
                         'parameters' => ['organisation' => $organisation->slug],
                     ],
                 ],
-                'invoice_countries' => [
+                'invoice_countries' => fn () => [
                     'periods' => GetInvoiceCountriesPeriods::run($organisation),
                     'route'   => [
                         'name'       => 'grp.org.accounting.invoices_by_country.index',
                         'parameters' => ['organisation' => $organisation->slug],
                     ],
                 ],
-                'uncostedStockDeliveries' => GetUncostedStockDeliveriesCard::run($organisation),
+                'uncostedStockDeliveries' => fn () => GetUncostedStockDeliveriesCard::run($organisation),
                 'currency'                => $organisation->currency->code,
                 'routes'                  => collect([
                     'cash'          => 'grp.org.accounting.cash.index',

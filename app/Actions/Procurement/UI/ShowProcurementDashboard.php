@@ -200,17 +200,21 @@ class ShowProcurementDashboard extends OrgAction
 
     private function getStockLevels(?string $source): array
     {
-        $pipeline = GetStockOutsPipeline::run($this->organisation, $source);
+        $stockOuts    = GetStockOutsPipeline::make();
+        $coverBuckets = GetOrganisationStockCoverBuckets::make();
+        $bucketOf     = $stockOuts->bucketOf($this->organisation, $source);
+        $counts       = array_count_values($bucketOf);
+        $pipeline     = $stockOuts->summarise($bucketOf, $stockOuts->inboundLines(array_keys($bucketOf)));
 
-        return collect(GetOrganisationStockCoverBuckets::run($this->organisation, null, $source))
-            ->map(fn (array $bucket) => [
-                'bucket' => $bucket['bucket'],
-                'label'  => $bucket['label'],
-                'description' => $bucket['description'],
-                'tone'   => $bucket['tone'],
-                'count'  => $bucket['count'],
-                ...($pipeline[$bucket['bucket']] ?? ['in_transit' => 0, 'arrivals' => []]),
-                'route'  => $this->dashboardRoute('grp.org.procurement.stock_cover.index', ['elements[cover]' => $bucket['bucket']]),
+        return collect(GetOrganisationStockCoverBuckets::BUCKETS)
+            ->map(fn (array $meta, string $bucket) => [
+                'bucket' => $bucket,
+                'label'  => $coverBuckets->bucketLabel($bucket),
+                'description' => $coverBuckets->bucketDescription($bucket),
+                'tone'   => $meta['tone'],
+                'count'  => $counts[$bucket] ?? 0,
+                ...($pipeline[$bucket] ?? ['in_transit' => 0, 'arrivals' => []]),
+                'route'  => $this->dashboardRoute('grp.org.procurement.stock_cover.index', ['elements[cover]' => $bucket]),
             ])->values()->all();
     }
 

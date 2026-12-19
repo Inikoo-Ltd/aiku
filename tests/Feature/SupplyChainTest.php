@@ -1512,6 +1512,33 @@ test('UI supply chain overview stock levels match the stock cover buckets and pi
     }
 });
 
+test('supply chain overview reads the stock levels and purchase order journey the scheduled warm-up built', function () {
+    $this->withoutExceptionHandling();
+    $stockLevelsKey = 'supply-chain-overview:stock-levels-by-organisation:v7:'.group()->id;
+    $poJourneyKey   = 'supply-chain-overview:po-journey:'.group()->id;
+    Illuminate\Support\Facades\Cache::forget($stockLevelsKey);
+    Illuminate\Support\Facades\Cache::forget($poJourneyKey);
+
+    $this->artisan('supply-chain:warm-overview')->assertSuccessful();
+    $warmed = Illuminate\Support\Facades\Cache::get($stockLevelsKey);
+    expect($warmed)->toHaveKeys(['all', ...array_keys(GetOrganisationStockCoverBuckets::SOURCES)])
+        ->and(Illuminate\Support\Facades\Cache::get($poJourneyKey))->toHaveKeys(['currency', 'summary', 'blockages', 'route']);
+
+    $warmed['all'][0]['levels'][0]['count'] = 999_999;
+    Illuminate\Support\Facades\Cache::put($stockLevelsKey, $warmed, 600);
+    $journey                    = Illuminate\Support\Facades\Cache::get($poJourneyKey);
+    $journey['summary']['open'] = 424_242;
+    Illuminate\Support\Facades\Cache::put($poJourneyKey, $journey, 600);
+
+    $this->get(route('grp.supply-chain.overview'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+            ->where('stockLevelsByOrganisation.0.levels.0.count', 999_999)
+            ->where('poJourney.summary.open', 424_242)));
+
+    Illuminate\Support\Facades\Cache::forget($stockLevelsKey);
+    Illuminate\Support\Facades\Cache::forget($poJourneyKey);
+});
+
 test('supply chain navigation lists every supplier in one menu', function () {
     $navigation = GetGroupNavigation::run($this->adminGuest->getUser());
 

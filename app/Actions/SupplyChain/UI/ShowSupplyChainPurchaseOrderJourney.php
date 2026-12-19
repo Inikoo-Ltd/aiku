@@ -64,6 +64,16 @@ class ShowSupplyChainPurchaseOrderJourney extends OrgAction
         return [];
     }
 
+    /**
+     * The unfiltered journey of a group, for the supply chain overview's scheduled warm-up, which has no user.
+     */
+    public function forGroup(Group $group): array
+    {
+        $this->group = $group;
+
+        return $this->handle(ActionRequest::create('/'));
+    }
+
     public function handle(ActionRequest $request, ?Agent $agent = null): array
     {
         $today   = now()->startOfDay();

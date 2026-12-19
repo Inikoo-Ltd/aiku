@@ -82,6 +82,8 @@ class IndexWebpagesPerformance extends OrgAction
         if ($prefix) {
             InertiaTable::updateQueryBuilderParameters($prefix);
         }
+        $sort           = request()->input(config('query-builder.parameters.sort'));
+        $sortsByQueries = str_contains(is_array($sort) ? implode(',', $sort) : (string) $sort, 'search_queries');
 
         $performance = DB::table('webpage_time_series')
             ->join('webpage_time_series_records', 'webpage_time_series_records.webpage_time_series_id', '=', 'webpage_time_series.id')
@@ -164,7 +166,7 @@ class IndexWebpagesPerformance extends OrgAction
             ->where('webpages.website_id', $website->id)
             ->leftJoinSub($performance, 'performance', 'performance.webpage_id', '=', 'webpages.id')
             ->leftJoinSub($search, 'search', 'search.webpage_id', '=', 'webpages.id')
-            ->leftJoinSub($queries, 'queries', 'queries.webpage_id', '=', 'webpages.id')
+            ->when($sortsByQueries, fn ($query) => $query->leftJoinSub($queries, 'queries', 'queries.webpage_id', '=', 'webpages.id'))
             ->leftJoinSub($backlinks, 'backlinks', 'backlinks.target_webpage_id', '=', 'webpages.id')
             ->leftJoinSub($aiPrompts, 'ai_prompts', 'ai_prompts.webpage_id', '=', 'webpages.id')
             ->leftJoin('search_console_webpage_inspections as inspections', 'inspections.webpage_id', '=', 'webpages.id')
@@ -179,7 +181,7 @@ class IndexWebpagesPerformance extends OrgAction
             ->leftJoin('shops', 'webpages.shop_id', '=', 'shops.id')
             ->leftJoin('websites', 'webpages.website_id', '=', 'websites.id');
 
-        return $queryBuilder
+        $queryBuilder = $queryBuilder
             ->defaultSort('-visitors')
             ->select([
                 'webpages.id',
@@ -205,7 +207,8 @@ class IndexWebpagesPerformance extends OrgAction
             ->selectRaw('CASE WHEN search.search_impressions > 0 THEN ROUND(search.search_weighted_position / search.search_impressions, 1) END as search_position')
             ->selectRaw('CASE WHEN performance.page_views > 0 THEN ROUND(performance.total_time_on_page / performance.page_views) ELSE 0 END as avg_time_on_page')
             ->selectRaw('CASE WHEN performance.entrances > 0 THEN ROUND(performance.purchases * 100.0 / performance.entrances, 2) ELSE 0 END as conversion_rate')
-            ->selectRaw('COALESCE(queries.search_queries, 0) as search_queries')
+            ->selectRaw($sortsByQueries ? 'COALESCE(queries.search_queries, 0) as search_queries' : '0 as search_queries')
+            ->selectRaw('count(*) over () as total_rows')
             ->selectRaw('COALESCE(backlinks.backlinks, 0) as backlinks')
             ->selectRaw('COALESCE(backlinks.referring_domains, 0) as referring_domains')
             ->selectRaw('COALESCE(ai_prompts.ai_prompts, 0) as ai_prompts')
@@ -236,9 +239,37 @@ class IndexWebpagesPerformance extends OrgAction
                         default    => null,
                     };
                 }),
-            ])
-            ->withPaginator($prefix, tableName: request()->route()->getName())
-            ->withQueryString();
+            ]);
+
+        $paginator = $this->paginate($queryBuilder, $prefix);
+
+        if (!$sortsByQueries && $paginator->isNotEmpty()) {
+            $searchQueries = $queries->whereIn('webpage_id', $paginator->getCollection()->pluck('id'))->get()->pluck('search_queries', 'webpage_id');
+            $paginator->getCollection()->each(fn (Webpage $webpage) => $webpage->search_queries = (int) ($searchQueries[$webpage->id] ?? 0));
+        }
+
+        return $paginator;
+    }
+
+    /**
+     * The page's rows carry the table's total (count(*) over ()), so the joins are worked out once
+     * instead of again for the paginator's count; only a page past the end needs the count query.
+     * The distinct search queries are counted for the rows shown, unless the table is sorted by them.
+     */
+    private function paginate(QueryBuilder $queryBuilder, ?string $prefix): LengthAwarePaginator
+    {
+        $perPage  = QueryBuilder::recordsPerPage($prefix, tableName: request()->route()?->getName());
+        $pageName = $prefix ? $prefix.'Page' : 'page';
+        $page     = LengthAwarePaginator::resolveCurrentPage($pageName);
+        $count    = $queryBuilder->clone()->toBase();
+        $rows     = $queryBuilder->orderBy('webpages.id')->forPage($page, $perPage)->get();
+        $total    = $rows->isEmpty() ? $count->getCountForPagination() : (int) $rows->first()->total_rows;
+        $rows->each(fn (Webpage $webpage) => $webpage->offsetUnset('total_rows'));
+
+        return (new LengthAwarePaginator($rows, $total, $perPage, $page, [
+            'path'     => LengthAwarePaginator::resolveCurrentPath(),
+            'pageName' => $pageName,
+        ]))->withQueryString();
     }
 
     public function tableStructure(?string $prefix = null): Closure

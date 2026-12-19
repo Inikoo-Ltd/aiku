@@ -49,8 +49,10 @@ class GetWebsitesEdgeTraffic
         [$from, $to, $days]             = $this->window($days);
         $beaconFrom                     = $this->beaconFrom($from);
 
+        $visitors = $this->visitorTotals($chosen, $beaconFrom, $to);
+
         $daily = $this->edgeDays($chosen, $from, $to);
-        foreach ($this->humanDays($chosen, $from, $beaconFrom, $to) as $date => $humans) {
+        foreach ($this->humanDays($chosen, $from, $to, $visitors) as $date => $humans) {
             $daily[$date] = [...($daily[$date] ?? []), ...$humans];
         }
         ksort($daily);
@@ -66,7 +68,7 @@ class GetWebsitesEdgeTraffic
                 ['date' => '2026-11-01', 'label' => __('Edge cache 24 h for everyone')],
             ],
             'daily'         => collect($daily)->map(fn (array $day, string $date) => ['date' => $date, ...$day])->values()->all(),
-            'countries'     => $this->countries($chosen, $beaconFrom, $from, $to),
+            'countries'     => $this->countries($chosen, $from, $to, $visitors),
         ];
     }
 
@@ -142,7 +144,7 @@ class GetWebsitesEdgeTraffic
      *
      * @return array<string, array<string, int|null>>
      */
-    protected function humanDays(Collection $websites, $from, $beaconFrom, $to): array
+    protected function humanDays(Collection $websites, $from, $to, Collection $visitors): array
     {
         $days = DB::table('website_time_series_records as records')
             ->join('website_time_series as series', 'series.id', 'records.website_time_series_id')
@@ -156,12 +158,7 @@ class GetWebsitesEdgeTraffic
             ->mapWithKeys(fn (object $row) => [$row->period => ['sessions' => (int) $row->sessions, 'page_views' => (int) $row->page_views, 'logged_in_sessions' => null]])
             ->all();
 
-        DB::table('website_visitors')
-            ->whereIn('website_id', $websites->pluck('id'))
-            ->whereBetween('first_seen_at', [$beaconFrom, $to])
-            ->groupBy(DB::raw('CAST(first_seen_at AS DATE)'))
-            ->select(DB::raw('CAST(first_seen_at AS DATE) as date'), DB::raw('COUNT(*) as sessions'), DB::raw('COUNT(*) FILTER (WHERE web_user_id IS NOT NULL) as logged_in'))
-            ->get()
+        $visitors->where('by_country', false)
             ->each(function (object $row) use (&$days) {
                 $days[$row->date]['sessions']           = (int) $row->sessions;
                 $days[$row->date]['logged_in_sessions'] = (int) $row->logged_in;
@@ -177,7 +174,7 @@ class GetWebsitesEdgeTraffic
      *
      * @return array<int, array{code: string|null, sessions: int, logged_in_sessions: int, edge_requests: int|null, edge_requests_hit: int|null}>
      */
-    protected function countries(Collection $websites, $beaconFrom, $from, $to): array
+    protected function countries(Collection $websites, $from, $to, Collection $visitors): array
     {
         $edge = DB::table('website_edge_country_days')
             ->whereIn('website_id', $websites->pluck('id'))
@@ -187,20 +184,33 @@ class GetWebsitesEdgeTraffic
             ->get()
             ->keyBy('country');
 
+        return $visitors->where('by_country', true)
+            ->sortByDesc('sessions')
+            ->take(15)
+            ->map(fn (object $row) => [
+                'code'               => $row->country_code,
+                'sessions'           => (int) $row->sessions,
+                'logged_in_sessions' => (int) $row->logged_in,
+                'edge_requests'      => $edge[$row->country_code]->requests ?? null,
+                'edge_requests_hit'  => $edge[$row->country_code]->requests_hit ?? null,
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * The beacon's visits per day and per country, read in one pass over the visitor rows.
+     *
+     * @return Collection<int, object{by_country: bool, date: string|null, country_code: string|null, sessions: int, logged_in: int}>
+     */
+    protected function visitorTotals(Collection $websites, $beaconFrom, $to): Collection
+    {
         return DB::table('website_visitors')
             ->whereIn('website_id', $websites->pluck('id'))
             ->whereBetween('first_seen_at', [$beaconFrom, $to])
-            ->groupBy('country_code')
-            ->orderByDesc('sessions')
-            ->limit(15)
-            ->select('country_code as code', DB::raw('COUNT(*)::int as sessions'), DB::raw('COUNT(*) FILTER (WHERE web_user_id IS NOT NULL)::int as logged_in_sessions'))
-            ->get()
-            ->map(fn (object $row) => [
-                ...(array) $row,
-                'edge_requests'     => $edge[$row->code]->requests ?? null,
-                'edge_requests_hit' => $edge[$row->code]->requests_hit ?? null,
-            ])
-            ->all();
+            ->groupByRaw('grouping sets ((CAST(first_seen_at AS DATE)), (country_code))')
+            ->selectRaw('grouping(country_code) = 0 as by_country, CAST(first_seen_at AS DATE) as date, country_code, COUNT(*) as sessions, COUNT(*) FILTER (WHERE web_user_id IS NOT NULL) as logged_in')
+            ->get();
     }
 
     /**

@@ -546,6 +546,7 @@ class GetSocialMediaPerformance
     private function adMetrics(Currency $currency, Collection $shops, array $adTypes, ?Carbon $from, ?Carbon $to, string $groupBy): Collection
     {
         $sourceCurrencies = [];
+        $rates            = [];
         $foreignDate      = 'CASE WHEN m.source_currency_id IS NULL OR m.source_currency_id = ? THEN NULL ELSE m.date END';
 
         return DB::table('traffic_source_campaign_metrics as m')
@@ -558,10 +559,10 @@ class GetSocialMediaPerformance
             ->groupByRaw('1, 2, 3')
             ->selectRaw("$groupBy as bucket, m.source_currency_id, $foreignDate as rate_date, SUM(m.impressions) as impressions, SUM(m.clicks) as clicks, SUM(m.conversions) as meta_purchases, SUM(m.source_conversions_value) as meta_value, SUM(m.source_cost) as meta_cost, SUM(m.registrations) as meta_registrations, SUM(CASE WHEN m.registrations IS NOT NULL THEN m.source_cost ELSE 0 END) as meta_registration_cost", [$currency->id])
             ->get()
-            ->each(function (object $row) use ($currency, &$sourceCurrencies) {
+            ->each(function (object $row) use ($currency, &$sourceCurrencies, &$rates) {
                 $rate = $row->rate_date === null
                     ? 1.0
-                    : (float) GetHistoricCurrencyExchange::run($sourceCurrencies[$row->source_currency_id] ??= Currency::find($row->source_currency_id), $currency, Carbon::parse($row->rate_date));
+                    : ($rates[$row->source_currency_id.'|'.$row->rate_date] ??= (float) GetHistoricCurrencyExchange::run($sourceCurrencies[$row->source_currency_id] ??= Currency::find($row->source_currency_id), $currency, Carbon::parse($row->rate_date)));
 
                 $row->meta_value = $row->meta_value * $rate;
                 $row->meta_cost  = $row->meta_cost * $rate;

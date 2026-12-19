@@ -29,13 +29,22 @@ class GetStockOutsPipeline
      */
     public function handle(Organisation $organisation, ?string $source = null): array
     {
-        $buckets  = GetOrganisationStockCoverBuckets::make();
-        $bucketOf = $buckets->scope(DB::table('org_stocks'), $organisation, null, $source)
+        $bucketOf = $this->bucketOf($organisation, $source);
+
+        return $this->summarise($bucketOf, $this->inboundLines(array_keys($bucketOf)));
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function bucketOf(Organisation $organisation, ?string $source = null): array
+    {
+        $buckets = GetOrganisationStockCoverBuckets::make();
+
+        return $buckets->scope(DB::table('org_stocks'), $organisation, null, $source)
             ->selectRaw('org_stocks.id, '.$buckets->bucketExpression().' as bucket')
             ->pluck('bucket', 'id')
             ->all();
-
-        return $this->summarise($bucketOf, $this->inboundLines(array_keys($bucketOf)));
     }
 
     /**

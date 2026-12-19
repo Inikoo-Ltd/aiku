@@ -10,13 +10,18 @@ namespace App\Actions\SysAdmin;
 
 use App\Enums\Helpers\TimeSeries\TimeSeriesFrequencyEnum;
 use App\Models\SysAdmin\Group;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Lorisleiva\Actions\Concerns\AsObject;
+use Laravel\Nightwatch\Facades\Nightwatch;
+use Lorisleiva\Actions\Concerns\AsAction;
+use Throwable;
 
 class GetUsersInsights
 {
-    use AsObject;
+    use AsAction;
+
+    public string $commandSignature = 'sysadmin:refresh-request-shares';
 
     public function handle(Group $group, int $days = 30): array
     {
@@ -27,12 +32,64 @@ class GetUsersInsights
         );
     }
 
+    /**
+     * Devices and browsers of the period's requests read a quarter of the 33 million user_requests rows
+     * (an index does not help at that share), so they are refreshed every six hours by the scheduler
+     * (this command) and the dashboard only reads them.
+     *
+     * @return array{devices: \Illuminate\Support\Collection<int, object>, browsers: \Illuminate\Support\Collection<int, object>}
+     */
+    public function requestShares(Group $group, int $days = 30, bool $refresh = false): array
+    {
+        $key   = "sysadmin-request-shares-{$group->id}-{$days}";
+        $build = function () use ($group, $days) {
+            $base = DB::table('user_requests')
+                ->where('user_requests.group_id', $group->id)
+                ->where('user_requests.date', '>=', now()->subDays($days));
+
+            return [
+                'devices'  => (clone $base)
+                    ->selectRaw("coalesce(nullif(device, ''), 'unknown') as device, count(*) as requests")
+                    ->groupBy('device')
+                    ->orderByDesc('requests')
+                    ->limit(10)
+                    ->get(),
+                'browsers' => (clone $base)
+                    ->selectRaw("coalesce(nullif(browser, ''), 'unknown') as browser, count(*) as requests")
+                    ->groupBy('browser')
+                    ->orderByDesc('requests')
+                    ->limit(10)
+                    ->get(),
+            ];
+        };
+
+        if ($refresh) {
+            $shares = $build();
+            Cache::put($key, $shares, now()->addHours(7));
+
+            return $shares;
+        }
+
+        return Cache::remember($key, now()->addHours(7), $build);
+    }
+
+    public function asCommand(Command $command): int
+    {
+        Nightwatch::dontSample();
+
+        Group::query()->each(function (Group $group) {
+            try {
+                $this->requestShares($group, refresh: true);
+            } catch (Throwable $e) {
+                report($e);
+            }
+        });
+
+        return 0;
+    }
+
     protected function compute(Group $group, int $days): array
     {
-        $base = DB::table('user_requests')
-            ->where('user_requests.group_id', $group->id)
-            ->where('user_requests.date', '>=', now()->subDays($days));
-
         $activeToday = DB::table('user_requests')
             ->where('group_id', $group->id)
             ->where('date', '>=', now()->startOfDay())
@@ -56,19 +113,7 @@ class GetUsersInsights
             ->limit(10)
             ->get();
 
-        $devices = (clone $base)
-            ->selectRaw("coalesce(nullif(device, ''), 'unknown') as device, count(*) as requests")
-            ->groupBy('device')
-            ->orderByDesc('requests')
-            ->limit(10)
-            ->get();
-
-        $browsers = (clone $base)
-            ->selectRaw("coalesce(nullif(browser, ''), 'unknown') as browser, count(*) as requests")
-            ->groupBy('browser')
-            ->orderByDesc('requests')
-            ->limit(10)
-            ->get();
+        ['devices' => $devices, 'browsers' => $browsers] = $this->requestShares($group, $days);
 
         return [
             'days'          => $days,

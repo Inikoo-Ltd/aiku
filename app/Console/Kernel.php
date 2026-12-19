@@ -140,6 +140,8 @@ class Kernel extends ConsoleKernel
         $schedule->command('webpages:break_new_in_pages_cache')->dailyAt('03:10')->timezone('Europe/London')->onOneServer()->withoutOverlapping();
         $schedule->command('accounting:refresh-payment-methods-dashboard')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('accounting:refresh-invoice-countries-dashboard')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
+        $schedule->command('sysadmin:refresh-request-shares')->everySixHours()->onOneServer()->withoutOverlapping()->runInBackground();
+        $schedule->command('supply-chain:warm-overview')->everyTwoHours()->onOneServer()->withoutOverlapping()->runInBackground();
         $schedule->command('procurement:send-minimum-poke-digests')->everyFifteenMinutes()->onOneServer()->withoutOverlapping();
         $schedule->command('e-invoices:poll')->everyTenMinutes()->onOneServer()->withoutOverlapping(30)->runInBackground();
         $schedule->command('e-invoices:fetch-received sk')->everyFifteenMinutes()->onOneServer()->withoutOverlapping(60)->runInBackground();
