@@ -412,3 +412,25 @@ test('a file uploaded through a signed link is attached to a held pending deploy
     $ticket->refresh()->update(['status' => TicketStatusEnum::IN_PROGRESS]);
     AikuServer::actingAs($this->user)->tool(TicketsTool::class, ['reference' => $ticket->reference])->assertOk()->assertDontSee('held_comment');
 });
+
+test('opening a ticket costs the same queries whether its thread has one comment with screenshots or many', function () {
+    $ticket = StoreTicket::make()->action($this->group, ['subject' => 'A long thread with screenshots']);
+    $queriesToOpen = function () use ($ticket): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        get(route('grp.tickets.show', $ticket->reference))->assertOk();
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    StoreTicketComment::make()->action($ticket, $this->user, ['body' => 'First', 'images' => [UploadedFile::fake()->image('one.png')]]);
+    $queriesToOpen();
+    $queriesWithOneComment = $queriesToOpen();
+
+    foreach (['Second', 'Third', 'Fourth'] as $body) {
+        StoreTicketComment::make()->action($ticket, $this->user, ['body' => $body, 'images' => [UploadedFile::fake()->image('more.png')]]);
+    }
+
+    expect($queriesToOpen())->toBe($queriesWithOneComment);
+});

@@ -1,4 +1,6 @@
 {
+    "Loading printers…": "プリンターを読み込み中…",
+    "The printers could not be loaded, open the list to try again": "プリンターを読み込めませんでした。リストを開いてもう一度お試しください",
     "Verba is now Verba Desktop": "Verba は Verba Desktop になりました",
     "This Verba window from Chrome no longer works.": "Chrome から開いたこの Verba ウィンドウは使えなくなりました。",
     "Download Verba Desktop and install it.": "Verba Desktop をダウンロードしてインストールしてください。",

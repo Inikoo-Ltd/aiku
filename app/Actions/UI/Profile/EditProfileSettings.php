@@ -12,16 +12,13 @@ use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\WithChatAgentAuthorisation;
 use App\Actions\Helpers\TimeZone\Json\IndexTimeZones;
-use App\Actions\Dispatching\Printer\Json\GetPrintNodePrinters;
 use App\Actions\Helpers\Language\UI\GetLanguagesOptions;
 use App\Actions\SysAdmin\User\GetUserOrderAlerts;
-use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Enums\Ordering\Order\OrderAlertTypeEnum;
 use App\Actions\UI\WithInertia;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -45,29 +42,6 @@ class EditProfileSettings
 
     public function generateBlueprint(User $user): array
     {
-        try {
-            $cacheKey = "user_printers_" . $user->id;
-            $printers = cache()->remember($cacheKey, now()->addMinutes(), function () {
-                return GetPrintNodePrinters::make()->action([])->map(function ($printer) {
-
-                    $state = $printer->state;
-                    if ($printer->state == 'offline') {
-                        $state = '🚫';
-                    } elseif ($printer->state == 'online') {
-                        $state = '✅';
-                    }
-
-                    return [
-                        'value' => $printer->id,
-                        'label' => '['.$printer->id.'] '.$printer->name . ' (' . $printer->computer->name . ')'  . ' ' . $state,
-                    ];
-                })->values()->toArray();
-            });
-        } catch (\Throwable $e) {
-            Log::error('Failed to fetch printers: ' . $e->getMessage());
-            $printers = [];
-        }
-
         $organisations = $user->authorisedOrganisations()
             ->orderBy('organisations.name')
             ->get(['organisations.id', 'organisations.slug', 'organisations.code', 'organisations.name'])
@@ -263,7 +237,8 @@ class EditProfileSettings
                                 'type'     => 'select_printer',
                                 'label'    => __('Preferred printer'),
                                 'required' => false,
-                                'options'  => $printers,
+                                'options'  => [],
+                                'fetchRoute' => ['name' => 'grp.profile.printers'],
                                 'value'    => Arr::get($user->settings, 'preferred_printer_id'),
                             ],
                             'preferred_leaflet_printer' => [
@@ -271,7 +246,8 @@ class EditProfileSettings
                                 'label'       => __('Leaflet printer'),
                                 'information' => __('Printer used for inserts and leaflets. Leave empty to use your preferred printer.'),
                                 'required'    => false,
-                                'options'     => $printers,
+                                'options'     => [],
+                                'fetchRoute'  => ['name' => 'grp.profile.printers'],
                                 'value'       => Arr::get($user->settings, 'preferred_leaflet_printer_id'),
                             ],
                         ],
@@ -301,9 +277,6 @@ class EditProfileSettings
                         "name"       => "grp.models.profile.update"
                     ],
                 ],
-            ],
-            'auth'          => [
-                'user' => GetLoggedUser::run($user),
             ],
         ];
     }

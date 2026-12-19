@@ -34,6 +34,7 @@ use App\Models\SysAdmin\User;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
 use Lorisleiva\Actions\ActionRequest;
@@ -151,14 +152,20 @@ class ShowTicket extends OrgAction
     /**
      * @return array<int, array{username: string, name: string|null, suggested: bool, is_customer: bool}>
      */
-    public function mentionableFor(Ticket $ticket): array
+    public function mentionableFor(Ticket $ticket, ?Collection $leadEngineers = null): array
     {
-        $involvedStaffIds = collect([$ticket->reporter_type === 'User' ? $ticket->reporter : null, $ticket->assignee()->first()])
-            ->merge($ticket->collaborators()->get())
-            ->merge(GetTicketBadgeData::leadEngineers($ticket->group_id))
+        $involvedStaffIds = collect([$ticket->reporter_type === 'User' ? $ticket->reporter : null, $ticket->assignee])
+            ->merge($ticket->collaborators)
+            ->merge($leadEngineers ?? GetTicketBadgeData::leadEngineers($ticket->group_id))
             ->filter(fn ($person) => $person instanceof User)
             ->pluck('id')
             ->unique()
+            ->all();
+
+        $directlyVisibleIds = collect([$ticket->assignee_id, $ticket->reporter_type === 'User' ? $ticket->reporter_id : null])
+            ->merge($ticket->collaborators->pluck('id'))
+            ->filter()
+            ->map(fn ($id) => (int) $id)
             ->all();
 
         $customer = $ticket->reporter_type === 'WebUser' && $ticket->customer?->slug
@@ -169,7 +176,7 @@ class ShowTicket extends OrgAction
             ->where('status', true)
             ->orderBy('username')
             ->get(['id', 'username', 'contact_name', 'group_id'])
-            ->when($ticket->is_confidential, fn ($users) => $users->filter(fn (User $mentionableUser) => $ticket->isVisibleTo($mentionableUser)))
+            ->when($ticket->is_confidential, fn ($users) => $users->filter(fn (User $mentionableUser) => in_array($mentionableUser->id, $directlyVisibleIds, true) || Ticket::canBeAssignedBy($mentionableUser)))
             ->map(fn (User $mentionableUser) => [
                 'username'    => $mentionableUser->username,
                 'name'        => $mentionableUser->contact_name,
@@ -186,9 +193,9 @@ class ShowTicket extends OrgAction
         return Inertia::render(
             'Tickets/Ticket',
             [
-                'breadcrumbs' => $this->getBreadcrumbs($ticket),
+                'breadcrumbs' => fn () => $this->getBreadcrumbs($ticket),
                 'title'       => $ticket->reference,
-                'navigation'  => [
+                'navigation'  => fn () => [
                     'previous' => $this->getPrevious($ticket),
                     'next'     => $this->getNext($ticket),
                 ],
@@ -198,9 +205,9 @@ class ShowTicket extends OrgAction
                     'icon'  => ['fal', 'fa-life-ring'],
                     'wrapped_actions' => Ticket::canBeAssignedBy(request()->user()) ? [['type' => 'button', 'key' => 'delete']] : [],
                 ],
-                'comments'    => TicketCommentResource::collection($ticket->commentsVisibleTo(request()->user())->with('author', 'ticket')->orderByDesc('id')->get())->toArray(request()),
-                'timeline'    => $this->timeline($ticket),
-                'can_rate'    => RateTicket::canRate($ticket, request()->user()),
+                'comments'    => fn () => $this->commentsFor($ticket, request()->user()),
+                'timeline'    => fn () => $this->timeline($ticket),
+                'can_rate'    => fn () => RateTicket::canRate($ticket, request()->user()),
                 'comments_newest_first' => (bool) data_get(request()->user()->settings, 'ticket_comments_newest_first', true),
                 'history_newest_first'  => (bool) data_get(request()->user()->settings, 'ticket_history_newest_first', true),
                 ...$this->controlProps($ticket),
@@ -209,8 +216,18 @@ class ShowTicket extends OrgAction
     }
 
     /**
-     * @return array<string, mixed>
+     * Newest first, each with its files and the ticket already set, so a long thread is one query for comments, one for their files.
+     *
+     * @return array<int, array<string, mixed>>
      */
+    public function commentsFor(Ticket $ticket, mixed $viewer): array
+    {
+        $comments = $ticket->commentsVisibleTo($viewer)->with('author', 'media')->orderByDesc('id')->get()
+            ->each(fn ($comment) => $comment->setRelation('ticket', $ticket));
+
+        return TicketCommentResource::collection($comments)->toArray(request());
+    }
+
     /**
      * The comment waiting for the next deployment, for the side panel to show and edit.
      *
@@ -234,57 +251,61 @@ class ShowTicket extends OrgAction
 
     public function controlProps(Ticket $ticket): array
     {
-        $user      = request()->user();
-        $engineers = GetTicketBadgeData::engineers($ticket->group_id)->loadMissing('image');
-        $qaUsers   = GetTicketBadgeData::qaUsers($ticket->group_id)->loadMissing('image');
+        $user = request()->user();
 
         return [
-            'ticket'  => array_merge(TicketResource::make($ticket)->toArray(request()), [
+            'ticket'  => fn () => array_merge(TicketResource::make($ticket)->toArray(request()), [
                 'deploy_comment'    => $this->deployCommentFor($ticket),
                 'ticket_project_id' => $ticket->ticket_project_id,
                 'ticket_project_milestone_id' => $ticket->ticket_project_milestone_id,
                 'project'           => $ticket->project ? ['name' => $ticket->project->name, 'slug' => $ticket->project->slug] : null,
             ]),
-            'options' => [
-                'statuses'   => collect(TicketStatusEnum::labels())->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values(),
-                'priorities' => collect(ChatPriorityEnum::labels())->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values(),
-                'tags'       => Ticket::knownTags($ticket->group_id),
-                'kinds'      => collect(TicketKindEnum::labels())->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values(),
-                'modules'    => collect(TicketModuleEnum::labels())->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values(),
-                'projects'   => TicketProject::where('group_id', $ticket->group_id)
-                    ->where(fn ($query) => $query->whereIn('status', [TicketProjectStatusEnum::ACTIVE, TicketProjectStatusEnum::ON_HOLD])->orWhere('id', $ticket->ticket_project_id))
-                    ->orderBy('name')
-                    ->get(['id', 'name'])
-                    ->map(fn (TicketProject $project) => ['label' => $project->name, 'value' => $project->id]),
-                'milestones' => $ticket->project?->milestones()->get(['id', 'name'])->map(fn ($milestone) => ['label' => $milestone->name, 'value' => $milestone->id])->values() ?? [],
-                'qa_users'      => $qaUsers
-                    ->map(fn (User $person) => [
-                        'label'  => strtok((string) ($person->contact_name ?: $person->username), ' '),
-                        'value'  => $person->id,
-                        'avatar' => $person->imageSources(48, 48),
-                    ])->sortBy('label')->values(),
-                'collaborators' => $engineers
-                    ->merge($qaUsers)
-                    ->unique('id')
-                    ->map(fn (User $person) => [
-                        'label'  => $person->contact_name ?: $person->username,
-                        'value'  => $person->id,
-                        'avatar' => $person->imageSources(48, 48),
-                    ])->sortBy('label')->values(),
-                'assignees'  => $engineers
-                    ->map(fn (User $engineer) => [
-                        'label'  => strtok((string) ($engineer->contact_name ?: $engineer->username), ' '),
-                        'value'  => $engineer->id,
-                        'avatar' => $engineer->imageSources(48, 48),
-                        'is_me'  => $engineer->id === $user->id,
-                    ])->sortBy('label')->values(),
-                'developers' => $engineers
-                    ->map(fn (User $engineer) => [
-                        'username' => $engineer->username,
-                        'name'     => $engineer->contact_name ?: $engineer->username,
-                    ])->sortBy('name')->values(),
-                'mentionable' => $this->mentionableFor($ticket),
-            ],
+            'options' => function () use ($ticket, $user) {
+                $staff     = GetTicketBadgeData::ticketStaff($ticket->group_id);
+                $engineers = $staff['engineers'];
+                $qaUsers   = $staff['qa_users'];
+
+                return [
+                    'statuses'   => collect(TicketStatusEnum::labels())->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values(),
+                    'priorities' => collect(ChatPriorityEnum::labels())->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values(),
+                    'tags'       => Ticket::knownTags($ticket->group_id),
+                    'kinds'      => collect(TicketKindEnum::labels())->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values(),
+                    'modules'    => collect(TicketModuleEnum::labels())->map(fn ($label, $value) => ['label' => $label, 'value' => $value])->values(),
+                    'projects'   => TicketProject::where('group_id', $ticket->group_id)
+                        ->where(fn ($query) => $query->whereIn('status', [TicketProjectStatusEnum::ACTIVE, TicketProjectStatusEnum::ON_HOLD])->orWhere('id', $ticket->ticket_project_id))
+                        ->orderBy('name')
+                        ->get(['id', 'name'])
+                        ->map(fn (TicketProject $project) => ['label' => $project->name, 'value' => $project->id]),
+                    'milestones' => $ticket->project?->milestones()->get(['id', 'name'])->map(fn ($milestone) => ['label' => $milestone->name, 'value' => $milestone->id])->values() ?? [],
+                    'qa_users'      => $qaUsers
+                        ->map(fn (User $person) => [
+                            'label'  => strtok((string) ($person->contact_name ?: $person->username), ' '),
+                            'value'  => $person->id,
+                            'avatar' => $person->imageSources(48, 48),
+                        ])->sortBy('label')->values(),
+                    'collaborators' => $engineers
+                        ->merge($qaUsers)
+                        ->unique('id')
+                        ->map(fn (User $person) => [
+                            'label'  => $person->contact_name ?: $person->username,
+                            'value'  => $person->id,
+                            'avatar' => $person->imageSources(48, 48),
+                        ])->sortBy('label')->values(),
+                    'assignees'  => $engineers
+                        ->map(fn (User $engineer) => [
+                            'label'  => strtok((string) ($engineer->contact_name ?: $engineer->username), ' '),
+                            'value'  => $engineer->id,
+                            'avatar' => $engineer->imageSources(48, 48),
+                            'is_me'  => $engineer->id === $user->id,
+                        ])->sortBy('label')->values(),
+                    'developers' => $engineers
+                        ->map(fn (User $engineer) => [
+                            'username' => $engineer->username,
+                            'name'     => $engineer->contact_name ?: $engineer->username,
+                        ])->sortBy('name')->values(),
+                    'mentionable' => $this->mentionableFor($ticket, $staff['lead_engineers']),
+                ];
+            },
             'can_manage'             => Ticket::canBeManagedBy($user),
             'can_assign'             => $ticket->canChangeAssigneeBy($user),
             'can_take_over'          => $ticket->canBeTakenOverBy($user),
@@ -305,11 +326,11 @@ class ShowTicket extends OrgAction
             'can_comment_internally' => $ticket->canWriteEngineeringNotesBy($user),
             'closed_to_replies'      => $ticket->isClosedToRepliesFrom($user) ? $ticket->closedToRepliesMessage($user) : null,
             'can_edit_content'       => $ticket->canEditContentBy($user),
-            'attachment_gallery'     => $ticket->attachmentGalleryFor($user),
-            'came_from'              => GetStaffMessageLinks::make()->cameFrom($user, $ticket),
+            'attachment_gallery'     => fn () => $ticket->attachmentGalleryFor($user),
+            'came_from'              => fn () => GetStaffMessageLinks::make()->cameFrom($user, $ticket),
             'can_link'               => $ticket->canLinkBy($user),
-            'links'                  => $this->linksFor($ticket, $user),
-            'staff_tasks'            => $this->staffTasksFor($ticket, $user),
+            'links'                  => fn () => $this->linksFor($ticket, $user),
+            'staff_tasks'            => fn () => $this->staffTasksFor($ticket, $user),
             'link_types'             => TicketLinkTypeEnum::choices(),
             'linked_ticket_types'    => collect([TicketTypeEnum::ENGINEER, TicketTypeEnum::HELP])
                 ->map(fn (TicketTypeEnum $type) => ['label' => TicketTypeEnum::labels()[$type->value], 'value' => $type->value])

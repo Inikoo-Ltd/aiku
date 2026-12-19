@@ -1009,10 +1009,10 @@ test('a ticket page loads its engineer and QA lists once, with every avatar in o
     });
 
     request()->setUserResolver(fn () => $people->first());
-    $options = json_decode(json_encode(\App\Actions\Helpers\Ticket\UI\ShowTicket::make()->controlProps($ticket)['options']), true);
+    $options = json_decode(json_encode(value(\App\Actions\Helpers\Ticket\UI\ShowTicket::make()->controlProps($ticket)['options'])), true);
 
-    expect($avatarQueries)->toBe(2)
-        ->and($roleQueries)->toBe(3)
+    expect($avatarQueries)->toBe(1)
+        ->and($roleQueries)->toBe(1)
         ->and($options['qa_users'])->toBe($expected['qa_users'])
         ->and($options['collaborators'])->toBe($expected['collaborators'])
         ->and($options['assignees'])->toBe($expected['assignees'])

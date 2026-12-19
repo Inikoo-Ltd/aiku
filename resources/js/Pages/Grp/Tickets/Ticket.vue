@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { ticketRoute, ticketsRoute } from "@/Composables/useTicketsRoute"
-import { ref, computed, onMounted, onBeforeUnmount } from "vue"
+import { ref, computed, watch, onMounted, onBeforeUnmount } from "vue"
 import { Head, Link, router } from "@inertiajs/vue3"
 import axios from "axios"
 import { ctrans } from "@/Composables/useTrans"
@@ -26,7 +26,7 @@ import RecordCameFrom from "@/Components/Messaging/Records/RecordCameFrom.vue"
 import TicketLinks from "@/Components/Tickets/TicketLinks.vue"
 import TicketStaffTasks from "@/Components/Tickets/TicketStaffTasks.vue"
 import TicketForm from "@/Components/Tickets/TicketForm.vue"
-import { Dialog } from "primevue"
+import { Checkbox, Dialog } from "primevue"
 import TicketQuickLook from "@/Components/Tickets/TicketQuickLook.vue"
 import HistoryChangeModal from "@/Components/Tickets/HistoryChangeModal.vue"
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
@@ -113,7 +113,45 @@ const props = defineProps<{
     linked_ticket_types: { value: string; label: string }[]
 }>()
 
-useLiveTickets([], props.ticket.reference, undefined, props.ticket.id)
+const LIVE_PROPS = [
+    "ticket", "comments", "timeline", "can_rate", "can_manage", "can_assign", "can_take_over", "can_flag_confidential", "can_qa", "can_claim_qa",
+    "qa_held_by_another", "can_request_qa", "is_reporter", "can_comment_internally", "closed_to_replies", "can_edit_content", "can_change_kind_module",
+    "can_change_project", "can_update", "can_cancel_as_reporter", "can_reopen_as_reporter", "can_contribute", "can_manage_collaborators",
+    "can_preview_attachments", "attachment_gallery", "can_link", "came_from", "links", "staff_tasks",
+]
+
+useLiveTickets(LIVE_PROPS, props.ticket.reference, undefined, props.ticket.id)
+
+const optionsKey = computed(() => JSON.stringify([
+    props.ticket.ticket_project_id,
+    props.ticket.assignee_id,
+    props.ticket.is_confidential,
+    (props.ticket.collaborators ?? []).map((collaborator: { id?: number }) => collaborator.id),
+]))
+
+let optionsLoadedFor = optionsKey.value
+let optionsRetries = 0
+
+const reloadOptions = () => router.reload({
+    only: ["options"],
+    preserveScroll: true,
+    preserveState: true,
+    onFinish: () => setTimeout(() => {
+        if (optionsLoadedFor !== optionsKey.value && optionsRetries < 3) {
+            optionsRetries++
+            reloadOptions()
+        }
+    }, 2000),
+})
+
+watch([optionsKey, () => props.options], ([key, options], [, previousOptions]) => {
+    if (options !== previousOptions) {
+        optionsLoadedFor = key
+        optionsRetries = 0
+    } else if (key !== optionsLoadedFor) {
+        reloadOptions()
+    }
+})
 
 const saveTicketOrderSetting = (setting: "ticket_comments_newest_first" | "ticket_history_newest_first", isNewestFirst: boolean) => {
     axios.patch(route("grp.models.profile.update"), { [setting]: isNewestFirst })
@@ -181,7 +219,7 @@ const update = (field: string, value: unknown) => {
         <template #wrapped-delete>
             <div class="flex w-80 flex-col gap-3 whitespace-nowrap">
                 <label v-if="can_flag_confidential" class="flex items-center gap-x-2 text-sm text-gray-600 cursor-pointer">
-                    <input type="checkbox" :checked="ticket.is_confidential" class="rounded border-gray-300" @change="update('is_confidential', ($event.target as HTMLInputElement).checked)" />
+                    <Checkbox :model-value="ticket.is_confidential" binary @update:model-value="update('is_confidential', $event)" />
                     {{ ctrans("Confidential") }} <span class="text-xs text-gray-400">({{ ctrans("only reporter and lead engineers") }})</span>
                 </label>
                 <ModalConfirmationDelete
@@ -200,7 +238,7 @@ const update = (field: string, value: unknown) => {
     <div class="p-4 grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6">
         <div class="min-w-0 lg:col-span-2 space-y-4 pb-[26px] lg:border-r-2 lg:border-gray-300 lg:pr-6">
             <TicketRating :rating="ticket.rating" :rating-comment="ticket.rating_comment" :can-rate="can_rate" :rate-route="routes.rate" />
-            <TicketThread tinted-header :ticket="ticket" :content-route="can_edit_content ? routes.content : null" label-reporter-on-mobile:show-comments="isDesktop || mobileTab === 'comments'" :comments="comments" :comment-route="routes.comment" :translate-routes="{ ticket: 'grp.models.ticket.translate', comment: 'grp.models.ticket.comment.translate' }" :can-comment-internally="can_comment_internally" :closed-to-replies="closed_to_replies" :mentionable="options.mentionable" :comments-newest-first="comments_newest_first" @update:comments-newest-first="saveTicketOrderSetting('ticket_comments_newest_first', $event)">
+            <TicketThread tinted-header :ticket="ticket" :content-route="can_edit_content ? routes.content : null" label-reporter-on-mobile :show-comments="isDesktop || mobileTab === 'comments'" :comments="comments" :comment-route="routes.comment" :translate-routes="{ ticket: 'grp.models.ticket.translate', comment: 'grp.models.ticket.comment.translate' }" :can-comment-internally="can_comment_internally" :closed-to-replies="closed_to_replies" :mentionable="options.mentionable" :comments-newest-first="comments_newest_first" @update:comments-newest-first="saveTicketOrderSetting('ticket_comments_newest_first', $event)">
                 <template #card-header-footer>
                     <div id="ticket-card-controls" />
                 </template>
@@ -234,7 +272,7 @@ const update = (field: string, value: unknown) => {
                             role="tab"
                             :aria-selected="mobileTab === tab.key"
                             class="-mb-px flex flex-1 items-center justify-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium transition duration-200"
-                            :class="mobileTab === tab.key ? 'border-[var(--app-accent)] text-[var(--app-accent-strong)]' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                            :class="mobileTab === tab.key ? 'border-gray-400 text-gray-800' : 'border-transparent text-gray-500 hover:text-gray-700'"
                             @click="mobileTab = tab.key">
                             {{ tab.label }}
                             <span class="rounded bg-gray-100 px-1.5 text-[11px] tabular-nums text-gray-600">{{ tab.count }}</span>
@@ -249,8 +287,8 @@ const update = (field: string, value: unknown) => {
         <TicketControlPanel :ticket="ticket" :storage-key="isDesktop ? 'ticket_controls_open' : 'ticket_controls_open_mobile'" :default-open="isDesktop" :embedded="!isDesktop">
             <TicketControls ref="ticketControls" :ticket="ticket" :options="options" :can_manage="can_manage" :can_assign="can_assign" :can_take_over="can_take_over" :can_flag_confidential="can_flag_confidential" :can_qa="can_qa" :can_claim_qa="can_claim_qa" :qa_held_by_another="qa_held_by_another" :can_request_qa="can_request_qa" :is_reporter="is_reporter" :can_cancel_as_reporter="can_cancel_as_reporter" :can_reopen_as_reporter="can_reopen_as_reporter" :can_change_kind_module="can_change_kind_module" :can_change_project="can_change_project" :can_update="can_update" :can_contribute="can_contribute" :can_manage_collaborators="can_manage_collaborators" :routes="routes" hide-confidential />
             <dl class="space-y-1 text-gray-600">
-                <div v-if="ticket.parent" class="flex justify-between"><dt>{{ ctrans("Escalated from") }}</dt><dd><Link :href="ticketRoute(ticket.parent)" class="text-[var(--app-accent-strong)] hover:underline">{{ ticket.parent }}</Link></dd></div>
-                <div v-if="ticket.escalations.length" class="flex justify-between"><dt>{{ ctrans("Escalated to") }}</dt><dd class="space-x-1"><Link v-for="ref in ticket.escalations" :key="ref" :href="ticketRoute(ref)" class="text-[var(--app-accent-strong)] hover:underline">{{ ref }}</Link></dd></div>
+                <div v-if="ticket.parent" class="flex justify-between"><dt>{{ ctrans("Escalated from") }}</dt><dd><Link :href="ticketRoute(ticket.parent)" class="text-gray-800 hover:underline">{{ ticket.parent }}</Link></dd></div>
+                <div v-if="ticket.escalations.length" class="flex justify-between"><dt>{{ ctrans("Escalated to") }}</dt><dd class="space-x-1"><Link v-for="ref in ticket.escalations" :key="ref" :href="ticketRoute(ref)" class="text-gray-800 hover:underline">{{ ref }}</Link></dd></div>
                 <div v-if="ticket.customer" class="flex justify-between"><dt>{{ ctrans("Customer") }}</dt><dd>{{ ticket.customer }}</dd></div>
                 <div v-if="ticket.shop" class="flex justify-between"><dt>{{ ctrans("Shop") }}</dt><dd>{{ ticket.shop }}</dd></div>
             </dl>
@@ -290,7 +328,7 @@ const update = (field: string, value: unknown) => {
                     <span class="absolute -left-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-white text-gray-500 ring-1 ring-gray-200">
                         <FontAwesomeIcon :icon="event.icon" fixed-width class="text-[10px]" />
                     </span>
-                    <button v-if="event.change" v-tooltip="ctrans('See what changed')" type="button" class="text-left text-gray-800 underline decoration-gray-300 decoration-dotted underline-offset-2 transition duration-200 hover:text-[var(--app-accent-strong)] hover:decoration-current" @click="historyChangeEvent = event">{{ event.text }}</button>
+                    <button v-if="event.change" v-tooltip="ctrans('See what changed')" type="button" class="text-left text-gray-800 underline decoration-gray-300 decoration-dotted underline-offset-2 transition duration-200 hover:text-gray-900 hover:decoration-current" @click="historyChangeEvent = event">{{ event.text }}</button>
                     <p v-else class="text-gray-800">{{ event.text }}</p>
                     <p class="text-xs text-gray-400">
                         {{ useFormatTime(event.at, { formatTime: "hm" }) }}<template v-if="event.by"> · {{ event.by }}</template>

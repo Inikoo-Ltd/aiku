@@ -81,7 +81,7 @@ const optionIconClasses: Record<string, string> = {
     documentation: "text-sky-600",
     data_integrity: "text-amber-600",
     support: "text-teal-600",
-    feature: "text-[--app-accent-strong]",
+    feature: "text-gray-800",
 }
 
 const submit = () =>
@@ -111,9 +111,9 @@ const submit = () =>
     <form class="flex flex-col" :class="fillScreen && 'h-[calc(100vh-9rem-40px)]'" @submit.prevent="submit">
         <div class="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
         <div class="thinScrollbar space-y-4 pr-2" :class="fillScreen && 'overflow-y-auto'">
-            <div v-if="linkFrom" class="flex flex-wrap items-center gap-2 rounded-md border border-[--app-accent-muted] bg-[--app-accent-soft] px-3 py-2 text-sm text-gray-700">
-                <FontAwesomeIcon icon="fal fa-link" fixed-width class="text-[--app-accent-strong]" />
-                <span class="font-medium text-[--app-accent-strong]">{{ linkFrom.reference }}</span>
+            <div v-if="linkFrom" class="flex flex-wrap items-center gap-2 rounded-md border border-gray-300 bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                <FontAwesomeIcon icon="fal fa-link" fixed-width class="text-gray-800" />
+                <span class="font-medium text-gray-800">{{ linkFrom.reference }}</span>
                 <Select v-model="form.link_type" :options="linkFrom.types" option-label="label" option-value="value" size="small" class="min-w-[9rem]" />
                 <span>{{ ctrans("this new ticket") }}</span>
                 <span class="w-full truncate text-xs text-gray-500">{{ linkFrom.subject }}</span>

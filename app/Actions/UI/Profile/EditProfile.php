@@ -10,7 +10,6 @@ namespace App\Actions\UI\Profile;
 
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
 use App\Actions\Chat\Staff\Slack\Write\StartSlackConnection;
-use App\Actions\SysAdmin\User\UI\GetLoggedUser;
 use App\Actions\UI\WithInertia;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Models\Chat\SlackConnection;
@@ -158,9 +157,6 @@ class EditProfile
                         "name" => "grp.models.profile.update"
                     ],
                 ],
-            ],
-            'auth'     => [
-                'user' => GetLoggedUser::run($user)
             ],
         ];
     }

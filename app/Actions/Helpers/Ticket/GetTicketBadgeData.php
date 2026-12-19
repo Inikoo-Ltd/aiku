@@ -155,6 +155,24 @@ class GetTicketBadgeData
     }
 
     /**
+     * Engineers, lead engineers and QA users from one query, with their avatars, for pages that need all three.
+     *
+     * @return array{engineers: Collection<int, User>, lead_engineers: Collection<int, User>, qa_users: Collection<int, User>}
+     */
+    public static function ticketStaff(int $groupId): array
+    {
+        $staff = self::usersWithRoles($groupId, [RolesEnum::HELP_DESK_CLERK, RolesEnum::HELP_DESK_SUPERVISOR, RolesEnum::QA])->load('roles:id,name', 'image');
+
+        $withAnyOf = fn (RolesEnum ...$roles) => $staff->filter(fn (User $user) => $user->roles->whereIn('name', array_map(fn (RolesEnum $role) => $role->value, $roles))->isNotEmpty())->values();
+
+        return [
+            'engineers'      => $withAnyOf(RolesEnum::HELP_DESK_CLERK, RolesEnum::HELP_DESK_SUPERVISOR),
+            'lead_engineers' => $withAnyOf(RolesEnum::HELP_DESK_SUPERVISOR),
+            'qa_users'       => $withAnyOf(RolesEnum::QA, RolesEnum::HELP_DESK_SUPERVISOR),
+        ];
+    }
+
+    /**
      * @param array<int, RolesEnum> $roles
      *
      * @return Collection<int, User>

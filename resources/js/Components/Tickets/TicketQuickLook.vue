@@ -166,7 +166,7 @@ const close = () => {
             <div class="relative w-full min-w-0 max-w-6xl rounded-2xl bg-white p-4 shadow-xl sm:p-6">
                 <button
                     type="button"
-                    class="absolute -right-3 -top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-gray-500 shadow transition duration-200 hover:bg-[--app-accent-soft] hover:text-[--app-accent-strong]"
+                    class="absolute -right-3 -top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white text-gray-500 shadow transition duration-200 hover:bg-gray-100 hover:text-gray-900"
                     @click="close">
                     <FontAwesomeIcon icon="fal fa-times" fixed-width />
                 </button>
@@ -176,7 +176,7 @@ const close = () => {
                             <button
                                 v-if="previousTickets.length"
                                 type="button"
-                                class="mb-2 inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium text-[--app-accent-strong] transition duration-200 hover:bg-[--app-accent-soft]"
+                                class="mb-2 inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium text-gray-800 transition duration-200 hover:bg-gray-100"
                                 @click="goBack">
                                 <FontAwesomeIcon icon="fal fa-arrow-left" fixed-width aria-hidden="true" />
                                 {{ ctrans("Back to :reference", { reference: previousTickets[previousTickets.length - 1].reference }) }}
@@ -185,7 +185,7 @@ const close = () => {
                         <Icon v-if="displayTicket.type_icon" :data="displayTicket.type_icon" class="text-gray-400" />
                         <Link
                             :href="ticketRoute(displayTicket.reference)"
-                            class="rounded-full bg-[--app-accent-soft] px-2 py-0.5 font-medium text-[--app-accent-strong] hover:underline"
+                            class="rounded-full bg-gray-100 px-2 py-0.5 font-medium text-gray-800 hover:underline"
                             >{{ displayTicket.reference }}</Link
                         >
                         <button
@@ -267,7 +267,7 @@ const close = () => {
                         </div>
                         <div class="min-w-0 break-words pr-1 pt-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto [scrollbar-width:thin] [scrollbar-color:theme(colors.gray.300)_transparent]">
                             <div class="flex min-h-full flex-col">
-                                <a v-if="displayTicket.reference_url" :href="displayTicket.reference_url" target="_blank" rel="noopener" class="mb-3 block truncate text-sm text-[--app-accent-strong] hover:underline">{{ displayTicket.reference_url }}</a>
+                                <a v-if="displayTicket.reference_url" :href="displayTicket.reference_url" target="_blank" rel="noopener" class="mb-3 block truncate text-sm text-gray-800 hover:underline">{{ displayTicket.reference_url }}</a>
                                 <TicketBody v-if="displayTicket.description || displayTicket.images?.length" :text="displayTicket.description" :images="displayTicket.images" />
                                 <TicketChatDropdown v-if="displayTicket.source?.has_conversation" :ticketId="displayTicket.id" :source="displayTicket.source" class="mt-3" />
                     <div v-if="controls" class="mt-auto space-y-3 pb-2.5 pt-4">
@@ -328,7 +328,7 @@ const close = () => {
                 <div v-else class="max-h-[80vh] overflow-y-auto">
                     <button
                         type="button"
-                        class="mb-3 inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium text-[--app-accent-strong] transition duration-200 hover:bg-[--app-accent-soft]"
+                        class="mb-3 inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 text-xs font-medium text-gray-800 transition duration-200 hover:bg-gray-100"
                         @click="creatingLinked = false">
                         <FontAwesomeIcon icon="fal fa-arrow-left" fixed-width aria-hidden="true" />
                         {{ ctrans("Back to :reference", { reference: displayTicket.reference }) }}

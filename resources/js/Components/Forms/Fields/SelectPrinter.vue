@@ -1,3 +1,19 @@
+<script lang="ts">
+import axios from "axios"
+
+type PrinterOption = { label: string, value: string | number }
+
+const printerRequests = new Map<string, Promise<PrinterOption[]>>()
+
+const fetchPrinters = (url: string): Promise<PrinterOption[]> => {
+  if (!printerRequests.has(url)) {
+    printerRequests.set(url, axios.get(url).then(({ data }) => data).finally(() => printerRequests.delete(url)))
+  }
+
+  return printerRequests.get(url) as Promise<PrinterOption[]>
+}
+</script>
+
 <script setup lang="ts">
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { faChevronDown } from '@fas'
@@ -5,6 +21,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { ref, computed, onMounted } from "vue"
 import Dialog from 'primevue/dialog'
 import Tag from '@/Components/Tag.vue'
+import InputText from 'primevue/inputtext'
 import { ctrans } from "@/Composables/useTrans"
 
 library.add(faChevronDown)
@@ -19,13 +36,35 @@ const props = defineProps<{
     mode?: "multiple" | "single" | "tags"
     searchable?: boolean
     readonly?: boolean
+    fetchRoute?: { name: string, parameters?: Record<string, unknown> }
   }
 }>()
+
+const fetchedOptions = ref<PrinterOption[] | null>(null)
+const isLoadingOptions = ref(false)
+const loadError = ref<string | null>(null)
+const printerOptions = computed<PrinterOption[]>(() => fetchedOptions.value ?? props.options ?? [])
+
+const loadOptions = async () => {
+  if (!props.fieldData?.fetchRoute || fetchedOptions.value || isLoadingOptions.value) {
+    return
+  }
+  isLoadingOptions.value = true
+  loadError.value = null
+  try {
+    fetchedOptions.value = await fetchPrinters(route(props.fieldData.fetchRoute.name, props.fieldData.fetchRoute.parameters ?? {}))
+  } catch {
+    loadError.value = ctrans("The printers could not be loaded, open the list to try again")
+  } finally {
+    isLoadingOptions.value = false
+  }
+}
 
 const showModal = ref(false)
 const searchQuery = ref("")
 
 onMounted(() => {
+  loadOptions()
   if (props.fieldData?.required && !props.form[props.fieldName]) {
     props.form[props.fieldName] = props.fieldData.mode === "multiple"
       ? []
@@ -35,6 +74,7 @@ onMounted(() => {
 
 const openModal = () => {
   showModal.value = true
+  loadOptions()
 }
 
 const closeModal = () => {
@@ -43,8 +83,8 @@ const closeModal = () => {
 }
 
 const filteredOptions = computed(() => {
-  if (!searchQuery.value.trim()) return props.options
-  return props.options.filter(option =>
+  if (!searchQuery.value.trim()) return printerOptions.value
+  return printerOptions.value.filter(option =>
     option.label.toLowerCase().includes(searchQuery.value.toLowerCase())
   )
 })
@@ -77,13 +117,13 @@ const selectOption = (val: string) => {
           <Tag
             v-for="(val, idx) in form[fieldName]"
             :key="idx"
-            :label="(props.options.find(o => o.value === val) || {}).label || val"
+            :label="(printerOptions.find(o => o.value === val) || {}).label || val"
             :stringToColor="true"
             size="sm"
           />
         </template>
         <template v-else-if="form[fieldName]">
-          {{ (props.options.find(o => o.value === form[fieldName]) || {}).label || form[fieldName] }}
+          {{ (printerOptions.find(o => o.value === form[fieldName]) || {}).label || form[fieldName] }}
         </template>
         <span v-else class="text-gray-400">{{ fieldData.placeholder ?? ctrans('Select an option') }}</span>
       </div>
@@ -92,6 +132,9 @@ const selectOption = (val: string) => {
 
     <p v-if="form.errors[fieldName]" class="mt-2 text-sm text-red-600">
       {{ form.errors[fieldName] }}
+    </p>
+    <p v-else-if="loadError" class="mt-2 text-xs text-red-600">
+      {{ loadError }}
     </p>
 
     <!-- PrimeVue Dialog -->
@@ -102,12 +145,10 @@ const selectOption = (val: string) => {
       :style="{ width: '35rem' }"
     >
     <div class="py-2">
-      <input
-        v-model="searchQuery"
-        type="text"
-        :placeholder="ctrans('Search...')"
-        class="w-full p-2 mb-3 border rounded-md"
-      />
+      <InputText v-model="searchQuery" :placeholder="ctrans('Search...')" class="w-full mb-3" />
+
+      <p v-if="isLoadingOptions && !printerOptions.length" class="py-6 text-center text-sm text-gray-500">{{ ctrans("Loading printers…") }}</p>
+      <p v-else-if="loadError" class="py-6 text-center text-xs text-red-600">{{ loadError }}</p>
 
       <!-- Options list -->
       <div class="grid gap-2 overflow-y-auto" style="max-height: 300px;">
@@ -117,7 +158,7 @@ const selectOption = (val: string) => {
           @click="selectOption(option.value)"
           class="p-3 border rounded-md text-left hover:bg-gray-100 flex justify-between items-center"
           :class="{
-            'bg-indigo-50 border-indigo-400':
+            'bg-gray-100 border-gray-400':
               Array.isArray(form[fieldName])
                 ? form[fieldName].includes(option.value)
                 : form[fieldName] === option.value
@@ -128,7 +169,7 @@ const selectOption = (val: string) => {
             v-if="Array.isArray(form[fieldName])
               ? form[fieldName].includes(option.value)
               : form[fieldName] === option.value"
-            class="text-indigo-500 font-bold"
+            class="text-gray-700 font-bold"
           >
             ✔
           </span>

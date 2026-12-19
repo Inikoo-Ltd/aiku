@@ -34,7 +34,7 @@ const showsSideBySide = computed(() => isSideBySide.value || parts.value === nul
                 <span class="flex items-center gap-3">
                     <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-red-200" aria-hidden="true" />{{ ctrans("Removed") }}</span>
                     <span class="flex items-center gap-1"><span class="h-2.5 w-2.5 rounded-sm bg-green-200" aria-hidden="true" />{{ ctrans("Added") }}</span>
-                    <button v-if="parts !== null" type="button" class="rounded px-2 py-1 text-[--app-accent-strong] transition duration-200 hover:bg-gray-100" @click="isSideBySide = !isSideBySide">
+                    <button v-if="parts !== null" type="button" class="rounded px-2 py-1 text-gray-800 transition duration-200 hover:bg-gray-100" @click="isSideBySide = !isSideBySide">
                         {{ isSideBySide ? ctrans("Show changes inline") : ctrans("Show before and after") }}
                     </button>
                 </span>

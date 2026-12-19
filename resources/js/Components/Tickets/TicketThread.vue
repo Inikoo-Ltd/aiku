@@ -10,7 +10,6 @@ import { computed, onMounted, ref } from "vue"
 import axios from "axios"
 import { useForm, router } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
-import { notify } from "@kyvg/vue3-notification"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import TicketComposer from "@/Components/Tickets/TicketComposer.vue"
@@ -191,14 +190,16 @@ type Translation = { text: string; language: string | null }
 
 const translations = ref<Record<string, Translation>>({})
 const translatingKey = ref<string | null>(null)
+const failedTranslationKey = ref<string | null>(null)
 
 const translate = async (key: string, routeName: string, id: number) => {
     translatingKey.value = key
+    failedTranslationKey.value = null
     try {
         const { data } = await axios.post(route(routeName, id))
         translations.value = { ...translations.value, [key]: data }
     } catch {
-        notify({ title: ctrans("Translation failed"), text: ctrans("Please try again"), type: "error" })
+        failedTranslationKey.value = key
     } finally {
         translatingKey.value = null
     }
@@ -214,7 +215,6 @@ const toggleVisibility = (id: number) => {
 
 const submit = () => {
     form.post(route(props.commentRoute.name, props.commentRoute.parameters), {
-        onError: (errors) => notify({ title: ctrans("Comment not posted"), text: [...new Set(Object.values(errors))].join("<br>"), type: "error" }),
         preserveScroll: true,
         forceFormData: true,
         onSuccess: () => form.reset(),
@@ -224,7 +224,7 @@ const submit = () => {
 
 <template>
     <div class="space-y-4">
-        <div v-if="showDescription" class="bg-white rounded-lg p-5" :class="tintedHeader ? 'overflow-hidden border border-gray-300' : 'border-2 border-[--app-accent-muted] shadow-sm'">
+        <div v-if="showDescription" class="bg-white rounded-lg p-5" :class="tintedHeader ? 'overflow-hidden border border-gray-300' : 'border-2 border-gray-300 shadow-sm'">
             <div class="text-xs text-gray-500 mb-3 flex flex-wrap items-center gap-x-2 gap-y-1" :class="['pb-2 border-b border-gray-200', labelReporterOnMobile && 'max-lg:-mx-5 max-lg:px-5']">
                 <span v-if="labelReporterOnMobile" class="w-full text-[10px] font-medium uppercase tracking-wide text-gray-400 lg:hidden">{{ ctrans("Reporter") }}</span>
                 <TicketUserHoverCard
@@ -244,7 +244,7 @@ const submit = () => {
             <form v-if="isEditingContent" class="space-y-3" :aria-busy="isSavingContent" @submit.prevent="saveContent">
                 <div>
                     <label for="ticket-content-subject" class="mb-1 block text-xs text-gray-500">{{ ctrans("Subject") }} <span class="text-red-500">*</span></label>
-                    <input id="ticket-content-subject" v-model="contentSubject" type="text" maxlength="255" class="w-full rounded-md border-gray-300 text-sm font-semibold focus:border-[--app-accent] focus:ring-[--app-accent]" />
+                    <input id="ticket-content-subject" v-model="contentSubject" type="text" maxlength="255" class="w-full rounded-md border-gray-300 text-sm font-semibold focus:border-gray-400 focus:ring-gray-400" />
                     <p v-if="contentErrors.subject" class="mt-1 text-xs text-red-600">{{ contentErrors.subject }}</p>
                 </div>
                 <div>
@@ -269,10 +269,11 @@ const submit = () => {
                         <slot name="subject-actions" />
                     </span>
                 </div>
-                <a v-if="ticket.reference_url" :href="ticket.reference_url" target="_blank" rel="noopener" class="mb-3 block truncate text-sm text-[--app-accent-strong] hover:underline">{{ ticket.reference_url }}</a>
+                <a v-if="ticket.reference_url" :href="ticket.reference_url" target="_blank" rel="noopener" class="mb-3 block truncate text-sm text-gray-800 hover:underline">{{ ticket.reference_url }}</a>
                 <TicketBody v-if="ticket.description || ticket.images?.length" :text="ticket.description" :images="ticket.images" />
                 <TicketTranslation v-if="translateRoutes && ticket.id && ticket.description" :translation="translations.description" :is-translating="translatingKey === 'description'" @translate="translateDescription" />
                 <p v-else class="text-sm text-gray-400">{{ ctrans("No description") }}</p>
+                <p v-if="failedTranslationKey === 'description'" class="mt-1 text-xs text-red-600">{{ ctrans("Translation failed") }}. {{ ctrans("Please try again") }}</p>
             </template>
         </div>
 
@@ -287,7 +288,7 @@ const submit = () => {
 
         <form v-else v-show="showComments" class="space-y-3 rounded-lg border p-4 transition duration-200" :class="[form.type === 'post_mortem' ? 'border-red-300 bg-red-50' : form.is_internal ? 'border-amber-300 bg-amber-50' : 'border-gray-300 bg-white', form.processing && 'pointer-events-none opacity-75']" :aria-busy="form.processing" @submit.prevent="submit">
             <TicketComposer ref="composer" v-model:body="form.body" v-model:images="form.images" :rows="8" :mentionable="form.is_internal ? mentionable?.filter((person) => !person.is_customer) : mentionable" :placeholder="ctrans('Write a comment, paste a screenshot or drop images')" />
-            <p v-if="form.errors.body || form.errors.images" class="text-xs text-red-600">{{ form.errors.body || form.errors.images }}</p>
+            <p v-if="Object.keys(form.errors).length" class="text-xs text-red-600">{{ ctrans("Comment not posted") }}: {{ [...new Set(Object.values(form.errors))].join(" ") }}</p>
             <div class="flex flex-wrap items-center justify-end gap-3">
                 <label v-if="canCommentInternally" class="mr-auto flex cursor-pointer select-none items-center gap-2 text-sm transition duration-200" :class="form.is_internal ? 'font-semibold text-amber-700' : 'text-gray-500 hover:text-gray-700'">
                     <input v-model="form.is_internal" type="checkbox" class="cursor-pointer rounded border-gray-300 text-amber-500 focus:ring-amber-400" />
@@ -295,7 +296,7 @@ const submit = () => {
                     <span class="text-xs font-normal text-gray-400">{{ ctrans("staff only, shown collapsed") }}</span>
                 </label>
                 <label v-if="canCommentInternally && ticket.type === 'merlin' && !form.is_internal" class="flex cursor-pointer select-none items-center gap-2 text-sm transition duration-200" :class="form.to_customer ? 'font-semibold text-gray-900' : 'text-gray-500 hover:text-gray-700'">
-                    <input v-model="form.to_customer" type="checkbox" class="cursor-pointer rounded border-gray-300 text-[var(--app-accent)] focus:ring-[var(--app-accent)]" />
+                    <input v-model="form.to_customer" type="checkbox" class="cursor-pointer rounded border-gray-300 text-gray-700 focus:ring-gray-400" />
                     {{ ctrans("Send to the customer") }}
                     <span class="text-xs font-normal text-gray-400">{{ ctrans("in their Merlin chat, by email") }}</span>
                 </label>
@@ -377,6 +378,7 @@ const submit = () => {
                 <template v-else>
                     <TicketBody :text="comment.body" :images="comment.images" :attachments="comment.attachments" />
                     <TicketTranslation v-if="translateRoutes" :translation="translations[`comment-${comment.id}`]" :is-translating="translatingKey === `comment-${comment.id}`" @translate="translateComment(comment.id)" />
+                    <p v-if="failedTranslationKey === `comment-${comment.id}`" class="mt-1 text-xs text-red-600">{{ ctrans("Translation failed") }}. {{ ctrans("Please try again") }}</p>
                     <button v-if="comment.is_internal" type="button" class="mt-1 text-xs text-amber-700 hover:text-amber-900" @click="toggleInternalExpanded(comment.id)">{{ ctrans("Show less") }}</button>
                 </template>
             </div>

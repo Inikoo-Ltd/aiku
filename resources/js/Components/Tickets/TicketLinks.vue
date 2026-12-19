@@ -11,7 +11,6 @@ import { computed, ref } from "vue"
 import axios from "axios"
 import { Link, router } from "@inertiajs/vue3"
 import { AutoComplete, Select } from "primevue"
-import { notify } from "@kyvg/vue3-notification"
 import { ctrans } from "@/Composables/useTrans"
 import { ticketRoute } from "@/Composables/useTicketsRoute"
 import Icon from "@/Components/Icon.vue"
@@ -69,6 +68,7 @@ const selected = ref<FoundTicket | null>(null)
 const suggestions = ref<FoundTicket[]>([])
 const isSaving = ref(false)
 const removingId = ref<number | null>(null)
+const linkError = ref<string | null>(null)
 
 const searchTickets = async (event: { query: string }) => {
     try {
@@ -85,6 +85,7 @@ const openAdd = () => {
 }
 
 const cancelAdd = () => {
+    linkError.value = null
     isAdding.value = false
     selected.value = null
     linkType.value = "relates"
@@ -94,12 +95,12 @@ const saveLink = () => {
     if (!selected.value || typeof selected.value !== "object") return
     router.post(route(props.storeRoute.name, props.storeRoute.parameters), { linked_ticket_id: selected.value.id, type: linkType.value }, {
         preserveScroll: true,
-        onStart: () => (isSaving.value = true),
-        onSuccess: () => {
-            notify({ title: ctrans("Linked"), text: selected.value?.reference, type: "success" })
-            cancelAdd()
+        onStart: () => {
+            isSaving.value = true
+            linkError.value = null
         },
-        onError: (errors) => notify({ title: ctrans("Could not link the ticket"), text: Object.values(errors)[0] as string, type: "error" }),
+        onSuccess: () => cancelAdd(),
+        onError: (errors) => (linkError.value = `${ctrans("Could not link the ticket")}: ${Object.values(errors)[0]}`),
         onFinish: () => (isSaving.value = false),
     })
 }
@@ -107,8 +108,11 @@ const saveLink = () => {
 const removeLink = (link: TicketLinkRow) => {
     router.delete(route(link.delete_route.name, link.delete_route.parameters), {
         preserveScroll: true,
-        onStart: () => (removingId.value = link.id),
-        onError: () => notify({ title: ctrans("Could not remove the link"), type: "error" }),
+        onStart: () => {
+            removingId.value = link.id
+            linkError.value = null
+        },
+        onError: () => (linkError.value = ctrans("Could not remove the link")),
         onFinish: () => (removingId.value = null),
     })
 }
@@ -166,7 +170,7 @@ const removeLink = (link: TicketLinkRow) => {
                     </AutoComplete>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                    <button type="button" class="text-xs text-[--app-accent-strong] hover:underline" @click="emit('create-linked')">
+                    <button type="button" class="text-xs text-gray-800 hover:underline" @click="emit('create-linked')">
                         <FontAwesomeIcon icon="fal fa-plus" fixed-width class="mr-0.5" />{{ ctrans("Create linked ticket") }}
                     </button>
                     <span class="flex gap-2">
@@ -176,6 +180,7 @@ const removeLink = (link: TicketLinkRow) => {
                 </div>
             </div>
 
+            <p v-if="linkError" class="px-2 text-xs text-red-600">{{ linkError }}</p>
             <p v-if="!links.length && !isAdding" class="px-2 text-xs text-gray-400">{{ ctrans("No linked tickets") }}</p>
 
             <div v-for="group in groups" :key="group.label">
@@ -185,12 +190,12 @@ const removeLink = (link: TicketLinkRow) => {
                         <div
                             role="button"
                             tabindex="0"
-                            class="group/link flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 transition duration-200 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[--app-accent]"
+                            class="group/link flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 transition duration-200 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
                             :class="removingId === link.id && 'opacity-50'"
                             @click="emit('preview', { id: link.ticket_id, reference: link.reference })"
                             @keydown.enter.prevent="emit('preview', { id: link.ticket_id, reference: link.reference })">
                             <Icon v-if="link.type_icon" :data="link.type_icon" class="shrink-0 text-gray-400" />
-                            <a :href="ticketRoute(link.reference)" target="_blank" rel="noopener" class="shrink-0 font-medium text-[--app-accent-strong] hover:underline" @click.stop>{{ link.reference }}</a>
+                            <a :href="ticketRoute(link.reference)" target="_blank" rel="noopener" class="shrink-0 font-medium text-gray-800 hover:underline" @click.stop>{{ link.reference }}</a>
                             <span class="min-w-0 flex-1 truncate text-gray-700">{{ link.subject }}</span>
                             <span v-tooltip="link.status_label" class="shrink-0"><Icon :data="link.status_icon" /></span>
                             <button

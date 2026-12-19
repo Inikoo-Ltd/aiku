@@ -417,7 +417,7 @@ const saveDeployComment = () => {
                     <button
                         v-if="me && me.value !== ticket.assignee_id"
                         type="button"
-                        class="mb-2 flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-gray-700 hover:border-[--app-accent-muted] hover:text-[--app-accent-strong] active:!bg-gray-50 transition duration-200"
+                        class="mb-2 flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-gray-700 hover:border-gray-300 hover:text-gray-900 active:!bg-gray-50 transition duration-200"
                         @click="update('assignee_id', me.value); assigneePopover.hide()">
                         <TicketUserAvatar :name="me.label" :avatar="me.avatar" />
                         {{ ctrans("Assign to me") }}
@@ -428,7 +428,7 @@ const saveDeployComment = () => {
                             :key="engineer.value"
                             type="button"
                             class="flex w-16 flex-col items-center gap-1 rounded p-1 text-xs hover:bg-gray-100 active:!bg-gray-200 transition duration-200"
-                            :class="engineer.value === ticket.assignee_id && 'bg-[--app-accent-soft] text-[--app-accent-strong]'"
+                            :class="engineer.value === ticket.assignee_id && 'bg-gray-100 text-gray-800'"
                             @click="update('assignee_id', engineer.value); assigneePopover.hide()">
                             <TicketUserAvatar :name="engineer.label" :avatar="engineer.avatar" size="lg" />
                             <span class="w-full truncate text-center">{{ engineer.label }}</span>
@@ -441,7 +441,7 @@ const saveDeployComment = () => {
                 <button
                     v-if="!can_assign && can_take_over && me"
                     type="button"
-                    class="mt-1 flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-gray-700 hover:border-[var(--app-accent-muted)] hover:text-[var(--app-accent-strong)] active:!bg-gray-50 disabled:opacity-60 transition duration-200"
+                    class="mt-1 flex w-full items-center gap-2 rounded-lg border border-gray-200 bg-white px-2 py-1.5 text-sm font-medium text-gray-700 hover:border-gray-300 hover:text-gray-900 active:!bg-gray-50 disabled:opacity-60 transition duration-200"
                     :disabled="isPending('assignee_id')"
                     @click="update('assignee_id', me.value)">
                     <TicketUserAvatar :name="me.label" :avatar="me.avatar" />
@@ -464,8 +464,8 @@ const saveDeployComment = () => {
                         v-if="canEditCollaborators"
                         v-tooltip="ctrans('Add or remove collaborators')"
                         type="button"
-                        class="flex h-8 w-8 items-center justify-center rounded-full border border-dashed text-sm border-gray-300 text-gray-500 transition duration-200 hover:border-[--app-accent] hover:text-[--app-accent-strong] active:!border-[--app-accent] active:!text-[--app-accent-strong]"
-                        :class="isCollaboratorPickerOpen && '!border-[--app-accent] !bg-[--app-accent-soft] !text-[--app-accent-strong]'"
+                        class="flex h-8 w-8 items-center justify-center rounded-full border border-dashed text-sm border-gray-300 text-gray-500 transition duration-200 hover:border-gray-400 hover:text-gray-900 active:!border-gray-400 active:!text-gray-800"
+                        :class="isCollaboratorPickerOpen && '!border-gray-400 !bg-gray-100 !text-gray-800'"
                         @click="collaboratorPopover.toggle($event)">
                         <LoadingIcon v-if="isPending('collaborators')" /><FontAwesomeIcon v-else icon="fal fa-user-plus" fixed-width />
                     </button>
@@ -478,7 +478,7 @@ const saveDeployComment = () => {
                             type="button"
                             class="flex items-center gap-2 rounded p-2 text-left transition duration-200 hover:bg-gray-100 active:!bg-gray-200"
                             @click="toggleCollaborator(person.value)">
-                            <FontAwesomeIcon :icon="collaboratorIds.includes(person.value) ? 'fal fa-check-square' : 'fal fa-square'" fixed-width :class="collaboratorIds.includes(person.value) ? 'text-[--app-accent-strong]' : 'text-gray-400'" />
+                            <FontAwesomeIcon :icon="collaboratorIds.includes(person.value) ? 'fal fa-check-square' : 'fal fa-square'" fixed-width :class="collaboratorIds.includes(person.value) ? 'text-gray-800' : 'text-gray-400'" />
                             <TicketUserAvatar :name="person.label" :avatar="person.avatar" size="sm" />
                             <span class="truncate">{{ person.label }}</span>
                         </button>
@@ -670,13 +670,13 @@ const saveDeployComment = () => {
             <div>
                 <p class="mb-1 text-xs font-medium uppercase tracking-wide text-gray-400">{{ ctrans("Tags") }}</p>
                 <div class="flex flex-wrap items-center gap-1.5">
-                    <span v-for="tag in ticket.tags" :key="tag" class="inline-flex items-center gap-1 rounded-full bg-[--app-accent-soft] px-2.5 py-0.5 text-xs text-[--app-accent-strong]">
+                    <span v-for="tag in ticket.tags" :key="tag" class="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs text-gray-800">
                         {{ tag }}
-                        <button v-if="can_contribute" v-tooltip="ctrans('Remove')" type="button" class="text-[--app-accent-strong] hover:text-[--app-accent-strong] active:!text-[--app-accent-strong] transition duration-200" @click="update('tags', ticket.tags.filter((t: string) => t !== tag), `tags:remove:${tag}`)">
+                        <button v-if="can_contribute" v-tooltip="ctrans('Remove')" type="button" class="text-gray-800 hover:text-gray-900 active:!text-gray-800 transition duration-200" @click="update('tags', ticket.tags.filter((t: string) => t !== tag), `tags:remove:${tag}`)">
                             <LoadingIcon v-if="isPending(`tags:remove:${tag}`)" /><FontAwesomeIcon v-else icon="fal fa-times" fixed-width />
                         </button>
                     </span>
-                    <button v-if="can_contribute" v-tooltip="ctrans('Add tag')" type="button" class="flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-gray-300 text-gray-500 hover:border-[--app-accent] active:!border-[--app-accent] hover:text-[--app-accent-strong] active:!text-[--app-accent-strong] transition duration-200" :class="isTagPickerOpen && '!border-[--app-accent] !text-[--app-accent-strong] !bg-[--app-accent-soft]'" @click="tagPopover.toggle($event)">
+                    <button v-if="can_contribute" v-tooltip="ctrans('Add tag')" type="button" class="flex h-6 w-6 items-center justify-center rounded-full border border-dashed border-gray-300 text-gray-500 hover:border-gray-400 active:!border-gray-400 hover:text-gray-900 active:!text-gray-800 transition duration-200" :class="isTagPickerOpen && '!border-gray-400 !text-gray-800 !bg-gray-100'" @click="tagPopover.toggle($event)">
                         <LoadingIcon v-if="isPending('tags:add')" /><FontAwesomeIcon v-else icon="fal fa-plus" fixed-width />
                     </button>
                 </div>
@@ -692,7 +692,7 @@ const saveDeployComment = () => {
                                 @click="update('tags', [...ticket.tags, tag], 'tags:add'); newTag = ''">
                                 {{ tag }}
                             </button>
-                            <button v-if="newTag.trim() && !tagOptions.includes(newTag.trim().toLowerCase())" type="button" class="block w-full rounded px-2 py-1 text-left text-sm text-[--app-accent-strong] hover:bg-[--app-accent-soft] active:!bg-[--app-accent-muted] transition duration-200" @click="addTypedTag">
+                            <button v-if="newTag.trim() && !tagOptions.includes(newTag.trim().toLowerCase())" type="button" class="block w-full rounded px-2 py-1 text-left text-sm text-gray-800 hover:bg-gray-100 active:!bg-gray-200 transition duration-200" @click="addTypedTag">
                                 <FontAwesomeIcon icon="fal fa-plus" fixed-width /> {{ ctrans("Create") }} "{{ newTag.trim() }}"
                             </button>
                             <p v-if="!availableTags.length && !newTag.trim()" class="px-2 py-1 text-sm text-gray-400">{{ ctrans("No more tags") }}</p>

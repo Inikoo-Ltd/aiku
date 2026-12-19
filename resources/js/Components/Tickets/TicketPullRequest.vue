@@ -243,7 +243,7 @@ const toggleDeployedCommit = (hash: string) => {
 
         <div v-else-if="!ticket.pull_request_url" class="flex items-center gap-1.5">
             <span class="italic text-gray-400">{{ ctrans("No pull request linked") }}</span>
-            <button v-if="canEdit" v-tooltip="ctrans('Link a pull request')" type="button" class="rounded p-1 text-gray-400 transition duration-200 hover:bg-gray-100 hover:text-[--app-accent-strong]" @click="startEdit">
+            <button v-if="canEdit" v-tooltip="ctrans('Link a pull request')" type="button" class="rounded p-1 text-gray-400 transition duration-200 hover:bg-gray-100 hover:text-gray-900" @click="startEdit">
                 <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
             </button>
         </div>
@@ -271,7 +271,7 @@ const toggleDeployedCommit = (hash: string) => {
 
         <div v-else-if="!pullRequest">
             <div class="flex min-w-0 items-center gap-1.5">
-                <a :href="ticket.pull_request_url" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate text-[--app-accent-strong] hover:underline">{{ ticket.pull_request_url }}</a>
+                <a :href="ticket.pull_request_url" target="_blank" rel="noopener noreferrer" class="min-w-0 truncate text-gray-800 hover:underline">{{ ticket.pull_request_url }}</a>
                 <FontAwesomeIcon icon="fal fa-external-link" fixed-width class="shrink-0 text-gray-400" aria-hidden="true" />
                 <button v-if="compact && canEdit" v-tooltip="ctrans('Change link')" type="button" class="shrink-0 rounded p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700" @click="startEdit">
                     <FontAwesomeIcon icon="fal fa-pencil" fixed-width aria-hidden="true" />
@@ -281,7 +281,7 @@ const toggleDeployedCommit = (hash: string) => {
         </div>
 
         <div v-else-if="compact" class="flex min-w-0 items-center gap-1.5">
-            <a :href="pullRequest.url" target="_blank" rel="noopener noreferrer" class="flex min-w-0 items-center gap-1 text-[--app-accent-strong] hover:underline" :title="pullRequest.title">
+            <a :href="pullRequest.url" target="_blank" rel="noopener noreferrer" class="flex min-w-0 items-center gap-1 text-gray-800 hover:underline" :title="pullRequest.title">
                 <span class="truncate">{{ pullRequest.title }}</span>
                 <FontAwesomeIcon icon="fal fa-external-link" fixed-width class="shrink-0" aria-hidden="true" />
             </a>
@@ -293,9 +293,9 @@ const toggleDeployedCommit = (hash: string) => {
         </div>
 
         <div v-else class="space-y-2">
-            <a :href="pullRequest.url" target="_blank" rel="noopener noreferrer" class="group flex items-start gap-1.5 font-medium text-gray-800 hover:text-[--app-accent-strong]">
+            <a :href="pullRequest.url" target="_blank" rel="noopener noreferrer" class="group flex items-start gap-1.5 font-medium text-gray-800 hover:text-gray-900">
                 <span class="group-hover:underline">{{ pullRequest.title }}</span>
-                <FontAwesomeIcon icon="fal fa-external-link" fixed-width class="mt-0.5 shrink-0 text-gray-400 group-hover:text-[--app-accent-strong]" aria-hidden="true" />
+                <FontAwesomeIcon icon="fal fa-external-link" fixed-width class="mt-0.5 shrink-0 text-gray-400 group-hover:text-gray-900" aria-hidden="true" />
             </a>
             <div class="flex flex-wrap items-center gap-2 text-xs text-gray-500">
                 <span class="rounded px-1.5 py-0.5 font-medium" :class="stateClasses[pullRequest.state]">{{ pullRequest.state_label }}</span>
@@ -336,7 +336,7 @@ const toggleDeployedCommit = (hash: string) => {
                         <div class="min-w-0 flex-1">
                             <p class="break-words text-gray-800" :title="commit.message">{{ commit.subject }}</p>
                             <p class="text-gray-400">
-                                <a :href="commit.url" target="_blank" rel="noopener noreferrer" class="font-mono text-[--app-accent-strong] hover:underline">{{ commit.short_sha }}</a>
+                                <a :href="commit.url" target="_blank" rel="noopener noreferrer" class="font-mono text-gray-800 hover:underline">{{ commit.short_sha }}</a>
                                 <template v-if="commit.author"> · {{ commit.author }}</template>
                                 <template v-if="commit.date"> · {{ formatDate(commit.date) }}</template>
                             </p>
@@ -364,7 +364,7 @@ const toggleDeployedCommit = (hash: string) => {
                         :title="commit.subject"
                         @click="toggleDeployedCommit(commit.hash)">{{ commit.subject }}</p>
                     <p class="text-gray-400">
-                        <a v-if="commit.url" :href="commit.url" target="_blank" rel="noopener noreferrer" class="font-mono text-[--app-accent-strong] hover:underline">{{ commit.hash.slice(0, 8) }}</a>
+                        <a v-if="commit.url" :href="commit.url" target="_blank" rel="noopener noreferrer" class="font-mono text-gray-800 hover:underline">{{ commit.hash.slice(0, 8) }}</a>
                         <span v-else class="font-mono">{{ commit.hash.slice(0, 8) }}</span>
                         <template v-if="commit.version || commit.deployed_at"> · {{ commit.version || ctrans("deployed") }}</template>
                         <template v-if="commit.deployed_at">{{ " · " + formatDateTime(commit.deployed_at) }}</template>

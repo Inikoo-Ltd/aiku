@@ -92,6 +92,23 @@ test('personal settings page has breadcrumbs back to the profile', function () {
         ->and($breadcrumbs->last()['simple']['label'])->toBe('Personal settings');
 });
 
+test('personal settings ask for the printers once the page is open instead of waiting for PrintNode', function () {
+    Cache::put('profile_printer_options:'.group()->id, [['value' => 7, 'label' => '[7] Label printer (Bench) ✅']], 60);
+
+    $printerFields = collect(get(route('grp.profile.edit'))->assertOk()->inertiaProps('formData.blueprint'))
+        ->flatMap(fn (array $section) => $section['fields'])
+        ->only(['preferred_printer', 'preferred_leaflet_printer']);
+
+    expect($printerFields)->toHaveCount(2)
+        ->each(fn ($field) => $field->options->toBe([])->fetchRoute->toBe(['name' => 'grp.profile.printers']));
+
+    getJson(route('grp.profile.printers'))->assertOk()->assertExactJson([['value' => 7, 'label' => '[7] Label printer (Bench) ✅']]);
+
+    Cache::forget('profile_printer_options:'.group()->id);
+
+    getJson(route('grp.profile.printers'))->assertStatus(503);
+});
+
 test('profile tabs no longer list clocking or notifications', function () {
     expect(ProfileTabsEnum::navigation())
         ->not->toHaveKey('clocking')

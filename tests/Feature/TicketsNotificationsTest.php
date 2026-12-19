@@ -537,6 +537,32 @@ test('the mention list suggests the people on the ticket first, including the cu
         ->toMatchArray(['username' => $this->customer->fresh()->slug, 'suggested' => true]);
 });
 
+test('the mention list of a confidential ticket offers only the people who can see it', function () {
+    setPermissionsTeamId($this->group->id);
+    $reporter     = User::factory()->create(['group_id' => $this->group->id]);
+    $engineer     = User::factory()->create(['group_id' => $this->group->id]);
+    $collaborator = User::factory()->create(['group_id' => $this->group->id]);
+    $lead         = User::factory()->create(['group_id' => $this->group->id]);
+    $stranger     = User::factory()->create(['group_id' => $this->group->id]);
+    $engineer->assignRole('help-desk-clerk');
+    $collaborator->assignRole('help-desk-clerk');
+    $lead->assignRole('help-desk-supervisor');
+
+    $ticket = StoreTicket::make()->action($this->group, [
+        'subject'       => 'Only for the few',
+        'reporter_type' => 'User',
+        'reporter_id'   => $reporter->id,
+        'assignee_id'   => $engineer->id,
+    ]);
+    SyncTicketCollaborators::make()->action($ticket, [$collaborator->id]);
+    $ticket->update(['is_confidential' => true]);
+
+    $usernames = collect(get(route('grp.tickets.show', $ticket->reference))->assertOk()->inertiaProps('options.mentionable'))->pluck('username');
+
+    expect($usernames)->toContain($reporter->username, $engineer->username, $collaborator->username, $lead->username, $this->user->username)
+        ->not->toContain($stranger->username);
+});
+
 test('customers hear about progress on their tickets, never about internal notes, and opening the ticket marks updates read', function () {
     Mail::fake();
     setPermissionsTeamId($this->group->id);

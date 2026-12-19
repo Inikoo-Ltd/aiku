@@ -115,7 +115,7 @@ const isFromUs = (line: ChatLine) => ["agent", "ai", "system", "system_campaign"
                 <div v-if="customer?.name" class="flex justify-between gap-2">
                     <dt>{{ ctrans("Customer") }}</dt>
                     <dd class="truncate">
-                        <a v-if="customer.url" :href="customer.url" class="text-blue-600 hover:underline">{{ customer.name }}</a>
+                        <a v-if="customer.url" :href="customer.url" class="font-medium text-gray-800 hover:underline">{{ customer.name }}</a>
                         <span v-else class="text-gray-700">{{ customer.name }}</span>
                     </dd>
                 </div>
@@ -134,11 +134,11 @@ const isFromUs = (line: ChatLine) => ["agent", "ai", "system", "system_campaign"
             </dl>
 
             <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-                <a v-if="source?.url" :href="source.url" class="inline-flex items-center gap-1 text-blue-600 hover:underline">
+                <a v-if="source?.url" :href="source.url" class="inline-flex items-center gap-1 font-medium text-gray-800 hover:underline">
                     <FontAwesomeIcon :icon="['fal', 'comments']" fixed-width aria-hidden="true" />
                     {{ ctrans("Open conversation") }}
                 </a>
-                <a v-if="customer?.url" :href="customer.url" class="inline-flex items-center gap-1 text-blue-600 hover:underline">
+                <a v-if="customer?.url" :href="customer.url" class="inline-flex items-center gap-1 font-medium text-gray-800 hover:underline">
                     <FontAwesomeIcon :icon="['fal', 'user']" fixed-width aria-hidden="true" />
                     {{ ctrans("Open customer") }}
                 </a>
@@ -165,7 +165,7 @@ const isFromUs = (line: ChatLine) => ["agent", "ai", "system", "system_campaign"
 
                     <div v-for="line in messages" :key="line.id" class="flex flex-col" :class="isFromUs(line) ? 'items-end' : 'items-start'">
                         <div class="max-w-[85%] rounded-lg px-2.5 py-1.5"
-                            :class="isFromUs(line) ? 'bg-indigo-50 text-gray-800' : 'bg-gray-100 text-gray-800'">
+                            :class="isFromUs(line) ? 'bg-gray-200 text-gray-800' : 'bg-gray-100 text-gray-800'">
                             <div class="flex items-baseline gap-2 text-[10px] text-gray-500">
                                 <span class="font-medium">{{ whoSaidIt(line) }}</span>
                                 <span>{{ useFormatTime(line.at, { formatTime: "hm" }) }}</span>

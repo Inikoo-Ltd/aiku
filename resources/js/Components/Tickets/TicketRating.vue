@@ -58,12 +58,12 @@ const submit = () => {
         <p v-if="ratingComment" class="mt-2 text-sm whitespace-pre-wrap">{{ ratingComment }}</p>
     </div>
 
-    <form v-else-if="canRate" class="rounded-lg border border-[--app-accent-muted] bg-[--app-accent-soft]" @submit.prevent="submit">
+    <form v-else-if="canRate" class="rounded-lg border border-gray-300 bg-gray-100" @submit.prevent="submit">
         <button type="button" class="flex w-full items-center justify-between gap-3 px-4 py-3 text-left" @click="toggle">
             <span class="text-xs font-medium uppercase tracking-wide text-gray-500">{{ ctrans("Rate this ticket") }}</span>
             <FontAwesomeIcon :icon="faChevronDown" fixed-width class="text-gray-400 transition-transform duration-200" :class="!isOpen && '-rotate-90'" />
         </button>
-        <div v-show="isOpen" class="space-y-3 border-t border-[--app-accent-muted] p-4">
+        <div v-show="isOpen" class="space-y-3 border-t border-gray-300 p-4">
             <p class="text-sm font-medium">{{ ctrans("This ticket is resolved. How did we do?") }}</p>
             <div class="flex items-center gap-1 text-2xl" @mouseleave="hovered = 0">
                 <button

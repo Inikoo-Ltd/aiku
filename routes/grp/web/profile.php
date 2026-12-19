@@ -13,6 +13,7 @@ use App\Actions\UI\Profile\CheckProfilePushSubscription;
 use App\Actions\UI\Profile\DeleteProfilePushSubscription;
 use App\Actions\UI\Profile\StoreProfilePushSubscription;
 use App\Actions\UI\Profile\EditProfile;
+use App\Actions\UI\Profile\GetProfilePrinterOptions;
 use App\Actions\UI\Profile\ShowProfile;
 use App\Actions\UI\Profile\ShowProfileIndexHistory;
 use App\Actions\UI\Profile\ShowProfileIndexKpi;
@@ -31,6 +32,7 @@ Route::get('/', ShowProfile::class)->name('show');
 Route::delete('/borrowed-permissions', [BorrowUserPermissions::class, 'stop'])->name('borrowed_permissions.delete');
 Route::get('/borrowable-users', [BorrowUserPermissions::class, 'lenders'])->name('borrowable_users.index');
 Route::get('/edit', EditProfile::class)->name('edit');
+Route::get('/printers', GetProfilePrinterOptions::class)->name('printers');
 
 Route::patch('/bookmarks', UpdateUserBookmarks::class)->name('bookmarks.update');
 

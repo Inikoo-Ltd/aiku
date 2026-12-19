@@ -9,6 +9,7 @@ import {
     faCartPlus, faMoneyCheckAlt, faThumbsUp, faThumbsDown, faHandHoldingUsd, faBan, faTimesCircle, faUndo, faBoxCheck,
     faTree, faHourglassEnd, faIndustryAlt, faHandPointRight, faLightbulbOn, faPaperclip, faList,
     faChartLineDown, faLock, faUserClock, faPhoneAlt, faBoxOpen, faStar, faExclamationTriangle, faCalendarCheck, faCalendarAlt,
+    faArchive, faBowlingBall, faBoxes, faShoppingCart,
 } from "@fal"
 import { faCheckCircle as fasCheckCircle } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
@@ -18,6 +19,7 @@ library.add(
     faCartPlus, faMoneyCheckAlt, faThumbsUp, faThumbsDown, faHandHoldingUsd, faBan, faTimesCircle, faUndo, faBoxCheck,
     faTree, faHourglassEnd, faIndustryAlt, faHandPointRight, faLightbulbOn, faPaperclip, faList,
     faChartLineDown, faLock, faUserClock, faPhoneAlt, faBoxOpen, faStar, faExclamationTriangle, faCalendarCheck, faCalendarAlt,
+    faArchive, faBowlingBall, faBoxes, faShoppingCart,
 )
 
 type Push = {

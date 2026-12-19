@@ -111,12 +111,12 @@ const isClosed = (task: TaskRow) => task.status === "done" || task.status === "c
                     <div
                         role="button"
                         tabindex="0"
-                        class="group/task flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 transition duration-200 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--app-accent)]"
+                        class="group/task flex cursor-pointer items-center gap-2 rounded px-2 py-1.5 transition duration-200 hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gray-400"
                         :class="[removingId === task.id && 'opacity-50', isClosed(task) && 'text-gray-500']"
                         @click="quickLook = { id: task.id, reference: task.reference }"
                         @keydown.enter.prevent="quickLook = { id: task.id, reference: task.reference }">
                         <span v-tooltip="task.status_label" class="shrink-0"><Icon :data="task.status_icon" /></span>
-                        <span class="shrink-0 whitespace-nowrap font-medium text-[var(--app-accent-strong)]">{{ task.reference }}</span>
+                        <span class="shrink-0 whitespace-nowrap font-medium text-gray-800">{{ task.reference }}</span>
                         <span class="min-w-0 flex-1 truncate" :class="!isClosed(task) && 'text-gray-700'">{{ task.subject }}</span>
                         <span class="max-w-[8rem] shrink-0 truncate text-xs text-gray-500">{{ task.assignee ?? task.department_label ?? ctrans("Unassigned") }}</span>
                         <button

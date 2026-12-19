@@ -1,4 +1,6 @@
 {
+    "Loading printers…": "正在加载打印机…",
+    "The printers could not be loaded, open the list to try again": "无法加载打印机，请打开列表重试",
     "Verba is now Verba Desktop": "Verba 现在是 Verba Desktop",
     "This Verba window from Chrome no longer works.": "这个从 Chrome 打开的 Verba 窗口已无法使用。",
     "Download Verba Desktop and install it.": "下载并安装 Verba Desktop。",
