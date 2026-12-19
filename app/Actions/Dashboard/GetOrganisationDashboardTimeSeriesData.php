@@ -39,6 +39,14 @@ class GetOrganisationDashboardTimeSeriesData
             });
     }
 
+    /**
+     * Whether the figures most people open (no custom range, external sales) are cached.
+     */
+    public function hasDefaultCached(Organisation $organisation): bool
+    {
+        return Cache::tags(["dashboard-org-{$organisation->id}"])->has($this->getCacheKey($organisation, null, null, PartnerSalesTypeEnum::EXTERNAL));
+    }
+
     protected function getCacheKey(Organisation $organisation, $fromDate, $toDate, PartnerSalesTypeEnum $partnerSales): string
     {
         [$normalizedFromDate, $normalizedToDate] = $this->normalizeDateBounds($fromDate, $toDate);

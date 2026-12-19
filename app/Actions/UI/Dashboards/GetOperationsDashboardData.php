@@ -978,7 +978,7 @@ class GetOperationsDashboardData
 
         $rows = $organisations->map(function (Organisation $organisation) use ($withValue) {
             $figures = Cache::remember("operations-dashboard-sales:$organisation->id", now()->addMinutes(5), fn () => $this->organisationOrdersIn($organisation));
-            $month   = $withValue ? Cache::remember("operations-dashboard-month:$organisation->id", now()->addMinutes(10), fn () => GetShopMonthSalesTarget::run($organisation)) : null;
+            $month   = $withValue ? Cache::remember("operations-dashboard-month:$organisation->id", now()->addMinutes(10), fn () => GetShopMonthSalesTarget::run($organisation, withChildren: false)) : null;
 
             return [
                 'name'          => $organisation->name,
@@ -989,7 +989,7 @@ class GetOperationsDashboardData
             ];
         });
 
-        $groupMonth = $withValue && $organisations->count() > 1 ? Cache::remember("operations-dashboard-month-group:$group->id", now()->addMinutes(10), fn () => GetShopMonthSalesTarget::run($group)) : null;
+        $groupMonth = $withValue && $organisations->count() > 1 ? Cache::remember("operations-dashboard-month-group:$group->id", now()->addMinutes(10), fn () => GetShopMonthSalesTarget::run($group, withChildren: false)) : null;
 
         $total = $organisations->count() > 1 ? [
             'name'               => __('Group'),

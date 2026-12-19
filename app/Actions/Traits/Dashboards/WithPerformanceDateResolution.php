@@ -14,6 +14,17 @@ use Illuminate\Support\Arr;
 
 trait WithPerformanceDateResolution
 {
+    /**
+     * The sales tables already carry every interval, so only a custom range needs dates of its
+     * own; every other selection shares one cached time series.
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    protected function resolveSalesTableDates(DateIntervalEnum $savedInterval, array $userSettings): array
+    {
+        return $savedInterval === DateIntervalEnum::CUSTOM ? $this->resolvePerformanceDates($savedInterval, $userSettings) : [null, null];
+    }
+
     protected function resolvePerformanceDates(DateIntervalEnum $savedInterval, array $userSettings): array
     {
         $performanceDates = [null, null];

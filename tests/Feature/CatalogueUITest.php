@@ -4132,3 +4132,76 @@ test('a website workshop video upload is converted on the queue and its link com
 
     \App\Models\Helpers\HostedVideo::where('key', 'v/'.md5('workshop video').'.mp4')->delete();
 });
+
+test('sales dashboards share one cached time series for every interval but a custom range, and partial reloads skip the sales tables', function () {
+    $originalSettings = $this->user->settings ?? [];
+    $setInterval      = fn (string $interval, array $extra = []) => $this->user->update(['settings' => array_merge($originalSettings, ['selected_interval' => $interval], $extra)]);
+    $shopUrl          = route('grp.org.shops.show.dashboard.show', [$this->organisation->slug, $this->shop->slug]);
+    $shopDates        = [];
+
+    $this->mock(\App\Actions\Catalogue\Shop\UI\GetShopDashboardTimeSeriesData::class)->shouldReceive('handle')->andReturnUsing(function (...$arguments) use (&$shopDates) {
+        $shopDates[] = [$arguments[2], $arguments[3]];
+
+        return (new \App\Actions\Catalogue\Shop\UI\GetShopDashboardTimeSeriesData())->handle(...$arguments);
+    });
+
+    foreach (['tdy', 'mtd', 'ytd'] as $interval) {
+        $setInterval($interval);
+        get($shopUrl)->assertOk();
+        get(route('grp.org.dashboard.show', $this->organisation->slug))->assertOk();
+        get(route('grp.dashboard.show'))->assertOk();
+    }
+
+    expect(collect($shopDates)->unique()->values()->all())->toBe([[null, null]])
+        ->and(Cache::tags(["dashboard-org-{$this->organisation->id}"])->has("dashboard:org_timeseries:{$this->organisation->id}:all:all:external"))->toBeTrue()
+        ->and(Cache::tags(["dashboard-group-{$this->group->id}"])->has("dashboard:group_timeseries:{$this->group->id}:all:all:external"))->toBeTrue();
+
+    $page      = get($shopUrl)->original->getData()['page'];
+    $organisationPage = get(route('grp.org.dashboard.show', $this->organisation->slug))->original->getData()['page'];
+    $shopDates = [];
+    $partial   = get($shopUrl, ['X-Inertia' => 'true', 'X-Inertia-Version' => $page['version'], 'X-Inertia-Partial-Component' => $page['component'], 'X-Inertia-Partial-Data' => 'customers_dashboard'])->assertOk()->json('props');
+    expect($shopDates)->toBe([])
+        ->and($partial)->not->toHaveKey('dashboard');
+
+    $this->mock(\App\Actions\Dashboard\GetOrganisationDashboardTimeSeriesData::class)->shouldNotReceive('handle');
+    $this->mock(\App\Actions\UI\Dashboards\GetGroupDashboardTimeSeriesData::class)->shouldNotReceive('handle');
+    get(route('grp.org.dashboard.show', $this->organisation->slug), ['X-Inertia' => 'true', 'X-Inertia-Version' => $organisationPage['version'], 'X-Inertia-Partial-Component' => 'Dashboard/OrganisationDashboard', 'X-Inertia-Partial-Data' => 'salesTargets'])->assertOk();
+    get(route('grp.dashboard.show'), ['X-Inertia' => 'true', 'X-Inertia-Version' => $organisationPage['version'], 'X-Inertia-Partial-Component' => 'Dashboard/GrpDashboard', 'X-Inertia-Partial-Data' => 'salesTargets,warehouseOverview'])->assertOk();
+
+    $setInterval('ctm', ['range_interval' => '20260101-20260131']);
+    get($shopUrl)->assertOk();
+    expect($shopDates)->toBe([['20260101', '20260131']]);
+
+    $this->user->update(['settings' => $originalSettings]);
+});
+
+test('invoices clear the dashboard caches at most once a minute, and a dashboard someone is looking at is rebuilt straight away', function () {
+    $invoice = (new Invoice())->forceFill(['group_id' => $this->group->id, 'organisation_id' => $this->organisation->id, 'shop_id' => $this->shop->id]);
+    $tags    = ["dashboard-group-{$this->group->id}", "dashboard-org-{$this->organisation->id}", "dashboard-shop-{$this->shop->id}"];
+    foreach ($tags as $tag) {
+        Cache::forget(\App\Actions\Helpers\Dashboard\FlushDashboardCache::pendingKey($tag));
+    }
+
+    \Illuminate\Support\Facades\Queue::fake();
+    \App\Actions\Helpers\Dashboard\InvalidateDashboardCaches::run($invoice);
+    \App\Actions\Helpers\Dashboard\InvalidateDashboardCaches::run($invoice);
+    \App\Actions\Helpers\Dashboard\FlushDashboardCache::assertPushed(3);
+
+    $groupData = \App\Actions\UI\Dashboards\GetGroupDashboardTimeSeriesData::make();
+    $orgData   = \App\Actions\Dashboard\GetOrganisationDashboardTimeSeriesData::make();
+    $groupData->handle($this->group);
+    Cache::tags(["dashboard-org-{$this->organisation->id}"])->flush();
+    Cache::tags(["dashboard-shop-{$this->shop->id}"])->put('stale', true, 300);
+
+    foreach ($tags as $tag) {
+        \App\Actions\Helpers\Dashboard\FlushDashboardCache::make()->handle($tag);
+    }
+
+    expect($groupData->hasDefaultCached($this->group))->toBeTrue()
+        ->and($orgData->hasDefaultCached($this->organisation))->toBeFalse()
+        ->and(Cache::tags(["dashboard-shop-{$this->shop->id}"])->has('stale'))->toBeFalse()
+        ->and(collect($tags)->every(fn ($tag) => !Cache::has(\App\Actions\Helpers\Dashboard\FlushDashboardCache::pendingKey($tag))))->toBeTrue();
+
+    \App\Actions\Helpers\Dashboard\InvalidateDashboardCaches::run($invoice);
+    \App\Actions\Helpers\Dashboard\FlushDashboardCache::assertPushed(6);
+});

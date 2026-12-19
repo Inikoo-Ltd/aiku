@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, onMounted, onUnmounted, ref } from "vue"
-import { readableTextOn } from "@/Composables/useAppAccent"
+import { inject, onMounted, onUnmounted, ref } from "vue"
 import { useScrollArrows } from "@/Composables/useScrollArrows"
 import ScrollFadeArrow from "@/Components/Utils/ScrollFadeArrow.vue"
 import { router } from "@inertiajs/vue3"
-import { layoutStructure } from "@/Composables/useLayoutStructure"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import ToggleSwitch from "primevue/toggleswitch"
 import { debounce } from 'lodash-es'
@@ -30,12 +28,6 @@ const props = defineProps<{
 const emit = defineEmits<{
     (e: 'intervalChanged', value: string): void
 }>()
-
-const layout = inject("layout", layoutStructure)
-
-const accentColor = computed(() => layout?.app?.theme?.[4] || "#6366f1")
-
-const accentTextColor = computed(() => readableTextOn(accentColor.value))
 
 const isLoadingOnTable = inject("isLoadingOnTable", ref(false))
 const isSectionVisible = ref(false)
@@ -412,22 +404,23 @@ const updateTopCustomersLimit = (value: number) => {
 
 <style scoped>
 .dashboard-accent {
-    background-color: v-bind(accentColor);
-    color: v-bind(accentTextColor);
+    background-color: #fff;
+    color: rgb(17 24 39);
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 0 0 1px rgb(209 213 219);
 }
 
 .dashboard-accent-soft {
-    background-color: v-bind("`color-mix(in srgb, ${accentColor} 18%, transparent)`");
-    color: v-bind("`color-mix(in srgb, ${accentColor} 75%, black)`");
+    background-color: rgb(229 231 235);
+    color: rgb(55 65 81);
 }
 
 .dashboard-accent-text {
-    color: v-bind("`color-mix(in srgb, ${accentColor} 75%, black)`");
+    color: rgb(55 65 81);
 }
 
 .dashboard-settings-panel {
-    background-color: v-bind("`color-mix(in srgb, ${accentColor} 6%, white)`");
-    border-color: v-bind("`color-mix(in srgb, ${accentColor} 30%, white)`");
+    background-color: rgb(249 250 251);
+    border-color: rgb(229 231 235);
 }
 
 .dashboard-settings-panel::before {
@@ -451,10 +444,10 @@ const updateTopCustomersLimit = (value: number) => {
 }
 
 :deep(#dashboard-settings) {
-    --p-toggleswitch-background: v-bind('layout?.app?.theme[4]');
-    --p-toggleswitch-hover-background: v-bind('layout?.app?.theme[2]');
-    --p-toggleswitch-checked-background: v-bind('layout?.app?.theme[4]');
-    --p-toggleswitch-checked-hover-background: v-bind('layout?.app?.theme[2]');
+    --p-toggleswitch-background: rgb(156 163 175);
+    --p-toggleswitch-hover-background: rgb(107 114 128);
+    --p-toggleswitch-checked-background: rgb(55 65 81);
+    --p-toggleswitch-checked-hover-background: rgb(31 41 55);
 }
 
 /* Hide scrollbar but keep functionality */

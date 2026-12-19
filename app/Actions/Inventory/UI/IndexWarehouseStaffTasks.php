@@ -55,15 +55,27 @@ class IndexWarehouseStaffTasks extends OrgAction
      */
     public static function openSummary(Warehouse $warehouse): array
     {
-        $open = self::warehouseTasks($warehouse)->open()->toBase()
-            ->selectRaw('count(*) as open, count(*) filter (where due_at < current_date) as overdue, min(created_at) as oldest')
+        $openStatuses = [StaffTaskStatusEnum::TODO->value, StaffTaskStatusEnum::IN_PROGRESS->value];
+        $doneSince    = now()->subDays(30);
+
+        $summary = self::warehouseTasks($warehouse)
+            ->where(fn (Builder $query) => $query->whereIn('staff_tasks.status', $openStatuses)
+                ->orWhere(fn (Builder $query) => $query->where('staff_tasks.status', StaffTaskStatusEnum::DONE)->where('staff_tasks.closed_at', '>=', $doneSince)))
+            ->toBase()
+            ->selectRaw(
+                'count(*) filter (where staff_tasks.status in (?, ?)) as open,
+                count(*) filter (where staff_tasks.status in (?, ?) and due_at < current_date) as overdue,
+                min(staff_tasks.created_at) filter (where staff_tasks.status in (?, ?)) as oldest,
+                count(*) filter (where staff_tasks.status = ?) as done_last_30_days',
+                [...$openStatuses, ...$openStatuses, ...$openStatuses, StaffTaskStatusEnum::DONE->value]
+            )
             ->first();
 
         return [
-            'open'              => (int)$open->open,
-            'overdue'           => (int)$open->overdue,
-            'oldest_days'       => $open->oldest ? (int)now()->diffInDays($open->oldest, true) : null,
-            'done_last_30_days' => self::warehouseTasks($warehouse)->where('staff_tasks.status', StaffTaskStatusEnum::DONE)->where('staff_tasks.closed_at', '>=', now()->subDays(30))->count(),
+            'open'              => (int)$summary->open,
+            'overdue'           => (int)$summary->overdue,
+            'oldest_days'       => $summary->oldest ? (int)now()->diffInDays($summary->oldest, true) : null,
+            'done_last_30_days' => (int)$summary->done_last_30_days,
         ];
     }
 

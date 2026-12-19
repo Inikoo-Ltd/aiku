@@ -56,6 +56,12 @@ class GetShopDashboardWidgets extends OrgAction
 
     private string $recordFrequency = 'D';
 
+    /** @var array<string, \Illuminate\Support\Collection> */
+    private array $productCategorySales = [];
+
+    /** Fixed windows (month to date, out of stock now, CRM snapshots): one cache entry whatever period the user picked. */
+    private const array WIDGETS_IGNORING_PERIOD = ['department_movers', 'family_movers', 'out_of_stock_month', 'out_of_stock', 'problems_month', 'customer_actions'];
+
     public const array WIDGETS = ['department_movers', 'family_movers', 'out_of_stock_month', 'problems_month', 'customer_actions', 'channels', 'top_customers', 'top_products', 'top_families', 'out_of_stock', 'email', 'marketing', 'top_webpages', 'subscriptions'];
 
     /**
@@ -105,7 +111,9 @@ class GetShopDashboardWidgets extends OrgAction
         ];
 
         foreach (Arr::only($widgets, $only ?? self::WIDGETS) as $key => $compute) {
-            $cacheKey   = sprintf('dashboard:shop_widget:%s:%s:%s:%s:%s', $shop->id, $key, $interval->value, $fromDate ?? 'null', $toDate ?? 'null');
+            $cacheKey   = in_array($key, self::WIDGETS_IGNORING_PERIOD, true)
+                ? sprintf('dashboard:shop_widget:%s:%s', $shop->id, $key)
+                : sprintf('dashboard:shop_widget:%s:%s:%s:%s:%s', $shop->id, $key, $interval->value, $fromDate ?? 'null', $toDate ?? 'null');
             $data[$key] = Cache::tags(["dashboard-shop-{$shop->id}"])->remember($cacheKey, now()->addSeconds(300), $compute);
         }
 
@@ -252,20 +260,37 @@ class GetShopDashboardWidgets extends OrgAction
      */
     private function categorySales(Shop $shop, ProductCategoryTypeEnum $type, Carbon $from, Carbon $to): \Illuminate\Support\Collection
     {
+        $column     = $type === ProductCategoryTypeEnum::DEPARTMENT ? 'department_id' : 'family_id';
+        $sales      = $this->productCategorySales($shop, $from, $to)->whereNotNull($column)->groupBy($column);
+        $categories = DB::table('product_categories')->whereIn('id', $sales->keys())->whereNull('deleted_at')->get(['id', 'slug', 'code', 'name']);
+
+        return $categories->map(fn ($category) => (object) [
+            'slug'            => $category->slug,
+            'code'            => $category->code,
+            'name'            => $category->name,
+            'sales'           => $sales[$category->id]->sum(fn ($row) => (float) $row->sales),
+            'sales_last_year' => $sales[$category->id]->sum(fn ($row) => (float) $row->sales_last_year),
+        ]);
+    }
+
+    /**
+     * Both windows summed per department and family pair in one pass over the daily records, shared by the
+     * department and family movers instead of each reading the same records again.
+     */
+    private function productCategorySales(Shop $shop, Carbon $from, Carbon $to): \Illuminate\Support\Collection
+    {
         $current  = [$from->toDateString(), $to->toDateString()];
         $lastYear = [$from->copy()->subYear()->toDateString(), $to->copy()->subYear()->toDateString()];
 
-        return DB::table('asset_time_series_records as r')
+        return $this->productCategorySales[implode(':', [...$current, ...$lastYear])] ??= DB::table('asset_time_series_records as r')
             ->join('asset_time_series as t', 't.id', '=', 'r.asset_time_series_id')
             ->join('products as p', 'p.asset_id', '=', 't.asset_id')
-            ->join('product_categories as c', 'c.id', '=', $type === ProductCategoryTypeEnum::DEPARTMENT ? 'p.department_id' : 'p.family_id')
-            ->whereNull('c.deleted_at')
             ->where('t.shop_id', $shop->id)
             ->where('t.frequency', TimeSeriesFrequencyEnum::DAILY->value)
             ->where('r.frequency', 'D')
             ->where(fn (Builder $query) => $query->whereBetween('r.from', $current)->orWhereBetween('r.from', $lastYear))
-            ->groupBy('c.id', 'c.slug', 'c.code', 'c.name')
-            ->selectRaw('c.slug, c.code, c.name, coalesce(sum(r.sales_external) filter (where r.from between ? and ?), 0) as sales, coalesce(sum(r.sales_external) filter (where r.from between ? and ?), 0) as sales_last_year', [...$current, ...$lastYear])
+            ->groupBy('p.department_id', 'p.family_id')
+            ->selectRaw('p.department_id, p.family_id, coalesce(sum(r.sales_external) filter (where r.from between ? and ?), 0) as sales, coalesce(sum(r.sales_external) filter (where r.from between ? and ?), 0) as sales_last_year', [...$current, ...$lastYear])
             ->get();
     }
 

@@ -356,8 +356,11 @@ class ShowInventoryDashboard extends OrgAction
             return null;
         }
 
-        $open      = IndexProductionMaterialRequestItems::pendingItems($this->warehouse)->count();
-        $urgent    = IndexProductionMaterialRequestItems::pendingItems($this->warehouse)->where('production_material_request_items.is_urgent', true)->count();
+        $pending   = IndexProductionMaterialRequestItems::pendingItems($this->warehouse)->toBase()
+            ->selectRaw('count(*) as open, count(*) filter (where production_material_request_items.is_urgent) as urgent')
+            ->first();
+        $open      = (int) $pending->open;
+        $urgent    = (int) $pending->urgent;
         $doneToday = IndexProductionMaterialRequestItems::doneItems($this->warehouse)
             ->where(fn ($query) => $query
                 ->where('production_material_request_items.delivered_at', '>=', today())

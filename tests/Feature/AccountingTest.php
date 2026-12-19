@@ -4264,7 +4264,7 @@ test('dashboards show the backlog of orders not invoiced yet', function () {
 
     expect($table['header']['columns'])->toHaveKeys(['backlog', 'backlog_org_currency_external_minified'])
         ->and($bodyRow['columns']['backlog_org_currency_external']['all']['raw_value'])->toEqual(640)
-        ->and($bodyRow['columns']['backlog_org_currency_external']['all']['route_target'])->toBe([
+        ->and($bodyRow['columns']['backlog_org_currency_external']['route_target'])->toBe([
             'name'       => 'grp.org.shops.show.ordering.backlog',
             'parameters' => ['organisation' => $this->organisation->slug, 'shop' => $this->shop->slug],
         ]);

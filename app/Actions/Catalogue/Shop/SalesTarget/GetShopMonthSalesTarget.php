@@ -36,7 +36,10 @@ class GetShopMonthSalesTarget
     use HasOrdersPipeline;
     use HasSalesForecast;
 
-    public function handle(Shop|Organisation|Group $parent, ?User $user = null, ?Carbon $today = null): array
+    /**
+     * @param bool $withChildren false leaves out the block of each shop or organisation, for a caller that reads only the totals
+     */
+    public function handle(Shop|Organisation|Group $parent, ?User $user = null, ?Carbon $today = null, bool $withChildren = true): array
     {
         $today         = ($today ?? now('UTC'))->copy()->startOfDay();
         $monthStart    = $today->copy()->startOfMonth();
@@ -52,7 +55,9 @@ class GetShopMonthSalesTarget
 
         $targetShopIds = $this->targetShopIds($parent);
         $targets       = ShopSalesTarget::whereIn('shop_id', $targetShopIds)->where('month', $monthStart->toDateString())->with($this->targetRelations($parent))->get();
-        $this->categorySalesOfShops($targets->whereNotNull('invoice_category_id')->pluck('shop_id')->unique()->values()->all(), $monthStart, $monthStart->copy()->endOfMonth());
+        if ($withChildren || $parent instanceof Shop) {
+            $this->categorySalesOfShops($targets->whereNotNull('invoice_category_id')->pluck('shop_id')->unique()->values()->all(), $monthStart, $monthStart->copy()->endOfMonth());
+        }
         $targetsByShop = $targets->groupBy('shop_id');
         $growth        = (float) config('marketing.default_sales_target_growth');
 
@@ -72,6 +77,7 @@ class GetShopMonthSalesTarget
         $invoiceCounts  = $this->invoiceCountsByShop($this->salesShopIds($parent), $monthStart, $today);
 
         $children = match (true) {
+            !$withChildren                  => [],
             $parent instanceof Shop         => $categories ? $this->categoryBlocks($parent, $categories, $targets, $monthStart, $today, $user, $growth, $expectedOf([$parent->id]), $this->invoiceCountsByShopAndCategory([$parent->id], $monthStart, $today)[$parent->id] ?? [], $this->pipelineByShopAndCategory($parent->newCollection([$parent]))[$parent->id]) : [],
             $parent instanceof Organisation => $this->shopBlocks($parent, $targetShopIds, $thisYearDailyByShop, $lastYearDailyByShop, $shopTargets, $targetsByShop, $pipelineByShop, $monthStart, $today, $growth, $expectedOf, $invoiceCounts),
             default                         => $this->organisationBlocks($parent, $targetShopIds, $thisYearDailyByShop, $lastYearDailyByShop, $shopTargets, $targetsByShop, $pipelineByShop, $monthStart, $today, $growth, $expectedOf, $invoiceCounts),

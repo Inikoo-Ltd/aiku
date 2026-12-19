@@ -67,16 +67,19 @@ class GetOrderBacklog
         foreach ($organisations as $organisation) {
             $categoriser       = CategoriseInvoice::make();
             $invoiceCategories = $categoriser->getActiveInvoiceCategories($organisation);
+            $categoryIds       = [];
 
             $this->backlogOrders($organisation, $partnerSales)
-                ->each(function (Order $order) use ($categoriser, $invoiceCategories, &$totals) {
+                ->each(function (Order $order) use ($categoriser, $invoiceCategories, &$categoryIds, &$totals) {
                     $amounts = array_map(fn ($amountField) => (float) $order->getRawOriginal($amountField), self::AMOUNT_FIELDS);
 
                     $this->add($totals['organisations'], $order->organisation_id, $amounts);
                     $this->add($totals['shops'], $order->shop_id, $amounts);
                     $this->add($totals['platforms'], $order->platform_id, $amounts);
                     $this->add($totals['salesChannels'], $order->sales_channel_id, $amounts);
-                    $this->add($totals['invoiceCategories'], $categoriser->getInvoiceCategory($order, $invoiceCategories)?->id, $amounts);
+                    $this->add($totals['invoiceCategories'], $order->as_organisation_id
+                        ? $categoriser->getInvoiceCategory($order, $invoiceCategories)?->id
+                        : ($categoryIds[$this->categorySignature($order)] ??= $categoriser->getInvoiceCategory($order, $invoiceCategories)?->id ?? 0), $amounts);
                 });
         }
 
@@ -85,6 +88,15 @@ class GetOrderBacklog
         });
 
         return array_map(fn (array $dimension) => array_map($this->toIntervals(...), $dimension), $totals);
+    }
+
+    /**
+     * What the invoice category of an order that is not to one of our companies depends on: orders alike
+     * in all of it land in the same category, so it is worked out once for them.
+     */
+    private function categorySignature(Order $order): string
+    {
+        return implode(':', [$order->shop_id, $order->billing_country_id, (int) $order->is_vip, $order->sales_channel_id]);
     }
 
     /**

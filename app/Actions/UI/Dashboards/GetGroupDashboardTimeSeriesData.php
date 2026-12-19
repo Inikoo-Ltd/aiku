@@ -42,6 +42,14 @@ class GetGroupDashboardTimeSeriesData
             });
     }
 
+    /**
+     * Whether the figures most people open (no custom range, external sales) are cached.
+     */
+    public function hasDefaultCached(Group $group): bool
+    {
+        return Cache::tags(["dashboard-group-{$group->id}"])->has($this->getCacheKey($group, null, null, PartnerSalesTypeEnum::EXTERNAL));
+    }
+
     protected function getCacheKey(Group $group, $fromDate, $toDate, PartnerSalesTypeEnum $partnerSales): string
     {
         [$normalizedFromDate, $normalizedToDate] = $this->normalizeDateBounds($fromDate, $toDate);

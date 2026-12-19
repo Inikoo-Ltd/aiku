@@ -19,15 +19,13 @@ trait WithDashboardIntervalValues
         $intervalsModel,
         string $field,
         DashboardDataType $dataType,
-        array $options = [],
-        array $routeTarget = []
+        array $options = []
     ): array {
-        return collect(DateIntervalEnum::cases())->mapWithKeys(function ($interval) use ($intervalsModel, $field, $dataType, $options, $routeTarget) {
+        return collect(DateIntervalEnum::cases())->mapWithKeys(function ($interval) use ($intervalsModel, $field, $dataType, $options) {
             $rawValue = $intervalsModel->{$field.'_'.$interval->value} ?? 0;
 
             $data = [
                 'raw_value' => $rawValue,
-                'tooltip'   => '',
             ];
 
             switch ($dataType) {
@@ -66,12 +64,6 @@ trait WithDashboardIntervalValues
 
                     $data['formatted_value'] = Number::format($rawValue);
                     break;
-            }
-
-
-            $routeTargetData = Arr::get($routeTarget, 'route_target');
-            if ($routeTargetData) {
-                $data['route_target'] = $routeTargetData;
             }
 
             return [$interval->value => $data];
@@ -136,15 +128,12 @@ trait WithDashboardIntervalValues
             $options['currency'] = $options['currency'] ?? 'GBP';
         }
 
-        return [
-            $originalColumnFingerprint => $this->getIntervalValues(
-                $intervalsModel,
-                $columnFingerprint,
-                $dataType,
-                $options,
-                $routeTarget
-            )
-        ];
+        $column = $this->getIntervalValues($intervalsModel, $columnFingerprint, $dataType, $options);
+        if ($routeTargetData = Arr::get($routeTarget, 'route_target')) {
+            $column['route_target'] = $routeTargetData;
+        }
+
+        return [$originalColumnFingerprint => $column];
     }
 
     private function sumIntervalValues($models, string $field, bool $isLy = false): array

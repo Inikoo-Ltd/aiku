@@ -179,6 +179,16 @@ const compTableBody = computed(() => {
 })
 
 
+// The link of a column is sent once for the column, not inside each interval
+const intervalCell = (column: any) => {
+	const cell = column?.[props.intervals.value]
+	if (!cell) {
+		return column
+	}
+
+	return column.route_target && !cell.route_target ? { ...cell, route_target: column.route_target } : cell
+}
+
 const showDashboardColumn = (column: any) => {
 
   const data_display_type=props.settings.data_display_type.value;
@@ -316,7 +326,7 @@ const showsPartnersNote = computed(() => !!props.settings.partners_type && props
 							<div class="px-2 flex relative" :class="[ columnHeader.align === 'left' ? '' : 'justify-end text-right', ]" >
 								<DashboardCell
 									:interval="intervals"
-									:cell="dataBody.columns?.[colSlug]?.[intervals.value] ?? dataBody.columns[colSlug]"
+									:cell="intervalCell(dataBody.columns?.[colSlug])"
 								/>
 							</div>
 						</template>
@@ -325,9 +335,7 @@ const showsPartnersNote = computed(() => !!props.settings.partners_type && props
 							<div class="px-2 flex relative" :class="columnHeader.align === 'left' ? '' : 'justify-end text-right'">
 								<DashboardCell
 									:interval="intervals"
-									:cell="props.tableData.tables?.[localCurrentTab]?.totals?.columns?.[colSlug]?.[intervals.value]
-										?? props.tableData.tables?.[localCurrentTab]?.totals?.columns?.[colSlug]
-									"
+									:cell="intervalCell(props.tableData.tables?.[localCurrentTab]?.totals?.columns?.[colSlug])"
 								/>
 							</div>
 						</template>

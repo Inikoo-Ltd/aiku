@@ -32,6 +32,7 @@ use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use App\Actions\UI\Grp\Layout\GetOrganisationNavigation;
 use App\Models\Production\Production;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Inertia\DeferProp;
@@ -63,22 +64,28 @@ class ShowOrganisationDashboard extends OrgAction
             return $this->render($organisation, $request, ['super_blocks' => []]);
         }
 
-        $userSettings = $request->user()->settings;
+        return $this->render($organisation, $request, fn () => $this->dashboard($organisation, $request->user()), Inertia::defer(fn () => [
+            'month' => GetShopMonthSalesTarget::run($organisation, $request->user()),
+            'year'  => GetShopYearSalesTarget::run($organisation, $request->user()),
+        ]));
+    }
+
+    private function dashboard(Organisation $organisation, User $user): array
+    {
+        $userSettings = $user->settings;
 
         $tabValues  = OrganisationDashboardSalesTableTabsEnum::values();
         $currentTab = $this->resolveDashboardTableTab($tabValues, $userSettings, 'organisation_dashboard_tab');
 
         $savedInterval = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
-        [$fromDate, $toDate] = $this->resolvePerformanceDates($savedInterval, $userSettings);
+        [$fromDate, $toDate] = $this->resolveSalesTableDates($savedInterval, $userSettings);
 
         $timeSeriesData = GetOrganisationDashboardTimeSeriesData::run($organisation, $fromDate, $toDate, null, $this->dashboardPartnerSales($userSettings));
 
         $currentTabEnum = OrganisationDashboardSalesTableTabsEnum::from($currentTab);
         $primaryTables = OrganisationDashboardSalesTableTabsEnum::tablesForTabs($organisation, $timeSeriesData, [$currentTabEnum]);
 
-        $tabsBox = $this->getTabsBox($organisation);
-
-        $dashboard = [
+        return [
             'super_blocks' => [
                 [
                     'id'        => 'organisation_dashboard_tab',
@@ -109,19 +116,14 @@ class ShowOrganisationDashboard extends OrgAction
                     ],
                     'tabs_box'  => [
                         'current'    => $this->tab,
-                        'navigation' => $tabsBox
+                        'navigation' => $this->getTabsBox($organisation)
                     ],
                 ]
             ]
         ];
-
-        return $this->render($organisation, $request, $dashboard, Inertia::defer(fn () => [
-            'month' => GetShopMonthSalesTarget::run($organisation, $request->user()),
-            'year'  => GetShopYearSalesTarget::run($organisation, $request->user()),
-        ]));
     }
 
-    private function render(Organisation $organisation, ActionRequest $request, array $dashboard, ?DeferProp $salesTargets = null): Response
+    private function render(Organisation $organisation, ActionRequest $request, array|Closure $dashboard, ?DeferProp $salesTargets = null): Response
     {
         return Inertia::render(
             'Dashboard/OrganisationDashboard',
@@ -133,7 +135,7 @@ class ShowOrganisationDashboard extends OrgAction
                 'competitors'   => $salesTargets && $request->user()->authTo('masters.view')
                     ? Inertia::optional(fn () => ShowCompetitorsDashboard::summary($organisation->group, $organisation->shops()->whereNotNull('master_shop_id')->distinct()->pluck('master_shop_id')->all()))
                     : null,
-                'cleanHandover' => $this->getCleanHandover($organisation, $request->user()),
+                'cleanHandover' => fn () => $this->getCleanHandover($organisation, $request->user()),
                 'isAgentOrganisation' => $organisation->type === OrganisationTypeEnum::AGENT,
                 'agentPurchaseOrders' => $organisation->type === OrganisationTypeEnum::AGENT ? Inertia::defer(fn () => $this->getAgentPurchaseOrders($organisation)) : null,
                 'productDevelopmentsWaiting' => ProductDevelopmentWaitingOn::dashboardWidget($request->user()),

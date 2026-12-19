@@ -36,7 +36,7 @@ class RunInvoiceHydrators
 
     public function handle(Invoice $invoice, int $hydratorsDelay = 0): void
     {
-        InvalidateDashboardCaches::run($invoice);
+        InvalidateDashboardCaches::run($invoice, $hydratorsDelay);
 
         $this->runImportantJobs($invoice, $hydratorsDelay, async: true);
         $this->runAnotherJobs($invoice, $hydratorsDelay);

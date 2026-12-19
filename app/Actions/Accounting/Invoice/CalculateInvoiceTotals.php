@@ -96,7 +96,7 @@ class CalculateInvoiceTotals extends OrgAction
         $invoice->update($modelData);
 
         if (!$invoice->in_process && $invoice->wasChanged(['net_amount', 'org_net_amount', 'grp_net_amount'])) {
-            InvalidateDashboardCaches::run($invoice);
+            InvalidateDashboardCaches::run($invoice, $this->hydratorsDelay);
             RunInvoiceHydrators::make()->redoTimeSeries($invoice, $this->hydratorsDelay);
         }
 

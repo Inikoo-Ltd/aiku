@@ -22,18 +22,16 @@ trait WithDashboardIntervalValuesFromArray
      * @param string $field The field name (e.g., 'sales', 'customers')
      * @param DashboardDataType $dataType The type of data formatting
      * @param array $options Additional options (currency, inverse_delta, etc.)
-     * @param array $routeTarget Route configuration for links
      * @return array
      */
-    private function getIntervalValuesFromArray(array $data, string $field, DashboardDataType $dataType, array $options = [], array $routeTarget = []): array
+    private function getIntervalValuesFromArray(array $data, string $field, DashboardDataType $dataType, array $options = []): array
     {
-        return collect(DateIntervalEnum::cases())->mapWithKeys(function ($interval) use ($data, $field, $dataType, $options, $routeTarget) {
+        return collect(DateIntervalEnum::cases())->mapWithKeys(function ($interval) use ($data, $field, $dataType, $options) {
             $key = $field . '_' . $interval->value;
             $rawValue = $data[$key] ?? 0;
 
             $result = [
                 'raw_value' => $rawValue,
-                'tooltip'   => '',
             ];
 
             switch ($dataType) {
@@ -81,11 +79,6 @@ trait WithDashboardIntervalValuesFromArray
                 default: // DashboardDataType::NUMBER
                     $result['formatted_value'] = Number::format($rawValue);
                     break;
-            }
-
-            $routeTargetData = Arr::get($routeTarget, 'route_target');
-            if ($routeTargetData) {
-                $result['route_target'] = $routeTargetData;
             }
 
             return [$interval->value => $result];
@@ -161,15 +154,12 @@ trait WithDashboardIntervalValuesFromArray
             $options['currency'] = $data['shop_currency_code'] ?? 'GBP';
         }
 
-        return [
-            $originalColumnFingerprint => $this->getIntervalValuesFromArray(
-                $data,
-                $columnFingerprint,
-                $dataType,
-                $options,
-                $routeTarget
-            )
-        ];
+        $column = $this->getIntervalValuesFromArray($data, $columnFingerprint, $dataType, $options);
+        if ($routeTargetData = Arr::get($routeTarget, 'route_target')) {
+            $column['route_target'] = $routeTargetData;
+        }
+
+        return [$originalColumnFingerprint => $column];
     }
 
     /**

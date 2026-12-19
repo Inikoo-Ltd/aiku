@@ -34,7 +34,7 @@ class GetShopDashboardTabData extends OrgAction
         $userSettings     = $request->user()->settings;
         $intervalParam    = $request->query('interval');
         $savedInterval    = DateIntervalEnum::tryFrom((string) ($intervalParam ?? Arr::get($userSettings, 'selected_interval', 'all'))) ?? DateIntervalEnum::ALL;
-        $performanceDates = $this->resolvePerformanceDates($savedInterval, $userSettings);
+        $performanceDates = $this->resolveSalesTableDates($savedInterval, $userSettings);
 
         $timeSeriesData = GetShopDashboardTimeSeriesData::run($shop, [$tab->dataKey()], $performanceDates[0], $performanceDates[1], null, $this->dashboardPartnerSales($userSettings));
 

@@ -42,7 +42,7 @@ class ShowGroupDashboard extends OrgAction
     public function handle(Group $group, ActionRequest $request): Response
     {
         $user       = $request->user();
-        $operations = $this->operations($user);
+        $operations = fn () => $this->operations($user);
 
         if (!$this->canViewGroupDashboardSales($user)) {
             return Inertia::render(
@@ -59,23 +59,42 @@ class ShowGroupDashboard extends OrgAction
             );
         }
 
+        return Inertia::render(
+            'Dashboard/GrpDashboard',
+            [
+                'title'              => __('Dashboard Group'),
+                'breadcrumbs'        => $this->getBreadcrumbs(__('Dashboard')),
+                'dashboard'          => fn () => $this->dashboard($group, $user),
+                'salesTargets'       => Inertia::defer(fn () => [
+                    'month' => GetShopMonthSalesTarget::run($group, $user),
+                    'year'  => GetShopYearSalesTarget::run($group, $user),
+                ]),
+                'competitors'        => $user->authTo('masters.view') ? Inertia::optional(fn () => ShowCompetitorsDashboard::summary($group)) : null,
+                'stockHistoryGroup'  => fn () => $this->getGroupStockHistoryData($group),
+                'warehouseOverview'  => Inertia::defer(fn () => GetGroupWarehouseDashboardData::run($group)),
+                'operations'         => $operations,
+                'productDevelopmentsWaiting' => ProductDevelopmentWaitingOn::dashboardWidget($user),
+            ]
+        );
+    }
+
+    private function dashboard(Group $group, User $user): array
+    {
         $userSettings = $user->settings;
 
         $tabValues      = GroupDashboardSalesTableTabsEnum::values();
         $currentTab     = $this->resolveDashboardTableTab($tabValues, $userSettings, 'group_dashboard_tab');
         $currentTabEnum = GroupDashboardSalesTableTabsEnum::from($currentTab);
 
-        $saved_interval = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
-        $performanceDates = $this->resolvePerformanceDates($saved_interval, $userSettings);
+        $saved_interval   = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
+        $performanceDates = $this->resolveSalesTableDates($saved_interval, $userSettings);
 
-        $timeSeriesData = GetGroupDashboardTimeSeriesData::run($group, $performanceDates[0], $performanceDates[1], null, $this->dashboardPartnerSales($userSettings));
-        $tabNavigation = GroupDashboardSalesTableTabsEnum::navigation();
-        $primaryTables = GroupDashboardSalesTableTabsEnum::tablesForTabs($group, $timeSeriesData, [$currentTabEnum]);
+        $timeSeriesData  = GetGroupDashboardTimeSeriesData::run($group, $performanceDates[0], $performanceDates[1], null, $this->dashboardPartnerSales($userSettings));
+        $tabNavigation   = GroupDashboardSalesTableTabsEnum::navigation();
+        $primaryTables   = GroupDashboardSalesTableTabsEnum::tablesForTabs($group, $timeSeriesData, [$currentTabEnum]);
         $secondaryTables = GroupDashboardSalesTableTabsEnum::tablesForTabs($group, $timeSeriesData, [$currentTabEnum], true);
 
-        $tabsBox = $this->getTabsBox($group);
-
-        $dashboard = [
+        return [
             'super_blocks' => [
                 [
                     'id'        => 'group_dashboard_tab',
@@ -113,29 +132,11 @@ class ShowGroupDashboard extends OrgAction
                     ],
                     'tabs_box'    => [
                         'current'    => $this->tab,
-                        'navigation' => $tabsBox
+                        'navigation' => $this->getTabsBox($group)
                     ],
                 ]
             ],
         ];
-
-        return Inertia::render(
-            'Dashboard/GrpDashboard',
-            [
-                'title'              => __('Dashboard Group'),
-                'breadcrumbs'        => $this->getBreadcrumbs(__('Dashboard')),
-                'dashboard'          => $dashboard,
-                'salesTargets'       => Inertia::defer(fn () => [
-                    'month' => GetShopMonthSalesTarget::run($group, $user),
-                    'year'  => GetShopYearSalesTarget::run($group, $user),
-                ]),
-                'competitors'        => $user->authTo('masters.view') ? Inertia::optional(fn () => ShowCompetitorsDashboard::summary($group)) : null,
-                'stockHistoryGroup'  => $this->getGroupStockHistoryData($group),
-                'warehouseOverview'  => Inertia::defer(fn () => GetGroupWarehouseDashboardData::run($group)),
-                'operations'         => $operations,
-                'productDevelopmentsWaiting' => ProductDevelopmentWaitingOn::dashboardWidget($user),
-            ]
-        );
     }
 
     /**

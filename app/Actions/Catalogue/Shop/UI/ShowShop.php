@@ -58,6 +58,21 @@ class ShowShop extends OrgAction
 
     public function htmlResponse(Shop $shop, ActionRequest $request): Response
     {
+        return Inertia::render('Org/Catalogue/Shop', [
+            'title'            => __('Shop').' '.$shop->code,
+            'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
+            'dashboard'   => fn () => $this->dashboard($shop, $request),
+            'competitors' => $shop->master_shop_id && $request->user()->authTo('masters.view')
+                ? Inertia::optional(fn () => ShowCompetitorsDashboard::summary($shop->group, [$shop->master_shop_id]))
+                : null,
+            'customers_dashboard'   => Inertia::optional(fn () => GetShopCustomersDashboard::run($shop)),
+            'sales_analysis'        => Inertia::optional(fn () => GetShopSalesAnalysis::run($shop, $request->only(['from', 'to', 'compareFrom', 'compareTo', 'partners']))),
+            'language_reach'        => $shop->type === ShopTypeEnum::DROPSHIPPING ? Inertia::optional(fn () => GetShopLanguageReach::run($shop)) : null,
+        ]);
+    }
+
+    private function dashboard(Shop $shop, ActionRequest $request): array
+    {
         $userSettings = $request->user()->settings;
 
         $tabsNavigation = ShopDashboardSalesTableTabsEnum::navigation($shop);
@@ -66,7 +81,7 @@ class ShowShop extends OrgAction
         $currentTabEnum = ShopDashboardSalesTableTabsEnum::from($currentTab);
 
         $savedInterval = DateIntervalEnum::tryFrom(Arr::get($userSettings, 'selected_interval', 'all')) ?? DateIntervalEnum::ALL;
-        [$fromDate, $toDate] = $this->resolvePerformanceDates($savedInterval, $userSettings);
+        [$fromDate, $toDate] = $this->resolveSalesTableDates($savedInterval, $userSettings);
 
         $timeSeriesData      = GetShopDashboardTimeSeriesData::run($shop, ['shops', $currentTabEnum->dataKey()], $fromDate, $toDate, null, $this->dashboardPartnerSales($userSettings));
         $shopTimeSeriesStats = $timeSeriesData['shops'];
@@ -136,17 +151,7 @@ class ShowShop extends OrgAction
             ],
         ];
 
-        return Inertia::render('Org/Catalogue/Shop', [
-            'title'            => __('Shop').' '.$shop->code,
-            'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
-            'dashboard'   => $dashboard,
-            'competitors' => $shop->master_shop_id && $request->user()->authTo('masters.view')
-                ? Inertia::optional(fn () => ShowCompetitorsDashboard::summary($shop->group, [$shop->master_shop_id]))
-                : null,
-            'customers_dashboard'   => Inertia::optional(fn () => GetShopCustomersDashboard::run($shop)),
-            'sales_analysis'        => Inertia::optional(fn () => GetShopSalesAnalysis::run($shop, $request->only(['from', 'to', 'compareFrom', 'compareTo', 'partners']))),
-            'language_reach'        => $shop->type === ShopTypeEnum::DROPSHIPPING ? Inertia::optional(fn () => GetShopLanguageReach::run($shop)) : null,
-        ]);
+        return $dashboard;
     }
 
     private function getChannelHealthStats(Shop $shop): array
