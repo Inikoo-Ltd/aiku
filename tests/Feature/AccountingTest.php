@@ -5365,3 +5365,30 @@ test('an organisation lists the countries it sends Peppol e-invoices to', functi
         $this->organisation->update(['settings' => $originalSettings]);
     }
 });
+
+test('the reports index shows the cached report counts at once and refreshes them after the response', function () {
+    $org  = $this->organisation;
+    $user = \App\Models\SysAdmin\User::factory()->create(['group_id' => $this->group->id, 'status' => true]);
+    actingAsUserWithOnlyPermissions($user, ["org-reports.$org->id"]);
+
+    $key   = 'reports-index-counts:'.$org->id;
+    $stale = [
+        'intrastat_exports'  => 7001,
+        'intrastat_imports'  => 7002,
+        'sage_invoices'      => 7003,
+        'montana_invoices'   => 7004,
+        'picker_performance' => 7005,
+        'packer_performance' => 7006,
+    ];
+    \Illuminate\Support\Facades\Cache::put($key, $stale, 7 * 86400);
+    \Illuminate\Support\Facades\Cache::put('illuminate:cache:flexible:created:'.$key, now()->subHours(2)->getTimestamp(), 7 * 86400);
+
+    get(route('grp.org.reports.index', [$org->slug]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->where('dashboard_stats.widgets.components.0.data.data.Reports.data.0.count', 7001)->etc());
+
+    $refreshed = \Illuminate\Support\Facades\Cache::get($key);
+    expect($refreshed)->toHaveKeys(array_keys($stale))
+        ->and($refreshed['intrastat_exports'])->not->toBe(7001)
+        ->and($refreshed['packer_performance'])->not->toBe(7006);
+});

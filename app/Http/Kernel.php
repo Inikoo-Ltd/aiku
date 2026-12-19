@@ -80,10 +80,12 @@ use Laravel\Sanctum\Http\Middleware\CheckForAnyAbility;
 use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 use Osiset\ShopifyApp\Http\Middleware\VerifyShopify;
 use App\Http\Middleware\ElevateWebsiteChatStateful;
+use Illuminate\Foundation\Http\Middleware\InvokeDeferredCallbacks;
 
 class Kernel extends HttpKernel
 {
     protected $middleware = [
+        InvokeDeferredCallbacks::class,
         // \App\Http\Middleware\TrustHosts::class,
         TrustProxies::class,
         HandleCors::class,
