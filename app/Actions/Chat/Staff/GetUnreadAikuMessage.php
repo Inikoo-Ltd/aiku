@@ -13,6 +13,7 @@ use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Lorisleiva\Actions\Concerns\AsObject;
 
 /**
@@ -49,17 +50,22 @@ class GetUnreadAikuMessage
 
     /**
      * The Aiku dock (aa): how many Aiku messages this person has not read and their own chat with Aiku, or null while
-     * Aiku never wrote to them. Two small queries, only on pages that render.
+     * Aiku never wrote to them. Two small queries, only on pages that render; the chat is found from the person's own
+     * participant rows: two whereHas went through every chat Aiku is in (8 ms on each full page in production).
      *
      * @return array{count: int, ulid: string}|null
      */
     public static function dock(User $user): ?array
     {
         $ulid = StaffConversation::query()
-            ->where('type', 'dm')
-            ->whereHas('participants', fn (Builder $participant) => $participant->whereKey($user->id)->whereNull('staff_conversation_participants.left_at'))
-            ->whereHas('participants', fn (Builder $participant) => $participant->where('users.username', GetAikuAssistant::USERNAME)->where('users.group_id', $user->group_id))
-            ->value('ulid');
+            ->join('staff_conversation_participants as mine', fn (JoinClause $join) => $join->on('mine.staff_conversation_id', '=', 'staff_conversations.id')
+                ->where('mine.user_id', $user->id)
+                ->whereNull('mine.left_at'))
+            ->where('staff_conversations.type', 'dm')
+            ->whereExists(fn ($aiku) => $aiku->selectRaw('1')->from('staff_conversation_participants as aiku')
+                ->whereColumn('aiku.staff_conversation_id', 'mine.staff_conversation_id')
+                ->where('aiku.user_id', User::where('group_id', $user->group_id)->where('username', GetAikuAssistant::USERNAME)->select('id')))
+            ->value('staff_conversations.ulid');
 
         return $ulid ? ['count' => self::unread($user)->count(), 'ulid' => $ulid] : null;
     }

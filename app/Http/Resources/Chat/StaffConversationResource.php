@@ -10,12 +10,12 @@ namespace App\Http\Resources\Chat;
 
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Enums\Tasks\StaffTaskStatusEnum;
-use App\Models\Analytics\UserRequest;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffConversationEvent;
 use App\Models\SysAdmin\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -156,6 +156,9 @@ class StaffConversationResource extends JsonResource
     }
 
     /**
+     * Each person's newest request is read on its own from the (user_id, date) index: one max() over every id at once
+     * walked all of their requests (6.8M rows, 288 ms for 15 people in production).
+     *
      * @param int[] $userIds
      *
      * @return array<int, mixed> user id => last request date, null when never seen
@@ -177,7 +180,10 @@ class StaffConversationResource extends JsonResource
             }
         }
         if ($misses) {
-            $fresh = UserRequest::whereIn('user_id', $misses)->groupBy('user_id')->selectRaw('user_id, max(date) as last_date')->pluck('last_date', 'user_id');
+            $fresh = collect(DB::select(
+                'select wanted.user_id, (select max(user_requests.date) from user_requests where user_requests.user_id = wanted.user_id) as last_date from unnest(?::int[]) as wanted(user_id)',
+                ['{'.implode(',', array_map('intval', $misses)).'}']
+            ))->pluck('last_date', 'user_id');
             $store = [];
             foreach ($misses as $id) {
                 $seen[$id] = $fresh[$id] ?? null;

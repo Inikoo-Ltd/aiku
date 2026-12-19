@@ -1597,6 +1597,7 @@ test('the conversation list sends a task chat cut short and the task endpoint se
     $task = \App\Actions\Tasks\StoreStaffTask::run($this->user, ['subject' => 'Prepare the stand', 'description' => $description, 'assignee_id' => $assignee->id, 'subtasks' => [['title' => 'Book the van'], ['title' => 'Print the flyers']]]);
     \App\Actions\Chat\Staff\SendStaffMessage::run($task->conversation, $this->user, ['body' => str_repeat('A long message. ', 40)]);
     \App\Models\Analytics\UserRequest::create(['group_id' => $this->organisation->group_id, 'user_id' => $this->user->id, 'date' => '2026-12-01 10:00:00', 'route_name' => 'grp.dashboard.show', 'route_params' => json_encode([]), 'os' => 'macOS', 'device' => 'desktop', 'browser' => 'Chrome', 'ip_address' => '127.0.0.1', 'location' => json_encode(['XX'])]);
+    \App\Models\Analytics\UserRequest::create(['group_id' => $this->organisation->group_id, 'user_id' => $this->user->id, 'date' => '2026-11-20 08:00:00', 'route_name' => 'grp.dashboard.show', 'route_params' => json_encode([]), 'os' => 'macOS', 'device' => 'desktop', 'browser' => 'Chrome', 'ip_address' => '127.0.0.1', 'location' => json_encode(['XX'])]);
     \Illuminate\Support\Facades\Cache::forget('staff-last-seen:'.$this->user->id);
     \Illuminate\Support\Facades\Cache::forget('staff-last-seen:'.$assignee->id);
 

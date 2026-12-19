@@ -254,6 +254,9 @@ let isCachePruned = false
 
 let firstConversationsLoad: Promise<void> | null = null
 
+/** Slack DMs the list was reloaded for once: a Slack message never creates a Verba chat, so group DMs and people with no Verba chat no longer reload the list in every tab on each message. */
+const slackDirectsLookedUp = new Set<number>()
+
 const currentUserId = (): number | undefined => usePage().props?.auth?.user?.id
 
 export const windowsStorageKey = (usesTabs: boolean) => `${usesTabs ? "staff-chat-tabs" : "staff-chat-bubbles"}:${usePage().props?.auth?.user?.id ?? "guest"}`
@@ -1224,12 +1227,13 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         async slackDirectArrived(channelId: number, ts: string, authorId: number | null | undefined) {
             const myId = currentUserId()
+            await this.loadSlackDirects()
             let conversation = this.slackDirectConversation(channelId)
-            if (!conversation) {
-                await Promise.all([this.loadSlackDirects(), this.fetchConversations()])
+            const isWithColleague = Object.values(this.slackDirects).some((direct) => direct.channel_id === channelId)
+            if (!conversation && isWithColleague && !slackDirectsLookedUp.has(channelId)) {
+                await this.fetchConversations()
+                slackDirectsLookedUp.add(channelId)
                 conversation = this.slackDirectConversation(channelId)
-            } else {
-                await this.loadSlackDirects()
             }
             if (!conversation) return
 

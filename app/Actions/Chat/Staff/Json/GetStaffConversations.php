@@ -118,6 +118,10 @@ class GetStaffConversations
         return $conversations;
     }
 
+    /**
+     * The resources are resolved with the request the router holds, not with this ActionRequest, which is a copy with
+     * its own attributes: what the list reads together (last seen, previews) goes on the router's request.
+     */
     public function asController(ActionRequest $request): AnonymousResourceCollection
     {
         $conversations = $this->handle($request->user());
@@ -127,8 +131,9 @@ class GetStaffConversations
             $resource->listedOnly   = true;
         });
         $people = new Collection($conversations->pluck('participants')->flatten(1)->unique('id')->values()->all());
-        $request->attributes->set('staff-last-seen-wanted', $people->modelKeys());
-        \App\Actions\Chat\Staff\Text\StaffMessageText::preparePreviews($request, $conversations);
+        $resolvedWith = request();
+        $resolvedWith->attributes->set('staff-last-seen-wanted', $people->modelKeys());
+        \App\Actions\Chat\Staff\Text\StaffMessageText::preparePreviews($resolvedWith, $conversations, $request->user());
 
         return $resources->additional(['avatars' => (object) GetStaffCoworkers::make()->avatarsByUser($people), 'tabs' => StaffChatTabs::of($request->user())]);
     }

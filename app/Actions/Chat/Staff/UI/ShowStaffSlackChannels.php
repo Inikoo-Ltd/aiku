@@ -12,6 +12,7 @@ use App\Actions\Chat\Staff\Slack\SlackWorkspace;
 use App\Models\Chat\SlackConnection;
 use App\Actions\Chat\Staff\Slack\Write\StartSlackConnection;
 use App\Actions\Chat\Staff\Slack\FormatSlackMessages;
+use App\Actions\Chat\Staff\Json\GetStaffCoworkers;
 use App\Actions\Chat\Staff\StaffChatWallpaper;
 use App\Actions\Chat\Staff\Slack\GetSlackChannelMessages;
 use App\Actions\Chat\Staff\Slack\GetSlackDirectGaps;
@@ -204,12 +205,7 @@ class ShowStaffSlackChannels extends OrgAction
             return [];
         }
 
-        $avatarByUser = User::whereKey(array_unique($userIdByChannel))
-            ->whereNotNull('image_id')
-            ->get()
-            ->mapWithKeys(fn (User $person) => [$person->id => User::chatAvatarOf($person->imageSources(0, 48))])
-            ->filter()
-            ->all();
+        $avatarByUser = GetStaffCoworkers::make()->avatarsByUser(User::whereKey(array_unique($userIdByChannel))->whereNotNull('image_id')->get(['id', 'image_id']));
 
         return array_filter(array_map(fn (int $userId) => $avatarByUser[$userId] ?? null, $userIdByChannel));
     }
@@ -276,8 +272,9 @@ class ShowStaffSlackChannels extends OrgAction
         $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
         $closedIds    = $direct ? array_flip(self::closedDirectIds($channels->modelKeys())) : [];
 
-        return $channels
+        return collect($channels->map(fn (SlackChannel $channel) => ['channel' => $channel, 'last_message_at' => $channel->last_message_at, 'name' => $channel->name])->all())
             ->sortBy([['last_message_at', 'desc'], ['name', 'asc']])
+            ->pluck('channel')
             ->map(fn (SlackChannel $channel) => [
                 'id'              => $channel->id,
                 'slack_id'        => $channel->slack_id,

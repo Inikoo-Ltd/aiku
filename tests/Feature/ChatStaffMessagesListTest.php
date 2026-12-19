@@ -7,6 +7,7 @@ use App\Actions\Chat\Staff\Slack\StoreSlackMessage;
 use App\Actions\Chat\Staff\StoreStaffConversation;
 use App\Events\SlackChannelMessageChanged;
 use App\Models\Chat\SlackChannel;
+use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
 use App\Models\SysAdmin\User;
 use App\Models\Web\Website;
@@ -145,6 +146,19 @@ test('one list: inactive, agent-only, Slack guest, other-email, bot and deleted 
     $deleted = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "CLISTDEL{$this->s}", 'name' => "deleted-{$this->s}", 'deleted_in_slack_at' => now()]);
     [$channels] = slackListFor($this->viewer, route('grp.chat.staff.index'));
     expect(collect($channels)->pluck('id'))->toContain($this->channel->id)->not->toContain($private->id)->not->toContain($deleted->id)->not->toContain($this->ignored->id);
+});
+
+test('one list: Slack channels come newest message first, then by name', function () {
+    $at    = now()->subHour()->startOfMinute();
+    $named = fn (string $name) => SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => 'C'.Str::upper($name).$this->s, 'name' => "$name-{$this->s}", 'is_member' => true]);
+    foreach ([[$named('older'), 1], [$named('tie-b'), 30], [$named('tie-a'), 30], [$this->channel, 45]] as [$channel, $minute]) {
+        SlackMessage::create(['slack_channel_id' => $channel->id, 'ts' => sprintf('%d.000100', $at->timestamp + $minute * 60), 'slack_user_id' => "UANN{$this->s}", 'text' => 'hello', 'sent_at' => $at->copy()->addMinutes($minute)]);
+    }
+
+    [$channels] = slackListFor($this->viewer, route('grp.chat.staff.index'));
+
+    expect(collect($channels)->pluck('name')->filter(fn (?string $name) => str_ends_with((string) $name, $this->s))->values()->all())
+        ->toBe(["list-{$this->s}", "tie-a-{$this->s}", "tie-b-{$this->s}", "older-{$this->s}"]);
 });
 
 test('one list: a person without Slack on the Slack page or asking for the list directly gets none, INI-447', function () {
