@@ -301,10 +301,11 @@ class JobOrderItem extends Model
      * Pieces made that are not in a whole pack of the line: what a step made past a line closed
      * short in whole packs, plus what a finished line holds past its last full pack. Derived from
      * the steps, so a correction keeps it right. A line that shares packs has none of its own (HELP-4673).
+     * Pass $hasOtherLines when the order's lines are already loaded, to skip the query per line.
      */
-    public function loosePieces(): int
+    public function loosePieces(?bool $hasOtherLines = null): int
     {
-        if ($this->sharesPacks()) {
+        if ($this->sharesPacks($hasOtherLines)) {
             return 0;
         }
 
@@ -320,11 +321,11 @@ class JobOrderItem extends Model
      * between artisans or beside another line of the same artefact. Such a line is closed as made, its
      * part pack joins the others' and its extra work is order surplus (HELP-4509), never loose pieces.
      */
-    public function sharesPacks(): bool
+    public function sharesPacks(?bool $hasOtherLines = null): bool
     {
         return Arr::has($this->data ?? [], 'carried_to')
             || Arr::has($this->jobOrder->data ?? [], 'carried_from')
-            || JobOrderItem::where('job_order_id', $this->job_order_id)->where('artefact_id', $this->artefact_id)->whereKeyNot($this->id)->exists();
+            || ($hasOtherLines ?? JobOrderItem::where('job_order_id', $this->job_order_id)->where('artefact_id', $this->artefact_id)->whereKeyNot($this->id)->exists());
     }
 
     public function finalTask(): ?JobOrderItemTask

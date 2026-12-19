@@ -73,6 +73,12 @@ class IndexPartnerShippingList extends OrgAction
 
     private int $pipelineCount = 0;
 
+    /** @var array<int, array{label: string, items: array<int, object>}>|null */
+    private ?array $groups = null;
+
+    /** @var array<string, array{label: string, elements: array<string, array{0: string, 1: int}>, engine: Closure}>|null */
+    private ?array $elementGroups = null;
+
     public function authorize(ActionRequest $request): bool
     {
         return $request->user()->authTo([
@@ -504,6 +510,12 @@ class IndexPartnerShippingList extends OrgAction
     /** @return array<string, array{label: string, elements: array<string, array{0: string, 1: int}>, engine: Closure}> */
     public function getElementGroups(): array
     {
+        return $this->elementGroups ??= $this->buildElementGroups();
+    }
+
+    /** @return array<string, array{label: string, elements: array<string, array{0: string, 1: int}>, engine: Closure}> */
+    private function buildElementGroups(): array
+    {
         $counts = PartnerShoppingListItem::whereOnToProduceBoard(PartnerShoppingListItem::query())
             ->selectRaw("case when partner_organisation_id is null then 'local' else 'partners' end as source, count(*) as total")
             ->where(function ($query) {
@@ -767,7 +779,7 @@ class IndexPartnerShippingList extends OrgAction
             ->with(['jobOrder', 'artefact.orgStock', 'tasks.manufactureTask', 'tasks.recipeStep'])
             ->get()
             ->groupBy(fn (JobOrderItem $line) => $line->job_order_id.'-'.$line->artefact_id)
-            ->map(fn (Collection $lines) => $lines->sum(fn (JobOrderItem $line) => $line->loosePieces()));
+            ->map(fn (Collection $lines) => $lines->sum(fn (JobOrderItem $line) => $line->loosePieces(hasOtherLines: $lines->count() > 1)));
 
         $jobItems->each(function ($item) use ($loose) {
             $item->loose_pieces = $loose->pull($item->job_order_id.'-'.$item->artefact_id, 0);
@@ -1062,8 +1074,21 @@ class IndexPartnerShippingList extends OrgAction
         ];
     }
 
+    /**
+     * The lanes or groups, built once: building the board lanes also counts the hitchhikers and the
+     * pipeline lines those props show.
+     *
+     * @return array<int, array{label: string, items: array<int, object>}>
+     */
+    private function groups(LengthAwarePaginator $items): array
+    {
+        return $this->groups ??= $this->getGroups($items);
+    }
+
     public function htmlResponse(LengthAwarePaginator $items, ActionRequest $request): Response
     {
+        $isGrouped = $this->groupBy && $this->groupBy !== 'mixes';
+
         return Inertia::render(
             'Org/Production/PartnerShippingList',
             [
@@ -1080,15 +1105,27 @@ class IndexPartnerShippingList extends OrgAction
                 'groupBy'      => $this->groupBy,
                 'simpleBoard'  => $this->production->hasSimpleBoard(),
                 'periodsAfterOpening' => TradeUnitBestBeforeEnum::periodAfterOpeningOptions(),
-                'productionBlockedNotice' => $this->groupBy === 'board' ? GetOrdersBlockedByProduction::make()->notice($this->organisation) : null,
-                'trialRuns'    => $this->groupBy === 'board' ? $this->getTrialRuns($request->user()) : null,
-                'artisanWorkload' => in_array($this->groupBy, ['maker', 'board', 'mixes']) ? $this->getArtisanWorkload() : null,
-                'groups'       => $this->groupBy && $this->groupBy !== 'mixes' ? $this->getGroups($items) : null,
-                'hitchhikers'  => ['count' => $this->hitchhikerCount, 'showing' => $this->showHitchhikers],
-                'pipeline'     => ['count' => $this->pipelineCount, 'ignoring' => $this->ignorePipeline],
-                'mixes'        => $this->groupBy === 'mixes' ? GetMixesToPrepare::run($this->production) : null,
-                'mixJobOrders' => $this->groupBy === 'mixes' ? GetMixJobOrders::run($this->production) : null,
-                'data'         => $items,
+                'productionBlockedNotice' => fn () => $this->groupBy === 'board' ? GetOrdersBlockedByProduction::make()->notice($this->organisation) : null,
+                'trialRuns'    => fn () => $this->groupBy === 'board' ? $this->getTrialRuns($request->user()) : null,
+                'artisanWorkload' => fn () => in_array($this->groupBy, ['maker', 'board', 'mixes']) ? $this->getArtisanWorkload() : null,
+                'groups'       => fn () => $isGrouped ? $this->groups($items) : null,
+                'hitchhikers'  => function () use ($isGrouped, $items) {
+                    if ($isGrouped) {
+                        $this->groups($items);
+                    }
+
+                    return ['count' => $this->hitchhikerCount, 'showing' => $this->showHitchhikers];
+                },
+                'pipeline'     => function () use ($isGrouped, $items) {
+                    if ($isGrouped) {
+                        $this->groups($items);
+                    }
+
+                    return ['count' => $this->pipelineCount, 'ignoring' => $this->ignorePipeline];
+                },
+                'mixes'        => fn () => $this->groupBy === 'mixes' ? GetMixesToPrepare::run($this->production) : null,
+                'mixJobOrders' => fn () => $this->groupBy === 'mixes' ? GetMixJobOrders::run($this->production) : null,
+                'data'         => $isGrouped ? null : $items,
                 'manualJobOrder' => Inertia::optional(fn () => $this->getManualJobOrderOptions()),
                 'canDismiss'   => DismissToProduceItems::isAllowed($request->user(), $this->production),
                 'canCreateJobOrder' => $request->user()->authTo([

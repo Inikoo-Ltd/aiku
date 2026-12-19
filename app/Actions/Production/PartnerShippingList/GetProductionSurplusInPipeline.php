@@ -12,6 +12,8 @@ use App\Actions\Production\JobOrder\GetJobOrderDestinationAllocation;
 use App\Enums\Production\JobOrder\JobOrderStateEnum;
 use App\Models\Procurement\PartnerShoppingListItem;
 use App\Models\Production\JobOrderItem;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class GetProductionSurplusInPipeline
@@ -39,16 +41,21 @@ class GetProductionSurplusInPipeline
             ->whereIn('job_orders.state', JobOrderStateEnum::open())
             ->whereRaw("coalesce((job_orders.data->>'trial_run')::boolean, false) = false")
             ->select('job_order_items.*', 'artefacts.org_stock_id', 'job_orders.reference as job_order_reference')
-            ->with(['artefact.orgStock', 'tasks'])
+            ->with(['artefact.orgStock', 'artefact.manufactureTasks', 'tasks.recipeStep', 'tasks.manufactureTask'])
             ->get();
 
-        $surplus = [];
+        if ($items->isEmpty()) {
+            return [];
+        }
+
+        $claimLines = $this->claimLines($items->pluck('job_order_id')->unique()->values()->all());
+        $surplus    = [];
 
         foreach ($items->groupBy(fn (JobOrderItem $item) => $item->job_order_id.'-'.$item->artefact_id) as $jobItems) {
             /** @var JobOrderItem $item */
             $item     = $jobItems->first();
             $packedIn = $item->artefact->packedIn();
-            $claimed  = $this->claimedSkos($item);
+            $claimed  = $this->claimedSkos($item, $claimLines->get($item->job_order_id.'-'.$item->artefact->orgStock?->stock_id, collect()));
             $quantity = (float) $jobItems->sum('quantity');
             $made     = max(0, $jobItems->sum(fn (JobOrderItem $jobItem) => min((float) $jobItem->quantity, GetJobOrderDestinationAllocation::make()->producedArtefacts($jobItem))) / $packedIn - $claimed);
             $planned  = max(0, $quantity / $packedIn - $claimed);
@@ -93,14 +100,35 @@ class GetProductionSurplusInPipeline
      * its order asked for; anything made on top, a batch rounded up, is stock. A restock line has no order:
      * everything it makes is stock, free for the backlog.
      */
-    private function claimedSkos(JobOrderItem $item): float
+    private function claimedSkos(JobOrderItem $item, ?Collection $lines = null): float
     {
-        return (float) PartnerShoppingListItem::where('job_order_id', $item->job_order_id)
+        $lines ??= $this->claimingLines()
+            ->where('job_order_id', $item->job_order_id)
             ->where('stock_id', $item->artefact->orgStock?->stock_id)
-            ->where(fn ($query) => $query->whereNotNull('partner_organisation_id')->orWhereNotNull('transaction_id'))
-            ->get()
-            ->sum(fn (PartnerShoppingListItem $line) => $line->partner_organisation_id
+            ->get();
+
+        return (float) $lines->sum(fn (PartnerShoppingListItem $line) => $line->partner_organisation_id
                 ? $line->claimedSkos()
                 : (float) $line->quantity);
+    }
+
+    /**
+     * The claiming lines of these job orders, keyed "job order id-stock id" like claimedSkos reads them.
+     *
+     * @param  array<int, int>  $jobOrderIds
+     * @return Collection<string, Collection<int, PartnerShoppingListItem>>
+     */
+    private function claimLines(array $jobOrderIds): Collection
+    {
+        return $this->claimingLines()
+            ->whereIn('job_order_id', $jobOrderIds)
+            ->get()
+            ->groupBy(fn (PartnerShoppingListItem $line) => $line->job_order_id.'-'.$line->stock_id);
+    }
+
+    private function claimingLines(): Builder
+    {
+        return PartnerShoppingListItem::query()
+            ->where(fn ($query) => $query->whereNotNull('partner_organisation_id')->orWhereNotNull('transaction_id'));
     }
 }

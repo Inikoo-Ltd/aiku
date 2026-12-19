@@ -118,7 +118,7 @@ async function printLabel(label: PublishedLabel, item: BoardItem) {
 const props = defineProps<{
     pageHead: PageHeadingTypes
     title: string
-    data: object
+    data?: object | null
     groupBy: string | null
     mixes: { artefact_id: number, code: string, name: string, artefact_department_id: number | null, unit: string, needed: number, on_hand: number, in_progress: number, shortfall: number, artisan: string | null, needed_for: string[] }[] | null
     artisanWorkload: { id: number, name: string, open_job_orders: number, hidden: boolean, department_ids: number[] }[] | null

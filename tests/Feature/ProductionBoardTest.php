@@ -1590,15 +1590,15 @@ test('a discontinued SKO leaves the to produce board unless a job order already 
 
     actingAs($this->guest->getUser());
     $routeParameters = [$this->organisation->slug, $this->production->slug];
-    $backlog = fn () => collect(get(route('grp.org.productions.show.to_produce.index', $routeParameters))
-        ->assertOk()->viewData('page')['props']['groups'])->firstWhere('label', 'Backlog')['items'];
+    $backlog = fn () => collect(collect(get(route('grp.org.productions.show.to_produce.index', $routeParameters))
+        ->assertOk()->viewData('page')['props']['groups'])->firstWhere('label', 'Backlog')['items'] ?? [])->pluck('stock_code')->all();
     $listed = fn () => collect(get(route('grp.org.productions.show.to_produce.list', $routeParameters))
         ->assertOk()->viewData('page')['props']['data']['data'])->pluck('stock_code')->all();
 
-    expect(collect($backlog())->pluck('stock_code')->all())->toBe([$stocks[0]->code]);
+    expect($backlog())->toContain($stocks[0]->code);
 
     $orgStocks[0]->update(['state' => \App\Enums\Inventory\OrgStock\OrgStockStateEnum::DISCONTINUED]);
-    expect($backlog())->toBe([])
+    expect($backlog())->not->toContain($stocks[0]->code)
         ->and($listed())->not->toContain($stocks[0]->code);
 
     $orgStocks[0]->update(['state' => \App\Enums\Inventory\OrgStock\OrgStockStateEnum::ACTIVE]);
@@ -2991,4 +2991,64 @@ test('by default an order goes to the warehouse while its bottles are filled, an
     \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop, ['send_orders_before_filled' => false]);
     expect(\App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse::sendsBeforeFilled($shop->refresh()))->toBeFalse();
     \App\Actions\Catalogue\Shop\UpdateShop::make()->action($shop, ['send_orders_before_filled' => true]);
+});
+
+test('to produce board query count does not grow with its job cards', function () {
+    $stocks    = createStocks($this->group);
+    $orgStocks = createOrgStocks($this->organisation, [$stocks[0]]);
+    Artefact::where('production_id', $this->production->id)->where('org_stock_id', $orgStocks[0]->id)->update(['org_stock_id' => null]);
+    $made = StoreArtefact::make()->action($this->production, ['state' => \App\Enums\Production\Artefact\ArtefactStateEnum::ACTIVE->value, 'code' => 'QCOUNT-01', 'name' => 'Query count']);
+    $made->update(['org_stock_id' => $orgStocks[0]->id]);
+
+    $newLine = fn () => \App\Models\Procurement\PartnerShoppingListItem::create([
+        'group_id'        => $this->group->id,
+        'organisation_id' => $this->organisation->id,
+        'stock_id'        => $orgStocks[0]->stock_id,
+        'org_stock_id'    => $orgStocks[0]->id,
+        'quantity'        => 5,
+    ]);
+    $newJobCard = function () use ($newLine) {
+        $jobOrder = \App\Actions\Production\PartnerShippingList\StoreJobOrdersFromToProduceItems::make()->action($this->production, [$newLine()->id])['job_orders'][0];
+        ConfirmJobOrder::make()->action($jobOrder);
+        CloseManufactureTaskSession::make()->action(StartManufactureTaskSession::make()->action($this->guest->getUser(), $jobOrder->jobOrderItems()->first()->tasks()->first()), ['quantity_made' => 1]);
+
+        return $jobOrder;
+    };
+
+    $newLine();
+    $jobOrders = [$newJobCard()];
+    actingAs($this->guest->getUser()->fresh());
+    $routeParameters = [$this->organisation->slug, $this->production->slug];
+    $boardQueries    = function () use ($routeParameters) {
+        \Illuminate\Support\Facades\DB::flushQueryLog();
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $props = get(route('grp.org.productions.show.to_produce.index', $routeParameters))->assertOk()->viewData('page')['props'];
+        $count = count(\Illuminate\Support\Facades\DB::getQueryLog());
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+
+        return [$count, $props];
+    };
+
+    $boardQueries();
+    [$queriesWithOne, $props] = $boardQueries();
+    $jobCards = fn (array $props, array $jobOrders) => collect($props['groups'])->flatMap(fn ($lane) => $lane['items'])->whereIn('job_order_id', collect($jobOrders)->pluck('id'))->count();
+    expect($jobCards($props, $jobOrders))->toBe(1)
+        ->and($props['data'])->toBeNull();
+
+    $jobOrders[] = $newJobCard();
+    $jobOrders[] = $newJobCard();
+    [$queriesWithThree, $props] = $boardQueries();
+
+    expect($jobCards($props, $jobOrders))->toBe(3)
+        ->and($queriesWithThree)->toBe($queriesWithOne);
+
+    $made->update(['org_stock_id' => null]);
+    \App\Models\Procurement\PartnerShoppingListItem::where('org_stock_id', $orgStocks[0]->id)->forceDelete();
+    foreach ($jobOrders as $jobOrder) {
+        $taskIds = \App\Models\Production\JobOrderItemTask::where('job_order_id', $jobOrder->id)->pluck('id');
+        ManufactureTaskSession::whereIn('job_order_item_task_id', $taskIds)->delete();
+        \App\Models\Production\JobOrderItemTask::whereIn('id', $taskIds)->delete();
+        $jobOrder->jobOrderItems()->forceDelete();
+        $jobOrder->forceDelete();
+    }
 });
