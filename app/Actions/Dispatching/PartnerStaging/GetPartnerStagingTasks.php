@@ -8,6 +8,7 @@
 
 namespace App\Actions\Dispatching\PartnerStaging;
 
+use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use App\Enums\Procurement\ShoppingListItem\ShoppingListItemStateEnum;
 use App\Models\Inventory\OrgStock;
 use App\Models\Inventory\Warehouse;
@@ -60,6 +61,42 @@ class GetPartnerStagingTasks
             ])
             ->get();
 
+        $sellerOrgStocks = DB::table('org_stocks')
+            ->where('organisation_id', $warehouse->organisation_id)
+            ->whereIn('stock_id', $prePicked->pluck('stock_id')->unique()->all())
+            ->whereNull('deleted_at')
+            ->orderByRaw("org_stocks.state = '".OrgStockStateEnum::DISCONTINUED->value."'")
+            ->orderBy('org_stocks.id')
+            ->select(['org_stocks.id', 'org_stocks.stock_id', DB::raw(OrgStock::gbPalletSql('org_stocks').' as is_gb_pallet')])
+            ->get()
+            ->unique('stock_id')
+            ->keyBy('stock_id');
+
+        $sellerOrgStockIds = $sellerOrgStocks->pluck('id')->all();
+
+        $stagedByLocation = DB::table('location_org_stocks')
+            ->whereIn('location_id', $partners->flatMap(fn (OrgPartner $partner) => $partner->bayIds())->unique()->all())
+            ->whereIn('org_stock_id', $sellerOrgStockIds)
+            ->groupBy('org_stock_id', 'location_id')
+            ->select(['org_stock_id', 'location_id', DB::raw('sum(quantity) as quantity')])
+            ->get()
+            ->groupBy('org_stock_id');
+
+        $sourceLocations = DB::table('location_org_stocks')
+            ->join('locations', 'locations.id', 'location_org_stocks.location_id')
+            ->whereIn('location_org_stocks.org_stock_id', $sellerOrgStockIds)
+            ->where('locations.is_goods_out', false)
+            ->where('location_org_stocks.quantity', '>', 0)
+            ->orderByDesc('location_org_stocks.quantity')
+            ->get([
+                'location_org_stocks.id as location_org_stock_id',
+                'location_org_stocks.org_stock_id',
+                'location_org_stocks.location_id',
+                'locations.code',
+                'location_org_stocks.quantity',
+            ])
+            ->groupBy('org_stock_id');
+
         $tasks = [];
         foreach ($prePicked as $row) {
             $partner = $partners->get($row->buyer_id);
@@ -67,17 +104,13 @@ class GetPartnerStagingTasks
                 continue;
             }
 
-            $sellerOrgStockId = OrgStock::where('organisation_id', $warehouse->organisation_id)
-                ->where('stock_id', $row->stock_id)
-                ->liveFirst()
-                ->value('id');
+            $sellerOrgStock   = $sellerOrgStocks->get($row->stock_id);
+            $sellerOrgStockId = $sellerOrgStock?->id;
+            $isGbPallet       = (bool)$sellerOrgStock?->is_gb_pallet;
+            $bay              = $partner->bayFor((bool) $row->is_cosmetic, $isGbPallet);
 
-            $isGbPallet = (bool) DB::table('org_stocks')->where('id', $sellerOrgStockId)->value(DB::raw(OrgStock::gbPalletSql('org_stocks')));
-            $bay        = $partner->bayFor((bool) $row->is_cosmetic, $isGbPallet);
-
-            $staged = (float) DB::table('location_org_stocks')
+            $staged = (float)collect($stagedByLocation->get($sellerOrgStockId, []))
                 ->whereIn('location_id', $partner->bayIds())
-                ->where('org_stock_id', $sellerOrgStockId)
                 ->sum('quantity');
 
             $toMove = round((float) $row->quantity_pre_picked - $staged, 3);
@@ -96,38 +129,19 @@ class GetPartnerStagingTasks
                 'to_location'     => $bay->code,
                 'quantity_staged' => $staged,
                 'quantity_to_move' => $toMove,
-                'from_locations'  => $this->sourceLocations($sellerOrgStockId, $bay->id),
+                'from_locations'  => collect($sourceLocations->get($sellerOrgStockId, []))
+                    ->where('location_id', '!=', $bay->id)
+                    ->take(5)
+                    ->map(fn ($location) => [
+                        'location_org_stock_id' => (int) $location->location_org_stock_id,
+                        'code'                  => $location->code,
+                        'quantity'              => (float) $location->quantity,
+                    ])
+                    ->values()
+                    ->all(),
             ];
         }
 
         return $tasks;
-    }
-
-    /** @return array<int, array{location_org_stock_id: int, code: string, quantity: float}> */
-    private function sourceLocations(?int $orgStockId, int $goodsOutLocationId): array
-    {
-        if (!$orgStockId) {
-            return [];
-        }
-
-        return DB::table('location_org_stocks')
-            ->join('locations', 'locations.id', 'location_org_stocks.location_id')
-            ->where('location_org_stocks.org_stock_id', $orgStockId)
-            ->where('location_org_stocks.location_id', '!=', $goodsOutLocationId)
-            ->where('locations.is_goods_out', false)
-            ->where('location_org_stocks.quantity', '>', 0)
-            ->orderByDesc('location_org_stocks.quantity')
-            ->limit(5)
-            ->get([
-                'location_org_stocks.id as location_org_stock_id',
-                'locations.code',
-                'location_org_stocks.quantity',
-            ])
-            ->map(fn ($row) => [
-                'location_org_stock_id' => (int) $row->location_org_stock_id,
-                'code'                  => $row->code,
-                'quantity'              => (float) $row->quantity,
-            ])
-            ->all();
     }
 }

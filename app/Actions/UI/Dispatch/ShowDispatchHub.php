@@ -36,6 +36,7 @@ use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
+use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\ActionRequest;
 
 class ShowDispatchHub extends OrgAction
@@ -94,7 +95,7 @@ class ShowDispatchHub extends OrgAction
             'Org/Dispatching/DispatchHub',
             [
                 'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
-                'title'       => 'dispatch',
+                'title'       => __('Dispatching Backlog'),
                 'pageHead'    => [
                     'title' => __('Dispatching Backlog'),
                     'icon'  => [
@@ -115,8 +116,8 @@ class ShowDispatchHub extends OrgAction
                     'data_display_type' => $this->dashboardDataDisplayTypeSettings($userSettings),
                     'currency_type'     => $this->dashboardCurrencyTypeSettings($this->organisation, $userSettings),
                 ],
-                'delivery_note'   => fn () => DashboardDispatchHubDashboardResource::make(GetDispatchHubShowcase::make()->handle($warehouse)),
-                'backlog_history' => Inertia::defer(fn () => GetDispatchBacklogHistory::run($warehouse, (string) $request->query('backlog', GetDispatchBacklogHistory::DEFAULT_INTERVAL)), 'backlog_history'),
+                'delivery_note'   => fn () => GetDispatchHubShowcase::remember($warehouse, fn () => DashboardDispatchHubDashboardResource::make(GetDispatchHubShowcase::make()->handle($warehouse))->resolve()),
+                'backlog_history' => Inertia::defer(fn () => $this->backlogHistory($warehouse, (string) $request->query('backlog', GetDispatchBacklogHistory::DEFAULT_INTERVAL)), 'backlog_history'),
                 'live_channel'    => BroadcastDispatchingBacklogChanged::channelName($warehouse->organisation_id),
                 'picking_session' => fn () => $this->getPickingSessionStats($warehouse),
                 'pickers_current' => fn () => DispatchPersonnelCurrentWorkResource::collection($this->currentWork($warehouse, 'pickers', 'pickers_current')),
@@ -149,6 +150,19 @@ class ShowDispatchHub extends OrgAction
             ->table($this->currentWorkTableStructure('pickers_current', __('Picker')))
             ->table($this->currentWorkTableStructure('packers_current', __('Packer')))
             ->table(IndexPartnerShipments::make()->tableStructure('consolidated'));
+    }
+
+    private function backlogHistory(Warehouse $warehouse, string $interval): array
+    {
+        if (!array_key_exists($interval, GetDispatchBacklogHistory::intervalOptions())) {
+            $interval = GetDispatchBacklogHistory::DEFAULT_INTERVAL;
+        }
+
+        return Cache::remember(
+            'dispatch-backlog-history:'.$warehouse->id.':'.$interval.':'.app()->getLocale(),
+            60,
+            fn () => GetDispatchBacklogHistory::run($warehouse, $interval)
+        );
     }
 
     private function getPickingSessionStats(Warehouse $warehouse): array

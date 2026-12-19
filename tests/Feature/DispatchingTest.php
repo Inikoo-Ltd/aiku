@@ -11086,6 +11086,26 @@ test('dispatching backlog broadcasts only when a channel count changes', functio
         ->assertInertia(fn (AssertableInertia $page) => $page->where('live_channel', 'grp.org.'.$this->organisation->id.'.dispatching-backlog')->etc());
 });
 
+test('open backlog screens share one copy of the counts until the backlog changes', function () {
+    $builds = 0;
+    $build  = function () use (&$builds) {
+        return ++$builds;
+    };
+
+    expect(\App\Actions\UI\Dispatch\GetDispatchHubShowcase::remember($this->warehouse, $build))->toBe(1)
+        ->and(\App\Actions\UI\Dispatch\GetDispatchHubShowcase::remember($this->warehouse, $build))->toBe(1);
+
+    \App\Actions\UI\Dispatch\GetDispatchHubShowcase::forgetOrganisation($this->warehouse->organisation_id);
+
+    expect(\App\Actions\UI\Dispatch\GetDispatchHubShowcase::remember($this->warehouse, $build))->toBe(2);
+
+    \App\Actions\UI\Dispatch\GetDispatchHubShowcase::forgetOrganisation($this->warehouse->organisation_id);
+
+    get(route('grp.org.warehouses.show.dispatching.backlog', [$this->organisation->slug, $this->warehouse->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('title', __('Dispatching Backlog'))->has('delivery_note.totals')->etc());
+});
+
 test('backlog per day counts a new delivery note until it is dispatched', function () {
     $today = fn () => collect(\App\Actions\UI\Dispatch\GetDispatchBacklogHistory::run($this->warehouse, '1m')['daily'])->last()['channels']['b2b'] ?? ['backlog' => 0, 'created' => 0, 'dispatched' => 0, 'cancelled' => 0];
     $before = $today();

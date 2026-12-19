@@ -8,6 +8,7 @@
 
 namespace App\Actions\SysAdmin\Organisation\Hydrators;
 
+use App\Actions\UI\Dispatch\GetDispatchHubShowcase;
 use App\Enums\Catalogue\Shop\ShopTypeEnum;
 use App\Events\BroadcastDispatchingBacklogChanged;
 use App\Enums\Dispatching\DeliveryNote\DeliveryNoteStateEnum;
@@ -121,6 +122,7 @@ class OrganisationHydrateShopTypeDeliveryNotesState implements ShouldBeUniqueUnt
         $orderingStats->fill($updateData);
         if ($orderingStats->isDirty()) {
             $orderingStats->save();
+            GetDispatchHubShowcase::forgetOrganisation($organisation->id);
             rescue(fn () => BroadcastDispatchingBacklogChanged::dispatch($organisation->id));
         }
     }

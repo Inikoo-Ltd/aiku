@@ -17,7 +17,9 @@ use App\Models\Catalogue\Shop;
 use App\Models\Dispatching\DeliveryNote;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Inventory\Warehouse;
+use Closure;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Lorisleiva\Actions\Concerns\AsObject;
 use App\Models\Dispatching\DeliveryNoteItem;
@@ -26,6 +28,34 @@ class GetDispatchHubShowcase
 {
     use AsObject;
     use WithDeliveryNotesChannel;
+
+    public const int CACHE_SECONDS = 10;
+
+    /**
+     * Every open backlog screen of a warehouse reloads these counts when the organisation's backlog
+     * changes, so the first one builds them and the others read that copy. A change bumps the version,
+     * so the reload that follows it never reads counts from before it.
+     */
+    public static function remember(Warehouse $warehouse, Closure $build): mixed
+    {
+        $version = (int)Cache::get(self::versionKey($warehouse->organisation_id), 0);
+
+        return Cache::remember(
+            'dispatch-hub-showcase:'.$warehouse->id.':'.app()->getLocale().':'.$version,
+            self::CACHE_SECONDS,
+            $build
+        );
+    }
+
+    public static function forgetOrganisation(int $organisationId): void
+    {
+        Cache::forever(self::versionKey($organisationId), (int)Cache::get(self::versionKey($organisationId), 0) + 1);
+    }
+
+    private static function versionKey(int $organisationId): string
+    {
+        return 'dispatch-hub-showcase-version:'.$organisationId;
+    }
 
     public function handle(Warehouse $warehouse): array
     {
