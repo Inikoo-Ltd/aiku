@@ -173,7 +173,13 @@ const moduleChartHeight = computed(() => Math.max(160, usedModules.value.length 
 const moduleOptions = {
     indexAxis: "y" as const, responsive: true, maintainAspectRatio: false, animation: false as const, plugins: { legend: { display: false } },
     scales: { x: { beginAtZero: true, ticks: { callback: (value: string | number) => `${value} h` } }, y: { grid: { display: false } } },
-    onClick: (_event: unknown, elements: { index: number }[]) => elements[0] && report.value && open("module", usedModules.value[elements[0].index].module),
+}
+const openModuleAt = (event: MouseEvent) => {
+    const chart = event.target instanceof HTMLCanvasElement ? ChartJS.getChart(event.target) : undefined
+    const module = chart ? usedModules.value[chart.scales.y.getValueForPixel(event.offsetY) ?? -1] : undefined
+    if (module && report.value) {
+        open("module", module.module)
+    }
 }
 
 const moduleRows = computed(() => (report.value?.modules ?? []).map(module => ({ ...module, change: change(module.seconds, module.previous_seconds) })))
@@ -316,7 +322,7 @@ const comparedModules = computed(() => {
                 <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <div class="rounded-lg border bg-white p-4">
                         <div class="text-xs font-semibold text-gray-600">{{ ctrans("Where time goes (hours by module)") }}</div>
-                        <div class="mt-2 cursor-pointer" :style="{ height: `${moduleChartHeight}px` }"><Bar :data="moduleChart" :options="moduleOptions" /></div>
+                        <div class="mt-2 cursor-pointer" :style="{ height: `${moduleChartHeight}px` }" @click="openModuleAt"><Bar :data="moduleChart" :options="moduleOptions" /></div>
                     </div>
                     <UsageDailyChart :daily="report.daily" />
                 </div>
