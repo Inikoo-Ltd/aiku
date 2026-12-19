@@ -8,7 +8,7 @@
 import { computed, shallowRef, watch } from "vue"
 import { usePage } from "@inertiajs/vue3"
 import axios from "axios"
-import { isIosDevice, isPushSupported, isStandaloneApp, useWebPushDevice } from "@/Composables/useWebPushDevice"
+import { isIosDevice, isPhoneOrTablet, isPushSupported, isStandaloneApp, useWebPushDevice } from "@/Composables/useWebPushDevice"
 
 type BadgeNavigator = Navigator & { setAppBadge?: (count?: number) => Promise<void>, clearAppBadge?: () => Promise<void> }
 
@@ -18,12 +18,14 @@ const VERBA_PATH = "/vx"
 
 const OLD_WEB_APP_MANIFEST = "/verba.webmanifest"
 
+const startedAsVerba = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("app") === "verba"
+
+const onVerbaPage = typeof window !== "undefined" && (window.location.pathname === VERBA_PATH || window.location.pathname.startsWith(VERBA_PATH + "/"))
+
 const readOldVerbaWebApp = (): boolean => {
     if (typeof window === "undefined" || !isStandaloneApp) {
         return false
     }
-    const startedAsVerba = new URLSearchParams(window.location.search).get("app") === "verba"
-    const onVerbaPage = window.location.pathname === VERBA_PATH || window.location.pathname.startsWith(VERBA_PATH + "/")
     try {
         if (startedAsVerba || sessionStorage.getItem(OLD_WEB_APP_MARK) === null) {
             sessionStorage.setItem(OLD_WEB_APP_MARK, startedAsVerba || onVerbaPage ? "1" : "0")
@@ -66,17 +68,26 @@ const oldWebAppDeviceKey = (): string | null => {
     }
 }
 
-/** Tells aiku this window is the old Verba web app, once per load, so Devops > Apps counts who still uses it. */
+/**
+ * Tells aiku this window is the old Verba web app, once per load, so Devops > Apps counts who still uses it. On a computer
+ * Verba no longer opens in it: a load of Verba shows only how to get Verba Desktop. Other Aiku pages still open, in case the
+ * window is an installed Aiku app that a Verba notification opened on Verba. Phones keep it, as there is no Verba Desktop for them.
+ */
 export function reportOldVerbaWebApp() {
-    const deviceKey = isOldVerbaWebApp && !isOldVerbaWebAppReported ? oldWebAppDeviceKey() : null
-    if (!deviceKey) {
+    if (!isOldVerbaWebApp || isOldVerbaWebAppReported) {
         return
     }
     isOldVerbaWebAppReported = true
+    const deviceKey = oldWebAppDeviceKey()
     const os = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform || navigator.platform
-    axios.post(route("grp.models.profile.verba-web-app"), {}, {
-        headers: { "X-Aiku-App": "verba", "X-Aiku-Device": deviceKey, "X-Aiku-Os": os, "X-Background-Request": "1" },
-    }).catch(() => null)
+    const reported = deviceKey
+        ? axios.post(route("grp.models.profile.verba-web-app"), {}, {
+            headers: { "X-Aiku-App": "verba", "X-Aiku-Device": deviceKey, "X-Aiku-Os": os, "X-Background-Request": "1" },
+        }).catch(() => null)
+        : Promise.resolve(null)
+    if (!isPhoneOrTablet && (onVerbaPage || startedAsVerba)) {
+        reported.finally(() => window.location.replace(route("grp.chat.staff.old_chrome_app")))
+    }
 }
 
 const showUnreadOnIcon = (count: number) => {

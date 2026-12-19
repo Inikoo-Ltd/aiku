@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba artık Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Chrome'dan açılan bu Verba penceresi artık çalışmıyor.",
+    "Download Verba Desktop and install it.": "Verba Desktop'ı indirin ve kurun.",
+    "Download Verba Desktop": "Verba Desktop'ı indir",
+    "Open Verba Desktop and sign in.": "Verba Desktop'ı açın ve oturum açın.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Mac'te, Apple'ın Verba'yı doğrulayamadığı yazıyorsa: Bitti'ye tıklayın, Sistem Ayarları'nı açın, ardından Gizlilik ve Güvenlik'e gidin, aşağı kaydırın ve Yine de Aç'a tıklayın.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Windows'ta, Windows bilgisayarınızı korudu yazıyorsa: Ek bilgi'ye, ardından Yine de çalıştır'a tıklayın.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Bu pencereyi kaldırın: bu pencerenin sağ üstündeki üç noktaya, ardından Kaldır'a tıklayın. Nokta yok mu? Chrome'da chrome://apps adresini açın, Verba'ya sağ tıklayın ve Chrome'dan kaldır'ı seçin.",
     "Truck": "Kamyon",
     "Receive :count delivery|Receive :count deliveries": ":count teslimatı teslim al|:count teslimatı teslim al",
     "Close :count delivery note|Close :count delivery notes": ":count irsaliyeyi kapat|:count irsaliyeyi kapat",

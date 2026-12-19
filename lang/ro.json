@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba este acum Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Această fereastră Verba din Chrome nu mai funcționează.",
+    "Download Verba Desktop and install it.": "Descarcă Verba Desktop și instalează-l.",
+    "Download Verba Desktop": "Descarcă Verba Desktop",
+    "Open Verba Desktop and sign in.": "Deschide Verba Desktop și conectează-te.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Pe Mac, dacă scrie că Apple nu a putut verifica Verba: dă clic pe Gata, deschide Configurări sistem, apoi Confidențialitate și securitate, derulează în jos și dă clic pe Deschide oricum.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Pe Windows, dacă scrie că Windows a protejat PC-ul: dă clic pe Mai multe informații, apoi pe Executare oricum.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Elimină această fereastră: dă clic pe cele trei puncte din dreapta sus a ferestrei, apoi pe Dezinstalează. Nu sunt puncte? În Chrome, deschide chrome://apps, dă clic dreapta pe Verba și alege Elimină din Chrome.",
     "By SKO": "Pe SKO",
     "Last claim": "Ultima reclamație",
     "Approve :name's :type (:from – :to)?": "Aprobați :type pentru :name (:from – :to)?",

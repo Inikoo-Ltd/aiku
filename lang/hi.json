@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba अब Verba Desktop है",
+    "This Verba window from Chrome no longer works.": "Chrome से खुली यह Verba विंडो अब काम नहीं करती।",
+    "Download Verba Desktop and install it.": "Verba Desktop डाउनलोड करें और इंस्टॉल करें।",
+    "Download Verba Desktop": "Verba Desktop डाउनलोड करें",
+    "Open Verba Desktop and sign in.": "Verba Desktop खोलें और साइन इन करें।",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Mac पर, अगर लिखा आए कि Apple, Verba को सत्यापित नहीं कर सका: Done पर क्लिक करें, System Settings खोलें, फिर Privacy & Security, नीचे स्क्रॉल करें और Open Anyway पर क्लिक करें।",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Windows पर, अगर लिखा आए कि Windows ने आपके PC को सुरक्षित किया: More info पर क्लिक करें, फिर Run anyway पर।",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "यह विंडो हटाएँ: इस विंडो के ऊपर दाईं ओर तीन बिंदुओं पर क्लिक करें, फिर Uninstall पर। बिंदु नहीं दिख रहे? Chrome में chrome://apps खोलें, Verba पर राइट-क्लिक करें और Remove from Chrome चुनें।",
     "Truck": "ट्रक",
     "Receive :count delivery|Receive :count deliveries": ":count डिलीवरी प्राप्त करें|:count डिलीवरी प्राप्त करें",
     "Close :count delivery note|Close :count delivery notes": ":count डिलीवरी नोट बंद करें|:count डिलीवरी नोट बंद करें",

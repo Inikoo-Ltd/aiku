@@ -2391,6 +2391,24 @@ it('keeps who uses each staff app, on which device, system, version and IP, and 
         ->where('apps.desktop.0.platforms.3.userbase.people', 1));
 });
 
+it('closes the old Verba web app from Chrome down to a page that offers Verba Desktop', function () {
+    $user = createAdminGuest(createGroup())->getUser();
+    $this->actingAs($user);
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+    Illuminate\Support\Facades\Storage::fake(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK);
+    Illuminate\Support\Facades\Storage::disk(App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::DISK)->put('verba-desktop/latest.json', json_encode(['version' => '0.2.32', 'platforms' => ['windows-x86_64' => ['installer' => 'verba-desktop/releases/0.2.32/Verba_0.2.32_x64-setup.exe', 'updater' => 'verba-desktop/releases/0.2.32/Verba_0.2.32_x64-setup.exe', 'signature' => 'c2lnbmF0dXJl']]]));
+
+    config(['inertia.pages.paths' => [resource_path('js/Pages/Grp')]]);
+    $this->get(route('grp.chat.staff.old_chrome_app'))->assertOk()->assertInertia(fn (Inertia\Testing\AssertableInertia $page) => $page
+        ->component('Chat/VerbaOldChromeApp')
+        ->where('title', 'Verba is now Verba Desktop')
+        ->has('downloads', 1)
+        ->where('downloads.0.platform', 'windows-x86_64')
+        ->where('downloads.0.url', route('grp.chat.staff.desktop.download', ['platform' => 'windows-x86_64'])));
+
+    App\Actions\Chat\Staff\Desktop\VerbaDesktopReleases::forget();
+});
+
 it('splits a parent scoped module into its sections in ui usage', function () {
     $usage  = app(App\Actions\DevOps\UI\GetUiUsage::class);
     $userId = createAdminGuest(createGroup())->getUser()->id;

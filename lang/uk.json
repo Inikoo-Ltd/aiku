@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba тепер — це Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Це вікно Verba з Chrome більше не працює.",
+    "Download Verba Desktop and install it.": "Завантажте Verba Desktop і встановіть його.",
+    "Download Verba Desktop": "Завантажити Verba Desktop",
+    "Open Verba Desktop and sign in.": "Відкрийте Verba Desktop і увійдіть.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "На Mac, якщо написано, що Apple не вдалося перевірити Verba: натисніть Готово, відкрийте Системні параметри, потім Приватність і безпека, прокрутіть униз і натисніть Усе одно відкрити.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "У Windows, якщо написано, що Windows захистила ваш ПК: натисніть Докладніше, потім Усе одно запустити.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Видаліть це вікно: натисніть три крапки вгорі праворуч у цьому вікні, потім Видалити. Немає крапок? У Chrome відкрийте chrome://apps, клацніть правою кнопкою на Verba і виберіть Видалити з Chrome.",
     "Truck": "Вантажівка",
     "Receive :count delivery|Receive :count deliveries": "Прийняти :count поставку|Прийняти :count поставок",
     "Close :count delivery note|Close :count delivery notes": "Закрити :count накладну|Закрити :count накладних",

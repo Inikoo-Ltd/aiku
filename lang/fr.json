@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba est désormais Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Cette fenêtre Verba de Chrome ne fonctionne plus.",
+    "Download Verba Desktop and install it.": "Téléchargez Verba Desktop et installez-le.",
+    "Download Verba Desktop": "Télécharger Verba Desktop",
+    "Open Verba Desktop and sign in.": "Ouvrez Verba Desktop et connectez-vous.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Sur un Mac, si Apple indique ne pas pouvoir vérifier Verba : cliquez sur Terminé, ouvrez Réglages Système, puis Confidentialité et sécurité, faites défiler vers le bas et cliquez sur Ouvrir quand même.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Sur Windows, si le message « Windows a protégé votre ordinateur » s’affiche : cliquez sur Informations complémentaires, puis sur Exécuter quand même.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Supprimez cette fenêtre : cliquez sur les trois points en haut à droite de cette fenêtre, puis sur Désinstaller. Pas de points ? Dans Chrome, ouvrez chrome://apps, faites un clic droit sur Verba et choisissez Supprimer de Chrome.",
     "Truck": "Camion",
     "Receive :count delivery|Receive :count deliveries": "Réceptionner :count livraison|Réceptionner :count livraisons",
     "Close :count delivery note|Close :count delivery notes": "Clôturer :count bon de livraison|Clôturer :count bons de livraison",

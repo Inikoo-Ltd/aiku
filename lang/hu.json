@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "A Verba mostantól Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Ez a Chrome-ból telepített Verba ablak már nem működik.",
+    "Download Verba Desktop and install it.": "Töltsd le a Verba Desktopot, és telepítsd.",
+    "Download Verba Desktop": "Verba Desktop letöltése",
+    "Open Verba Desktop and sign in.": "Nyisd meg a Verba Desktopot, és jelentkezz be.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Macen, ha azt írja, hogy az Apple nem tudta ellenőrizni a Verbát: kattints a Kész gombra, nyisd meg a Rendszerbeállításokat, majd az Adatvédelem és biztonság részt, görgess le, és kattints a Megnyitás mindenképp gombra.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Windowson, ha azt írja, hogy a Windows megvédte a számítógépet: kattints a További információ, majd a Futtatás mindenképp gombra.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Távolítsd el ezt az ablakot: kattints az ablak jobb felső sarkában a három pontra, majd az Eltávolítás lehetőségre. Nincsenek pontok? Chrome-ban nyisd meg a chrome://apps oldalt, kattints jobb gombbal a Verbára, és válaszd az Eltávolítás a Chrome-ból lehetőséget.",
     "Truck": "Kamion",
     "Receive :count delivery|Receive :count deliveries": ":count szállítmány átvétele|:count szállítmány átvétele",
     "Close :count delivery note|Close :count delivery notes": ":count szállítólevél lezárása|:count szállítólevél lezárása",

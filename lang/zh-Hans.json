@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba 现在是 Verba Desktop",
+    "This Verba window from Chrome no longer works.": "这个从 Chrome 打开的 Verba 窗口已无法使用。",
+    "Download Verba Desktop and install it.": "下载并安装 Verba Desktop。",
+    "Download Verba Desktop": "下载 Verba Desktop",
+    "Open Verba Desktop and sign in.": "打开 Verba Desktop 并登录。",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "在 Mac 上，如果提示 Apple 无法验证 Verba：点击完成，打开系统设置，然后进入隐私与安全性，向下滚动并点击仍要打开。",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "在 Windows 上，如果提示 Windows 已保护你的电脑：点击更多信息，然后点击仍要运行。",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "删除这个窗口：点击此窗口右上角的三个点，然后点击卸载。没有三个点？在 Chrome 中打开 chrome://apps，右键点击 Verba 并选择从 Chrome 中移除。",
     "By SKO": "按 SKO",
     "Last claim": "最近索赔",
     "Approve :name's :type (:from – :to)?": "批准 :name 的 :type（:from – :to）？",

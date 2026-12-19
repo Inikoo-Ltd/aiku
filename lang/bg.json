@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba вече е Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Този прозорец на Verba от Chrome вече не работи.",
+    "Download Verba Desktop and install it.": "Изтеглете Verba Desktop и го инсталирайте.",
+    "Download Verba Desktop": "Изтегляне на Verba Desktop",
+    "Open Verba Desktop and sign in.": "Отворете Verba Desktop и влезте.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "На Mac, ако пише, че Apple не може да провери Verba: щракнете Готово, отворете Системни настройки, после Поверителност и сигурност, превъртете надолу и щракнете Отвори въпреки това.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "В Windows, ако пише, че Windows е защитил компютъра ви: щракнете Повече информация, после Изпълни въпреки това.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Премахнете този прозорец: щракнете трите точки горе вдясно в този прозорец, после Деинсталиране. Няма точки? В Chrome отворете chrome://apps, щракнете с десен бутон върху Verba и изберете Премахване от Chrome.",
     "Truck": "Камион",
     "Receive :count delivery|Receive :count deliveries": "Приеми :count доставка|Приеми :count доставки",
     "Close :count delivery note|Close :count delivery notes": "Затвори :count документ за доставка|Затвори :count документа за доставка",

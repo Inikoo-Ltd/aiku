@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba sekarang Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Jendela Verba dari Chrome ini tidak berfungsi lagi.",
+    "Download Verba Desktop and install it.": "Unduh Verba Desktop lalu instal.",
+    "Download Verba Desktop": "Unduh Verba Desktop",
+    "Open Verba Desktop and sign in.": "Buka Verba Desktop lalu masuk.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Di Mac, jika muncul pesan Apple tidak dapat memverifikasi Verba: klik Selesai, buka Pengaturan Sistem, lalu Privasi & Keamanan, gulir ke bawah dan klik Tetap Buka.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Di Windows, jika muncul pesan Windows melindungi PC Anda: klik Info selengkapnya, lalu Tetap jalankan.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Hapus jendela ini: klik tiga titik di kanan atas jendela ini, lalu Uninstal. Tidak ada titik? Di Chrome, buka chrome://apps, klik kanan Verba dan pilih Hapus dari Chrome.",
     "Truck": "Truk",
     "Receive :count delivery|Receive :count deliveries": "Terima :count pengiriman|Terima :count pengiriman",
     "Close :count delivery note|Close :count delivery notes": "Tutup :count surat jalan|Tutup :count surat jalan",

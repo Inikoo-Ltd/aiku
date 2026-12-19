@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba je teď Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Toto okno Verba z Chromu už nefunguje.",
+    "Download Verba Desktop and install it.": "Stáhněte si Verba Desktop a nainstalujte ho.",
+    "Download Verba Desktop": "Stáhnout Verba Desktop",
+    "Open Verba Desktop and sign in.": "Otevřete Verba Desktop a přihlaste se.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Na Macu, pokud se zobrazí, že Apple nemohl ověřit Verba: klikněte na Hotovo, otevřete Nastavení systému, pak Soukromí a zabezpečení, sjeďte dolů a klikněte na Přesto otevřít.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Ve Windows, pokud se zobrazí, že systém Windows ochránil váš počítač: klikněte na Další informace a pak na Přesto spustit.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Odstraňte toto okno: klikněte na tři tečky vpravo nahoře v tomto okně a pak na Odinstalovat. Žádné tečky? V Chromu otevřete chrome://apps, klikněte pravým tlačítkem na Verba a zvolte Odstranit z Chromu.",
     "Truck": "Kamion",
     "Receive :count delivery|Receive :count deliveries": "Přijmout :count dodávku|Přijmout :count dodávek",
     "Close :count delivery note|Close :count delivery notes": "Uzavřít :count dodací list|Uzavřít :count dodacích listů",

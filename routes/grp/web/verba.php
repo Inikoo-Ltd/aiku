@@ -39,6 +39,7 @@ Route::name('staff.')->middleware('throttle:240,1')->group(function () {
     Route::patch('/help/{staffHelpGrant}/mode', \App\Actions\Chat\Staff\Help\UpdateStaffHelpMode::class)->middleware('throttle:30,1,staff-help-mode')->name('help.mode.update');
     Route::delete('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\EndStaffHelp::class)->name('help.destroy');
     Route::get('/help/{staffHelpGrant}', \App\Actions\Chat\Staff\Help\UI\ShowStaffHelpGrant::class)->name('help.show');
+    Route::get('/old-chrome-app', \App\Actions\Chat\Staff\Desktop\UI\ShowVerbaOldChromeApp::class)->name('old_chrome_app');
     Route::get('/desktop/sign-in/{requestId}', \App\Actions\Chat\Staff\Desktop\UI\ShowVerbaDesktopSignIn::class)->where('requestId', '[A-Za-z0-9]{40}')->name('desktop.sign_in.show');
     Route::post('/desktop/sign-in/{requestId}', \App\Actions\Chat\Staff\Desktop\ApproveVerbaDesktopSignIn::class)->where('requestId', '[A-Za-z0-9]{40}')->middleware('throttle:10,1,verba-desktop-sign-in-approve')->name('desktop.sign_in.approve');
     Route::get('/calls/{staffCall}/window', \App\Actions\Chat\Staff\UI\ShowStaffCallWindow::class)->name('calls.window');

@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba je zdaj Verba Desktop",
+    "This Verba window from Chrome no longer works.": "To okno Verba iz Chroma ne deluje več.",
+    "Download Verba Desktop and install it.": "Prenesite Verba Desktop in ga namestite.",
+    "Download Verba Desktop": "Prenesi Verba Desktop",
+    "Open Verba Desktop and sign in.": "Odprite Verba Desktop in se prijavite.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Na Macu, če piše, da Apple ni mogel preveriti aplikacije Verba: kliknite Končano, odprite Sistemske nastavitve, nato Zasebnost in varnost, se pomaknite navzdol in kliknite Vseeno odpri.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "V sistemu Windows, če piše, da je Windows zaščitil vaš računalnik: kliknite Več informacij, nato Vseeno zaženi.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Odstranite to okno: kliknite tri pike zgoraj desno v tem oknu, nato Odstrani namestitev. Ni pik? V Chromu odprite chrome://apps, z desno tipko kliknite Verba in izberite Odstrani iz Chroma.",
     "Truck": "Tovornjak",
     "Receive :count delivery|Receive :count deliveries": "Prevzemi :count dobavo|Prevzemi :count dobav",
     "Close :count delivery note|Close :count delivery notes": "Zapri :count dobavnico|Zapri :count dobavnic",

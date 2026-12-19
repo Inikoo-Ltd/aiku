@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "O Verba agora é o Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Esta janela do Verba do Chrome já não funciona.",
+    "Download Verba Desktop and install it.": "Transfira o Verba Desktop e instale-o.",
+    "Download Verba Desktop": "Transferir o Verba Desktop",
+    "Open Verba Desktop and sign in.": "Abra o Verba Desktop e inicie sessão.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Num Mac, se disser que a Apple não conseguiu verificar o Verba: clique em OK, abra as Definições do Sistema, depois Privacidade e segurança, desça e clique em Abrir mesmo assim.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "No Windows, se disser que o Windows protegeu o seu PC: clique em Mais informações e depois em Executar mesmo assim.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Remova esta janela: clique nos três pontos no canto superior direito desta janela e depois em Desinstalar. Sem pontos? No Chrome, abra chrome://apps, clique com o botão direito em Verba e escolha Remover do Chrome.",
     "By SKO": "Por SKO",
     "Last claim": "Última reclamação",
     "Approve :name's :type (:from – :to)?": "Aprovar :type de :name (:from – :to)?",

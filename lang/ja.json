@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba は Verba Desktop になりました",
+    "This Verba window from Chrome no longer works.": "Chrome から開いたこの Verba ウィンドウは使えなくなりました。",
+    "Download Verba Desktop and install it.": "Verba Desktop をダウンロードしてインストールしてください。",
+    "Download Verba Desktop": "Verba Desktop をダウンロード",
+    "Open Verba Desktop and sign in.": "Verba Desktop を開いてサインインしてください。",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Mac で「Apple は Verba を検証できませんでした」と表示された場合: 完了をクリックし、システム設定を開いて、プライバシーとセキュリティを選び、下にスクロールして「このまま開く」をクリックしてください。",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Windows で「Windows によって PC が保護されました」と表示された場合: 詳細情報をクリックし、「実行」をクリックしてください。",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "このウィンドウを削除してください: このウィンドウの右上にある 3 つの点をクリックし、アンインストールを選びます。点がない場合は、Chrome で chrome://apps を開き、Verba を右クリックして「Chrome から削除」を選んでください。",
     "Truck": "トラック",
     "Receive :count delivery|Receive :count deliveries": ":count 件の配送を受領|:count 件の配送を受領",
     "Close :count delivery note|Close :count delivery notes": ":count 件の納品書を締める|:count 件の納品書を締める",

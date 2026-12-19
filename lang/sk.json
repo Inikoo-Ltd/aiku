@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba je teraz Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Toto okno Verba z Chromu už nefunguje.",
+    "Download Verba Desktop and install it.": "Stiahnite si Verba Desktop a nainštalujte ho.",
+    "Download Verba Desktop": "Stiahnuť Verba Desktop",
+    "Open Verba Desktop and sign in.": "Otvorte Verba Desktop a prihláste sa.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Na Macu, ak sa zobrazí, že Apple nemohol overiť Verba: kliknite na Hotovo, otvorte Systémové nastavenia, potom Súkromie a bezpečnosť, posuňte sa nadol a kliknite na Napriek tomu otvoriť.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Vo Windows, ak sa zobrazí, že systém Windows ochránil váš počítač: kliknite na Ďalšie informácie a potom na Napriek tomu spustiť.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Odstráňte toto okno: kliknite na tri bodky vpravo hore v tomto okne a potom na Odinštalovať. Žiadne bodky? V Chrome otvorte chrome://apps, kliknite pravým tlačidlom na Verba a vyberte Odstrániť z Chromu.",
     "By SKO": "Podľa SKO",
     "Last claim": "Posledná reklamácia",
     "Approve :name's :type (:from – :to)?": "Schváliť :type pre :name (:from – :to)?",

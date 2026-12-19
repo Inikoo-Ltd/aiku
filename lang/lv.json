@@ -1,4 +1,12 @@
 {
+    "Verba is now Verba Desktop": "Verba tagad ir Verba Desktop",
+    "This Verba window from Chrome no longer works.": "Šis Verba logs no Chrome vairs nedarbojas.",
+    "Download Verba Desktop and install it.": "Lejupielādējiet Verba Desktop un instalējiet to.",
+    "Download Verba Desktop": "Lejupielādēt Verba Desktop",
+    "Open Verba Desktop and sign in.": "Atveriet Verba Desktop un pierakstieties.",
+    "On a Mac, if it says Apple could not verify Verba: click Done, open System Settings, then Privacy & Security, scroll down and click Open Anyway.": "Mac datorā, ja rakstīts, ka Apple nevarēja pārbaudīt Verba: noklikšķiniet uz Gatavs, atveriet Sistēmas iestatījumi, tad Privātums un drošība, ritiniet uz leju un noklikšķiniet uz Tomēr atvērt.",
+    "On Windows, if it says Windows protected your PC: click More info, then Run anyway.": "Windows sistēmā, ja rakstīts, ka Windows aizsargāja jūsu datoru: noklikšķiniet uz Vairāk informācijas, tad uz Tomēr palaist.",
+    "Remove this window: click the three dots at the top right of this window, then Uninstall. No dots? In Chrome, open chrome://apps, right-click Verba and choose Remove from Chrome.": "Noņemiet šo logu: noklikšķiniet uz trim punktiem šī loga augšējā labajā stūrī, tad uz Atinstalēt. Nav punktu? Chrome atveriet chrome://apps, ar peles labo pogu noklikšķiniet uz Verba un izvēlieties Noņemt no Chrome.",
     "Truck": "Kravas auto",
     "Receive :count delivery|Receive :count deliveries": "Saņemt :count piegādi|Saņemt :count piegādes",
     "Close :count delivery note|Close :count delivery notes": "Slēgt :count pavadzīmi|Slēgt :count pavadzīmes",
