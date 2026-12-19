@@ -27,7 +27,7 @@ const props = defineProps<{
 
 <template>
     <div class="!mt-1.5 flex gap-x-2 items-center flex-wrap">
-        <dl class="border-l-4 border-pink-300 bg-pink-100 pl-1 flex items-center w-fit pr-1 py-0.5 flex-none gap-x-1.5">
+        <dl class="border-l-4 border-gray-300 bg-gray-50 pl-1 flex items-center w-fit pr-1 py-0.5 flex-none gap-x-1.5">
             <dt class="flex-none tabular-nums">
                 {{ ctrans("Trolleys") }}:
             </dt>
@@ -36,7 +36,7 @@ const props = defineProps<{
                     v-for="trolley in trolleys"
                     :key="trolley.id"
                     v-tooltip="trolley.is_picking_session_trolley ? ctrans('Trolley of the picking session') : undefined"
-                    class="bg-pink-400/30 rounded-sm px-1 text-pink-800 flex items-center"
+                    class="bg-gray-200 rounded-sm px-1 text-gray-800 flex items-center"
                 >
                     {{ trolley.name }}
 

@@ -835,7 +835,7 @@ const replacementRoute = (replacement) => {
     </div>
 
 
-    <Modal :isOpen="isModalToQueue" @close="isModalToQueue = false" width="w-full max-w-lg" :title>
+    <Modal :isOpen="isModalToQueue" @onClose="isModalToQueue = false" width="w-full max-w-lg">
 		<div class="mt-1 flex flex-col items-start w-full pr-3 gap-y-1.5">
 			<div class="mx-auto font-semibold text-lg">
 				{{ ['packing', 'packed'].includes(deliveryNote?.state) ? ctrans("Select packer") : ctrans("Select picker") }} 

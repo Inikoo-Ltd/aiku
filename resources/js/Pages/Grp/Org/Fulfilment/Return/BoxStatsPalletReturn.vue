@@ -503,25 +503,6 @@ const onDeleteShipment = (idShipment: number) => {
 
 const listError = inject('listError', {})
 
-const base64ToPdf = (base: string) => {
-	// Convert base64 to byte array
-	const byteCharacters = atob(base);
-	const byteNumbers = Array.from(byteCharacters, char => char.charCodeAt(0));
-	const byteArray = new Uint8Array(byteNumbers);
-
-	// Create a Blob and generate object URL
-	const blob = new Blob([byteArray], { type: 'application/pdf' });
-	const blobUrl = URL.createObjectURL(blob);
-
-	// Create a temporary link to trigger download
-	const link = document.createElement('a');
-	link.href = blobUrl;
-	link.download = 'file.pdf';
-	link.click();
-
-	// Clean up the object URL
-	URL.revokeObjectURL(blobUrl);
-}
 
 const isLoadingBarcodeHtml = ref(null)
 const base64HtmlToPdf = async (base64: string, index) => {
@@ -955,7 +936,7 @@ const base64HtmlToPdf = async (base64: string, index) => {
 								</div>
 
 								<!-- Type PDF -->
-								<div v-else-if="sments.label && sments.label_type === 'pdf'" class="group">
+								<div v-else-if="sments.label_url" class="group">
 									<span class="truncate">
 										{{ sments.name }}
 									</span>
@@ -963,10 +944,10 @@ const base64HtmlToPdf = async (base64: string, index) => {
 										({{ useTruncate(sments.tracking, 14) }})
 									</span>
 
-									<div @click="base64ToPdf(sments.label)" v-tooltip="ctrans('Click to download file')" class="w-fit cursor-pointer text-gray-400 hover:text-gray-600 hover:underline">
+									<a :href="sments.label_url" target="_blank" v-tooltip="ctrans('Click to download file')" class="block w-fit cursor-pointer text-gray-400 hover:text-gray-600 hover:underline">
 										<span class="">Open barcode</span>
 										<FontAwesomeIcon icon="fal fa-external-link" class="ml-1" fixed-width aria-hidden="true" />
-									</div>
+									</a>
 								</div>
 
 								<!-- Type HTML -->

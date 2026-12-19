@@ -38,7 +38,6 @@ class IndexDeliveryNoteItemsStateUnassigned extends OrgAction
         }
 
         $this->applyDeliveryNoteItemBaseJoins($query);
-        $query->with('orgStock.tradeUnits');
 
         $query->where('delivery_note_items.quantity_required', '>', 0);
 

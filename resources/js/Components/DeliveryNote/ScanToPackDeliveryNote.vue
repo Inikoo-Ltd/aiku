@@ -190,9 +190,9 @@ const applyOutcome = (outcome: ScanOutcome) => {
 
 <template>
     <div class="p-2">
-        <div class="rounded-lg border border-indigo-300 bg-indigo-50/60 px-4 py-3">
+        <div class="rounded-lg border border-gray-300 bg-gray-50 px-4 py-3">
             <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <div class="flex items-center gap-2 text-indigo-900">
+                <div class="flex items-center gap-2 text-gray-900">
                     <FontAwesomeIcon :icon="faBarcodeRead" class="text-2xl" fixed-width aria-hidden="true" />
                     <span class="font-semibold uppercase tracking-wider text-sm">{{ ctrans("Scan to pack") }}</span>
                 </div>
@@ -206,14 +206,14 @@ const applyOutcome = (outcome: ScanOutcome) => {
                         spellcheck="false"
                         :disabled="!isListening"
                         :placeholder="ctrans('Scan barcode or type the code then press Enter')"
-                        class="w-full rounded-md border-indigo-300 bg-white py-2 pl-3 pr-10 font-mono text-base sm:text-lg tracking-wide focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100"
+                        class="w-full rounded-md border-gray-300 bg-white py-2 pl-3 pr-10 font-mono text-base sm:text-lg tracking-wide focus:border-gray-500 focus:ring-gray-500 disabled:bg-gray-100"
                         @keydown.enter.prevent="flushBuffer"
                         @keydown.esc.prevent="clearBuffer"
                         @input="registerKeystroke"
                     />
                     <span
                             v-if="isProcessing"
-                            class="absolute right-3 top-1/2 -translate-y-1/2 text-indigo-500">
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500">
                         <LoadingIcon
                             fixed-width
                             aria-hidden="true" />
@@ -221,7 +221,7 @@ const applyOutcome = (outcome: ScanOutcome) => {
                 </div>
 
                 <div class="flex items-center gap-x-4">
-                    <div v-if="queuedCount" class="text-sm text-indigo-700">
+                    <div v-if="queuedCount" class="text-sm text-gray-700">
                         {{ ctrans(":queueCount queued", { queueCount: queuedCount }) }}
                     </div>
                     <div class="text-center">
@@ -278,7 +278,7 @@ const applyOutcome = (outcome: ScanOutcome) => {
                         type="button"
                         :disabled="isProcessing || queuedCount > 0"
                         v-tooltip="ctrans('Pack the remaining :remaining without scanning them one by one', { remaining: remainingOnLastItem })"
-                        class="whitespace-nowrap rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-50"
+                        class="whitespace-nowrap rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 disabled:opacity-50"
                         @mousedown.prevent
                         @click="packRestOfLastScannedItem">
                         <span class="inline-flex items-center gap-x-1">

@@ -2,13 +2,15 @@
 import { inject, ref, watch } from 'vue'
 import Modal from '../Utils/Modal.vue'
 import axios from 'axios'
-import { notify } from '@kyvg/vue3-notification'
+import { usePageMessages } from "@/Composables/usePageMessages"
 import { ctrans } from '@/Composables/useTrans'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import Button from '../Elements/Buttons/Button.vue'
 import { Link, router } from '@inertiajs/vue3'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+
+const { reportError } = usePageMessages()
 
 const props = defineProps<{
     warehouse: {
@@ -40,11 +42,7 @@ const fetchTrolleysList = async () => {
         
         listTrolleys.value = response.data.data
     } catch (error: any) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: error.message || ctrans("Please try again or contact administrator"),
-            type: 'error'
-        })
+        reportError(error.message || ctrans("Please try again or contact administrator"))
     } finally {
         isLoadingFetch.value = false
     }
@@ -66,11 +64,7 @@ const fetchUnavailableTrolleysList = async () => {
         
         listUnavailableTrolleys.value = response.data.data
     } catch (error: any) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: error.message || ctrans("Please try again or contact administrator"),
-            type: 'error'
-        })
+        reportError(error.message || ctrans("Please try again or contact administrator"))
     } finally {
         isLoadingFetchUnavailableTrolleys.value = false
     }
@@ -112,11 +106,7 @@ const submitSelectTrolley = (trolleyId?: number|null) => {
                 // })
             },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to select trolley"),
-                    type: "error"
-                })
+                reportError(ctrans("Failed to select trolley"))
             },
             onFinish: () => {
                 isLoadingSubmitTrolley.value = undefined
@@ -148,7 +138,7 @@ const getUrlDeliveryNote = (deliveryNoteSlug: string) => {
             />
         </slot>
 
-        <Modal :isOpen="isOpenModal" width="w-full max-w-2xl" @close="isOpenModal = false">
+        <Modal :isOpen="isOpenModal" width="w-full max-w-2xl" @onClose="isOpenModal = false">
             <div class="font-bold text-xl text-center mb-8">
                 {{ ctrans("Select trolley to start picking") }}
             </div>
@@ -160,7 +150,7 @@ const getUrlDeliveryNote = (deliveryNoteSlug: string) => {
                 <div class="grid grid-cols-3 gap-2">
                     <div
                         v-if="isLoadingFetch"
-                        v-for="trolley in 6"
+                        v-for="trolley in 6" :key="trolley"
                         class="h-10 cursor-pointer py-2 px-3 border border-gray-300 text-sm rounded skeleton"
                         
                     />
@@ -206,7 +196,7 @@ const getUrlDeliveryNote = (deliveryNoteSlug: string) => {
                 <div class="grid grid-cols-4 gap-2">
                     <div
                         v-if="isLoadingFetchUnavailableTrolleys"
-                        v-for="trolley in 6"
+                        v-for="trolley in 6" :key="trolley"
                         class="h-10 py-0.5 px-1 border border-gray-300 rounded-sm skeleton"
                         
                     />

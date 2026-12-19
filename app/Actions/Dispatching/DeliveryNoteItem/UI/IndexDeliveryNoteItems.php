@@ -43,7 +43,6 @@ class IndexDeliveryNoteItems extends OrgAction
             $query->where('delivery_note_items.id', $deliveryNoteItemId);
         }
 
-        $this->applyDeliveryNoteItemBaseWiths($query);
         $this->applyDeliveryNoteItemBaseJoins($query);
         $query->leftJoin('batch_codes as org_stock_batch_code', 'org_stocks.main_batch_code_id', '=', 'org_stock_batch_code.id');
 

@@ -73,7 +73,7 @@ const defaultNoteTypeConfigs = {
     shipping: {
         bgColor: '#38bdf8',
         textColor: '#38bdf8',
-        title: "Shippings Label (From Customer)",
+        title: "Shipping Label (From Customer)",
         disableTitle: false
     },
     customer: {

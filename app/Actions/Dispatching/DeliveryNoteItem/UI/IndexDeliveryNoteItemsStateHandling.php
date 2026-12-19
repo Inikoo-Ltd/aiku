@@ -89,7 +89,6 @@ class IndexDeliveryNoteItemsStateHandling extends OrgAction
             }
         }
 
-        $this->applyDeliveryNoteItemBaseWiths($query);
         $this->applyDeliveryNoteItemBaseJoins($query);
         $this->applyDeliveryNoteItemPickingJoins($query);
 

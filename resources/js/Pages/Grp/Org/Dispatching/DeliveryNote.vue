@@ -5,7 +5,7 @@
   -->
 
 <script setup lang="ts">
-import { Head, router, useForm, Link } from "@inertiajs/vue3";
+import { Head, router, Link } from "@inertiajs/vue3";
 import { library } from "@fortawesome/fontawesome-svg-core";
 import {
     faSmileWink,
@@ -37,14 +37,14 @@ import AlertMessage from "@/Components/Utils/AlertMessage.vue";
 import BoxNote from "@/Components/Pallet/BoxNote.vue";
 import TimelineResponsive from "@/Components/Utils/TimelineResponsive.vue";
 import { Timeline as TSTimeline } from "@/types/Timeline";
-import { computed, provide, ref, watch, onMounted, onUnmounted, inject } from "vue";
+import { computed, provide, ref, watch, onMounted, onUnmounted, inject, defineAsyncComponent } from "vue";
 import type { Component } from "vue";
 import { useTabChange } from "@/Composables/tab-change";
 import BoxStatsDeliveryNote from "@/Components/Warehouse/DeliveryNotes/BoxStatsDeliveryNote.vue";
 import MarginSummary from "@/Components/Margin/MarginSummary.vue";
 import TableDeliveryNoteItems from "@/Components/Warehouse/DeliveryNotes/TableDeliveryNoteItems.vue";
-import TableDeliveryNoteTariffCodes from "@/Components/Warehouse/DeliveryNotes/TableDeliveryNoteTariffCodes.vue";
-import TablePickings from "@/Components/Warehouse/DeliveryNotes/TablePickings.vue";
+const TableDeliveryNoteTariffCodes = defineAsyncComponent(() => import("@/Components/Warehouse/DeliveryNotes/TableDeliveryNoteTariffCodes.vue"));
+const TablePickings = defineAsyncComponent(() => import("@/Components/Warehouse/DeliveryNotes/TablePickings.vue"));
 import { routeType } from "@/types/route";
 import Tabs from "@/Components/Navigation/Tabs.vue";
 import type { DeliveryNote } from "@/types/warehouse";
@@ -54,28 +54,28 @@ import StaffTaskPanel from "@/Components/Tasks/StaffTaskPanel.vue"
 import Modal from "@/Components/Utils/Modal.vue";
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
-import { notify } from "@kyvg/vue3-notification";
-import { get, debounce, isEqual } from 'lodash-es';
+import { providePageMessages } from "@/Composables/usePageMessages"
+import { debounce, isEqual } from 'lodash-es';
 import axios from "axios";
-import PureInput from "@/Components/Pure/PureInput.vue";
 import ToggleSwitch from 'primevue/toggleswitch';
-import PureAddress from "@/Components/Pure/PureAddress.vue"
 import Message from 'primevue/message';
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue"
 import ModalConfirmation from "@/Components/Utils/ModalConfirmation.vue"
 import PureCheckbox from "@/Components/Pure/PureCheckbox.vue"
-import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue";
-import TableDispatchedEmailsInOrder from "@/Pages/Grp/Org/Ordering/TableDispatchedEmailsInOrder.vue";
+const TableHistories = defineAsyncComponent(() => import("@/Components/Tables/Grp/Helpers/TableHistories.vue"));
+const TableDispatchedEmailsInOrder = defineAsyncComponent(() => import("@/Pages/Grp/Org/Ordering/TableDispatchedEmailsInOrder.vue"));
 import ButtonSelectTrolleys from "@/Components/DeliveryNote/ButtonSelectTrolleys.vue"
 import ButtonSelectBays from "@/Components/DeliveryNote/ButtonSelectBays.vue"
 import ButtonStartPacking from "@/Components/DeliveryNote/ButtonStartPacking.vue"
 import ButtonPutBackIncompleteSets from "@/Components/DeliveryNote/ButtonPutBackIncompleteSets.vue"
 import { layoutStructure } from "@/Composables/useLayoutStructure"
 import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue"
-import ScanToPackDeliveryNote from "@/Components/DeliveryNote/ScanToPackDeliveryNote.vue"
-import ScanToPickDeliveryNote from "@/Components/DeliveryNote/ScanToPickDeliveryNote.vue"
+const ScanToPackDeliveryNote = defineAsyncComponent(() => import("@/Components/DeliveryNote/ScanToPackDeliveryNote.vue"))
+const ScanToPickDeliveryNote = defineAsyncComponent(() => import("@/Components/DeliveryNote/ScanToPickDeliveryNote.vue"))
 import EmptyState from "@/Components/Utils/EmptyState.vue"
 import { ctrans } from "@/Composables/useTrans"
+
+const { messages: pageMessages, reportError, reportWarning, dismiss: dismissPageMessage } = providePageMessages()
 
 
 library.add(faSmileWink, faEye, faRecycle, faTired, faFilePdf, faFolder, faBoxCheck, faPrint, faExchangeAlt, faUserSlash, faCube, faChair, faHandPaper, faExternalLink, faArrowRight, faCheck, faStar, faTimes, faClipboardCheck, faClipboardListCheck, faBarcodeRead);
@@ -149,7 +149,7 @@ const props = defineProps<{
         }
         print_all_route: routeType
     }
-    is_collection: boolean
+    is_collection?: boolean
     notes?: {
         note_list: {
             label: string
@@ -184,7 +184,7 @@ const props = defineProps<{
         label: string
         value: string
     }
-    shipments: {
+    shipments?: {
         submit_route: routeType
         fetch_route: routeType
     }
@@ -221,7 +221,6 @@ const props = defineProps<{
 const layout = inject('layout', layoutStructure)
 const currentTab = ref(props.tabs?.current);
 const handleTabUpdate = (tabSlug: string) => useTabChange(tabSlug, currentTab);
-const showDropdown = ref(false);
 
 // A pick or pack reloads these as new objects even when nothing in them changed, and a new object
 // makes the items table redraw every row (INI-176), so the table keeps the old one until it differs.
@@ -306,11 +305,7 @@ const toggleScanToPick = async () => {
 		await axios.patch(route(toggleRoute.name, toggleRoute.parameters), { scan_to_pick: wanted })
 	} catch (error: any) {
 		isScanToPickOn.value = !wanted
-		notify({
-			title: ctrans("Something went wrong"),
-			text: error?.response?.data?.message || ctrans("Could not save the scan setting, try again"),
-			type: "error",
-		})
+		reportError(error?.response?.data?.message || ctrans("Could not save the scan setting, try again"))
 	} finally {
 		isSavingScanToPick.value = false
 	}
@@ -427,11 +422,7 @@ const onUpdatePicker = () => {
         payload,
         {
             onError: (error) => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: error.message,
-                    type: "error"
-                });
+                reportError(error.message);
             },
             onSuccess: () => {
                 isModalToQueue.value = false;
@@ -442,86 +433,6 @@ const onUpdatePicker = () => {
         }
     );
 };
-
-// Section: Shipment
-const isLoadingButton = ref<string | boolean>(false);
-const isLoadingData = ref<string | boolean>(false);
-const formTrackingNumber = useForm({shipping_id: "", tracking_number: ""});
-const isModalShipment = ref(false);
-const optionShippingList = ref([]);
-
-const onSubmitShipment = () => {
-    formTrackingNumber
-        .transform((data) => ({
-            shipper_id: data.shipping_id?.id,
-            tracking: data.shipping_id?.api_shipper ? undefined : data.tracking_number
-        }))
-        .post(route(props.shipments.submit_route.name, {...props.shipments.submit_route.parameters}), {
-            preserveScroll: true,
-            onStart: () => {
-                isLoadingButton.value = "addTrackingNumber";
-            },
-            onSuccess: () => {
-                isModalShipment.value = false;
-                formTrackingNumber.reset();
-            },
-            onError: (errors) => {
-                // TODO: Make condition if the error related to delivery address then set to true
-                // set(listError.value, 'box_stats_delivery_address', true) // To make the Box stats delivery address error
-                notify({
-                    title: ctrans("Something went wrong."),
-                    text: errors.message,
-                    type: "error"
-                });
-            },
-            onFinish: () => {
-                isLoadingButton.value = false;
-            }
-        });
-}
-
-const onSaveAddress = (submitShipment: Function) => {
-    const filterDataAddress = {...xxxCopyAddress.value}
-    delete filterDataAddress.formatted_address
-    delete filterDataAddress.country
-    delete filterDataAddress.country_code
-    delete filterDataAddress.id
-    delete filterDataAddress.can_edit
-    delete filterDataAddress.can_delete
-
-    const updateRoute = {
-        name: 'grp.models.delivery_note.update_shipping_fields_retry_store_shipping',
-        parameters: {deliveryNote: props.delivery_note.id}
-    }
-    router.patch(
-        route(updateRoute.name, updateRoute.parameters),
-        {
-            address: filterDataAddress
-        },
-        {
-            preserveScroll: true,
-            onStart: () => isLoadingButton.value = true,
-            onFinish: () => {
-                isLoadingButton.value = false
-
-            },
-            onSuccess: () => {
-                submitShipment()
-            },
-            onError: () => notify({
-                title: ctrans("Something went wrong"),
-                text: ctrans("Failed to update the address, try again."),
-                type: "error"
-            })
-        }
-    )
-}
-
-
-const onSubmitAddressThenShipment = () => {
-    onSaveAddress(onSubmitShipment)
-}
-
 
 const listError = ref({
     box_stats_parcel: false
@@ -535,47 +446,21 @@ provide("openModalAddShipment", openModalAddShipment);
 // Method: display error depends on the response on button Finalise and Dispatch
 const handleFinaliseError = (e: unknown) => {
     if (typeof e === 'string') {
-        notify({ title: ctrans('Something went wrong'), text: e, type: 'error' })
+        reportError(e)
         return
     }
 
     const errors = (e as Record<string, unknown>) || {}
-    const keys = Object.keys(errors)
 
-	if (keys.includes('shipment')) {
+	if (Object.keys(errors).includes('shipment')) {
 		openModalAddShipment.value = true
 	}
 
-    if (keys.length === 0) {
-        notify({
-            title: ctrans('Something went wrong'),
-            text: (e as { message?: string })?.message || 'Please try again later or contact administrator.',
-            type: 'error',
-        })
-        return
-    }
+    const texts = Object.values(errors).map((value) => Array.isArray(value) ? (value as string[]).join(', ') : String(value))
 
-    if (keys.length === 1) {
-        const value = errors[keys[0]]
-        notify({
-            title: ctrans('Something went wrong'),
-            text: Array.isArray(value) ? (value as string[]).join(', ') : String(value),
-            type: 'error',
-        })
-        return
-    }
-
-    Object.entries(errors).forEach(([field, value]) => {
-        notify({
-            title: field,
-            text: Array.isArray(value) ? (value as string[]).join(', ') : String(value),
-            type: 'error',
-        })
-    })
+    reportError(texts.length ? texts.join(' · ') : (e as { message?: string })?.message)
 }
 
-// const isModalEditAddress = ref(false)
-const xxxCopyAddress = ref({...props.address.delivery})
 
 // ✅ Toggle for picking view — with localStorage persistence
 const pickingView = ref(props.box_stats?.is_replacement ? true : false);
@@ -688,27 +573,25 @@ watch(
 );
 
 
-const debReloadPage = debounce(() => {
+const NOTE_PROPS = ['pageHead', 'tabs', 'alert', 'warning', 'delivery_note', 'delivery_note_state', 'timelines', 'box_stats', 'margin_summary', 'notes', 'scan_to_pick', 'scan_to_pack', 'total_unit_counts', 'tab_counts', 'packaging', 'inserts']
+
+const reloadNoteAndCurrentTab = () => {
     router.reload({
-        except: ['auth', 'breadcrumbs', 'flash', 'layout', 'localeData', 'pageHead', 'ziggy']
+        only: [...NOTE_PROPS, currentTab.value].filter(Boolean) as string[]
     })
-}, 1200)
+}
+
+const debReloadPage = debounce(reloadNoteAndCurrentTab, 1200)
 
 /*
  * The note moving on swaps the header actions as much as it swaps the rows: packing the last item
- * retires "Set as packed" in favour of "Finalise and Dispatch". Keeping pageHead out of the reload,
- * as the version above does, would leave the packer looking at a button they have already used with
- * no way forward until they refresh the page themselves.
+ * retires "Set as packed" in favour of "Finalise and Dispatch", so pageHead is part of the reload.
  *
  * Not debounced, unlike the reloads that fire on every scan: this one only fires on the scan that
  * empties the list, so there is no burst to absorb and no reason to make the packer wait for the
  * button that lets them carry on.
  */
-const reloadPageAndHead = () => {
-    router.reload({
-        except: ['auth', 'breadcrumbs', 'flash', 'layout', 'localeData', 'ziggy']
-    })
-}
+const reloadPageAndHead = reloadNoteAndCurrentTab
 
 // Only the header actions change when the last item leaves the shelf, so nothing else is asked for
 // and the picker keeps the table rows and scroll position the scans just built up. Fires once, on the
@@ -825,11 +708,7 @@ const initSocketListener = () => {
         socketChannel = window.Echo
             .private(`grp.${props.order_slug}.transaction_update`)
             .listen(".transaction_update", async (eventData: any) => {
-                notify({
-                    title: eventData.title,
-                    text: eventData.body,
-                    type: 'warn'
-                })
+                reportWarning(eventData.body, eventData.title)
                 debReloadPage()
             });
     }
@@ -880,21 +759,21 @@ const stopSocketListener = () => {
 				v-if="delivery_note.is_premium_dispatch"
 				v-tooltip="ctrans('Priority dispatch')"
 				icon="fas fa-star"
-				class="text-yellow-500 animate-bounce"
+				class="text-yellow-500 animate-bounce [animation-iteration-count:3]"
 				fixed-width
 				aria-hidden="true" />
 			<FontAwesomeIcon
 				v-if="delivery_note.has_extra_packing"
 				v-tooltip="ctrans('Extra packing')"
 				icon="fas fa-box-heart"
-				class="text-yellow-500 animate-bounce"
+				class="text-yellow-500 animate-bounce [animation-iteration-count:3]"
 				fixed-width
 				aria-hidden="true" />
 			<FontAwesomeIcon
 				v-if="delivery_note.has_gift_message"
 				v-tooltip="ctrans('Gift message')"
 				icon="fas fa-gift"
-				class="text-yellow-500 animate-bounce"
+				class="text-yellow-500 animate-bounce [animation-iteration-count:3]"
 				fixed-width
 				aria-hidden="true" />
 			<a
@@ -931,18 +810,9 @@ const stopSocketListener = () => {
 					method: 'patch'
 				}"
 				@error="(e) => {
-					notify({
-						title: ctrans('Failed to set return'),
-						text: e?.delivery_note || e?.message || ctrans('Please try again later or contact administrator'),
-						type: 'error',
-					})
+					reportError(e?.delivery_note || e?.message || ctrans('Please try again later or contact administrator'), ctrans('Failed to set return'))
 				}"
 				@success="() => {
-					notify({ 
-						title: ctrans('Updated'), 
-						text: ctrans('Successfully created return'), 
-						type: 'success' 
-					})
 				}"
 			>
 				<template #label>
@@ -1108,6 +978,17 @@ const stopSocketListener = () => {
 
 	<div v-if="delivery_note_state.value === 'cancelled' && $page.props.errors?.message" role="alert" class="mx-4 mt-3 text-sm text-red-600">{{ $page.props.errors.message }}</div>
 
+	<div v-if="pageMessages.length" role="alert" class="mx-3 mt-3 space-y-2">
+		<Message
+			v-for="message in pageMessages"
+			:key="message.id"
+			:severity="message.severity"
+			closable
+			@close="dismissPageMessage(message.id)">
+			<span class="text-sm"><span v-if="message.title" class="font-medium">{{ message.title }}: </span>{{ message.text }}</span>
+		</Message>
+	</div>
+
     <div v-if="aurora_notice" class="m-3 flex items-center gap-4 rounded-lg border-4 border-red-600 bg-red-50 p-4 text-red-800">
         <FontAwesomeIcon :icon="faExclamationTriangle" class="text-4xl text-red-600" fixed-width aria-hidden="true" />
         <div>
@@ -1151,7 +1032,6 @@ const stopSocketListener = () => {
 	<div v-if="warning && showWarningMessage" class="p-1">
 		<Message
 			severity="warn"
-			class="p-1 rounded-md border-l-4 border-yellow-500 bg-yellow-50 text-yellow-800"
 			:closable="true"
 			@close="showWarningMessage = false">
 			<div class="flex items-start gap-3">
@@ -1188,7 +1068,6 @@ const stopSocketListener = () => {
 		class="relative">
 		<Transition name="headlessui">
 			<div
-				xv-if="notes?.note_list?.some(item => !!(item?.note?.trim()))"
 				class="p-2 grid grid-cols-2 sm:grid-cols-3 gap-y-2 gap-x-2 h-fit lg:max-h-64 w-full lg:justify-center border-b border-gray-300">
 				<BoxNote
 					v-for="(note, index) in notes.note_list"
@@ -1220,7 +1099,6 @@ const stopSocketListener = () => {
 		:routes
 		:deliveryNote="keptDeliveryNote"
 		:updateRoute="routes.update"
-		:is_external_order
 		:shipments
 		:warehouse
 		:quick_pickers
@@ -1233,18 +1111,13 @@ const stopSocketListener = () => {
 
 	<!-- Section: Pick this delivery note with a scanner instead of the table buttons -->
 	<div v-if="scan_to_pick" class="px-2 pt-2 flex justify-end">
-		<button
-			type="button"
-			class="inline-flex items-center gap-x-2 rounded-md border px-3 py-1.5 text-sm font-semibold transition-colors disabled:opacity-60"
-			:class="isScanToPickOn
-				? 'border-emerald-500 bg-emerald-600 text-white hover:bg-emerald-700'
-				: 'border-gray-300 bg-white text-gray-600 hover:bg-gray-50'"
-			:disabled="isSavingScanToPick"
-			v-tooltip="isScanToPickOn ? ctrans('Stop picking by scanner') : ctrans('Pick this delivery note by scanning the items')"
-			@click="toggleScanToPick">
+		<label
+			class="inline-flex cursor-pointer select-none items-center gap-x-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+			v-tooltip="isScanToPickOn ? ctrans('Stop picking by scanner') : ctrans('Pick this delivery note by scanning the items')">
 			<FontAwesomeIcon icon="fal fa-barcode-read" fixed-width aria-hidden="true" />
-			{{ isScanToPickOn ? ctrans("Scan to pick: on") : ctrans("Scan to pick: off") }}
-		</button>
+			{{ ctrans("Scan to pick") }}
+			<ToggleSwitch :modelValue="isScanToPickOn" :disabled="isSavingScanToPick" @update:modelValue="toggleScanToPick" />
+		</label>
 	</div>
 
 	<ScanToPickDeliveryNote
@@ -1306,8 +1179,6 @@ const stopSocketListener = () => {
 			:deliveryNote="tableDeliveryNote"
 			:boxPackingList="tableBoxPackingList"
 			:total_unit_counts="total_unit_counts"
-			@update:quantity-to-resend="handleQuantityToResendUpdate"
-			@validation-error="handleValidationError"
 			@open-tab="handleTabUpdate" />
 	</div>
 
@@ -1345,7 +1216,7 @@ const stopSocketListener = () => {
 	</Modal>
 
 	<!-- Modal: Select picker -->
-	<Modal :isOpen="isModalToQueue" @close="isModalToQueue = false" width="w-full max-w-lg" :title>
+	<Modal :isOpen="isModalToQueue" @onClose="isModalToQueue = false" width="w-full max-w-lg" :title>
 		<div class="mt-1 flex flex-col items-start w-full pr-3 gap-y-1.5">
 			<div class="mx-auto font-semibold text-lg">
 				{{ ctrans("Select Picker") }}
@@ -1358,9 +1229,6 @@ const stopSocketListener = () => {
 					</div>
 					<PureMultiselectInfiniteScroll
 						v-model="selectedPicker"
-						xxxupdate:modelValue="
-                            (selectedPicker) => onSubmitPickerPacker(selectedPicker, 'picker')
-                        "
 						required
 						:fetchRoute="routes.pickers_list"
 						:placeholder="ctrans('Select picker')"
@@ -1396,10 +1264,8 @@ const stopSocketListener = () => {
 								v-for="picker in quick_pickers"
 								:key="picker.id"
 								@click="selectedPicker = picker"
-								class="px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-800 text-sm rounded-md border border-blue-300 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-								:class="{
-									'bg-blue-500 text-white': selectedPicker?.id === picker.id,
-								}">
+								class="px-3 py-1.5 text-sm rounded-md border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400"
+								:class="selectedPicker?.id === picker.id ? 'bg-gray-800 border-gray-800 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'">
 								{{ picker.contact_name }}
 							</Button>
 						</div>
@@ -1424,166 +1290,6 @@ const stopSocketListener = () => {
 		</div>
 	</Modal>
 
-	<!-- Modal: Shipment -->
-	<Modal
-		v-if="['packed', 'finalised', 'dispatched'].includes(delivery_note_state.value)"
-		:isOpen="isModalShipment"
-		@onClose="isModalShipment = false"
-		width="w-full max-w-2xl">
-		<div>
-			<div class="text-center font-bold mb-4">
-				{{ ctrans("Add shipment") }}
-			</div>
-
-			<div class="w-full mt-3">
-				<span class="text-xs px-1 my-2">{{ ctrans("Shipping options") }}: </span>
-				<div class="grid grid-cols-3 gap-x-2 gap-y-2 mb-2">
-					<div
-						v-if="isLoadingData === 'addTrackingNumber'"
-						v-for="sip in 3"
-						class="skeleton w-full max-w-52 h-20 rounded"></div>
-					<div
-						v-else
-						v-for="(shipment, index) in optionShippingList.filter(
-							(shipment) => shipment.api_shipper
-						)"
-						@click="
-							() =>
-								isLoadingButton == 'addTrackingNumber'
-									? null
-									: (formTrackingNumber.shipping_id = shipment)
-						"
-						class="relative isolate w-full max-w-52 h-20 border rounded-md px-5 py-3 cursor-pointer"
-						:class="[
-							formTrackingNumber.shipping_id?.id == shipment.id
-								? 'bg-gray-200 border-gray-300'
-								: 'hover:bg-gray-100 border-gray-300',
-						]">
-						<div class="font-bold tesm">{{ shipment.name }}</div>
-						<div class="text-xs text-gray-500 italic">
-							{{ shipment.phone }}
-						</div>
-						<div class="text-xs text-gray-500 italic">
-							{{ shipment.tracking_url }}
-						</div>
-						<FontAwesomeIcon
-							v-tooltip="ctrans('Barcode print')"
-							icon="fal fa-print"
-							class="text-gray-500 absolute top-3 right-3"
-							fixed-width
-							aria-hidden="true" />
-						<div
-							v-if="isLoadingButton == 'addTrackingNumber'"
-							class="bg-black/40 rounded-md absolute inset-0 z-10"></div>
-					</div>
-				</div>
-
-				<div class="">
-					<PureMultiselectInfiniteScroll
-						v-if="shipments?.fetch_route"
-						v-model="formTrackingNumber.shipping_id"
-						:fetchRoute="shipments?.fetch_route"
-						required
-						:disabled="isLoadingButton == 'addTrackingNumber'"
-						:placeholder="ctrans('Select shipping')"
-						object
-						@optionsList="(e) => (optionShippingList = e)">
-						<template #singlelabel="{ value }">
-							<div class="w-full text-left pl-4">
-								{{ value.name }}
-								<span class="text-sm text-gray-400">({{ value.code }})</span>
-							</div>
-						</template>
-						<template #option="{ option, isSelected, isPointed }">
-							<div class="">
-								{{ option.name }}
-								<span class="text-sm text-gray-400">({{ option.code }})</span>
-							</div>
-						</template>
-					</PureMultiselectInfiniteScroll>
-
-					<p
-						v-if="get(formTrackingNumber, ['errors', 'shipping_id'])"
-						class="mt-2 text-sm text-red-500">
-						{{ formTrackingNumber.errors.shipping_id }}
-					</p>
-				</div>
-
-				<!-- Tracking number -->
-				<div
-					v-if="
-						formTrackingNumber.shipping_id &&
-						!formTrackingNumber.shipping_id?.api_shipper
-					"
-					class="mt-3">
-					<span class="text-xs px-1 my-2">{{ ctrans("Tracking number") }} <span class="text-red-500">*</span>: </span>
-					<PureInput
-						v-model="formTrackingNumber.tracking_number"
-						placeholder="ABC-DE-1234567"
-						xxkeydown.enter="() => onSubmitAddService(action, closed)" />
-					<p
-						v-if="get(formTrackingNumber, ['errors', 'tracking_number'])"
-						class="mt-2 text-sm text-red-600">
-						{{ formTrackingNumber.errors.tracking_number }}
-					</p>
-				</div>
-
-				<!-- Section: error -->
-				<div
-					v-if="Object.keys(get(formTrackingNumber, ['errors'], {}))?.length"
-					class="mt-2 text-sm text-red-600">
-					<p
-						v-if="typeof formTrackingNumber?.errors?.address === 'string'"
-						class="italic">
-						*{{ formTrackingNumber?.errors?.address }}
-					</p>
-					<p v-else v-for="errorx in formTrackingNumber?.errors?.address">
-						{{ errorx }}
-					</p>
-				</div>
-
-				<!-- Field: Address -->
-				<div
-					v-if="formTrackingNumber?.errors?.address"
-					class="my-3 p-2 rounded bg-gray-100"
-					:class="formTrackingNumber?.errors?.address ? 'errorShake' : ''">
-					<PureAddress v-model="xxxCopyAddress" :options="box_stats.address.options" xfieldLabel />
-				</div>
-
-				<!-- Button: Save -->
-				<div class="flex justify-end mt-3">
-					<Button
-						:style="'save'"
-						:loading="isLoadingButton == 'addTrackingNumber'"
-						:label="'save'"
-						:disabled="
-							!formTrackingNumber.shipping_id ||
-							!(formTrackingNumber.shipping_id?.api_shipper
-								? true
-								: formTrackingNumber.tracking_number)
-						"
-						full
-						@click="
-							() =>
-								formTrackingNumber?.errors?.address
-									? onSubmitAddressThenShipment()
-									: onSubmitShipment()
-						" />
-				</div>
-
-				<!-- Loading: fetching service list -->
-				<div
-					v-if="isLoadingData === 'addTrackingNumber'"
-					class="bg-white/50 absolute inset-0 flex place-content-center items-center">
-					<FontAwesomeIcon
-						icon="fad fa-spinner-third"
-						class="animate-spin text-5xl"
-						fixed-width
-						aria-hidden="true" />
-				</div>
-			</div>
-		</div>
-	</Modal>
 </template>
 
 <style scoped>

@@ -149,12 +149,6 @@ trait WithDeliveryNoteItemUI
         $query->leftjoin('warehouse_areas', 'warehouse_areas.id', '=', 'locations.warehouse_area_id');
     }
 
-    protected function applyDeliveryNoteItemBaseWiths($query): void
-    {
-        $query->with(['pickings.location.warehouse', 'pickings.batchCode', 'pickings.orgStock.mainBatchCode']);
-        $query->with('orgStock.tradeUnits');
-    }
-
     protected function applyDeliveryNoteItemBaseJoins($query): void
     {
         $query->leftjoin('org_stocks', 'delivery_note_items.org_stock_id', '=', 'org_stocks.id');

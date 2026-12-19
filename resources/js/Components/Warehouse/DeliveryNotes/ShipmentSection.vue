@@ -8,7 +8,7 @@
 import { computed, inject, nextTick, ref, watch } from "vue"
 import { ctrans } from "@/Composables/useTrans"
 import { router, useForm } from "@inertiajs/vue3"
-import { notify } from "@kyvg/vue3-notification"
+import { usePageMessages } from "@/Composables/usePageMessages"
 import { useTruncate } from "@/Composables/useTruncate"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
@@ -19,7 +19,7 @@ import PureAddress from "@/Components/Pure/PureAddress.vue"
 import PureInput from "@/Components/Pure/PureInput.vue"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"
 import Modal from "@/Components/Utils/Modal.vue"
-import { get, set } from "lodash"
+import { get, set } from "lodash-es"
 import ConfirmDialog from "primevue/confirmdialog"
 import { faExclamationCircle } from "@fal"
 import { useConfirm } from "primevue/useconfirm"
@@ -34,6 +34,8 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { faBarcodeRead, faPrint, faChevronDown, faLock, faExclamationTriangle, faHandHoldingBox } from '@fal'
 import { library } from '@fortawesome/fontawesome-svg-core'
 import { useLocaleStore } from "@/Stores/locale"
+
+const { reportError } = usePageMessages()
 library.add(faBarcodeRead, faPrint, faExclamationTriangle)
 
 const locale = useLocaleStore()
@@ -46,6 +48,7 @@ const props = withDefaults(defineProps<{
 		label?: string
 		label_type?: string
 		combined_label_url?: string
+		label_url?: string | null
 		is_printable?: boolean
 		carrier_status?: string | null
 		delivered_at?: string | null
@@ -140,27 +143,6 @@ if (openModalAddShipment) {
 // Shipment deletion
 const isDeleteShipment = ref<number | null>(null)
 
-// PDF conversion
-const base64ToPdf = (base: string) => {
-	// Convert base64 to byte array
-	const byteCharacters = atob(base)
-	const byteNumbers = Array.from(byteCharacters, (char) => char.charCodeAt(0))
-	const byteArray = new Uint8Array(byteNumbers)
-
-	// Create a Blob and generate object URL
-	const blob = new Blob([byteArray], { type: "application/pdf" })
-	const blobUrl = URL.createObjectURL(blob)
-
-	// Create a temporary link to trigger download
-	const link = document.createElement("a")
-	link.href = blobUrl
-	link.download = "file.pdf"
-	link.click()
-
-	// Clean up the object URL
-	URL.revokeObjectURL(blobUrl)
-}
-
 // Print shipment
 const isLoadingPrint = ref(false)
 const onPrintShipment = async (ship: (typeof props.shipments)[number]) => {
@@ -173,24 +155,14 @@ const onPrintShipment = async (ship: (typeof props.shipments)[number]) => {
 		)
 
 		if (response.data.state === "queued") {
-			notify({
-				title: ctrans("Got it!"),
-				text: ctrans("Your shipment label is queued for printing."),
-				type: "info",
-			})
 		} else if (response.data.state === "error") {
 			throw new Error(response.data.message || "Failed to print shipment label.")
 		}
 	} catch (error) {
-		notify({
-			title: ctrans("Something went wrong."),
-			text:
-				error?.response?.data?.errors?.messages?.[0] ||
+		reportError(error?.response?.data?.errors?.messages?.[0] ||
 				error?.response?.data?.message ||
 				error?.message ||
-				ctrans("Failed to print shipment label. Please try again or contact administrator."),
-			type: "error",
-		})
+				ctrans("Failed to print shipment label. Please try again or contact administrator."))
 	} finally {
 		isLoadingPrint.value = false
 	}
@@ -246,11 +218,7 @@ const onOpenModalTrackingNumber = async () => {
 		}
 	} catch (error) {
 		console.error(error)
-		notify({
-			title: ctrans("Something went wrong."),
-			text: ctrans("Failed to retrieve shipper list"),
-			type: "error",
-		})
+		reportError(ctrans("Failed to retrieve shipper list"))
 	}
 	isLoadingData.value = false
 }
@@ -308,11 +276,7 @@ const onSubmitShipment = () => {
 						isModalErrorShipment.value = true // Open the modal if the error related to address
 					}
 
-					notify({
-						title: ctrans("Something went wrong."),
-						text: errors.message,
-						type: "error",
-					})
+					reportError(errors.message)
 				},
 				onFinish: () => {
 					isLoadingButton.value = false
@@ -360,13 +324,8 @@ const onSaveAddress = (submitShipment: Function) => {
 						shipmentErrorMessage.value = zzz
 					}
 				}
-				notify({
-					title: ctrans("Something went wrong"),
-					text:
-						Object.values(e || {})[0] ||
-						ctrans("Failed to update the address, try again."),
-					type: "error",
-				})
+				reportError(Object.values(e || {})[0] ||
+						ctrans("Failed to update the address, try again."))
 			},
 		}
 	)
@@ -413,21 +372,12 @@ const confirmdelete = (event: MouseEvent, shipment: (typeof props.shipments)[num
 						isDeleteShipment.value = shipment.id
 					},
 					onSuccess: () => {
-						notify({
-							title: ctrans("Success!"),
-							text: ctrans("Shipment has been deleted."),
-							type: "success",
-						})
 						emits("deleteSuccsess", shipment.id)
 					},
 					onError: () => {
-						notify({
-							title: ctrans("Something went wrong."),
-							text: ctrans(
+						reportError(ctrans(
 								"Failed to delete shipment. Please try again or contact administrator."
-							),
-							type: "error",
-						})
+							))
 					},
 					onFinish: () => {
 						isDeleteShipment.value = null
@@ -631,19 +581,10 @@ const onClickButtonShipmentPlatform = () => {
 				isLoadingAddShipmentPlatform.value = true
 			},
 			onSuccess: () => {
-				notify({
-					title: ctrans("Success"),
-					text: ctrans("Successfully submit the data"),
-					type: "success"
-				})
 				emits("addSuccsess", null)
 			},
 			onError: errors => {
-				notify({
-					title: ctrans("Something went wrong"),
-					text: Object.values(errors)[0] || ctrans("Failed to get the shipment"),
-					type: "error"
-				})
+				reportError(Object.values(errors)[0] || ctrans("Failed to get the shipment"))
 			},
 			onFinish: () => {
 				isLoadingAddShipmentPlatform.value = false
@@ -732,7 +673,7 @@ const onClickButtonShipmentPlatform = () => {
 							v-tooltip="ctrans('Click to open file')"
 							target="_blank"
 							:href="shipment.combined_label_url"
-							class="w-fit text-gray-400 hover:text-[var(--app-accent)]">
+							class="w-fit text-gray-400 hover:text-gray-700">
 							<FontAwesomeIcon
 								icon="fal fa-barcode-read"
 								class=""
@@ -740,10 +681,11 @@ const onClickButtonShipmentPlatform = () => {
 								aria-hidden="true" />
 						</a>
 
-						<div
-							v-else-if="shipment.label && shipment.label_type === 'pdf'"
+						<a
+							v-else-if="shipment.label_url"
+							:href="shipment.label_url"
+							target="_blank"
 							v-tooltip="ctrans('Click to download file')"
-							@click="base64ToPdf(shipment.label)"
 							class="group cursor-pointer hover:underline w-fit">
 							<span v-if="shipment.tracking" class="text-gray-400">
 								({{ useTruncate(shipment.tracking, 18) }})
@@ -753,7 +695,7 @@ const onClickButtonShipmentPlatform = () => {
 								class="text-gray-400 group-hover:text-gray-700"
 								fixed-width
 								aria-hidden="true" />
-						</div>
+						</a>
 
 						<div v-if="shipment.tracking" class="text-gray-400 text-base">
 							{{ shipment.tracking }}
@@ -939,7 +881,7 @@ const onClickButtonShipmentPlatform = () => {
 						:class="[
 							preferredShipper.api_shipper ? 'cursor-pointer' : 'col-span-2',
 							formTrackingNumber.shipping_id?.id == preferredShipper.id
-								? 'bg-[var(--app-accent-muted)] border-[var(--app-accent)]'
+								? 'bg-gray-100 border-gray-500'
 								: 'hover:bg-gray-100 border-gray-300',
 						]">
 						<div class="min-w-0">
@@ -1044,11 +986,11 @@ const onClickButtonShipmentPlatform = () => {
 						<div class="grid grid-cols-2 gap-3 mb-2">
 							<div
 								v-if="isLoadingData === 'addTrackingNumber'"
-								v-for="sip in 2"
+								v-for="sip in 2" :key="sip"
 								class="skeleton w-full min-h-28 rounded-lg"></div>
 							<div
 								v-else
-								v-for="(shipment, index) in optionsCreateLabel"
+								v-for="(shipment, index) in optionsCreateLabel" :key="shipment.id ?? index"
 								@click="
 									() => (
 										set(formTrackingNumber, ['errors', 'address'], null),
@@ -1058,7 +1000,7 @@ const onClickButtonShipmentPlatform = () => {
 								class="relative isolate w-full min-h-28 border-2 rounded-lg px-5 py-4 cursor-pointer transition-colors"
 								:class="[
 									formTrackingNumber.shipping_id?.id == shipment.id
-										? 'bg-[var(--app-accent-muted)] border-[var(--app-accent)]'
+										? 'bg-gray-100 border-gray-500'
 										: 'hover:bg-gray-100 border-gray-300',
 								]">
 								<div v-tooltip="shipment.name" class="font-bold text-lg">
@@ -1210,7 +1152,7 @@ const onClickButtonShipmentPlatform = () => {
 							class="italic">
 							*{{ formTrackingNumber?.errors?.address }}
 						</p>
-						<p v-else v-for="errorx in formTrackingNumber?.errors?.address">
+						<p v-else v-for="errorx in formTrackingNumber?.errors?.address" :key="errorx">
 							{{ errorx }}
 						</p>
 					</div>

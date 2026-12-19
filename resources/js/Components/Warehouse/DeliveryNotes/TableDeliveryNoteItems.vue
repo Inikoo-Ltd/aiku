@@ -12,7 +12,7 @@ import type { Table as TableTS } from "@/types/Table";
 import Icon from "@/Components/Icon.vue";
 import NumberWithButtonSave from "@/Components/NumberWithButtonSave.vue";
 import { debounce, get, set } from 'lodash-es';
-import { notify } from "@kyvg/vue3-notification";
+import { usePageMessages } from "@/Composables/usePageMessages"
 import { routeType } from "@/types/route";
 import { ref, onMounted, reactive, inject, computed, watch, onUnmounted } from "vue";
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome";
@@ -24,7 +24,8 @@ import ButtonWithLink from "@/Components/Elements/Buttons/ButtonWithLink.vue";
 import ModalConfirmationDelete from "@/Components/Utils/ModalConfirmationDelete.vue";
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure";
 import Modal from "@/Components/Utils/Modal.vue"
-import { RadioButton, Dialog } from "primevue"
+import { RadioButton, Dialog, InputNumber } from "primevue"
+import type { InputNumberInputEvent } from "primevue/inputnumber"
 import Popover from "primevue/popover"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue"
 import FractionDisplay from "@/Components/DataDisplay/FractionDisplay.vue"
@@ -56,6 +57,8 @@ import IndivisibleSetIcon from "@/Components/Catalogue/IndivisibleSetIcon.vue"
 import { useStringToHex } from "@/Composables/useStringToHex"
 import { useIndivisibleSetMismatches } from "@/Composables/useIndivisibleSetMismatches"
 import { faBoxOpen, faPrint, faRedo, faFileAlt, faExclamationCircle, faCloudDownload, faEye, faInfoCircle, faBrowser, faTimes } from "@fal"
+
+const { reportError } = usePageMessages()
 
 library.add(faInfoCircle, faFilePdf,faSpinnerThird, faSkull, faArrowDown, faDebug, faClipboardListCheck, faUndoAlt, faHandHoldingBox, faListOl, faHourglassHalf, faWandMagic, faBox, faBarcode, faBoxOpen, faPrint, faRedo, faFileAlt, faExclamationCircle, faExclamationTriangle, faCloudDownload, faEye, faBrowser, faTimes);
 
@@ -258,14 +261,13 @@ const onPrintLeaflet = async (leaflet: { id: number, state: string }) => {
             route("grp.models.delivery_note_leaflet.print", { deliveryNoteLeaflet: leaflet.id })
         )
         if (response.data?.state === "error") {
-            notify({ title: ctrans("Something went wrong"), text: ctrans("Failed to print insert"), type: "error" })
+            reportError(ctrans("Failed to print insert"))
         } else {
             leaflet.state = "printed"
-            notify({ title: ctrans("Sent to printer"), text: ctrans("Insert sent to your printer"), type: "success" })
             reloadInserts()
         }
     } catch (error: any) {
-        notify({ title: ctrans("Something went wrong"), text: error?.response?.data?.message ?? ctrans("Failed to print insert"), type: "error" })
+        reportError(error?.response?.data?.message ?? ctrans("Failed to print insert"))
     } finally {
         printingLeafletId.value = null
     }
@@ -287,7 +289,7 @@ const onPrintLeafletInBrowser = async (leaflet: { id: number, state: string }) =
         const message = error?.response?.data instanceof Blob
             ? JSON.parse(await error.response.data.text())?.message
             : null
-        notify({ title: ctrans("Something went wrong"), text: message ?? ctrans("Failed to print insert"), type: "error" })
+        reportError(message ?? ctrans("Failed to print insert"))
     } finally {
         browserPrintingLeafletId.value = null
     }
@@ -357,11 +359,7 @@ async function openLabelModal(deliveryNoteItem: DeliveryNoteItem) {
         labelRoute.value = data.label_route
         labelModalOpen.value = true
     } catch (error) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: ctrans("Could not load the label options"),
-            type: "error",
-        })
+        reportError(ctrans("Could not load the label options"))
     } finally {
         labelLoadingFor.value = null
     }
@@ -415,13 +413,7 @@ const initSocketListener = () => {
         const shouldRefetch = (remainingItem > 0) && (locationOrgStock?.quantity != affectedData.new_quantity)
 
         if (shouldRefetch) {
-            const response = await axios.get(
-                route('grp.json.delivery_note_item_row', {
-                    deliveryNoteItem: itemToSet.id,
-                })
-            );
-            Object.assign(itemToSet, response.data.data);
-            router.replace({ preserveScroll: true, preserveState: true })
+            refreshRow(itemToSet.id, false)
         }
     })
 
@@ -585,19 +577,10 @@ const onSubmitEditExpiryDate = () => {
                 isLoadingSubmitExpiryDate.value = true
             },
             onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully set batch code"),
-                    type: "success"
-                })
                 onCloseModalExpiryDate()
             },
             onError: () => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to set batch code. Try again"),
-                    type: "error"
-                })
+                modalError.value = ctrans("Failed to set batch code. Try again")
             },
             onFinish: () => {
                 isLoadingSubmitExpiryDate.value = false
@@ -740,20 +723,11 @@ const submitTransactionAsWaiting = () => {
                 isLoadingSetAsWaiting.value = true
             },
             onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Successfully set item as waiting"),
-                    type: "success"
-                })
                 dataToSendAsWaiting.value.note = ''
                 isOpenModalSetAsWaiting.value = false
             },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to set item as waiting. Try again"),
-                    type: "error"
-                })
+                modalError.value = ctrans("Failed to set item as waiting. Try again")
             },
             onFinish: () => {
                 isLoadingSetAsWaiting.value = false
@@ -886,11 +860,10 @@ const onSubmitPickingBatchCode = () => {
             preserveState: true,
             onStart: () => { isLoadingSubmitPickingBatchCode.value = true },
             onSuccess: () => {
-                notify({ title: ctrans("Success"), text: ctrans("Successfully set batch code"), type: "success" })
                 onCloseModalPickingBatchCode()
             },
             onError: () => {
-                notify({ title: ctrans("Something went wrong"), text: ctrans("Failed to set batch code. Try again"), type: "error" })
+                modalError.value = ctrans("Failed to set batch code. Try again")
             },
             onFinish: () => { isLoadingSubmitPickingBatchCode.value = false },
         }
@@ -898,6 +871,10 @@ const onSubmitPickingBatchCode = () => {
 }
 
 const isModalSplitPicking = ref(false)
+const modalError = ref<string | null>(null)
+watch(() => [isModalEditExpiryDate.value, isOpenModalSetAsWaiting.value, isModalPickingBatchCode.value, isModalSplitPicking.value], () => {
+    modalError.value = null
+})
 const selectedPickingForSplit = ref(null)
 const splitQuantity = ref(1)
 const isLoadingSubmitSplitPicking = ref(false)
@@ -918,7 +895,7 @@ const onSubmitSplitPicking = () => {
     const qty = Number(splitQuantity.value)
     const maxQty = Number(selectedPickingForSplit.value.quantity_picked)
     if (isNaN(qty) || qty <= 0 || qty >= maxQty) {
-        notify({ title: ctrans("Invalid quantity"), text: ctrans("Quantity to split must be greater than 0 and less than :max", { max: maxQty }), type: "error" })
+        modalError.value = ctrans("Quantity to split must be greater than 0 and less than :max", { max: maxQty })
         return
     }
 
@@ -930,12 +907,11 @@ const onSubmitSplitPicking = () => {
             preserveState: true,
             onStart: () => { isLoadingSubmitSplitPicking.value = true },
             onSuccess: () => {
-                notify({ title: ctrans("Success"), text: ctrans("Successfully split picking"), type: "success" })
                 onCloseModalSplitPicking()
             },
             onError: (errors) => {
                 const errorMsg = get(errors, 'message') || ctrans("Failed to split picking. Try again")
-                notify({ title: ctrans("Something went wrong"), text: errorMsg, type: "error" })
+                modalError.value = errorMsg
             },
             onFinish: () => { isLoadingSubmitSplitPicking.value = false },
         }
@@ -959,11 +935,6 @@ const onSetItemToUndoWaitingWarehouse = () => {
         },
         onSuccess: () => {
             isOpenModalUndoWaitingWarehouse.value = false
-            notify({
-                title: ctrans("Success") + '!',
-                text: ctrans('Item :itemName undo the quantity waiting warehouse', { itemName: selectedItemToUndoWaitingWarehouse.value?.org_stock_name}),
-                type: "success",
-            })
         },
         onFinish: () => isLoadingUndoWaitingWarehouse.value = false,
     }
@@ -1135,11 +1106,7 @@ const saveBoxes = async (item: { id: number, boxes_update_route: routeType }, bo
         return true
     } catch (error: any) {
         savingBoxesFor.value = null
-        notify({
-            title: ctrans('Something went wrong'),
-            text: error?.response?.data?.message ?? '',
-            type: 'error',
-        })
+        reportError(error?.response?.data?.message ?? '')
         return false
     }
 }
@@ -1209,7 +1176,7 @@ const onSaveSplitBoxes = async () => {
     >
 
     <template #afterRecordCount>
-            | <span class="font-semibold tabular-nums">{{ Math.round(total_unit_counts * 100) / 100 }}</span> {{ ctrans("SKO's") }}
+            | <span class="font-semibold tabular-nums">{{ Math.round(total_unit_counts * 100) / 100 }}</span> {{ ctrans("SKOs") }}
         </template>
         <!-- Whichever picking tab runs out of rows offers the step that follows it, rigt where the picker is already looking. -->
         <template #button-empty-state="{ action }">
@@ -1311,17 +1278,17 @@ const onSaveSplitBoxes = async () => {
                         v-if="deliveryNoteItem.org_stock_id && warehouseSlug"
                         type="button"
                         v-tooltip="ctrans('Print label')"
-                        class="shrink-0 text-gray-500 transition hover:text-[--app-accent] disabled:cursor-wait"
+                        class="shrink-0 text-gray-500 transition hover:text-gray-800 disabled:cursor-wait"
                         :disabled="labelLoadingFor === deliveryNoteItem.org_stock_id"
                         @click="openLabelModal(deliveryNoteItem)">
                         <FontAwesomeIcon
                             :icon="labelLoadingFor === deliveryNoteItem.org_stock_id ? 'fad fa-spinner-third' : 'fal fa-file-pdf'"
                             :spin="labelLoadingFor === deliveryNoteItem.org_stock_id"
-                            :class="labelLoadingFor === deliveryNoteItem.org_stock_id ? 'text-[--app-accent]' : ''"
+                            :class="labelLoadingFor === deliveryNoteItem.org_stock_id ? 'text-gray-800' : ''"
                             fixed-width aria-hidden="true" />
                     </button>
                 </span>
-                <span v-for="un_number in deliveryNoteItem.un_numbers" v-tooltip="un_number?.shipping_name ?? ''" class="border border-red-700 rounded-sm px-1 text-red-700 bg-amber-500 ml-1" :class="un_number?.shipping_name ? 'cursor-pointer' : ''">
+                <span v-for="un_number in deliveryNoteItem.un_numbers" :key="un_number" v-tooltip="un_number?.shipping_name ?? ''" class="border border-red-700 rounded-sm px-1 text-red-700 bg-amber-500 ml-1" :class="un_number?.shipping_name ? 'cursor-pointer' : ''">
                     {{ un_number.number }}
                 </span>
                 <span v-if="!deliveryNoteItem.indivisible_set && overPickedPutBacks(deliveryNoteItem).length"
@@ -1474,7 +1441,7 @@ const onSaveSplitBoxes = async () => {
                         @click="() => (isModalPickingBatchCode = true, selectedPickingForBatchCode = picking)"
                         v-tooltip="picking.batch_code ? ctrans('Change batch code: :code', { code: picking.batch_code }) : ctrans('Set batch code')"
                         class="text-xs px-1.5 py-0.5 rounded border transition-colors"
-                        :class="picking.batch_code ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100' : 'border-dashed border-gray-300 text-gray-400 hover:border-gray-400 hover:text-gray-600'"
+                        :class="picking.batch_code ? 'border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100' : 'border-dashed border-gray-300 text-gray-400 hover:border-gray-400 hover:text-gray-600'"
                     >
                         <FontAwesomeIcon icon="fal fa-barcode" class="mr-1" fixed-width aria-hidden="true" />
                         {{ picking.batch_code ?? ctrans('Batch code') }}
@@ -1501,7 +1468,7 @@ const onSaveSplitBoxes = async () => {
                 <span
                     v-for="code in item.batch_codes"
                     :key="code"
-                    class="text-xs px-1.5 py-0.5 rounded border border-blue-300 bg-blue-50 text-blue-700"
+                    class="text-xs px-1.5 py-0.5 rounded border border-gray-300 bg-gray-50 text-gray-700"
                 >
                     <FontAwesomeIcon icon="fal fa-barcode" class="mr-1" fixed-width aria-hidden="true" />
                     {{ code }}
@@ -1711,7 +1678,7 @@ const onSaveSplitBoxes = async () => {
                     <button
                         v-else-if="leaflet.can_pull_media"
                         type="button"
-                        class="p-1 text-blue-500 hover:text-blue-600 disabled:text-gray-300"
+                        class="p-1 text-gray-500 hover:text-gray-800 disabled:text-gray-300"
                         :disabled="pullingMediaLeafletId === leaflet.id"
                         v-tooltip="ctrans('The customer uploaded a file after this order — take it')"
                         @click="onPullLeafletMedia(leaflet)"
@@ -1787,7 +1754,7 @@ const onSaveSplitBoxes = async () => {
                             @click="() => (isModalPickingBatchCode = true, selectedPickingForBatchCode = picking)"
                             v-tooltip="picking.batch_code ? ctrans('Change batch code: :code', { code: picking.batch_code }) : ctrans('Set batch code')"
                             class="text-xs px-1.5 py-0.5 rounded border transition-colors"
-                            :class="picking.batch_code ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100' : 'border-dashed border-gray-300 text-gray-400 hover:border-gray-400 hover:text-gray-600'"
+                            :class="picking.batch_code ? 'border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100' : 'border-dashed border-gray-300 text-gray-400 hover:border-gray-400 hover:text-gray-600'"
                         >
                             <FontAwesomeIcon icon="fal fa-barcode" class="mr-1" fixed-width aria-hidden="true" />
                             {{ picking.batch_code ?? ctrans('Batch code') }}
@@ -2000,7 +1967,7 @@ const onSaveSplitBoxes = async () => {
                         
                     <!-- Section: Errors list -->
                     <div v-if="proxyItem.errors?.length" class="">
-                        <p v-for="error in proxyItem.errors" class="text-xs text-red-500 italic">
+                        <p v-for="error in proxyItem.errors" :key="error" class="text-xs text-red-500 italic">
                             *{{ error }}
                         </p>
                     </div>
@@ -2076,7 +2043,7 @@ const onSaveSplitBoxes = async () => {
                         type="button"
                         :disabled="savingBoxesFor === item.id"
                         class="h-9 min-w-[2.25rem] px-2 rounded-md border text-sm font-medium tabular-nums transition-colors disabled:opacity-50"
-                        :class="boxQuantity(item, box) ? 'bg-indigo-600 border-indigo-600 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-indigo-400'"
+                        :class="boxQuantity(item, box) ? 'bg-gray-800 border-gray-800 text-white' : 'bg-white border-gray-300 text-gray-700 hover:border-gray-400'"
                         v-tooltip="ctrans('Put all in box :box', { box })"
                         @click="putAllInBox(item, box)"
                     >
@@ -2085,7 +2052,7 @@ const onSaveSplitBoxes = async () => {
                     <button
                         type="button"
                         :disabled="savingBoxesFor === item.id"
-                        class="h-9 min-w-[2.25rem] px-2 rounded-md border border-dashed border-gray-300 text-gray-500 hover:border-indigo-400 disabled:opacity-50"
+                        class="h-9 min-w-[2.25rem] px-2 rounded-md border border-dashed border-gray-300 text-gray-500 hover:border-gray-400 disabled:opacity-50"
                         v-tooltip="ctrans('Put all in a new box')"
                         @click="putAllInBox(item, boxNumbers.length + 1)"
                     >
@@ -2094,7 +2061,7 @@ const onSaveSplitBoxes = async () => {
                     <button
                         type="button"
                         :disabled="savingBoxesFor === item.id"
-                        class="h-9 min-w-[2.25rem] px-2 rounded-md border border-gray-300 text-gray-500 hover:border-indigo-400 disabled:opacity-50"
+                        class="h-9 min-w-[2.25rem] px-2 rounded-md border border-gray-300 text-gray-500 hover:border-gray-400 disabled:opacity-50"
                         v-tooltip="ctrans('Split between boxes')"
                         @click="openSplitBoxes(item)"
                     >
@@ -2262,11 +2229,13 @@ const onSaveSplitBoxes = async () => {
             <div class="grid grid-cols-3 gap-2">
                 <label v-for="box in splitBoxNumbers" :key="box" class="flex items-center gap-2 text-sm text-gray-600">
                     <span class="w-12">{{ ctrans('Box :box', { box }) }}</span>
-                    <input
-                        v-model.number="splitBoxesQuantities[box]"
-                        type="number"
-                        min="0"
-                        class="w-full rounded-md border-gray-300 text-sm tabular-nums"
+                    <InputNumber
+                        v-model="splitBoxesQuantities[box]"
+                        :min="0"
+                        :maxFractionDigits="3"
+                        fluid
+                        inputClass="text-sm tabular-nums"
+                        @input="(event: InputNumberInputEvent) => (splitBoxesQuantities[box] = typeof event.value === 'number' ? event.value : 0)"
                     />
                 </label>
             </div>
@@ -2310,6 +2279,7 @@ const onSaveSplitBoxes = async () => {
                 />
             </div>
 
+            <p v-if="modalError" role="alert" class="mt-3 text-xs text-red-600">{{ modalError }}</p>
             <div class="w-full flex gap-4 mt-4">
                 <Button
                     type="negative"
@@ -2334,7 +2304,7 @@ const onSaveSplitBoxes = async () => {
     </Modal>
 
     <!-- Modal: Set Transaction as Waiting -->
-    <Modal :isOpen="isOpenModalSetAsWaiting" width="w-full max-w-lg" @close="isOpenModalSetAsWaiting = false">
+    <Modal :isOpen="isOpenModalSetAsWaiting" width="w-full max-w-lg" @onClose="isOpenModalSetAsWaiting = false">
         <!-- Product info header -->
         <div class="font-semibold text-center text-2xl mb-8">
             {{ ctrans("Set item as waiting") }}
@@ -2392,6 +2362,7 @@ const onSaveSplitBoxes = async () => {
             <PureTextarea v-model="dataToSendAsWaiting.note" :rows="4" />
         </div>
 
+        <p v-if="modalError" role="alert" class="mt-3 text-xs text-red-600">{{ modalError }}</p>
         <div class="flex gap-2 mt-6">
             <Button
                 @click="() => isOpenModalSetAsWaiting = false"
@@ -2409,13 +2380,13 @@ const onSaveSplitBoxes = async () => {
     </Modal>
 
     <!-- Modal: Set Transaction to undo waiting warehouse -->
-    <Modal :isOpen="isOpenModalUndoWaitingWarehouse" width="w-full max-w-xl relative" @close="isOpenModalUndoWaitingWarehouse = false">
+    <Modal :isOpen="isOpenModalUndoWaitingWarehouse" width="w-full max-w-xl relative" @onClose="isOpenModalUndoWaitingWarehouse = false">
         <div class="flex min-h-full xitems-end justify-center p-4 text-center items-center sm:py-4">
             <!-- Button: Close -->
             <div class="absolute top-0 right-0 pt-4 pr-4 hidden sm:block">
                 <button
                     type="button"
-                    class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 focus:outline-hidden"
+                    class="rounded-md bg-white text-gray-400 hover:text-gray-500 focus:ring-2 focus:ring-gray-400 focus:ring-offset-2 focus:outline-hidden"
                     @click="isOpenModalUndoWaitingWarehouse = false">
                     <span class="sr-only">Close</span>
                     <FontAwesomeIcon
@@ -2533,7 +2504,7 @@ const onSaveSplitBoxes = async () => {
                     :disabled="isLoadingSubmitPickingBatchCode"
                 >
                     <template #afterlist>
-                        <div class="text-center m-2 py-1 cursor-auto text-blue-400 text-sm">
+                        <div class="text-center m-2 py-1 cursor-auto text-gray-500 text-sm">
                             {{ ctrans("Don't see the batch code") }}?
 
                             <Link
@@ -2541,7 +2512,7 @@ const onSaveSplitBoxes = async () => {
                                     organisation: route().params.organisation,
                                     warehouse: selectedPickingForBatchCode?.warehouse_slug ?? route().params.warehouse,
                                 })"
-                                class="underline hover:text-blue-700 cursor-pointer"
+                                class="underline hover:text-gray-800 cursor-pointer"
                             >
                                 {{ ctrans("See the batch codes list") }}
                             </Link>
@@ -2550,6 +2521,7 @@ const onSaveSplitBoxes = async () => {
                 </PureMultiselectInfiniteScroll>
             </div>
 
+            <p v-if="modalError" role="alert" class="mt-3 text-xs text-red-600">{{ modalError }}</p>
             <div class="w-full flex gap-4 mt-4">
                 <Button
                     type="negative"
@@ -2598,6 +2570,7 @@ const onSaveSplitBoxes = async () => {
                 </span>
             </div>
 
+            <p v-if="modalError" role="alert" class="mt-3 text-xs text-red-600">{{ modalError }}</p>
             <div class="w-full flex gap-4 mt-4">
                 <Button
                     type="negative"

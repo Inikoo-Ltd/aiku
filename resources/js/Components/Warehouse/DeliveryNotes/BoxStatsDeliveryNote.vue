@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import BoxStatPallet from "@/Components/Pallet/BoxStatPallet.vue"
-import ShipmentSection from "@/Components/Warehouse/DeliveryNotes/ShipmentSection.vue"
 import CustomsExportLink from "@/Components/Warehouse/DeliveryNotes/CustomsExportLink.vue"
 import { ctrans } from "@/Composables/useTrans"
 import { parcelPresetsOf, findParcelPreset, applyParcelPreset } from "@/Composables/useParcelPresets"
@@ -11,15 +10,16 @@ import { faIdCardAlt, faEnvelope, faPhone, faGift, faBoxFull, faWeight, faCube, 
 import { faCubes } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { Link, router } from "@inertiajs/vue3"
-import { computed, inject, ref, toRaw } from "vue"
+import { computed, inject, ref, toRaw, defineAsyncComponent } from "vue"
 import { routeType } from "@/types/route"
 import { set } from 'lodash-es'
-import { notify } from "@kyvg/vue3-notification"
+import { usePageMessages } from "@/Composables/usePageMessages"
 import axios from "axios"
 import { aikuLocaleStructure } from "@/Composables/useLocaleStructure"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Modal from "@/Components/Utils/Modal.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
+import ModalConfirmation from "@/Components/Utils/ModalConfirmation.vue"
 import { Fieldset, InputNumber, ToggleSwitch } from "primevue"
 import { faMoneyBill1Wave } from "@fortawesome/free-solid-svg-icons"
 import ChangePickedBays from "@/Components/DeliveryNote/ChangePickedBays.vue"
@@ -33,6 +33,10 @@ import { faExchangeAlt, faLock , faLockOpen} from "@far"
 import { faVideo, faInfoCircle, faCheck, faThumbsUp } from "@fal"
 import PureMultiselectInfiniteScroll from "@/Components/Pure/PureMultiselectInfiniteScroll.vue";
 import CopyButton from "@/Components/Utils/CopyButton.vue"
+
+const ShipmentSection = defineAsyncComponent(() => import("@/Components/Warehouse/DeliveryNotes/ShipmentSection.vue"))
+
+const { reportError } = usePageMessages()
 
 library.add(faIdCardAlt, faEnvelope, faPhone, faGift, faBoxFull, faWeight, faCube, faCubes, faBarcodeRead, faMapMarkerAlt, faFilePdf, faInfoCircle, faCheck, faThumbsUp)
 
@@ -254,11 +258,7 @@ const onUpdatePicker = () => {
     const pickerId = selectedPicker.value?.id;
 
     if (!pickerId) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: ctrans("Picker is not selected"),
-            type: "error"
-        });
+        reportError(ctrans("Picker is not selected"));
         return;
     }
 
@@ -281,11 +281,7 @@ const onUpdatePicker = () => {
 
     router.patch(route(routeName, routeParams), payload, {
         onError: (error) => {
-            notify({
-                title: ctrans("Something went wrong"),
-                text: error?.message ?? ctrans("Unknown error"),
-                type: "error"
-            });
+            reportError(error?.message ?? ctrans("Unknown error"));
         },
         onSuccess: () => {
             isModalToQueue.value = false;
@@ -314,11 +310,7 @@ const assignSelfTemporarily = () => {
         payload,
         {
             onError: (error) => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: error.message,
-                    type: "error"
-                });
+                reportError(error.message);
             },
             onSuccess: () => {
                 isModalToQueue.value = false;
@@ -335,21 +327,17 @@ const assignSelfTemporarily = () => {
 const isSkippingBoxPackingList = ref(false)
 const onSkipBoxPackingList = async () => {
     const skipRoute = props.boxStats?.box_packing_list?.skip_route
-    if (!skipRoute || !window.confirm(ctrans('Let this delivery note be packed without a packing list by box?'))) {
+    if (!skipRoute) {
         return
     }
 
     isSkippingBoxPackingList.value = true
     try {
         await axios.patch(route(skipRoute.name, skipRoute.parameters))
-        router.reload({ onFinish: () => isSkippingBoxPackingList.value = false })
+        router.reload({ only: ['box_stats', 'pageHead'], onFinish: () => isSkippingBoxPackingList.value = false })
     } catch (error: any) {
         isSkippingBoxPackingList.value = false
-        notify({
-            title: ctrans('Something went wrong'),
-            text: error?.response?.data?.message ?? '',
-            type: 'error',
-        })
+        reportError(error?.response?.data?.message ?? '')
     }
 }
 
@@ -393,11 +381,7 @@ const onSubmitParcels = () => {
                 set(listError, 'box_stats_parcel', false)
             },
             onError: (errors) => {
-                notify({
-                    title: ctrans("Something went wrong."),
-                    text: ctrans("Failed to add Shipment. Please try again or contact administrator."),
-                    type: "error",
-                })
+                reportError(ctrans("Failed to add Shipment. Please try again or contact administrator."))
             },
             onFinish: () => {
                 isLoadingSubmitParcels.value = false
@@ -441,27 +425,14 @@ const updateCollection = async (e: Event) => {
         }, {
             preserveScroll: true,
             onSuccess: () => {
-                notify({
-                    title: ctrans("Success"),
-                    text: ctrans("Collection status updated successfully"),
-                    type: "success",
-                })
             },
             onError: () => {
-                notify({
-                    title: ctrans("Something went wrong."),
-                    text: ctrans("Failed to update collection status"),
-                    type: "error",
-                })
+                reportError(ctrans("Failed to update collection status"))
             }
         })
     } catch (error) {
         console.error(error)
-        notify({
-            title: ctrans("Something went wrong."),
-            text: ctrans("Failed to update to collection"),
-            type: "error",
-        })
+        reportError(ctrans("Failed to update to collection"))
     }
 }
 
@@ -654,7 +625,7 @@ function returnNoteRoute(returnDeliveryNote) {
                     {{ ctrans("Returns") }}
                 </div>
                 <div v-if="boxStats?.return_dn?.data?.length > 0" class="flex flex-col pl-2">
-                    <span v-for="returnData in boxStats?.return_dn.data" v-tooltip="ctrans('Return Delivery Note')" class="w-max">
+                    <span v-for="returnData in boxStats?.return_dn.data" :key="returnData.id ?? returnData.reference" v-tooltip="ctrans('Return Delivery Note')" class="w-max">
                         <FontAwesomeIcon :icon="faExchange" class="pr-1" fixed-width/>
                         <Link class="primaryLink" :href="returnNoteRoute(returnData)">
                             {{ returnData.reference }}
@@ -680,7 +651,7 @@ function returnNoteRoute(returnDeliveryNote) {
                     <!-- Section: Picker name -->
                     <div class="flex gap-x-4 items-center">
                         <div v-if="boxStats?.picker?.contact_name">
-                            <dl class=" border-l-4 border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
+                            <dl class=" border-l-4 border-gray-300 bg-gray-50 pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
                                 <dt class="flex-none">
                                     {{ ctrans("Picker") }}:
                                 </dt>
@@ -712,7 +683,7 @@ function returnNoteRoute(returnDeliveryNote) {
                     <div class="flex gap-x-4 items-center">
                         <div v-if="boxStats?.packer?.contact_name">
                             <dl v-tooltip="ctrans('Packer name')"
-                                class=" border-l-4 border-[var(--app-accent-muted)] bg-[var(--app-accent-soft)] pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
+                                class=" border-l-4 border-gray-300 bg-gray-50 pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
                                 <dt class="flex-none">
                                     {{ ctrans("Packer") }}:
                                 </dt>
@@ -751,7 +722,7 @@ function returnNoteRoute(returnDeliveryNote) {
                     
                     <!-- Section: Picked Bays -->
                     <div v-if="['picked', 'handling_blocked'].includes(deliveryNote.state) || boxStats?.picked_bays?.length" class="!mt-1.5 flex gap-x-2 items-center">
-                        <dl class=" border-l-4 border-pink-300 bg-pink-100 pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
+                        <dl class=" border-l-4 border-gray-300 bg-gray-50 pl-1 flex items-center w-fit pr-3 flex-none gap-x-1.5">
                             <dt class="flex-none">
                                 {{ ctrans("Picked bays") }}:
                             </dt>
@@ -823,7 +794,7 @@ function returnNoteRoute(returnDeliveryNote) {
                                 fixed-width aria-hidden="true" class="text-gray-500" />
                         </dt>
                         <dd class="text-gray-500">
-                            {{ locale.number(boxStats?.products.estimated_weight) || '-' }} kilograms
+                            {{ boxStats?.products.estimated_weight ? locale.number(Math.round(boxStats.products.estimated_weight * 10) / 10) : '-' }} {{ ctrans("kg") }}
                         </dd>
                     </dl>
 
@@ -943,15 +914,27 @@ function returnNoteRoute(returnDeliveryNote) {
                                     <div class="mt-0.5 text-red-500">
                                         {{ boxStats.box_packing_list.missing_message }}
                                     </div>
-                                    <Button
+                                    <ModalConfirmation
                                         v-if="boxStats.box_packing_list.skip_route"
-                                        :label="ctrans('Pack without packing list')"
-                                        type="tertiary"
-                                        size="xs"
-                                        class="mt-1"
-                                        :loading="isSkippingBoxPackingList"
-                                        @click="onSkipBoxPackingList"
-                                    />
+                                        :title="ctrans('Let this delivery note be packed without a packing list by box?')">
+                                        <template #default="{ changeModel }">
+                                            <Button
+                                                :label="ctrans('Pack without packing list')"
+                                                type="tertiary"
+                                                size="xs"
+                                                class="mt-1"
+                                                :loading="isSkippingBoxPackingList"
+                                                @click="changeModel"
+                                            />
+                                        </template>
+                                        <template #btn-yes="{ closeModal }">
+                                            <Button
+                                                :label="ctrans('Pack without packing list')"
+                                                type="tertiary"
+                                                @click="() => { closeModal(); onSkipBoxPackingList() }"
+                                            />
+                                        </template>
+                                    </ModalConfirmation>
                                 </template>
                             </div>
                         </div>
@@ -1212,7 +1195,7 @@ function returnNoteRoute(returnDeliveryNote) {
     </div>
 
 
-    <Modal :isOpen="isModalToQueue" @close="isModalToQueue = false" width="w-full max-w-lg" :title>
+    <Modal :isOpen="isModalToQueue" @onClose="isModalToQueue = false" width="w-full max-w-lg">
 		<div class="mt-1 flex flex-col items-start w-full pr-3 gap-y-1.5">
 			<div class="mx-auto font-semibold text-lg">
 				{{ ['packing', 'packed'].includes(deliveryNote?.state) ? ctrans("Select packer") : ctrans("Select picker") }} 
@@ -1262,10 +1245,8 @@ function returnNoteRoute(returnDeliveryNote) {
 								v-for="picker in quick_pickers"
 								:key="picker.id"
 								@click="()=>{selectedPicker = picker, onUpdatePicker()}"
-								class="px-3 py-1.5 bg-blue-100 hover:bg-blue-200 text-blue-800 text-sm rounded-md border border-blue-300 transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-blue-500"
-								:class="{
-									'bg-blue-500 text-white': selectedPicker?.id === picker.id,
-								}">
+								class="px-3 py-1.5 text-sm rounded-md border transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-gray-400"
+								:class="selectedPicker?.id === picker.id ? 'bg-gray-800 border-gray-800 text-white' : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'">
 								{{ picker.contact_name }}
 							</button>
 						</div>
@@ -1300,6 +1281,6 @@ function returnNoteRoute(returnDeliveryNote) {
 
 <style scoped>
 .p-toggleswitch {
-    --p-toggleswitch-checked-background: #3b82f6;
+    --p-toggleswitch-checked-background: #374151;
 }
 </style>

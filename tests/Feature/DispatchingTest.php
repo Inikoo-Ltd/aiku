@@ -85,6 +85,7 @@ use App\Actions\Dispatching\PickingSession\StorePickingSession;
 use App\Actions\Dispatching\PickingSession\UpdatePickingSession;
 use App\Actions\Dispatching\Shipment\FetchShipmentLabel;
 use App\Actions\Dispatching\Shipment\StoreShipment;
+use App\Enums\Dispatching\Shipment\ShipmentLabelTypeEnum;
 use App\Actions\Dispatching\Shipment\StoreShipmentFromFaire;
 use App\Actions\Catalogue\Shop\External\Faire\GetSpecificFaireOrder;
 use App\Actions\Dispatching\Shipment\UpdateShipment;
@@ -1750,6 +1751,41 @@ test('a delivery note shipped by external on an order without a platform still o
     getJson(route('grp.json.mini_delivery_note_shipments', [$deliveryNote->id]))
         ->assertOk()
         ->assertJsonPath('shipment.shipments_routes.submit_route.name', 'grp.models.delivery_note.shipment.store');
+});
+
+test('the delivery note page links PDF labels instead of sending them, and row reloads only build what they ask for', function () {
+    $deliveryNote = makeDeliveryNote($this);
+    $shipper      = StoreShipper::make()->action($this->organisation, ['code' => 'PDF'.Str::random(4), 'name' => 'Pdf label shipper', 'trade_as' => 'pdf'.Str::random(4)]);
+    $shipment     = StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => 'PDF'.Str::random(6)]);
+    $shipment->updateQuietly(['label' => base64_encode('%PDF-label'), 'label_type' => ShipmentLabelTypeEnum::PDF]);
+
+    $url  = route('grp.org.warehouses.show.dispatching.delivery_notes.show', [$deliveryNote->organisation->slug, $deliveryNote->warehouse->slug, $deliveryNote->slug]);
+    $page = get($url)->assertOk()->viewData('page');
+
+    $shipmentProp = collect($page['props']['box_stats']['shipments'])->firstWhere('id', $shipment->id);
+    expect($shipmentProp['label'])->toBeNull()
+        ->and($shipmentProp['label_url'])->toBe(route('grp.pdfs.shipment-label', $shipment->id))
+        ->and($page['props']['box_stats']['customer'])->toHaveKeys(['name', 'reference', 'email', 'phone', 'route'])
+        ->and($page['props']['box_stats']['customer'])->not->toHaveKey('comms');
+
+    $download = get($shipmentProp['label_url'])->assertOk();
+    expect($download->headers->get('Content-Type'))->toBe('application/pdf')
+        ->and($download->getContent())->toBe('%PDF-label');
+
+    $partial = get($url, ['X-Inertia' => 'true', 'X-Inertia-Version' => $page['version'], 'X-Inertia-Partial-Component' => $page['component'], 'X-Inertia-Partial-Data' => 'box_stats,tab_counts'])
+        ->assertOk()->json('props');
+    expect($partial)->toHaveKeys(['box_stats', 'tab_counts'])
+        ->and($partial)->not->toHaveKeys(['breadcrumbs', 'navigation', 'staff_chat', 'quick_pickers', 'consumables', 'pageHead']);
+
+    $otherWarehouse = \App\Actions\Inventory\Warehouse\StoreWarehouse::make()->action($this->organisation, ['code' => 'W'.substr(uniqid(), -6), 'name' => 'Neighbour warehouse']);
+    $outside        = makeDeliveryNote($this);
+    $outside->updateQuietly(['warehouse_id' => $otherWarehouse->id, 'reference' => $deliveryNote->reference.'0']);
+
+    $next = get($url)->viewData('page')['props']['navigation']['next'];
+    expect($next['route']['parameters']['deliveryNote'] ?? null)->not->toBe($outside->slug);
+
+    $deliveryNote->shipments()->detach($shipment->id);
+    $shipment->delete();
 });
 
 test('a queued delivery note with no picker still opens, INI-290', function () {

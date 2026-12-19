@@ -161,7 +161,7 @@ const getUrlDeliveryNote = (deliveryNoteSlug: string) => {
             />
         </slot>
 
-        <Modal :isOpen="isOpenModal" width="w-full max-w-2xl" @close="isOpenModal = false">
+        <Modal :isOpen="isOpenModal" width="w-full max-w-2xl" @onClose="isOpenModal = false">
             <div class="font-bold text-xl text-center">
                 {{ ctrans("Select trolley to attach") }}
             </div>

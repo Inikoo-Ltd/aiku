@@ -45,7 +45,6 @@ use App\Enums\Dispatching\DeliveryNoteItem\DeliveryNoteItemStateEnum;
 use App\Enums\Ordering\Platform\PlatformTypeEnum;
 use App\Enums\UI\Dispatch\DeliveryNoteTabsEnum;
 use App\Enums\UI\NotesEnum;
-use App\Http\Resources\CRM\CustomerResource;
 use App\Http\Resources\Dispatching\DeliveryNoteItemsResource;
 use App\Http\Resources\Dispatching\DeliveryNoteItemsStateHandlingResource;
 use App\Http\Resources\Dispatching\DeliveryNoteItemsStateUnassignedResource;
@@ -925,19 +924,16 @@ class ShowDeliveryNote extends OrgAction
      */
     public function getPickingTotals(DeliveryNote $deliveryNote): array
     {
-        $numberSkos  = 0;
-        $numberUnits = 0;
-
-        foreach ($deliveryNote->deliveryNoteItems()->with('orgStock')->get() as $deliveryNoteItem) {
-            $quantityRequired = (float)$deliveryNoteItem->quantity_required;
-
-            $numberSkos  += $quantityRequired;
-            $numberUnits += $quantityRequired * ($deliveryNoteItem->orgStock?->packed_in ?? 1);
-        }
+        $totals = DB::table('delivery_note_items')
+            ->leftJoin('org_stocks', 'org_stocks.id', '=', 'delivery_note_items.org_stock_id')
+            ->where('delivery_note_items.delivery_note_id', $deliveryNote->id)
+            ->selectRaw('coalesce(sum(delivery_note_items.quantity_required), 0) as number_skos')
+            ->selectRaw('coalesce(sum(delivery_note_items.quantity_required * coalesce(org_stocks.packed_in, 1)), 0) as number_units')
+            ->first();
 
         return [
-            'number_skos'  => (int)$numberSkos,
-            'number_units' => (int)$numberUnits,
+            'number_skos'  => (int)$totals->number_skos,
+            'number_units' => (int)$totals->number_units,
         ];
     }
 
@@ -1119,6 +1115,11 @@ class ShowDeliveryNote extends OrgAction
 
         $opensShop = $this->opensShopPages($deliveryNote->shop->organisation_id);
 
+        $deliveryAddress = AddressResource::make($deliveryNote->deliveryAddress ?? new Address())->resolve();
+
+        $shipments = $deliveryNote->shipments()->with('shipper')->withSum(['carrierInvoiceLines as carrier_cost' => fn ($query) => $query->where('kind', 'shipment')], 'amount')->get();
+        $deliveryNote->setRelation('shipments', $shipments);
+
         return [
             'state'                        => $deliveryNote->state,
             'state_icon'                   => DeliveryNoteStateEnum::stateIcon()[$deliveryNote->state->value],
@@ -1126,22 +1127,25 @@ class ShowDeliveryNote extends OrgAction
             'is_collection'                => (bool)$deliveryNote->collection_address_id,
             'is_shipping_by_external'      => $deliveryNote->is_shipping_by_external,
             'is_replacement'               => $deliveryNote->type === DeliveryNoteTypeEnum::REPLACEMENT,
-            'customer'                     => array_merge(
-                CustomerResource::make($deliveryNote->customer)->getArray(),
-                [
-                    'addresses' => [
-                        'delivery' => AddressResource::make($deliveryNote->deliveryAddress ?? new Address()),
-                    ],
-                    'route'     => $opensShop ? [
-                        'name'       => 'grp.org.shops.show.crm.customers.show',
-                        'parameters' => [
-                            'organisation' => $deliveryNote->shop->organisation->slug,
-                            'shop'         => $deliveryNote->shop->slug,
-                            'customer'     => $deliveryNote->customer->slug
-                        ]
-                    ] : null
-                ]
-            ),
+            'customer'                     => [
+                'id'           => $deliveryNote->customer->id,
+                'slug'         => $deliveryNote->customer->slug,
+                'reference'    => $deliveryNote->customer->reference,
+                'name'         => $deliveryNote->customer->name,
+                'contact_name' => $deliveryNote->customer->contact_name,
+                'company_name' => $deliveryNote->customer->company_name,
+                'email'        => $deliveryNote->customer->email,
+                'phone'        => $deliveryNote->customer->phone,
+                'address'      => ['id' => $deliveryNote->customer->address_id],
+                'route'        => $opensShop ? [
+                    'name'       => 'grp.org.shops.show.crm.customers.show',
+                    'parameters' => [
+                        'organisation' => $deliveryNote->shop->organisation->slug,
+                        'shop'         => $deliveryNote->shop->slug,
+                        'customer'     => $deliveryNote->customer->slug
+                    ]
+                ] : null,
+            ],
             'customer_client'              => $deliveryNote->customerClient,
             'currency_code'                => $deliveryNote->shop->currency->code,
             'external_shop'                => $deliveryNote->shop->type == ShopTypeEnum::EXTERNAL ? [  // TODO: Artha
@@ -1173,11 +1177,11 @@ class ShowDeliveryNote extends OrgAction
                 ] : null,
             ],
             'address'                      => [
-                'delivery' => AddressResource::make($deliveryNote->deliveryAddress ?? new Address()),
+                'delivery' => $deliveryAddress,
                 'options'  => [
                 ]
             ],
-            'delivery_address'             => AddressResource::make($deliveryNote->deliveryAddress),
+            'delivery_address'             => $deliveryNote->deliveryAddress ? $deliveryAddress : null,
             'delivery_address_update_route' => request()->user() instanceof \App\Models\SysAdmin\User && $deliveryNote->canBeShippedBy(request()->user()) && $deliveryNote->isDeliveryAddressEditable() ? [
                 'method'     => 'patch',
                 'name'       => 'grp.models.delivery_note.update_address',
@@ -1194,7 +1198,7 @@ class ShowDeliveryNote extends OrgAction
             'pallet_types'                 => GetPalletTypes::options($deliveryNote->organisation),
             'box_packing_list'             => $this->getBoxPackingList($deliveryNote),
             'customs_export'               => GetDeliveryNoteCustomsItems::make()->exportProp($deliveryNote, request()->user()),
-            'shipments'                    => $deliveryNote->shipments ? ShipmentsResource::collection($deliveryNote->shipments()->with('shipper')->withSum(['carrierInvoiceLines as carrier_cost' => fn ($query) => $query->where('kind', 'shipment')], 'amount')->get())->toArray(request()) : null,
+            'shipments'                    => ShipmentsResource::collection($shipments)->toArray(request()),
             'shipments_routes'             => [
                 'can_work' => request()->user() instanceof \App\Models\SysAdmin\User && $deliveryNote->canBeShippedBy(request()->user()),
                 ...$additionalShipmentRoutes,
@@ -1215,7 +1219,7 @@ class ShowDeliveryNote extends OrgAction
                 'phone'        => $deliveryNote->phone,
                 'email'        => $deliveryNote->email,
                 'address'      => [
-                    'delivery' => AddressResource::make($deliveryNote->deliveryAddress ?? new Address()),
+                    'delivery' => $deliveryAddress,
                 ]
             ],
             'shipping_fields_update_route' => [
@@ -1359,8 +1363,10 @@ class ShowDeliveryNote extends OrgAction
     {
         $warning = null;
 
-        if ($deliveryNote->pickingSessions && $deliveryNote->pickingSessions->isNotEmpty()) {
-            $pickingSessions = $deliveryNote->pickingSessions->map(function ($pickingSession) {
+        $deliveryNote->loadMissing('pickingSessions.user');
+
+        if ($deliveryNote->pickingSessions->isNotEmpty()) {
+            $pickingSessions = $deliveryNote->pickingSessions->map(function ($pickingSession) use ($deliveryNote) {
                 /** @var PickingSession $pickingSession */
                 $picker = $pickingSession->user?->contact_name;
 
@@ -1371,8 +1377,8 @@ class ShowDeliveryNote extends OrgAction
                     'route'     => [
                         'name'       => 'grp.org.warehouses.show.dispatching.picking_sessions.show',
                         'parameters' => [
-                            'organisation'   => $pickingSession->organisation->slug,
-                            'warehouse'      => $pickingSession->warehouse->slug,
+                            'organisation'   => $deliveryNote->organisation->slug,
+                            'warehouse'      => $deliveryNote->warehouse->slug,
                             'pickingSession' => $pickingSession->slug,
                         ],
                     ],
@@ -1408,9 +1414,6 @@ class ShowDeliveryNote extends OrgAction
         $this->allowAction = $allowAction;
 
         $lockedInAurora = $deliveryNote->isLockedInAurora();
-        $actions        = $lockedInAurora ? [] : $this->getActions($deliveryNote, $request);
-
-        $warning = $this->getWarning($deliveryNote);
 
         $model = __('Delivery Note');
         if ($deliveryNote->type == DeliveryNoteTypeEnum::REPLACEMENT) {
@@ -1424,7 +1427,7 @@ class ShowDeliveryNote extends OrgAction
          * picked on its own. Keyed on the session itself, those are free again while the
          * dangerous case stays shut. To move a note in a session, change the session's picker.
          */
-        $showChangePickerPacker = $deliveryNote->pickingSessions()->doesntExist();
+        $showChangePickerPacker = fn () => $deliveryNote->pickingSessions->isEmpty();
 
         /** INI-484. The actions take these rules from the company that works the note, so the page reads them there too */
         $warehouseOrganisation = $deliveryNote->isCrossDispatch() ? $deliveryNote->organisation : $this->organisation;
@@ -1470,7 +1473,7 @@ class ShowDeliveryNote extends OrgAction
          * Both the picking and the packing screens split their items into what is left and what is
          * done, so one pair of counts serves whichever of the two the note is currently on.
          */
-        $tabCounts = match (true) {
+        $tabCounts = fn () => match (true) {
             $deliveryNote->state == DeliveryNoteStateEnum::HANDLING => static::pickingCounts($deliveryNote),
             in_array($deliveryNote->state, [DeliveryNoteStateEnum::PACKING, DeliveryNoteStateEnum::PACKED]) => static::packingCounts($deliveryNote),
             default => null,
@@ -1531,23 +1534,23 @@ class ShowDeliveryNote extends OrgAction
 
         $props = [
             'title'         => __('Delivery note').' '.$deliveryNote->reference,
-            'breadcrumbs'   => $this->getBreadcrumbs(
+            'breadcrumbs'   => fn () => $this->getBreadcrumbs(
                 $deliveryNote,
                 $request->route()->getName(),
                 $request->route()->originalParameters(),
             ),
-            'navigation'    => [
+            'navigation'    => fn () => [
                 'previous' => $this->getPrevious($deliveryNote, $request),
                 'next'     => $this->getNext($deliveryNote, $request),
             ],
             'staff_task'    => ['model_type' => 'DeliveryNote', 'model_id' => $deliveryNote->id],
-            'staff_chat'    => [
+            'staff_chat'    => fn () => [
                 'context_type' => 'DeliveryNote',
                 'context_id'   => $deliveryNote->id,
                 'audiences'    => \App\Actions\Chat\Staff\GetStaffAudience::offeredTo(request()->user(), [['key' => 'crm', 'label' => __('Ask CRM')]], $deliveryNote),
                 'chats'        => \App\Actions\Chat\Staff\GetStaffAudience::existingChats($deliveryNote),
             ],
-            'pageHead'      => [
+            'pageHead'      => fn () => [
                 'title'           => $deliveryNote->reference,
                 'model'           => $model,
                 'icon'            => [
@@ -1557,33 +1560,33 @@ class ShowDeliveryNote extends OrgAction
                 'afterTitle'      => [
                     'label' => $deliveryNote->state->labels()[$deliveryNote->state->value],
                 ],
-                'actions'         => $actions,
+                'actions'         => $lockedInAurora ? [] : $this->getActions($deliveryNote, $request),
                 'wrapped_actions' => $lockedInAurora ? [] : $this->wrappedActions($deliveryNote),
             ],
-            'warning'       => $warning,
-            'aurora_notice' => $this->getAuroraNotice($deliveryNote),
-            'read_only_notice' => $this->parent instanceof Warehouse ? $this->getReadOnlyNotice($deliveryNote, $isEditable) : null,
-            'cross_dispatch_for' => MoveOrderLinesToOtherWarehouse::crossDispatchFor($deliveryNote),
+            'warning'       => fn () => $this->getWarning($deliveryNote),
+            'aurora_notice' => fn () => $this->getAuroraNotice($deliveryNote),
+            'read_only_notice' => fn () => $this->parent instanceof Warehouse ? $this->getReadOnlyNotice($deliveryNote, $isEditable) : null,
+            'cross_dispatch_for' => fn () => MoveOrderLinesToOtherWarehouse::crossDispatchFor($deliveryNote),
             'is_editable'   => $isEditable,
-            'packaging'     => $this->getDeliveryNotePackagingProp($deliveryNote),
-            'inserts'       => $this->getDeliveryNoteInsertsProp($deliveryNote),
+            'packaging'     => fn () => $this->getDeliveryNotePackagingProp($deliveryNote),
+            'inserts'       => fn () => $this->getDeliveryNoteInsertsProp($deliveryNote),
             'tabs'          => [
                 'current'    => $this->tab,
                 'navigation' => $navigation
             ],
-            'delivery_note' => DeliveryNoteResource::make($deliveryNote)->toArray(request()),
+            'delivery_note' => fn () => DeliveryNoteResource::make($deliveryNote)->toArray(request()),
 
-            'address'             => [
+            'address'             => fn () => [
                 'delivery' => AddressResource::make($deliveryNote->deliveryAddress ?? new Address()),
             ],
             'allowActions'        => $allowAction,
-            'timelines'           => $this->getTimeline($deliveryNote),
-            'box_stats'           => $this->getBoxStats($deliveryNote),
-            'margin_summary'      => $this->getMarginSummary($deliveryNote),
+            'timelines'           => fn () => $this->getTimeline($deliveryNote),
+            'box_stats'           => fn () => $this->getBoxStats($deliveryNote),
+            'margin_summary'      => fn () => $this->getMarginSummary($deliveryNote),
             'shop_type'           => $deliveryNote->shop->type,
-            'notes'               => $this->getDeliveryNoteNotes($deliveryNote),
-            'quick_pickers'       => $this->quickGetPickers($warehouseOrganisation),
-            'routes'              => [
+            'notes'               => fn () => $this->getDeliveryNoteNotes($deliveryNote),
+            'quick_pickers'       => fn () => $this->quickGetPickers($warehouseOrganisation),
+            'routes'              => fn () => [
                 'update'                => [
                     'name'       => 'grp.models.delivery_note.update',
                     'parameters' => [
@@ -1629,7 +1632,7 @@ class ShowDeliveryNote extends OrgAction
                 'value' => $deliveryNote->state,
                 'label' => $deliveryNote->state->labels()[$deliveryNote->state->value],
             ],
-            'shipments_routes'    => [
+            'shipments_routes'    => fn () => [
                 'can_work' => request()->user() instanceof \App\Models\SysAdmin\User && $deliveryNote->canBeShippedBy(request()->user()),
                 'submit_route' => [
                     'name'       => 'grp.models.delivery_note.shipment.store',
@@ -1657,10 +1660,10 @@ class ShowDeliveryNote extends OrgAction
 
             'allow_waiting'               => $allowWaiting,
             'allow_picker_set_not_picked' => static::allowsPickerToSetNotPicked($warehouseOrganisation),
-            'can_cancel_items'            => request()->user() instanceof \App\Models\SysAdmin\User && $deliveryNote->itemsCanBeCancelledBy(request()->user())
+            'can_cancel_items'            => fn () => request()->user() instanceof \App\Models\SysAdmin\User && $deliveryNote->itemsCanBeCancelledBy(request()->user())
                 && $deliveryNote->deliveryNoteItems()->whereRaw('COALESCE(quantity_not_picked, 0) < quantity_required')->count() > 1,
             'showChangePickerPacker'      => $showChangePickerPacker,
-            'order_slug'                  => $deliveryNote->orders->first()?->slug,
+            'order_slug'                  => fn () => $deliveryNote->orders->first()?->slug,
 
             DeliveryNoteTabsEnum::HISTORY->value => $this->tab == DeliveryNoteTabsEnum::HISTORY->value ?
                 fn () => HistoryResource::collection(IndexHistory::run($deliveryNote, DeliveryNoteTabsEnum::HISTORY->value))
@@ -1674,7 +1677,7 @@ class ShowDeliveryNote extends OrgAction
                 fn () => DeliveryNoteTariffCodeResource::collection(IndexDeliveryNoteTariffCodes::run($deliveryNote, DeliveryNoteTabsEnum::TARIFF_CODES->value))
                 : Inertia::optional(fn () => DeliveryNoteTariffCodeResource::collection(IndexDeliveryNoteTariffCodes::run($deliveryNote, DeliveryNoteTabsEnum::TARIFF_CODES->value))),
 
-            'tariff_codes_export' => [
+            'tariff_codes_export' => fn () => [
                 'currency_code'    => $deliveryNote->shop->currency->code,
                 'locale'           => TariffCode::nameLocaleFor($deliveryNote->organisation->language->code),
                 'org_stock_route'  => [
@@ -1705,11 +1708,11 @@ class ShowDeliveryNote extends OrgAction
             'shop'                               => [
                 'type' => $deliveryNote->shop?->type?->value,
             ],
-            'consumables'                        => GetDeliveryNoteConsumables::run($deliveryNote),
+            'consumables'                        => fn () => GetDeliveryNoteConsumables::run($deliveryNote),
             'scan_to_pack'                       => $scanToPack,
             'scan_to_pick'                       => $scanToPick,
             'tab_counts'                         => $tabCounts,
-            'total_unit_counts'                  => DB::table('delivery_note_items')
+            'total_unit_counts'                  => fn () => (float)DB::table('delivery_note_items')
                                                         ->where('delivery_note_items.delivery_note_id', $deliveryNote->id)
                                                         ->sum('delivery_note_items.quantity_required'),
         ];
@@ -2098,6 +2101,16 @@ class ShowDeliveryNote extends OrgAction
             'grp.org.shops.show.crm.customers.show.replacements.show'
         ])) {
             $query->where('delivery_notes.customer_id', $this->parent->id);
+        } elseif ($this->parent instanceof Customer) {
+            $query->where('delivery_notes.customer_id', $this->parent->id);
+        } elseif ($this->parent instanceof Order) {
+            $query->whereHas('orders', fn ($orders) => $orders->where('orders.id', $this->parent->id));
+        } elseif ($this->parent instanceof Warehouse) {
+            $query->where('delivery_notes.warehouse_id', $deliveryNote->warehouse_id);
+        } elseif ($this->parent instanceof Shop) {
+            $query->where('delivery_notes.shop_id', $deliveryNote->shop_id);
+        } else {
+            $query->where('delivery_notes.organisation_id', $deliveryNote->organisation_id);
         }
 
         return $query;

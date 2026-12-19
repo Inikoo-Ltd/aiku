@@ -32,16 +32,14 @@ trait WithDeliveryNoteItemPickingCounts
                     ->orWhere('is_dirty', true);
             });
 
-        $done = (clone $all)
-            ->where('is_handled', true)
-            ->count();
-
-        $total = $all->count();
+        $counts = $all->toBase()
+            ->selectRaw('count(*) as total, count(*) filter (where is_handled) as done')
+            ->first();
 
         return [
-            'all'  => $total,
-            'todo' => $total - $done,
-            'done' => $done,
+            'all'  => (int)$counts->total,
+            'todo' => (int)$counts->total - (int)$counts->done,
+            'done' => (int)$counts->done,
         ];
     }
 
@@ -63,17 +61,14 @@ trait WithDeliveryNoteItemPickingCounts
                     ->orWhere('is_dirty', true);
             });
 
-        $todo = (clone $all)
-            ->whereRaw("$packedSoFar < $pickedTotal")
-            ->where('quantity_picked', '!=', 0)
-            ->count();
-
-        $total = $all->count();
+        $counts = $all->toBase()
+            ->selectRaw("count(*) as total, count(*) filter (where $packedSoFar < $pickedTotal and quantity_picked != 0) as todo")
+            ->first();
 
         return [
-            'all'  => $total,
-            'todo' => $todo,
-            'done' => $total - $todo,
+            'all'  => (int)$counts->total,
+            'todo' => (int)$counts->todo,
+            'done' => (int)$counts->total - (int)$counts->todo,
         ];
     }
 }

@@ -10,6 +10,7 @@
 
 namespace App\Http\Resources\Dispatching;
 
+use App\Enums\Dispatching\Shipment\ShipmentLabelTypeEnum;
 use App\Http\Resources\HasSelfCall;
 use App\Models\Dispatching\Shipment;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -54,7 +55,8 @@ class ShipmentsResource extends JsonResource
             'formatted_tracking_urls' => $formattedTrackingURls,
             'tracking_url'            => $shipment->shipper->tracking_url,
             'combined_label_url'      => $shipment->combined_label_url,
-            'label'                   => $shipment->label,
+            'label'                   => $shipment->label_type === ShipmentLabelTypeEnum::HTML ? $shipment->label : null,
+            'label_url'               => $shipment->label_type === ShipmentLabelTypeEnum::PDF && $shipment->label ? route('grp.pdfs.shipment-label', $shipment->id) : null,
             'data'                    => $shipment->data,   //  faire_feedback.msg, faire_feedback.status
             'label_type'              => $shipment->label_type,
             'is_printable'            => $isPrintable,

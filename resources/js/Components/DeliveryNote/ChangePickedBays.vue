@@ -2,13 +2,15 @@
 import { inject, ref, watch } from 'vue'
 import Modal from '../Utils/Modal.vue'
 import axios from 'axios'
-import { notify } from '@kyvg/vue3-notification'
+import { usePageMessages } from "@/Composables/usePageMessages"
 import { ctrans } from '@/Composables/useTrans'
 import { layoutStructure } from '@/Composables/useLayoutStructure'
 import Button from '../Elements/Buttons/Button.vue'
 import { router } from '@inertiajs/vue3'
 import LoadingIcon from '../Utils/LoadingIcon.vue'
 import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
+
+const { reportError } = usePageMessages()
 
 const props = withDefaults(defineProps<{
     warehouse: {
@@ -44,11 +46,7 @@ const fetchBaysList = async () => {
         
         listBays.value = response.data.data
     } catch (error: any) {
-        notify({
-            title: ctrans("Something went wrong"),
-            text: error.message || ctrans("Please try again or contact administrator"),
-            type: 'error'
-        })
+        reportError(error.message || ctrans("Please try again or contact administrator"))
     } finally {
         isLoadingFetch.value = false
     }
@@ -92,11 +90,7 @@ const submitSelectBay = (bayId?: number|null) => {
                 // })
             },
             onError: errors => {
-                notify({
-                    title: ctrans("Something went wrong"),
-                    text: ctrans("Failed to submit picked bay"),
-                    type: "error"
-                })
+                reportError(ctrans("Failed to submit picked bay"))
             },
             onFinish: () => {
                 isLoadingSubmitBay.value = undefined
@@ -112,7 +106,7 @@ const submitSelectBay = (bayId?: number|null) => {
             <FontAwesomeIcon icon="fal fa-pencil" class="text-xs" fixed-width aria-hidden="true" />
         </span>
 
-        <Modal :isOpen="isOpenModal" width="w-full max-w-2xl" @close="isOpenModal = false">
+        <Modal :isOpen="isOpenModal" width="w-full max-w-2xl" @onClose="isOpenModal = false">
             <div class="font-bold text-xl text-center mb-8">
                 {{ ctrans("Select picked bay to start packing") }}
             </div>

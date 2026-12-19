@@ -29,7 +29,7 @@ enum NotesEnum: string
     public function label(): string
     {
         return match ($this) {
-            self::SHIPPING_LABEL        => __("Shippings Label (From Customer)"),
+            self::SHIPPING_LABEL        => __("Shipping Label (From Customer)"),
             self::CUSTOMER              => __("Customer Instructions"),
             self::PUBLIC                => __("Public Note"),
             self::INTERNAL              => __("CRMs Note (Private)"),
