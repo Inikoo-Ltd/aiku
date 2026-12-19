@@ -1551,6 +1551,27 @@ describe('Verba through MCP, INI-596', function () {
         expect($dockOf($this->reader))->toBe(['count' => 0, 'ulid' => $sent->conversation->ulid]);
     });
 
+    test('every grp page reads the Aiku modal and dock in one query each; the opt-in check waits for an unread Aiku message', function () {
+        $queries = function (User $user): int {
+            Illuminate\Support\Facades\DB::flushQueryLog();
+            Illuminate\Support\Facades\DB::enableQueryLog();
+            App\Actions\Chat\Staff\GetUnreadAikuMessage::run($user);
+            App\Actions\Chat\Staff\GetUnreadAikuMessage::dock($user);
+            $count = count(Illuminate\Support\Facades\DB::getQueryLog());
+            Illuminate\Support\Facades\DB::disableQueryLog();
+
+            return $count;
+        };
+
+        expect($queries($this->reader))->toBe(2);
+        $sent = App\Actions\Chat\Staff\SendStaffBotMessage::run($this->reader, 'Please check the stock count', '', '', true);
+        expect($queries($this->reader))->toBeGreaterThan(2);
+
+        actingAs($this->reader)->postJson(route('grp.chat.staff.conversations.read', $sent->conversation->ulid))->assertOk();
+        expect($queries($this->reader))->toBe(2)
+            ->and(App\Actions\Chat\Staff\GetUnreadAikuMessage::dock($this->reader))->toBe(['count' => 0, 'ulid' => $sent->conversation->ulid]);
+    });
+
     test('searches public V·Desks only, reads a period, gives reactions, files and unread, all bounded, INI-457', function () {
         $word  = 'zebra'.strtolower($this->s);
         $start = now()->subDays(3)->startOfMinute();

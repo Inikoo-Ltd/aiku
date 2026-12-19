@@ -30,11 +30,12 @@ class GetUnreadAikuMessage
      */
     public function handle(User $user): ?array
     {
-        if (GetStaffDirectRoute::hasOptedIn($user)) {
+        $chat = self::aikuChat($user);
+        if (!$chat?->oldest_unread_id || GetStaffDirectRoute::hasOptedIn($user)) {
             return null;
         }
 
-        $message = self::unread($user)->with('conversation')->oldest('id')->first();
+        $message = StaffMessage::find($chat->oldest_unread_id);
         if (!$message) {
             return null;
         }
@@ -43,21 +44,37 @@ class GetUnreadAikuMessage
             'id'         => $message->id,
             'body'       => $message->body,
             'sent_at'    => $message->created_at?->toIso8601String(),
-            'read_route' => ['name' => 'grp.chat.staff.conversations.read', 'parameters' => [$message->conversation->ulid]],
-            'verba_url'  => route('grp.chat.staff.show', ['staffConversation' => $message->conversation->ulid]),
+            'read_route' => ['name' => 'grp.chat.staff.conversations.read', 'parameters' => [$chat->ulid]],
+            'verba_url'  => route('grp.chat.staff.show', ['staffConversation' => $chat->ulid]),
         ];
     }
 
     /**
      * The Aiku dock (aa): how many Aiku messages this person has not read and their own chat with Aiku, or null while
-     * Aiku never wrote to them. Two small queries, only on pages that render; the chat is found from the person's own
-     * participant rows: two whereHas went through every chat Aiku is in (8 ms on each full page in production).
+     * Aiku never wrote to them.
      *
      * @return array{count: int, ulid: string}|null
      */
     public static function dock(User $user): ?array
     {
-        $ulid = StaffConversation::query()
+        $chat = self::aikuChat($user);
+
+        return $chat ? ['count' => (int) $chat->unread_count, 'ulid' => $chat->ulid] : null;
+    }
+
+    /**
+     * The person's chat with Aiku with its unread important messages, in one query: SendStaffBotMessage writes them only
+     * there, so the modal and the dock never search other chats. Found from the person's own participant rows (two
+     * whereHas went through every chat Aiku is in). Every grp page asks it, so the opt-in check waits for an unread one.
+     */
+    private static function aikuChat(User $user): ?object
+    {
+        $unread = fn () => StaffMessage::query()
+            ->whereColumn('staff_messages.staff_conversation_id', 'staff_conversations.id')
+            ->where('staff_messages.is_important', true)
+            ->where(fn (Builder $unread) => $unread->whereNull('mine.last_read_at')->orWhereColumn('mine.last_read_at', '<', 'staff_messages.created_at'));
+
+        return StaffConversation::query()
             ->join('staff_conversation_participants as mine', fn (JoinClause $join) => $join->on('mine.staff_conversation_id', '=', 'staff_conversations.id')
                 ->where('mine.user_id', $user->id)
                 ->whereNull('mine.left_at'))
@@ -65,9 +82,11 @@ class GetUnreadAikuMessage
             ->whereExists(fn ($aiku) => $aiku->selectRaw('1')->from('staff_conversation_participants as aiku')
                 ->whereColumn('aiku.staff_conversation_id', 'mine.staff_conversation_id')
                 ->where('aiku.user_id', User::where('group_id', $user->group_id)->where('username', GetAikuAssistant::USERNAME)->select('id')))
-            ->value('staff_conversations.ulid');
-
-        return $ulid ? ['count' => self::unread($user)->count(), 'ulid' => $ulid] : null;
+            ->select('staff_conversations.ulid')
+            ->selectSub($unread()->selectRaw('count(*)'), 'unread_count')
+            ->selectSub($unread()->select('staff_messages.id')->orderBy('staff_messages.id')->limit(1), 'oldest_unread_id')
+            ->toBase()
+            ->first();
     }
 
     /**
