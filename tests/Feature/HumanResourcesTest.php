@@ -7629,3 +7629,45 @@ test('starting a cover leaves the absent employee\'s tasks and tickets alone and
 
     Notification::assertSentTo($coverUser, \App\Notifications\LeaveCoverNotification::class, fn ($notification) => $notification->toArray($coverUser)['route'] === route('grp.tasks.covering').'#cover-'.$leave->id);
 });
+
+test('after a QR scan the clocking page refreshes only its clocking panel', function () {
+    $employee = Employee::factory()->create([
+        'organisation_id' => $this->organisation->id,
+        'group_id'        => $this->group->id,
+        'state'           => EmployeeStateEnum::WORKING,
+    ]);
+    $user = StoreUserFromEmployee::make()->handle($employee, [
+        'username' => 'clock-panel-'.$employee->id,
+        'password' => 'secret123',
+    ]);
+    $workplace = StoreWorkplace::make()->action($this->organisation, [
+        'name' => 'Clock panel '.$employee->id,
+        'type' => \App\Enums\HumanResources\Workplace\WorkplaceTypeEnum::HQ,
+    ]);
+
+    actingAs($user);
+
+    $page = get(route('grp.clocking_employees.index'))->assertOk()->viewData('page');
+
+    expect($page['props']['clock_in_out']['clocking_status'])->toBe('clocked_out');
+
+    StoreClocking::make()->action($this->organisation, $workplace, $employee, ['type' => 'in', 'at' => now()->toDateTimeString()], 0, true);
+
+    \Illuminate\Support\Facades\DB::enableQueryLog();
+    \Illuminate\Support\Facades\DB::flushQueryLog();
+
+    $props = get(route('grp.clocking_employees.index'), [
+        'X-Inertia'                   => 'true',
+        'X-Inertia-Version'           => $page['version'],
+        'X-Inertia-Partial-Component' => 'Org/HumanResources/ClockingEmployees',
+        'X-Inertia-Partial-Data'      => 'clock_in_out',
+    ])->assertOk()->json('props');
+
+    $queries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+    \Illuminate\Support\Facades\DB::disableQueryLog();
+
+    expect($props['clock_in_out']['clocking_status'])->toBe('clocked_in')
+        ->and($props['clock_in_out']['clocking_sessions'])->toHaveCount(1)
+        ->and($props)->not->toHaveKeys(['tabs', 'breadcrumbs', 'queryBuilderProps', 'timesheets'])
+        ->and($queries)->toBeLessThanOrEqual(25);
+});

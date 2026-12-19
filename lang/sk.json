@@ -39401,5 +39401,6 @@
     ":count warning": ":count upozornenie",
     "Add at least one item to the order before you submit it.": "Pred odoslaním pridajte do objednávky aspoň jednu položku.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Pred odoslaním vyberte doručovaciu adresu alebo nastavte objednávku ako vyzdvihnutie.",
-    "How to send orders from the stock we keep for you, step by step.": "Ako krok za krokom odosielať objednávky zo zásob, ktoré pre vás skladujeme."
+    "How to send orders from the stock we keep for you, step by step.": "Ako krok za krokom odosielať objednávky zo zásob, ktoré pre vás skladujeme.",
+    "The note could not be saved": "Poznámku sa nepodarilo uložiť"
 }

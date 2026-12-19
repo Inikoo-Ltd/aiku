@@ -38674,5 +38674,6 @@
     ":count warning": ":count ostrzeżenie",
     "Add at least one item to the order before you submit it.": "Przed wysłaniem dodaj do zamówienia co najmniej jedną pozycję.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Przed wysłaniem wybierz adres dostawy lub ustaw zamówienie jako odbiór.",
-    "How to send orders from the stock we keep for you, step by step.": "Jak krok po kroku wysyłać zamówienia z zapasów, które dla Ciebie przechowujemy."
+    "How to send orders from the stock we keep for you, step by step.": "Jak krok po kroku wysyłać zamówienia z zapasów, które dla Ciebie przechowujemy.",
+    "The note could not be saved": "Nie udało się zapisać notatki"
 }

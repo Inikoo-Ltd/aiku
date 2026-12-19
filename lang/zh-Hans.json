@@ -39434,5 +39434,6 @@
     ":count warning": ":count 个警告",
     "Add at least one item to the order before you submit it.": "提交订单前，请至少添加一件商品。",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "提交订单前，请选择送货地址，或将订单设为自提。",
-    "How to send orders from the stock we keep for you, step by step.": "如何从我们为您保管的库存中发送订单，分步说明。"
+    "How to send orders from the stock we keep for you, step by step.": "如何从我们为您保管的库存中发送订单，分步说明。",
+    "The note could not be saved": "无法保存备注"
 }

@@ -4,7 +4,7 @@ import { QrcodeStream } from "vue-qrcode-reader"
 import axios from "axios"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import { ctrans } from "@/Composables/useTrans"
-import { notify } from "@kyvg/vue3-notification"
+import { router } from "@inertiajs/vue3"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faTimes, faCheck, faMapMarkerAlt, faSyncAlt, faCamera } from "@fal"
 import InputText from "primevue/inputtext"
@@ -109,11 +109,6 @@ const handleExpiredLogin = (e: any): boolean => {
 	}
 
 	errorMsg.value = ctrans("Your login has expired. Reloading so you can sign in again…")
-	notify({
-		title: ctrans("Login expired"),
-		text: errorMsg.value,
-		type: "error",
-	})
 	setTimeout(reloadPage, 2500)
 
 	return true
@@ -124,6 +119,21 @@ const cancelSuccessAutoClose = () => {
 		clearTimeout(successAutoCloseTimer)
 		successAutoCloseTimer = null
 	}
+}
+
+const notesError = ref<string | null>(null)
+
+const finishScan = () => {
+	cancelSuccessAutoClose()
+	showSuccessModal.value = false
+	notes.value = ""
+	notesError.value = null
+	clockingId.value = null
+	clockType.value = null
+	lastResult.value = null
+	router.reload({ only: ["clock_in_out"] })
+	shiftSchedulesRequest = fetchShiftSchedules()
+	detectMyLocation()
 }
 const shiftSchedules = ref<WorkSchedule[]>([])
 const selectedWorkScheduleId = ref<number | null>(null)
@@ -314,19 +324,14 @@ const onDetect = async (detectedCodes: DetectedCode[]) => {
 			workingHours.value = null
 		}
 
+		notesError.value = null
 		showSuccessModal.value = true
-		successAutoCloseTimer = setTimeout(reloadPage, 6000)
+		successAutoCloseTimer = setTimeout(finishScan, 6000)
 	} catch (e: any) {
 		if (handleExpiredLogin(e)) {
 			stopCamera()
 			return
 		}
-
-		notify({
-			title: ctrans("Failed Scan QR"),
-			text: e.response?.data?.message,
-			type: "error",
-		})
 
 		errorMsg.value = e.response?.data?.message || "QR invalid"
 		stopCamera()
@@ -365,39 +370,23 @@ watch(notes, cancelSuccessAutoClose)
 const notesPlaceholder = computed(() => ctrans("Input Notes"))
 
 const submitNotes = async () => {
-	if (!clockingId.value) return
+	const savingClockingId = clockingId.value
+	if (!savingClockingId) return
 
 	try {
-		await axios.patch(
-			route("grp.models.clocking-machine.clocking.notes.update", clockingId.value),
-			{
-				notes: notes.value.trim() || null,
-			}
-		)
-
-		showSuccessModal.value = false
-		notes.value = ""
-		clockingId.value = null
-		notify({
-			title: ctrans("Success"),
-			text: ctrans(`submit notes`),
-			type: "success",
+		await axios.patch(route("grp.models.clocking-machine.clocking.notes.update", savingClockingId), {
+			notes: notes.value.trim() || null,
 		})
 
-		reloadPage()
-	} catch (e: any) {
-		if (handleExpiredLogin(e)) {
-			return
+		if (clockingId.value === savingClockingId) {
+			finishScan()
 		}
+	} catch (e: any) {
+		if (clockingId.value !== savingClockingId) return
 
-		notify({
-			title: ctrans("Failed submit notes"),
-			text: e.response?.data?.message,
-			type: "error",
-		})
-
-		errorMsg.value = e.response?.data?.message || "Failed submit notes"
-		console.error(e)
+		notesError.value = handleExpiredLogin(e)
+			? errorMsg.value
+			: e.response?.data?.message || ctrans("The note could not be saved")
 	}
 }
 
@@ -538,17 +527,12 @@ const trackFunction = () => ({
 
 				<div class="w-full max-w-sm space-y-2 pt-4" @click.stop>
 					<InputText v-model="notes" class="w-full" :placeholder="notesPlaceholder" />
+					<p v-if="notesError" class="rounded-md bg-white px-3 py-1.5 text-xs text-red-600">{{ notesError }}</p>
 					<div class="flex gap-2">
 						<Button
 							:label="ctrans('Close')"
 							type="exit"
-							@click="
-								() => {
-									cancelSuccessAutoClose()
-									showSuccessModal = false
-									reloadPage()
-								}
-							"
+							@click="finishScan"
 							full />
 						<Button v-if="notes.trim()" :label="ctrans('Save note')" type="save" @click="submitNotes" full />
 					</div>
