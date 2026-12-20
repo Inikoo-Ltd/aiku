@@ -351,7 +351,7 @@ test('switching follow master on catches up the texts nobody reviewed or still i
     expect($family->refresh()->description)->toBe('Mydlá od človeka');
 });
 
-test('a translation that comes back as the master english keeps the shop text and fails the job so it is tried again, while a short brand name is taken as it is', function () {
+test('a translation that comes back as the master english keeps the shop text and flags it for a local check instead of failing the job, while a short brand name is taken as it is', function () {
     $this->shop->updateQuietly([
         'language_id' => Language::where('code', 'sk')->first()->id,
         'settings'    => array_merge($this->shop->settings ?? [], ['catalog' => ['product_follow_master' => true]]),
@@ -359,9 +359,10 @@ test('a translation that comes back as the master english keeps the shop text an
     $this->product->updateQuietly(['name' => 'levanduľové mydlo', 'description' => 'ručne písaný popis']);
     Translate::mock()->shouldReceive('handle')->andReturnUsing(fn (?string $text) => $text);
 
-    expect(fn () => UpdateMasterAsset::make()->action($this->masterAsset, ['description' => 'Handmade lavender soap with natural oils']))
-        ->toThrow(RuntimeException::class)
-        ->and($this->product->refresh()->description)->toBe('ručne písaný popis');
+    UpdateMasterAsset::make()->action($this->masterAsset, ['description' => 'Handmade lavender soap with natural oils']);
+
+    expect($this->product->refresh()->description)->toBe('ručne písaný popis')
+        ->and($this->product->data['needs_local_check'] ?? [])->toBe(['description' => true]);
 
     UpdateMasterAsset::make()->action($this->masterAsset, ['name' => 'Lavenda']);
 

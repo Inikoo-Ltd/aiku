@@ -5861,3 +5861,15 @@ test('automatic homepage banner takes over hand made banners nobody changed for 
         ->and(collect($loggedOut['web_blocks'])->pluck('type')->all())->toContain('banner')
         ->and(DB::table('staff_tasks')->where('data->kind', CheckWebsiteHomepageBanners::TASK_KIND)->where('data->website_id', $website->id)->where('status', 'done')->count())->toBe(1);
 })->depends('launch website');
+
+test('bot detection answers a boolean when its cached answer is missing or unusable', function () {
+    $human = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+    $bot   = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)';
+
+    Cache::put('bot_detection_v1:'.md5($human), 'stale', 60);
+
+    expect(\App\Actions\Web\WebsiteVisitor\IsBot::run($human))->toBeFalse()
+        ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($human))->toBeFalse()
+        ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($bot))->toBeTrue()
+        ->and(\App\Actions\Web\WebsiteVisitor\IsBot::run($bot))->toBeTrue();
+});

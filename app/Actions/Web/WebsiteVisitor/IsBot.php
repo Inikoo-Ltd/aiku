@@ -21,10 +21,10 @@ class IsBot
     {
         $cacheKey = 'bot_detection_v1:'.md5($userAgent);
 
-        if (Cache::has($cacheKey)) {
-            return Cache::get($cacheKey);
+        $cached = Cache::get($cacheKey);
+        if (is_bool($cached)) {
+            return $cached;
         }
-
 
         $botParser = new BotParser();
         $botParser->setUserAgent($userAgent);

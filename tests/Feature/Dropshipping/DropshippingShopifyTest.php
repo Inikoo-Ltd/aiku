@@ -1465,6 +1465,20 @@ test('a queued bulk price shopify refuses shows on the connected product in My P
         ->and(myProductsRowOf($portfolio)['message'])->toStartWith('Saved, but Shopify did not accept the price')->toContain('Price is too high');
 });
 
+test('a queued bulk price for a product removed meanwhile is dropped instead of failing the job', function () {
+    $realQueue = Queue::getFacadeRoot();
+    Queue::fake();
+    $shopifyUser = shopifyProductChannel($this, 'product-bulk-price-background-removed');
+    $portfolio   = StorePortfolio::make()->action($shopifyUser->customerSalesChannel, $this->product, []);
+    $portfolio->stats()->delete();
+    \App\Models\Dropshipping\Portfolio::whereKey($portfolio->id)->delete();
+    Queue::swap($realQueue);
+
+    \App\Actions\Retina\Dropshipping\Portfolio\UpdateAndUploadRetinaPortfolioPriceInBackground::dispatch($portfolio, ['pricing_type' => 'fixed', 'pricing_value' => 5]);
+
+    expect(\App\Models\Dropshipping\Portfolio::find($portfolio->id))->toBeNull();
+});
+
 test('a price refusal is cleared from the product once a later price is accepted', function () {
     Queue::fake();
     $shopifyUser = shopifyProductChannel($this, 'product-bulk-price-refusal-cleared');

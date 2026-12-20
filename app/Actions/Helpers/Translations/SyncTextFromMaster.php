@@ -21,7 +21,6 @@ use App\Models\Masters\MasterProductCategory;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\Concerns\AsAction;
-use RuntimeException;
 use Sentry;
 
 /**
@@ -30,8 +29,9 @@ use Sentry;
  * translating every shop inside the master's save timed out part way and left the later shops
  * behind for good. The master's current text is read when the job runs, so a later edit always
  * wins. A failed translation throws and the job is tried again: the page keeps its old text and
- * its review flag rather than taking the English source, and so does a translation that comes
- * back as the English source unchanged.
+ * its review flag rather than taking the English source. A translation that comes back as the
+ * English source unchanged also keeps the old text, and is flagged in data.needs_local_check so
+ * it shows in the shop's master changed list: nobody reads the failed jobs.
  */
 class SyncTextFromMaster
 {
@@ -54,8 +54,6 @@ class SyncTextFromMaster
      * @param array<int, string> $fields
      * @param bool $fromEnglishTranslation the master was edited through its translation form,
      *        which writes the English entry of the map and leaves the scalar column as it was
-     *
-     * @throws \RuntimeException when a translation came back as the English source, so the job is tried again
      */
     public function handle(Product|ProductCategory $model, array $fields, bool $fromEnglishTranslation = false): void
     {
@@ -68,10 +66,9 @@ class SyncTextFromMaster
         $english  = Language::where('code', 'en')->first();
         $language = $model->shop->language;
         $brief    = GetCatalogueTranslationBrief::run($language, $model instanceof Product ? $model->family : $model, $model->shop);
-        $echoed   = [];
         $localCheck = [];
 
-        $translate = function (string $field, ?string $text) use ($english, $language, $brief, &$echoed, &$localCheck): ?string {
+        $translate = function (string $field, ?string $text) use ($english, $language, $brief, &$localCheck): ?string {
             if (blank($text)) {
                 return $text;
             }
@@ -82,7 +79,7 @@ class SyncTextFromMaster
                 return null;
             }
             if ($language->code !== 'en' && $translated === $text && mb_strlen($text) >= self::ECHO_MIN_LENGTH) {
-                $echoed[] = $field;
+                $localCheck[$field] = true;
 
                 return null;
             }
@@ -148,10 +145,6 @@ class SyncTextFromMaster
         $needsLocalCheck = Arr::except($data['needs_local_check'] ?? [], $fields) + $localCheck;
         if ($needsLocalCheck !== ($data['needs_local_check'] ?? [])) {
             $model->updateQuietly(['data' => [...$data, 'needs_local_check' => $needsLocalCheck]]);
-        }
-
-        if ($echoed) {
-            throw new RuntimeException('Master text came back untranslated for '.class_basename($model).' '.$model->id.': '.implode(', ', $echoed));
         }
     }
 

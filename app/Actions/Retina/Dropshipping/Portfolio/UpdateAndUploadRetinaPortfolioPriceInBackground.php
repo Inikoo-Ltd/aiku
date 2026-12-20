@@ -18,6 +18,9 @@ class UpdateAndUploadRetinaPortfolioPriceInBackground
 
     public int $jobTries = 1;
 
+    /** A product the customer removed while the job waited has no price left to push. */
+    public bool $jobDeleteWhenMissingModels = true;
+
     /**
      * Nobody waits for this job, so a price the store refuses is kept on the product, where My Products shows it,
      * instead of being thrown.
