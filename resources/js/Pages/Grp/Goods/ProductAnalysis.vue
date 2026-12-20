@@ -251,7 +251,15 @@ const trend = (value: number | null): string => (value === null ? ctrans("n/a") 
 
 const trendClass = (value: number | null): string => (value === null ? "text-gray-400" : value >= 0 ? "text-green-600" : "text-red-600")
 
-const builtAt = computed(() => (props.built_at ? new Date(props.built_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""))
+const builtAt = computed(() => {
+    if (!props.built_at) {
+        return ""
+    }
+    const built = new Date(props.built_at)
+    const time = built.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+
+    return built.toDateString() === new Date().toDateString() ? time : `${built.toLocaleDateString([], { day: "numeric", month: "short" })} ${time}`
+})
 
 function formatPeriod(period: string): string {
     const date = new Date(period)
@@ -296,11 +304,11 @@ const dashboardRoute = (params: Record<string, string | undefined>): string => {
 const urgentPanelOpen = ref(false)
 const totalUrgent = computed(() => Object.values(props.urgent_actions?.counts ?? {}).reduce((sum, count) => sum + count, 0))
 
-const fieldClass = "[&.p-focus]:!border-[--app-accent] focus:!border-[--app-accent]"
+const fieldClass = "[&.p-focus]:!border-[var(--app-accent)] focus:!border-[var(--app-accent)]"
 
 const filterSelectPt = { label: { class: "!text-sm" } }
 
-const quickLookRowClass = "cursor-pointer transition-colors hover:bg-[--app-accent-soft] focus:bg-[--app-accent-soft] focus:outline-none"
+const quickLookRowClass = "cursor-pointer transition-colors hover:bg-[var(--app-accent-soft)] focus:bg-[var(--app-accent-soft)] focus:outline-none"
 
 const productQuickLookOpen = ref(false)
 const productQuickLook = ref<{ slug: string; code: string; tab: QuickLookTab } | null>(null)
@@ -389,38 +397,38 @@ function handleUrgentToggle(event: Event): void {
             :disabled="loading"
             @change="load()"
         />
-        <button v-if="hasFilters" type="button" class="rounded-md px-3 py-1.5 text-sm font-medium text-[--app-accent] transition-colors hover:bg-[--app-accent-soft]" @click="reset">{{ ctrans("Reset") }}</button>
+        <button v-if="hasFilters" type="button" class="rounded-md px-3 py-1.5 text-sm font-medium text-[var(--app-accent)] transition-colors hover:bg-[var(--app-accent-soft)]" @click="reset">{{ ctrans("Reset") }}</button>
     </div>
 
     <template v-if="summary && series && families_table && organisations_table && products_table && stock_trend && exceptions && urgent_actions && promotion_candidates && inbound && status_history">
     <div class="mx-4 mb-3 rounded-lg border border-gray-200" :class="{ 'opacity-60': loading }">
         <details :open="urgentPanelOpen" @toggle="handleUrgentToggle">
-            <summary class="group flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-900 transition-colors hover:bg-[--app-accent-soft]">
+            <summary class="group flex cursor-pointer items-center justify-between rounded-lg px-3 py-2.5 text-sm font-semibold text-gray-900 transition-colors hover:bg-[var(--app-accent-soft)]">
                 <span>{{ ctrans("Urgent actions") }} <span class="font-normal text-gray-500">{{ quantity(totalUrgent) }}</span></span>
-                <span class="rounded-md px-2 py-0.5 text-xs font-medium text-gray-500 transition-colors group-hover:text-[--app-accent]">{{ urgentPanelOpen ? ctrans("Hide") : ctrans("Show") }}</span>
+                <span class="rounded-md px-2 py-0.5 text-xs font-medium text-gray-500 transition-colors group-hover:text-[var(--app-accent)]">{{ urgentPanelOpen ? ctrans("Hide") : ctrans("Show") }}</span>
             </summary>
             <div class="grid grid-cols-1 gap-3 border-t border-gray-100 p-3 text-xs md:grid-cols-4">
                 <div>
                     <div class="mb-1 font-semibold text-red-600">{{ ctrans("Out of stock, no PO") }} <span class="text-gray-400">{{ urgent_actions.counts.oos_no_po }}</span></div>
-                    <Link v-for="item in urgent_actions.out_of_stock_no_po" :key="`oos-${item.stock_id}-${item.organisation}`" :href="dashboardRoute({ condition: 'oos_no_po', organisation: item.organisation, search: item.code })" class="-mx-1 block truncate rounded px-1 py-0.5 text-gray-700 transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent]">
+                    <Link v-for="item in urgent_actions.out_of_stock_no_po" :key="`oos-${item.stock_id}-${item.organisation}`" :href="dashboardRoute({ condition: 'oos_no_po', organisation: item.organisation, search: item.code })" class="-mx-1 block truncate rounded px-1 py-0.5 text-gray-700 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)]">
                         {{ item.organisation }} · {{ item.code }}
                     </Link>
                 </div>
                 <div>
                     <div class="mb-1 font-semibold text-amber-600">{{ ctrans("Understocked, no PO") }} <span class="text-gray-400">{{ urgent_actions.counts.low_no_po }}</span></div>
-                    <Link v-for="item in urgent_actions.understocked_no_po" :key="`low-${item.stock_id}-${item.organisation}`" :href="dashboardRoute({ condition: 'low_no_po', organisation: item.organisation, search: item.code })" class="-mx-1 block truncate rounded px-1 py-0.5 text-gray-700 transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent]">
+                    <Link v-for="item in urgent_actions.understocked_no_po" :key="`low-${item.stock_id}-${item.organisation}`" :href="dashboardRoute({ condition: 'low_no_po', organisation: item.organisation, search: item.code })" class="-mx-1 block truncate rounded px-1 py-0.5 text-gray-700 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)]">
                         {{ item.organisation }} · {{ item.code }}
                     </Link>
                 </div>
                 <div>
                     <div class="mb-1 font-semibold text-orange-600">{{ ctrans("Overdue inbound") }} <span class="text-gray-400">{{ urgent_actions.counts.overdue }}</span></div>
-                    <Link v-for="item in urgent_actions.overdue_inbound" :key="`overdue-${item.stock_id}-${item.organisation}`" :href="dashboardRoute({ organisation: item.organisation, search: item.code })" class="-mx-1 block truncate rounded px-1 py-0.5 text-gray-700 transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent]">
+                    <Link v-for="item in urgent_actions.overdue_inbound" :key="`overdue-${item.stock_id}-${item.organisation}`" :href="dashboardRoute({ organisation: item.organisation, search: item.code })" class="-mx-1 block truncate rounded px-1 py-0.5 text-gray-700 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)]">
                         {{ item.organisation }} · {{ item.code }} · {{ ctrans(":days d late", { days: item.days_overdue }) }}
                     </Link>
                 </div>
                 <div>
                     <div class="mb-1 font-semibold text-pink-600">{{ ctrans("Offline with stock") }} <span class="text-gray-400">{{ urgent_actions.counts.off }}</span></div>
-                    <Link v-for="item in urgent_actions.offline_with_stock" :key="`off-${item.stock_id}-${item.organisation}`" :href="dashboardRoute({ condition: 'off', organisation: item.organisation, search: item.code })" class="-mx-1 block truncate rounded px-1 py-0.5 text-gray-700 transition-colors hover:bg-[--app-accent-soft] hover:text-[--app-accent]">
+                    <Link v-for="item in urgent_actions.offline_with_stock" :key="`off-${item.stock_id}-${item.organisation}`" :href="dashboardRoute({ condition: 'off', organisation: item.organisation, search: item.code })" class="-mx-1 block truncate rounded px-1 py-0.5 text-gray-700 transition-colors hover:bg-[var(--app-accent-soft)] hover:text-[var(--app-accent)]">
                         {{ item.organisation }} · {{ item.code }}
                     </Link>
                 </div>
@@ -447,7 +455,7 @@ function handleUrgentToggle(event: Event): void {
 
     <div class="mx-4 mb-3 rounded-lg border border-gray-200 p-3" :class="{ 'opacity-60': loading }">
         <div class="mb-2 text-sm font-semibold text-gray-900">{{ ctrans("Sales over time, by organisation") }}</div>
-        <AnalysisLineChart v-if="series.length" :labels="salesChart.labels" :datasets="salesChart.datasets" />
+        <AnalysisLineChart v-if="series.length" :labels="salesChart.labels" :datasets="salesChart.datasets" :currency="currency_code" />
         <div v-else class="py-6 text-center text-xs text-gray-500">{{ ctrans("No sales in this window.") }}</div>
     </div>
 
@@ -530,7 +538,7 @@ function handleUrgentToggle(event: Event): void {
     <div class="mx-4 mb-3 rounded-lg border border-gray-200 p-3" :class="{ 'opacity-60': loading }">
         <div class="mb-1 text-sm font-semibold text-gray-900">{{ ctrans("Stock value & out-of-stock trend, by organisation") }}</div>
         <div class="mb-2 text-xs text-gray-500">{{ ctrans("On-hand unit quantity isn't tracked at group level; shown here is stock value at landed cost from the daily organisation snapshot.") }}</div>
-        <AnalysisLineChart v-if="stock_trend.length" :labels="stockTrendChart.labels" :datasets="stockTrendChart.datasets" />
+        <AnalysisLineChart v-if="stock_trend.length" :labels="stockTrendChart.labels" :datasets="stockTrendChart.datasets" :currency="currency_code" />
         <div v-else class="py-6 text-center text-xs text-gray-500">{{ ctrans("No stock history available for this window.") }}</div>
     </div>
 

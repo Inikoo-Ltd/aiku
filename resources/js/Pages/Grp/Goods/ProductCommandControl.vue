@@ -553,7 +553,14 @@ function filterFieldClass(key: keyof Filters): string[] {
     return [fieldClass, props.filters[key] ? activeFilterClass : ""]
 }
 
-const filterSelectPt = { label: { class: "!text-sm" } }
+const filterControlClass = "!h-[30px] !rounded-lg !border-gray-200 !bg-gray-50 !text-xs !shadow-none"
+
+const filterSelectPt = {
+    root: { class: filterControlClass },
+    label: { class: "!flex !items-center !py-0 !text-xs" },
+    dropdown: { class: "!w-8" },
+    clearIcon: { class: "!w-3" },
+}
 
 const supplierCountryOptions = computed(() =>
     (props.supplier_countries ?? []).map((country) => ({ value: country.code, label: `${country.name} (${country.count})` }))
@@ -707,7 +714,7 @@ function supplierPriceChangeLabel(count: number): string {
         </div>
     </div>
 
-    <div class="mx-4 mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
+    <div class="mx-4 mb-3 mt-2 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 p-2">
         <PillFilterBar
             v-tooltip="ctrans('Bad feedback against how often the product is ordered: the share of orders in the last 12 months that ended with the customer refunded or sent a replacement. Bad from 2%, severe from 5%, disaster from 10%, with at least 3 customers. What staff reported by hand is shown beside it and has its own card above')"
             :label="ctrans('Bad feedback')"
@@ -803,17 +810,17 @@ function supplierPriceChangeLabel(count: number): string {
         />
         <label
             v-tooltip="ctrans('Nothing in the warehouse and nothing on the way')"
-            class="flex cursor-pointer items-center gap-2 rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-700"
+            class="flex h-[30px] cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs text-gray-700"
             :class="filters.no_stock ? activeFilterClass : ''"
         >
-            <ToggleSwitch v-model="filterState.no_stock" :disabled="loading" :aria-label="ctrans('No stock')" @update:modelValue="load()" />
+            <ToggleSwitch v-model="filterState.no_stock" class="scale-75" :disabled="loading" :aria-label="ctrans('No stock')" @update:modelValue="load()" />
             {{ ctrans("No stock") }}
         </label>
         <InputText
             v-model="filterState.search"
             type="search"
-            class="min-w-64 flex-1 !text-sm"
-            :class="filterFieldClass('search')"
+            class="min-w-64 flex-1 !py-0"
+            :class="[filterControlClass, ...filterFieldClass('search')]"
             :placeholder="ctrans('Search code, description or family')"
             :aria-label="ctrans('Search code, description or family')"
             :disabled="loading"
@@ -828,33 +835,6 @@ function supplierPriceChangeLabel(count: number): string {
         >
             {{ ctrans("Reset") }}
         </button>
-    </div>
-
-    <div class="mx-4 mb-2 mt-3 flex flex-wrap items-center justify-between gap-2">
-        <div class="text-sm font-semibold text-gray-900">{{ ctrans("All products") }} <span v-if="pagination" class="ml-1 font-normal text-gray-500">{{ quantity(pagination.total) }}</span></div>
-        <div class="flex items-center gap-2">
-            <Select
-                v-model="filterState.period"
-                :options="periodOptions"
-                optionLabel="label"
-                optionValue="value"
-                class="w-44"
-                :class="fieldClass"
-                :pt="filterSelectPt"
-                :aria-label="ctrans('Period')"
-                :disabled="loading"
-                @change="load()"
-            />
-            <button
-                type="button"
-                class="flex items-center gap-1.5 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-gray-700 shadow-sm transition-colors hover:bg-gray-50 hover:text-gray-900"
-                :aria-label="ctrans('Export')"
-                @click="exportCsv"
-            >
-                <FontAwesomeIcon :icon="['fal', 'download']" fixed-width />
-                {{ ctrans("Export") }}
-            </button>
-        </div>
     </div>
 
     <div v-if="!rows || !organisations" class="mx-4 mb-8 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
@@ -903,6 +883,29 @@ function supplierPriceChangeLabel(count: number): string {
             :isParentLoading="loading"
             @onSelectRow="onSelectRow"
         >
+            <template #tableExtraAction>
+                <Select
+                    v-model="filterState.period"
+                    :options="periodOptions"
+                    optionLabel="label"
+                    optionValue="value"
+                    class="w-40"
+                    :class="fieldClass"
+                    :pt="filterSelectPt"
+                    :aria-label="ctrans('Period')"
+                    :disabled="loading"
+                    @change="load()"
+                />
+                <button
+                    type="button"
+                    class="flex h-[30px] items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-2.5 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900"
+                    :aria-label="ctrans('Export')"
+                    @click="exportCsv"
+                >
+                    <FontAwesomeIcon :icon="['fal', 'download']" fixed-width />
+                    {{ ctrans("Export") }}
+                </button>
+            </template>
             <template #cell(image_thumbnail)="{ item: row }">
                 <ZoomableImage :src="row.image_thumbnail" :full="row.image_full" :alt="row.code" class="h-10 w-10" />
             </template>
@@ -1216,5 +1219,15 @@ function supplierPriceChangeLabel(count: number): string {
 
 .compact-table :deep(tbody td:first-child > svg) {
     padding: 0;
+}
+
+.compact-table :deep(thead tr > div:first-child:has(svg)) {
+    padding-left: 0.4rem;
+}
+
+.compact-table :deep(thead th svg[sorted].absolute) {
+    left: auto;
+    right: 100%;
+    margin: 0 0.375rem 0 0;
 }
 </style>

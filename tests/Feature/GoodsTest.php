@@ -203,7 +203,22 @@ test('show ingredient', function (Ingredient $ingredient) {
         );
 })->depends('update ingredient');
 
+test("UI Show Goods Dashboard sends its data with the page once the cache is warm", function () {
+    ShowGoodsDashboard::make()->forGroup($this->group)->dataset();
+
+    get(route("grp.goods.dashboard", ["condition" => "oos", "sort" => "code"]))->assertInertia(
+        fn (AssertableInertia $page) => $page
+            ->component("Goods/ProductCommandControl")
+            ->has("kpis")
+            ->has("rows")
+            ->has("organisations")
+            ->has("pagination")
+    );
+});
+
 test("UI Show Goods Dashboard", function () {
+    Cache::forget(ShowGoodsDashboard::cacheKey($this->group->id));
+
     $response = get(route("grp.goods.dashboard", ["condition" => "oos", "sort" => "code"]));
 
     $response->assertInertia(function (AssertableInertia $page) {
@@ -1932,6 +1947,18 @@ describe('Product analysis view', function () {
             ->and(collect($result['exceptions']['offline'])->pluck('code'))->toContain('GA-OFF')
             ->and(collect($result['promotion_candidates'])->firstWhere('code', 'GA-SELL')['slug'])->toBe($stockSell->slug)
             ->and(collect($result['exceptions']['offline'])->firstWhere('code', 'GA-OFF')['slug'])->toBe($stockOff->slug);
+    });
+
+    test('analysis serves its last copy once it is past fresh instead of rebuilding inside the request', function () {
+        Cache::forget(ShowGoodsAnalysis::cacheKey($this->group->id, 'month'));
+
+        $first = ShowGoodsAnalysis::make()->forGroup($this->group)->handle(['granularity' => 'month']);
+
+        $this->travel(30)->minutes();
+
+        $second = ShowGoodsAnalysis::make()->forGroup($this->group)->handle(['granularity' => 'month']);
+
+        expect($second['built_at'])->toBe($first['built_at']);
     });
 
     test('status change history rows carry the stock slug for the quick look', function () {

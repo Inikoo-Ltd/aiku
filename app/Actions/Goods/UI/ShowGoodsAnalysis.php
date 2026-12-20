@@ -42,7 +42,7 @@ class ShowGoodsAnalysis extends OrgAction
     use AsAction;
     use WithInertia;
 
-    private const int CACHE_MINUTES = 20;
+    private const array CACHE_FRESH_AND_STALE_SECONDS = [1200, 604800];
 
     public const array GRANULARITIES = ['month', 'quarter', 'year'];
 
@@ -131,12 +131,12 @@ class ShowGoodsAnalysis extends OrgAction
         ];
     }
 
-    // ponytail: whole matrix cached per granularity, filtered in memory per request, same shape as ShowGoodsDashboard
+    // ponytail: whole matrix cached per granularity, filtered in memory per request; a stale copy is served while it rebuilds after the response
     private function dataset(string $granularity): array
     {
-        return json_decode(gzuncompress(Cache::remember(
+        return json_decode(gzuncompress(Cache::flexible(
             self::cacheKey($this->group->id, $granularity),
-            now()->addMinutes(self::CACHE_MINUTES),
+            self::CACHE_FRESH_AND_STALE_SECONDS,
             fn () => gzcompress(json_encode($this->buildDataset($granularity)))
         )), true);
     }

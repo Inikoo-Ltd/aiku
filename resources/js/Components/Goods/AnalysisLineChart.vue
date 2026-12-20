@@ -15,7 +15,15 @@ const props = defineProps<{
     labels: string[]
     datasets: { label: string; data: (number | null)[]; color: string }[]
     height?: number
+    currency?: string
 }>()
+
+const formatValue = (value: number, compact: boolean): string =>
+    new Intl.NumberFormat("en-GB", {
+        ...(props.currency ? { style: "currency" as const, currency: props.currency } : {}),
+        notation: compact ? "compact" : "standard",
+        maximumFractionDigits: compact ? 1 : 0,
+    }).format(value)
 
 const chartData = computed(() => ({
     labels: props.labels,
@@ -25,25 +33,31 @@ const chartData = computed(() => ({
         borderColor: dataset.color,
         backgroundColor: dataset.color,
         fill: false,
-        tension: 0.3,
-        pointRadius: 0,
+        tension: 0,
+        pointRadius: 2,
         pointHoverRadius: 3,
         borderWidth: 2,
     })),
 }))
 
-const chartOptions = {
+const chartOptions = computed(() => ({
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: "index" as const, intersect: false },
     plugins: {
         legend: { display: true, labels: { boxWidth: 10, font: { size: 10 } } },
+        tooltip: {
+            callbacks: {
+                label: (context: { dataset: { label?: string }; parsed: { y: number | null } }) =>
+                    `${context.dataset.label}: ${context.parsed.y === null ? "-" : formatValue(context.parsed.y, false)}`,
+            },
+        },
     },
     scales: {
         x: { grid: { display: false }, ticks: { font: { size: 10 }, maxRotation: 0, autoSkipPadding: 12 } },
-        y: { ticks: { font: { size: 10 } } },
+        y: { ticks: { font: { size: 10 }, callback: (value: number | string) => formatValue(Number(value), true) } },
     },
-}
+}))
 </script>
 
 <template>

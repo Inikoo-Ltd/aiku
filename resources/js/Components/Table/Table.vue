@@ -1559,11 +1559,11 @@ const getSeverity = (type?: string) => {
                                     <slot v-if="isCheckBox" :name="`header-checkbox`"
                                         :header="{ value : compIsAllChecked , onClick : onClickSelectAll }">
                                         <div @click="() => onClickSelectAll(compIsAllChecked)"
-                                            class="py-1.5 cursor-pointer">
-                                            <FontAwesomeIcon v-if="compIsAllChecked" icon='fal fa-check-square'
-                                                class='mx-auto block h-5 my-auto' fixed-width aria-hidden='true' />
+                                            class="cursor-pointer">
+                                            <FontAwesomeIcon v-if="compIsAllChecked" icon='fas fa-check-square'
+                                                class='text-green-500 my-2 text-lg mx-auto block' fixed-width aria-hidden='true' />
                                             <FontAwesomeIcon v-else icon='fal fa-square'
-                                                class='mx-auto block h-5 my-auto' fixed-width aria-hidden='true' />
+                                                class='text-gray-500 hover:text-gray-700 my-2 text-lg mx-auto block' fixed-width aria-hidden='true' />
                                         </div>
                                     </slot>
 

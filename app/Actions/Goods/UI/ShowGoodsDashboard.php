@@ -322,7 +322,7 @@ class ShowGoodsDashboard extends OrgAction
         }
         unset($row);
 
-        $inView = array_values(array_filter($rows, fn (array $row) => $this->matches($row, $filters)));
+        $inView = array_values(array_filter($rows, $this->matcher($filters)));
 
         $condition    = Arr::get($filters, 'condition');
         $organisation = Arr::get($filters, 'organisation');
@@ -339,7 +339,7 @@ class ShowGoodsDashboard extends OrgAction
     }
 
     /**
-     * matches() drops a row whose every organisation retired the stock unless the state filter is
+     * matcher() drops a row whose every organisation retired the stock unless the state filter is
      * discontinued or a search is typed, so only then are those rows read at all.
      */
     private function canShowRetired(array $filters): bool
@@ -778,6 +778,7 @@ class ShowGoodsDashboard extends OrgAction
     {
         return function (InertiaTable $table) {
             $table
+                ->withLabelRecord([__('Master SKO'), __('Master SKOs')])
                 ->withEmptyState(['title' => __('No products match these filters.')])
                 ->column(key: 'image_thumbnail', label: '', canBeHidden: false)
                 ->column(key: 'code', label: __('Code — description'), canBeHidden: false, sortable: true)
@@ -1432,37 +1433,46 @@ class ShowGoodsDashboard extends OrgAction
         return $organisation ? Arr::only($row['organisations'], [$organisation]) : $row['organisations'];
     }
 
-    private function matches(array $row, array $filters): bool
+    /**
+     * The filter values are read once here rather than once per row: the catalogue has ~19k rows.
+     */
+    private function matcher(array $filters): Closure
     {
-        $organisation = Arr::get($filters, 'organisation');
-        $family       = Arr::get($filters, 'family');
-        $state        = Arr::get($filters, 'state');
-        $search       = trim((string) Arr::get($filters, 'search'));
-        $supplierCountry = Arr::get($filters, 'supplier_country');
-
-        if ($supplierCountry && !in_array(strtoupper($supplierCountry), $row['supplier_countries'], true)) {
-            return false;
-        }
-
-        $scopedCells = $this->scopedCells($row, $organisation);
-
-        if (Arr::get($filters, 'no_stock') && !$this->hasNoStock($scopedCells)) {
-            return false;
-        }
-
+        $organisation    = Arr::get($filters, 'organisation');
+        $family          = Arr::get($filters, 'family');
+        $state           = Arr::get($filters, 'state');
+        $search          = trim((string) Arr::get($filters, 'search'));
+        $supplierCountry = Arr::get($filters, 'supplier_country') ? strtoupper(Arr::get($filters, 'supplier_country')) : null;
+        $noStock         = (bool) Arr::get($filters, 'no_stock');
         $notOrderedYears = (int) Arr::get($filters, 'not_ordered_years');
-        if ($notOrderedYears && !$this->notOrderedSince($scopedCells, now()->subYears($notOrderedYears)->toDateString())) {
-            return false;
-        }
+        $notOrderedSince = $notOrderedYears ? now()->subYears($notOrderedYears)->toDateString() : null;
+        $showRetired     = $state === OrgStockStateEnum::DISCONTINUED->value || $search !== '';
 
-        if ($row['all_retired'] && $state !== OrgStockStateEnum::DISCONTINUED->value && $search === '') {
-            return false;
-        }
+        return function (array $row) use ($organisation, $family, $state, $search, $supplierCountry, $noStock, $notOrderedSince, $showRetired): bool {
+            if ($supplierCountry && !in_array($supplierCountry, $row['supplier_countries'], true)) {
+                return false;
+            }
 
-        return (!$organisation || isset($row['organisations'][$organisation]))
-            && (!$family || $row['family_code'] === $family)
-            && (!$state || $row['state'] === $state)
-            && ($search === '' || Str::contains($row['code'].' '.$row['name'].' '.$row['family_code'], $search, ignoreCase: true));
+            if ($noStock || $notOrderedSince) {
+                $scopedCells = $this->scopedCells($row, $organisation);
+
+                if ($noStock && !$this->hasNoStock($scopedCells)) {
+                    return false;
+                }
+                if ($notOrderedSince && !$this->notOrderedSince($scopedCells, $notOrderedSince)) {
+                    return false;
+                }
+            }
+
+            if ($row['all_retired'] && !$showRetired) {
+                return false;
+            }
+
+            return (!$organisation || isset($row['organisations'][$organisation]))
+                && (!$family || $row['family_code'] === $family)
+                && (!$state || $row['state'] === $state)
+                && ($search === '' || Str::contains($row['code'].' '.$row['name'].' '.$row['family_code'], $search, ignoreCase: true));
+        };
     }
 
     private function hasNoStock(array $cells): bool
@@ -1558,20 +1568,26 @@ class ShowGoodsDashboard extends OrgAction
         return $row['price_requests'] > 0 || $row['quantity_requests'] > 0 || $row['supplier_price_changes'] > 0;
     }
 
+    /**
+     * Nulls always last, whatever the direction; ties keep their catalogue order. array_multisort
+     * over extracted columns rather than usort with a closure: ~10x faster on ~19k rows.
+     */
     private function sort(array &$rows, string $sort): void
     {
+        if (!$rows) {
+            return;
+        }
+
         $descending = str_starts_with($sort, '-');
         $field      = ['code' => 'code', 'sales' => 'sales', 'trend' => 'trend', 'cover' => 'cover_weeks', 'suggestions' => 'suggestions', 'complaints' => 'complaint_customers', 'feedback' => 'feedback'][ltrim($sort, '-')];
 
-        usort($rows, function (array $a, array $b) use ($field, $descending) {
-            if ($a[$field] === null || $b[$field] === null) {
-                return ($a[$field] === null) <=> ($b[$field] === null);
-            }
+        $values  = array_column($rows, $field);
+        $isNull  = array_map(fn ($value) => (int) ($value === null), $values);
+        $order   = range(0, count($rows) - 1);
+        $flags   = $field === 'code' ? SORT_NATURAL | SORT_FLAG_CASE : SORT_NUMERIC;
+        $values  = $field === 'code' ? $values : array_map(fn ($value) => $value ?? 0, $values);
 
-            $comparison = $field === 'code' ? strnatcasecmp($a[$field], $b[$field]) : $a[$field] <=> $b[$field];
-
-            return $descending ? -$comparison : $comparison;
-        });
+        array_multisort($isNull, SORT_ASC, SORT_NUMERIC, $values, $descending ? SORT_DESC : SORT_ASC, $flags, $order, SORT_ASC, SORT_NUMERIC, $rows);
     }
 
     private function kpis(array $rows, ?string $organisation): array
@@ -1638,9 +1654,10 @@ class ShowGoodsDashboard extends OrgAction
     public function htmlResponse(array $filters, ActionRequest $request): Response
     {
         $dashboard = null;
-        $deferred  = [];
+        $dashboardProps = [];
+        $warm      = Cache::has(self::cacheKey($this->group->id));
         foreach (self::DEFERRED_PROPS as $prop) {
-            $deferred[$prop] = Inertia::defer(function () use (&$dashboard, $filters, $prop) {
+            $resolve = function () use (&$dashboard, $filters, $prop) {
                 $dashboard ??= $this->handle($filters);
 
                 if ($prop === 'rows') {
@@ -1654,14 +1671,16 @@ class ShowGoodsDashboard extends OrgAction
                 }
 
                 return $dashboard[$prop];
-            }, 'dashboard');
+            };
+
+            $dashboardProps[$prop] = $warm ? $resolve : Inertia::defer($resolve, 'dashboard');
         }
 
         $normalisedFilters = $this->normalisedFilters($filters);
 
         return Inertia::render(
             'Goods/ProductCommandControl',
-            array_merge($deferred, [
+            array_merge($dashboardProps, [
                 'period'      => $normalisedFilters['period'],
                 'periods'     => self::PERIODS,
                 'filters'     => $normalisedFilters,
