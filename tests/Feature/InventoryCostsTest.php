@@ -824,6 +824,12 @@ describe('nightly stock value check', function () {
         \App\Actions\Inventory\OrgStock\CheckStockValues::make()->handle($this->organisation, route: true);
         expect($finding->refresh()->ticket_id)->toBe($ticketId);
 
+        $finding->ticket->update(['status' => \App\Enums\Helpers\Ticket\TicketStatusEnum::RESOLVED]);
+        \App\Actions\Inventory\OrgStock\CheckStockValues::make()->handle($this->organisation, route: true);
+        expect($finding->refresh()->ticket_id)->toBe($ticketId)
+            ->and(\App\Models\Helpers\Ticket::where('type', \App\Enums\Helpers\Ticket\TicketTypeEnum::PREMONITION)->where('description', 'like', '%'.$orgStock->code.'%')->count())->toBe(1);
+        $finding->ticket->update(['status' => \App\Enums\Helpers\Ticket\TicketStatusEnum::IN_PROGRESS]);
+
         $orgStock->updateQuietly(['sku_value' => 1]);
         \App\Actions\Inventory\OrgStock\CheckStockValues::make()->handle($this->organisation, route: true);
 
