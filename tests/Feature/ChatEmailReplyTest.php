@@ -1665,9 +1665,11 @@ test('a shop starts with ten customer email templates that staff edit and send w
     $this->get(route('grp.org.shops.show.crm.customers.show', [$this->shop->organisation->slug, $this->shop->slug, $customer->slug]))
         ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
             ->where('can_email_customer', true)
-            ->has('email_templates', 10)
-            ->where('email_templates.0.subject', 'Your basket at {shop_name}')
-            ->where('email_template_values.{contact_name}', 'Matt Shaw'));
+            ->missing('email_templates')
+            ->reloadOnly(['email_templates', 'email_template_values'], fn (\Inertia\Testing\AssertableInertia $reload) => $reload
+                ->has('email_templates', 10)
+                ->where('email_templates.0.subject', 'Your basket at {shop_name}')
+                ->where('email_template_values.{contact_name}', 'Matt Shaw')));
 
     $sent = $session->messages()->first()->message_text;
     expect(Arr::get($session->metadata, 'email_subject'))->toBe('Your basket at '.$this->shop->name)
