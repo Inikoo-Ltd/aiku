@@ -707,10 +707,16 @@ class MatchBankTransactions
             return [];
         }
 
+        $customer = $this->onlyCustomerNamed($bankTransaction->organisation_id, $payer);
+        if (!$customer) {
+            return [];
+        }
+
         $received = round((float)$bankTransaction->amount, 2);
         $bookedAt = $bankTransaction->booked_at;
 
         $suggestions = Order::query()
+            ->where('orders.customer_id', $customer->id)
             ->where('orders.organisation_id', $bankTransaction->organisation_id)
             ->where('orders.currency_id', $bankTransaction->currency_id)
             ->whereNotIn('orders.state', [OrderStateEnum::CANCELLED, OrderStateEnum::CREATING])
@@ -728,18 +734,7 @@ class MatchBankTransactions
                 ->where(fn ($query) => $query->whereNull('others.match_state')->orWhereNotIn('others.match_state', [BankTransactionMatchStateEnum::DISMISSED, BankTransactionMatchStateEnum::UNMATCHED]))
                 ->where(fn ($query) => $query->whereColumn('others.order_id', 'orders.id')
                     ->orWhereRaw("others.match_data->'order_ids' @> to_jsonb(orders.id)")))
-            ->get();
-        if ($suggestions->isEmpty()) {
-            return [];
-        }
-
-        $customer = $this->onlyCustomerNamed($bankTransaction->organisation_id, $payer);
-        if (!$customer) {
-            return [];
-        }
-
-        $suggestions = $suggestions
-            ->where('customer_id', $customer->id)
+            ->get()
             ->map(function (Order $order) use ($bankTransaction, $received, $customer) {
                 $owed = $order->amountStillToPay();
                 $kind = match (true) {
@@ -818,7 +813,12 @@ class MatchBankTransactions
      */
     private function onlyCustomerNamed(int $organisationId, array $payer): ?Customer
     {
-        return $this->onlyCustomerNamed[$organisationId.'|'.implode(' ', $payer)] ??= (function () use ($organisationId, $payer) {
+        $key = $organisationId.'|'.implode(' ', $payer);
+        if (array_key_exists($key, $this->onlyCustomerNamed)) {
+            return $this->onlyCustomerNamed[$key];
+        }
+
+        return $this->onlyCustomerNamed[$key] = (function () use ($organisationId, $payer) {
             $letters  = mb_str_split($payer[0]);
             $spellings = array_unique(['%'.$payer[0].'%', '%'.implode('.', $letters).'%', '%'.implode(' ', $letters).'%']);
             $holding  = Customer::where('organisation_id', $organisationId)

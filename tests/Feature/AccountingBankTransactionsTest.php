@@ -3911,6 +3911,21 @@ test('a line naming no order suggests orders of a customer named like the payer,
         ->and($matcher->suggestedOrders($smithPayer->refresh()))->toBe([])
         ->and($matcher->suggestedOrders($particle->refresh()))->toBe([]);
 
+    $customerLookups = function (int $lines) use ($twoCustomers) {
+        $matcher = MatchBankTransactions::make();
+        \Illuminate\Support\Facades\DB::flushQueryLog();
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        for ($i = 0; $i < $lines; $i++) {
+            $matcher->suggestedOrders($twoCustomers);
+        }
+        $count = collect(\Illuminate\Support\Facades\DB::getQueryLog())->filter(fn (array $query) => str_contains($query['query'], 'from "customers"'))->count();
+        \Illuminate\Support\Facades\DB::disableQueryLog();
+
+        return $count;
+    };
+    expect($customerLookups(1))->toBe(1)
+        ->and($customerLookups(5))->toBe(1);
+
     $dialogCandidates = \App\Actions\Accounting\BankTransaction\Json\GetBankTransactionOrderCandidates::make()->handle($pays, '', byPayer: true);
     expect($dialogCandidates[0])->toMatchArray(['id' => $owing->id, 'amount_matches' => true])
         ->and(collect($dialogCandidates)->where('amount_matches', true)->count())->toBe(1);
