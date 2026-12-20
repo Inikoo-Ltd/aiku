@@ -207,8 +207,8 @@ class IndexPalletsInReturnPalletWholePallets extends OrgAction
 
             if (!$request->user() instanceof WebUser) {
                 if (in_array($palletReturn->state, [PalletReturnStateEnum::PICKED, PalletReturnStateEnum::DISPATCHED], true)) {
-                    $table->column(key: 'pickings', label: 'Pickings', canBeHidden: false, searchable: true);
-                    $table->column(key: 'picked', label: 'Picked', canBeHidden: false, searchable: true);
+                    $table->column(key: 'pickings', label: __('Pickings'), canBeHidden: false, searchable: true);
+                    $table->column(key: 'picked', label: __('Picked'), canBeHidden: false, searchable: true);
                 } else {
                     $table->column(key: 'location', label: __('Location'), canBeHidden: false, searchable: true);
                 }
@@ -217,7 +217,7 @@ class IndexPalletsInReturnPalletWholePallets extends OrgAction
 
 
             if ($palletReturn->state === PalletReturnStateEnum::PICKING) {
-                $table->column(key: 'actions', label: 'Actions', canBeHidden: false, searchable: true);
+                $table->column(key: 'actions', label: __('Actions'), canBeHidden: false, searchable: true);
             }
 
 

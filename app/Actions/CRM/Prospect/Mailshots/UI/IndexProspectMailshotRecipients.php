@@ -53,7 +53,7 @@ class IndexProspectMailshotRecipients extends OrgAction
                     ->name($prefix)
                     ->pageName($prefix . 'Page');
             }
-            $table->column(key: 'state', label: 'State', canBeHidden: false, type: 'icon');
+            $table->column(key: 'state', label: __('State'), canBeHidden: false, type: 'icon');
             $table->column(key: 'prospect_name', label: __('Prospect'), canBeHidden: false, sortable: true);
             $table->column(key: 'email_address', label: __('Email'), canBeHidden: false, sortable: true);
             $table->column(key: 'sent_at', label: __('Sent Date'), canBeHidden: false, sortable: true);

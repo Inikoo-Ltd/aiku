@@ -498,7 +498,7 @@ class IndexMasterProducts extends OrgAction
                 $table
                     ->column(key: 'image_thumbnail', label: '', type: 'avatar')
                     ->column(key: 'code', label: __('Code'), sortable: !$sortByIndex);
-                $table->column(key: 'variant_slug', label: 'Variant', sortable: !$sortByIndex);
+                $table->column(key: 'variant_slug', label: __('Variant'), sortable: !$sortByIndex);
 
 
                 $table

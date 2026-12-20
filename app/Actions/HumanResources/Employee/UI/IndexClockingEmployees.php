@@ -545,7 +545,7 @@ class IndexClockingEmployees extends OrgAction
                 ->column(key: 'approval_progress', label: __('Progress Approval'))
                 ->column(key: 'status_label', label: __('Status'))
                 ->column(key: 'reason', label: __('Reason'))
-                ->column(key: 'actions', label: 'Actions');
+                ->column(key: 'actions', label: __('Actions'));
             $table->defaultSort('-start_date');
         };
     }

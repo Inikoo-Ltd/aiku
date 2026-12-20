@@ -121,10 +121,10 @@ class IndexTimeTrackers extends OrgAction
                 )
                 ->column(key: 'starts_at', label: __('Clocked in'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'ends_at', label: __('Clocked out'), canBeHidden: false, sortable: true, searchable: true)
-                ->column(key: 'status', label: 'Status', type: 'icon');
+                ->column(key: 'status', label: __('Status'), type: 'icon');
 
             if ($showActions) {
-                $table->column(key: 'action', label: 'Action', type: 'icon');
+                $table->column(key: 'action', label: __('Action'), type: 'icon');
             }
 
             $table->defaultSort('starts_at');

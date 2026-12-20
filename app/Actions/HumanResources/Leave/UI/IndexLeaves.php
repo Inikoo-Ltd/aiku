@@ -118,7 +118,7 @@ class IndexLeaves extends OrgAction
                 ->column(key: 'duration_days', label: __('Days'))
                 ->column(key: 'status_label', label: __('Status'))
                 ->column(key: 'reason', label: __('Reason'))
-                ->column(key: 'actions', label: 'Actions')
+                ->column(key: 'actions', label: __('Actions'))
                 ->defaultSort('start_date');
         };
     }

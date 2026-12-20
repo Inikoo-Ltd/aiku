@@ -43,7 +43,7 @@ class IndexRetinaBundles extends RetinaAction
                     'count' => $parent->number_bundles
                 ]);
 
-            $table->column(key: 'image', label: 'Image', canBeHidden: false, searchable: true);
+            $table->column(key: 'image', label: __('Image'), canBeHidden: false, searchable: true);
             $table->column(key: 'name', label: __('Bundle'), canBeHidden: false, sortable: true, searchable: true);
 
             if ($parent->platform->type == PlatformTypeEnum::MANUAL) {
