@@ -151,7 +151,7 @@ class GetPalletsInReturnPalletWholePallets extends OrgAction
             }
 
 
-            $table->column(key: 'actions', label: 'actions', canBeHidden: false, searchable: true);
+            $table->column(key: 'actions', label: __('Actions'), canBeHidden: false, searchable: true);
 
 
             $table->defaultSort('reference');

@@ -223,7 +223,7 @@ class IndexOrgStockMovements extends OrgAction
                 ->column(key: 'type', label: __('Type'), sortable: true);
 
             $table
-                ->column(key: 'reason', label: 'Reason', align: 'left', searchable: true, sortable: true);
+                ->column(key: 'reason', label: __('Reason'), align: 'left', searchable: true, sortable: true);
 
             if (!($parent instanceof Location)) {
                 $table->column(key: 'location_code', label: __('Location'));

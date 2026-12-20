@@ -224,19 +224,19 @@ class IndexStockFamilies extends OrgAction
                         ] : null
                     ]
                 )
-                ->column(key: 'code', label: 'code', canBeHidden: false, sortable: true, searchable: true)
+                ->column(key: 'code', label: __('Code'), canBeHidden: false, sortable: true, searchable: true)
                 ->column(key: 'name', label: __('Name'), canBeHidden: false, sortable: true, searchable: true);
 
             if ($sales) {
                 $table->betweenDates(['date'])
-                    ->column(key: 'number_current_stocks', label: 'SKOs', tooltip: __('Current SKOs'), canBeHidden: false, sortable: true)
+                    ->column(key: 'number_current_stocks', label: __('SKOs'), tooltip: __('Current SKOs'), canBeHidden: false, sortable: true)
                     ->column(key: 'invoices', label: __('Invoices'), canBeHidden: false, sortable: true, align: 'right')
                     ->column(key: 'invoices_delta', label: __('Δ 1Y'), canBeHidden: false, sortable: false, align: 'right')
                     ->column(key: 'sales_grp_currency_external', label: __('Sales'), canBeHidden: false, sortable: true, align: 'right')
                     ->column(key: 'sales_grp_currency_external_delta', label: __('Δ 1Y'), canBeHidden: false, sortable: false, align: 'right');
             } else {
                 $table->dateInterval($this->dateInterval)
-                    ->column(key: 'number_current_stocks', label: 'SKOs', tooltip: __('Current SKOs'), canBeHidden: false, sortable: true)
+                    ->column(key: 'number_current_stocks', label: __('SKOs'), tooltip: __('Current SKOs'), canBeHidden: false, sortable: true)
                     ->column(key: 'revenue_grp_currency', label: __('Revenue'), tooltip: __('Revenue'), sortable: true, align: 'right')
                     ->defaultSort('code');
             }

@@ -76,8 +76,8 @@ class IndexDispatchedEmailsInOrder extends OrgAction
                     ->pageName($prefix . 'Page');
             }
             $table->column(key: 'type', label: '', canBeHidden: false, type: 'icon');
-            $table->column(key: 'state', label: 'State', canBeHidden: false, type: 'icon');
-            $table->column(key: 'subject', label: 'Subject', canBeHidden: false, sortable: true);
+            $table->column(key: 'state', label: __('State'), canBeHidden: false, type: 'icon');
+            $table->column(key: 'subject', label: __('Subject'), canBeHidden: false, sortable: true);
             $table->column(key: 'email_address', label: __('Email'), canBeHidden: false, sortable: true);
             $table->column(key: 'sent_at', label: __('Sent Date'), canBeHidden: false, sortable: true);
             $table->column(key: 'number_email_tracking_events', label: __('Events'), canBeHidden: false, sortable: true);

@@ -130,7 +130,7 @@ class IndexClockings extends OrgAction
                 ->defaultSort('clocked_at', 'desc');
 
             if ($showActions && class_basename($parent) == 'Timesheet') {
-                $table->column(key: 'actions', label: 'Actions');
+                $table->column(key: 'actions', label: __('Actions'));
             }
         };
     }

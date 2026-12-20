@@ -175,24 +175,24 @@ class IndexPackerPerformanceReport extends OrgAction
                 )
                 ->betweenDates(['created_at']);
 
-            $table->column(key: 'name', label: 'Name', sortable: true);
-            $table->column(key: 'deliveries', label: 'Deliveries', sortable: true, type: 'number');
-            $table->column(key: 'items', label: 'Items', sortable: true, type: 'number');
-            $table->column(key: 'hours', label: 'Hours', sortable: true, type: 'number');
+            $table->column(key: 'name', label: __('Name'), sortable: true);
+            $table->column(key: 'deliveries', label: __('Deliveries'), sortable: true, type: 'number');
+            $table->column(key: 'items', label: __('Items'), sortable: true, type: 'number');
+            $table->column(key: 'hours', label: __('Hours'), sortable: true, type: 'number');
 
             if ($prefix == PerformanceReportTabsEnum::OVERVIEW->value) {
-                $table->column(key: 'dp', label: 'DP', sortable: true, type: 'number');
-                $table->column(key: 'dp_percentage', label: 'DP %', sortable: true, type: 'percentage');
-                $table->column(key: 'dp_per_hour', label: 'DP/Hour', sortable: true, type: 'number');
-                $table->column(key: 'issues', label: 'Issues', sortable: true, type: 'number');
-                $table->column(key: 'issues_percentage', label: 'Issues %', sortable: true, type: 'percentage');
+                $table->column(key: 'dp', label: __('DP'), sortable: true, type: 'number');
+                $table->column(key: 'dp_percentage', label: __('DP %'), sortable: true, type: 'percentage');
+                $table->column(key: 'dp_per_hour', label: __('DP/Hour'), sortable: true, type: 'number');
+                $table->column(key: 'issues', label: __('Issues'), sortable: true, type: 'number');
+                $table->column(key: 'issues_percentage', label: __('Issues %'), sortable: true, type: 'percentage');
             }
 
             if ($prefix == PerformanceReportTabsEnum::BONUS->value) {
-                $table->column(key: 'cartons', label: 'Cartons', sortable: true, type: 'number');
-                $table->column(key: 'bonus', label: 'Bonus', sortable: true, type: 'currency');
-                $table->column(key: 'salary', label: 'Salary', sortable: true, type: 'currency');
-                $table->column(key: 'bonus_net', label: 'Bonus Net', sortable: true, type: 'currency');
+                $table->column(key: 'cartons', label: __('Cartons'), sortable: true, type: 'number');
+                $table->column(key: 'bonus', label: __('Bonus'), sortable: true, type: 'currency');
+                $table->column(key: 'salary', label: __('Salary'), sortable: true, type: 'currency');
+                $table->column(key: 'bonus_net', label: __('Bonus Net'), sortable: true, type: 'currency');
             }
         };
     }

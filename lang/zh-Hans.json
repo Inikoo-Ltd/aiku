@@ -1,4 +1,12 @@
 {
+    "Bonus Net": "净奖励",
+    "DP %": "DP %",
+    "DP": "DP",
+    "DP/Hour": "DP/小时",
+    "Issues %": "问题 %",
+    "SKOs (Stored items)": "SKO（存储货品）",
+    "Sage Ref": "Sage 参考号",
+    "Salary": "工资",
     "Loading printers…": "正在加载打印机…",
     "The printers could not be loaded, open the list to try again": "无法加载打印机，请打开列表重试",
     "Verba is now Verba Desktop": "Verba 现在是 Verba Desktop",

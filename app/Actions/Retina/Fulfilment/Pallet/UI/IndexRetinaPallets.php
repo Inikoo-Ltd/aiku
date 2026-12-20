@@ -140,7 +140,7 @@ class IndexRetinaPallets extends RetinaAction
                 $table->column(key: 'location_code', label: __('Last Known Location'), tooltip: __('The location the pallet was last seen at'), canBeHidden: false, sortable: true, searchable: true);
             }
             $table->column(key: 'rental_code', label: __('Rent'), canBeHidden: false, sortable: true, searchable: true);
-            $table->column(key: 'stored_items', label: 'Stored Items', canBeHidden: false, searchable: true);
+            $table->column(key: 'stored_items', label: __('Stored Items'), canBeHidden: false, searchable: true);
             $table->column(key: 'notes', label: __('Notes'), canBeHidden: false, searchable: true)
                 ->defaultSort('reference');
         };
