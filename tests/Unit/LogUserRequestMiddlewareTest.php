@@ -103,3 +103,20 @@ test('a browser gets one device id cookie and keeps it, so two devices on one lo
         ->and(Cookie::queued(LogUserRequestMiddleware::DEVICE_COOKIE))->toBeNull()
         ->and($middleware->deviceIdOf(logUserRequestMiddlewareRequest()))->not->toBe($deviceId);
 });
+
+test('an old Verba Desktop left open is not staff activity, but what it writes is', function (string $method, string $version, bool $countsAsActivity) {
+    Cache::forget('staff-last-active:1');
+
+    $request = Request::create('/api/mobile/staff-chat/coworkers', $method);
+    $request->setUserResolver(fn () => new User(['id' => 1]));
+    $request->headers->set('X-Aiku-Platform', 'windows');
+    $request->headers->set('X-Aiku-App-Version', $version);
+
+    (new \App\Http\Middleware\MarkStaffActive())->handle($request, fn () => response('ok'));
+
+    expect(Cache::has('staff-last-active:1'))->toBe($countsAsActivity);
+})->with([
+    ['GET', '0.2.27', false],
+    ['POST', '0.2.27', true],
+    ['GET', '0.2.32', true],
+]);
