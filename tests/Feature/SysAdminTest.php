@@ -2350,6 +2350,13 @@ test('the websites menu reads Websites and opens on its Web Cache tab', function
         ->and($websiteNavigation['topMenu']['subSections'][0]['route']['name'])->toBe('grp.websites.index');
 })->depends('SetUserAuthorisedModels command');
 
+test('the group menu has no Organisations item, even for a group admin', function (User $admin) {
+    setPermissionsTeamId($admin->group_id);
+    $admin->assignRole('group-admin');
+
+    expect(GetGroupNavigation::run(User::find($admin->id)))->not->toHaveKey('organisations');
+})->depends('SetUserAuthorisedModels command');
+
 test('employee job position edit flushes menu cache even if recache job never runs', function (Employee $employee) {
     config()->set('ui.cache.layout', true);
     $user = $employee->getUser();

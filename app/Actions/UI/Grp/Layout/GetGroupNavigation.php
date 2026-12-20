@@ -103,10 +103,6 @@ class GetGroupNavigation
             $groupNavigation['supply-chain'] = $this->getSupplyChainNavs();
         }
 
-        if ($user->hasPermissionTo('organisations.view')) {
-            $groupNavigation['organisations'] = $this->getOrganisationsNavs();
-        }
-
         $chatLabel = Ticket::canBeManagedBy($user) && $user->hasGroupAccess() ? __('CRM Chat') : __('Chat');
 
         $groupNavigation['chat'] = [
@@ -841,19 +837,6 @@ class GetGroupNavigation
 
                 ]
             ]
-        ];
-    }
-
-    private function getOrganisationsNavs(): array
-    {
-        return [
-            'label'   => __('Organisations'),
-            'icon'    => ['fal', 'fa-building'],
-            'root'    => 'grp.organisations.',
-            'route'   => [
-                'name' => 'grp.organisations.index'
-            ],
-            'topMenu' => []
         ];
     }
 
