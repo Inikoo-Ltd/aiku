@@ -39410,5 +39410,19 @@
     "Add at least one item to the order before you submit it.": "Pred odoslaním pridajte do objednávky aspoň jednu položku.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Pred odoslaním vyberte doručovaciu adresu alebo nastavte objednávku ako vyzdvihnutie.",
     "How to send orders from the stock we keep for you, step by step.": "Ako krok za krokom odosielať objednávky zo zásob, ktoré pre vás skladujeme.",
-    "The note could not be saved": "Poznámku sa nepodarilo uložiť"
+    "The note could not be saved": "Poznámku sa nepodarilo uložiť",
+    "Not working": "Nefunkčné",
+    "Names translated": "Preložené názvy",
+    "Customers who picked it": "Zákazníci, ktorí si ju vybrali",
+    "Registered earlier": "Registrovaní skôr",
+    "No order yet": "Zatiaľ bez objednávky",
+    ":percent of new": ":percent nových",
+    "New who ordered": "Noví s objednávkou",
+    "Lost customers": "Stratení zákazníci",
+    "Bought before, nothing in the last 90 days": "Nakupovali predtým, nič za posledných 90 dní",
+    "Tried, never bought": "Skúsili, nikdy nenakúpili",
+    "Started an order, added products or connected a store": "Začali objednávku, pridali produkty alebo pripojili obchod",
+    "Only registered": "Iba registrovaní",
+    "Nothing after registering": "Nič po registrácii",
+    "Any state": "Ľubovoľný stav účtu"
 }

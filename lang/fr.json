@@ -28378,5 +28378,6 @@
     "Add at least one item to the order before you submit it.": "Ajoutez au moins un article à la commande avant de l'envoyer.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Choisissez l'adresse de livraison, ou indiquez que la commande est un retrait, avant de l'envoyer.",
     "How to send orders from the stock we keep for you, step by step.": "Comment envoyer des commandes à partir du stock que nous gardons pour vous, étape par étape.",
-    "The note could not be saved": "La note n'a pas pu être enregistrée"
+    "The note could not be saved": "La note n'a pas pu être enregistrée",
+    "Any state": "Tous les états"
 }

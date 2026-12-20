@@ -2178,37 +2178,41 @@ test('dropshipping command centre shows only open dropshipping shops and its tot
         ->not->toContain($closedShop->id)
         ->and($shops->every(fn (Shop $shop) => $shop->type === ShopTypeEnum::DROPSHIPPING && $shop->state === ShopStateEnum::OPEN))->toBeTrue();
 
-    $overview = \App\Actions\Dropshipping\UI\ShowDropshippingCommandCentre::make()->handle($this->group, $shops);
-    $sections = collect($overview['sections'])->keyBy('key');
+    $centre = \App\Actions\Dropshipping\UI\ShowDropshippingCommandCentre::make();
+    $tabs   = \App\Enums\UI\Group\DropshippingCommandCentreTabsEnum::class;
 
-    expect($sections->keys()->all())->toBe(['customers', 'channels', 'products', 'languages', 'currencies', 'sales'])
-        ->and(collect($overview['shops'])->pluck('id')->all())->toBe($shops->pluck('id')->all());
+    foreach ($tabs::cases() as $tab) {
+        $rows = $centre->handle($this->group, $shops, $tab);
+        if (!$rows) {
+            expect($tab)->not->toBeIn([$tabs::OVERVIEW, $tabs::CUSTOMERS, $tabs::SALES]);
+            continue;
+        }
+        $total = array_pop($rows);
 
-    foreach ($overview['headline'] as $tile) {
-        [$sectionKey, $rowKey] = explode('.', $tile['path']);
-        expect(collect($sections[$sectionKey]['rows'])->pluck('key'))->toContain($rowKey);
+        expect($total['is_total'])->toBeTrue()
+            ->and(collect($rows)->pluck('shop_id')->diff($shops->pluck('id'))->all())->toBe([]);
+        if (in_array($tab, [$tabs::OVERVIEW, $tabs::CUSTOMERS, $tabs::SALES], true)) {
+            expect(collect($rows)->pluck('shop_id')->all())->toBe($shops->pluck('id')->all());
+        }
+
+        foreach (['customers', 'active', 'new', 'new_ordered', 'active_earlier', 'lapsed', 'tried', 'stores', 'orders_30d', 'active_customers', 'portfolios'] as $key) {
+            if (array_key_exists($key, $total)) {
+                expect($total[$key])->toBe(collect($rows)->sum($key));
+            }
+        }
+        if (array_key_exists('sales_30d', $total)) {
+            expect($total['sales_30d'][$this->group->currency->code])->toEqual(round(collect($rows)->sum('sales_30d.'.$this->group->currency->code), 2));
+        }
     }
 
-    $openStores = collect($sections['channels']['rows'])->firstWhere('key', 'connected');
-    expect($openStores['cells'][$this->shop->id]['value'])->toBe(
+    $channels = collect($centre->handle($this->group, $shops, $tabs::CHANNELS))->where('shop_id', $this->shop->id);
+    expect($channels->sum('stores'))->toBe(
         \App\Models\Dropshipping\CustomerSalesChannel::where('shop_id', $this->shop->id)->where('status', CustomerSalesChannelStatusEnum::OPEN)->count()
     );
 
-    $customers = collect($sections['customers']['rows'])->keyBy('key');
-    expect($customers['total']['cells'][$this->shop->id]['value'])->toBe(Customer::where('shop_id', $this->shop->id)->count())
-        ->and($customers['total']['cells'][$this->shop->id]['route']['name'])->toBe('grp.org.shops.show.crm.customers.index');
-
-    foreach ($sections as $section) {
-        foreach ($section['rows'] as $row) {
-            expect(array_keys($row['cells']))->toBe($shops->pluck('id')->all());
-            if (in_array($row['kind'], ['count', 'language']) && $row['total'] !== null) {
-                expect($row['total']['value'])->toBe(collect($row['cells'])->sum('value'));
-            }
-            if ($row['kind'] === 'money') {
-                expect($row['total']['amounts'][$this->group->currency->code])->toEqual(round(collect($row['cells'])->sum('amounts.'.$this->group->currency->code), 2));
-            }
-        }
-    }
+    $customers = collect($centre->handle($this->group, $shops, $tabs::CUSTOMERS))->firstWhere('shop_id', $this->shop->id);
+    expect($customers['customers'])->toBe(Customer::where('shop_id', $this->shop->id)->count())
+        ->and($customers['route']['name'])->toBe('grp.org.shops.show.crm.customers.index');
 });
 
 test('dropshipping command centre reads orders and sales from the shop daily time series', function () {
@@ -2220,17 +2224,16 @@ test('dropshipping command centre reads orders and sales from the shop daily tim
         );
     }
 
-    $overview = \App\Actions\Dropshipping\UI\ShowDropshippingCommandCentre::make()->handle($this->group, collect([$this->shop]), \Illuminate\Support\Carbon::parse('2033-06-30', 'UTC'));
-    $rows     = collect(collect($overview['sections'])->firstWhere('key', 'sales')['rows'])->keyBy('key');
-    $grp      = $this->group->currency->code;
+    [$row, $total] = \App\Actions\Dropshipping\UI\ShowDropshippingCommandCentre::make()->handle($this->group, collect([$this->shop]), \App\Enums\UI\Group\DropshippingCommandCentreTabsEnum::SALES, \Illuminate\Support\Carbon::parse('2033-06-30', 'UTC'));
+    $grp           = $this->group->currency->code;
 
-    expect($rows['orders_30d']['cells'][$this->shop->id]['value'])->toBe(3)
-        ->and($rows['orders_12m']['cells'][$this->shop->id]['value'])->toBe(5)
-        ->and((float) $rows['sales_30d']['cells'][$this->shop->id]['amounts'][$grp])->toBe(100.0)
-        ->and((float) $rows['sales_12m']['total']['amounts'][$grp])->toBe(160.0);
+    expect($row['orders_30d'])->toBe(3)
+        ->and($row['orders_12m'])->toBe(5)
+        ->and((float) $row['sales_30d'][$grp])->toBe(100.0)
+        ->and((float) $total['sales_12m'][$grp])->toBe(160.0);
 
     if ($this->shop->currency->code === 'EUR') {
-        expect((float) $rows['sales_12m']['cells'][$this->shop->id]['amounts']['EUR'])->toBe(200.5);
+        expect((float) $row['sales_12m']['EUR'])->toBe(200.5);
     }
 });
 
@@ -2245,10 +2248,19 @@ test('dropshipping command centre page and menu item only for users who can see 
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('Dropshipping/DropshippingCommandCentre')
             ->where('pageHead.title', 'Dropshipping')
+            ->where('tabs.current', 'overview')
             ->missing('overview')
+            ->missing('languages')
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
-                ->has('overview.sections', 6)
-                ->where('overview.shops', fn ($shops) => collect($shops)->pluck('id')->contains($this->shop->id))));
+                ->where('overview.data', fn ($rows) => collect($rows)->pluck('shop_id')->contains($this->shop->id) && collect($rows)->last()['is_total'])));
+
+    $this->get(route('grp.dropshipping.dashboard', ['tab' => 'channels']))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('tabs.current', 'channels')
+            ->missing('channels')
+            ->missing('overview')
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload->has('channels.data')));
 
     setPermissionsTeamId($this->group->id);
     $guest = StoreGuest::make()->action(

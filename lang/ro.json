@@ -38637,5 +38637,19 @@
     "Add at least one item to the order before you submit it.": "Adăugați cel puțin un articol în comandă înainte de a o trimite.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Alegeți adresa de livrare sau setați comanda ca ridicare, înainte de a o trimite.",
     "How to send orders from the stock we keep for you, step by step.": "Cum să trimiteți comenzi din stocul pe care îl păstrăm pentru dvs., pas cu pas.",
-    "The note could not be saved": "Nota nu a putut fi salvată"
+    "The note could not be saved": "Nota nu a putut fi salvată",
+    "Not working": "Nefuncționale",
+    "Names translated": "Nume traduse",
+    "Customers who picked it": "Clienți care au ales-o",
+    "Registered earlier": "Înregistrați anterior",
+    "No order yet": "Încă fără comandă",
+    ":percent of new": ":percent din cei noi",
+    "New who ordered": "Noi cu comandă",
+    "Lost customers": "Clienți pierduți",
+    "Bought before, nothing in the last 90 days": "Au cumpărat înainte, nimic în ultimele 90 de zile",
+    "Tried, never bought": "Au încercat, nu au cumpărat",
+    "Started an order, added products or connected a store": "Au început o comandă, au adăugat produse sau au conectat un magazin",
+    "Only registered": "Doar înregistrați",
+    "Nothing after registering": "Nimic după înregistrare",
+    "Any state": "Orice situație"
 }

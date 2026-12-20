@@ -98,6 +98,7 @@ const props = withDefaults(defineProps<{
     upcomingFilter?: string | null
     estimateLabel?: string
     showEstimate?: boolean
+    inlineEstimate?: boolean
     exportFields?: { key: string, label: string }[]
     channels?: Record<string, boolean>
     channelOptions?: { value: string, label: string }[]
@@ -429,16 +430,16 @@ watch(
 </script>
 
 <template>
-    <div class="px-4 sm:px-6 lg:px-8 py-6">
-        <div class="flex flex-col gap-3 mb-4 xl:flex-row xl:items-center xl:justify-between">
+    <div class="px-4 sm:px-6 lg:px-8 py-3">
+        <div class="flex flex-col gap-2 mb-4 rounded-lg border border-gray-200 bg-gray-50 p-2 xl:flex-row xl:items-center xl:justify-between">
             <!-- left side -->
             <div class="flex flex-wrap items-center gap-2 min-w-0">
-                <div v-if="channelOptions?.length" class="flex items-center gap-4 h-10 px-4 rounded-lg border border-gray-200 bg-white">
+                <div v-if="channelOptions?.length" class="flex items-center gap-4 h-[30px] px-2.5 rounded-lg border border-gray-200 bg-gray-50 text-xs">
                     <label v-for="option in channelOptions" :key="option.value"
                         class="flex items-center gap-2 cursor-pointer select-none">
                         <input type="checkbox" v-model="selectedChannels[option.value]" @change="onChannelChange"
                             class="rounded border-gray-300 text-[--app-accent] focus:ring-[--app-accent]" />
-                        <span class="text-sm text-gray-700 whitespace-nowrap">{{ ctrans(option.label) }}</span>
+                        <span class="text-xs text-gray-700 whitespace-nowrap">{{ ctrans(option.label) }}</span>
                     </label>
                 </div>
 
@@ -454,7 +455,7 @@ watch(
                     </template>
                 </Menu>
 
-                <Button @click="filterMenu.toggle($event)" class="h-10 px-4" :type="'secondary'">
+                <Button @click="filterMenu.toggle($event)" class="!h-[30px] px-2.5 !text-xs" :type="'secondary'">
                     <FontAwesomeIcon :icon="faPlus" fixed-width />
                     <span>{{ ctrans("Filter") }}</span>
 
@@ -462,9 +463,9 @@ watch(
                 </Button>
 
                 <MultiSelect v-if="stateOptions?.length" v-model="selectedStates" :options="stateOptions"
-                    optionLabel="label" optionValue="value" :placeholder="ctrans('State')" :maxSelectedLabels="2"
-                    :showToggleAll="false" class="h-10 items-center w-max max-w-[14rem]" appendTo="body" @change="onStateChange"
-                    :pt="{ label: { class: 'whitespace-nowrap' } }">
+                    optionLabel="label" optionValue="value" :placeholder="ctrans('Any state')" :maxSelectedLabels="2"
+                    :showToggleAll="false" class="!h-[30px] !rounded-lg !border-gray-200 !bg-gray-50 !text-xs !shadow-none items-center w-max max-w-[14rem]" appendTo="body" @change="onStateChange"
+                    :pt="{ label: { class: 'whitespace-nowrap !flex !items-center !py-0 !text-xs' } }">
                     <template #option="{ option }">
                         <div class="flex justify-between items-center gap-4 w-full">
                             <span>{{ option.label }}</span>
@@ -474,9 +475,9 @@ watch(
                 </MultiSelect>
 
                 <MultiSelect v-if="statusOptions?.length" v-model="selectedStatuses" :options="statusOptions"
-                    optionLabel="label" optionValue="value" :placeholder="ctrans('Status')" :maxSelectedLabels="2"
-                    :showToggleAll="false" class="h-10 items-center w-max max-w-[14rem]" appendTo="body" @change="onStatusChange"
-                    :pt="{ label: { class: 'whitespace-nowrap' } }">
+                    optionLabel="label" optionValue="value" :placeholder="ctrans('Any status')" :maxSelectedLabels="2"
+                    :showToggleAll="false" class="!h-[30px] !rounded-lg !border-gray-200 !bg-gray-50 !text-xs !shadow-none items-center w-max max-w-[14rem]" appendTo="body" @change="onStatusChange"
+                    :pt="{ label: { class: 'whitespace-nowrap !flex !items-center !py-0 !text-xs' } }">
                     <template #option="{ option }">
                         <div class="flex justify-between items-center gap-4 w-full">
                             <span>{{ option.label }}</span>
@@ -488,7 +489,7 @@ watch(
                 <Button v-if="upcomingReadyCount !== undefined"
                     :key="'ready-' + (selectedUpcoming === 'ready')" @click="toggleUpcoming('ready')"
                     :type="selectedUpcoming === 'ready' ? 'primary' : 'secondary'"
-                    :tooltip="ctrans('Upcoming Transactions Ready')" class="h-10 px-4 shrink-0 whitespace-nowrap">
+                    :tooltip="ctrans('Upcoming Transactions Ready')" class="!h-[30px] px-2.5 !text-xs shrink-0 whitespace-nowrap">
                     <FontAwesomeIcon :icon="faCalendarPlus" fixed-width />
                     <span>{{ ctrans("Upcoming: ready") }}</span>
                     <Badge :value="upcomingReadyCount" class="ml-2" />
@@ -497,23 +498,28 @@ watch(
                 <Button v-if="upcomingOutOfStockCount !== undefined"
                     :key="'oos-' + (selectedUpcoming === 'out_of_stock')" @click="toggleUpcoming('out_of_stock')"
                     :type="selectedUpcoming === 'out_of_stock' ? 'red' : 'red_outline'"
-                    :tooltip="ctrans('Upcoming Transactions Out of Stock / Not for Sale')" class="h-10 px-4 shrink-0 whitespace-nowrap">
+                    :tooltip="ctrans('Upcoming Transactions Out of Stock / Not for Sale')" class="!h-[30px] px-2.5 !text-xs shrink-0 whitespace-nowrap">
                     <FontAwesomeIcon :icon="faBan" fixed-width />
                     <span>{{ ctrans("Upcoming: out of stock") }}</span>
                     <Badge :value="upcomingOutOfStockCount" class="ml-2" />
                 </Button>
 
-                <Button :label="ctrans('Apply Filters')" :type="'primary'" class="h-10 px-4 shrink-0 whitespace-nowrap" @click="() => fetchCustomers()" />
+                <Button :label="ctrans('Apply Filters')" :type="'primary'" class="!h-[30px] px-2.5 !text-xs shrink-0 whitespace-nowrap" @click="() => fetchCustomers()" />
 
-                <Button v-if="Object.keys(activeFilters).length" label="Clear filters" type="warning" class="h-10 px-4 shrink-0 whitespace-nowrap"
+                <Button v-if="Object.keys(activeFilters).length" label="Clear filters" type="warning" class="!h-[30px] px-2.5 !text-xs shrink-0 whitespace-nowrap"
                     @click="clearAllFilters" />
             </div>
             <!-- right side -->
             <div class="flex flex-wrap items-center gap-3 shrink-0 xl:justify-end">
+                <div v-if="showEstimate && inlineEstimate" class="flex items-center gap-2 whitespace-nowrap px-1 text-xs">
+                    <FontAwesomeIcon :icon="faUsers" class="text-gray-400" fixed-width aria-hidden="true" />
+                    <span class="font-semibold tabular-nums text-gray-900">{{ formatNumber(estimatedRecipients) }}</span>
+                    <span class="text-gray-500">{{ ctrans(estimateLabel) }}</span>
+                </div>
 
                 <template v-if="exportRoutes">
                     <div v-if="exportFields?.length">
-                        <Button :icon="faDownload" :label="ctrans('Export')" type="tertiary"
+                        <Button :icon="faDownload" :label="ctrans('Export')" type="tertiary" class="!h-[30px] !text-xs"
                             @click="exportPanel.toggle($event)" />
 
                         <Popover ref="exportPanel">
@@ -553,7 +559,7 @@ watch(
                 </template>
 
                 <Button v-if="showSave" :label="ctrans('Save recipients')" type="positive" icon="save" @click="saveFilters"
-                    class="h-10 px-4" :disabled="isByOrderValueInvalid" />
+                    class="!h-[30px] px-2.5 !text-xs" :disabled="isByOrderValueInvalid" />
             </div>
         </div>
         <div v-if="Object.keys(activeFilters).length" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
@@ -800,7 +806,7 @@ watch(
             </div>
         </div>
 
-        <div v-if="showEstimate" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
+        <div v-if="showEstimate && !inlineEstimate" class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm">
             <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[--app-accent-soft] text-[--app-accent-strong]">
                 <FontAwesomeIcon :icon="faUsers" fixed-width aria-hidden="true" />
             </span>

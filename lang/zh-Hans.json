@@ -39443,5 +39443,19 @@
     "Add at least one item to the order before you submit it.": "提交订单前，请至少添加一件商品。",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "提交订单前，请选择送货地址，或将订单设为自提。",
     "How to send orders from the stock we keep for you, step by step.": "如何从我们为您保管的库存中发送订单，分步说明。",
-    "The note could not be saved": "无法保存备注"
+    "The note could not be saved": "无法保存备注",
+    "Not working": "无法使用",
+    "Names translated": "已翻译名称",
+    "Customers who picked it": "选择它的客户",
+    "Registered earlier": "较早注册",
+    "No order yet": "尚未下单",
+    ":percent of new": "占新客户的 :percent",
+    "New who ordered": "已下单的新客户",
+    "Lost customers": "流失客户",
+    "Bought before, nothing in the last 90 days": "以前购买过，最近 90 天无购买",
+    "Tried, never bought": "试用过，从未购买",
+    "Started an order, added products or connected a store": "开始过订单、添加过产品或连接过店铺",
+    "Only registered": "仅注册",
+    "Nothing after registering": "注册后没有任何操作",
+    "Any state": "任意情况"
 }

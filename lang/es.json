@@ -39393,5 +39393,19 @@
     "Add at least one item to the order before you submit it.": "Añade al menos un artículo al pedido antes de enviarlo.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Elige la dirección de entrega, o marca el pedido como recogida, antes de enviarlo.",
     "How to send orders from the stock we keep for you, step by step.": "Cómo enviar pedidos desde el stock que guardamos para ti, paso a paso.",
-    "The note could not be saved": "No se pudo guardar la nota"
+    "The note could not be saved": "No se pudo guardar la nota",
+    "Not working": "No funcionan",
+    "Names translated": "Nombres traducidos",
+    "Customers who picked it": "Clientes que la eligieron",
+    "Registered earlier": "Registrados antes",
+    "No order yet": "Sin pedido aún",
+    ":percent of new": ":percent de los nuevos",
+    "New who ordered": "Nuevos con pedido",
+    "Lost customers": "Clientes perdidos",
+    "Bought before, nothing in the last 90 days": "Compraron antes, nada en los últimos 90 días",
+    "Tried, never bought": "Probaron, nunca compraron",
+    "Started an order, added products or connected a store": "Empezaron un pedido, añadieron productos o conectaron una tienda",
+    "Only registered": "Solo registrados",
+    "Nothing after registering": "Nada después de registrarse",
+    "Any state": "Cualquier situación"
 }

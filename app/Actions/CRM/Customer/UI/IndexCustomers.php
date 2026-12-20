@@ -883,6 +883,7 @@ class IndexCustomers extends OrgAction
                     'subNavigation' => $subNavigation,
                 ]),
                 'bankPaymentsNotice' => fn () => $this->parent instanceof Shop ? IndexBankIncoming::shopNotice($this->parent, $request->user()) : null,
+                'customerFlow'       => $this->parent instanceof Shop ? Inertia::defer(fn () => GetCustomerFlow::make()->forShop($this->parent)) : null,
                 // 'data' => CustomersResource::collection($customers),
                 'download_route' => [
                     'xlsx' => [

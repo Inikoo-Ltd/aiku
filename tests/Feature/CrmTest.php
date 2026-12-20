@@ -2417,6 +2417,19 @@ test('update open question poll reply', function (PollReply $pollReply) {
     return $pollReply;
 })->depends('store open question poll reply');
 
+test('customers page shows where the shop customers stand, and the parts add up to all of them', function () {
+    $customers = Customer::where('shop_id', $this->shop->id)->count();
+
+    $this->get(route('grp.org.shops.show.crm.customers.index', [$this->organisation->slug, $this->shop->slug]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('customerFlow')
+            ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
+                ->where('customerFlow.customers', $customers)
+                ->where('customerFlow', fn ($flow) => $flow['new_ordered'] <= $flow['new']
+                    && $flow['active_earlier'] + $flow['lapsed'] + $flow['tried'] <= $flow['customers'] - $flow['new'])));
+});
+
 test('UI Index customers', function () {
     $this->withoutExceptionHandling();
     $response = $this->get(route('grp.org.shops.show.crm.customers.index', [$this->organisation->slug, $this->shop->slug]));

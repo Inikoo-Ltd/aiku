@@ -39259,5 +39259,19 @@
     "Add at least one item to the order before you submit it.": "Adicione pelo menos um artigo à encomenda antes de a enviar.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Escolha o endereço de entrega, ou defina a encomenda como recolha, antes de a enviar.",
     "How to send orders from the stock we keep for you, step by step.": "Como enviar encomendas a partir do stock que guardamos para si, passo a passo.",
-    "The note could not be saved": "Não foi possível guardar a nota"
+    "The note could not be saved": "Não foi possível guardar a nota",
+    "Not working": "Sem funcionar",
+    "Names translated": "Nomes traduzidos",
+    "Customers who picked it": "Clientes que a escolheram",
+    "Registered earlier": "Registados antes",
+    "No order yet": "Ainda sem encomenda",
+    ":percent of new": ":percent dos novos",
+    "New who ordered": "Novos com encomenda",
+    "Lost customers": "Clientes perdidos",
+    "Bought before, nothing in the last 90 days": "Compraram antes, nada nos últimos 90 dias",
+    "Tried, never bought": "Experimentaram, nunca compraram",
+    "Started an order, added products or connected a store": "Começaram uma encomenda, adicionaram produtos ou ligaram uma loja",
+    "Only registered": "Apenas registados",
+    "Nothing after registering": "Nada depois de se registarem",
+    "Any state": "Qualquer situação"
 }
