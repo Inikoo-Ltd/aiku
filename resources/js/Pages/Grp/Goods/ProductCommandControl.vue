@@ -420,7 +420,15 @@ const money = (amount: number | null, compact = false): string =>
 
 const quantity = (value: number): string => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 }).format(value)
 
-const builtAt = computed(() => (props.built_at ? new Date(props.built_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""))
+const builtAt = computed(() => {
+    if (!props.built_at) {
+        return ""
+    }
+    const built = new Date(props.built_at)
+    const time = built.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+
+    return built.toDateString() === new Date().toDateString() ? time : `${shortDate(props.built_at)} ${time}`
+})
 
 const shortDate = (date: string | null): string =>
     date ? new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : ""
@@ -648,7 +656,7 @@ function supplierPriceChangeLabel(count: number): string {
     <GoodsViewToggle active="command" :organisation="filters.organisation" :family="filters.family" :search="filters.search" :fetching="!rows || !kpis" />
 
     <div class="mx-4 mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-gray-500">
-        <span v-if="built_at">{{ ctrans("Figures as of :time, refreshed every 10 minutes.", { time: builtAt }) }}<template v-if="rateNotes"> · {{ rateNotes }}</template></span>
+        <span v-if="built_at">{{ ctrans("Figures as of :time, refreshed periodically.", { time: builtAt }) }}<template v-if="rateNotes"> · {{ rateNotes }}</template></span>
         <span v-else class="h-3 w-80 max-w-full animate-pulse rounded bg-gray-200" />
         <span v-if="missing_rates?.length" class="text-red-600">
             {{ ctrans("No exchange rate for :organisations, their stock value is left out", { organisations: missing_rates.join(", ") }) }}

@@ -17,6 +17,9 @@ use App\Actions\Goods\Stock\HydrateStocks;
 use App\Actions\Goods\Stock\StoreStock;
 use App\Actions\Goods\UI\ShowGoodsAnalysis;
 use App\Actions\Goods\UI\ShowGoodsDashboard;
+use App\Actions\Goods\UI\WarmGoodsDashboard;
+use App\Actions\Inventory\OrgStock\DiscontinueOrgStocks;
+use Illuminate\Support\Facades\Queue;
 use App\Enums\Inventory\OrgStock\OrgStockStateEnum;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -1763,6 +1766,50 @@ describe('Product Command & Control extras', function () {
         $searchResult = ShowGoodsDashboard::make()->forGroup($this->group)->handle(['family' => 'GDCCFAM', 'search' => 'GDCC-RET']);
 
         expect(collect($searchResult['rows'])->pluck('code'))->toContain('GDCC-RET');
+    });
+
+    test('a visit never rebuilds an old copy itself, and a status change recomputes only that stock', function () {
+        $stock      = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE, 'code' => 'GDCC-WARM']));
+        [$orgStock] = createOrgStocks($this->organisation, [$stock]);
+        $orgStock->update(['quantity_available' => 0, 'quantity_in_locations' => 0, 'is_on_demand' => false]);
+
+        $dashboard = fn (array $filters = []) => ShowGoodsDashboard::make()->forGroup($this->group)->handle(array_merge(['search' => 'GDCC-WARM'], $filters));
+        $warmRow   = fn (array $result) => collect($result['rows'])->firstWhere('code', 'GDCC-WARM');
+
+        $builtAt = $dashboard()['built_at'];
+
+        Queue::fake();
+        $this->travel(ShowGoodsDashboard::CACHE_MINUTES + 1)->minutes();
+
+        expect($dashboard()['built_at'])->toBe($builtAt);
+        WarmGoodsDashboard::assertPushed(1);
+
+        DiscontinueOrgStocks::make()->action($this->organisation, [
+            'org_stock_ids' => [$orgStock->id],
+            'state'         => OrgStockStateEnum::DISCONTINUED->value,
+            'scope'         => 'organisation',
+            'reason'        => 'Supplier stopped making it',
+        ]);
+
+        $afterChange = $dashboard(['period' => 'year']);
+        expect($afterChange['built_at'])->toBe($builtAt)
+            ->and($warmRow($afterChange)['all_retired'])->toBeTrue()
+            ->and($warmRow($afterChange)['organisations'][$this->organisation->code]['condition'])->toBe('ret')
+            ->and(collect($dashboard(['search' => null])['rows'])->pluck('code'))->not->toContain('GDCC-WARM');
+
+        WarmGoodsDashboard::run($this->group->id);
+        $rebuilt = $dashboard(['period' => 'year']);
+
+        expect($rebuilt['built_at'])->not->toBe($builtAt)
+            ->and($warmRow($rebuilt))->toBe($warmRow($afterChange))
+            ->and($rebuilt['families'])->toBe($afterChange['families'])
+            ->and($rebuilt['supplier_countries'])->toBe($afterChange['supplier_countries']);
+
+        Cache::forget(ShowGoodsDashboard::cacheKey($this->group->id, 'year:retired'));
+
+        expect($warmRow($dashboard(['period' => 'year'])))->toBe($warmRow($afterChange));
+
+        $this->travelBack();
     });
 });
 

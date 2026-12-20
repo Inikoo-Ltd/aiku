@@ -40,6 +40,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use App\InertiaTable\InertiaTable;
 use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Throwable;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -53,10 +55,13 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * One row per group stock with its stock, condition and state in every organisation that carries it,
  * the group sales of a selectable period and the KPIs of whatever the filters leave in view.
  *
- * The whole catalogue takes a few seconds to compute, so it is built once, cached for a few minutes
- * and filtered, sorted and paged in memory; KPIs and rows then always come from the same figures.
- * DiscontinueOrgStocks forgets the cache so a status change shows on the next load. Editing rights
- * depend on the requesting user and are never cached.
+ * The whole catalogue takes seconds to compute, so it is built by WarmGoodsDashboard on a queue and
+ * filtered, sorted and paged in memory; KPIs and rows then always come from the same figures. A visit
+ * always reads the last copy and, when it is older than CACHE_MINUTES, queues one rebuild. Rows are
+ * stored once per period, and rows whose every organisation retired the stock apart, so a visit
+ * decodes only the period it shows and only reads retired rows when it can show them. A status change
+ * (DiscontinueOrgStocks) recomputes just the stocks it touched, so it shows on the next load. Editing
+ * rights depend on the requesting user and are never cached.
  */
 class ShowGoodsDashboard extends OrgAction
 {
@@ -65,7 +70,7 @@ class ShowGoodsDashboard extends OrgAction
 
     private const int PER_PAGE = 50;
 
-    private const int CACHE_MINUTES = 10;
+    public const int CACHE_MINUTES = 10;
 
     public const array DELIVERY_DAYS_TO_ARRIVE = [
         StockDeliveryStateEnum::CONFIRMED->value     => 21,
@@ -129,9 +134,16 @@ class ShowGoodsDashboard extends OrgAction
 
     public const array DEFERRED_PROPS = ['built_at', 'organisations', 'families', 'supplier_countries', 'missing_rates', 'rates', 'kpis', 'rows', 'pagination', 'editable_organisations', 'can_change_group'];
 
-    public static function cacheKey(int $groupId): string
+    private const int CACHE_DAYS = 7;
+
+    public static function cacheKey(int $groupId, string $part = 'meta'): string
     {
-        return 'product-command-control:v3:'.$groupId;
+        return 'product-command-control:v4:'.$groupId.':'.$part;
+    }
+
+    private static function rowsPart(string $period, bool $retired): string
+    {
+        return $period.($retired ? ':retired' : ':live');
     }
 
     public function authorize(ActionRequest $request): bool
@@ -290,9 +302,9 @@ class ShowGoodsDashboard extends OrgAction
      */
     private function rowsForFilters(array $filters): array
     {
-        $dataset = $this->dataset();
         $period  = Arr::get($filters, 'period') ?: self::DEFAULT_PERIOD;
-        $rows    = $this->flattenPeriod($dataset['rows'], $period);
+        $dataset = $this->dataset($period, $this->canShowRetired($filters));
+        $rows    = $dataset['rows'];
 
         $suggestions   = OrgStockDiscontinueSuggestion::tallyByStock($this->group->id);
         $priceRequests = ShowGoodsStockPriceRequests::tallyByStock($this->group->id);
@@ -327,39 +339,239 @@ class ShowGoodsDashboard extends OrgAction
     }
 
     /**
-     * The decoded, cached catalogue this page is built from: one row per group stock with its
-     * conditions, sales and organisation cells. ShowGoodsAnalysis reuses this instead of duplicating
-     * the query so exceptions, urgent actions and promotion candidates always agree with this page.
-     *
-     * ponytail: the whole catalogue lives in one gzipped cache entry; move to a table if it grows tenfold
+     * matches() drops a row whose every organisation retired the stock unless the state filter is
+     * discontinued or a search is typed, so only then are those rows read at all.
      */
-    public function dataset(): array
+    private function canShowRetired(array $filters): bool
     {
-        return json_decode(gzuncompress(Cache::remember(
-            self::cacheKey($this->group->id),
-            now()->addMinutes(self::CACHE_MINUTES),
-            fn () => gzcompress(json_encode($this->buildDataset()))
-        )), true);
+        return Arr::get($filters, 'state') === OrgStockStateEnum::DISCONTINUED->value || trim((string) Arr::get($filters, 'search')) !== '';
     }
 
-    private function flattenPeriod(array $rows, string $period): array
+    /**
+     * The cached catalogue this page is built from, for one period: one row per group stock with its
+     * conditions, sales of that period and organisation cells, in the order they were built.
+     * ShowGoodsAnalysis reuses this instead of duplicating the query so exceptions, urgent actions and
+     * promotion candidates always agree with this page.
+     *
+     * ponytail: the whole catalogue lives in one gzipped cache entry per period and tier; move to a table if it grows tenfold
+     *
+     * @return array{built_at: string, organisations: array, families: array, supplier_countries: array, missing_rates: array, rates: array, rows: array}
+     */
+    public function dataset(string $period = self::DEFAULT_PERIOD, bool $withRetired = true): array
     {
-        return array_map(function (array $row) use ($period) {
-            $row['sales'] = $row['sales_by_period'][$period]['amount'];
-            $row['trend'] = $row['sales_by_period'][$period]['trend'];
-            unset($row['sales_by_period']);
+        $copy = $this->cachedCopy($period, $withRetired) ?? $this->buildOnce($period, $withRetired);
 
-            foreach ($row['organisations'] as &$cell) {
-                $cell['sales'] = $cell['sales_by_period'][$period]['amount'] ?? 0.0;
-                $cell['trend'] = $cell['sales_by_period'][$period]['trend'] ?? null;
-                unset($cell['sales_by_period']);
+        if (Carbon::parse($copy['built_at'])->lt(now()->subMinutes(self::CACHE_MINUTES))) {
+            WarmGoodsDashboard::dispatch($this->group->id);
+        }
+
+        $copy['rows'] = array_values($copy['rows']);
+
+        return $copy;
+    }
+
+    /**
+     * The meta and the rows of one period, or null when any part is missing (never built, flushed, evicted).
+     */
+    private function cachedCopy(string $period, bool $withRetired): ?array
+    {
+        $meta = self::unpack(Cache::get(self::cacheKey($this->group->id)));
+        $rows = $meta === null ? null : $this->cachedRows($period, $withRetired);
+
+        return $rows === null ? null : array_merge($meta, ['rows' => $rows]);
+    }
+
+    /**
+     * Only when there is no copy (a new cache version, a flushed cache): one request builds it while
+     * the others wait for that build instead of starting their own.
+     */
+    private function buildOnce(string $period, bool $withRetired): array
+    {
+        $build = function () use ($period, $withRetired) {
+            if ($copy = $this->cachedCopy($period, $withRetired)) {
+                return $copy;
             }
-            unset($cell);
 
-            return $row;
-        }, $rows);
+            $this->store();
+
+            return $this->cachedCopy($period, $withRetired);
+        };
+
+        try {
+            return Cache::lock(self::cacheKey($this->group->id, 'building'), 300)->block(120, $build);
+        } catch (LockTimeoutException) {
+            return $build();
+        }
     }
 
+    /**
+     * Builds the whole catalogue and replaces every cached part. WarmGoodsDashboard runs it.
+     */
+    public function rebuild(): void
+    {
+        Cache::lock(self::cacheKey($this->group->id, 'building'), 300)->block(120, fn () => $this->store());
+    }
+
+    private function store(): void
+    {
+        $built = $this->buildRows();
+        $rows  = $built['rows'];
+        unset($built['rows']);
+
+        $this->storeRows($rows);
+        $this->storeMeta(array_merge($built, ['built_at' => now()->toIso8601String()]), $rows);
+    }
+
+    /**
+     * Recomputes only these group stocks in the cached copy, so a status change shows on the next
+     * load without rebuilding the whole catalogue. A stock keeps its place in the list.
+     *
+     * @param  array<int, int>  $stockIds
+     */
+    public function refreshStocks(array $stockIds): void
+    {
+        $stockIds = array_values(array_unique(array_filter($stockIds)));
+        if (!$stockIds) {
+            return;
+        }
+
+        try {
+            Cache::lock(self::cacheKey($this->group->id, 'building'), 300)->block(120, fn () => $this->spliceStocks($stockIds));
+        } catch (Throwable $exception) {
+            report($exception);
+            WarmGoodsDashboard::dispatch($this->group->id);
+        }
+    }
+
+    /**
+     * @param  array<int, int>  $stockIds
+     */
+    private function spliceStocks(array $stockIds): void
+    {
+        $meta = self::unpack(Cache::get(self::cacheKey($this->group->id)));
+        if ($meta === null) {
+            return;
+        }
+
+        $fresh = [];
+        foreach ($this->buildRows($stockIds)['rows'] as $row) {
+            $fresh[$row['id']] = $row;
+        }
+
+        $rows = [];
+        foreach (self::PERIODS as $period) {
+            $rows = $this->cachedRows($period, true);
+            if ($rows === null) {
+                WarmGoodsDashboard::dispatch($this->group->id);
+
+                return;
+            }
+            $positionByStock = array_combine(array_column($rows, 'id'), array_keys($rows));
+            $nextPosition    = $rows ? max(array_keys($rows)) + 1 : 0;
+
+            foreach ($stockIds as $stockId) {
+                $position = $positionByStock[$stockId] ?? null;
+                if (isset($fresh[$stockId])) {
+                    $rows[$position ?? $nextPosition++] = $this->flattenRow($fresh[$stockId], $period);
+                } elseif ($position !== null) {
+                    unset($rows[$position]);
+                }
+            }
+            ksort($rows);
+
+            $this->putPeriodRows($period, $rows);
+        }
+
+        $this->storeMeta($meta, $rows);
+    }
+
+    /**
+     * @return array<int, array>|null rows of one period by their place in the list, null when a part is missing
+     */
+    private function cachedRows(string $period, bool $withRetired): ?array
+    {
+        $rows = self::unpack(Cache::get(self::cacheKey($this->group->id, self::rowsPart($period, false))));
+        if ($rows === null || !$withRetired) {
+            return $rows;
+        }
+
+        $retired = self::unpack(Cache::get(self::cacheKey($this->group->id, self::rowsPart($period, true))));
+        if ($retired === null) {
+            return null;
+        }
+
+        $rows += $retired;
+        ksort($rows);
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<int, array>  $rows  rows with every period's sales, in build order
+     */
+    private function storeRows(array $rows): void
+    {
+        foreach (self::PERIODS as $period) {
+            $periodRows = [];
+            foreach ($rows as $position => $row) {
+                $periodRows[$position] = $this->flattenRow($row, $period);
+            }
+            $this->putPeriodRows($period, $periodRows);
+        }
+    }
+
+    /**
+     * @param  array<int, array>  $rows  rows of one period by their place in the list
+     */
+    private function putPeriodRows(string $period, array $rows): void
+    {
+        foreach ([false, true] as $retired) {
+            Cache::put(
+                self::cacheKey($this->group->id, self::rowsPart($period, $retired)),
+                self::pack(array_filter($rows, fn (array $row) => $row['all_retired'] === $retired)),
+                now()->addDays(self::CACHE_DAYS)
+            );
+        }
+    }
+
+    /**
+     * The filter options depend on every row, so they are worked out again whenever rows change.
+     */
+    private function storeMeta(array $meta, array $rows): void
+    {
+        $rows = collect($rows);
+
+        $meta['families']           = $rows->pluck('family_code')->filter()->unique()->sort()->values()->all();
+        $meta['supplier_countries'] = $this->supplierCountryOptions($rows);
+
+        Cache::put(self::cacheKey($this->group->id), self::pack($meta), now()->addDays(self::CACHE_DAYS));
+    }
+
+    private static function pack(array $value): string
+    {
+        return gzcompress(igbinary_serialize($value), 1);
+    }
+
+    private static function unpack(?string $value): ?array
+    {
+        return $value === null ? null : igbinary_unserialize(gzuncompress($value));
+    }
+
+    private function flattenRow(array $row, string $period): array
+    {
+        $row['sales'] = $row['sales_by_period'][$period]['amount'];
+        $row['trend'] = $row['sales_by_period'][$period]['trend'];
+        unset($row['sales_by_period']);
+
+        foreach ($row['organisations'] as &$cell) {
+            $cell['sales'] = $cell['sales_by_period'][$period]['amount'] ?? 0.0;
+            $cell['trend'] = $cell['sales_by_period'][$period]['trend'] ?? null;
+            unset($cell['sales_by_period']);
+        }
+        unset($cell);
+
+        return $row;
+    }
     /**
      * @return array{0: array<int, string>, 1: bool}
      */
@@ -402,15 +614,21 @@ class ShowGoodsDashboard extends OrgAction
         return null;
     }
 
-    private function buildDataset(): array
+    /**
+     * Rows of the whole catalogue, or of only these group stocks, with every period's sales.
+     *
+     * @param  array<int, int>|null  $stockIds
+     * @return array{organisations: array, missing_rates: array, rates: array, rows: array<int, array>}
+     */
+    private function buildRows(?array $stockIds = null): array
     {
         $organisations = $this->organisationsWithStock();
 
         $rates = $this->currencyRates($organisations, $this->group->currency);
 
-        $cells       = $this->orgStockCells($organisations->keys()->all());
+        $cells       = $this->orgStockCells($organisations->keys()->all(), $stockIds);
         $inbound     = $this->inboundByOrgStock($cells->pluck('id')->all());
-        $lastOrdered = $this->lastOrderedAtByOrgStock();
+        $lastOrdered = $this->lastOrderedAtByOrgStock($stockIds === null ? null : $cells->pluck('id')->all());
 
         $cellsByStock = [];
         foreach ($cells as $cell) {
@@ -419,36 +637,36 @@ class ShowGoodsDashboard extends OrgAction
             $cell->last_ordered_at  = $lastOrdered[$cell->id] ?? null;
             $cellsByStock[$cell->stock_id][] = $cell;
         }
+        unset($cells, $inbound, $lastOrdered);
 
         $organisationsSorted = $organisations->sortBy('id')->values();
-        $complaints          = $this->complaintsByStock();
-        $supplierCountries   = $this->supplierCountriesByStock();
+        $complaints          = $this->complaintsByStock($stockIds);
+        $supplierCountries   = $this->supplierCountriesByStock($stockIds);
 
-        $rows = collect($cellsByStock)
-            ->map(fn (array $stockCells, int $stockId) => array_merge(
+        $rows = [];
+        foreach ($cellsByStock as $stockId => $stockCells) {
+            $rows[] = array_merge(
                 $this->row($stockCells, $organisationsSorted, $rates),
                 $complaints[$stockId] ?? self::NO_COMPLAINTS,
                 ['supplier_countries' => $supplierCountries[$stockId] ?? []]
-            ))
-            ->values();
+            );
+        }
+        unset($cellsByStock);
 
         return [
-            'built_at'      => now()->toIso8601String(),
             'organisations' => $organisations->map(fn (Organisation $organisation) => [
                 'code'           => $organisation->code,
                 'name'           => $organisation->name,
                 'slug'           => $organisation->slug,
                 'warehouse_slug' => $organisation->warehouses->first()?->slug,
             ])->values()->all(),
-            'families'      => $rows->pluck('family_code')->filter()->unique()->sort()->values()->all(),
-            'supplier_countries' => $this->supplierCountryOptions($rows),
             'missing_rates' => $organisations->filter(fn (Organisation $organisation) => ($rates->get($organisation->id)['rate'] ?? null) === null)
                 ->pluck('code')->values()->all(),
             'rates'         => $organisations->map(fn (Organisation $organisation) => array_merge(
                 ['organisation' => $organisation->code, 'currency' => $organisation->currency->code],
                 $rates->get($organisation->id)
             ))->values()->all(),
-            'rows'          => $rows->all(),
+            'rows'          => $rows,
         ];
     }
 
@@ -459,14 +677,19 @@ class ShowGoodsDashboard extends OrgAction
      *
      * @return array<int, string> date by org stock id
      */
-    private function lastOrderedAtByOrgStock(): array
+    private function lastOrderedAtByOrgStock(?array $orgStockIds = null): array
     {
+        if ($orgStockIds === []) {
+            return [];
+        }
+
         $purchaseOrderLines = DB::table('purchase_order_transactions')
             ->join('purchase_orders', 'purchase_orders.id', 'purchase_order_transactions.purchase_order_id')
             ->where('purchase_order_transactions.group_id', $this->group->id)
             ->whereNull('purchase_order_transactions.deleted_at')
             ->whereNull('purchase_orders.deleted_at')
             ->where('purchase_orders.state', '!=', PurchaseOrderStateEnum::CANCELLED->value)
+            ->when($orgStockIds !== null, fn ($query) => $query->whereIn('purchase_order_transactions.org_stock_id', $orgStockIds))
             ->selectRaw('purchase_order_transactions.org_stock_id, coalesce(purchase_orders.submitted_at, purchase_orders.date) as ordered_at');
 
         $deliveryLines = DB::table('stock_delivery_items')
@@ -475,6 +698,7 @@ class ShowGoodsDashboard extends OrgAction
             ->whereNull('stock_delivery_items.deleted_at')
             ->whereNull('stock_deliveries.deleted_at')
             ->where('stock_deliveries.state', '!=', StockDeliveryStateEnum::CANCELLED->value)
+            ->when($orgStockIds !== null, fn ($query) => $query->whereIn('stock_delivery_items.org_stock_id', $orgStockIds))
             ->selectRaw('stock_delivery_items.org_stock_id, stock_deliveries.date as ordered_at');
 
         return DB::query()
@@ -493,7 +717,7 @@ class ShowGoodsDashboard extends OrgAction
      *
      * @return array<int, array<int, string>> country codes by stock id
      */
-    private function supplierCountriesByStock(): array
+    private function supplierCountriesByStock(?array $stockIds = null): array
     {
         $countries = [];
 
@@ -505,7 +729,9 @@ class ShowGoodsDashboard extends OrgAction
             ->whereNull('supplier_products.deleted_at')
             ->whereNull('suppliers.deleted_at')
             ->whereNotNull('addresses.country_code')
+            ->when($stockIds !== null, fn ($query) => $query->whereIn('stock_has_supplier_products.stock_id', $stockIds))
             ->distinct()
+            ->orderBy('addresses.country_code')
             ->select(['stock_has_supplier_products.stock_id', 'addresses.country_code'])
             ->get()
             ->each(function ($row) use (&$countries) {
@@ -581,7 +807,7 @@ class ShowGoodsDashboard extends OrgAction
      *
      * @return array<int, array{complaints: int, complaint_customers: int, refunds: int, replacements: int, next_order: int, supplier_claims: int, orders: int}>
      */
-    private function complaintsByStock(): array
+    private function complaintsByStock(?array $stockIds = null): array
     {
         $since = now()->subMonths(self::COMPLAINT_MONTHS);
 
@@ -595,6 +821,7 @@ class ShowGoodsDashboard extends OrgAction
             ->whereNull('it.deleted_at')
             ->where('it.date', '>=', $since)
             ->where('t.quantity_dispatched', '>', 0)
+            ->when($stockIds !== null, fn ($query) => $query->whereIn('os.stock_id', $stockIds))
             ->selectRaw("os.stock_id, it.customer_id, 'refunds' as kind");
 
         $replacements = DB::table('delivery_note_items as dni')
@@ -605,6 +832,7 @@ class ShowGoodsDashboard extends OrgAction
             ->whereNull('dn.deleted_at')
             ->where('dn.date', '>=', $since)
             ->where(fn ($query) => $query->whereNull('dni.replacement_reason')->orWhereNotIn('dni.replacement_reason', self::REPLACEMENT_REASONS_NOT_THE_PRODUCT))
+            ->when($stockIds !== null, fn ($query) => $query->whereIn('os.stock_id', $stockIds))
             ->selectRaw("os.stock_id, dn.customer_id, 'replacements' as kind");
 
         $nextOrder = DB::table('upcoming_transactions as ut')
@@ -613,6 +841,7 @@ class ShowGoodsDashboard extends OrgAction
             ->where('ut.group_id', $this->group->id)
             ->where('ut.type', UpcomingTransactionTypeEnum::FOLLOW_ON->value)
             ->where('ut.created_at', '>=', $since)
+            ->when($stockIds !== null, fn ($query) => $query->whereIn('os.stock_id', $stockIds))
             ->selectRaw("os.stock_id, ut.customer_id, 'next_order' as kind");
 
         $complaints = [];
@@ -637,6 +866,7 @@ class ShowGoodsDashboard extends OrgAction
             ->where('sdc.group_id', $this->group->id)
             ->where('sdc.created_at', '>=', $since)
             ->whereNotNull('os.stock_id')
+            ->when($stockIds !== null, fn ($query) => $query->whereIn('os.stock_id', $stockIds))
             ->groupBy('os.stock_id')
             ->selectRaw('os.stock_id, count(*) as supplier_claims')
             ->get() as $row) {
@@ -696,7 +926,7 @@ class ShowGoodsDashboard extends OrgAction
         });
     }
 
-    private function salesSubquery(): Builder
+    private function salesSubquery(?array $stockIds = null): Builder
     {
         $now         = now();
         $d30         = $now->copy()->subDays(30)->startOfDay();
@@ -718,6 +948,7 @@ class ShowGoodsDashboard extends OrgAction
                     ->where('r.from', '>=', $dYearPrev);
             })
             ->where('org_stock_time_series.frequency', TimeSeriesFrequencyEnum::DAILY->value)
+            ->when($stockIds !== null, fn ($query) => $query->whereIn('org_stock_time_series.org_stock_id', DB::table('org_stocks')->whereIn('stock_id', $stockIds)->select('id')))
             ->groupBy('org_stock_time_series.org_stock_id')
             ->select('org_stock_time_series.org_stock_id')
             ->selectRaw('coalesce(sum(r.sales_grp_currency_external) filter (where r.from >= ?), 0) as sales_30d', [$d30])
@@ -731,10 +962,10 @@ class ShowGoodsDashboard extends OrgAction
             ->selectRaw('coalesce(sum(r.sales_grp_currency_external) filter (where r.from >= ?), 0) as sales_180d', [$d180]);
     }
 
-    private function orgStockCells(array $organisationIds): Collection
+    private function orgStockCells(array $organisationIds, ?array $stockIds = null): Collection
     {
         $covers = GetOrganisationStockCoverBuckets::make();
-        $sales  = $this->salesSubquery();
+        $sales  = $this->salesSubquery($stockIds);
 
         $isForSale = $covers->forSaleProducts();
 
@@ -750,6 +981,7 @@ class ShowGoodsDashboard extends OrgAction
             ->leftJoinLateral($covers->primarySupplierProduct(), 'sp')
             ->leftJoinSub($sales, 'sales', 'sales.org_stock_id', 'org_stocks.id')
             ->whereIn('org_stocks.organisation_id', $organisationIds)
+            ->when($stockIds !== null, fn ($query) => $query->whereIn('org_stocks.stock_id', $stockIds))
             ->whereNull('org_stocks.deleted_at')
             ->whereIn('org_stocks.state', [
                 OrgStockStateEnum::ACTIVE->value,
@@ -1043,8 +1275,8 @@ class ShowGoodsDashboard extends OrgAction
             $current  = $sums[$column];
             $previous = $sums[$column.'_prev'];
             $salesByPeriod[$period] = [
-                'amount' => round($current, 2),
-                'trend'  => $previous > 0 ? round(($current - $previous) / $previous * 100) : null,
+                'amount' => round($current, 2) + 0.0,
+                'trend'  => $previous > 0 ? round(($current - $previous) / $previous * 100) + 0.0 : null,
             ];
         }
 
@@ -1070,8 +1302,8 @@ class ShowGoodsDashboard extends OrgAction
                 'has_po'           => (float) $cell->inbound_quantity > 0,
                 'last_ordered_at'  => $cell->last_ordered_at,
                 'condition'        => $this->condition($cell),
-                'stock_value'      => $rate === null ? null : round((float) $cell->stock_value * $rate, 2),
-                'commercial_value' => $rate === null ? null : round((float) $cell->stock_commercial_value * $rate, 2),
+                'stock_value'      => $rate === null ? null : round((float) $cell->stock_value * $rate, 2) + 0.0,
+                'commercial_value' => $rate === null ? null : round((float) $cell->stock_commercial_value * $rate, 2) + 0.0,
             ];
         }
 
@@ -1267,8 +1499,8 @@ class ShowGoodsDashboard extends OrgAction
             $previous = (float) $cell->{$column.'_prev'};
 
             $sales[$period] = [
-                'amount' => round($current, 2),
-                'trend'  => $previous > 0 ? round(($current - $previous) / $previous * 100) : null,
+                'amount' => round($current, 2) + 0.0,
+                'trend'  => $previous > 0 ? round(($current - $previous) / $previous * 100) + 0.0 : null,
             ];
         }
 

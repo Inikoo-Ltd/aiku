@@ -29,7 +29,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Validation\Rule;
@@ -61,6 +60,18 @@ class DiscontinueOrgStocks extends OrgAction
     private Collection $orgStocks;
 
     private ?User $user = null;
+
+    private bool $refreshesGoodsDashboard = true;
+
+    /**
+     * For a caller that changes several organisations and refreshes the goods dashboard once itself.
+     */
+    public function withoutGoodsDashboardRefresh(): static
+    {
+        $this->refreshesGoodsDashboard = false;
+
+        return $this;
+    }
 
     /**
      * @return array{changed: int, unchanged: int, scheduled: int, activated_ids: array<int, int>, reactivation?: array<string, array<int, array<string, mixed>>>}
@@ -135,7 +146,11 @@ class DiscontinueOrgStocks extends OrgAction
 
         $stats['activated_ids'] = $activatedIds;
 
-        Cache::forget(ShowGoodsDashboard::cacheKey($this->organisation->group_id));
+        if ($this->refreshesGoodsDashboard) {
+            $stockIds = $set->pluck('stock_id')->all();
+            $group    = $this->organisation->group;
+            DB::afterCommit(fn () => ShowGoodsDashboard::make()->forGroup($group)->refreshStocks($stockIds));
+        }
 
         return $stats;
     }

@@ -10,7 +10,6 @@ use App\Models\SysAdmin\Organisation;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
@@ -50,7 +49,7 @@ class DiscontinueGroupOrgStocks extends OrgAction
                     $organisationData['expected_updated_at'] = Arr::only($modelData['expected_updated_at'], $orgStockIds);
                 }
 
-                $organisationStats = DiscontinueOrgStocks::make()->action($organisations[$organisationId], $organisationData, $user);
+                $organisationStats = DiscontinueOrgStocks::make()->withoutGoodsDashboardRefresh()->action($organisations[$organisationId], $organisationData, $user);
 
                 foreach ($stats as $key => $count) {
                     $stats[$key] = $count + $organisationStats[$key];
@@ -64,9 +63,11 @@ class DiscontinueGroupOrgStocks extends OrgAction
 
         if ($activatedIds && $reactivateProductIds) {
             $stats['reactivation'] = DiscontinueOrgStocks::make()->reactivateProducts(OrgStock::whereIn('id', $activatedIds)->get(), $reactivateProductIds);
-
-            Cache::forget(ShowGoodsDashboard::cacheKey($group->id));
         }
+
+        ShowGoodsDashboard::make()->forGroup($group)->refreshStocks(
+            OrgStock::whereIn('id', $modelData['org_stock_ids'])->where('group_id', $group->id)->pluck('stock_id')->all()
+        );
 
         return $stats;
     }
