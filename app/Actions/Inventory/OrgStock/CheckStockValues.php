@@ -418,7 +418,8 @@ class CheckStockValues
 
     /**
      * One PRE per cause: its description lists every SKO with that cause still open; once none
-     * is open it is resolved.
+     * is open it is resolved. An engineer closing it while its SKOs are still open (waiting on a
+     * recount) is the answer for those SKOs, so only a new SKO raises another one (PRE-218).
      */
     protected function syncPremonitions(Organisation $organisation): void
     {
@@ -439,7 +440,7 @@ class CheckStockValues
             $description = __('The nightly stock check found stock values the system itself made wrong (:cause). Each line is an SKO still affected; the amounts are on the Suspicious stock values list:', ['cause' => explode(':', $key, 3)[2] ?? $key])
                 ."\n\n".$open->map(fn (StockValueFinding $finding) => '- '.$finding->orgStock->code.': '.($finding->explanation ?? $this->ruleText($finding)))->implode("\n");
 
-            if ($ticket && $ticket->status === TicketStatusEnum::CANCELLED) {
+            if ($ticket && !$ticket->status->isOpen() && $open->every(fn (StockValueFinding $finding) => $finding->ticket_id !== null)) {
                 continue;
             }
 
