@@ -3573,7 +3573,10 @@ describe('EU VAT re-validation (HELP-2374)', function () {
         app()->forgetInstance(ValidateEuropeanTaxNumber::class);
     });
 
-    test('a customer who accepts the EU VAT number of its adószám keeps the adószám as its second number (PRE-223)', function () use ($fakeVies) {
+    test('a customer who accepts the EU VAT number of its adószám keeps the adószám as its second number (PRE-223)', function () use ($fakeVies, $storeTaxNumber) {
+        $storeTaxNumber->call($this, 'HU 25338357-2-42', ['country_id' => Country::where('code', 'HU')->value('id')])->update(['valid' => false]);
+        expect(\App\Actions\CRM\Customer\CompanyIdLabels::invalidAdoszamOf($this->euCustomer->refresh()))->toBe('25338357-2-42');
+
         $fakeVies(true);
 
         UpdateCustomer::make()->action($this->euCustomer, [
@@ -3583,7 +3586,8 @@ describe('EU VAT re-validation (HELP-2374)', function () {
 
         expect($customer->taxNumber->number)->toBe('HU25338357')
             ->and($customer->taxNumber->valid)->toBeTrue()
-            ->and($customer->identity_document_number_alt)->toBe('25338357-2-42');
+            ->and($customer->identity_document_number_alt)->toBe('25338357-2-42')
+            ->and(\App\Actions\CRM\Customer\CompanyIdLabels::invalidAdoszamOf($customer))->toBeNull();
 
         UpdateCustomer::make()->action($customer, [
             'tax_number' => ['number' => 'HU25338357', 'country_id' => Country::where('code', 'HU')->value('id'), 'adoszam' => '11111111-2-42'],
@@ -3597,6 +3601,33 @@ describe('EU VAT re-validation (HELP-2374)', function () {
         expect($customer->refresh()->identity_document_number_alt)->toBeNull();
 
         app()->forgetInstance(ValidateEuropeanTaxNumber::class);
+    });
+
+    test('the basket offers the EU VAT number of an adószám only when it would make that basket VAT free (PRE-223)', function () use ($storeTaxNumber) {
+        $labels            = \App\Actions\CRM\Customer\CompanyIdLabels::class;
+        $hungary           = Country::where('code', 'HU')->first();
+        $originalCountryId = $this->organisation->country_id;
+        $this->euCustomer->address->update(['country_id' => $hungary->id, 'country_code' => 'HU']);
+        $taxNumber = $storeTaxNumber->call($this, 'HU 25338357-2-42', ['country_id' => $hungary->id]);
+        $taxNumber->update(['valid' => false, 'status' => TaxNumberStatusEnum::INVALID]);
+
+        try {
+            $this->organisation->update(['country_id' => Country::where('code', 'SK')->value('id')]);
+            $customer = $this->euCustomer->refresh();
+            $order    = StoreOrder::make()->action($customer, []);
+            expect($labels::basketEuVatOffer($customer, $order->refresh()))->toBe(['adoszam' => '25338357-2-42'])
+                ->and($labels::basketEuVatOffer($customer, null))->toBeNull();
+
+            $this->organisation->update(['country_id' => Country::where('code', 'GB')->value('id')]);
+            $order = StoreOrder::make()->action($customer->refresh(), []);
+            expect($labels::basketEuVatOffer($customer, $order->refresh()))->toBeNull();
+
+            $taxNumber->update(['number' => 'HU25338357', 'status' => TaxNumberStatusEnum::UNKNOWN]);
+            $customer->update(['identity_document_number_alt' => '25338357-2-42']);
+            expect($labels::basketEuVatOffer($customer->refresh(), null))->toBe(['checking' => true]);
+        } finally {
+            $this->organisation->update(['country_id' => $originalCountryId]);
+        }
     });
 
     test('a delayed re-check does not schedule further re-checks', function () use ($storeTaxNumber) {

@@ -12,6 +12,10 @@ use App\Actions\Accounting\EInvoice\BuildUblInvoice;
 use App\Actions\Retina\SysAdmin\UpdateRetinaCustomer;
 use App\Models\Catalogue\Shop;
 use App\Models\CRM\Customer;
+use App\Models\Ordering\Order;
+use App\Models\Helpers\TaxNumber;
+use App\Enums\Helpers\TaxNumber\TaxNumberStatusEnum;
+use App\Actions\Helpers\TaxCategory\GetTaxCategory;
 use App\Models\Helpers\Country;
 use Closure;
 
@@ -162,6 +166,54 @@ class CompanyIdLabels
     public static function adoszam(?string $value): ?string
     {
         return preg_match('/^(?:HU)?\s*(\d{8})-?(\d)-?(\d{2})$/i', trim((string)$value), $parts) ? "$parts[1]-$parts[2]-$parts[3]" : null;
+    }
+
+    /**
+     * PRE-223. The adószám a Hungarian customer gave as its tax number when it is not a valid EU VAT number, so the basket
+     * can offer the EU VAT number it may have instead; null otherwise.
+     */
+    public static function invalidAdoszamOf(Customer $customer): ?string
+    {
+        $taxNumber = $customer->taxNumber;
+
+        return $taxNumber && !$taxNumber->valid && strtoupper((string)$taxNumber->country_code) === 'HU' ? self::adoszam($taxNumber->number) : null;
+    }
+
+    /**
+     * PRE-223. What the basket says about the EU VAT number of a Hungarian customer: the adószám to offer it for, only when
+     * a valid Hungarian EU VAT number would make this basket VAT free (not for a seller that charges VAT anyway, such as
+     * a UK one or one delivering in its own country), or that the EU VAT number the customer accepted is still being
+     * checked.
+     *
+     * @return array{adoszam: string}|array{checking: true}|null
+     */
+    public static function basketEuVatOffer(Customer $customer, ?Order $order): ?array
+    {
+        $taxNumber = $customer->taxNumber;
+        if (!$taxNumber || $taxNumber->valid || strtoupper((string)$taxNumber->country_code) !== 'HU') {
+            return null;
+        }
+
+        $kept = self::adoszam($customer->identity_document_number_alt);
+        if ($kept && $taxNumber->status === TaxNumberStatusEnum::UNKNOWN && strtoupper((string)preg_replace('/\s/', '', $taxNumber->number)) === 'HU'.substr($kept, 0, 8)) {
+            return ['checking' => true];
+        }
+
+        $adoszam = self::adoszam($taxNumber->number);
+        if (!$adoszam || !$order?->billingAddress || (float)$order->taxCategory?->rate <= 0) {
+            return null;
+        }
+
+        $withEuVatNumber = new TaxNumber(['valid' => true, 'country_id' => $taxNumber->country_id, 'country_code' => 'HU']);
+        $taxCategory     = GetTaxCategory::run(
+            country: $order->organisation->country,
+            taxNumber: $withEuVatNumber,
+            billingAddress: $order->billingAddress,
+            deliveryAddress: $order->taxableDeliveryAddress(),
+            isRe: (bool)$order->is_re,
+        );
+
+        return (float)$taxCategory->rate <= 0 ? ['adoszam' => $adoszam] : null;
     }
 
     /**

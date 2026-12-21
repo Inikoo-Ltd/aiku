@@ -8,6 +8,7 @@
 
 namespace App\Actions\Helpers\TaxNumber;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\RateLimiter;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -42,12 +43,15 @@ class GetEuVatNumberFromAdoszam
      */
     public function asController(ActionRequest $request): array
     {
-        if (!RateLimiter::attempt('adoszam-lookup:'.$request->ip(), 10, fn () => true) || !RateLimiter::attempt('adoszam-lookup', 120, fn () => true)) {
+        $adoszam  = $request->validated('adoszam');
+        $cacheKey = ValidateEuropeanTaxNumber::adoszamLookupCacheKey($adoszam);
+        $isCached = $cacheKey !== null && Cache::has($cacheKey);
+        if (!$isCached && (!RateLimiter::attempt('adoszam-lookup:'.$request->ip(), 10, fn () => true) || !RateLimiter::attempt('adoszam-lookup', 120, fn () => true))) {
             abort(429);
         }
 
         try {
-            return $this->handle($request->validated('adoszam'));
+            return $this->handle($adoszam);
         } catch (SoapFault) {
             abort(503);
         }

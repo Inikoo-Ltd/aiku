@@ -1,4 +1,8 @@
 {
+    "We are checking your EU VAT number with the EU register. Your basket will be without VAT once it is confirmed.": "Sprawdzamy Państwa unijny numer VAT w rejestrze UE. Po potwierdzeniu koszyk będzie bez VAT.",
+    "Buy without VAT with your EU VAT number?": "Kupować bez VAT z unijnym numerem VAT?",
+    "You gave us your adószám, :adoszam, so your invoices include VAT. Your company also has the EU VAT number :number. With it, invoices are issued without VAT (reverse charge) and you account for the VAT in Hungary. Your adószám stays on your invoices.": "Podali Państwo swój adószám, :adoszam, więc faktury zawierają VAT. Państwa firma ma też unijny numer VAT :number. Z nim faktury są wystawiane bez VAT (odwrotne obciążenie), a VAT rozliczają Państwo na Węgrzech. Adószám nadal widnieje na fakturach.",
+    "No, keep paying VAT": "Nie, nadal płacę VAT",
     "Holiday reply": "Odpowiedź urlopowa",
     "On now: every closed reply is the holiday reply": "Włączona: każda odpowiedź poza godzinami pracy to odpowiedź urlopowa",
     "Ended: closed replies are back to normal": "Zakończona: odpowiedzi poza godzinami pracy wróciły do normalnych",

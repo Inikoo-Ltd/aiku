@@ -1,4 +1,8 @@
 {
+    "We are checking your EU VAT number with the EU register. Your basket will be without VAT once it is confirmed.": "We are checking your EU VAT number with the EU register. Your basket will be without VAT once it is confirmed.",
+    "Buy without VAT with your EU VAT number?": "Buy without VAT with your EU VAT number?",
+    "You gave us your adószám, :adoszam, so your invoices include VAT. Your company also has the EU VAT number :number. With it, invoices are issued without VAT (reverse charge) and you account for the VAT in Hungary. Your adószám stays on your invoices.": "You gave us your adószám, :adoszam, so your invoices include VAT. Your company also has the EU VAT number :number. With it, invoices are issued without VAT (reverse charge) and you account for the VAT in Hungary. Your adószám stays on your invoices.",
+    "No, keep paying VAT": "No, keep paying VAT",
     "Holiday reply": "Holiday reply",
     "On now: every closed reply is the holiday reply": "On now: every closed reply is the holiday reply",
     "Ended: closed replies are back to normal": "Ended: closed replies are back to normal",

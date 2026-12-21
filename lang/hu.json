@@ -1,4 +1,8 @@
 {
+    "We are checking your EU VAT number with the EU register. Your basket will be without VAT once it is confirmed.": "Ellenőrizzük közösségi adószámát az EU nyilvántartásában. A kosara a megerősítés után áfa nélküli lesz.",
+    "Buy without VAT with your EU VAT number?": "Vásároljon áfa nélkül a közösségi adószámával?",
+    "You gave us your adószám, :adoszam, so your invoices include VAT. Your company also has the EU VAT number :number. With it, invoices are issued without VAT (reverse charge) and you account for the VAT in Hungary. Your adószám stays on your invoices.": "Ön az adószámát adta meg (:adoszam), ezért a számlái áfát tartalmaznak. Cégének közösségi adószáma is van: :number. Ezzel a számlák áfa nélkül készülnek (fordított adózás), az áfát Önnek kell Magyarországon elszámolnia. Az adószáma továbbra is rajta marad a számláin.",
+    "No, keep paying VAT": "Nem, maradjon az áfás számla",
     "Record call": "Hívás rögzítése",
     ":name is calling you": ":name hívja Önt",
     ":name is calling you into a meeting": ":name megbeszélésre hív",

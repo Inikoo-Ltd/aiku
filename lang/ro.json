@@ -1,4 +1,8 @@
 {
+    "We are checking your EU VAT number with the EU register. Your basket will be without VAT once it is confirmed.": "Verificăm codul dumneavoastră de TVA UE în registrul UE. Coșul va fi fără TVA după confirmare.",
+    "Buy without VAT with your EU VAT number?": "Cumpărați fără TVA cu codul de TVA UE?",
+    "You gave us your adószám, :adoszam, so your invoices include VAT. Your company also has the EU VAT number :number. With it, invoices are issued without VAT (reverse charge) and you account for the VAT in Hungary. Your adószám stays on your invoices.": "Ne-ați dat adószám-ul dumneavoastră, :adoszam, așa că facturile includ TVA. Firma dumneavoastră are și codul de TVA UE :number. Cu el, facturile se emit fără TVA (taxare inversă), iar TVA-ul îl declarați în Ungaria. Adószám-ul rămâne pe facturi.",
+    "No, keep paying VAT": "Nu, plătesc în continuare TVA",
     "Holiday reply": "Răspuns de concediu",
     "On now: every closed reply is the holiday reply": "Activ acum: fiecare răspuns în afara programului este răspunsul de concediu",
     "Ended: closed replies are back to normal": "Încheiat: răspunsurile în afara programului au revenit la normal",
