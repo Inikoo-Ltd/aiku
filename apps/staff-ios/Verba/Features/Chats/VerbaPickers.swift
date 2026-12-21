@@ -132,7 +132,7 @@ struct VerbaGifPickerSheet: View {
 
 struct VerbaAttachSheet: View {
     let room: Int
-    let onAttach: ([VerbaPendingFile], Int) -> Void
+    let onAttach: ([VerbaPendingFile], Int, Int) -> Void
     @State private var photos: [PhotosPickerItem] = []
     @State private var importsFile = false
     @State private var isLoading = false
@@ -172,13 +172,13 @@ struct VerbaAttachSheet: View {
                     }
                 }
                 isLoading = false
-                onAttach(files, max(0, items.count - max(0, room)))
+                onAttach(files, max(0, items.count - max(0, room)), min(items.count, max(0, room)) - files.count)
             }
         }
         .fileImporter(isPresented: $importsFile, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result, !urls.isEmpty else { return }
             let files = urls.prefix(max(0, room)).compactMap { Self.pendingFile($0) }
-            onAttach(files, max(0, urls.count - max(0, room)))
+            onAttach(files, max(0, urls.count - max(0, room)), min(urls.count, max(0, room)) - files.count)
         }
     }
 

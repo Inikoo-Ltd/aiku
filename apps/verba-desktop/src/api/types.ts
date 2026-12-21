@@ -146,6 +146,7 @@ export interface Message {
     assistant?: { of?: string | null, share?: string | null } | null
     approval?: { ulid: string, status: "pending" | "approved" | "declined" | "expired", tool?: string | null, details?: string | null } | null
     alert?: StaffAlertSummary | null
+    is_alert_note?: boolean
     created_at?: string | null
     local_state?: "sending" | "failed"
     local_error?: string | null
@@ -257,6 +258,7 @@ export interface SlackDesk {
     is_notes?: boolean
     in_list?: boolean
     is_closed?: boolean
+    is_muted?: boolean
     member_count?: number | null
     requested?: boolean
     last_message_at?: string | null

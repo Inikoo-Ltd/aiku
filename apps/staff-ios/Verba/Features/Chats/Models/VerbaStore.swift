@@ -712,10 +712,13 @@ final class VerbaStore {
         return nil
     }
 
-    func attach(_ files: [VerbaPendingFile], leftOut: Int, to work: inout VerbaUnsentWork, in chatID: String, parentID: Int? = nil) -> String? {
+    func attach(_ files: [VerbaPendingFile], leftOut: Int, unreadable: Int, to work: inout VerbaUnsentWork, in chatID: String, parentID: Int? = nil) -> String? {
         let limit = fileCountLimit(in: chatID, parentID: parentID)
         var problems: [String] = []
         var missing = leftOut
+        if unreadable > 0 {
+            problems.append(L10n.format("Not added, could not be read: %lld.", unreadable))
+        }
         for file in files {
             if let problem = sizeProblem(of: file, in: chatID, parentID: parentID) {
                 problems.append(problem)

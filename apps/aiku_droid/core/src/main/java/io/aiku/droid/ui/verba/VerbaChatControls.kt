@@ -96,6 +96,9 @@ class VerbaConversationControls(
             when (val result = client.setMuted(conversation.ulid, !conversation.isMuted)) {
                 is GoodsOutResult.Loaded -> {
                     hub.replaceConversation(conversation.asMuted(result.value))
+                    if (conversation.isSlackAttached) {
+                        hub.refreshDesks()
+                    }
                     toasts.show(resources.getString(if (result.value) R.string.verba_muted_toast else R.string.verba_unmuted_toast), ToastKind.Info)
                 }
                 else -> refuse(result, R.string.verba_change_failed)

@@ -6,11 +6,15 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import io.aiku.droid.data.api.VerbaJson
+import io.aiku.droid.data.api.VerbaSlackChannel
+import io.aiku.droid.data.api.VerbaSlackDesks
 import io.aiku.droid.data.live.LiveChannelNames
 import io.aiku.droid.data.live.LiveChannels
 import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.live.LiveEventEffect
 import io.aiku.droid.ui.live.LiveReconnectEffect
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -18,6 +22,7 @@ import kotlinx.serialization.json.longOrNull
 
 object VerbaLive {
     private const val KIND_CHANGED = "changed"
+    private const val KIND_NEW = "new"
 
     fun payloadOf(data: String): JsonObject? = runCatching { VerbaJson.json.parseToJsonElement(data) as? JsonObject }.getOrNull()
 
@@ -25,6 +30,48 @@ object VerbaLive {
         (payloadOf(data)?.get("channel_id") as? JsonPrimitive)?.longOrNull?.let { it == channelId } ?: true
 
     fun movesUnreadCounts(data: String): Boolean = (payloadOf(data)?.get("kind") as? JsonPrimitive)?.contentOrNull != KIND_CHANGED
+
+    fun mentions(element: JsonElement?, myId: Long): Boolean = when (element) {
+        is JsonArray -> element.any { mentions(it, myId) }
+        is JsonObject -> isMention(element, myId) || element.values.any { it !is JsonPrimitive && mentions(it, myId) }
+        else -> false
+    }
+
+    private fun isMention(node: JsonObject, myId: Long): Boolean = when ((node["type"] as? JsonPrimitive)?.contentOrNull) {
+        "user" -> (node["user_id"] as? JsonPrimitive)?.longOrNull == myId
+        "broadcast" -> (node["range"] as? JsonPrimitive)?.contentOrNull in setOf("here", "channel")
+        else -> false
+    }
+
+    fun counted(desks: VerbaSlackDesks, data: String, myId: Long, readingKey: String?): VerbaSlackDesks? {
+        val payload = payloadOf(data) ?: return null
+        val channelId = (payload["channel_id"] as? JsonPrimitive)?.longOrNull
+        val message = payload["message"] as? JsonObject
+        val isKnown = desks.channels.any { it.id == channelId } || desks.privateChannels.any { it.id == channelId }
+        if (!isKnown || message == null || (payload["kind"] as? JsonPrimitive)?.contentOrNull != KIND_NEW) {
+            return null
+        }
+        val text = { key: String -> (message[key] as? JsonPrimitive)?.contentOrNull }
+        val isSet = { key: String -> text(key) == "true" }
+        val isInThread = text("thread_ts") != null && text("thread_ts") != text("ts") && !isSet("is_broadcast")
+        val isMine = ((message["author"] as? JsonObject)?.get("user_id") as? JsonPrimitive)?.longOrNull == myId
+        if (isInThread || isSet("is_system") || isSet("is_deleted")) {
+            return desks
+        }
+        val isMention = mentions(message["nodes"], myId)
+        val count = { channel: VerbaSlackChannel ->
+            when {
+                channel.id != channelId -> channel
+                isMine || channel.starKey == readingKey -> channel.copy(lastMessageAt = text("sent_at") ?: channel.lastMessageAt)
+                else -> channel.copy(
+                    unread = channel.unread + 1,
+                    mentions = channel.mentions + if (isMention && !channel.isMuted) 1 else 0,
+                    lastMessageAt = text("sent_at") ?: channel.lastMessageAt,
+                )
+            }
+        }
+        return desks.copy(channels = desks.channels.map(count), privateChannels = desks.privateChannels.map(count))
+    }
 
     fun channelsOf(myId: Long, vararg names: String?): List<String> =
         (listOf(LiveChannelNames.slackDirects(myId)) + names.filterNotNull().map(LiveChannelNames::private)).distinct()
@@ -44,20 +91,15 @@ fun VerbaHubLiveEffects(hub: VerbaHubController, userId: Long, live: LiveChannel
             lastReadAt = (payload["last_read_at"] as? JsonPrimitive)?.contentOrNull,
         )
     }
-    LiveEffect(
-        channel = LiveChannelNames.slackDirects(userId),
-        events = LIVE_VERBA_SLACK_EVENTS,
-        live = live,
-        isWanted = { VerbaLive.movesUnreadCounts(it.data) },
-    ) { hub.refresh() }
-    (listOfNotNull(state.desks.liveChannel) + state.desks.liveTeamChannels).distinct().forEach { name ->
-        key(name) {
-            LiveEffect(
-                channel = LiveChannelNames.private(name),
-                events = LIVE_VERBA_SLACK_EVENTS,
-                live = live,
-                isWanted = { VerbaLive.movesUnreadCounts(it.data) },
-            ) { hub.refreshDesks() }
+    VerbaLive.channelsOf(userId, state.desks.liveChannel, *state.desks.liveTeamChannels.toTypedArray()).forEach { channel ->
+        key(channel) {
+            LIVE_VERBA_SLACK_EVENTS.forEach { name ->
+                LiveEventEffect(channel = channel, event = name, live = live) { event ->
+                    if (VerbaLive.movesUnreadCounts(event.data)) {
+                        hub.onSlackMessage(event.data)
+                    }
+                }
+            }
         }
     }
     LiveReconnectEffect(live = live) { hub.refresh() }

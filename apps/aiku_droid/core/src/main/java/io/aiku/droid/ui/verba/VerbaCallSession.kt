@@ -55,6 +55,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
@@ -444,6 +445,14 @@ class VerbaCallEngine(
 
     fun hangUp() {
         leave(isRingTimeout = false)
+    }
+
+    suspend fun hangUpAndWait() {
+        if (!hasLeft && !isOver && mutableState.value.phase != VerbaCallPhase.Incoming) {
+            hasLeft = true
+            withTimeoutOrNull(LEAVE_WAIT_MILLIS) { client.leaveCall(callUlid, false) }
+        }
+        finish(wasUnanswered = false)
     }
 
     fun toggleMicrophone() {
@@ -1305,6 +1314,7 @@ class VerbaCallEngine(
         const val RING_TIMEOUT_MILLIS = 35_000L
         const val INCOMING_GIVE_UP_MILLIS = 60_000L
         const val LEFT_ALONE_MILLIS = 75_000L
+        private const val LEAVE_WAIT_MILLIS = 3_000L
         private const val RELEASE_DELAY_MILLIS = 2_000L
         private const val CAMERA_TRACK_NAME = "camera"
 

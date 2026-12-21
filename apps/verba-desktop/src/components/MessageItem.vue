@@ -54,7 +54,7 @@ const authorAvatar = computed(() => {
 const isOnRight = computed(() => props.ownOnRight && isMine.value)
 const canDelete = computed(() => {
     const message = props.message
-    return isMine.value && !chatOfMessage.value?.context_type && message.id > 0 && !message.local_state && !message.call && !message.voice && !message.question && !message.alert && !message.approval && !message.assistant
+    return isMine.value && !chatOfMessage.value?.context_type && message.id > 0 && !message.local_state && !message.call && !message.voice && !message.question && !message.alert && !message.is_alert_note && !message.approval && !message.assistant
 })
 const canEdit = computed(() => canDelete.value && !props.message.is_forwarded && !!props.message.body?.trim())
 const isPickerOpen = ref(false)

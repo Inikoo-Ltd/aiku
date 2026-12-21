@@ -349,6 +349,7 @@ data class VerbaSlackChannel(
     @SerialName("direct_type") val directType: String? = null,
     @SerialName("is_notes") val isNotes: Boolean = false,
     @SerialName("is_closed") val isClosed: Boolean = false,
+    @SerialName("is_muted") val isMuted: Boolean = false,
 ) {
     val starKey: String get() = "slack-$id"
 

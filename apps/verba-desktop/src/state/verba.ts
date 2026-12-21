@@ -978,7 +978,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     desk.unread_count += 1
     const isDirect = directDeskIds.value.has(channelId)
     const mentionsMe = !!message && (callsEveryoneIn(message.nodes) || mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId))
-    if (mentionsMe) {
+    if (mentionsMe && !desk.is_muted) {
         desk.unread_mentions += 1
     }
     if (!message && !isDirect) {
@@ -986,7 +986,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
     const isGroupDirect = isDirect && !desk.other_user_id
     const isWanted = (mentionsMe && wantsPopup("mention")) || (isDirect && wantsPopup(isGroupDirect ? "group" : "direct"))
-    if (isWanted && !mutedDeskIds.value.has(desk.id)) {
+    if (isWanted && !desk.is_muted && !mutedDeskIds.value.has(desk.id)) {
         const sender = message?.author?.name ? personName(message.author.user_id, message.author.name) : deskTitle(desk)
         void showPopup(sender, message ? notificationTextOf(slackNodesText(message.nodes)) || t("New message") : t("New message"), target)
     }
@@ -1214,8 +1214,7 @@ async function openConversation(requestedUlid: string) {
         void refreshNewestVerbaPage(ulid).catch(() => undefined)
     }
     if (!keptUnread.has(`v:${ulid}`) && (conversation.unread_count > 0 || conversation.has_mention)) {
-        conversation.unread_count = 0
-        conversation.has_mention = false
+        clearUnread(conversation)
         void markConversationRead(ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
     }
     const pairedDesk = directDeskOf(conversation)
@@ -1456,7 +1455,7 @@ export async function postToSlackChannel(channelId: number, outgoing: OutgoingMe
     }
 }
 
-async function sendToSlackChannel(channelId: number, outgoing: OutgoingMessage) {
+async function sendToSlackChannel(channelId: number, outgoing: OutgoingMessage, isRetry = false) {
     if (!outgoing.voice && !outgoing.files?.length && !outgoing.body?.trim()) {
         return
     }
@@ -1472,7 +1471,7 @@ async function sendToSlackChannel(channelId: number, outgoing: OutgoingMessage) 
     }
     verba.slackMessages[channelId] = [...(verba.slackMessages[channelId] ?? []), local]
     pendingSlackSends.set(local.id, { channelId, outgoing: { ...outgoing, key: outgoing.key ?? crypto.randomUUID() } })
-    await deliverSlackLocal(local.id)
+    await deliverSlackLocal(local.id, isRetry)
 }
 
 function slackLocalMessage(localId: number, channelId: number) {
@@ -1537,7 +1536,7 @@ function dropLocal(localId: number, ulid: string) {
     }
 }
 
-async function deliverLocal(localId: number) {
+async function deliverLocal(localId: number, isRetry = false) {
     const pending = pendingSends.get(localId)
     if (!pending) {
         return
@@ -1553,7 +1552,7 @@ async function deliverLocal(localId: number) {
             pendingSends.delete(localId)
             dropLocal(localId, pending.ulid)
             void loadDesk(slackChannelId, false).catch(() => undefined)
-            await sendToSlackChannel(slackChannelId, { ...pending.outgoing, body: slackTextOf(pending.ulid, pending.outgoing.body ?? "") })
+            await sendToSlackChannel(slackChannelId, { ...pending.outgoing, body: slackTextOf(pending.ulid, pending.outgoing.body ?? "") }, isRetry)
             return
         }
         const sent = await sendMessage(pending.ulid, { ...pending.outgoing, body: pending.outgoing.body?.replace(/<@(here|channel)>/g, "@$1") })
@@ -1573,7 +1572,7 @@ async function deliverLocal(localId: number) {
     }
 }
 
-export const retryLocalMessage = (localId: number) => deliverLocal(localId)
+export const retryLocalMessage = (localId: number) => deliverLocal(localId, true)
 
 export function replaceMessage(message: Message) {
     mergeMessage(message)
@@ -1793,6 +1792,9 @@ export function moveToCategory(target: ChatTarget, categoryId: string | null) {
 export async function toggleMute(conversation: Conversation) {
     conversation.is_muted = !conversation.is_muted
     await setMuted(conversation.ulid, conversation.is_muted)
+    if (conversation.slack_attached) {
+        reloadDesksSoon()
+    }
 }
 
 export async function toggleWatch(conversation: Conversation) {

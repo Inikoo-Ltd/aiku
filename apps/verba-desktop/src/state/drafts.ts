@@ -14,6 +14,7 @@ const SAVE_AFTER_MS = 500
 
 const texts = new Map<string, string>()
 let saveTimer: ReturnType<typeof setTimeout> | undefined
+let isSignedOut = false
 
 export const areDraftsLoaded = ref(false)
 export const heldVoices = reactive(new Map<string, HeldVoice>())
@@ -23,7 +24,7 @@ export const heldReplies = new Map<string, Message>()
 export const draftTextOf = (chatKey: string) => texts.get(chatKey) ?? ""
 
 export function keepDraftText(chatKey: string, text: string) {
-    if (!chatKey || text === draftTextOf(chatKey)) {
+    if (isSignedOut || !chatKey || text === draftTextOf(chatKey)) {
         return
     }
     if (text.trim()) {
@@ -36,6 +37,7 @@ export function keepDraftText(chatKey: string, text: string) {
 }
 
 export async function loadDrafts() {
+    isSignedOut = false
     const saved = await readEncrypted<Record<string, string>>(SAVED_DRAFTS).catch(() => null)
     Object.entries(saved ?? {}).forEach(([chatKey, text]) => {
         if (typeof text === "string" && !texts.has(chatKey)) {
@@ -46,6 +48,9 @@ export async function loadDrafts() {
 }
 
 export function holdFiles(chatKey: string, files: File[]) {
+    if (isSignedOut) {
+        return
+    }
     if (files.length) {
         heldFiles.set(chatKey, [...files])
     } else {
@@ -54,6 +59,9 @@ export function holdFiles(chatKey: string, files: File[]) {
 }
 
 export function holdVoice(chatKey: string, blob: Blob, seconds: number, key: string = crypto.randomUUID()) {
+    if (isSignedOut) {
+        return
+    }
     dropHeldVoice(chatKey)
     heldVoices.set(chatKey, { blob, seconds, url: URL.createObjectURL(blob), key })
 }
@@ -67,6 +75,7 @@ export function dropHeldVoice(chatKey: string) {
 }
 
 export function clearDrafts() {
+    isSignedOut = true
     clearTimeout(saveTimer)
     texts.clear()
     heldFiles.clear()

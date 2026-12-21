@@ -455,8 +455,13 @@ async function send(body = draft.value, notifyEveryone = false) {
     try {
         await sendToActiveChat({ body, files: attached, notifyEveryone })
     } catch (error) {
-        if (!(error instanceof EveryoneConfirmNeeded) || sentFrom !== targetKey.value) {
+        if (!(error instanceof EveryoneConfirmNeeded)) {
             throw error
+        }
+        if (sentFrom !== targetKey.value) {
+            keepDraftText(sentFrom, [draftTextOf(sentFrom), body].filter((part) => part.trim()).join("\n"))
+            holdFiles(sentFrom, [...attached, ...(heldFiles.get(sentFrom) ?? [])])
+            return
         }
         if (isDraft && !draft.value) {
             draft.value = body
@@ -480,9 +485,12 @@ async function sendInThread(channelId: number, outgoing: { body?: string, files?
         await postToSlackChannel(channelId, { ...outgoing, threadTs: props.threadTs, alsoToChannel: alsoToChannel.value && !outgoing.files?.length && !outgoing.voice, key })
         threadKey.clear()
         if (isDraft && sentFrom === targetKey.value) {
-            draft.value = ""
-            files.value = []
-            mentionQuery.value = null
+            const sent = outgoing.body ?? ""
+            if (draft.value.startsWith(sent)) {
+                draft.value = draft.value.slice(sent.length).trimStart()
+                mentionQuery.value = null
+            }
+            files.value = files.value.filter((file) => !outgoing.files?.includes(file))
             alsoToChannel.value = false
         } else if (isDraft) {
             keepDraftText(sentFrom, "")

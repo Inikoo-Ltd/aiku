@@ -169,6 +169,11 @@ const isLeftAlone = computed(() => {
     const current = active.value
     return !!current && !current.isConnecting && !current.isDropped && !current.problem && current.call.is_direct && !!current.call.answered_at && !current.people.some((person) => !person.isLocal)
 })
+watch(() => active.value?.isDropped, (isDropped) => {
+    if (isDropped && isMini.value) {
+        void backToFullCall()
+    }
+})
 const LEFT_ALONE_AFTER_MS = 3000
 const isWaitingForReturn = ref(false)
 let leftAloneTimer: ReturnType<typeof setTimeout> | undefined

@@ -820,9 +820,9 @@ struct VerbaChatView: View {
                 sheet = nil
             }
         case .attach:
-            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: parentID) - work.files.count) { files, leftOut in
+            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: parentID) - work.files.count) { files, leftOut, unreadable in
                 sheet = nil
-                if let problem = store.attach(files, leftOut: leftOut, to: &work, in: chatID, parentID: parentID) {
+                if let problem = store.attach(files, leftOut: leftOut, unreadable: unreadable, to: &work, in: chatID, parentID: parentID) {
                     toasts.show(problem, tone: .warn)
                 } else if VerbaSettings.shared.sendsFilesOnDrop {
                     sendDraft()

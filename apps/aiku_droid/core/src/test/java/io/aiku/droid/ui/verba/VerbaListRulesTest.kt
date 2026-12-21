@@ -356,6 +356,26 @@ class VerbaListRulesTest {
     }
 
     @Test
+    fun aNewSlackMessageIsCountedOnThePhone() {
+        val desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 9), VerbaSlackChannel(id = 8, isMuted = true)))
+        fun event(channel: Int, author: Int = 5, nodes: String = "[]", extra: String = "", kind: String = "new") =
+            """{"channel_id":$channel,"kind":"$kind","ts":"2.0","message":{"ts":"2.0","author":{"user_id":$author},"nodes":$nodes$extra}}"""
+        val forMe = """[{"type":"list","items":[[{"type":"user","id":"U1","user_id":3}]]}]"""
+        fun after(data: String, reading: String? = null) = VerbaLive.counted(desks, data, myId = 3, readingKey = reading)?.channels?.map { it.unread to it.mentions }
+
+        assertEquals(listOf(1 to 0, 0 to 0), after(event(9)))
+        assertEquals(listOf(1 to 1, 0 to 0), after(event(9, nodes = forMe)))
+        assertEquals(listOf(1 to 1, 0 to 0), after(event(9, nodes = """[{"type":"paragraph","children":[{"type":"broadcast","range":"here"}]}]""")))
+        assertEquals(listOf(0 to 0, 1 to 0), after(event(8, nodes = forMe)))
+        assertEquals(listOf(0 to 0, 0 to 0), after(event(9, author = 3)))
+        assertEquals(listOf(0 to 0, 0 to 0), after(event(9), reading = "slack-9"))
+        assertEquals(listOf(0 to 0, 0 to 0), after(event(9, extra = ""","thread_ts":"1.0","is_broadcast":false""")))
+        assertNull(after(event(7)))
+        assertNull(after(event(9, kind = "deleted")))
+        assertNull(after("""{"channel_id":9,"kind":"new","message":null}"""))
+    }
+
+    @Test
     fun aNameWithoutAnIdTakesTheNicknameOnlyWhenOnePersonHasIt() {
         assertEquals("Sef", pairHub.nameOf(null, "Sefti"))
         assertEquals("Seftina", pairHub.nameOf(null, "Seftina"))

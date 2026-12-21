@@ -150,6 +150,7 @@ interface VerbaHubController {
     fun saveCategories(next: List<VerbaChatCategory>, onRefused: (reason: String?) -> Unit = {}) = Unit
     fun markAllRead(section: String, onFailed: () -> Unit = {}) = Unit
     fun refreshDesks() = Unit
+    fun onSlackMessage(data: String) = Unit
     fun openChat(key: String, isReading: Boolean) = Unit
     fun closeChat(key: String) = Unit
     fun keepUnread(key: String) = Unit
@@ -186,6 +187,8 @@ val LocalVerbaPhonePush = staticCompositionLocalOf<VerbaPhonePush> {
 val LocalVerbaClient =staticCompositionLocalOf<VerbaClient> { error("Verba is only available when signed in") }
 val LocalVerbaDrafts = staticCompositionLocalOf<VerbaDrafts> { error("Verba is only available when signed in") }
 
+private const val COUNTED_KEPT = 200
+
 class VerbaHubViewModel(
     private val client: VerbaClient,
     signedInUserId: Long,
@@ -202,6 +205,7 @@ class VerbaHubViewModel(
     private var localChanges = 0
     private var readingKey: String? = null
     private var keptUnread: Set<String> = emptySet()
+    private val countedSlackMessages = ArrayDeque<String>()
 
     override fun openChat(key: String, isReading: Boolean) {
         val keys = VerbaReading.keysReadWith(mutableState.value, key)
@@ -247,6 +251,25 @@ class VerbaHubViewModel(
             VerbaOwnRead.KeptUnread -> Unit
             VerbaOwnRead.Unknown -> refresh()
         }
+    }
+
+    override fun onSlackMessage(data: String) {
+        val hub = mutableState.value
+        val key = listOfNotNull(VerbaLive.payloadOf(data)?.get("channel_id"), VerbaLive.payloadOf(data)?.get("ts")).joinToString(":")
+        if (key in countedSlackMessages) {
+            return
+        }
+        val desks = VerbaLive.counted(hub.desks, data, hub.myId, readingKey)
+        if (desks == null) {
+            refreshDesks()
+            return
+        }
+        countedSlackMessages.addLast(key)
+        if (countedSlackMessages.size > COUNTED_KEPT) {
+            countedSlackMessages.removeFirst()
+        }
+        localChanges++
+        mutableState.update { it.copy(desks = desks) }
     }
 
     override fun refreshDesks() {

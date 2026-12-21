@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -345,6 +346,7 @@ import io.aiku.droid.ui.sync.SyncQueueViewModel
 import io.aiku.droid.ui.theme.Appearance
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 fun warehousesViewModelFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
     initializer {
@@ -464,6 +466,18 @@ private fun WarehouseApp(
     var isSwitcherOpen by remember { mutableStateOf(false) }
     var isReportOpen by remember { mutableStateOf(false) }
     var signOutWaiting by remember { mutableIntStateOf(0) }
+    val signOutScope = rememberCoroutineScope()
+    val leaveCallAndSignOut: () -> Unit = {
+        val call = VerbaOngoingCall.active.value
+        if (call == null) {
+            onSignOut()
+        } else {
+            signOutScope.launch {
+                call.hangUpAndWait()
+                onSignOut()
+            }
+        }
+    }
     val navigator = remember(navController) {
         NavControllerNavigator(
             navController = navController,
@@ -473,7 +487,7 @@ private fun WarehouseApp(
             onShowReport = { isReportOpen = true },
             onSignOut = {
                 val waiting = container.offlineWork.waitingCount.value
-                if (!container.offlineWork.isOnline.value && waiting > 0) signOutWaiting = waiting else onSignOut()
+                if (!container.offlineWork.isOnline.value && waiting > 0) signOutWaiting = waiting else leaveCallAndSignOut()
             },
         )
     }
@@ -654,7 +668,7 @@ private fun WarehouseApp(
                 confirmLabel = stringResource(R.string.sign_out),
                 onConfirm = {
                     signOutWaiting = 0
-                    onSignOut()
+                    leaveCallAndSignOut()
                 },
                 onDismiss = { signOutWaiting = 0 },
                 confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_ui_log_out).forConfirm(),

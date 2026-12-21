@@ -107,9 +107,9 @@ struct VerbaThreadView: View {
                 isThreadReply: true
             )
         case .attach:
-            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: messageID) - work.files.count) { files, leftOut in
+            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: messageID) - work.files.count) { files, leftOut, unreadable in
                 sheet = nil
-                if let problem = store.attach(files, leftOut: leftOut, to: &work, in: chatID, parentID: messageID) {
+                if let problem = store.attach(files, leftOut: leftOut, unreadable: unreadable, to: &work, in: chatID, parentID: messageID) {
                     toasts.show(problem, tone: .warn)
                 } else if VerbaSettings.shared.sendsFilesOnDrop {
                     sendReply()
