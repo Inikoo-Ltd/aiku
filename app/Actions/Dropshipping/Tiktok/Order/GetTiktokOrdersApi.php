@@ -24,6 +24,14 @@ class GetTiktokOrdersApi extends RetinaAction
     public string $commandSignature = 'tiktok:get-order {customerSalesChannel?}';
 
     /**
+     * TikTok ids of the orders awaiting shipment with no listing linked in My Products. Only kept in
+     * memory, to tell the customer (PRE-224).
+     *
+     * @var array<int, string>
+     */
+    public array $ordersWithoutLinkedProducts = [];
+
+    /**
      * @throws \Exception when TikTok refuses the call, so a failure is never read as "no orders"
      */
     public function handle(TiktokUser $tiktokUser): void
@@ -38,8 +46,12 @@ class GetTiktokOrdersApi extends RetinaAction
             throw new \Exception(Arr::get($tiktokOrders, 'data'));
         }
 
+        $this->ordersWithoutLinkedProducts = [];
+
         foreach (Arr::get($tiktokOrders, 'data.orders', []) as $order) {
-            ValidateIncomingTiktokOrder::run($tiktokUser, $order);
+            if (ValidateIncomingTiktokOrder::run($tiktokUser, $order)) {
+                $this->ordersWithoutLinkedProducts[] = (string) Arr::get($order, 'id');
+            }
         }
     }
 

@@ -13307,7 +13307,7 @@
     "Please tick at least one box to choose which WhatsApp messages you would like.": "请至少勾选一项，选择您希望接收的 WhatsApp 消息。",
     "We could not save your WhatsApp preference, please try again later.": "无法保存您的 WhatsApp 偏好设置，请稍后重试。",
     "{1} Order :orders is waiting in Shopify: request fulfilment for it there and it will reach AW.|[2,*] Orders :orders are waiting in Shopify: request fulfilment for them there and they will reach AW.": "{1} 订单 :orders 正在 Shopify 中等待：请在 Shopify 中为其申请履约，订单随后会到达 AW。|[2,*] 订单 :orders 正在 Shopify 中等待：请在 Shopify 中为其申请履约，订单随后会到达 AW。",
-    "{1} eBay order :orders was not imported: the listing that sold is not linked to a product in My Products.|[2,*] eBay orders :orders were not imported: the listings that sold are not linked to products in My Products.": "{1} eBay 订单 :orders 未导入：售出的刊登未关联到“我的产品”中的产品。|[2,*] eBay 订单 :orders 未导入：售出的刊登未关联到“我的产品”中的产品。",
+    "{1} :platform order :orders was not imported: the listing that sold is not linked to a product in My Products.|[2,*] :platform orders :orders were not imported: the listings that sold are not linked to products in My Products.": "{1} :platform 订单 :orders 未导入：售出的刊登未关联到“我的产品”中的产品。|[2,*] :platform 订单 :orders 未导入：售出的刊登未关联到“我的产品”中的产品。",
     "Choose a language for this channel in its settings first.": "请先在此渠道的设置中选择语言。",
     "WooCommerce did not take the change": "WooCommerce 未接受此更改",
     "A small administration, picking and packing charge of :amount +VAT applies to orders under :limit +VAT": "订单金额低于 :limit（不含增值税）时，将收取 :amount（不含增值税）的小额管理、拣货和打包费用",
