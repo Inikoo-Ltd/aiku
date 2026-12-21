@@ -28,6 +28,7 @@ use App\Actions\Ordering\Order\CalculateOrderTotalAmounts;
 use App\Actions\Ordering\Order\ResetOrderTaxCategory;
 use App\Actions\Ordering\Order\StoreOrder;
 use App\Actions\Ordering\Order\UpdateOrderShippingEngineAsManual;
+use App\Actions\Ordering\Order\UpdateState\FinaliseOrder;
 use App\Actions\Ordering\Order\UpdateState\SendOrderToWarehouse;
 use App\Actions\Ordering\Order\UpdateState\SubmitOrder;
 use App\Actions\Ordering\Transaction\StoreTransaction;
@@ -35,6 +36,7 @@ use App\Actions\Ordering\Transaction\StoreTransactionFromShipping;
 use App\Actions\Accounting\Invoice\UI\ShowInvoice;
 use App\Actions\Billables\ShippingZone\StoreShippingZone;
 use App\Actions\Billables\ShippingZoneSchema\StoreShippingZoneSchema;
+use App\Actions\Maintenance\Accounting\RepairFaireInvoiceTax;
 use App\Actions\Maintenance\Accounting\RepairInvoiceTaxHeader;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -1151,6 +1153,14 @@ test('a damaged or missing claim on faire keeps the vat the invoice charged', fu
     expect(UpdateFaireOrder::make()->getFaireDamagedTaxAmount($order, $faireOrder(500)))->toBe(2.0)
         ->and(UpdateFaireOrder::make()->getFaireDamagedTaxAmount($order, $neverBilledItem))->toBe(2.0);
 
+    /** HELP-5363: the goods Faire's tax is on are what it still pays plus the damaged items the invoice billed, never the one it was not. */
+    $neverBilledItem['payout_costs']['subtotal_after_brand_discounts'] = ['amount_minor' => 1000, 'currency' => $currency];
+    expect(UpdateFaireOrder::make()->getFaireTaxFigures($order, $neverBilledItem))->toBe([
+        'marketplace_tax_amount'       => 4.0,
+        'marketplace_goods_tax_amount' => 4.0,
+        'marketplace_goods_net_amount' => 20.0,
+    ]);
+
     Http::fake(['*faire.com/*' => Http::response($faireOrder(0))]);
     UpdateFaireOrder::make()->handle($order->refresh());
 
@@ -1379,4 +1389,231 @@ test('a printed recargo de equivalencia document whose lines do not add up still
         ['tax_category_id' => $reCategory->id, 'name' => 'IVA (10%)', 'rate' => 0.1, 'net_amount' => 100.0, 'tax_amount' => 10.0],
         ['tax_category_id' => $reCategory->id, 'name' => 'Recargo de equivalencia (1,4%)', 'rate' => 0.014, 'net_amount' => 100.0, 'tax_amount' => 1.4],
     ]);
+});
+
+/** HELP-5363: an order edited on Faire after it came in was invoiced with the VAT it first had; Faire is read again as it is invoiced, and an invoice without goods Faire still lists takes Faire's VAT on what it bills, with the VAT on the shipping whole. */
+test('a faire invoice takes the vat faire charges now, on the goods it bills', function () {
+    $order = StoreOrder::make()->action($this->customer, []);
+    $order->updateQuietly(['external_id' => 'bo_help5363_'.uniqid()]);
+    StoreTransaction::make()->action(
+        order: $order->refresh(),
+        historicAsset: $this->standardProduct->historicAsset,
+        modelData: ['quantity_ordered' => 1, 'gross_amount' => 100, 'net_amount' => 100],
+        strict: false
+    );
+    createWarehouse();
+    SubmitOrder::make()->action($order->refresh());
+    $order->refresh()->update(['state' => OrderStateEnum::PACKED, 'data->marketplace_tax_amount' => 60]);
+
+    $currency = $this->shop->currency->code;
+    $vat      = fn (string $on, int $amountMinor) => ['taxable_item_type' => $on, 'tax_type' => 'VAT', 'value' => ['amount_minor' => $amountMinor, 'currency' => $currency]];
+    $faire    = fn (int $quantity, array $shippingTaxes = [], array $shipments = []) => [
+        'state'        => 'PROCESSING',
+        'items'        => [['id' => 'oi_help5363', 'quantity' => $quantity, 'price' => ['amount_minor' => 10000, 'currency' => $currency]]],
+        'shipments'    => $shipments,
+        'payout_costs' => [
+            'subtotal_after_brand_discounts' => ['amount_minor' => 10000 * $quantity, 'currency' => $currency],
+            'taxes'                          => [$vat('ORDER_ITEM', 2000 * $quantity), ...$shippingTaxes],
+        ],
+    ];
+    $faireOrder = $faire(2);
+    Http::fake(['*faire.com/*' => function () use (&$faireOrder) {
+        return Http::response($faireOrder);
+    }]);
+
+    $shopSettings = $this->shop->settings;
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::EXTERNAL, 'engine' => ShopEngineEnum::FAIRE, 'settings' => array_replace_recursive($shopSettings ?? [], ['faire' => ['access_token' => 'help5363']])]);
+    try {
+        $order = FinaliseOrder::make()->action($order->refresh());
+    } finally {
+        $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B, 'engine' => ShopEngineEnum::AIKU, 'settings' => $shopSettings]);
+    }
+
+    $invoice = $order->invoices()->firstOrFail();
+    expect((float)$invoice->net_amount)->toBe(100.0)
+        ->and((float)$invoice->tax_amount)->toBe(20.0)
+        ->and((float)$invoice->total_amount)->toBe(120.0)
+        ->and((float)$order->refresh()->tax_amount)->toBe(20.0)
+        ->and((float)$order->data['marketplace_tax_amount'])->toBe(40.0);
+
+    RepairFaireInvoiceTax::make()->handle($invoice, $faireOrder);
+    expect((float)$invoice->refresh()->tax_amount)->toBe(20.0)
+        ->and((float)$order->refresh()->tax_amount)->toBe(20.0);
+
+    $action     = UpdateFaireOrder::make();
+    $faireOrder = $faire(1, [$vat('SHIPPING', 751)], [['shipping_type' => 'SHIP_ON_YOUR_OWN', 'maker_cost' => ['amount_minor' => 3755, 'currency' => $currency]]]);
+    $action->syncFaireTax($order->refresh());
+    expect((float)$order->refresh()->shipping_amount)->toBe(37.55)
+        ->and((float)$order->tax_amount)->toBe(27.51)
+        ->and((float)$invoice->refresh()->net_amount)->toBe(137.55)
+        ->and((float)$invoice->tax_amount)->toBe(27.51);
+
+    $faireOrder = $faire(2, [$vat('SHIPPING', 900)], $faireOrder['shipments']);
+    $action->syncFaireTax($order->refresh());
+    expect((float)$order->refresh()->tax_amount)->toBe(27.51)
+        ->and((float)$invoice->refresh()->tax_amount)->toBe(27.51);
+
+    $order->updateQuietly(['tax_amount' => 20]);
+    $invoice->updateQuietly(['tax_amount' => 20]);
+    $action->syncFaireTax($order->refresh());
+    expect((float)$order->refresh()->tax_amount)->toBe(29.0)
+        ->and((float)$invoice->refresh()->tax_amount)->toBe(29.0)
+        ->and((float)$invoice->total_amount)->toBe(166.55);
+
+    $invoice->delete();
+});
+
+/** HELP-5363: Faire charged Spanish VAT (21%) on orders to France and Italy, and the invoice named the French 20% and the Italian 22% over VAT that was not charged at those rates. */
+test('a faire order taxed at our own vat rate takes our tax category, not the one of the delivery country', function () {
+    $spain      = Country::where('code', 'ES')->firstOrFail();
+    $france     = Country::where('code', 'FR')->firstOrFail();
+    $standard   = fn (Country $country) => TaxCategory::where('type', TaxCategoryTypeEnum::STANDARD)->where('country_id', $country->id)->where('status', true)->firstOrFail();
+    $spanishVat = $standard($spain);
+    $frenchVat  = $standard($france);
+
+    $address = (new Address())->forceFill(['country_id' => $france->id, 'country_code' => 'FR', 'postal_code' => '34600'])->setRelation('country', $france);
+    $order   = (new Order())
+        ->setRelation('organisation', $this->organisation->replicate()->forceFill(['country_id' => $spain->id])->setRelation('country', $spain))
+        ->setRelation('billingAddress', $address)
+        ->setRelation('deliveryAddress', $address);
+
+    $faireOrder = fn (float $goodsRate) => ['payout_costs' => [
+        'subtotal_after_brand_discounts' => ['amount_minor' => 13200],
+        'taxes'                          => [
+            ['taxable_item_type' => 'ORDER_ITEM', 'tax_type' => 'VAT', 'value' => ['amount_minor' => (int)round(13200 * $goodsRate)]],
+            ['taxable_item_type' => 'SHIPPING', 'tax_type' => 'VAT', 'value' => ['amount_minor' => 315]],
+        ],
+    ]];
+    $action = UpdateFaireOrder::make();
+
+    expect((float)$spanishVat->rate)->not->toBe((float)$frenchVat->rate)
+        ->and($action->getCategoryTaxCategory($order, $faireOrder((float)$spanishVat->rate))->id)->toBe($spanishVat->id)
+        ->and($action->getCategoryTaxCategory($order, $faireOrder((float)$frenchVat->rate))->id)->toBe($frenchVat->id)
+        ->and($action->getCategoryTaxCategory($order, $faireOrder(0.1))->id)->toBe($frenchVat->id);
+});
+
+/** HELP-5363: staff swapped a product on Faire once the order was invoiced; the refresh took the old line off the invoice and never billed the new one, so the invoice was short of it. */
+test('a product swapped on faire after invoicing is billed in place of the one it replaces', function () {
+    $product       = $this->standardProduct;
+    $originalPrice = $product->price;
+    $originalUnits = $product->units;
+    $originalMid   = $product->marketplace_id;
+    $product->updateQuietly(['units' => 1, 'marketplace_id' => 'pv_help5363a_'.uniqid()]);
+
+    $replacementVariantId = 'pv_help5363b_'.uniqid();
+    $replacement          = createInvoicingProduct($product, 'H5363R', 12.0, []);
+    $replacement->updateQuietly(['units' => 1, 'marketplace_id' => $replacementVariantId]);
+
+    $order = StoreOrder::make()->action($this->customer, []);
+    $order->updateQuietly(['external_id' => 'help5363_'.uniqid()]);
+    StoreTransaction::make()->action(
+        order: $order->refresh(),
+        historicAsset: $product->historicAsset,
+        modelData: ['quantity_ordered' => 1, 'gross_amount' => 10, 'net_amount' => 10, 'marketplace_id' => 'oi_help5363a_'.uniqid()],
+        strict: false
+    );
+    createWarehouse();
+    SubmitOrder::make()->action($order->refresh());
+    $invoice = GenerateInvoiceFromOrder::make()->handle($order->refresh());
+    $order->updateQuietly(['state' => OrderStateEnum::FINALISED]);
+
+    $replacementId = 'oi_help5363b_'.uniqid();
+    Http::fake(['*faire.com/*' => Http::response(['state' => 'PROCESSING', 'payout_costs' => [], 'items' => [
+        ['id' => $replacementId, 'variant_id' => $replacementVariantId, 'quantity' => 1, 'state' => 'NEW', 'price' => ['amount_minor' => 1200, 'currency' => $this->shop->currency->code]],
+    ]])]);
+    UpdateFaireOrder::make()->handle($order->refresh());
+
+    expect($order->transactions()->where('model_type', 'Product')->pluck('marketplace_id')->all())->toBe([$replacementId])
+        ->and($invoice->invoiceTransactions()->where('model_type', 'Product')->pluck('marketplace_id')->all())->toBe([$replacementId])
+        ->and((float)$invoice->refresh()->net_amount)->toBe(12.0)
+        ->and((float)$order->refresh()->net_amount)->toBe(12.0);
+
+    $invoice->delete();
+    $replacement->updateQuietly(['marketplace_id' => null]);
+    $product->updateQuietly(['marketplace_id' => $originalMid]);
+    UpdateProduct::run($product->refresh(), ['units' => $originalUnits, 'price' => $originalPrice]);
+});
+
+/** HELP-5363: the order moved to the category Faire charged while its lines and its invoice stayed on the old one, so the invoice printed the old rate. */
+test('a faire order that changes tax category takes its lines and its invoice with it', function () {
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::EXTERNAL, 'engine' => ShopEngineEnum::FAIRE]);
+    try {
+        $order = StoreOrder::make()->action($this->customer, []);
+        StoreTransaction::make()->action($order->refresh(), $this->standardProduct->historicAsset, ['quantity_ordered' => 1]);
+        createWarehouse();
+        SubmitOrder::make()->action($order->refresh());
+        $invoice     = GenerateInvoiceFromOrder::make()->handle($order->refresh());
+        $taxCategory = $order->refresh()->tax_category_id == $this->vat20->id ? $this->vat0 : $this->vat20;
+
+        $action       = UpdateFaireOrder::make();
+        $faireCharged = fn (TaxCategory $at) => ['payout_costs' => [
+            'subtotal_after_brand_discounts' => ['amount_minor' => 10000],
+            'taxes'                          => [['taxable_item_type' => 'ORDER_ITEM', 'tax_type' => 'VAT', 'value' => ['amount_minor' => (int)round(10000 * $at->rate)]]],
+        ]];
+        $previousTaxCategory = $order->taxCategory;
+
+        $order = $action->applyFaireTaxCategory($order, $taxCategory, $faireCharged($previousTaxCategory));
+        expect($order->tax_category_id)->toBe($taxCategory->id)
+            ->and($order->transactions()->pluck('tax_category_id')->unique()->all())->toBe([$previousTaxCategory->id])
+            ->and($invoice->refresh()->tax_category_id)->toBe($previousTaxCategory->id);
+
+        $order->updateQuietly(['tax_category_id' => $previousTaxCategory->id]);
+        $order = $action->applyFaireTaxCategory($order->refresh(), $taxCategory, $faireCharged($taxCategory));
+
+        expect($order->tax_category_id)->toBe($taxCategory->id)
+            ->and($order->transactions()->pluck('tax_category_id')->unique()->all())->toBe([$taxCategory->id])
+            ->and($invoice->refresh()->tax_category_id)->toBe($taxCategory->id)
+            ->and($invoice->invoiceTransactions()->pluck('tax_category_id')->unique()->all())->toBe([$taxCategory->id]);
+
+        $invoice->delete();
+    } finally {
+        $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B, 'engine' => ShopEngineEnum::AIKU]);
+    }
+});
+
+/** HELP-5363: an Italian order Faire charged at our own rate had no shipping in its net, because the shipping its VAT implies was worked out at the Italian rate and did not fit; the refresh moves the order to the rate charged first. */
+test('a faire refresh that moves the order to the rate faire charged takes the label shipping at that rate', function () {
+    $this->shop->updateQuietly(['type' => ShopTypeEnum::EXTERNAL, 'engine' => ShopEngineEnum::FAIRE]);
+    try {
+        $order = StoreOrder::make()->action($this->customer, []);
+        $order->updateQuietly(['tax_category_id' => $this->vat0->id, 'external_id' => 'bo_help5363c']);
+        StoreTransaction::make()->action(
+            order: $order->refresh(),
+            historicAsset: $this->standardProduct->historicAsset,
+            modelData: ['quantity_ordered' => 1, 'gross_amount' => 100, 'net_amount' => 100],
+            strict: false
+        );
+        createWarehouse();
+        SubmitOrder::make()->action($order->refresh());
+        $invoice = GenerateInvoiceFromOrder::make()->handle($order->refresh());
+
+        $currency = $this->shop->currency->code;
+        $action   = UpdateFaireOrder::partialMock();
+        $action->shouldReceive('getCategoryTaxCategory')->andReturn($this->vat20);
+        $action->syncFaireAmounts($order->refresh(), [
+            'items'        => [['id' => 'oi_help5363c', 'quantity' => 1, 'price' => ['amount_minor' => 10000, 'currency' => $currency]]],
+            'shipments'    => [['shipping_type' => 'SHIP_WITH_FAIRE', 'maker_cost' => ['amount_minor' => 0]]],
+            'payout_costs' => [
+                'subtotal_after_brand_discounts' => ['amount_minor' => 10000, 'currency' => $currency],
+                'taxes'                          => [
+                    ['taxable_item_type' => 'ORDER_ITEM', 'tax_type' => 'VAT', 'value' => ['amount_minor' => 2000, 'currency' => $currency]],
+                    ['taxable_item_type' => 'SHIPPING', 'tax_type' => 'VAT', 'value' => ['amount_minor' => 479, 'currency' => $currency]],
+                ],
+            ],
+        ]);
+
+        expect($order->refresh()->tax_category_id)->toBe($this->vat20->id)
+            ->and((float)$order->shipping_amount)->toBe(23.95)
+            ->and((float)$order->net_amount)->toBe(123.95)
+            ->and((float)$order->tax_amount)->toBe(24.79)
+            ->and($invoice->refresh()->tax_category_id)->toBe($this->vat20->id)
+            ->and($invoice->invoiceTransactions()->where('model_type', 'Product')->value('tax_category_id'))->toBe($this->vat20->id)
+            ->and((float)$invoice->net_amount)->toBe(123.95)
+            ->and((float)$invoice->tax_amount)->toBe(24.79)
+            ->and((float)$invoice->total_amount)->toBe(148.74);
+
+        $invoice->delete();
+    } finally {
+        $this->shop->updateQuietly(['type' => ShopTypeEnum::B2B, 'engine' => ShopEngineEnum::AIKU]);
+    }
 });

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Ordering\Order\UpdateState;
 
+use App\Actions\Catalogue\Shop\External\Faire\UpdateFaireOrder;
 use App\Actions\Comms\Outbox\CreditBalanceNotification\ProcessCreditBalanceNotification;
 use App\Actions\Dispatching\CrossDispatch\RouteNotPickedLinesToOtherWarehouse;
 use App\Actions\Dispatching\DeliveryNote\UpdateState\UpdateDeliveryNoteStatePacked;
@@ -43,6 +44,8 @@ class FinaliseOrder extends OrgAction
     public function handle(Order $order, $fromDeliveryNote = false): Order
     {
         $oldState = $order->state;
+
+        rescue(fn () => DB::transaction(fn () => UpdateFaireOrder::make()->syncFaireAmountsBeforeInvoicing($order)));
 
         DB::transaction(function () use ($order) {
             Order::whereKey($order->id)->lockForUpdate()->first();

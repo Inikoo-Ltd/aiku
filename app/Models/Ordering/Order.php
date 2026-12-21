@@ -700,8 +700,10 @@ class Order extends Model implements HasMedia, Auditable
      * invoice's tax, whatever Aiku's own per-line rates would add up to. A marketplace that also
      * records the net it taxed (Wix, which never updates an order after import) only gets its tax
      * on a document with that same net, so a short-picked invoice is taxed on what it bills.
+     * Faire is read again later, so it records the goods it taxed instead: a document billing other
+     * goods than those takes its share of Faire's tax on them (HELP-5363).
      */
-    public function getMarketplaceTaxAmount(?float $netAmount = null): ?float
+    public function getMarketplaceTaxAmount(?float $netAmount = null, ?float $goodsNetAmount = null): ?float
     {
         $amount         = Arr::get($this->data, 'marketplace_tax_amount');
         $marketplaceNet = Arr::get($this->data, 'marketplace_net_amount');
@@ -714,7 +716,26 @@ class Order extends Model implements HasMedia, Auditable
             return null;
         }
 
-        return (float)$amount;
+        return self::marketplaceTaxOn(
+            (float)$amount,
+            Arr::get($this->data, 'marketplace_goods_tax_amount'),
+            Arr::get($this->data, 'marketplace_goods_net_amount'),
+            $goodsNetAmount
+        );
+    }
+
+    /**
+     * A marketplace's tax on a document billing $documentGoodsNetAmount of goods, when the marketplace
+     * charged $goodsTaxAmount on $goodsNetAmount of them: lines it still lists that we did not send are
+     * not on our invoice, so its tax on the goods is taken in proportion and the rest (shipping) whole.
+     */
+    public static function marketplaceTaxOn(float $taxAmount, ?float $goodsTaxAmount, ?float $goodsNetAmount, ?float $documentGoodsNetAmount): float
+    {
+        if (is_null($goodsTaxAmount) || is_null($documentGoodsNetAmount) || $goodsNetAmount < 0.01 || abs($documentGoodsNetAmount - $goodsNetAmount) < 0.05) {
+            return $taxAmount;
+        }
+
+        return round($taxAmount - $goodsTaxAmount + $goodsTaxAmount * max(0, $documentGoodsNetAmount) / $goodsNetAmount, 2);
     }
 
     /**
