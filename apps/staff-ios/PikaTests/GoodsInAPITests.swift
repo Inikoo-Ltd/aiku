@@ -62,6 +62,7 @@ struct GoodsInAPITests {
         "mobile/warehouses/1/stock-deliveries/36604/items/177817/place-all": #"{"data":"# + detail + #","result":{"status":"done","message":"Placed"}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/check-all": #"{"data":"# + detail + #","result":{"status":"done","message":"1 item checked as expected."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/cancel": #"{"data":"# + detail.replacingOccurrences(of: #""state":"received","state_label":"Received","supplier":{"type""#, with: #""state":"cancelled","state_label":"Cancelled","supplier":{"type""#) + #","result":{"status":"done","message":"Stock delivery cancelled."}}"#,
+        "mobile/warehouses/1/stock-deliveries/36604/close": #"{"data":"# + detail + #","result":{"status":"done","message":"Delivery note closed. It is booked in and its costing has started."}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/checklist": #"{"data":"# + detail + #","result":{"status":"done","message":"Check failed"}}"#,
         "mobile/warehouses/1/stock-deliveries/36604/addable-items": #"{"data":[{"id":901,"field":"org_supplier_product_id","code":"SUP-9","name":"Lavender oil","sko":{"id":4242,"code":"LAV-01","name":"Lavender Oil 10ml","packed_in":"6"}},{"id":902,"field":"org_supplier_product_id","code":"LAV-02","name":null,"sko":{"id":4243,"code":"LAV-02"}}]}"#,
         "mobile/warehouses/1/stock-deliveries/36604/items": #"{"data":"# + detail + #","result":{"status":"done","message":"LAV-01 added as an extra item."}}"#,
@@ -203,10 +204,81 @@ struct GoodsInAPITests {
         transport.fail("mobile/warehouses/1/stock-deliveries/36604/items/177817/check", status: 422, body: #"{"message":"The quantity is too big.","errors":{"sko_quantity":["The quantity is too big."]}}"#)
 
         await feed.check(itemID: 177817, skoQuantity: 3000)
+        await feed.confirm(try #require(feed.surplusToConfirm))
 
         #expect(feed.event == .refused(message: "The quantity is too big."))
         #expect(feed.writeErrors["sko_quantity"] == "The quantity is too big.")
         #expect(feed.delivery?.item(177817)?.skoChecked == nil)
+    }
+
+    @Test func aCountAboveWhatWasSentWaitsForTheConfirmation() async throws {
+        let (feed, transport) = await loadedDelivery()
+
+        await feed.check(itemID: 177817, skoQuantity: 35)
+
+        #expect(last(transport, "/items/177817/check") == nil)
+        #expect(feed.surplusToConfirm == GoodsInSurplus(itemID: 177817, code: "ABB-07a", skoQuantity: 35, total: 35, extra: 2))
+        #expect(feed.event == nil)
+        #expect(!feed.isWorking)
+    }
+
+    @Test func aConfirmedSurplusIsSentAsExtraStock() async throws {
+        let (feed, transport) = await loadedDelivery()
+        await feed.check(itemID: 177817, skoQuantity: 35)
+
+        await feed.confirm(try #require(feed.surplusToConfirm))
+
+        let sent = try body(last(transport, "/items/177817/check"))
+        #expect(sent["sko_quantity"] as? Int == 35)
+        #expect(sent["confirm_surplus"] as? Bool == true)
+        #expect(feed.surplusToConfirm == nil)
+        #expect(feed.lastWrite == .check(itemID: 177817, skoQuantity: 35, confirmSurplus: true))
+        #expect(feed.event == .done(message: "Checked", isNothingChanged: false, wasRaised: false))
+    }
+
+    @Test func aCountWithinWhatWasSentIsSentWithoutConfirmation() async throws {
+        let (feed, transport) = await loadedDelivery()
+
+        await feed.check(itemID: 177817, skoQuantity: 33)
+
+        let sent = try body(last(transport, "/items/177817/check"))
+        #expect(sent["sko_quantity"] as? Int == 33)
+        #expect(sent["confirm_surplus"] == nil)
+        #expect(feed.surplusToConfirm == nil)
+    }
+
+    @Test func whenAikuAsksForTheConfirmationItsMessageIsShown() async throws {
+        let (feed, transport) = await loadedDelivery()
+        transport.fail("mobile/warehouses/1/stock-deliveries/36604/items/177817/check", status: 422, body: #"{"message":"ABB-07a: eso hace 33, 1 más.","errors":{"confirm_surplus":["ABB-07a: eso hace 33, 1 más."]}}"#)
+
+        await feed.check(itemID: 177817, skoQuantity: 33)
+
+        #expect(feed.surplusToConfirm?.serverMessage == "ABB-07a: eso hace 33, 1 más.")
+        #expect(feed.surplusToConfirm?.skoQuantity == 33)
+        #expect(feed.event == nil)
+        #expect(feed.writeErrors.isEmpty)
+    }
+
+    @Test func closingSendsTheAcknowledgementAndShowsAikusMessage() async throws {
+        let (feed, transport) = await loadedDelivery()
+
+        await feed.close(acknowledgeExceptions: true)
+
+        let request = last(transport, "/stock-deliveries/36604/close")
+        #expect(request?.httpMethod == "POST")
+        #expect(try body(request)["acknowledge_exceptions"] as? Bool == true)
+        #expect(feed.lastWrite == .close(acknowledgeExceptions: true))
+        #expect(feed.event == .done(message: "Delivery note closed. It is booked in and its costing has started.", isNothingChanged: false, wasRaised: false))
+    }
+
+    @Test func closingWithoutCheckingTheLinesShowsAikusRefusal() async throws {
+        let (feed, transport) = await loadedDelivery()
+        transport.fail("mobile/warehouses/1/stock-deliveries/36604/close", status: 422, body: #"{"message":"Confirm the lines not received, short or over before closing","errors":{"acknowledge_exceptions":["Confirm the lines not received, short or over before closing"]}}"#)
+
+        await feed.close(acknowledgeExceptions: false)
+
+        #expect(feed.event == .refused(message: "Confirm the lines not received, short or over before closing"))
+        #expect(feed.writeErrors["acknowledge_exceptions"] == "Confirm the lines not received, short or over before closing")
     }
 
     @Test func cancellingShowsTheCancelledDelivery() async throws {

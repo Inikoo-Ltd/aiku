@@ -6,6 +6,7 @@ enum GoodsInDeliverySheet: Identifiable, Hashable {
     case checklistResult(key: String)
     case more
     case addExtra(scanned: GoodsInScannedExtra?)
+    case close
 
     var id: String {
         switch self {
@@ -14,6 +15,7 @@ enum GoodsInDeliverySheet: Identifiable, Hashable {
         case .checklistResult(let key): "checklist-\(key)"
         case .more: "more"
         case .addExtra(let scanned): "add-extra-\(scanned?.code ?? "")"
+        case .close: "close"
         }
     }
 }
@@ -199,10 +201,22 @@ private struct GoodsInDeliveryContent: View {
         case receive(MobileGoodsInAction)
         case checkAll(MobileGoodsInAction)
         case place(MobileGoodsInAction, next: MobileStockDeliveryItem)
+        case close(MobileGoodsInAction)
         case nextDelivery
     }
 
     private var footerKind: FooterKind? {
+        let workFooter = workFooterKind
+        guard let close = delivery.closeAction else { return workFooter }
+        switch workFooter {
+        case nil, .nextDelivery?:
+            return close.isDisabled ? .disabled(close, fallback: "Close delivery note") : .close(close)
+        default:
+            return workFooter
+        }
+    }
+
+    private var workFooterKind: FooterKind? {
         switch view {
         case .items:
             guard let receive = delivery.availableActions.action(GoodsInActionKey.receive) else { return nil }
@@ -244,6 +258,11 @@ private struct GoodsInDeliveryContent: View {
                 openPlace(next)
             }
             .accessibilityIdentifier("goodsIn.placeNext")
+        case .close(let action):
+            AikuButton(action.label.isEmpty ? "Close delivery note" : action.label, look: GoodsInActionKey.look(for: action.key), isLoading: isClosing) {
+                open(.close)
+            }
+            .accessibilityIdentifier("goodsIn.close")
         case .nextDelivery:
             AikuButton("Next stock delivery", icon: .next) {
                 router.replace(with: GoodsInRoute.stockDeliveries)
@@ -266,6 +285,7 @@ private struct GoodsInDeliveryContent: View {
                     onRestNotReceived: { Task { await feed.restNotReceived(itemID: item.id) } },
                     onDismiss: closeSheet
                 )
+                .goodsInSurplusConfirm(feed)
             }
         case let .chooseLine(code, itemIDs):
             GoodsInChooseLineSheet(code: code, items: itemIDs.compactMap(delivery.item)) { item in
@@ -357,7 +377,22 @@ private struct GoodsInDeliveryContent: View {
                 onAdd: { itemID, quantity in Task { await feed.addItem(itemID: itemID, skoQuantity: quantity) } },
                 onDismiss: closeSheet
             )
+        case .close:
+            if let close = delivery.closeAction {
+                GoodsInCloseDeliverySheet(
+                    delivery: delivery,
+                    action: close,
+                    isWorking: isClosing,
+                    problem: sheetProblem ?? feed.writeErrors.values.first,
+                    onClose: { acknowledged in Task { await feed.close(acknowledgeExceptions: acknowledged) } }
+                )
+            }
         }
+    }
+
+    private var isClosing: Bool {
+        if case .close = feed.working { return true }
+        return false
     }
 
     private func open(_ next: GoodsInDeliverySheet) {
@@ -416,7 +451,7 @@ private struct GoodsInDeliveryContent: View {
             return L10n.format("%@ cancelled", current.reference)
         case .checkAll:
             return L10n.format("Every item of %@ checked", current.reference)
-        case let .check(itemID, sent):
+        case let .check(itemID, sent, _):
             let item = current.item(itemID)
             let code = item?.code ?? ""
             if item?.wasRaised(above: sent) == true {
@@ -427,7 +462,7 @@ private struct GoodsInDeliveryContent: View {
             return result == .passed ? "Check passed" : "Check recorded as failed"
         case .restNotReceived(let itemID):
             return L10n.format("%@ · rest set as not received", current.item(itemID)?.code ?? "")
-        case .place, .placeAll, .addItem:
+        case .place, .placeAll, .addItem, .close:
             return nil
         }
     }

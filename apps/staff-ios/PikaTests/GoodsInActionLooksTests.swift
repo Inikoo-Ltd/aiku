@@ -14,6 +14,7 @@ struct GoodsInActionLooksTests {
             "unreceive": AikuButtonLook(.caution, icon: .undo),
             "undo": AikuButtonLook(.caution, icon: .undo),
             "cancel": AikuButtonLook(.danger, icon: .xCircle),
+            "close": AikuButtonLook(.finish, icon: .check),
         ]
         for (key, look) in expected {
             #expect(GoodsInActionKey.look(for: key) == look, "\(key)")

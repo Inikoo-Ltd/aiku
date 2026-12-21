@@ -278,6 +278,7 @@ private struct GoodsInCheckScanContent: View {
                     onRestNotReceived: { Task { await feed.restNotReceived(itemID: item.id) } },
                     onDismiss: closeSheet
                 )
+                .goodsInSurplusConfirm(feed)
             }
         case let .chooseLine(code, itemIDs):
             GoodsInChooseLineSheet(code: code, items: itemIDs.compactMap(delivery.item)) { item in
@@ -339,7 +340,7 @@ private struct GoodsInCheckScanContent: View {
     }
 
     private func doneText() -> String? {
-        guard case let .check(itemID, sent) = feed.lastWrite else { return nil }
+        guard case let .check(itemID, sent, _) = feed.lastWrite else { return nil }
         let item = (feed.delivery ?? delivery).item(itemID)
         let code = item?.code ?? ""
         if item?.wasRaised(above: sent) == true {

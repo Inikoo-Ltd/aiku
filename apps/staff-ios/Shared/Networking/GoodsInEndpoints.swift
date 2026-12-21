@@ -637,6 +637,34 @@ struct MobileStockDelivery: Decodable, Sendable, Equatable {
         }
     }
 
+    struct CloseException: Decodable, Sendable, Equatable {
+        var code: String? = nil
+        var expected: Double = 0
+        var received: Double = 0
+        var issue: String = ""
+
+        private enum CodingKeys: String, CodingKey {
+            case code, expected, received, issue
+        }
+
+        init(code: String?, expected: Double, received: Double, issue: String) {
+            self.code = code
+            self.expected = expected
+            self.received = received
+            self.issue = issue
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            code = try? container.decodeIfPresent(String.self, forKey: .code)
+            expected = (try? container.decode(OptionalFlexibleDouble.self, forKey: .expected))?.value ?? 0
+            received = (try? container.decode(OptionalFlexibleDouble.self, forKey: .received))?.value ?? 0
+            issue = (try? container.decode(String.self, forKey: .issue)) ?? ""
+        }
+
+        var isOver: Bool { received > expected }
+    }
+
     let id: Int
     var reference: String = ""
     var agentReference: String? = nil
@@ -653,18 +681,20 @@ struct MobileStockDelivery: Decodable, Sendable, Equatable {
     var items: [MobileStockDeliveryItem] = []
     var checklist: MobileStockDeliveryChecklist? = nil
     var availableActions: [MobileGoodsInAction] = []
+    var closeExceptions: [CloseException] = []
 
     private enum CodingKeys: String, CodingKey {
-        case id, reference, agentReference, state, stateLabel, supplier, source, dispatchedAt, receivedAt, estimatedReceivingDate, delivery, purchaseOrders, summary, items, checklist, availableActions
+        case id, reference, agentReference, state, stateLabel, supplier, source, dispatchedAt, receivedAt, estimatedReceivingDate, delivery, purchaseOrders, summary, items, checklist, availableActions, closeExceptions
     }
 
-    init(id: Int, reference: String, state: String, items: [MobileStockDeliveryItem] = [], checklist: MobileStockDeliveryChecklist? = nil, availableActions: [MobileGoodsInAction] = []) {
+    init(id: Int, reference: String, state: String, items: [MobileStockDeliveryItem] = [], checklist: MobileStockDeliveryChecklist? = nil, availableActions: [MobileGoodsInAction] = [], closeExceptions: [CloseException] = []) {
         self.id = id
         self.reference = reference
         self.state = state
         self.items = items
         self.checklist = checklist
         self.availableActions = availableActions
+        self.closeExceptions = closeExceptions
     }
 
     init(from decoder: Decoder) throws {
@@ -685,6 +715,7 @@ struct MobileStockDelivery: Decodable, Sendable, Equatable {
         items = (try? container.decodeIfPresent([MobileStockDeliveryItem].self, forKey: .items)) ?? []
         checklist = try? container.decodeIfPresent(MobileStockDeliveryChecklist.self, forKey: .checklist)
         availableActions = (try? container.decodeIfPresent([MobileGoodsInAction].self, forKey: .availableActions)) ?? []
+        closeExceptions = (try? container.decodeIfPresent([CloseException].self, forKey: .closeExceptions)) ?? []
     }
 
     func item(_ id: Int) -> MobileStockDeliveryItem? {
@@ -1153,11 +1184,12 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
     case cancel
     case checkAll
     case addItem(itemID: Int, skoQuantity: Double)
-    case check(itemID: Int, skoQuantity: Double)
+    case check(itemID: Int, skoQuantity: Double, confirmSurplus: Bool = false)
     case restNotReceived(itemID: Int)
     case place(itemID: Int, quantity: Double, target: GoodsInPlaceTarget, setAsPickingLocation: Bool, clientRequestID: String)
     case placeAll(itemID: Int, target: GoodsInPlaceTarget, setAsPickingLocation: Bool, clientRequestID: String)
     case recordCheck(key: String, result: GoodsInChecklistResult, body: String?, incidentType: String?, incidentQuantity: Double?)
+    case close(acknowledgeExceptions: Bool)
 
     var isPlacement: Bool {
         switch self {
@@ -1178,10 +1210,11 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
         case .cancel: "cancel"
         case .checkAll: "check-all"
         case .addItem: "items"
-        case .check(let itemID, _), .restNotReceived(let itemID): "items/\(itemID)/check"
+        case .check(let itemID, _, _), .restNotReceived(let itemID): "items/\(itemID)/check"
         case .place(let itemID, _, _, _, _): "items/\(itemID)/place"
         case .placeAll(let itemID, _, _, _): "items/\(itemID)/place-all"
         case .recordCheck: "checklist"
+        case .close: "close"
         }
     }
 
@@ -1191,8 +1224,10 @@ enum GoodsInDeliveryWrite: Hashable, Sendable {
             return [:]
         case let .addItem(itemID, skoQuantity):
             return ["item_id": .int(itemID), "sko_quantity": .number(skoQuantity)]
-        case .check(_, let skoQuantity):
-            return ["sko_quantity": .number(skoQuantity)]
+        case let .check(_, skoQuantity, confirmSurplus):
+            return confirmSurplus ? ["sko_quantity": .number(skoQuantity), "confirm_surplus": .bool(true)] : ["sko_quantity": .number(skoQuantity)]
+        case .close(let acknowledgeExceptions):
+            return ["acknowledge_exceptions": .bool(acknowledgeExceptions)]
         case .restNotReceived:
             return ["rest_not_received": .bool(true)]
         case let .place(_, quantity, target, setAsPickingLocation, clientRequestID):

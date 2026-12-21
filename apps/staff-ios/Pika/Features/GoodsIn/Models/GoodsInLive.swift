@@ -258,6 +258,7 @@ extension MobileStockDelivery {
     }
 
     var canCheck: Bool { availableActions.can(GoodsInActionKey.check) }
+    var closeAction: MobileGoodsInAction? { availableActions.action(GoodsInActionKey.close) }
     var canAddItems: Bool { availableActions.can(GoodsInActionKey.addItem) }
     var canPlace: Bool { availableActions.can(GoodsInActionKey.place) }
     var canRecordChecks: Bool { availableActions.can(GoodsInActionKey.checklist) }
@@ -296,6 +297,12 @@ extension MobileStockDeliveryItem {
     func wasRaised(above sent: Double) -> Bool {
         (skoChecked ?? 0) > sent + 0.00005
     }
+
+    func surplus(ifChecked skoQuantity: Double) -> GoodsInSurplus? {
+        let total = max(skoPlaced, skoQuantity)
+        guard total - skoExpected >= 0.00005, total > (skoChecked ?? 0) + 0.00005 else { return nil }
+        return GoodsInSurplus(itemID: id, code: code, skoQuantity: skoQuantity, total: total, extra: total - skoExpected)
+    }
 }
 
 enum GoodsInLineScanOutcome: Equatable, Sendable {
@@ -303,6 +310,28 @@ enum GoodsInLineScanOutcome: Equatable, Sendable {
     case choose(code: String, itemIDs: [Int])
     case notOnDelivery(code: String, skoID: Int?)
     case failed(code: String, message: String)
+}
+
+struct GoodsInSurplus: Hashable, Sendable {
+    let itemID: Int
+    let code: String
+    let skoQuantity: Double
+    let total: Double
+    let extra: Double
+    var serverMessage: String? = nil
+
+    static let title = "More than the delivery sent"
+    static let confirmTitle = "Yes, extra stock"
+
+    @MainActor
+    var message: String {
+        serverMessage ?? L10n.format(
+            "%@: that makes %@, %@ more than the delivery sent. Is it extra stock that arrived? To move stock to another location use Move stock, not put away again.",
+            code,
+            GoodsInText.number(total),
+            GoodsInText.number(extra)
+        )
+    }
 }
 
 struct GoodsInScannedExtra: Hashable, Sendable {
@@ -331,6 +360,7 @@ final class GoodsInDeliveryFeed {
     private(set) var lastWrite: GoodsInDeliveryWrite?
     private(set) var writeErrors: [String: String] = [:]
     private(set) var unsurePlacement: GoodsInDeliveryWrite?
+    var surplusToConfirm: GoodsInSurplus?
     private(set) var lookingUpCode: String?
     var scanOutcome: GoodsInLineScanOutcome?
     private(set) var addable = GoodsInAddableChoices()
@@ -397,7 +427,22 @@ final class GoodsInDeliveryFeed {
     func checkAll() async { await act(.checkAll) }
 
     func check(itemID: Int, skoQuantity: Double) async {
-        await act(.check(itemID: itemID, skoQuantity: max(0, skoQuantity)))
+        let quantity = max(0, skoQuantity)
+        guard !isWorking else { return }
+        if let surplus = delivery?.item(itemID)?.surplus(ifChecked: quantity) {
+            surplusToConfirm = surplus
+            return
+        }
+        await act(.check(itemID: itemID, skoQuantity: quantity))
+    }
+
+    func confirm(_ surplus: GoodsInSurplus) async {
+        surplusToConfirm = nil
+        await act(.check(itemID: surplus.itemID, skoQuantity: surplus.skoQuantity, confirmSurplus: true))
+    }
+
+    func close(acknowledgeExceptions: Bool) async {
+        await act(.close(acknowledgeExceptions: acknowledgeExceptions))
     }
 
     func notReceived(itemID: Int) async {
@@ -518,7 +563,7 @@ final class GoodsInDeliveryFeed {
             loadError = nil
             lastWrite = write
             var wasRaised = false
-            if case let .check(itemID, sent) = write {
+            if case let .check(itemID, sent, _) = write {
                 wasRaised = result.data.item(itemID)?.wasRaised(above: sent) == true
             }
             event = .done(
@@ -527,6 +572,10 @@ final class GoodsInDeliveryFeed {
                 wasRaised: wasRaised
             )
         } catch let form as FormValidationError {
+            if case let .check(itemID, sent, false) = write, let asked = form.field("confirm_surplus"), let item = shown.item(itemID) {
+                surplusToConfirm = GoodsInSurplus(itemID: itemID, code: item.code, skoQuantity: sent, total: sent, extra: max(0, sent - item.skoExpected), serverMessage: asked)
+                return
+            }
             writeErrors = form.fields
             lastWrite = write
             event = .refused(message: form.message)
