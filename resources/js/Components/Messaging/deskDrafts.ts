@@ -1,5 +1,6 @@
 import { computed, ref } from "vue"
 import { usePage } from "@inertiajs/vue3"
+import { clearMessageKeys } from "@/Components/Messaging/messageKeys"
 
 const PREFIX = "desk-draft:"
 
@@ -115,6 +116,7 @@ export const clearAllDrafts = () => {
         unsentVoices.value = []
         unsentChatVoices.value = []
         unansweredSendKeys.clear()
+        clearMessageKeys()
     } catch {
         return
     }

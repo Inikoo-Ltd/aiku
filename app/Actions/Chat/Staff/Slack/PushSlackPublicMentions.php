@@ -61,9 +61,10 @@ class PushSlackPublicMentions
                     'tag'           => 'slack-mention-'.$message->id,
                     'skip_in_front' => true,
                 ];
-                if (!in_array('browser', UserNotificationEnum::SLACK_MENTION->deliverTo($user), true)) {
+                $isToldByProfile = in_array('browser', UserNotificationEnum::SLACK_MENTION->deliverTo($user), true) && $user->pushSubscriptions()->exists();
+                if (!$isToldByProfile) {
                     rescue(fn () => SendUserPushNotification::run($user, $payload), report: false);
-                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, false, $payload, NotifySlackPrivateMentions::connectedChat($user, $message)?->ulid);
+                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, false, $payload, NotifySlackPrivateMentions::connectedChat($user, $message)?->ulid, NotifySlackPrivateMentions::isInThread($message));
                 }
                 NotifySlackPrivateMentions::pushToApps($user, $message, $payload);
             });

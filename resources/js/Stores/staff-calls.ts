@@ -447,7 +447,7 @@ export const useStaffCalls = defineStore("staff-calls", {
                 const { data } = await axios.post(route("grp.chat.staff.calls.ping", active.call.ulid), quality ? { quality } : {}, { headers: { "X-Background-Request": "1" } })
                 this.handleBroadcast(data.call)
             } catch (error: any) {
-                if (error?.response?.status === 403 || error?.response?.status === 404) {
+                if ([401, 403, 404, 419].includes(error?.response?.status)) {
                     this.active = null
                 }
             }

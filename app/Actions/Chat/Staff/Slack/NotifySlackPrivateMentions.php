@@ -70,7 +70,7 @@ class NotifySlackPrivateMentions
                 if (Cache::add($key, true, now()->addWeek())) {
                     $payload = $this->payload($message, $user);
                     rescue(fn () => SendUserPushNotification::run($user, $payload), fn () => Cache::forget($key), false);
-                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, true, $payload, self::connectedChat($user, $message)?->ulid);
+                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, true, $payload, self::connectedChat($user, $message)?->ulid, self::isInThread($message));
                     self::pushToApps($user, $message, $payload);
                 }
             });
@@ -78,12 +78,21 @@ class NotifySlackPrivateMentions
 
     /**
      * Someone who already has the message on screen is not told about it; a mention added to an older message always counts as new.
+     * The read position says nothing about a reply in a thread.
      */
     public static function hasRead(User $user, SlackMessage $message): bool
     {
+        if (self::isInThread($message)) {
+            return false;
+        }
         $readUpTo = DB::table('slack_channel_reads')->where('user_id', $user->id)->where('slack_channel_id', $message->slack_channel_id)->value('last_read_ts');
 
         return $readUpTo !== null && strcmp((string) $readUpTo, (string) $message->ts) >= 0 && !$message->versions()->exists();
+    }
+
+    public static function isInThread(SlackMessage $message): bool
+    {
+        return $message->thread_ts !== null && $message->thread_ts !== $message->ts && $message->subtype !== 'thread_broadcast';
     }
 
     public static function connectedChat(User $user, SlackMessage $message): ?StaffConversation
@@ -104,12 +113,12 @@ class NotifySlackPrivateMentions
             return;
         }
         $conversation = self::connectedChat($user, $message);
-        $tag = $conversation ? 'staff-'.$conversation->ulid : 'slack-mention-'.$message->slack_channel_id;
-        rescue(fn () => $user->notify(new VerbaPushNotification($payload['title'], $payload['body'], $tag, [
+        rescue(fn () => $user->notify(new VerbaPushNotification($payload['title'], $payload['body'], 'slack-mention-'.$message->slack_channel_id, [
             'type'          => 'verba',
             'kind'          => PushStaffMessage::MENTION,
             'conversation'  => $conversation?->ulid,
             'slack_channel' => $message->slack_channel_id,
+            'in_thread'     => self::isInThread($message) ? '1' : '0',
             'is_ops'        => '0',
             'unread'        => StaffUnreadNumber::of($user),
         ])), report: false);

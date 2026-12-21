@@ -195,6 +195,7 @@ export interface SlackNotice {
     kind: "direct" | "group" | "mention"
     is_direct: boolean
     is_private: boolean
+    in_thread: boolean
     title: string
     body: string
     url: string
@@ -556,7 +557,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         slackNoticed(notice: SlackNotice) {
             if (isVerbaDesktopOpen() || !(pushChoices()?.[notice.kind] ?? true)) return
             const isOnPage = document.hasFocus() && window.location.pathname.split("/").at(-2) === "slack" && window.location.pathname.split("/").at(-1) === String(notice.channel_id)
-            if (isOnPage || (notice.conversation_ulid && isOpenInFront(notice.conversation_ulid))) return
+            if (!notice.in_thread && (isOnPage || (notice.conversation_ulid && isOpenInFront(notice.conversation_ulid)))) return
             if (document.hasFocus() && alertWayIsOn("colleague", "popup")) showVerbaPopup(notice.title, notice.body, notice.url)
             alertOnce({
                 event: "colleague",

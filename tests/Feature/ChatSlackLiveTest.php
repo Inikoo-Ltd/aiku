@@ -1522,6 +1522,12 @@ test('A mention tells your open apps, but not when you already read it, and name
     DB::table('slack_channel_reads')->updateOrInsert(['user_id' => $this->viewer->id, 'slack_channel_id' => $this->privateChannel->id], ['last_read_ts' => ($this->ts)(2), 'created_at' => now(), 'updated_at' => now()]);
     $tell(($this->privatePost)(2, "more <@UVIEW{$this->s}>"));
     \Illuminate\Support\Facades\Event::assertDispatchedTimes(\App\Events\BroadcastSlackNotice::class, 1);
+
+    $tell(($this->privatePost)(3, "in a thread <@UVIEW{$this->s}>", ['thread_ts' => ($this->ts)(1)]));
+    DB::table('slack_channel_reads')->where('user_id', $this->viewer->id)->where('slack_channel_id', $this->privateChannel->id)->update(['last_read_ts' => ($this->ts)(5)]);
+    $reply = ($this->privatePost)(4, "again in a thread <@UVIEW{$this->s}>", ['thread_ts' => ($this->ts)(1)]);
+    $tell($reply);
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\BroadcastSlackNotice::class, fn ($event) => $event->ts === (string) $reply->ts && $event->broadcastWith()['in_thread']);
 });
 
 test('The unread number: a muted V·Desk connected to Slack adds nothing anywhere, other Slack direct chats count, and a read shows at once (verba-platforms.md L15, L17)', function () {

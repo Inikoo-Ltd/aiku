@@ -194,6 +194,9 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
         if (conversation) failedByChat.set(conversation, (failedByChat.get(conversation) ?? []).filter((message) => message.id !== id))
     }
 
+    const dropFailed = (text: string) =>
+        messages.value.filter((message) => message.client_status === "failed" && (message.text ?? "").trim() === text.trim()).forEach((message) => dropMessage(message.id))
+
     const newestTs = computed(() => messages.value.filter((message) => !message.client_status).at(-1)?.ts ?? null)
     const markRead = async () => {
         const current = channel.value
@@ -209,7 +212,7 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
         }
     }
 
-    return { channel, sendsTo, isOpening, openError, open, messages, hasOlder, isLoaded, isFailed, newestTs, load, loadOlder, markRead, showSending, settleSending, failSending, dropMessage }
+    return { channel, sendsTo, isOpening, openError, open, messages, hasOlder, isLoaded, isFailed, newestTs, load, loadOlder, markRead, showSending, settleSending, failSending, dropMessage, dropFailed }
 }
 
 type Timed = { created_at: string; client_status?: string }

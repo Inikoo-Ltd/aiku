@@ -62,7 +62,7 @@ const props = defineProps<{
     embedded?: boolean
 }>()
 
-const emit = defineEmits<{ (e: "sent", sent: SlackSentMessage): void; (e: "sending", text: string): void; (e: "unsent"): void; (e: "failed"): void; (e: "typing"): void }>()
+const emit = defineEmits<{ (e: "sent", sent: SlackSentMessage): void; (e: "sending", text: string): void; (e: "unsent"): void; (e: "failed"): void; (e: "recovered", text: string): void; (e: "typing"): void }>()
 
 const text = ref(loadDraft(props.channelId, props.threadTs))
 const rootEl = ref<HTMLElement | null>(null)
@@ -84,8 +84,8 @@ const sendLater = ref<InstanceType<typeof SendLaterButton> | null>(null)
 const { load: loadScheduled, waiting: scheduledWaiting, failed: scheduledFailed } = useScheduledMessages()
 const EVERYONE_CONFIRM_ABOVE = 6
 const MAX_FILES = 10
-const messageKey = useMessageKey()
-const scheduleKey = useMessageKey()
+const messageKey = useMessageKey("send")
+const scheduleKey = useMessageKey("schedule")
 
 library.add(faCheck, faRedo, faTimes)
 
@@ -431,6 +431,7 @@ const send = async (notifyEveryone = false) => {
     const hasFiles = readyFileIds.value.length > 0
     const typed = text.value
     const claim = sendClaim(sentFrom.channelId, sentFrom.threadTs, Boolean(sentFrom.threadTs) && alsoToChannel.value, typed)
+    const isSecondTry = !hasFiles && unansweredSendKeys.has(claim)
     const idempotencyKey = (hasFiles ? null : unansweredSendKeys.get(claim)) ?? messageKey.keyFor(props.channelId, props.threadTs ?? null, alsoToChannel.value, typed, readyFileIds.value)
     if (!hasFiles) {
         emit("sending", typed)
@@ -446,8 +447,9 @@ const send = async (notifyEveryone = false) => {
                 idempotency_key: idempotencyKey,
                 notify_everyone: notifyEveryone,
             })).data
-        messageKey.clear()
+        messageKey.clear(idempotencyKey)
         unansweredSendKeys.delete(claim)
+        if (isSecondTry) emit("recovered", typed)
         saveDraft(sentFrom.channelId, sentFrom.threadTs, "")
         if (hasFiles && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
         alsoToChannel.value = false
@@ -468,7 +470,7 @@ const send = async (notifyEveryone = false) => {
         if (!hasFiles && !isStillHere) {
             keepText(sentFrom.channelId, sentFrom.threadTs, typed)
         } else if (!hasFiles && props.embedded) {
-            messageKey.clear()
+            messageKey.clear(idempotencyKey)
             emit("failed")
         } else if (!hasFiles && !text.value.trim()) {
             text.value = typed
@@ -491,6 +493,7 @@ const schedule = async (local: string, notifyEveryone = false) => {
     error.value = null
     const sentFrom = { channelId: props.channelId, threadTs: props.threadTs ?? null }
     const scheduled = text.value
+    const idempotencyKey = scheduleKey.keyFor(sentFrom.channelId, sentFrom.threadTs, Boolean(sentFrom.threadTs) && alsoToChannel.value, scheduled)
     try {
         await axios.post(route("grp.chat.staff.slack.scheduled.store", { slackChannel: props.channelId }), {
             text: scheduled,
@@ -498,14 +501,15 @@ const schedule = async (local: string, notifyEveryone = false) => {
             thread_ts: props.threadTs ?? null,
             also_to_channel: Boolean(props.threadTs) && alsoToChannel.value,
             notify_everyone: notifyEveryone,
-            idempotency_key: scheduleKey.keyFor(props.channelId, props.threadTs ?? null, Boolean(props.threadTs) && alsoToChannel.value, scheduled),
+            idempotency_key: idempotencyKey,
         })
-        scheduleKey.clear()
+        scheduleKey.clear(idempotencyKey)
         pendingScheduleAt.value = null
         if (!isGone && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = withoutSent(text.value, scheduled)
         else saveDraft(sentFrom.channelId, sentFrom.threadTs, withoutSent(loadDraft(sentFrom.channelId, sentFrom.threadTs), scheduled))
         alsoToChannel.value = false
         sendLater.value?.close()
+        await nextTick()
         scheduledNotice.value = ctrans("Scheduled for :time.", { time: wallClockLabel(local) })
         loadScheduled()
     } catch (e: any) {
@@ -541,12 +545,14 @@ const sendText = async (body: string, notifyEveryone = false) => {
     error.value = null
     const slackChannel = props.channelId
     const claim = sendClaim(slackChannel, null, false, body)
+    const isSecondTry = unansweredSendKeys.has(claim)
     const key = unansweredSendKeys.get(claim) ?? crypto.randomUUID()
     unansweredSendKeys.set(claim, key)
     emit("sending", body)
     try {
         const { data } = await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel }), { text: body, idempotency_key: key, notify_everyone: notifyEveryone })
         unansweredSendKeys.delete(claim)
+        if (isSecondTry) emit("recovered", body)
         emit("sent", data)
     } catch (e: any) {
         if (isGone || slackChannel !== props.channelId) {

@@ -1429,6 +1429,23 @@ test('the same ring never comes back: joining takes the invite away, and someone
     expect($call->invites()->where('user_id', $this->outsider->id)->value('missed_at'))->not->toBeNull();
 });
 
+test('logging out leaves the call this browser is in and not one on another device, and a call you were called into stays yours to rejoin (verba-platforms.md C12)', function () {
+    Queue::fake();
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.invite', $call->ulid), ['user_ids' => [$this->outsider->id]])->assertOk();
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    $isPresent = fn () => $call->presentUsers()->where('users.id', $this->outsider->id)->exists();
+    DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $this->outsider->id)->update(['browser_session' => \App\Models\Chat\StaffHelpGrant::sessionHash('this-browser')]);
+
+    \App\Actions\Chat\Staff\Call\LeaveCallsOfBrowser::run($this->outsider, 'another-browser');
+    expect($isPresent())->toBeTrue();
+    \App\Actions\Chat\Staff\Call\LeaveCallsOfBrowser::run($this->outsider, 'this-browser');
+    expect($isPresent())->toBeFalse()
+        ->and($call->refresh()->ended_at)->toBeNull()
+        ->and(collect(actingAs($this->outsider)->getJson(route('grp.chat.staff.calls.live'))->assertOk()->json('data'))->pluck('ulid')->all())->toContain($call->ulid);
+});
+
 test('a call rings the devices of the person called, then says it was missed, with nothing of the room', function () {
     $this->callee->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
     $this->user->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);

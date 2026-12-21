@@ -69,7 +69,7 @@ watch(() => ringing.value.map((call) => call.ulid).join(","), (ulids) => {
     const callingTitle = (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: callerOf(call) }))
     alertOnce({
         event: "colleague",
-        key: `staff-call:${call.ulid}`,
+        key: `staff-call:${call.ulid}:${store.myInvite(call)?.rung_at ?? ""}`,
         title: callingTitle,
         body: ctrans("Open aiku to answer"),
         tag: `staff-call-${call.ulid}`,

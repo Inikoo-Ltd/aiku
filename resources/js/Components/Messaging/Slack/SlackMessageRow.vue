@@ -131,7 +131,7 @@ const canReact = canAct
 const profileUserId = computed(() => (props.channel || shown.value.author.is_bot || shown.value.author.user_id === myId.value ? null : shown.value.author.user_id))
 const KLIPY_GIF = /^https:\/\/static\.klipy\.com\/\S+\.(gif|webp)$/i
 const gifUrl = computed<string | null>(() => {
-    const nodes = props.channel ? inlineNodes(shown.value.nodes) : []
+    const nodes = inlineNodes(shown.value.nodes)
     return nodes.length === 1 && nodes[0].type === "link" && KLIPY_GIF.test(nodes[0].url) ? nodes[0].url : null
 })
 const isBesideBubble = computed(() => props.inDirectChat && !!props.bubble && !props.mini)
@@ -321,7 +321,8 @@ const cancelEdit = () => {
     editing.value = false
     error.value = null
 }
-const saveEdit = async () => {
+const confirmingEveryone = ref(false)
+const saveEdit = async (notifyEveryone = false) => {
     if (busy.value) return
     if (!draft.value.trim()) {
         error.value = ctrans("Write something before saving")
@@ -334,9 +335,15 @@ const saveEdit = async () => {
     busy.value = true
     error.value = null
     try {
-        await send("patch", "grp.chat.staff.slack.messages.update", { text: draft.value, format: "readable" })
+        await send("patch", "grp.chat.staff.slack.messages.update", { text: draft.value, format: "readable", notify_everyone: notifyEveryone })
+        confirmingEveryone.value = false
         editing.value = false
-    } catch (exception) {
+    } catch (exception: any) {
+        if (!notifyEveryone && exception?.response?.status === 422 && exception?.response?.data?.errors?.notify_everyone) {
+            confirmingEveryone.value = true
+            return
+        }
+        confirmingEveryone.value = false
         error.value = errorOf(exception)
     } finally {
         busy.value = false
@@ -432,13 +439,13 @@ const confirmDelete = async () => {
                         :channels="write?.channels ?? []"
                         mention-tokens
                         attach-disabled
-                        @submit="saveEdit"
+                        @submit="saveEdit()"
                         @keydown.esc.prevent="cancelEdit" />
                     <div class="mt-1 flex items-center gap-x-2">
                         <Button type="tertiary" size="xxs" :label="ctrans('Cancel')" :disabled="busy" @click="cancelEdit">
                             <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
                         </Button>
-                        <Button type="primary" size="xxs" :label="ctrans('Save')" :loading="busy" @click="saveEdit">
+                        <Button type="primary" size="xxs" :label="ctrans('Save')" :loading="busy" @click="saveEdit()">
                             <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
                         </Button>
                         <span class="text-xxs text-gray-400">{{ ctrans("Enter to save, Esc to cancel") }}</span>
@@ -539,6 +546,19 @@ const confirmDelete = async () => {
             <EmojiPicker with-custom slack-only @pick="onPick" />
         </Popover>
 
+        <Dialog v-if="isOwn" v-model:visible="confirmingEveryone" modal :header="ctrans('Notify everyone?')" :style="{ width: '28rem' }" :breakpoints="{ '640px': '92vw' }">
+            <p class="text-sm text-gray-700">{{ ctrans("This will notify everyone in this channel.") }}</p>
+            <template #footer>
+                <div class="flex w-full gap-2">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" :disabled="busy" @click="confirmingEveryone = false">
+                        <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                    <Button type="primary" full :label="ctrans('Notify everyone')" :loading="busy" @click="saveEdit(true)">
+                        <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
+                    </Button>
+                </div>
+            </template>
+        </Dialog>
         <Dialog v-if="isOwn" v-model:visible="confirmingDelete" modal :header="ctrans('Delete message')" :style="{ width: '28rem' }" :breakpoints="{ '640px': '92vw' }">
             <p class="text-sm text-gray-700">{{ ctrans("Delete this message in Slack for everyone? This cannot be undone.") }}</p>
             <p v-if="deleteError" class="mt-2 text-xs text-red-600">{{ deleteError }}</p>

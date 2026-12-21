@@ -49,7 +49,6 @@ class GetSlackDirectUnread
         $ids = SlackChannel::directVisibleTo($user)->where('is_archived', false)->whereNotIn('id', array_column($people, 'channel_id'))->pluck('id')->all();
 
         return collect(GetSlackChannelUnreadCounts::make()->handle($user, $ids))
-            ->filter(fn (array $counts) => $counts['count'] > 0)
             ->map(fn (array $counts, int $channelId) => ['channel_id' => $channelId, 'count' => $counts['count']])->values()->all();
     }
 

@@ -9,6 +9,7 @@
 namespace App\Actions\SysAdmin\UI\Auth;
 
 use App\Actions\Chat\Agent\UpdateAgent;
+use App\Actions\Chat\Staff\Call\LeaveCallsOfBrowser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -24,6 +25,7 @@ class Logout
         $user = Auth::user();
         if ($user) {
             UpdateAgent::make()->setOffline($user->id);
+            rescue(fn () => LeaveCallsOfBrowser::run($user, $request->session()->getId()));
             $user->pushSubscriptions()->where('endpoint', (string) $request->string('push_endpoint'))->delete();
         }
         Auth::guard('web')->logout();

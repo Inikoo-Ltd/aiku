@@ -1098,7 +1098,7 @@ const clearReply = () => {
     parentMessage.value = null
 }
 
-const scheduleKey = useMessageKey()
+const scheduleKey = useMessageKey("schedule")
 const scheduling = ref(false)
 const scheduleError = ref<string | null>(null)
 const scheduledNotice = ref<string | null>(null)
@@ -1117,14 +1117,15 @@ const scheduleCurrent = async (local: string) => {
     scheduling.value = true
     scheduleError.value = null
     const ulid = props.conversation.ulid
+    const idempotencyKey = scheduleKey.keyFor(ulid, body, parentMessage.value?.id ?? null)
     try {
         await axios.post(route("grp.chat.staff.conversations.scheduled.store", { staffConversation: ulid }), {
             text: body,
             send_at: local,
             parent_id: parentMessage.value?.id ?? null,
-            idempotency_key: scheduleKey.keyFor(props.conversation.ulid, body, parentMessage.value?.id ?? null),
+            idempotency_key: idempotencyKey,
         })
-        scheduleKey.clear()
+        scheduleKey.clear(idempotencyKey)
         if (!isStillIn(ulid)) {
             const left = withoutSent(store.draftByUlid[ulid]?.text ?? loadChatDraft(ulid), body)
             if (left.trim() && store.draftByUlid[ulid]) store.draftByUlid[ulid].text = left
@@ -1135,6 +1136,7 @@ const scheduleCurrent = async (local: string) => {
         newMessage.value = withoutSent(newMessage.value, body)
         parentMessage.value = null
         sendLater.value?.close()
+        await nextTick()
         scheduledNotice.value = ctrans("Scheduled for :time.", { time: wallClockLabel(local) })
         loadScheduled()
     } catch (exception) {
@@ -2285,6 +2287,7 @@ const onReactionPick = (emoji: string) => {
                     @sending="onSlackSending"
                     @unsent="slack.settleSending()"
                     @failed="slack.failSending()"
+                    @recovered="slack.dropFailed"
                     @sent="onSlackSent">
                     <template #actions>
                         <button type="button" class="verba-gif flex h-7 w-7 items-center justify-center rounded text-xs font-semibold text-[color:var(--vx-head-muted,#6b7280)]" :aria-label="ctrans('Send a GIF')" @click.stop="showGifPicker = !showGifPicker">GIF</button>
