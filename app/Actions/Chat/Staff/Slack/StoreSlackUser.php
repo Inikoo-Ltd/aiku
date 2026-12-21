@@ -43,7 +43,7 @@ class StoreSlackUser
             'data'         => $member,
         ]);
 
-        $user                = $slackUser->link_confirmed_at ? $slackUser->user : $this->matchingUser($slackId, $slackUser->is_bot ? null : $slackUser->email);
+        $user                = $slackUser->link_confirmed_at ? $slackUser->user : $this->matchingUser($slackId, $slackUser->is_bot ? null : $slackUser->email, !$slackUser->is_deleted);
         $slackUser->user_id  = $user?->id;
         $slackUser->save();
 
@@ -56,17 +56,20 @@ class StoreSlackUser
     }
 
     /**
-     * An aiku user already holding the Slack id wins; otherwise the email, when exactly one aiku user has it.
+     * An aiku user already holding the Slack id wins; otherwise the email, when exactly one aiku user has it. A Slack
+     * account still in use never matches an aiku user who left: a shared mailbox passes to the next person (HELP-5367).
      */
-    private function matchingUser(string $slackId, ?string $email): ?User
+    private function matchingUser(string $slackId, ?string $email, bool $slackAccountInUse): ?User
     {
-        if ($known = User::where('slack_user_id', $slackId)->first()) {
+        $users = fn () => User::query()->when($slackAccountInUse, fn ($query) => $query->where('status', true));
+
+        if ($known = $users()->where('slack_user_id', $slackId)->first()) {
             return $known;
         }
         if (!$email) {
             return null;
         }
-        $candidates = User::whereRaw('lower(email) = ?', [$email])->limit(2)->get();
+        $candidates = $users()->whereRaw('lower(email) = ?', [$email])->limit(2)->get();
 
         return $candidates->count() === 1 ? $candidates->first() : null;
     }

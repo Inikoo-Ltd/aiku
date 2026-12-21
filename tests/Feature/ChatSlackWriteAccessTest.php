@@ -452,6 +452,23 @@ test('a Slack person linked by hand counts although the emails differ, and the n
         ->and(SlackChannel::linkedSlackPerson($user)?->is($slack))->toBeTrue();
 });
 
+test('a Slack account still in use never matches an aiku user who left, by Slack id or email, while a deleted one keeps its leaver, HELP-5367', function () {
+    $leaver = ($this->makeUser)(linked: false);
+    $slack  = SlackUser::create(['slack_id' => 'UL'.Str::upper(Str::random(9)), 'name' => 'shared.'.$leaver->id, 'email' => $leaver->email, 'user_id' => $leaver->id]);
+    $leaver->update(['status' => false, 'slack_user_id' => $slack->slack_id]);
+    $member = ['id' => $slack->slack_id, 'name' => $slack->name, 'profile' => ['email' => $slack->email]];
+
+    StoreSlackUser::run($member + ['deleted' => true]);
+    expect($slack->fresh()->user_id)->toBe($leaver->id);
+
+    StoreSlackUser::run($member);
+    expect($slack->fresh()->user_id)->toBeNull();
+
+    $leaver->update(['slack_user_id' => null]);
+    StoreSlackUser::run($member);
+    expect($slack->fresh()->user_id)->toBeNull();
+});
+
 test('slack:link-users writes nothing without --confirm, refuses ambiguous pairs and can undo a link', function () {
     $user    = ($this->makeUser)(linked: false);
     $taken   = ($this->makeUser)();
