@@ -319,6 +319,7 @@
     <string name="dn_state_packing">W trakcie pakowania</string>
     <string name="dn_state_picked">Skompletowane</string>
     <string name="dn_state_picking">W kompletacji</string>
+    <string name="dn_state_queued">W sesji</string>
     <string name="dn_state_to_do">Do zrobienia</string>
     <string name="dn_state_waiting">Oczekuje</string>
     <string name="file_open_failed">Nie udało się pobrać pliku. Spróbuj ponownie za chwilę.</string>
@@ -628,6 +629,8 @@
     <string name="goodsin_check_all_items">Sprawdź wszystkie przedmioty</string>
     <string name="goodsin_check_all_title">Sprawdzić wszystkie przedmioty?</string>
     <string name="goodsin_check_as_zero">Sprawdź jako 0 · nie otrzymano</string>
+    <string name="goodsin_receive_body">Zrób to, gdy towar jest w magazynie. Potem można rozpocząć sprawdzanie.</string>
+    <string name="goodsin_receive_title">Oznaczyć %1$s jako otrzymane?</string>
     <string name="goodsin_rest_not_received">Reszta nie dotarła</string>
     <string name="goodsin_stepper_this_count">Policzone teraz (SKO)</string>
     <string name="goodsin_put_away_outstanding">%1$s odłożono · %2$s pozostało z %3$s</string>
@@ -880,6 +883,7 @@
     <string name="goodsout_back">Wstecz</string>
     <string name="goodsout_back_to_backlog">Wróć do listy do realizacji</string>
     <string name="goodsout_back_to_picking_hint_no_bay">Kompletujący może wtedy ponownie skompletować oczekujące wiersze.</string>
+    <string name="goodsout_backlog_channel_total">Łącznie %1$d</string>
     <string name="goodsout_backlog_delivery_notes">Dowody dostawy</string>
     <string name="goodsout_backlog_empty_body">Gdy zamówienia dotrą do tego magazynu, każdy kanał sprzedaży otrzyma tu swoją kartę.</string>
     <string name="goodsout_backlog_empty_title">Brak dowodów dostawy w tym magazynie</string>
@@ -1075,6 +1079,9 @@
     <string name="goodsout_extra_session_remove_title">Zaznacz dowody dostawy do usunięcia</string>
     <string name="goodsout_extra_session_scan_off_body">Kompletuj każdy wiersz ręcznie: stuknij dowód dostawy pod Włóż do.</string>
     <string name="goodsout_extra_session_scan_off_title">Skanowanie do kompletacji jest wyłączone dla tej sesji</string>
+    <string name="goodsout_extra_session_status_by_hand">Otwórz następną lokalizację i kompletuj każdy wiersz ręcznie.</string>
+    <string name="goodsout_extra_session_status_nothing">W tej sesji nie ma teraz nic do zrobienia.</string>
+    <string name="goodsout_extra_session_status_to_pack">Otwórz każdy dowód dostawy, który trzeba jeszcze spakować, i spakuj go tam.</string>
     <string name="goodsout_extra_session_trolley_caption">Wózek dla całej sesji</string>
     <string name="goodsout_extra_session_trolley_free_only">Można dodać tylko wolne wózki</string>
     <string name="goodsout_extra_session_trolley_title">Dodaj wózek</string>
@@ -1140,6 +1147,8 @@
     <string name="goodsout_flag_gift_message">Wiadomość do prezentu</string>
     <string name="goodsout_flag_replacement">Wymiana</string>
     <string name="goodsout_flag_shipped_by_channel">Wysyłane przez kanał</string>
+    <string name="goodsout_in_session">Ten dowód dostawy jest w sesji kompletowania i tam jest kompletowany.</string>
+    <string name="goodsout_in_session_by">%1$s kompletuje ten dowód dostawy w sesji kompletowania.</string>
     <string name="goodsout_incomplete_set_body">Odłóż %1$s z powrotem na półkę.</string>
     <string name="goodsout_incomplete_set_body_action">Odłóż %1$s z powrotem na półkę, a potem naciśnij %2$s.</string>
     <string name="goodsout_inserts">Wkładki</string>
@@ -1428,6 +1437,7 @@
     <string name="inventory_add_subtitle">Zeskanuj lub wyszukaj lokalizację</string>
     <string name="inventory_add_title">Dodaj lokalizację · %1$s</string>
     <string name="inventory_all">Wszystko</string>
+    <string name="inventory_audit_confirm_reason">Powód: %1$s</string>
     <string name="inventory_audit_help">Stuknij wiersz, aby zmienić jego liczbę. Każda różnica wymaga powodu: zmniejszenia, np. Niedobór przy liczeniu lub Uszkodzony zapas, zwiększenia, np. Nadwyżka przy liczeniu (znaleziony zapas). Niezmieniona liczba zostanie zapisana jako ponowne liczenie. Notatka jest opcjonalna.</string>
     <string name="inventory_audit_no_change">bez zmian</string>
     <string name="inventory_audit_reason_decrease">Powód dla %1$s (zmniejszenie)</string>
@@ -1446,6 +1456,8 @@
     <string name="inventory_chip_discontinued">Wycofane ze sprzedaży</string>
     <string name="inventory_chip_with_count">%1$s %2$,d</string>
     <string name="inventory_consume_confirm">Zarejestruj zużycie</string>
+    <string name="inventory_consume_confirm_body">%1$s szt. %2$s zostanie pobrane z %3$s.</string>
+    <string name="inventory_consume_confirm_title">Zarejestrować to zużycie?</string>
     <string name="inventory_consume_nothing">Żadna lokalizacja tego SKO nie ma zapasów do zużycia.</string>
     <string name="inventory_consume_subtitle">Zapasy zużyte wewnątrz firmy (showroom, próbki…)</string>
     <string name="inventory_consume_title">Zużycie wewnętrzne · %1$s</string>
@@ -1826,6 +1838,7 @@
     <string name="reset_title">Zapomniane hasło</string>
     <string name="scan_camera_off_body">Włącz kamerę w ustawieniach telefonu. Skaner działa bez niej.</string>
     <string name="scan_close">Zamknij skaner</string>
+    <string name="scan_cut_short">Skan był niepełny. Zeskanuj ponownie.</string>
     <string name="scan_failed_forbidden">Nie możesz wyszukać %1$s w tym magazynie</string>
     <string name="scan_failed_offline">Nie udało się wyszukać %1$s · brak połączenia</string>
     <string name="scan_failed_server">Nie udało się wyszukać %1$s · aiku ma problemy</string>

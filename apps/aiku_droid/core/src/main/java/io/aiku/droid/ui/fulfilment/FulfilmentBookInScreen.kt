@@ -146,6 +146,9 @@ private fun BookInContent(viewModel: PalletDeliveryViewModel, state: PalletDeliv
             working = state.working,
             onFinish = { confirm = BookInConfirm.Finish },
             isPanelOpen = openPallet != null,
+            bookIn = openPallet?.takeIf { it.can(FulfilmentInboundActionKey.BOOK_IN) }?.let { pallet ->
+                finderState.target?.let { target -> PalletBookIn(locationCode = target.code, onConfirm = { viewModel.bookIn(pallet.id, target) }) }
+            },
         ),
         refresh = PullRefresh(isRefreshing = state.isRefreshing, onRefresh = viewModel::refresh, isEnabled = !state.isWorking),
     ) {
@@ -160,7 +163,6 @@ private fun BookInContent(viewModel: PalletDeliveryViewModel, state: PalletDeliv
                 onQueryChange = viewModel.finder::search,
                 onPick = viewModel.finder::pick,
                 onScanned = viewModel::scanForBookIn,
-                onBookIn = { target -> viewModel.bookIn(openPallet.id, target) },
                 onNotReceived = { confirm = BookInConfirm.NotReceived(openPallet.id, openPallet.reference) },
                 onClose = viewModel::closePallet,
             )
@@ -212,16 +214,31 @@ private fun ScrollToTopOnSelect(palletId: Long?, scrollState: ScrollState) {
     }
 }
 
+private data class PalletBookIn(val locationCode: String, val onConfirm: () -> Unit)
+
 private fun bookInFooter(
     delivery: PalletDelivery,
     progress: String,
     working: PalletDeliveryWrite?,
     onFinish: () -> Unit,
     isPanelOpen: Boolean,
+    bookIn: PalletBookIn?,
 ): (@Composable ColumnScope.() -> Unit)? {
     val finish = delivery.action(FulfilmentInboundActionKey.FINISH_BOOKING)
     val blocked = delivery.finishBookingBlocked?.takeIf { it.isNotBlank() }
     return when {
+        bookIn != null -> ({
+            val look = fulfilmentInboundActionLook(FulfilmentInboundActionKey.BOOK_IN)
+            AikuButton(
+                text = stringResource(R.string.fulfilment_book_in_at, bookIn.locationCode),
+                onClick = bookIn.onConfirm,
+                style = look.style,
+                icon = look.icon,
+                isLoading = working is PalletDeliveryWrite.BookIn,
+                height = 52.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        })
         finish != null -> ({
             AikuButton(
                 text = finish.label.ifBlank { stringResource(R.string.fulfilment_book_in_set_booked_in) },

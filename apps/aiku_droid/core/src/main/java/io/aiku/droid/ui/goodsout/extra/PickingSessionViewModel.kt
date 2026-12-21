@@ -14,6 +14,7 @@ import io.aiku.droid.data.api.ScanPackRequest
 import io.aiku.droid.data.api.ScanPackStatus
 import io.aiku.droid.data.api.ScanPickRequest
 import io.aiku.droid.data.api.ScanPickStatus
+import io.aiku.droid.data.api.SessionActionKey
 import io.aiku.droid.data.api.SessionScanPackOutcome
 import io.aiku.droid.data.api.SessionScanPickOutcome
 import io.aiku.droid.data.api.Trolley
@@ -28,6 +29,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
@@ -70,6 +73,7 @@ data class PickingSessionUiState(
     val scanTarget: SessionScanTarget? = null,
     val scanLog: List<ScanLogEntry> = emptyList(),
     val queuedScans: Int = 0,
+    val dropshippingByNote: Map<Long, Boolean> = emptyMap(),
 ) {
     val isWorking: Boolean get() = working != null
 
@@ -78,6 +82,12 @@ data class PickingSessionUiState(
     val currentPick: PickListEntry? get() = session?.pick(currentPickKey)
 
     val nextPick: PickListEntry? get() = session?.nextOpenPick(after = currentPickKey)
+
+    val isPickedByHandOnly: Boolean
+        get() = currentPick?.lines.orEmpty().let { lines -> lines.isNotEmpty() && lines.all { dropshippingByNote[it.deliveryNoteId] == true } }
+
+    val canScanToPick: Boolean
+        get() = session?.action(SessionActionKey.SCAN_PICK)?.takeIf { !it.isDisabled } != null && !isPickedByHandOnly
 }
 
 class PickingSessionHandoff {
@@ -138,6 +148,20 @@ class PickingSessionViewModel(
     private var loadJob: Job? = null
     private val pendingScans = ArrayDeque<QueuedSessionScan>()
     private var scanJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            mutableState.map { it.notesToCheckForDropshipping() }.distinctUntilChanged().collect { noteIds -> noteIds.forEach(::checkForDropshipping) }
+        }
+    }
+
+    private fun checkForDropshipping(noteId: Long) {
+        val token = sessions.session.value?.token ?: return
+        viewModelScope.launch {
+            val note = (goodsOut.deliveryNote(token, noteId) as? GoodsOutResult.Loaded)?.value ?: return@launch
+            mutableState.update { it.copy(dropshippingByNote = it.dropshippingByNote + (noteId to note.isDropshipping)) }
+        }
+    }
 
     fun onStart() {
         if (loadJob?.isActive != true && !mutableState.value.isWorking && mutableState.value.queuedScans == 0) {
@@ -406,6 +430,13 @@ class PickingSessionViewModel(
             }
         }
     }
+}
+
+private fun PickingSessionUiState.notesToCheckForDropshipping(): Set<Long> {
+    if (session?.action(SessionActionKey.SCAN_PICK) == null) {
+        return emptySet()
+    }
+    return currentPick?.lines.orEmpty().map { it.deliveryNoteId }.toSet() - dropshippingByNote.keys
 }
 
 private fun PickingSessionUiState.withSession(session: PickingSession): PickingSessionUiState =

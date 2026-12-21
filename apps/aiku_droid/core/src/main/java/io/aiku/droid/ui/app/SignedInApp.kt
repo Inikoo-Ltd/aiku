@@ -96,6 +96,7 @@ import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.TabHandoff
 import io.aiku.droid.ui.components.ToastHost
 import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.components.ToastMessage
 import io.aiku.droid.ui.components.ToastState
 import io.aiku.droid.ui.components.forConfirm
 import io.aiku.droid.ui.dashboard.WarehouseDashboardScreen
@@ -470,6 +471,18 @@ private fun WarehouseApp(
                 if (!container.offlineWork.isOnline.value && waiting > 0) signOutWaiting = waiting else onSignOut()
             },
         )
+    }
+    val cutShortText = stringResource(R.string.scan_cut_short)
+    LaunchedEffect(container.scans, cutShortText) {
+        var shown: ToastMessage? = null
+        container.scans.cutShortScan.collect { cutShort ->
+            if (cutShort == null) {
+                toasts.dismiss(shown)
+            } else {
+                toasts.show(cutShortText, ToastKind.Error)
+                shown = toasts.current
+            }
+        }
     }
     val offlineOpen by container.offlineOpenRequests.isPending.collectAsStateWithLifecycle()
     LaunchedEffect(offlineOpen) {

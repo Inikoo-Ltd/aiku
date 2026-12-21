@@ -319,6 +319,7 @@
     <string name="dn_state_packing">Paketleme</string>
     <string name="dn_state_picked">Toplandı</string>
     <string name="dn_state_picking">Toplama</string>
+    <string name="dn_state_queued">Oturumda</string>
     <string name="dn_state_to_do">Yapılacak</string>
     <string name="dn_state_waiting">Bekliyor</string>
     <string name="file_open_failed">Dosya indirilemedi. Birazdan tekrar deneyin.</string>
@@ -628,6 +629,8 @@
     <string name="goodsin_check_all_items">Tüm kalemleri kontrol et</string>
     <string name="goodsin_check_all_title">Tüm kalemler kontrol edilsin mi?</string>
     <string name="goodsin_check_as_zero">0 olarak kontrol et · teslim alınmadı</string>
+    <string name="goodsin_receive_body">Bunu ürünler depodayken yapın. Ardından kontrol başlayabilir.</string>
+    <string name="goodsin_receive_title">%1$s teslim alındı olarak işaretlensin mi?</string>
     <string name="goodsin_rest_not_received">Kalanı teslim alınmadı</string>
     <string name="goodsin_stepper_this_count">Şimdi sayılan (SKO)</string>
     <string name="goodsin_put_away_outstanding">%1$s yerleştirildi · %3$s içinde %2$s kaldı</string>
@@ -880,6 +883,7 @@
     <string name="goodsout_back">Geri</string>
     <string name="goodsout_back_to_backlog">Bekleyen işlere dön</string>
     <string name="goodsout_back_to_picking_hint_no_bay">Toplayıcı daha sonra bekleyen satırları tekrar toplayabilir.</string>
+    <string name="goodsout_backlog_channel_total">Toplam %1$d</string>
     <string name="goodsout_backlog_delivery_notes">İrsaliyeler</string>
     <string name="goodsout_backlog_empty_body">Siparişler bu depoya ulaştığında her satış kanalı için burada bir kart oluşur.</string>
     <string name="goodsout_backlog_empty_title">Bu depoda irsaliye yok</string>
@@ -1075,6 +1079,9 @@
     <string name="goodsout_extra_session_remove_title">Çıkarılacak irsaliyeleri seçin</string>
     <string name="goodsout_extra_session_scan_off_body">Her satırı elle toplayın: Şuraya koy altındaki bir irsaliyeye dokunun.</string>
     <string name="goodsout_extra_session_scan_off_title">Bu oturumda tarayarak toplama kapalı</string>
+    <string name="goodsout_extra_session_status_by_hand">Sonraki konumu açın ve her satırı elle toplayın.</string>
+    <string name="goodsout_extra_session_status_nothing">Bu oturumda şu anda yapılacak bir şey yok.</string>
+    <string name="goodsout_extra_session_status_to_pack">Henüz paketlenmemiş her irsaliyeyi açın ve orada paketleyin.</string>
     <string name="goodsout_extra_session_trolley_caption">Tüm oturum için toplama arabası</string>
     <string name="goodsout_extra_session_trolley_free_only">Yalnızca boştaki arabalar eklenebilir</string>
     <string name="goodsout_extra_session_trolley_title">Toplama arabası ekle</string>
@@ -1140,6 +1147,8 @@
     <string name="goodsout_flag_gift_message">Hediye mesajı</string>
     <string name="goodsout_flag_replacement">Yedek gönderi</string>
     <string name="goodsout_flag_shipped_by_channel">Kanal tarafından gönderilir</string>
+    <string name="goodsout_in_session">Bu irsaliye bir toplama oturumunda ve orada toplanıyor.</string>
+    <string name="goodsout_in_session_by">%1$s bu irsaliyeyi bir toplama oturumunda topluyor.</string>
     <string name="goodsout_incomplete_set_body">%1$s ürününü rafa geri koyun.</string>
     <string name="goodsout_incomplete_set_body_action">%1$s ürününü rafa geri koyun, ardından %2$s düğmesine basın.</string>
     <string name="goodsout_inserts">Ekler</string>
@@ -1428,6 +1437,7 @@
     <string name="inventory_add_subtitle">Lokasyon tarayın veya arayın</string>
     <string name="inventory_add_title">Lokasyon ekle · %1$s</string>
     <string name="inventory_all">Tümü</string>
+    <string name="inventory_audit_confirm_reason">Neden: %1$s</string>
     <string name="inventory_audit_help">Sayımını değiştirmek için bir satıra dokunun. Her fark için bir neden gerekir: azalışlar için Sayım eksiği veya Hasarlı stok, artışlar için Sayım fazlası (bulunan stok) gibi. Değişmeyen bir sayım yeniden sayım olarak kaydedilir. Not isteğe bağlıdır.</string>
     <string name="inventory_audit_no_change">değişiklik yok</string>
     <string name="inventory_audit_reason_decrease">%1$s için neden (azalış)</string>
@@ -1446,6 +1456,8 @@
     <string name="inventory_chip_discontinued">Satıştan kaldırıldı</string>
     <string name="inventory_chip_with_count">%1$s %2$,d</string>
     <string name="inventory_consume_confirm">Tüketimi kaydet</string>
+    <string name="inventory_consume_confirm_body">%3$s konumundan %1$s adet %2$s çıkarılacak.</string>
+    <string name="inventory_consume_confirm_title">Bu tüketim kaydedilsin mi?</string>
     <string name="inventory_consume_nothing">Bu SKO\'nun tüketilecek stoğu olan bir lokasyonu yok.</string>
     <string name="inventory_consume_subtitle">Şirket içinde kullanılan stok (showroom, numuneler…)</string>
     <string name="inventory_consume_title">İç tüketim · %1$s</string>
@@ -1826,6 +1838,7 @@
     <string name="reset_title">Şifremi unuttum</string>
     <string name="scan_camera_off_body">Kamerayı telefon ayarlarınızdan açın. Tarayıcı cihaz kamera olmadan da çalışır.</string>
     <string name="scan_close">Tarayıcıyı kapat</string>
+    <string name="scan_cut_short">Tarama eksik kaldı. Yeniden tarayın.</string>
     <string name="scan_failed_forbidden">Bu depoda %1$s arayamazsınız</string>
     <string name="scan_failed_offline">%1$s aranamadı · bağlantı yok</string>
     <string name="scan_failed_server">%1$s aranamadı · aiku sorun yaşıyor</string>

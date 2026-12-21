@@ -55,10 +55,53 @@ class HardwareScanDetectorTest {
     }
 
     @Test
-    fun `Enter that comes late after the burst is not a scan`() {
+    fun `Enter that comes late after a fast burst is refused instead of opening a record`() {
         val lastKeyAt = type("A-03-02", startAt = 1_000, gapMillis = 5)
 
-        assertEquals(ScanKeyResult.Passed, detector.onKey(ScanKey.Enter, lastKeyAt + 400))
+        assertEquals(ScanKeyResult.CutShort, detector.onKey(ScanKey.Enter, lastKeyAt + 400))
+    }
+
+    @Test
+    fun `Enter pressed long after the burst passes through`() {
+        val lastKeyAt = type("A-03-02", startAt = 1_000, gapMillis = 5)
+
+        assertEquals(ScanKeyResult.Passed, detector.onKey(ScanKey.Enter, lastKeyAt + 1_500))
+    }
+
+    @Test
+    fun `a short pause inside a scan keeps the whole code`() {
+        val pausedAt = type("GB5", startAt = 1_000, gapMillis = 8)
+        val lastKeyAt = type("92548", startAt = pausedAt + 220, gapMillis = 8)
+
+        assertEquals("GB592548", detector.onKey(ScanKey.Enter, lastKeyAt + 8).code)
+    }
+
+    @Test
+    fun `a pause after the first character keeps the whole code`() {
+        val pausedAt = type("G", startAt = 1_000, gapMillis = 0)
+        val lastKeyAt = type("B592548", startAt = pausedAt + 120, gapMillis = 8)
+
+        assertEquals("GB592548", detector.onKey(ScanKey.Enter, lastKeyAt + 8).code)
+    }
+
+    @Test
+    fun `a scan that lost its start is refused and the next scan works`() {
+        val pausedAt = type("GB5", startAt = 1_000, gapMillis = 8)
+        val lastKeyAt = type("92548", startAt = pausedAt + 600, gapMillis = 8)
+
+        assertEquals(ScanKeyResult.CutShort, detector.onKey(ScanKey.Enter, lastKeyAt + 8))
+
+        val nextKeyAt = type("GB592548", startAt = lastKeyAt + 700, gapMillis = 8)
+
+        assertEquals("GB592548", detector.onKey(ScanKey.Enter, nextKeyAt + 8).code)
+    }
+
+    @Test
+    fun `a scan that lost all but its last character is refused`() {
+        val pausedAt = type("GB59254", startAt = 1_000, gapMillis = 8)
+        val lastKeyAt = type("8", startAt = pausedAt + 600, gapMillis = 0)
+
+        assertEquals(ScanKeyResult.CutShort, detector.onKey(ScanKey.Enter, lastKeyAt + 8))
     }
 
     @Test

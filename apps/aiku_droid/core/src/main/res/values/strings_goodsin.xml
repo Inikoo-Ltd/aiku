@@ -87,6 +87,8 @@
     <string name="goodsin_chip_new_sko">New SKO</string>
     <string name="goodsin_arriving_note">Mark it as received when it arrives at goods in. Checking starts after that.</string>
     <string name="goodsin_mark_received">Mark as received</string>
+    <string name="goodsin_receive_title">Mark %1$s as received?</string>
+    <string name="goodsin_receive_body">Do this when the goods are in the warehouse. Checking can start after it.</string>
     <string name="goodsin_toast_marked_received">%1$s marked as received</string>
     <string name="goodsin_more_title">%1$s · more</string>
     <string name="goodsin_unmark_received">Unmark as received</string>

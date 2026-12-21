@@ -319,6 +319,7 @@
     <string name="dn_state_packing">Iepakošana</string>
     <string name="dn_state_picked">Komplektēts</string>
     <string name="dn_state_picking">Komplektēšana</string>
+    <string name="dn_state_queued">Sesijā</string>
     <string name="dn_state_to_do">Jāizdara</string>
     <string name="dn_state_waiting">Gaida</string>
     <string name="file_open_failed">Failu neizdevās lejupielādēt. Mēģiniet vēlreiz pēc brīža.</string>
@@ -628,6 +629,8 @@
     <string name="goodsin_check_all_items">Pārbaudīt visas pozīcijas</string>
     <string name="goodsin_check_all_title">Pārbaudīt visas pozīcijas?</string>
     <string name="goodsin_check_as_zero">Pārbaudīt kā 0 · nav saņemts</string>
+    <string name="goodsin_receive_body">Dariet to, kad preces ir noliktavā. Pēc tam var sākt pārbaudi.</string>
+    <string name="goodsin_receive_title">Atzīmēt %1$s kā saņemtu?</string>
     <string name="goodsin_rest_not_received">Atlikums nav saņemts</string>
     <string name="goodsin_stepper_this_count">Tagad saskaitīts (SKO)</string>
     <string name="goodsin_put_away_outstanding">%1$s novietoti · %2$s atlicis no %3$s</string>
@@ -880,6 +883,7 @@
     <string name="goodsout_back">Atpakaļ</string>
     <string name="goodsout_back_to_backlog">Atpakaļ uz neapstrādātajiem darbiem</string>
     <string name="goodsout_back_to_picking_hint_no_bay">Pēc tam komplektētājs var atkal komplektēt gaidošās rindas.</string>
+    <string name="goodsout_backlog_channel_total">Kopā %1$d</string>
     <string name="goodsout_backlog_delivery_notes">Piegādes pavadzīmes</string>
     <string name="goodsout_backlog_empty_body">Kad pasūtījumi nonāk šajā noliktavā, katram pārdošanas kanālam šeit parādās kartīte.</string>
     <string name="goodsout_backlog_empty_title">Šajā noliktavā nav piegādes pavadzīmju</string>
@@ -1075,6 +1079,9 @@
     <string name="goodsout_extra_session_remove_title">Atlasiet noņemamās piegādes pavadzīmes</string>
     <string name="goodsout_extra_session_scan_off_body">Komplektējiet katru rindu manuāli: pieskarieties piegādes pavadzīmei zem Ielikt.</string>
     <string name="goodsout_extra_session_scan_off_title">Skenēšana komplektēšanai šai sesijai ir izslēgta</string>
+    <string name="goodsout_extra_session_status_by_hand">Atveriet nākamo atrašanās vietu un komplektējiet katru rindu manuāli.</string>
+    <string name="goodsout_extra_session_status_nothing">Šajā sesijā pašlaik nav nekā darāma.</string>
+    <string name="goodsout_extra_session_status_to_pack">Atveriet katru piegādes pavadzīmi, kas vēl jāiepako, un iepakojiet to tur.</string>
     <string name="goodsout_extra_session_trolley_caption">Ratiņi visai sesijai</string>
     <string name="goodsout_extra_session_trolley_free_only">Var pievienot tikai brīvus ratiņus</string>
     <string name="goodsout_extra_session_trolley_title">Pievienot ratiņus</string>
@@ -1140,6 +1147,8 @@
     <string name="goodsout_flag_gift_message">Dāvanas ziņa</string>
     <string name="goodsout_flag_replacement">Aizstājējs</string>
     <string name="goodsout_flag_shipped_by_channel">Nosūta kanāls</string>
+    <string name="goodsout_in_session">Šī piegādes pavadzīme ir komplektēšanas sesijā un tiek komplektēta tur.</string>
+    <string name="goodsout_in_session_by">%1$s komplektē šo piegādes pavadzīmi komplektēšanas sesijā.</string>
     <string name="goodsout_incomplete_set_body">Novietojiet %1$s atpakaļ plauktā.</string>
     <string name="goodsout_incomplete_set_body_action">Novietojiet %1$s atpakaļ plauktā, pēc tam nospiediet %2$s.</string>
     <string name="goodsout_inserts">Ieliktņi</string>
@@ -1428,6 +1437,7 @@
     <string name="inventory_add_subtitle">Skenējiet vai meklējiet vietu</string>
     <string name="inventory_add_title">Pievienot vietu · %1$s</string>
     <string name="inventory_all">Visi</string>
+    <string name="inventory_audit_confirm_reason">Iemesls: %1$s</string>
     <string name="inventory_audit_help">Pieskarieties rindai, lai mainītu tās skaitu. Katrai atšķirībai nepieciešams iemesls: samazinājumiem, piemēram, Iztrūkums skaitot vai Bojāts krājums, palielinājumiem, piemēram, Pārpalikums skaitot (krājums atrasts). Nemainīts skaits tiek saglabāts kā pārskaitīšana. Piezīme nav obligāta.</string>
     <string name="inventory_audit_no_change">nav izmaiņu</string>
     <string name="inventory_audit_reason_decrease">Iemesls vietai %1$s (samazinājums)</string>
@@ -1446,6 +1456,8 @@
     <string name="inventory_chip_discontinued">Pārtraukts</string>
     <string name="inventory_chip_with_count">%1$s %2$,d</string>
     <string name="inventory_consume_confirm">Reģistrēt patēriņu</string>
+    <string name="inventory_consume_confirm_body">%1$s no %2$s tiks izņemti no %3$s.</string>
+    <string name="inventory_consume_confirm_title">Reģistrēt šo patēriņu?</string>
     <string name="inventory_consume_nothing">Nevienā šī SKO vietā nav krājuma, ko patērēt.</string>
     <string name="inventory_consume_subtitle">Krājums, ko izmanto uzņēmuma iekšienē (izstāžu zāle, paraugi…)</string>
     <string name="inventory_consume_title">Iekšējais patēriņš · %1$s</string>
@@ -1826,6 +1838,7 @@
     <string name="reset_title">Aizmirsta parole</string>
     <string name="scan_camera_off_body">Ieslēdziet kameru tālruņa iestatījumos. Skeneris darbojas arī bez tās.</string>
     <string name="scan_close">Aizvērt skeneri</string>
+    <string name="scan_cut_short">Skenējums bija nepilnīgs. Skenējiet vēlreiz.</string>
     <string name="scan_failed_forbidden">Jūs nevarat meklēt %1$s šajā noliktavā</string>
     <string name="scan_failed_offline">Neizdevās atrast %1$s · nav savienojuma</string>
     <string name="scan_failed_server">Neizdevās atrast %1$s · aiku ir problēmas</string>

@@ -266,13 +266,13 @@ private fun BacklogChannelCard(channel: ChannelCounts, onOpen: (DeliveryNoteBuck
     val total = channel.buckets[DeliveryNoteBucket.InWarehouse.key] ?: backlogBuckets.sumOf { channel.count(it) }
     val tiles = listOf(
         backlogTile(R.string.dn_state_to_do, channel, DeliveryNoteBucket.Unassigned, neutral),
+        backlogTile(R.string.dn_state_queued, channel, DeliveryNoteBucket.Queued, neutral),
         backlogTile(R.string.dn_state_picking, channel, DeliveryNoteBucket.Handling, active),
         backlogTile(R.string.dn_state_waiting, channel, DeliveryNoteBucket.HandlingBlocked, waiting),
         backlogTile(R.string.dn_state_picked, channel, DeliveryNoteBucket.Picked, active),
         backlogTile(R.string.dn_state_packing, channel, DeliveryNoteBucket.Packing, active),
         backlogTile(R.string.dn_state_packed, channel, DeliveryNoteBucket.Packed, active),
         backlogTile(R.string.dn_state_finalised, channel, DeliveryNoteBucket.Finalised, finalised),
-        BacklogTile(stringResource(R.string.goodsout_backlog_total), total, DeliveryNoteBucket.InWarehouse, neutral.first, neutral.second),
     )
     val name = channel.label.ifBlank { channelName(channel.channel).orEmpty() }
 
@@ -286,6 +286,7 @@ private fun BacklogChannelCard(channel: ChannelCounts, onOpen: (DeliveryNoteBuck
                 .clickable(role = Role.Button) { onOpen(DeliveryNoteBucket.InWarehouse) },
         ) {
             Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.text, modifier = Modifier.weight(1f))
+            Text(text = stringResource(R.string.goodsout_backlog_channel_total, total), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
             Icon(painter = painterResource(R.drawable.ic_ui_chevron_right), contentDescription = null, tint = colors.faint, modifier = Modifier.size(20.dp))
         }
         tiles.chunked(TILES_PER_ROW).forEach { row ->

@@ -167,6 +167,9 @@
     <string name="goodsout_extra_session_back_to_picking_hint">Each waiting delivery note goes back to picking, so its waiting lines can be picked again. Goods already picked stay picked.</string>
     <string name="goodsout_extra_location_pick_detail">%1$s × %2$s · %3$s</string>
     <string name="goodsout_extra_session_view_only">You can see this session, but you can’t work in this warehouse.</string>
+    <string name="goodsout_extra_session_status_by_hand">Open the next location and pick each line by hand.</string>
+    <string name="goodsout_extra_session_status_to_pack">Open each delivery note that is still to pack and pack it there.</string>
+    <string name="goodsout_extra_session_status_nothing">There is nothing to do in this session right now.</string>
     <string name="goodsout_extra_session_remove_title">Select delivery notes to remove</string>
     <string name="goodsout_extra_session_remove_body">Removed delivery notes leave the session and go back to To do.</string>
     <plurals name="goodsout_extra_session_remove">

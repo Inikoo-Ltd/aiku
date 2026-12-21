@@ -700,7 +700,7 @@ private fun pickingFooterStatus(note: DeliveryNote): Pair<String, String?> {
         !note.isEditable || !note.allowActions -> viewOnlyStatus(note)
         stage == DeliveryNoteStage.Waiting -> stringResource(R.string.goodsout_waiting_status_title) to stringResource(R.string.goodsout_waiting_status_body)
         todo > 0 -> pluralStringResource(R.plurals.goodsout_lines_to_handle, todo, todo) to stringResource(R.string.goodsout_lines_to_handle_hint)
-        else -> stringResource(R.string.goodsout_all_lines_handled) to (note.warning ?: note.readOnlyNotice)?.takeIf { it.isNotBlank() }
+        else -> stringResource(R.string.goodsout_all_lines_handled) to ((note.warningFor(LocalStaff.current.userId) as? NoteWarning.Text)?.text ?: note.readOnlyNotice)?.takeIf { it.isNotBlank() }
     }
 }
 
@@ -719,8 +719,16 @@ private fun viewOnlyStatus(note: DeliveryNote): Pair<String, String?> {
 @Composable
 private fun DeliveryNoteNotices(note: DeliveryNote) {
     note.readOnlyNotice?.takeIf { it.isNotBlank() }?.let { InlineAlert(title = it, tone = AlertTone.Info) }
-    note.warning?.takeIf { it.isNotBlank() }?.let { InlineAlert(title = it, tone = AlertTone.Warn) }
+    when (val warning = note.warningFor(LocalStaff.current.userId)) {
+        is NoteWarning.Text -> InlineAlert(title = warning.text, tone = AlertTone.Warn)
+        is NoteWarning.InPickingSession -> InlineAlert(title = inPickingSessionText(warning), tone = AlertTone.Info)
+        null -> Unit
+    }
 }
+
+@Composable
+private fun inPickingSessionText(warning: NoteWarning.InPickingSession): String =
+    warning.picker?.let { stringResource(R.string.goodsout_in_session_by, it) } ?: stringResource(R.string.goodsout_in_session)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

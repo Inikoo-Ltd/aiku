@@ -15,7 +15,6 @@ import io.aiku.droid.data.api.FulfilmentInboundActionKey
 import io.aiku.droid.data.api.FulfilmentLocation
 import io.aiku.droid.data.api.Pallet
 import io.aiku.droid.data.api.PalletDeliveryWrite
-import io.aiku.droid.data.api.PalletLocationTarget
 import io.aiku.droid.data.api.PalletState
 import io.aiku.droid.data.api.PalletStoredItem
 import io.aiku.droid.ui.components.AikuBottomSheet
@@ -148,14 +147,12 @@ internal fun BookInPanel(
     onQueryChange: (String) -> Unit,
     onPick: (FulfilmentLocation) -> Unit,
     onScanned: (String) -> Unit,
-    onBookIn: (PalletLocationTarget) -> Unit,
     onNotReceived: () -> Unit,
     onClose: () -> Unit,
 ) {
     val colors = LocalAikuColors.current
     val canBookIn = pallet.can(FulfilmentInboundActionKey.BOOK_IN)
     val notReceived = pallet.action(FulfilmentInboundActionKey.NOT_RECEIVED)
-    val target = finderState.target
     val isBooked = pallet.state == PalletState.BOOKED_IN
 
     AikuCard(padding = 14.dp, spacing = 10.dp) {
@@ -173,17 +170,6 @@ internal fun BookInPanel(
             PalletLocationPicker(state = finderState, onQueryChange = onQueryChange, onPick = onPick, onScanned = onScanned)
         }
         fieldError?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
-        if (canBookIn && target != null) {
-            AikuButton(
-                text = stringResource(R.string.fulfilment_book_in_at, target.code),
-                onClick = { onBookIn(target) },
-                style = fulfilmentInboundActionLook(FulfilmentInboundActionKey.BOOK_IN).style,
-                icon = fulfilmentInboundActionLook(FulfilmentInboundActionKey.BOOK_IN).icon,
-                isLoading = working is PalletDeliveryWrite.BookIn,
-                height = 52.dp,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (notReceived != null) {
                 AikuButton(

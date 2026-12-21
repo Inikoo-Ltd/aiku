@@ -16,6 +16,7 @@ import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
+import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.theme.LocalAikuColors
 
 @Composable
@@ -27,6 +28,7 @@ fun ConsumeStockSheet(detail: OrgStockDetail, isWorking: Boolean, errorText: Str
     var quantity by remember { mutableDoubleStateOf(location?.quantity?.coerceAtMost(1.0) ?: 0.0) }
     var note by remember { mutableStateOf("") }
     var isMissing by remember { mutableStateOf(false) }
+    var pending by remember { mutableStateOf<OrgStockWrite.Consume?>(null) }
 
     AikuBottomSheet(
         title = stringResource(R.string.inventory_consume_title, detail.code),
@@ -61,13 +63,27 @@ fun ConsumeStockSheet(detail: OrgStockDetail, isWorking: Boolean, errorText: Str
                 if (chosen == null || quantity <= 0.0) {
                     isMissing = true
                 } else {
-                    onConsume(OrgStockWrite.Consume(locationOrgStockId = chosen.locationOrgStockId, quantity = quantity, note = note.trim().takeIf { it.isNotEmpty() }))
+                    pending = OrgStockWrite.Consume(locationOrgStockId = chosen.locationOrgStockId, quantity = quantity, note = note.trim().takeIf { it.isNotEmpty() })
                 }
             },
             onCancel = onDismiss,
             confirmLook = ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_sko),
             isWorking = isWorking,
             showConfirm = locations.isNotEmpty(),
+        )
+    }
+
+    pending?.let { consumption ->
+        ConfirmDialog(
+            title = stringResource(R.string.inventory_consume_confirm_title),
+            body = stringResource(R.string.inventory_consume_confirm_body, stockText(consumption.quantity), detail.code, location?.location?.code.orEmpty()),
+            confirmLabel = stringResource(R.string.inventory_consume_confirm),
+            confirmLook = ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_sko),
+            onConfirm = {
+                pending = null
+                onConsume(consumption)
+            },
+            onDismiss = { pending = null },
         )
     }
 }

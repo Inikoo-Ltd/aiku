@@ -33,15 +33,18 @@ private const val DATE_TIME_PATTERN = "d MMM HH:mm"
 private const val PLURAL_FOR_FRACTION = 2
 internal const val CANCELLED_STATE = "cancelled"
 
-internal val stageBuckets = listOf(
-    DeliveryNoteStage.ToDo to DeliveryNoteBucket.Unassigned,
-    DeliveryNoteStage.Picking to DeliveryNoteBucket.Handling,
-    DeliveryNoteStage.Waiting to DeliveryNoteBucket.HandlingBlocked,
-    DeliveryNoteStage.Picked to DeliveryNoteBucket.Picked,
-    DeliveryNoteStage.Packing to DeliveryNoteBucket.Packing,
-    DeliveryNoteStage.Packed to DeliveryNoteBucket.Packed,
-    DeliveryNoteStage.Finalised to DeliveryNoteBucket.Finalised,
-    DeliveryNoteStage.Dispatched to DeliveryNoteBucket.Dispatched,
+internal data class StateChoice(@StringRes val label: Int, val stage: DeliveryNoteStage, val bucket: DeliveryNoteBucket)
+
+internal val stateChoices = listOf(
+    StateChoice(R.string.dn_state_to_do, DeliveryNoteStage.ToDo, DeliveryNoteBucket.Unassigned),
+    StateChoice(R.string.dn_state_queued, DeliveryNoteStage.ToDo, DeliveryNoteBucket.Queued),
+    StateChoice(R.string.dn_state_picking, DeliveryNoteStage.Picking, DeliveryNoteBucket.Handling),
+    StateChoice(R.string.dn_state_waiting, DeliveryNoteStage.Waiting, DeliveryNoteBucket.HandlingBlocked),
+    StateChoice(R.string.dn_state_picked, DeliveryNoteStage.Picked, DeliveryNoteBucket.Picked),
+    StateChoice(R.string.dn_state_packing, DeliveryNoteStage.Packing, DeliveryNoteBucket.Packing),
+    StateChoice(R.string.dn_state_packed, DeliveryNoteStage.Packed, DeliveryNoteBucket.Packed),
+    StateChoice(R.string.dn_state_finalised, DeliveryNoteStage.Finalised, DeliveryNoteBucket.Finalised),
+    StateChoice(R.string.dn_state_dispatched, DeliveryNoteStage.Dispatched, DeliveryNoteBucket.Dispatched),
 )
 
 internal val filterChannels = listOf(

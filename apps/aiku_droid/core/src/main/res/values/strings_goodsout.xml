@@ -6,6 +6,7 @@
     <string name="goodsout_backlog_pickers">Pickers</string>
     <string name="goodsout_backlog_packers">Packers</string>
     <string name="goodsout_backlog_total">Total</string>
+    <string name="goodsout_backlog_channel_total">Total %1$d</string>
     <string name="goodsout_backlog_pickers_now">Pickers now</string>
     <string name="goodsout_backlog_note">Same as the web Dispatching backlog: one row per sales channel, counts by state. Tap a channel to open its delivery notes.</string>
 
@@ -296,6 +297,8 @@
     <string name="goodsout_all_lines_handled">Every line is handled</string>
     <string name="goodsout_waiting_status_title">Waiting for missing products</string>
     <string name="goodsout_waiting_status_body">Some lines are waiting for the warehouse or customer services.</string>
+    <string name="goodsout_in_session_by">%1$s is picking this delivery note in a picking session.</string>
+    <string name="goodsout_in_session">This delivery note is in a picking session and is picked there.</string>
     <string name="goodsout_picking_note_no_scan">Tap a line for Pick all, another location, Not picked or Set as waiting.</string>
     <string name="goodsout_no_trolley">No trolley</string>
 

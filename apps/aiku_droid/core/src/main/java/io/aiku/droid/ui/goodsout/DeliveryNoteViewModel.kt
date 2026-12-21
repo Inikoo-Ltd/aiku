@@ -921,6 +921,22 @@ internal fun routeChange(before: DeliveryNote, after: DeliveryNote): Any? {
 internal val DeliveryNote.canWorkLines: Boolean
     get() = state == DeliveryNoteBucket.Handling.key && allowActions
 
+internal sealed interface NoteWarning {
+    data class Text(val text: String) : NoteWarning
+    data class InPickingSession(val picker: String?) : NoteWarning
+}
+
+private val pickingBuckets = setOf(DeliveryNoteBucket.Unassigned, DeliveryNoteBucket.Queued, DeliveryNoteBucket.Handling, DeliveryNoteBucket.HandlingBlocked).map { it.key }
+
+internal fun DeliveryNote.warningFor(userId: Long): NoteWarning? {
+    val text = warning?.takeIf { it.isNotBlank() } ?: return null
+    val waitsForChannelLabel = state == DeliveryNoteBucket.Packed.key && isShippingByExternal && shipments.isEmpty()
+    if (waitsForChannelLabel || lines.none { it.inPickingSession }) {
+        return NoteWarning.Text(text)
+    }
+    return NoteWarning.InPickingSession(picker = picker?.name?.takeIf { it.isNotBlank() }).takeIf { state in pickingBuckets && picker?.id != userId }
+}
+
 internal val DeliveryNote.canScanToPick: Boolean
     get() = canWorkLines && settings.allowScanToPick && !isDropshipping
 

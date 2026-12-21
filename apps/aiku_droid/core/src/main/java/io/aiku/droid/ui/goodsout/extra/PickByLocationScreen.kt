@@ -33,7 +33,6 @@ import io.aiku.droid.data.api.Ability
 import io.aiku.droid.data.api.PickListEntry
 import io.aiku.droid.data.api.PickListLine
 import io.aiku.droid.data.api.PickingSession
-import io.aiku.droid.data.api.SessionActionKey
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AlertTone
@@ -94,7 +93,7 @@ private fun PickByLocationContent(
     rememberNote: @Composable (Long) -> DeliveryNoteViewModel,
 ) {
     val navigator = LocalAppNavigator.current
-    val canScan = session.action(SessionActionKey.SCAN_PICK)?.takeIf { !it.isDisabled } != null
+    val canScan = state.canScanToPick
     val current = state.currentPick
     val next = state.nextPick
     val target = state.scanTarget?.takeIf { canScan }
