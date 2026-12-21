@@ -36,23 +36,21 @@ final class StaffUnreadNumber
     }
 
     /**
-     * What each listed conversation (GetStaffConversations) adds to the number.
+     * What each listed conversation (GetStaffConversations) adds to the number. The mentions in the Slack channel of a
+     * connected V·Desk are left out: the apps add them with the Slack V·Desks, and would count them twice.
      *
      * @param Collection<int, StaffConversation> $conversations
      * @return array<int, int> conversation id => number
      */
     public static function byConversation(User $user, Collection $conversations): array
     {
-        $attached = $conversations->filter(fn (StaffConversation $conversation) => (int) $conversation->slack_unread_count > 0)->pluck('slack_channel_id')->filter()->unique()->values()->all();
-        $slack    = GetSlackChannelUnreadCounts::make()->handle($user, $attached);
-
-        return $conversations->mapWithKeys(function (StaffConversation $conversation) use ($user, $slack) {
+        return $conversations->mapWithKeys(function (StaffConversation $conversation) use ($user) {
             $pivot = $conversation->participants->firstWhere('id', $user->id)?->pivot;
 
             return [$conversation->id => match (true) {
                 !$pivot || $pivot->muted_at || $pivot->left_at => 0,
                 self::countsEveryMessage($conversation)        => (int) $conversation->unread_count,
-                default                                        => (int) $conversation->mention_count + ($slack[$conversation->slack_channel_id]['mentions'] ?? 0),
+                default                                        => (int) $conversation->mention_count,
             }];
         })->all();
     }
