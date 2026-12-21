@@ -1445,7 +1445,13 @@ test('phones are rung into a running call too, and the maker of a meeting link h
     \App\Actions\Chat\Staff\Call\InviteToStaffCall::run($call->refresh(), $this->user, [$this->outsider->id]);
     \App\Actions\Chat\Staff\Call\PushStaffCallInvite::make()->handle($call->id, [$this->outsider->id], PushStaffCall::RING);
     expect($told($this->outsider)->last())->toMatchArray(['type' => 'verba_call', 'kind' => 'call', 'call' => $call->ulid, 'is_meeting' => '1', 'meeting_code' => $call->refresh()->meeting->code]);
+    JoinStaffCall::run($call->refresh(), $this->outsider);
+    expect($told($this->outsider)->last())->toMatchArray(['kind' => 'call_over', 'call' => $call->ulid]);
+    \App\Actions\Chat\Staff\Call\LeaveStaffCall::run($call->refresh(), $this->outsider);
+    \App\Actions\Chat\Staff\Call\InviteToStaffCall::run($call->refresh(), $this->user, [$this->outsider->id]);
+    expect($told($this->outsider)->last())->toMatchArray(['kind' => 'call']);
     EndStaffCall::run($call->refresh());
+    expect($told($this->outsider)->last())->toMatchArray(['kind' => 'call_over', 'call' => $call->ulid]);
 
     $meeting = \App\Models\Chat\StaffMeeting::create(['group_id' => $this->user->group_id, 'created_by_user_id' => $this->user->id, 'title' => 'Stock talk']);
     $started = fn () => $told($this->user)->where('kind', PushStaffCall::MEETING_STARTED);

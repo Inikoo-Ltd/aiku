@@ -62,6 +62,7 @@ class JoinStaffCall
         if ($isFirstAnswer) {
             PushStaffCall::queue($call, PushStaffCall::OVER);
         }
+        PushStaffCallInvite::stopRinging($call, $user);
 
         return ['call' => $call, 'token' => $token, 'url' => config('services.livekit.url')];
     }

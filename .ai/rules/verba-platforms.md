@@ -92,7 +92,7 @@ Louis, 21 Dec 2026, section 2 of the review of that day (the numbers are the rev
 | L7 | After losing the connection | The lists and the open chat are loaded again, without marking read unless L5 holds |
 | L8 | Read in one app | Cleared in the others at once: `staff-conversation-read` also goes to the reader. Only when nothing newer than `last_read_at` arrived, and never for a chat kept unread by hand there |
 | L9 | Mark all as read | aiku marks every V·Desk the person may read, private ones too (`slack-read-all`), or with `only=directs` their Slack direct chats. An app never shows as read what it did not send |
-| L10 | What causes a pop-up | The choices of L4, as the pushes do: direct chats `direct`, group chats and V·Desks kept in Verba `group`, a mention `mention`. A V·Ops chat only when mentioned. Never a call that was answered, your own message, a muted chat or the chat you are looking at |
+| L10 | What causes a pop-up | The choices of L4, as the pushes do: direct chats `direct`, group chats and V·Desks kept in Verba `group`, a mention `mention`, also one in a Slack V·Desk, public (`PushSlackPublicMentions`) or private (`NotifySlackPrivateMentions`), on phones too. A V·Ops chat only when mentioned. Never a call that was answered, your own message, a muted chat or the chat you are looking at |
 | L11 | The @ mark on a new mention | At once, from the message's own `mentions`. `mentioned_me` in a live message is about the sender, never use it there |
 | L12 | V·Desks a Verba admin hid, and Slack chats closed in Slack | Not listed (`in_list` false, `is_closed`), unless starred, open or unread (INI-595) |
 | L13 | One colleague, one line | The Verba chat and the Slack direct chat with the same person are one row, with both counts added |
@@ -109,9 +109,9 @@ Louis, 21 Dec 2026, section 3 of the review of that day (the numbers are the rev
 | No. | Subject | Decided |
 | --- | --- | --- |
 | C1 | Joining the same call on a second device | The first device closes its own call screen and says the call moved. It never posts `leave`, which would end the call for the other person |
-| C2 | Being called into a running call or meeting | Rings on every device of the person like a normal call, also phones (`PushStaffCallInvite` sends the app push too, with `is_meeting` and `meeting_code`) |
+| C2 | Being called into a running call or meeting | Rings on every device of the person like a normal call, also phones (`PushStaffCallInvite` sends the app push too, with `is_meeting` and `meeting_code`), however long the call has run. The ring stops everywhere once the person joins on one device or the call ends (`PushStaffCallInvite::stopRinging`), and the same invite never rings twice |
 | C3 | New private V·Desk | Kept in Verba: `POST conversations` with a name (INI-703). Never a Slack channel |
-| C4 | Do not disturb and ringing | A call never rings for someone in `silenced_user_ids` (INI-476) |
+| C4 | Do not disturb and ringing | A call never rings for someone in `silenced_user_ids` (INI-476). aiku sends that list until the call ends, also after it is answered, because people can still be called into it |
 | C5 | Camera background | Put on the camera before the picture is sent. If that fails the camera stays off with the reason (HELP-5088). The choice (none, blur, a preset, your own picture) is remembered on the device |
 | C6 | Camera when joining | Off when joining a meeting, by link or by starting one. Turning it on there first shows yourself. A video call you start or answer with video starts with the camera |
 | C7 | Chat in a one-to-one call | Not offered (HELP-5043); the direct chat is there for it |
@@ -119,7 +119,7 @@ Louis, 21 Dec 2026, section 3 of the review of that day (the numbers are the rev
 | C9 | Task from a message | No due date and nobody chosen, until the person sets them |
 | C10 | Copying a private message into a task or ticket | A step that asks first, then an empty subject. `confirm_copy` is sent only after that yes. When aiku's draft cannot be loaded the message counts as private (INI-464) |
 | C11 | A call coming in while the app is open | Rings aloud, and vibrates on a phone. A second call shows a card; answering it leaves the current call |
-| C12 | Losing the connection in a call | Reconnects by itself. When that fails the call screen stays, with the reason, Rejoin and Leave. Only Leave posts `leave`. The person left behind in a direct call sees "Waiting for :name to come back"; aiku ends the call after `StaffCall::STALE_SECONDS` without a ping, so an app that lost its connection stops pinging and nobody hangs up on their own before that |
+| C12 | Losing the connection in a call | Reconnects by itself. When that fails, or the very first connection does, the call screen stays, with the reason, Rejoin and Leave. Only Leave posts `leave`. The person left behind in a direct call sees "Waiting for :name to come back"; aiku ends the call after `StaffCall::STALE_SECONDS` without a ping, so an app that lost its connection stops pinging and nobody hangs up on their own before that |
 | C13 | "Others may not draw" on a shared screen | Obeyed by everyone, the pointer too; the sharer can switch it |
 | C14 | Someone starts the meeting you made | A card ":name started a call" with Join in the open app, and a push (`kind` `meeting_started`). Do not disturb applies |
 | C15 | Lock meeting | Says what it does: guests who wait are turned away and nobody new can ask to join; colleagues still can |

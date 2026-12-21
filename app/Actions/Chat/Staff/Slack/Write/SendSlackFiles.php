@@ -75,6 +75,11 @@ class SendSlackFiles
             $this->refuse(__('Files cannot be sent to this channel.'));
         }
 
+        $claimKey = 'slack-send-files:'.$user->id.':'.$slackChannel->id.':'.$idempotencyKey;
+        if (Cache::get($claimKey) === 'sent') {
+            return ['file_ids' => array_values(array_unique($fileIds)), 'stand_in' => false];
+        }
+
         $titles = [];
         foreach (array_values(array_unique($fileIds)) as $id) {
             $name = Cache::get(UploadSlackFile::cacheKey($user, $slackChannel, $id));
@@ -92,7 +97,6 @@ class SendSlackFiles
         $rootTs = $threadTs ? $sender->threadRoot($slackChannel, $threadTs) : null;
         $client = $this->clientFor($user, channel: $slackChannel);
 
-        $claimKey = 'slack-send-files:'.$user->id.':'.$slackChannel->id.':'.$idempotencyKey;
         if (!Cache::add($claimKey, 'sending', SendSlackMessage::IDEMPOTENCY_SECONDS)) {
             if (Cache::get($claimKey) === 'sending') {
                 $this->refuse(__('These files are already being sent.'));

@@ -15,6 +15,7 @@ import { nicknameOf } from "@/Composables/useStaffNicknames"
 import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront } from "@/Composables/useNotificationSound"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
+import { slackCatchUps } from "@/Components/Messaging/Slack/slackLive"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
 
 export interface StaffMessageReactions {
@@ -257,6 +258,8 @@ let firstConversationsLoad: Promise<void> | null = null
 
 /** Slack DMs the list was reloaded for once: a Slack message never creates a Verba chat, so group DMs and people with no Verba chat no longer reload the list in every tab on each message. */
 const slackDirectsLookedUp = new Set<number>()
+const SLACK_COUNTS_WAIT_MS = 1000
+let slackCountsTimer: ReturnType<typeof setTimeout> | null = null
 
 const currentUserId = (): number | undefined => usePage().props?.auth?.user?.id
 
@@ -544,6 +547,26 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 this.slackDeskCounted[channelId] = counted.filter((countedTs) => countedTs !== ts)
                 desk.unread = Math.max(0, desk.unread - 1)
             }
+        },
+
+        clearSlackDirect(channelId: number) {
+            const direct = Object.values(this.slackDirects).find((candidate) => candidate.channel_id === channelId)
+            if (!direct?.count) return
+            direct.count = 0
+            this.tabUnreadVerbs()
+        },
+
+        slackReadElsewhere(channelIds: number[] | null) {
+            if (!this.fetched) return
+            channelIds?.forEach((channelId) => {
+                this.clearSlackDirect(channelId)
+                this.setSlackDeskUnread(channelId, 0)
+            })
+            if (slackCountsTimer) clearTimeout(slackCountsTimer)
+            slackCountsTimer = setTimeout(() => {
+                this.loadSlackDirects()
+                if (this.slackDesksFetched) this.loadSlackDesks()
+            }, SLACK_COUNTS_WAIT_MS)
         },
 
         setSlackDeskUnread(channelId: number, unread: number) {
@@ -1057,6 +1080,9 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         async catchUp() {
             if (!this.fetched) return
+            slackCatchUps.value++
+            this.loadSlackDirects()
+            if (this.slackDesksFetched) this.loadSlackDesks()
             await this.fetchConversations().catch(() => { })
             await Promise.all(this.openUlids().map((ulid) => this.catchUpChat(ulid).catch(() => { })))
             if (document.hasFocus()) this.readOnReturn()

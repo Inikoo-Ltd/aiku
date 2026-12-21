@@ -1454,6 +1454,33 @@ test('Private channel mentions: the webhook queues the message id and Slack ids 
     \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::assertNotPushed();
 });
 
+test('A mention in a Slack V·Desk reaches the phone, public and private: who, never the words, under the Verba mention choice and once (verba-platforms.md L10)', function () {
+    slackPrivateMentionSetup($this);
+    $s = $this->s;
+    \Illuminate\Support\Facades\Notification::fake();
+    \App\Actions\SysAdmin\User\SendUserPushNotification::shouldRun()->andReturn(1);
+    $this->viewer->fcmTokens()->create(['fcm_token' => 'mention-'.uniqid(), 'personal_access_token_id' => $this->viewer->createToken('phone')->accessToken->id]);
+    $told = fn () => \Illuminate\Support\Facades\Notification::sent($this->viewer, \App\Notifications\VerbaPushNotification::class)->map(fn ($push) => $push->toFcm($this->viewer)['data']);
+
+    $private = ($this->privatePost)(1, "the secret budget <@UVIEW$s>");
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($private->id, ["UVIEW$s"]);
+    expect($told()->last())->toMatchArray(['type' => 'verba', 'kind' => 'mention', 'slack_channel' => (string) $this->privateChannel->id])
+        ->and(json_encode($told()->all()))->not->toContain('secret')->not->toContain("masters-$s");
+
+    $public = ($this->post)(2, ['text' => "the open plan <@UVIEW$s>"]);
+    $push   = fn (SlackMessage $message) => \App\Actions\Chat\Staff\Slack\PushSlackPublicMentions::make()->handle($message->id, ["UVIEW$s"]);
+    $push($public);
+    $count = $told()->count();
+    expect($told()->last())->toMatchArray(['kind' => 'mention', 'slack_channel' => (string) $this->channel->id])
+        ->and(json_encode($told()->all()))->not->toContain('open plan');
+    $push($public);
+    expect($told()->count())->toBe($count);
+
+    $this->viewer->update(['settings' => ['chat_push' => ['mention' => false]]]);
+    $push(($this->post)(3, ['text' => "again <@UVIEW$s>"]));
+    expect($told()->count())->toBe($count);
+});
+
 test('Private channel mentions in Activity: a member sees the row, a mentioned non-member never does, and someone removed from the channel loses it at once; opening the link is refused to a non-member, INI-723', function () {
     slackPrivateMentionSetup($this);
     $s = $this->s;

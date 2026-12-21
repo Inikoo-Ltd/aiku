@@ -1009,6 +1009,15 @@ watch(() => props.conversation.ulid, (ulid) => {
     setPendingImage(files)
     parentMessage.value = parent
 })
+let isBoxGone = false
+onUnmounted(() => (isBoxGone = true))
+const isStillIn = (ulid: string) => !isBoxGone && props.conversation.ulid === ulid
+const giveBackTo = (ulid: string, text: string, files: File[], parent: StaffMessage | null) => {
+    const kept = store.draftByUlid[ulid] ?? { text: loadChatDraft(ulid), files: [], parent: null }
+    const together = [kept.text, text].filter((part) => part.trim()).join("\n")
+    store.draftByUlid[ulid] = { text: together, files: [...files, ...(kept.files ?? [])], parent: kept.parent ?? parent }
+    saveChatDraft(ulid, together)
+}
 const shrink = () => {
     const { ulid } = props.conversation
     router.visit(store.outsideVerbaUrl ?? route("grp.dashboard.show"), { onSuccess: () => store.openConversation(ulid) })
@@ -1105,14 +1114,20 @@ const scheduleCurrent = async (local: string) => {
     if (scheduling.value || !body || pendingImage.value || isMessageTooLong.value) return
     scheduling.value = true
     scheduleError.value = null
+    const ulid = props.conversation.ulid
     try {
-        await axios.post(route("grp.chat.staff.conversations.scheduled.store", { staffConversation: props.conversation.ulid }), {
+        await axios.post(route("grp.chat.staff.conversations.scheduled.store", { staffConversation: ulid }), {
             text: body,
             send_at: local,
             parent_id: parentMessage.value?.id ?? null,
             idempotency_key: scheduleKey.keyFor(props.conversation.ulid, body, parentMessage.value?.id ?? null),
         })
         scheduleKey.clear()
+        if (!isStillIn(ulid)) {
+            delete store.draftByUlid[ulid]
+            saveChatDraft(ulid, "")
+            return
+        }
         newMessage.value = ""
         parentMessage.value = null
         sendLater.value?.close()
@@ -1147,15 +1162,20 @@ const sendCurrent = async () => {
     if ((!body && !pendingImage.value) || isMessageTooLong.value) return
     newMessage.value = ""
     const files = pendingFiles.value.map((pending) => pending.file)
-    const parentId = parentMessage.value?.id ?? null
+    const parent = parentMessage.value
+    const ulid = props.conversation.ulid
     clearPendingImage()
     parentMessage.value = null
     focusBox()
     nextTick(autoResize)
     try {
-        await store.send(props.conversation.ulid, body, parentId, files)
+        await store.send(ulid, body, parent?.id ?? null, files)
     } catch (exception: any) {
         if (!files.length) throw exception
+        if (!isStillIn(ulid)) {
+            giveBackTo(ulid, body, files, parent)
+            return
+        }
         const errors = exception?.response?.data?.errors ?? {}
         if (body && !newMessage.value) newMessage.value = body
         setPendingImage(files)

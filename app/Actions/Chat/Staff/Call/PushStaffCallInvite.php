@@ -12,6 +12,7 @@ namespace App\Actions\Chat\Staff\Call;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Models\Chat\StaffCall;
+use App\Models\Chat\StaffCallInvite;
 use App\Models\SysAdmin\User;
 use App\Notifications\VerbaPushNotification;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -21,6 +22,20 @@ class PushStaffCallInvite
     use AsAction;
 
     public string $jobQueue = 'default';
+
+    /**
+     * Takes the ring off the devices of the people still being called into the call: the one who joined it elsewhere, or
+     * everyone once it ended.
+     */
+    public static function stopRinging(StaffCall $call, ?User $joined = null): void
+    {
+        $userIds = $call->invites()->get()
+            ->filter(fn (StaffCallInvite $invite) => $invite->isRinging() && (!$joined || $invite->user_id === $joined->id))
+            ->pluck('user_id')->all();
+        if ($userIds !== []) {
+            self::dispatch($call->id, $userIds, PushStaffCall::OVER)->afterCommit();
+        }
+    }
 
     /**
      * The push side of being rung into a meeting, to browsers and to the Verba apps: the same ring and missed call a direct call sends, opening the meeting.
@@ -50,7 +65,7 @@ class PushStaffCallInvite
                     : $caller,
                 'body'          => match ($kind) {
                     PushStaffCall::RING => __('Tap to join', [], $locale),
-                    PushStaffCall::OVER => __('Call declined', [], $locale),
+                    PushStaffCall::OVER => $invite?->declined_at ? __('Call declined', [], $locale) : ($call->ended_at ? __('Call ended', [], $locale) : __('Call answered', [], $locale)),
                     default             => __('Missed call', [], $locale),
                 },
                 'url'           => $call->meeting->url(),

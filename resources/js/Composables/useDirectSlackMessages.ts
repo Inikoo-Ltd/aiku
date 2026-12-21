@@ -8,7 +8,7 @@ import { computed, onUnmounted, ref, watch } from "vue"
 import axios from "axios"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
 import { ctrans } from "@/Composables/useTrans"
-import { useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import { slackCatchUps, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import type { SlackWriteState } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 
@@ -142,6 +142,8 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
         if (refreshTimer) clearTimeout(refreshTimer)
         refreshTimer = setTimeout(load, LIVE_REFRESH_MS)
     })
+
+    watch(slackCatchUps, load)
 
     onUnmounted(reset)
 

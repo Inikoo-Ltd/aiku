@@ -31,12 +31,17 @@ let ringSoundTimer: ReturnType<typeof setInterval> | null = null
 let titleTimer: ReturnType<typeof setInterval> | null = null
 let originalTitle: string | null = null
 
-const isRingTimeLeft = (call: StaffCall) => call.conversation_type !== "dm" || now.value - (call.local_started_at ?? now.value) < store.ringSeconds * 1000
+const isInvited = (call: StaffCall) => !!store.myInvite(call)
+const callerOf = (call: StaffCall) => {
+    const invite = store.myInvite(call)
+    return invite ? nameFor(invite.invited_by_id, invite.invited_by_name ?? call.started_by_name) : nameFor(call.started_by_user_id, call.started_by_name)
+}
+const isRingTimeLeft = (call: StaffCall) => isInvited(call) || call.conversation_type !== "dm" || now.value - (call.local_started_at ?? now.value) < store.ringSeconds * 1000
 
 const isSilenced = (call: StaffCall) => isQuietAt(now.value) || !!call.silenced_user_ids?.includes(store.myId as number)
 
 const incoming = computed(() => Object.values(store.calls).filter((call) => store.isRingingMe(call) && !isSilenced(call) && isRingTimeLeft(call) && store.active?.call.ulid !== call.ulid))
-const ringing = computed(() => incoming.value.filter((call) => call.conversation_type === "dm" && !store.active))
+const ringing = computed(() => incoming.value.filter((call) => (call.conversation_type === "dm" || isInvited(call)) && !store.active))
 
 const isPhone = useIsCallPhone()
 const ringingText = (call: StaffCall) => (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : call.kind === "video" ? ctrans("Video call") : ctrans("Voice call"))
@@ -57,7 +62,7 @@ watch(() => ringing.value.map((call) => call.ulid).join(","), (ulids) => {
     stopRingAlerts()
     const call = ringing.value[0]
     if (!ulids || !call) return
-    const callingTitle = (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: nameFor(call.started_by_user_id, call.started_by_name) }))
+    const callingTitle = (call.kind === "screen" ? ctrans(":name wants to share their screen", { name: call.started_by_name }) : ctrans(":name is calling you", { name: callerOf(call) }))
     alertOnce({
         event: "colleague",
         key: `staff-call:${call.ulid}`,
@@ -65,7 +70,7 @@ watch(() => ringing.value.map((call) => call.ulid).join(","), (ulids) => {
         body: ctrans("Open aiku to answer"),
         tag: `staff-call-${call.ulid}`,
         sound: chosenAlertSound("colleague"),
-        isPushed: call.conversation_type === "dm" && wantsCallPush(),
+        isPushed: wantsCallPush(),
     })
     ringSoundTimer = setInterval(() => {
         if (document.visibilityState === "visible" && alertWayIsOn("colleague", "sound") && !isFocusOn()) {
@@ -95,7 +100,7 @@ onBeforeUnmount(() => {
                 <Image v-if="callPartner(fullScreenRing)?.avatar" :src="callPartner(fullScreenRing)?.avatar" :alt="fullScreenRing.started_by_name" image-cover />
                 <template v-else>{{ fullScreenRing.started_by_name.charAt(0).toUpperCase() }}</template>
             </span>
-            <p class="max-w-full truncate text-2xl font-semibold">{{ nameFor(fullScreenRing.started_by_user_id, fullScreenRing.started_by_name) }}</p>
+            <p class="max-w-full truncate text-2xl font-semibold">{{ callerOf(fullScreenRing) }}</p>
             <p class="text-gray-300">{{ ringingText(fullScreenRing) }}</p>
             <p v-if="soundBlocked" class="text-xs text-gray-400">{{ ctrans("Click anywhere in aiku once to hear the ring.") }}</p>
             <p v-if="store.error?.conversationUlid === fullScreenRing.conversation_ulid" class="text-sm text-red-300">{{ store.error?.text }}</p>

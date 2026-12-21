@@ -10,16 +10,18 @@ namespace App\Actions\Chat\Staff\Slack;
 
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\Chat\Staff\PushStaffMessage;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\SysAdmin\User;
+use App\Notifications\VerbaPushNotification;
 use Illuminate\Support\Facades\Cache;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 /**
  * Tells the members of a private Slack channel who are @-mentioned in it (INI-723), the way Verba tells about its own
- * mentions: a web push with no words and no channel name, under the person's Verba mention choice, and the Activity row.
+ * mentions: a push to browsers and the Verba apps with no words and no channel name, under the person's Verba mention choice, and the Activity row.
  * Whoever is not a member at the moment of sending (privateVisibleTo, no role bypass) gets nothing. The mentioned people
  * are worked out inline, where the store still knows what is new; the job carries the message id and Slack ids only.
  */
@@ -62,9 +64,28 @@ class NotifySlackPrivateMentions
             ->each(function (User $user) use ($message) {
                 $key = 'slack-private-mention:'.$message->id.':'.$user->id;
                 if (Cache::add($key, true, now()->addWeek())) {
-                    rescue(fn () => SendUserPushNotification::run($user, $this->payload($message, $user)), fn () => Cache::forget($key), false);
+                    $payload = $this->payload($message, $user);
+                    rescue(fn () => SendUserPushNotification::run($user, $payload), fn () => Cache::forget($key), false);
+                    self::pushToApps($user, $message, $payload);
                 }
             });
+    }
+
+    /**
+     * @param array{title: string, body: string, tag: string} $payload
+     */
+    public static function pushToApps(User $user, SlackMessage $message, array $payload): void
+    {
+        if (!$user->fcmTokens()->exists()) {
+            return;
+        }
+        rescue(fn () => $user->notify(new VerbaPushNotification($payload['title'], $payload['body'], $payload['tag'], [
+            'type'          => 'verba',
+            'kind'          => PushStaffMessage::MENTION,
+            'slack_channel' => $message->slack_channel_id,
+            'is_ops'        => '0',
+            'unread'        => StaffUnreadNumber::of($user),
+        ])), report: false);
     }
 
     /**

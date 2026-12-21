@@ -24,7 +24,7 @@ use Ramsey\Uuid\Uuid;
  * Tells the aiku users a live Slack message mentions (<@U…>), once per person and message, only if they chose a channel
  * for it on their profile and may see the channel. Called from StoreSlackMessage::handle (webhook events) right after the
  * store, so a new message counts only when this store created it, and an edit only for people the replaced wording did
- * not mention. History syncs call store() and never reach here. <!here>, <!channel> and user groups are not followed.
+ * not mention. PushSlackPublicMentions sends the short push of Verba's own mention choice. History syncs call store() and never reach here. <!here>, <!channel> and user groups are not followed.
  */
 class NotifySlackMentions
 {
@@ -42,6 +42,7 @@ class NotifySlackMentions
         if ($mentioned === []) {
             return;
         }
+        PushSlackPublicMentions::dispatch($message->id, array_values(array_diff($mentioned, [(string) $message->slack_user_id])));
 
         $channel = $message->channel;
         $users   = self::linkedUsers(array_diff($mentioned, [(string) $message->slack_user_id]))
@@ -132,7 +133,7 @@ class NotifySlackMentions
             ->get();
     }
 
-    private function authorName(SlackMessage $message): string
+    public function authorName(SlackMessage $message): string
     {
         $slackUser = $message->slack_user_id ? SlackUser::where('slack_id', $message->slack_user_id)->first(['display_name', 'real_name', 'name']) : null;
 

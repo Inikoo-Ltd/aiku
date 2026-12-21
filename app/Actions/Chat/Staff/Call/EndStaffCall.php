@@ -66,6 +66,7 @@ class EndStaffCall
         }
         StaffCallUpdated::dispatch($call);
         PushStaffCall::queueEnd($call);
+        PushStaffCallInvite::stopRinging($call);
         RemoveFromLiveKitRoom::dispatch($call);
         StopStaffCallRecording::run($call);
 

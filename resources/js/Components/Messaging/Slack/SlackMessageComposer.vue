@@ -450,7 +450,8 @@ const send = async (notifyEveryone = false) => {
         offerConnect.value = Boolean(data.stand_in && props.write.connect_url)
         editorRef.value?.focus()
     } catch (e: any) {
-        if (e?.response?.status === 422 && e?.response?.data?.errors?.notify_everyone) {
+        const isStillHere = sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)
+        if (isStillHere && e?.response?.status === 422 && e?.response?.data?.errors?.notify_everyone) {
             if (!hasFiles) {
                 emit("unsent")
                 if (!text.value.trim()) text.value = typed
@@ -458,7 +459,6 @@ const send = async (notifyEveryone = false) => {
             confirmingEveryone.value = true
             return
         }
-        const isStillHere = sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)
         if (!hasFiles && props.embedded) {
             quickKeys.set(`${sentFrom.channelId}:${typed}`, idempotencyKey)
             messageKey.clear()

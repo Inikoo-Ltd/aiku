@@ -211,6 +211,8 @@ describe('status and presence (INI-476)', function () {
 
         $this->other->update(['settings' => [...$this->other->settings, 'focus_until' => now()->addHour()->toIso8601String()]]);
         expect($call->toBroadcast()['silenced_user_ids'])->toBe([$this->other->id])
+            ->and((clone $call)->forceFill(['answered_at' => now()])->toBroadcast()['silenced_user_ids'])->toBe([$this->other->id])
+            ->and((clone $call)->forceFill(['ended_at' => now()])->toBroadcast()['silenced_user_ids'])->toBe([])
             ->and(\App\Enums\SysAdmin\User\UserNotificationEnum::TICKET_MENTION->deliverTo($this->other))->not->toContain('browser', 'slack');
 
         $pushed       = false;

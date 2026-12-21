@@ -25,6 +25,7 @@ const SLACK_LIVE_EVENT = ".slack-message"
 const listeners = new Map<string, number>()
 
 export const slackReloads = ref(0)
+export const slackCatchUps = ref(0)
 
 export const reloadSlack = (only: string[]) =>
     router.reload({

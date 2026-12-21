@@ -274,13 +274,14 @@ class StaffCall extends Model
     }
 
     /**
-     * The people the call must not ring for: those on do not disturb now.
+     * The people the call must not ring for: those on do not disturb now, also once it is answered, since people can
+     * still be called into it and hear that their meeting started.
      *
      * @return array<int, int>
      */
     private function silencedUserIds(): array
     {
-        if ($this->ended_at || $this->answered_at) {
+        if ($this->ended_at) {
             return [];
         }
 

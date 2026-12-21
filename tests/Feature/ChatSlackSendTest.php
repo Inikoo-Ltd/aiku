@@ -386,6 +386,7 @@ test('the composer gets the people and channels it may mention, here and channel
     $people = collect($write['people'])->pluck('id');
 
     expect($people->take(3)->all())->toBe(['!here', '!channel', "UREAD{$this->s}"])
+        ->and(collect($write['people'])->firstWhere('id', "UREAD{$this->s}")['user_id'])->toBe(SlackUser::where('slack_id', "UREAD{$this->s}")->value('user_id'))
         ->and($people)->toContain("UBOB{$this->s}")->not->toContain("ULEFT{$this->s}")
         ->and(collect($write['channels'])->pluck('id'))->toContain("CGENERAL{$this->s}")->not->toContain("CPRIVATE{$this->s}")
         ->and($write['member_count'])->toBe(1);
@@ -566,7 +567,9 @@ describe('files sent from aiku, INI-465', function () {
     test('a file goes through Slack\'s three calls in order with the person token, our copy is kept at once and the file_share event downloads nothing', function () {
         $response = ($this->upload)(UploadedFile::fake()->image('pallet.png', 20, 20))->assertOk();
         $fileId   = $response->json('file_id');
-        ($this->completeFiles)([$fileId], ['text' => 'See <!channel> & this'])->assertOk()->assertJsonPath('file_ids.0', $fileId);
+        $key      = Str::uuid()->toString();
+        ($this->completeFiles)([$fileId], ['text' => 'See <!channel> & this', 'idempotency_key' => $key])->assertOk()->assertJsonPath('file_ids.0', $fileId);
+        ($this->completeFiles)([$fileId], ['text' => 'See <!channel> & this', 'idempotency_key' => $key])->assertOk()->assertJsonPath('file_ids.0', $fileId);
 
         expect($this->fileCalls)->toBe(['getUploadURLExternal', 'bytes', 'completeUploadExternal']);
         $calls = Http::recorded(fn (Request $request) => str_contains($request->url(), 'slack.com/api/files.'))->values();

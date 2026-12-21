@@ -283,7 +283,10 @@ const onSlackChannelRead = (channelId: number, ts: string | null) => {
     state.count = ts ? state.counted.filter((counted) => counted > ts).length : 0
     state.counted = ts ? state.counted.filter((counted) => counted > ts) : []
     state.lastReadTs = ts
-    if (!state.count) state.mentions = 0
+    if (!state.count) {
+        state.mentions = 0
+        store.clearSlackDirect(channelId)
+    }
     store.setSlackDeskUnread(channelId, state.count)
 }
 

@@ -600,7 +600,7 @@ class ShowStaffSlackChannels extends OrgAction
             ->pipe(fn ($people) => self::labelled($people))
             ->map(fn (array $person) => [...$person, 'member' => $members->has($person['id'])])
             ->sortBy([['member', 'desc'], ['label', 'asc']])
-            ->map(fn (array $person) => ['id' => $person['id'], 'label' => $person['label']])
+            ->map(fn (array $person) => ['id' => $person['id'], 'label' => $person['label'], 'user_id' => $person['user_id']])
             ->values()->all();
 
         return [
@@ -653,12 +653,12 @@ class ShowStaffSlackChannels extends OrgAction
 
     /**
      * @param  \Illuminate\Support\Collection<int, SlackUser>  $people
-     * @return \Illuminate\Support\Collection<int, array{id: string, label: string}>
+     * @return \Illuminate\Support\Collection<int, array{id: string, label: string, user_id: int|null}>
      */
     private static function labelled(\Illuminate\Support\Collection $people): \Illuminate\Support\Collection
     {
         $names = SlackUser::shownNames($people);
 
-        return $people->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $names[$person->slack_id] ?? $person->slack_id])->toBase();
+        return $people->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $names[$person->slack_id] ?? $person->slack_id, 'user_id' => $person->user_id])->toBase();
     }
 }
