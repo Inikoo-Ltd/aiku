@@ -13,7 +13,7 @@ struct VerbaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            StaffRootView(forgetSignedInWork: { Self.forgetSignedInPerson() }) {
+            StaffRootView(finishSignedInWork: { await VerbaCallCenter.shared.hangUpAndWait() }, forgetSignedInWork: { Self.forgetSignedInPerson() }) {
                 VerbaMainView()
             }
             .environment(\.apiClient, apiClient)

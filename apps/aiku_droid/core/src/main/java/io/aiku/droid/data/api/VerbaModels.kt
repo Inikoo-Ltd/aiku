@@ -350,6 +350,7 @@ data class VerbaSlackChannel(
     @SerialName("is_notes") val isNotes: Boolean = false,
     @SerialName("is_closed") val isClosed: Boolean = false,
     @SerialName("is_muted") val isMuted: Boolean = false,
+    @SerialName("counts_mentions") val countsMentions: Boolean = true,
 ) {
     val starKey: String get() = "slack-$id"
 

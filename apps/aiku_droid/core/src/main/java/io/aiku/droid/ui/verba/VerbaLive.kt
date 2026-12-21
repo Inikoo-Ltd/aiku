@@ -65,13 +65,17 @@ object VerbaLive {
                 isMine || channel.starKey == readingKey -> channel.copy(lastMessageAt = text("sent_at") ?: channel.lastMessageAt)
                 else -> channel.copy(
                     unread = channel.unread + 1,
-                    mentions = channel.mentions + if (isMention && !channel.isMuted) 1 else 0,
+                    mentions = channel.mentions + if (isMention && channel.countsMentions && !channel.isMuted) 1 else 0,
                     lastMessageAt = text("sent_at") ?: channel.lastMessageAt,
                 )
             }
         }
         return desks.copy(channels = desks.channels.map(count), privateChannels = desks.privateChannels.map(count))
     }
+
+    fun slackChannelsRead(data: String, desks: VerbaSlackDesks): List<Long> =
+        (payloadOf(data)?.get("channel_ids") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.longOrNull }
+            ?: (desks.channels + desks.privateChannels).map { it.id }
 
     fun channelsOf(myId: Long, vararg names: String?): List<String> =
         (listOf(LiveChannelNames.slackDirects(myId)) + names.filterNotNull().map(LiveChannelNames::private)).distinct()
@@ -83,6 +87,7 @@ fun VerbaHubLiveEffects(hub: VerbaHubController, userId: Long, live: LiveChannel
     val personal = LiveChannelNames.personal(userId)
     LiveEffect(channel = personal, events = LIVE_VERBA_LIST_EVENTS, live = live) { hub.refresh() }
     LiveEffect(channel = personal, events = LIVE_VERBA_COUNT_EVENTS, live = live) { hub.refreshCounts() }
+    LiveEventEffect(channel = personal, event = LIVE_SLACK_READ, live = live) { event -> hub.onSlackRead(event.data) }
     LiveEventEffect(channel = personal, event = LIVE_STAFF_READ, live = live) { event ->
         val payload = VerbaLive.payloadOf(event.data) ?: return@LiveEventEffect
         hub.onConversationRead(

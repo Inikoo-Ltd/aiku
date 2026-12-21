@@ -338,7 +338,7 @@ class VerbaListRulesTest {
         val front = VerbaFront { gone += it }
 
         front.open("dm-$ulidA", VerbaPushTags.of(listOf("dm-$ulidA", "slack-21")))
-        assertEquals(listOf("staff-$ulidA", "slack-direct-21"), gone)
+        assertEquals(listOf("staff-$ulidA", "slack-direct-21", "slack-mention-21"), gone)
         front.open("slack-9", emptyList())
         front.close("dm-$ulidA")
         assertEquals("slack-9", front.openChat)
@@ -370,9 +370,26 @@ class VerbaListRulesTest {
         assertEquals(listOf(0 to 0, 0 to 0), after(event(9, author = 3)))
         assertEquals(listOf(0 to 0, 0 to 0), after(event(9), reading = "slack-9"))
         assertEquals(listOf(0 to 0, 0 to 0), after(event(9, extra = ""","thread_ts":"1.0","is_broadcast":false""")))
+        val notMine = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 9, countsMentions = false)))
+        assertEquals(listOf(1 to 0), VerbaLive.counted(notMine, event(9, nodes = forMe), myId = 3, readingKey = null)?.channels?.map { it.unread to it.mentions })
         assertNull(after(event(7)))
         assertNull(after(event(9, kind = "deleted")))
         assertNull(after("""{"channel_id":9,"kind":"new","message":null}"""))
+    }
+
+    @Test
+    fun aSlackReadTakesTheNotificationsOfItsChannelsAway() {
+        val desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 9)), privateChannels = listOf(VerbaSlackChannel(id = 8)))
+        assertEquals(listOf(4L), VerbaLive.slackChannelsRead("""{"channel_ids":[4],"ts":"1.0"}""", desks))
+        assertEquals(listOf(9L, 8L), VerbaLive.slackChannelsRead("""{"channel_ids":null,"ts":null}""", desks))
+    }
+
+    @Test
+    fun onlyTheSentWordsLeaveTheBox() {
+        val parcel = VerbaDraft(text = "hello").parcel({ "k" })
+        assertEquals("", VerbaDraft(text = "hello ").after(parcel).text)
+        assertEquals("more", VerbaDraft(text = "hello more").after(parcel).text)
+        assertEquals("other", VerbaDraft(text = "other").after(parcel).text)
     }
 
     @Test

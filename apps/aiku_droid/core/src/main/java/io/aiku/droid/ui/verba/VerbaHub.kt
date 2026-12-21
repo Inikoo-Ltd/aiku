@@ -151,6 +151,8 @@ interface VerbaHubController {
     fun markAllRead(section: String, onFailed: () -> Unit = {}) = Unit
     fun refreshDesks() = Unit
     fun onSlackMessage(data: String) = Unit
+
+    fun onSlackRead(data: String) = Unit
     fun openChat(key: String, isReading: Boolean) = Unit
     fun closeChat(key: String) = Unit
     fun keepUnread(key: String) = Unit
@@ -252,6 +254,9 @@ class VerbaHubViewModel(
             VerbaOwnRead.Unknown -> refresh()
         }
     }
+
+    override fun onSlackRead(data: String) =
+        front.dismiss(VerbaPushTags.of(VerbaLive.slackChannelsRead(data, mutableState.value.desks).map(VerbaChatKeys::slack)))
 
     override fun onSlackMessage(data: String) {
         val hub = mutableState.value

@@ -379,7 +379,7 @@ export const editStaffMessage = (messageId: number, body: string) =>
 export const deleteStaffMessage = (messageId: number) => apiRequest<unknown>("DELETE", `verba/messages/${messageId}`)
 
 export const forwardMessage = (messageId: number, conversationUlid: string) =>
-    apiRequest<{ data: Message }>("POST", `verba/messages/${messageId}/forward`, { conversation: conversationUlid }).then((response) => response.data)
+    apiRequest<{ data: Message, sends_to?: "slack" | "aiku" }>("POST", `verba/messages/${messageId}/forward`, { conversation: conversationUlid })
 
 export const remindAbout = (messageId: number, remindAt: string) => apiRequest<{ remind_at: string }>("POST", `verba/messages/${messageId}/reminders`, { remind_at: remindAt })
 

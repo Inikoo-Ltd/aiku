@@ -143,7 +143,7 @@ class VerbaMessageExtrasTest {
 
         val left = draft.starting(parcel).typed("One and two").copy(attachments = listOf(file("a", 1), file("b", 1))).settled(parcel, VerbaDelivery.Sent)
 
-        assertEquals("One and two", left.text)
+        assertEquals("and two", left.text)
         assertEquals(listOf("b"), left.attachments.map { it.key })
         assertNull(left.replyTo)
     }

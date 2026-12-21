@@ -47,6 +47,11 @@ export async function loadDrafts() {
     areDraftsLoaded.value = true
 }
 
+export function withoutSent(typed: string, sent: string): string {
+    const words = sent.trim()
+    return typed.trimStart().startsWith(words) ? typed.trimStart().slice(words.length).trimStart() : typed
+}
+
 export function holdFiles(chatKey: string, files: File[]) {
     if (isSignedOut) {
         return

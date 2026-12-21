@@ -10,15 +10,18 @@ struct StaffRootView<Main: View>: View {
     private let languages = LanguageStore.shared
     private let appVersions = AppVersionStore.shared
     let offersSharedSignIn: Bool
+    let finishSignedInWork: @MainActor () async -> Void
     let forgetSignedInWork: @MainActor () -> Void
     @ViewBuilder let main: () -> Main
 
     init(
         offersSharedSignIn: Bool = false,
+        finishSignedInWork: @escaping @MainActor () async -> Void = {},
         forgetSignedInWork: @escaping @MainActor () -> Void = {},
         @ViewBuilder main: @escaping () -> Main
     ) {
         self.offersSharedSignIn = offersSharedSignIn
+        self.finishSignedInWork = finishSignedInWork
         self.forgetSignedInWork = forgetSignedInWork
         self.main = main
     }
@@ -107,8 +110,11 @@ struct StaffRootView<Main: View>: View {
     }
 
     private func signOut() {
-        forgetSignedInUser()
-        languages.forgetAccount()
-        Task { await authStore.signOut() }
+        Task {
+            await finishSignedInWork()
+            forgetSignedInUser()
+            languages.forgetAccount()
+            await authStore.signOut()
+        }
     }
 }

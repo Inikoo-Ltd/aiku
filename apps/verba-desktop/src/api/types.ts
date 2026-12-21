@@ -259,6 +259,7 @@ export interface SlackDesk {
     in_list?: boolean
     is_closed?: boolean
     is_muted?: boolean
+    counts_mentions?: boolean
     member_count?: number | null
     requested?: boolean
     last_message_at?: string | null

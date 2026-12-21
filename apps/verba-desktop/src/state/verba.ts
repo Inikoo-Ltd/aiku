@@ -967,19 +967,24 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
     const message = payload.message as SlackMessage | null
     const authorId = message?.author?.user_id ?? (payload.user_id as number | undefined)
-    desk.last_message_at = String(payload.at ?? new Date().toISOString())
-    if (authorId === verba.myId) {
+    const isInStream = !message || ((!message.thread_ts || message.thread_ts === message.ts || !!message.is_broadcast) && !message.is_system && !message.is_deleted)
+    if (isInStream) {
+        desk.last_message_at = String(payload.at ?? new Date().toISOString())
+    }
+    if (authorId === verba.myId || message?.is_system || message?.is_deleted) {
         return
     }
     if (isReading(target)) {
         void markSlackRead(channelId).then(refreshActivityUnreadSoon).catch(() => undefined)
         return
     }
-    desk.unread_count += 1
     const isDirect = directDeskIds.value.has(channelId)
-    const mentionsMe = !!message && (callsEveryoneIn(message.nodes) || mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId))
-    if (mentionsMe && !desk.is_muted) {
-        desk.unread_mentions += 1
+    const mentionsMe = !!message && mentionsIn(message.nodes).some((mention) => mention.userId === verba.myId)
+    if (isInStream) {
+        desk.unread_count += 1
+        if (!desk.is_muted && desk.counts_mentions !== false && (mentionsMe || callsEveryoneIn(message?.nodes))) {
+            desk.unread_mentions += 1
+        }
     }
     if (!message && !isDirect) {
         reloadDesksSoon()
@@ -989,6 +994,16 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     if (isWanted && !desk.is_muted && !mutedDeskIds.value.has(desk.id)) {
         const sender = message?.author?.name ? personName(message.author.user_id, message.author.name) : deskTitle(desk)
         void showPopup(sender, message ? notificationTextOf(slackNodesText(message.nodes)) || t("New message") : t("New message"), target)
+    }
+}
+
+function receiveSlackNotice(notice: { channel_id: number, conversation_ulid?: string | null, is_direct: boolean, is_private: boolean, title: string, body: string }) {
+    if (notice.is_direct || !notice.is_private || !wantsPopup("mention")) {
+        return
+    }
+    const target: ChatTarget = notice.conversation_ulid && findConversation(notice.conversation_ulid) ? { kind: "verba", ulid: notice.conversation_ulid } : { kind: "slack", id: Number(notice.channel_id) }
+    if (!isReading(target) && !isReading({ kind: "slack", id: Number(notice.channel_id) })) {
+        void showPopup(notice.title, notice.body, target)
     }
 }
 
@@ -1023,6 +1038,9 @@ function onLiveEvent(event: string, payload: Record<string, unknown>) {
             break
         case "slack-message":
             receiveSlackMessage(payload)
+            break
+        case "slack-notice":
+            receiveSlackNotice(payload as unknown as Parameters<typeof receiveSlackNotice>[0])
             break
         case "slack-channel-read":
             reloadDesksSoon()
@@ -1618,7 +1636,10 @@ export async function react(message: Message, emoji: string) {
 }
 
 export async function forward(message: Message, conversationUlid: string) {
-    receiveMessage(await forwardMessage(message.id, conversationUlid))
+    const answer = await forwardMessage(message.id, conversationUlid)
+    if (answer.sends_to !== "slack") {
+        receiveMessage(answer.data)
+    }
 }
 
 export type ReminderTarget = { kind: "verba", messageId: number } | { kind: "slack", channelId: number, ts: string }

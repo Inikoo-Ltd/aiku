@@ -1270,7 +1270,9 @@ export function receiveCallEvent(call: StaffCall) {
     }
     if (isRingingForMe(call) && calls.incoming?.ulid !== call.ulid) {
         calls.incoming = call
-        ringtone.start()
+        if (!callWindow.isOpen) {
+            ringtone.start()
+        }
         clearTimeout(ringTimer)
         ringTimer = setTimeout(() => {
             settledRings.add(ringKeyOf(call))

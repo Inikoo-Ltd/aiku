@@ -157,7 +157,7 @@ data class VerbaDraft(
         if (parcel.kind != VerbaParcelKind.Message) {
             return discarding(parcel).copy(replyTo = replyLeft, isAlsoToChannel = isAlsoToChannel && text.isNotBlank())
         }
-        val textLeft = if (text.trim() == parcel.text) "" else text
+        val textLeft = text.trimStart().let { if (it.startsWith(parcel.text)) it.removePrefix(parcel.text).trimStart() else text }
         val sentFiles = parcel.attachments.map { it.key }.toSet()
         return copy(
             text = textLeft,

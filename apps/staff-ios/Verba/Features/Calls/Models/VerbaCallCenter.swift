@@ -410,6 +410,22 @@ final class VerbaCallCenter {
         leave(isRingTimeout: false)
     }
 
+    func hangUpAndWait() async {
+        guard let call = active else { return }
+        if let ulid = call.ulid {
+            left.insert(ulid)
+        }
+        finish(notice: nil)
+        guard let ulid = call.ulid else { return }
+        let leaving = Task { _ = try? await api.leaveCall(ulid, isRingTimeout: false) }
+        let limit = Task {
+            try? await Task.sleep(for: .seconds(3))
+            leaving.cancel()
+        }
+        await leaving.value
+        limit.cancel()
+    }
+
     func toggleMute() {
         guard var call = active else { return }
         call.isMuted.toggle()

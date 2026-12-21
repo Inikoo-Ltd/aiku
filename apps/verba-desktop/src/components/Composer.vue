@@ -26,7 +26,7 @@ import LinkDialog from "./LinkDialog.vue"
 import ScheduledDialog from "./ScheduledDialog.vue"
 import TimeDialog from "./TimeDialog.vue"
 import { localeTag, t, tp } from "../i18n"
-import { areDraftsLoaded, draftTextOf, dropHeldVoice, heldFiles, heldVoices, holdFiles, holdVoice, keepDraftText } from "../state/drafts"
+import { areDraftsLoaded, draftTextOf, dropHeldVoice, heldFiles, heldVoices, holdFiles, holdVoice, keepDraftText, withoutSent } from "../state/drafts"
 import { devicePreferences } from "../desktop/desktop"
 import VoicePlayer from "./VoicePlayer.vue"
 
@@ -218,7 +218,11 @@ watch(areDraftsLoaded, () => {
         draft.value = draftTextOf(targetKey.value)
     }
 })
-onBeforeUnmount(() => holdFiles(targetKey.value, files.value))
+let isGone = false
+onBeforeUnmount(() => {
+    isGone = true
+    holdFiles(targetKey.value, files.value)
+})
 
 const slackWrite = computed(() => {
     if (threadChannelId.value !== null || verba.active?.kind === "slack") {
@@ -484,17 +488,14 @@ async function sendInThread(channelId: number, outgoing: { body?: string, files?
         const key = outgoing.voice?.key ?? threadKey.keyFor(targetKey.value, alsoToChannel.value, outgoing.body, outgoing.files?.map((file) => [file.name, file.size, file.lastModified]))
         await postToSlackChannel(channelId, { ...outgoing, threadTs: props.threadTs, alsoToChannel: alsoToChannel.value && !outgoing.files?.length && !outgoing.voice, key })
         threadKey.clear()
-        if (isDraft && sentFrom === targetKey.value) {
-            const sent = outgoing.body ?? ""
-            if (draft.value.startsWith(sent)) {
-                draft.value = draft.value.slice(sent.length).trimStart()
-                mentionQuery.value = null
-            }
+        if (isDraft && !isGone && sentFrom === targetKey.value) {
+            draft.value = withoutSent(draft.value, outgoing.body ?? "")
+            mentionQuery.value = null
             files.value = files.value.filter((file) => !outgoing.files?.includes(file))
             alsoToChannel.value = false
         } else if (isDraft) {
-            keepDraftText(sentFrom, "")
-            holdFiles(sentFrom, [])
+            keepDraftText(sentFrom, withoutSent(draftTextOf(sentFrom), outgoing.body ?? ""))
+            holdFiles(sentFrom, (heldFiles.get(sentFrom) ?? []).filter((file) => !outgoing.files?.includes(file)))
         }
         emit("threadSent")
     } catch (error) {
@@ -518,15 +519,20 @@ async function polish(alsoSend = verba.settings?.polish_button !== "polish") {
     }
     isSending.value = true
     problem.value = null
+    const typedIn = targetKey.value
+    const typed = draft.value
     try {
-        const result = await polishText(draft.value)
+        const result = await polishText(typed)
+        if (isGone || typedIn !== targetKey.value || typed !== draft.value) {
+            return
+        }
         draft.value = result.text
         if (alsoSend) {
             isSending.value = false
             await send(result.text)
         }
     } catch (error) {
-        problem.value = t("Could not polish: :problem", { problem: firstProblemOf(error) })
+        if (typedIn === targetKey.value) problem.value = t("Could not polish: :problem", { problem: firstProblemOf(error) })
     } finally {
         isSending.value = false
     }
@@ -609,14 +615,14 @@ async function sendLater(date: Date, notifyEveryone = false) {
             await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id, key)
         }
         scheduleKey.clear()
-        if (sentFrom === targetKey.value) {
-            draft.value = ""
+        if (!isGone && sentFrom === targetKey.value) {
+            draft.value = withoutSent(draft.value, text)
             alsoToChannel.value = false
             if (!props.threadTs) {
                 verba.replyTo = null
             }
         } else {
-            keepDraftText(sentFrom, "")
+            keepDraftText(sentFrom, withoutSent(draftTextOf(sentFrom), text))
         }
         notice.value = t("Scheduled for :day :hour.", { day: describeDay(date), hour: describeHour(date) })
         setTimeout(() => (notice.value = null), 5000)

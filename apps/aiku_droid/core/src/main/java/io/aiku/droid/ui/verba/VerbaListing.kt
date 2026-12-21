@@ -152,12 +152,13 @@ class VerbaFront(private val dismissNotification: (tag: String) -> Unit = {}) {
 object VerbaPushTags {
     private const val CONVERSATION = "staff-"
     private const val SLACK_DIRECT = "slack-direct-"
+    private const val SLACK_MENTION = "slack-mention-"
 
-    fun of(keys: Collection<String>): List<String> = keys.mapNotNull { key ->
+    fun of(keys: Collection<String>): List<String> = keys.flatMap { key ->
         when {
-            key.startsWith(VerbaChatKeys.VERBA) -> CONVERSATION + key.removePrefix(VerbaChatKeys.VERBA)
-            key.startsWith(VerbaChatKeys.SLACK) -> SLACK_DIRECT + key.removePrefix(VerbaChatKeys.SLACK)
-            else -> null
+            key.startsWith(VerbaChatKeys.VERBA) -> listOf(CONVERSATION + key.removePrefix(VerbaChatKeys.VERBA))
+            key.startsWith(VerbaChatKeys.SLACK) -> key.removePrefix(VerbaChatKeys.SLACK).let { listOf(SLACK_DIRECT + it, SLACK_MENTION + it) }
+            else -> emptyList()
         }
     }
 }
