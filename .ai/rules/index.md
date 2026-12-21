@@ -75,7 +75,8 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Enums/UI/** | .ai/rules/u-i.md |
 | app/Actions/Ordering/Order/UpdateState/CancelOrder.php | .ai/rules/update-state.md |
 | app/Enums/SysAdmin/User/UserNotificationEnum.php | .ai/rules/user.md |
-| app/Actions/Chat/Staff/**, app/Http/Resources/Chat/**, app/Mcp/Tools/Verba*, resources/js/Components/Messaging/**, apps/verba-desktop/**, apps/aiku_droid/** | .ai/rules/verba-text.md |
+| app/Actions/Chat/Staff/**, app/Http/Resources/Chat/**, app/Mcp/Tools/Verba*, routes/grp/web/verba*.php, resources/js/Components/Messaging/**, resources/js/Composables/useDirectSlackMessages.ts, apps/verba-desktop/**, apps/aiku_droid/**, apps/staff-ios/** | .ai/rules/verba-platforms.md |
+| app/Actions/Chat/Staff/**, app/Http/Resources/Chat/**, app/Mcp/Tools/Verba*, resources/js/Components/Messaging/**, apps/verba-desktop/**, apps/aiku_droid/**, apps/staff-ios/** | .ai/rules/verba-text.md |
 | app/Actions/Helpers/Video/** | .ai/rules/video.md |
 | app/Actions/Web/WebBlock/** | .ai/rules/web-block.md |
 | app/Actions/Web/WebpageAbTest/** | .ai/rules/webpage-ab-test.md |

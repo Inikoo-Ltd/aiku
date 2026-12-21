@@ -19,6 +19,10 @@ aiku_droid was split into three apps on 2026-12-09 (INI-469), following the "Pik
 - **Push:** each app registers its own FCM token with `app: pika | hiru | verba` on `PUT push-token`. Until aiku sends each push only to its app, `PushRouting` drops the data pushes that are not the app's own (Verba pushes in Verba only; work notifications in Pika, in Hiru only without Pika). Work notifications carry a `notification` block, which Android shows by itself while the app is in the background, so they still arrive in every installed app until the backend routes them. No push shows while nobody is signed in (`PushRouting.shows` takes `isSignedIn`), and when a session ends (sign out or expiry) `PushRegistration` clears the shown notifications and deletes the phone's FCM token, so aiku cannot reach the phone until the next sign-in registers a new one.
 - **Not done yet:** sign in once ("Continue as" from a sibling app), sign out everywhere, the backend's push routing per app, Pika's read-only clocking line (still to decide), and moving each app's packages out of `:core` into their own modules. Each app's data (session, cache, offline queue) is its own.
 
+## Verba is the same in every app
+
+Before changing anything in Verba, read `../../.ai/rules/verba-platforms.md` (shared by the web, Verba Desktop, Android and iOS). The same action must have the same result in all four, and an app never does something else silently. Make a change to what Verba does in all four at once, or list it there under "Known differences" with the reason. Write every decision about Verba in `../../.ai/rules` in the same change, not only in this file.
+
 ## Fake data: the red dashed outline
 
 Most screens are still skeletons built on sample data, so developers can see how each screen will look before it is wired to the API.

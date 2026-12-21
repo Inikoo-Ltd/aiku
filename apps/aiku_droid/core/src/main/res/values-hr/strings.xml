@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Označiti %1$s kao vraćeno?</string>
     <string name="goodsin_sheet_checked_note">Brojite u SKO-ovima (zbirnim pakiranjima). Razlike rješava nabava: ponovno brojanje, pogreška jedinice, reklamacija dobavljaču ili prihvaćeni višak.</string>
     <string name="goodsin_sheet_checked_title">%1$s · provjerena količina</string>
+    <string name="goodsin_surplus_title">Više nego što je isporuka poslala</string>
+    <string name="goodsin_surplus_body">%1$s: to je ukupno %2$s, %3$s više nego što je isporuka poslala. Je li to dodatna zaliha koja je stigla? Za premještanje zalihe na drugu lokaciju koristite Premjesti zalihu, nemojte je ponovno spremati.</string>
+    <string name="goodsin_surplus_confirm">Da, dodatna zaliha</string>
+    <string name="goodsin_close_delivery">Zatvori otpremnicu</string>
+    <string name="goodsin_close_differences">Ovi se retci razlikuju od poslanog. Provjerite ih prije zatvaranja.</string>
+    <string name="goodsin_close_acknowledge">Provjerio/la sam ove retke</string>
+    <string name="goodsin_close_no_differences">Svaki je redak primljen kako je poslan.</string>
+    <string name="goodsin_close_note">Zatvaranjem se isporuka zaprima i pokreće se obračun troškova.</string>
     <string name="goodsin_sort_dispatched_date">Datum slanja</string>
     <string name="goodsin_sort_items">Artikli</string>
     <string name="goodsin_sort_newest">Najnovije prvo</string>

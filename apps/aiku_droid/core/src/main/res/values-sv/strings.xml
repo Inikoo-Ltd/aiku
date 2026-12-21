@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Markera %1$s som returnerad?</string>
     <string name="goodsin_sheet_checked_note">Räkna i SKO:er (ytterförpackningar). Inköp hanterar differenser: omräkning, enhetsfel, reklamation till leverantör eller godkänt överskott.</string>
     <string name="goodsin_sheet_checked_title">%1$s · kontrollerat antal</string>
+    <string name="goodsin_surplus_title">Mer än leveransen skickade</string>
+    <string name="goodsin_surplus_body">%1$s: det blir %2$s, %3$s mer än leveransen skickade. Är det extra lager som har kommit? För att flytta lager till en annan plats, använd Flytta lager, inte lägga in igen.</string>
+    <string name="goodsin_surplus_confirm">Ja, extra lager</string>
+    <string name="goodsin_close_delivery">Stäng följesedel</string>
+    <string name="goodsin_close_differences">De här raderna skiljer sig från det som skickades. Kontrollera dem innan du stänger.</string>
+    <string name="goodsin_close_acknowledge">Jag har kontrollerat de här raderna</string>
+    <string name="goodsin_close_no_differences">Varje rad togs emot som den skickades.</string>
+    <string name="goodsin_close_note">Att stänga lägger in leveransen och startar kostnadsberäkningen.</string>
     <string name="goodsin_sort_dispatched_date">Skickat datum</string>
     <string name="goodsin_sort_items">Artiklar</string>
     <string name="goodsin_sort_newest">Nyaste först</string>

@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Setați %1$s ca returnat?</string>
     <string name="goodsin_sheet_checked_note">Numărați în SKO-uri (baxuri). Departamentul de achiziții rezolvă diferențele: renumărare, eroare de unitate, reclamație la furnizor sau surplus acceptat.</string>
     <string name="goodsin_sheet_checked_title">%1$s · cantitate verificată</string>
+    <string name="goodsin_surplus_title">Mai mult decât a trimis livrarea</string>
+    <string name="goodsin_surplus_body">%1$s: asta face %2$s, cu %3$s mai mult decât a trimis livrarea. Este stoc în plus care a sosit? Pentru a muta stocul în altă locație folosește Mută stocul, nu-l depozita din nou.</string>
+    <string name="goodsin_surplus_confirm">Da, stoc în plus</string>
+    <string name="goodsin_close_delivery">Închide avizul de livrare</string>
+    <string name="goodsin_close_differences">Aceste linii diferă de ce s-a trimis. Verifică-le înainte de închidere.</string>
+    <string name="goodsin_close_acknowledge">Am verificat aceste linii</string>
+    <string name="goodsin_close_no_differences">Fiecare linie a fost primită așa cum a fost trimisă.</string>
+    <string name="goodsin_close_note">Închiderea înregistrează intrarea livrării și pornește calculul costurilor.</string>
     <string name="goodsin_sort_dispatched_date">Data expedierii</string>
     <string name="goodsin_sort_items">Articole</string>
     <string name="goodsin_sort_newest">Cele mai noi primele</string>

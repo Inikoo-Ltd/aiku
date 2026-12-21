@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">%1$s iade edildi olarak işaretlensin mi?</string>
     <string name="goodsin_sheet_checked_note">SKO (dış koli) cinsinden sayın. Farkları satın alma çözer: yeniden sayım, birim hatası, tedarikçi talebi veya kabul edilen fazlalık.</string>
     <string name="goodsin_sheet_checked_title">%1$s · kontrol edilen miktar</string>
+    <string name="goodsin_surplus_title">Teslimatın gönderdiğinden fazla</string>
+    <string name="goodsin_surplus_body">%1$s: bu toplam %2$s eder, teslimatın gönderdiğinden %3$s fazla. Bu gelen ek stok mu? Stoğu başka bir lokasyona taşımak için tekrar yerleştirmeyin, Stoğu taşı\'yı kullanın.</string>
+    <string name="goodsin_surplus_confirm">Evet, ek stok</string>
+    <string name="goodsin_close_delivery">İrsaliyeyi kapat</string>
+    <string name="goodsin_close_differences">Bu satırlar gönderilenden farklı. Kapatmadan önce kontrol edin.</string>
+    <string name="goodsin_close_acknowledge">Bu satırları kontrol ettim</string>
+    <string name="goodsin_close_no_differences">Her satır gönderildiği gibi teslim alındı.</string>
+    <string name="goodsin_close_note">Kapatmak teslimatı stoğa alır ve maliyet hesabını başlatır.</string>
     <string name="goodsin_sort_dispatched_date">Sevk tarihi</string>
     <string name="goodsin_sort_items">Kalemler</string>
     <string name="goodsin_sort_newest">Önce en yeni</string>
