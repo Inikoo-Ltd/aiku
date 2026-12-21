@@ -28637,5 +28637,11 @@
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Před odesláním vyberte doručovací adresu nebo nastavte objednávku jako vyzvednutí.",
     "How to send orders from the stock we keep for you, step by step.": "Jak krok za krokem odesílat objednávky ze zásob, které pro vás skladujeme.",
     "The note could not be saved": "Poznámku se nepodařilo uložit",
-    "Any state": "Jakýkoli stav účtu"
+    "Any state": "Jakýkoli stav účtu",
+    "Send items": "Odeslat zboží",
+    "Return whole pallets": "Vrátit celé palety",
+    "Send items from your stock to any address": "Odešlete zboží ze svých zásob na jakoukoli adresu",
+    "Send your pallets out of the warehouse": "Odešlete své palety ze skladu",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Odešlete celé palety nebo krabice ze skladu, neotevřené",
+    "This service is available when you have stock with us": "Tato služba je dostupná, když u nás máte zásoby"
 }

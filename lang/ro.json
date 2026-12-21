@@ -38677,5 +38677,11 @@
     "Started an order, added products or connected a store": "Au început o comandă, au adăugat produse sau au conectat un magazin",
     "Only registered": "Doar înregistrați",
     "Nothing after registering": "Nimic după înregistrare",
-    "Any state": "Orice situație"
+    "Any state": "Orice situație",
+    "Send items": "Trimite produse",
+    "Return whole pallets": "Returnează paleți întregi",
+    "Send items from your stock to any address": "Trimite produse din stocul tău la orice adresă",
+    "Send your pallets out of the warehouse": "Scoate-ți paleții din depozit",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Scoate din depozit paleți sau cutii întregi, nedeschise",
+    "This service is available when you have stock with us": "Acest serviciu este disponibil când ai stoc la noi"
 }

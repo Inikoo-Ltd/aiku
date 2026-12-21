@@ -10969,5 +10969,11 @@
     "Add at least one item to the order before you submit it.": "Добавете поне един артикул към поръчката, преди да я изпратите.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Изберете адрес за доставка или задайте поръчката като вземане, преди да я изпратите.",
     "How to send orders from the stock we keep for you, step by step.": "Как да изпращате поръчки от наличността, която съхраняваме за вас, стъпка по стъпка.",
-    "The note could not be saved": "Бележката не можа да бъде запазена"
+    "The note could not be saved": "Бележката не можа да бъде запазена",
+    "Send items": "Изпрати стоки",
+    "Return whole pallets": "Върни цели палети",
+    "Send items from your stock to any address": "Изпратете стоки от вашата наличност до всеки адрес",
+    "Send your pallets out of the warehouse": "Изведете палетите си от склада",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Изведете цели палети или кашони от склада, неотворени",
+    "This service is available when you have stock with us": "Тази услуга е достъпна, когато имате наличност при нас"
 }

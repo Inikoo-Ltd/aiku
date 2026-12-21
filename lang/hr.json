@@ -10576,5 +10576,11 @@
     "Add at least one item to the order before you submit it.": "Prije slanja dodajte barem jednu stavku u narudžbu.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Prije slanja odaberite adresu dostave ili postavite narudžbu kao preuzimanje.",
     "How to send orders from the stock we keep for you, step by step.": "Kako korak po korak slati narudžbe iz zaliha koje čuvamo za vas.",
-    "The note could not be saved": "Bilješku nije bilo moguće spremiti"
+    "The note could not be saved": "Bilješku nije bilo moguće spremiti",
+    "Send items": "Pošalji artikle",
+    "Return whole pallets": "Vrati cijele palete",
+    "Send items from your stock to any address": "Pošaljite artikle iz svoje zalihe na bilo koju adresu",
+    "Send your pallets out of the warehouse": "Pošaljite svoje palete iz skladišta",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Pošaljite cijele palete ili kutije iz skladišta, neotvorene",
+    "This service is available when you have stock with us": "Ova usluga dostupna je kada kod nas imate zalihe"
 }

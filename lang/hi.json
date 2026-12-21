@@ -23999,5 +23999,11 @@
     "Choose the delivery address, or set the order as a collection, before you submit it.": "ऑर्डर भेजने से पहले डिलीवरी पता चुनें, या ऑर्डर को कलेक्शन के रूप में सेट करें।",
     "How to send orders from the stock we keep for you, step by step.": "हमारे पास रखे आपके स्टॉक से ऑर्डर भेजने का तरीका, कदम दर कदम।",
     "The note could not be saved": "नोट सहेजा नहीं जा सका",
-    "Any state": "कोई भी अवस्था"
+    "Any state": "कोई भी अवस्था",
+    "Send items": "सामान भेजें",
+    "Return whole pallets": "पूरे पैलेट लौटाएँ",
+    "Send items from your stock to any address": "अपने स्टॉक से किसी भी पते पर सामान भेजें",
+    "Send your pallets out of the warehouse": "अपने पैलेट गोदाम से बाहर भेजें",
+    "Send whole pallets or boxes out of the warehouse, unopened": "पूरे पैलेट या डिब्बे बिना खोले गोदाम से बाहर भेजें",
+    "This service is available when you have stock with us": "यह सेवा तब उपलब्ध है जब हमारे पास आपका स्टॉक हो"
 }

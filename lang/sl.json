@@ -1401,5 +1401,11 @@
     "Add at least one item to the order before you submit it.": "Pred pošiljanjem dodajte v naročilo vsaj en artikel.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Pred pošiljanjem izberite naslov dostave ali nastavite naročilo kot prevzem.",
     "How to send orders from the stock we keep for you, step by step.": "Kako korak za korakom pošiljati naročila iz zaloge, ki jo hranimo za vas.",
-    "The note could not be saved": "Opombe ni bilo mogoče shraniti"
+    "The note could not be saved": "Opombe ni bilo mogoče shraniti",
+    "Send items": "Pošlji artikle",
+    "Return whole pallets": "Vrni cele palete",
+    "Send items from your stock to any address": "Pošljite artikle iz svoje zaloge na kateri koli naslov",
+    "Send your pallets out of the warehouse": "Pošljite svoje palete iz skladišča",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Pošljite cele palete ali škatle iz skladišča, neodprte",
+    "This service is available when you have stock with us": "Ta storitev je na voljo, ko imate pri nas zalogo"
 }

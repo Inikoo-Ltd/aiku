@@ -11,6 +11,7 @@
 namespace App\Actions\Retina\UI\Dashboard;
 
 use App\Actions\Fulfilment\FulfilmentCustomer\UI\GetFulfilmentCustomerShowcase;
+use App\Actions\Retina\Fulfilment\PalletReturn\UI\GetRetinaDispatchActions;
 use App\Http\Resources\Fulfilment\FulfilmentCustomerResource;
 use App\Http\Resources\Catalogue\RentalAgreementResource;
 use App\Models\Fulfilment\FulfilmentCustomer;
@@ -57,30 +58,7 @@ class GetRetinaFulfilmentHomeData
                     'parameters' => []
                 ]
             ] : false,
-            [
-                'type'     => 'button',
-                'style'    => $fulfilmentCustomer->number_pallets_status_storing ? 'create' : 'gray',
-                'disabled' => !$fulfilmentCustomer->number_pallets_status_storing,
-                'tooltip'  => $fulfilmentCustomer->number_pallets_status_storing ? __('Make a new dispatch from your stock') : __('This service is available if you have stock to dispatch'),
-                'label'    => __('New Dispatch'),
-                'route'    => [
-                    'method'     => 'post',
-                    'name'       => 'retina.models.pallet-return.store',
-                    'parameters' => []
-                ]
-            ],
-            [
-                'type'    => 'button',
-                'style'   => $fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? 'create' : 'gray',
-                'disabled' => $fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? false : true,
-                'tooltip' => $fulfilmentCustomer->number_pallets_with_stored_items_state_storing ? __('Make a new dispatch from your SKOs') : __('This service is available if you have SKOs to dispatch'),
-                'label'   => __('New Dropshipping Dispatch'),
-                'route'   => [
-                    'method'     => 'post',
-                    'name'       => 'retina.models.pallet-return-stored-items.store',
-                    'parameters' => []
-                ]
-            ]
+            ...GetRetinaDispatchActions::run($fulfilmentCustomer, true),
         ];
 
 

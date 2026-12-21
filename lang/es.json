@@ -39433,5 +39433,11 @@
     "Started an order, added products or connected a store": "Empezaron un pedido, añadieron productos o conectaron una tienda",
     "Only registered": "Solo registrados",
     "Nothing after registering": "Nada después de registrarse",
-    "Any state": "Cualquier situación"
+    "Any state": "Cualquier situación",
+    "Send items": "Enviar artículos",
+    "Return whole pallets": "Devolver palés enteros",
+    "Send items from your stock to any address": "Envía artículos de tu stock a cualquier dirección",
+    "Send your pallets out of the warehouse": "Saca tus palés del almacén",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Saca palés o cajas enteras del almacén, sin abrir",
+    "This service is available when you have stock with us": "Este servicio está disponible cuando tienes stock con nosotros"
 }

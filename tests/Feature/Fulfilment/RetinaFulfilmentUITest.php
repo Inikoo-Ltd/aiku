@@ -18,6 +18,7 @@ use App\Actions\Fulfilment\Space\StoreSpace;
 use App\Actions\Fulfilment\StoredItem\StoreStoredItem;
 use App\Actions\Fulfilment\StoredItemAudit\StoreStoredItemAudit;
 use App\Actions\Retina\Fulfilment\Pallet\StoreRetinaPalletFromDelivery;
+use App\Actions\Retina\Fulfilment\PalletReturn\UI\GetRetinaDispatchActions;
 use App\Actions\Retina\SysAdmin\StoreRetinaWebUser;
 use App\Actions\CRM\Customer\StoreCustomer;
 use App\Actions\CRM\WebUser\StoreWebUser;
@@ -41,6 +42,7 @@ use App\Models\Web\Webpage;
 use App\Models\Billables\Rental;
 use App\Enums\Fulfilment\Pallet\PalletStatusEnum;
 use App\Models\Fulfilment\Pallet;
+use App\Models\Fulfilment\FulfilmentCustomer;
 use App\Models\Fulfilment\PalletDelivery;
 use App\Models\Fulfilment\PalletReturn;
 use App\Models\Fulfilment\RecurringBill;
@@ -1406,4 +1408,24 @@ test('portal refuses to submit an order with nothing on it', function () {
         ->assertSessionHasErrors('message');
 
     expect($emptyReturn->refresh()->state)->toBe(PalletReturnStateEnum::IN_PROCESS);
+});
+
+test('one send items button picks the dispatch the customer can use', function () {
+    $customerWith = fn (int $pallets, int $palletsWithItems) => (new FulfilmentCustomer())->forceFill([
+        'number_pallets_status_storing'                  => $pallets,
+        'number_pallets_with_stored_items_state_storing' => $palletsWithItems,
+    ]);
+    $summary = fn (array $actions) => collect($actions)->map(fn ($action) => [$action['label'], $action['route']['name'], $action['disabled'] ?? false])->all();
+
+    expect($summary(GetRetinaDispatchActions::run($customerWith(3, 2), false)))->toBe([
+        ['Send items', 'retina.models.pallet-return-stored-items.store', false],
+        ['Return whole pallets', 'retina.models.pallet-return.store', false],
+    ])
+        ->and($summary(GetRetinaDispatchActions::run($customerWith(3, 0), false)))->toBe([
+            ['Send items', 'retina.models.pallet-return.store', false],
+        ])
+        ->and(GetRetinaDispatchActions::run($customerWith(0, 0), false))->toBe([])
+        ->and($summary(GetRetinaDispatchActions::run($customerWith(0, 0), true)))->toBe([
+            ['Send items', 'retina.models.pallet-return-stored-items.store', true],
+        ]);
 });

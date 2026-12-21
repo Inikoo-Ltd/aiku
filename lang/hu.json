@@ -10693,5 +10693,11 @@
     "Add at least one item to the order before you submit it.": "Küldés előtt adjon legalább egy tételt a rendeléshez.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Küldés előtt válassza ki a szállítási címet, vagy állítsa be a rendelést személyes átvételre.",
     "How to send orders from the stock we keep for you, step by step.": "Hogyan küldjön rendeléseket lépésről lépésre az Önnek tárolt készletből.",
-    "The note could not be saved": "A megjegyzést nem sikerült menteni"
+    "The note could not be saved": "A megjegyzést nem sikerült menteni",
+    "Send items": "Áru küldése",
+    "Return whole pallets": "Teljes raklapok visszaküldése",
+    "Send items from your stock to any address": "Küldjön árut a készletéből bármilyen címre",
+    "Send your pallets out of the warehouse": "Raklapjai kiszállítása a raktárból",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Teljes raklapok vagy dobozok kiszállítása a raktárból, bontatlanul",
+    "This service is available when you have stock with us": "Ez a szolgáltatás akkor érhető el, ha van Önnek készlete nálunk"
 }

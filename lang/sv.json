@@ -11435,5 +11435,11 @@
     "Add at least one item to the order before you submit it.": "Lägg till minst en artikel i beställningen innan du skickar den.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Välj leveransadress, eller ange beställningen som upphämtning, innan du skickar den.",
     "How to send orders from the stock we keep for you, step by step.": "Så skickar du beställningar från lagret vi håller åt dig, steg för steg.",
-    "The note could not be saved": "Anteckningen kunde inte sparas"
+    "The note could not be saved": "Anteckningen kunde inte sparas",
+    "Send items": "Skicka artiklar",
+    "Return whole pallets": "Returnera hela pallar",
+    "Send items from your stock to any address": "Skicka artiklar från ditt lager till valfri adress",
+    "Send your pallets out of the warehouse": "Skicka ut dina pallar från lagret",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Skicka ut hela pallar eller kartonger från lagret, oöppnade",
+    "This service is available when you have stock with us": "Den här tjänsten är tillgänglig när du har lager hos oss"
 }

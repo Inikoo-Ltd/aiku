@@ -25099,5 +25099,11 @@
     "Tied by product code, not by the PO number in the sheet: check the order": "Dihubungkan lewat kode produk, bukan nomor PO di sheet: cek pesanannya",
     "Not paid yet in the sheet: set the date once it is paid": "Belum dibayar di sheet: isi tanggalnya setelah dibayar",
     "Maybe already in the ledger: line #:line": "Mungkin sudah ada di buku besar: baris #:line",
-    "Not paid yet: left out of the balance until the line gets a date": "Belum dibayar: tidak dihitung dalam saldo sampai baris ini diberi tanggal"
+    "Not paid yet: left out of the balance until the line gets a date": "Belum dibayar: tidak dihitung dalam saldo sampai baris ini diberi tanggal",
+    "Send items": "Kirim barang",
+    "Return whole pallets": "Kembalikan palet utuh",
+    "Send items from your stock to any address": "Kirim barang dari stok Anda ke alamat mana pun",
+    "Send your pallets out of the warehouse": "Kirim palet Anda keluar dari gudang",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Kirim palet atau kardus utuh keluar dari gudang, tanpa dibuka",
+    "This service is available when you have stock with us": "Layanan ini tersedia jika Anda memiliki stok di tempat kami"
 }

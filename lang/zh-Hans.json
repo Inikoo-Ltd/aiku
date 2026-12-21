@@ -39483,5 +39483,11 @@
     "Started an order, added products or connected a store": "开始过订单、添加过产品或连接过店铺",
     "Only registered": "仅注册",
     "Nothing after registering": "注册后没有任何操作",
-    "Any state": "任意情况"
+    "Any state": "任意情况",
+    "Send items": "发送货品",
+    "Return whole pallets": "退回整托盘",
+    "Send items from your stock to any address": "从您的库存发送货品到任意地址",
+    "Send your pallets out of the warehouse": "将您的托盘发出仓库",
+    "Send whole pallets or boxes out of the warehouse, unopened": "将整托盘或整箱原封不动发出仓库",
+    "This service is available when you have stock with us": "当您在我们这里有库存时可使用此服务"
 }

@@ -3026,5 +3026,11 @@
     "Add at least one item to the order before you submit it.": "注文を送信する前に、少なくとも1つの商品を追加してください。",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "注文を送信する前に、配送先住所を選択するか、注文を引き取りに設定してください。",
     "How to send orders from the stock we keep for you, step by step.": "お預かりしている在庫から注文を発送する方法を順を追って説明します。",
-    "The note could not be saved": "メモを保存できませんでした"
+    "The note could not be saved": "メモを保存できませんでした",
+    "Send items": "商品を発送",
+    "Return whole pallets": "パレットごと返却",
+    "Send items from your stock to any address": "在庫から任意の住所へ商品を発送します",
+    "Send your pallets out of the warehouse": "パレットを倉庫から出荷します",
+    "Send whole pallets or boxes out of the warehouse, unopened": "パレットまたは箱を未開封のまま倉庫から出荷します",
+    "This service is available when you have stock with us": "当社に在庫がある場合にご利用いただけます"
 }

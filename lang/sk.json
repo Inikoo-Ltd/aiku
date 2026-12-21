@@ -39450,5 +39450,11 @@
     "Started an order, added products or connected a store": "Začali objednávku, pridali produkty alebo pripojili obchod",
     "Only registered": "Iba registrovaní",
     "Nothing after registering": "Nič po registrácii",
-    "Any state": "Ľubovoľný stav účtu"
+    "Any state": "Ľubovoľný stav účtu",
+    "Send items": "Odoslať tovar",
+    "Return whole pallets": "Vrátiť celé palety",
+    "Send items from your stock to any address": "Odošlite tovar zo svojich zásob na akúkoľvek adresu",
+    "Send your pallets out of the warehouse": "Odošlite svoje palety zo skladu",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Odošlite celé palety alebo krabice zo skladu, neotvorené",
+    "This service is available when you have stock with us": "Táto služba je dostupná, keď u nás máte zásoby"
 }

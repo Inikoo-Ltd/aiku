@@ -8646,5 +8646,11 @@
     "Add at least one item to the order before you submit it.": "Додайте до замовлення хоча б один товар, перш ніж надіслати його.",
     "Choose the delivery address, or set the order as a collection, before you submit it.": "Виберіть адресу доставки або позначте замовлення як самовивіз, перш ніж надіслати його.",
     "How to send orders from the stock we keep for you, step by step.": "Як крок за кроком надсилати замовлення із запасів, які ми зберігаємо для вас.",
-    "The note could not be saved": "Не вдалося зберегти нотатку"
+    "The note could not be saved": "Не вдалося зберегти нотатку",
+    "Send items": "Надіслати товари",
+    "Return whole pallets": "Повернути цілі палети",
+    "Send items from your stock to any address": "Надсилайте товари зі свого запасу на будь-яку адресу",
+    "Send your pallets out of the warehouse": "Вивезіть свої палети зі складу",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Вивезіть цілі палети або коробки зі складу, нерозкритими",
+    "This service is available when you have stock with us": "Ця послуга доступна, коли у вас є запаси у нас"
 }
