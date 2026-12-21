@@ -108,7 +108,7 @@ struct VerbaCameraCheckView: View {
             Button {
                 close(withCamera: true)
             } label: {
-                Label(L10n.text("Join with camera"), systemImage: "video.fill")
+                Label(L10n.text(check.isInCall ? "Turn on the camera" : "Join with camera"), systemImage: "video.fill")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, minHeight: 48)
@@ -118,9 +118,9 @@ struct VerbaCameraCheckView: View {
             .disabled(!canJoinWithCamera)
             .accessibilityIdentifier("verba.cameraCheck.joinWithCamera")
             Button {
-                close(withCamera: false)
+                close(withCamera: check.isInCall ? nil : false)
             } label: {
-                Label(L10n.text("Join without camera"), systemImage: "video.slash")
+                Label(L10n.text(check.isInCall ? "Cancel" : "Join without camera"), systemImage: check.isInCall ? "xmark" : "video.slash")
                     .font(.system(size: 15, weight: .semibold))
                     .frame(maxWidth: .infinity, minHeight: 48)
                     .background(VerbaColor.callControl, in: RoundedRectangle(cornerRadius: 10))

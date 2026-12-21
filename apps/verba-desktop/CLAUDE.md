@@ -120,6 +120,17 @@ The decisions are L1 to L19 in `../../.ai/rules/verba-platforms.md`. Where they 
 - `loadMessages` always says whether it marks the chat read (`marksRead`): only when `isReading` is true.
 - `presenceClass` gives a person's dot (online, quiet).
 
+## Calls, V·Desks and work
+
+The decisions are C1 to C20 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+
+- `finishCall(true)` in `src/state/calls.ts` is the only place that posts `leave`, and never for a call that moved to another device (`isMoved`). A lost connection keeps the call window with Rejoin and stops pinging.
+- The camera is always turned on through `startCamera` or `publishCamera`: the background (`src/state/callBackground.ts`) is on the track before anyone gets the picture, and a failure keeps the camera off. In a meeting `CameraCheck.vue` shows it to you first.
+- `isRingingForMe` decides what rings; `calls.started` holds the calls others started that show as a card (`StartedCalls.vue`).
+- "End meeting link" shows when `mayEndLinkOf` says the link is yours.
+- `confirm_copy` is sent only after "Copy and continue" in `RecordDialog.vue`.
+- The background picture and the links made here are forgotten at sign-out.
+
 ## Conventions
 
 - No code comments; clear code instead.

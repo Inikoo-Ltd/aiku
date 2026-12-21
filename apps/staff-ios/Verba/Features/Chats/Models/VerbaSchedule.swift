@@ -18,9 +18,10 @@ struct VerbaTaskDraft: Sendable {
     let subject: String
     let description: String
     let priority: String
-    let dueDay: String
-    let assigneeID: Int
+    let dueDay: String?
+    let assigneeID: Int?
     let department: String?
+    let confirmsCopy: Bool
 }
 
 @MainActor

@@ -6,6 +6,7 @@ import { checkBrowserSignIn as requestBrowserSignInCheck, loadProfile, signIn as
 import type { SignedInUser } from "../api/types"
 import { forgetSecret, readSecret, storeSecret } from "./keychain"
 import { forgetRememberedSidebarTheme } from "../theme/themes"
+import { forgetCallBackground } from "../state/callBackground"
 import { emptyVault, keepEncrypted, readEncrypted } from "./localVault"
 
 type SessionStatus = "starting" | "signed-out" | "signed-in"
@@ -73,9 +74,15 @@ async function clearSession() {
     useBearerToken(null)
     await forgetSecret("session-token")
     await emptyVault()
+    await forgetCallsOfThisPerson()
     forgetRememberedSidebarTheme()
     session.user = null
     session.status = "signed-out"
+}
+
+async function forgetCallsOfThisPerson() {
+    localStorage.removeItem("verba.made-meetings")
+    await forgetCallBackground().catch(() => undefined)
 }
 
 const beforeSignOut: Array<() => Promise<void>> = []

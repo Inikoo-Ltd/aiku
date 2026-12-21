@@ -78,6 +78,9 @@ final class VerbaPush: NSObject {
     }
 
     private func presentation(of message: VerbaPushMessage) -> UNNotificationPresentationOptions {
+        if isSignedIn, message.isCall {
+            Task { await VerbaCallCenter.shared.refreshLive() }
+        }
         guard showsInFront(message), VerbaSettings.shared.showsPopUps else { return [] }
         VerbaPopUpSound.play(VerbaSettings.shared.popUpSound)
         return [.banner, .list]

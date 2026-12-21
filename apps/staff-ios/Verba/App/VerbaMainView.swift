@@ -29,8 +29,13 @@ struct VerbaMainView: View {
                 }
         }
         .overlay(alignment: .top) {
-            VerbaMinimisedCallBar()
-                .padding(.top, 58)
+            VStack(spacing: 8) {
+                VerbaMinimisedCallBar()
+                if !calls.isShowingCallScreen {
+                    VerbaCallCards()
+                }
+            }
+            .padding(.top, 58)
         }
         .overlay(alignment: .top) {
             if let toast = toasts.current {
@@ -101,12 +106,8 @@ struct VerbaMainView: View {
         .task(id: push.opened) {
             guard let message = push.opened else { return }
             if message.isCall {
-                if store.identity == nil {
-                    await store.refresh()
-                }
-                await calls.refreshLive()
-            }
-            if !calls.isShowingCallScreen {
+                await openCall(of: message)
+            } else {
                 await openChat(of: message)
             }
             if push.opened == message {
@@ -169,6 +170,23 @@ struct VerbaMainView: View {
         }
     }
 
+    private func openCall(of message: VerbaPushMessage) async {
+        if store.identity == nil {
+            await store.refresh()
+        }
+        let didRefresh = await calls.refreshLive()
+        guard !Task.isCancelled else { return }
+        if message.joinsMeeting, let ulid = message.callULID {
+            calls.openPushedCall(ulid, didRefresh: didRefresh)
+        } else if calls.isShowingCallScreen {
+            return
+        } else if message.conversationULID != nil {
+            await openChat(of: message)
+        } else {
+            router.open(VerbaRoute.calls)
+        }
+    }
+
     private func openChat(of message: VerbaPushMessage) async {
         if store.chatID(for: message) == nil {
             await store.refresh()
@@ -190,10 +208,10 @@ struct VerbaMainView: View {
             guard !isShown else { return }
             if calls.cameraCheck != nil {
                 calls.finishCameraCheck(withCamera: nil)
-            } else if calls.incoming != nil {
-                calls.decline()
             } else if calls.active != nil {
                 calls.minimise()
+            } else if calls.incoming != nil {
+                calls.decline()
             }
         }
     }

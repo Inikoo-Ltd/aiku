@@ -22,8 +22,8 @@ import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
 import { createMeeting, type CallKind } from "../api/calls"
-import { calls, joinMeetingByCode, startCallIn } from "../state/calls"
-import { faChevronDown, faClock, faCommentDots, faDesktop, faPhone, faShield, faSignal, faVideo } from "../icons"
+import { calls, joinMeetingByCode, rememberMadeMeeting, startCallIn } from "../state/calls"
+import { faUserPlus, faChevronDown, faClock, faLock, faCommentDots, faDesktop, faPhone, faShield, faSignal, faVideo } from "../icons"
 import { chatWallpaperStyle } from "../theme/wallpaper"
 import PromptDialog from "./PromptDialog.vue"
 import SlackEditDialogs from "./SlackEditDialogs.vue"
@@ -34,6 +34,7 @@ import ChatPeopleView from "./ChatPeopleView.vue"
 import DeskPeopleView from "./DeskPeopleView.vue"
 import ChatStatsView from "./ChatStatsView.vue"
 import TeamRoomPanel from "./TeamRoomPanel.vue"
+import AddDeskPeopleDialog from "./AddDeskPeopleDialog.vue"
 import Composer from "./Composer.vue"
 import ForwardDialog from "./ForwardDialog.vue"
 import MessageItem from "./MessageItem.vue"
@@ -119,6 +120,7 @@ async function callSlackDirect() {
             return
         }
         const meeting = await createMeeting(title.value.slice(0, 120))
+        rememberMadeMeeting(meeting.code)
         await joinMeetingByCode(meeting.code, userIds, title.value)
     } catch (error) {
         showToast(firstProblemOf(error))
@@ -127,9 +129,18 @@ async function callSlackDirect() {
 
 const wallpaperStyle = chatWallpaperStyle
 const deskMenuButton = ref<HTMLElement | null>(null)
-const prompt = ref<"bookmark" | "topic" | "rename" | "leave" | "archive" | null>(null)
+const isAddingPeople = ref(false)
+const prompt = ref<"bookmark" | "topic" | "purpose" | "rename" | "leave" | "archive" | null>(null)
 
-async function deskAction(operation: "topic" | "rename" | "leave" | "archive", value?: string) {
+async function deskPeopleAdded() {
+    isAddingPeople.value = false
+    if (verba.active?.kind === "slack") {
+        await refreshSlackChannel(verba.active.id)
+    }
+    showToast(t("Added."))
+}
+
+async function deskAction(operation: "topic" | "purpose" | "rename" | "leave" | "archive", value?: string) {
     const target = verba.active
     prompt.value = null
     if (target?.kind !== "slack") {
@@ -139,7 +150,7 @@ async function deskAction(operation: "topic" | "rename" | "leave" | "archive", v
         await changeDesk(target.id, operation, value)
         await refreshSlackChannel(target.id)
         await refreshDesks()
-        showToast({ topic: t("Topic changed."), rename: t("Renamed."), leave: t("You left the V·Desk."), archive: t("Archived.") }[operation])
+        showToast({ topic: t("Topic changed."), purpose: t("Description changed."), rename: t("Renamed."), leave: t("You left the V·Desk."), archive: t("Archived.") }[operation])
     } catch (error) {
         showToast(firstProblemOf(error))
     }
@@ -294,6 +305,23 @@ const writeBlockedReason = computed(() => {
         return t("This V·Desk is archived.")
     }
     return header?.write && !header.write.allowed ? header.write.reason || t("You cannot write here.") : null
+})
+
+const WORK_CHATS = ["StaffTask", "Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote", "Ticket"]
+const joinNotice = computed(() => {
+    const conversation = activeConversation.value
+    const join = verba.settings?.join
+    if (!conversation || !join) {
+        return null
+    }
+    if (WORK_CHATS.includes(conversation.context_type ?? "") && join.ops) {
+        if (join.deadline_passed) {
+            return { isClosed: true, text: t("Connect your Slack to Verba to use V·Ops. Messages and task buttons open again as soon as you connect. It takes a minute.") }
+        }
+        const deadline = join.ops_deadline ? new Date(join.ops_deadline).toLocaleString(localeTag(), { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : null
+        return { isClosed: false, text: deadline ? t("From :date, connect your Slack to Verba to write in V·Ops chats.", { date: deadline }) : t("Soon you will need to connect your Slack to Verba to write in V·Ops chats.") }
+    }
+    return null
 })
 
 const CONTINUATION_MS = 5 * 60 * 1000
@@ -630,7 +658,7 @@ defineExpose({ focusComposer })
                 <AikuDeskPeopleView v-else-if="chatView === 'people' && activeConversation && isAikuDesk(activeConversation)" :conversation="activeConversation" @person="(userId) => (personId = userId)" />
                 <ChatPeopleView v-else-if="chatView === 'people' && activeConversation" :participants="activeConversation.participants" @person="(userId) => (personId = userId)" />
                 <DeskPeopleView v-else-if="chatView === 'people' && verba.active?.kind === 'slack'" :channel-id="verba.active.id" @person="(userId) => (personId = userId)" />
-                <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" /></div>
+                <div v-else-if="chatView === 'team' && activeConversation" class="team-view"><TeamRoomPanel :ulid="activeConversation.ulid" :name="title" :team="activeConversation.team" /></div>
             </Transition>
 
             <p v-if="chatView === 'messages' && verba.active?.kind === 'verba' && verba.savedOnly[verba.active.ulid]" class="saved-banner" role="status">{{ t("Offline. Showing saved messages; new ones appear when Verba reconnects.") }}</p>
@@ -708,7 +736,12 @@ defineExpose({ focusComposer })
                 </div>
                 <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> {{ t("It is :time for :name. Outside their working hours, so they may answer later.", { time: outsideHoursNotice.time, name: outsideHoursNotice.name }) }}</p>
                 <p v-if="sendsToSlack && !writeBlockedReason" class="slack-note">{{ t("Messages you send here go to Slack.") }}</p>
-                <Composer ref="composer" :placeholder="t('Message :name', { name: title })" :write-blocked-reason="writeBlockedReason" />
+                <p v-if="joinNotice" class="join-notice" :class="{ closed: joinNotice.isClosed }" role="status">
+                    <Icon :icon="faLock" />
+                    <span>{{ joinNotice.text }}</span>
+                    <button v-if="verba.settings?.join?.web_url" type="button" class="button" @click="openUrl(verba.settings!.join!.web_url!)">{{ t("Connect in aiku") }}</button>
+                </p>
+                <Composer v-if="!joinNotice?.isClosed" ref="composer" :placeholder="t('Message :name', { name: title })" :write-blocked-reason="writeBlockedReason" />
             </template>
             <p v-if="toast" class="toast" role="status">{{ toast }}</p>
             <div v-if="isDragging" class="drop-zone">{{ t("Drop to attach") }}</div>
@@ -740,6 +773,8 @@ defineExpose({ focusComposer })
         </FloatingLayer>
         <FloatingLayer v-if="isDeskMenuOpen" :anchor="deskMenuButton" @close="isDeskMenuOpen = false">
             <div class="menu">
+                <button type="button" @click="isDeskMenuOpen = false; isAddingPeople = true"><Icon :icon="faUserPlus" /> {{ t("Add people") }}</button>
+                <button type="button" @click="isDeskMenuOpen = false; prompt = 'purpose'"><Icon :icon="faPencil" /> {{ t("Change description") }}</button>
                 <button type="button" @click="isDeskMenuOpen = false; prompt = 'topic'"><Icon :icon="faPencil" /> {{ t("Change topic") }}</button>
                 <button v-if="!slackHeader?.is_direct" type="button" @click="isDeskMenuOpen = false; prompt = 'rename'"><Icon :icon="faPencil" /> {{ t("Rename") }}</button>
                 <hr>
@@ -749,6 +784,8 @@ defineExpose({ focusComposer })
         </FloatingLayer>
         <PromptDialog v-if="prompt === 'bookmark'" :title="t('Add a bookmark')" :action-label="t('Add')" :fields="[{ key: 'title', label: t('Title'), required: true }, { key: 'link', label: t('Link'), placeholder: 'https://', required: true }]" @close="prompt = null" @submit="addBookmark" />
         <PromptDialog v-if="prompt === 'topic'" :title="t('Change topic')" :action-label="t('Save')" :fields="[{ key: 'value', label: t('Topic'), value: slackHeader?.topic ?? '' }]" @close="prompt = null" @submit="(values) => deskAction('topic', values.value)" />
+        <PromptDialog v-if="prompt === 'purpose'" :title="t('Change description')" :action-label="t('Save')" :fields="[{ key: 'value', label: t('Description'), value: slackHeader?.purpose ?? '' }]" @close="prompt = null" @submit="(values) => deskAction('purpose', values.value)" />
+        <AddDeskPeopleDialog v-if="isAddingPeople && slackChannelId" :channel-id="slackChannelId" :channel-name="slackHeader?.name ?? ''" :people="slackHeader?.write?.people ?? []" @close="isAddingPeople = false" @done="deskPeopleAdded" />
         <PromptDialog v-if="prompt === 'rename'" :title="t('Rename this V·Desk')" :action-label="t('Rename')" :fields="[{ key: 'value', label: t('Name'), value: slackHeader?.name ?? '', required: true }]" @close="prompt = null" @submit="(values) => deskAction('rename', values.value)" />
         <PromptDialog v-if="prompt === 'leave'" :title="t('Leave this V·Desk?')" :action-label="t('Leave')" :fields="[]" :note="t('You leave it in Slack too.')" @close="prompt = null" @submit="deskAction('leave')" />
         <PromptDialog v-if="prompt === 'archive'" :title="t('Archive this V·Desk?')" :action-label="t('Archive')" danger :fields="[]" :note="t('It is archived in Slack for everyone. Its messages stay readable.')" @close="prompt = null" @submit="deskAction('archive')" />
@@ -761,6 +798,22 @@ defineExpose({ focusComposer })
 </template>
 
 <style scoped>
+.join-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 24px 10px;
+    padding: 10px 12px;
+    border: 1px solid #f3d29a;
+    border-radius: 8px;
+    background: color-mix(in srgb, #f2a705 12%, var(--surface));
+    font-size: 13px;
+}
+
+.join-notice span {
+    flex: 1;
+}
+
 .slack-note {
     margin: 0;
     padding: 0 24px 4px;
