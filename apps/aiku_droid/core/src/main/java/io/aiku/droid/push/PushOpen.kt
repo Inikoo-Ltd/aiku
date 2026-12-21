@@ -81,6 +81,7 @@ object PushData {
     const val MESSAGE_ID = "message_id"
     const val SLACK_CHANNEL = "slack_channel"
     const val IN_THREAD = "in_thread"
+    const val THREAD_TS = "thread_ts"
     const val CALL = "call"
     const val CALL_ID = "call_id"
     const val IS_VIDEO = "is_video"
@@ -122,11 +123,17 @@ object PushData {
 
     fun isVerba(data: Map<String, String?>): Boolean = data[TYPE].trimmedOrNull() in setOf(TYPE_VERBA, TYPE_VERBA_CALL)
 
-    fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean, openChat: String? = null): Boolean = when {
+    fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean, openChat: String? = null, openThread: String? = null): Boolean = when {
         data[TYPE].trimmedOrNull() == TYPE_VERBA_CALL -> true
-        openChat != null && openChat in chatKeysOf(data) && data[IN_THREAD].trimmedOrNull() != "1" -> false
+        isInThread(data) -> isPhonePushOn && (openThread == null || openThread != threadKeyOf(data))
+        openChat != null && openChat in chatKeysOf(data) -> false
         else -> isPhonePushOn
     }
+
+    fun isInThread(data: Map<String, String?>): Boolean = data[IN_THREAD].trimmedOrNull() == "1"
+
+    private fun threadKeyOf(data: Map<String, String?>): String? =
+        slackChannelOf(data)?.let { channel -> data[THREAD_TS].trimmedOrNull()?.let { VerbaChatKeys.slackThread(channel, it) } }
 
     private fun chatKeysOf(data: Map<String, String?>): List<String> = listOfNotNull(
         data[CONVERSATION].trimmedOrNull()?.let(VerbaChatKeys::conversation),

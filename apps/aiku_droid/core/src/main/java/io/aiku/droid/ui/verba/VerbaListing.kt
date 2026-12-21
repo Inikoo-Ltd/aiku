@@ -107,7 +107,10 @@ sealed interface VerbaOwnRead {
     data object Unknown : VerbaOwnRead
 }
 
-class VerbaFront(private val dismissNotification: (tag: String) -> Unit = {}) {
+class VerbaFront(
+    private val dismissReadNotifications: (shownBefore: Long, isRead: (tag: String) -> Boolean) -> Unit = { _, _ -> },
+    private val dismissNotification: (tag: String) -> Unit = {},
+) {
 
     @Volatile
     private var openKey: String? = null
@@ -116,6 +119,23 @@ class VerbaFront(private val dismissNotification: (tag: String) -> Unit = {}) {
     private var callPushes: ((VerbaPushMessage) -> Unit)? = null
 
     val openChat: String? get() = openKey
+
+    @Volatile
+    var openThread: String? = null
+        private set
+
+    fun openThread(channelId: Long, threadTs: String) {
+        openThread = VerbaChatKeys.slackThread(channelId, threadTs)
+        dismiss(VerbaPushTags.of(listOf(VerbaChatKeys.slack(channelId))))
+    }
+
+    fun closeThread(channelId: Long, threadTs: String) {
+        if (openThread == VerbaChatKeys.slackThread(channelId, threadTs)) {
+            openThread = null
+        }
+    }
+
+    fun dismissRead(hub: VerbaHubState, shownBefore: Long) = dismissReadNotifications(shownBefore) { VerbaPushTags.isRead(it, hub) }
 
     fun takeCallPushes(onPush: (VerbaPushMessage) -> Unit) {
         callPushes = onPush
@@ -150,6 +170,17 @@ class VerbaFront(private val dismissNotification: (tag: String) -> Unit = {}) {
 }
 
 object VerbaPushTags {
+    fun isRead(tag: String, hub: VerbaHubState): Boolean {
+        val slackId = listOf(SLACK_DIRECT, SLACK_MENTION).firstOrNull(tag::startsWith)?.let { tag.removePrefix(it).toLongOrNull() }
+        if (slackId != null) {
+            val desks = hub.desks
+            return (desks.channels + desks.privateChannels + desks.directChannels).firstOrNull { it.id == slackId }?.isUnread == false
+        }
+        val ulid = tag.takeIf { it.startsWith(CONVERSATION) }?.removePrefix(CONVERSATION) ?: return false
+        val conversation = hub.conversations.firstOrNull { it.ulid == ulid } ?: return false
+        return !conversation.isUnread && hub.slackDirectOf(conversation)?.isUnread != true
+    }
+
     private const val CONVERSATION = "staff-"
     private const val SLACK_DIRECT = "slack-direct-"
     private const val SLACK_MENTION = "slack-mention-"
@@ -170,4 +201,6 @@ object VerbaChatKeys {
     fun conversation(ulid: String): String = VERBA + ulid
 
     fun slack(channelId: Long): String = SLACK + channelId
+
+    fun slackThread(channelId: Long, threadTs: String): String = "$SLACK$channelId:$threadTs"
 }

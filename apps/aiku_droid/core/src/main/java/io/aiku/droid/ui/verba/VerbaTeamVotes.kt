@@ -264,6 +264,7 @@ private fun phaseLabelOf(vote: VerbaTeamVote): String = when (vote.phase) {
             VerbaTeamVotes.OUTCOME_TIE -> R.string.verba_team_votes_tie
             VerbaTeamVotes.OUTCOME_NO_VOTES -> R.string.verba_team_votes_no_votes
             VerbaTeamVotes.OUTCOME_KEPT -> R.string.verba_team_votes_kept
+            VerbaTeamVotes.OUTCOME_REFUSED -> R.string.verba_team_votes_refused
             else -> R.string.verba_team_votes_decided
         },
     )

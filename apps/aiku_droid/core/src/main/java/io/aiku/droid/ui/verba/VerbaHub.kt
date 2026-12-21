@@ -153,6 +153,10 @@ interface VerbaHubController {
     fun onSlackMessage(data: String) = Unit
 
     fun onSlackRead(data: String) = Unit
+    fun onSlackShown(channelId: Long) = Unit
+    fun onMyChatLists(data: String) = Unit
+    fun openThread(channelId: Long, threadTs: String) = Unit
+    fun closeThread(channelId: Long, threadTs: String) = Unit
     fun openChat(key: String, isReading: Boolean) = Unit
     fun closeChat(key: String) = Unit
     fun keepUnread(key: String) = Unit
@@ -258,6 +262,21 @@ class VerbaHubViewModel(
     override fun onSlackRead(data: String) =
         front.dismiss(VerbaPushTags.of(VerbaLive.slackChannelsRead(data, mutableState.value.desks).map(VerbaChatKeys::slack)))
 
+    override fun onSlackShown(channelId: Long) = front.dismiss(VerbaPushTags.of(listOf(VerbaChatKeys.slack(channelId))))
+
+    override fun openThread(channelId: Long, threadTs: String) = front.openThread(channelId, threadTs)
+
+    override fun closeThread(channelId: Long, threadTs: String) = front.closeThread(channelId, threadTs)
+
+    override fun onMyChatLists(data: String) {
+        val lists = VerbaLive.chatLists(data)
+        if (lists == null) {
+            refresh()
+            return
+        }
+        mutableState.update { state -> state.copy(settings = state.settings?.let { keepingWaitingSaves(it.copy(starred = lists.starred, categories = lists.categories)) }) }
+    }
+
     override fun onSlackMessage(data: String) {
         val hub = mutableState.value
         val key = listOfNotNull(VerbaLive.payloadOf(data)?.get("channel_id"), VerbaLive.payloadOf(data)?.get("ts")).joinToString(":")
@@ -309,6 +328,7 @@ class VerbaHubViewModel(
         refreshJob = viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true) }
             val changesAtStart = localChanges
+            val startedAt = System.currentTimeMillis()
             val settings = async { client.settings() }
             val conversations = async { client.conversations() }
             val desks = async { client.slackDesks() }
@@ -319,7 +339,7 @@ class VerbaHubViewModel(
             val isOvertaken = localChanges != changesAtStart
             mutableState.update { current ->
                 current.copy(
-                    settings = (settings.await() as? GoodsOutResult.Loaded)?.value?.let(::keepingWaitingCategories) ?: current.settings,
+                    settings = (settings.await() as? GoodsOutResult.Loaded)?.value?.let(::keepingWaitingSaves) ?: current.settings,
                     conversations = (conversations.await() as? GoodsOutResult.Loaded)?.value?.data?.takeUnless { isOvertaken } ?: current.conversations,
                     listAvatars = (conversations.await() as? GoodsOutResult.Loaded)?.value?.avatars ?: current.listAvatars,
                     desks = (desks.await() as? GoodsOutResult.Loaded)?.value?.takeUnless { isOvertaken } ?: current.desks,
@@ -330,6 +350,9 @@ class VerbaHubViewModel(
                     problem = failure?.problem(),
                     isSessionExpired = failure is GoodsOutResult.SessionExpired,
                 ).let { VerbaReading.readWhole(it, readingKey) }.withCounts((counts.await() as? GoodsOutResult.Loaded)?.value)
+            }
+            if (failure == null && !isOvertaken) {
+                front.dismissRead(mutableState.value, startedAt)
             }
             if (conversations.await() is GoodsOutResult.Loaded) {
                 client.markDelivered()
@@ -350,6 +373,7 @@ class VerbaHubViewModel(
         val wanted = if (willBeStarred) settings.starred + key else settings.starred - key
         mutableState.update { it.copy(settings = settings.copy(starred = wanted)) }
         val version = ++starVersion
+        waitingStarSaves++
         viewModelScope.launch {
             val result = starSaves.withLock {
                 if (version != starVersion) {
@@ -358,11 +382,12 @@ class VerbaHubViewModel(
                 val latest = mutableState.value.settings?.starred ?: wanted
                 client.updateSettings(buildJsonObject { put("desk_starred", JsonArray(latest.map { JsonPrimitive(it) })) })
             }
+            waitingStarSaves--
             when {
                 result == null -> onDone(willBeStarred)
                 version != starVersion -> onDone(willBeStarred)
                 result is GoodsOutResult.Loaded -> {
-                    mutableState.update { it.copy(settings = keepingWaitingCategories(result.value)) }
+                    mutableState.update { it.copy(settings = keepingWaitingSaves(result.value)) }
                     onDone(willBeStarred)
                 }
                 else -> mutableState.update { state -> state.copy(settings = state.settings?.copy(starred = settings.starred)) }
@@ -371,13 +396,14 @@ class VerbaHubViewModel(
     }
 
     private var starVersion = 0
+    private var waitingStarSaves = 0
     private val starSaves = Mutex()
 
     override fun saveSettings(changes: JsonObject, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             when (val result = client.updateSettings(changes)) {
                 is GoodsOutResult.Loaded -> {
-                    mutableState.update { it.copy(settings = keepingWaitingCategories(result.value)) }
+                    mutableState.update { it.copy(settings = keepingWaitingSaves(result.value)) }
                     onDone(true)
                 }
                 else -> onDone(false)
@@ -386,7 +412,7 @@ class VerbaHubViewModel(
     }
 
     override fun replaceSettings(settings: VerbaSettings) {
-        mutableState.update { it.copy(settings = keepingWaitingCategories(settings)) }
+        mutableState.update { it.copy(settings = keepingWaitingSaves(settings)) }
     }
 
     override fun replacePresence(presence: io.aiku.droid.data.api.VerbaMyPresence) {
@@ -424,6 +450,11 @@ class VerbaHubViewModel(
     private var confirmedCategories: List<VerbaChatCategory> = emptyList()
     private var waitingCategorySaves = 0
     private val categorySaves = Mutex()
+
+    private fun keepingWaitingSaves(fresh: VerbaSettings): VerbaSettings {
+        val starred = if (waitingStarSaves == 0) fresh.starred else mutableState.value.settings?.starred ?: fresh.starred
+        return keepingWaitingCategories(fresh.copy(starred = starred))
+    }
 
     private fun keepingWaitingCategories(fresh: VerbaSettings): VerbaSettings {
         if (waitingCategorySaves == 0) {

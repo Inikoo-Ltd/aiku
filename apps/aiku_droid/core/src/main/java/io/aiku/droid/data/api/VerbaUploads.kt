@@ -97,7 +97,7 @@ data class VerbaLargeUploadState(val state: String = "", @SerialName("file_id") 
 
 suspend fun VerbaClient.uploadVideoInChunks(ulid: String, video: VerbaUpload, onSent: (Long) -> Unit): GoodsOutResult<String> {
     val size = video.sizeBytes ?: return GoodsOutResult.ServerError(DECODE_FAILED)
-    val uploadId = UUID.randomUUID().toString()
+    val uploadId = video.uploadId
     for (range in VerbaChunks.ranges(size, VerbaChunks.VIDEO_CHUNK_BYTES)) {
         val result = postPartsAs<JsonElement>(
             "conversations/$ulid/video-chunks",
@@ -143,7 +143,10 @@ suspend fun VerbaClient.uploadLargeSlackFile(channelId: Long, file: VerbaUpload,
             return GoodsOutResult.Invalid("")
         }
         delay(VerbaChunks.LARGE_FILE_POLL_MILLIS)
-        state = getAs("slack/$channelId/large-files/${plan.upload}")
+        val asked = getAs<VerbaLargeUploadState>("slack/$channelId/large-files/${plan.upload}")
+        if (asked !is GoodsOutResult.Unreachable && asked !is GoodsOutResult.ServerError) {
+            state = asked
+        }
     }
     return when (state) {
         is GoodsOutResult.Loaded -> state.value.fileId?.takeIf { state.value.state == VerbaChunks.DONE }?.let { GoodsOutResult.Loaded(it) }

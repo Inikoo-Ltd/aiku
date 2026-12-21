@@ -5,6 +5,7 @@ import { deleteSlackMessage, editSlackMessage, firstProblemOf, loadOwnSlackText,
 import { dayOf, timeOf } from "../state/messageText"
 import { t } from "../i18n"
 import { slackNodesText } from "../state/mrkdwn"
+import { slackTextToBox } from "../state/verbaMarkup"
 import { replaceSlackMessage } from "../state/verba"
 
 const props = defineProps<{ mode: "edit" | "remove" | "versions", channelId: number, message: SlackMessage }>()
@@ -18,7 +19,7 @@ const problem = ref<string | null>(null)
 onMounted(async () => {
     try {
         if (props.mode === "edit") {
-            text.value = await loadOwnSlackText(props.channelId, props.message.ts)
+            text.value = slackTextToBox(await loadOwnSlackText(props.channelId, props.message.ts))
         } else if (props.mode === "versions") {
             versions.value = await loadSlackVersions(props.channelId, props.message.ts)
         }

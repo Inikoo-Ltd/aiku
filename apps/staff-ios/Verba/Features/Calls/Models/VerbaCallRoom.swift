@@ -143,13 +143,18 @@ final class VerbaCallRoom {
         room.connectionState == .reconnecting
     }
 
-    func setMicrophone(isOn: Bool) async {
+    func setMicrophone(isOn: Bool) async -> Bool {
         let wasPublished = room.localParticipant.firstAudioPublication != nil
         let cleaning = VerbaMicrophoneCleaning.remembered
-        _ = try? await room.localParticipant.setMicrophone(enabled: isOn, captureOptions: cleaning.captureOptions)
+        do {
+            _ = try await room.localParticipant.setMicrophone(enabled: isOn, captureOptions: cleaning.captureOptions)
+        } catch {
+            return false
+        }
         if isOn, wasPublished {
             await apply(cleaning)
         }
+        return true
     }
 
     func apply(_ cleaning: VerbaMicrophoneCleaning) async {

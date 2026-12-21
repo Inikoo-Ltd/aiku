@@ -262,4 +262,5 @@
     <string name="verba_desk_description_changed">Описанието е променено</string>
     <string name="verba_ops_closed_title">Свържете своя Slack с Verba, за да използвате V·Ops</string>
     <string name="verba_ops_closed_body">Съобщенията и бутоните за задачи се отварят отново веднага щом се свържете. Отнема минута.</string>
+    <string name="verba_team_votes_refused">Спечели, но не можа да бъде приложено</string>
 </resources>

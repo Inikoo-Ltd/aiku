@@ -98,7 +98,13 @@ final class VerbaCallMarks {
 
     private(set) var markers: [String: VerbaCallMarker] = [:]
     private(set) var screenID: String?
-    private(set) var isDrawingOff = false
+    private var drawingOffBy: Set<String> = []
+    private var sharers: Set<String> = []
+
+    var isDrawingOff: Bool {
+        screenID.map(drawingOffBy.contains) ?? false
+    }
+
     var hasPencil = false
 
     @ObservationIgnored var send: ((Data) async -> Void)?
@@ -115,7 +121,9 @@ final class VerbaCallMarks {
         hasPencil && !isDrawingOff && screenID != nil
     }
 
-    func show(screenOf identity: String?) {
+    func show(screenOf identity: String?, sharers now: Set<String> = []) {
+        drawingOffBy.subtract(sharers.subtracting(now))
+        sharers = now
         guard identity != screenID else { return }
         batchTask?.cancel()
         batchTask = nil
@@ -123,22 +131,24 @@ final class VerbaCallMarks {
         lastPoint = nil
         markers = [:]
         budgets = [:]
-        isDrawingOff = false
         hasPencil = false
         screenID = identity
     }
 
     func receive(_ mark: VerbaCallMark, identity: String, name: String) {
-        guard let screenID, mark.s == screenID else { return }
         if mark.t == .drawingOff {
-            if identity == screenID {
-                isDrawingOff = mark.off == true
-                if isDrawingOff {
-                    endStroke()
-                }
+            guard mark.s == identity else { return }
+            if mark.off == true {
+                drawingOffBy.insert(identity)
+            } else {
+                drawingOffBy.remove(identity)
+            }
+            if isDrawingOff {
+                endStroke()
             }
             return
         }
+        guard let screenID, mark.s == screenID else { return }
         guard !isDrawingOff || identity == screenID, isWithinBudget(identity, points: mark.pointCount) else { return }
         apply(mark, identity: identity, name: name)
     }

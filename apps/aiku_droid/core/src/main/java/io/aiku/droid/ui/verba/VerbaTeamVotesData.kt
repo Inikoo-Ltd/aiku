@@ -61,6 +61,7 @@ object VerbaTeamVotes {
     const val OUTCOME_TIE = "tie"
     const val OUTCOME_NO_VOTES = "no_votes"
     const val OUTCOME_KEPT = "kept"
+    const val OUTCOME_REFUSED = "refused"
 
     const val NAME_MAX_LENGTH = 64
     const val REGION_MAX_LENGTH = 12

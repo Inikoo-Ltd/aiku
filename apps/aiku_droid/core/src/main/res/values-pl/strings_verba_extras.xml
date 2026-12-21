@@ -274,4 +274,5 @@
     <string name="verba_desk_description_changed">Opis zmieniony</string>
     <string name="verba_ops_closed_title">Połącz swojego Slacka z Verba, aby korzystać z V·Ops</string>
     <string name="verba_ops_closed_body">Wiadomości i przyciski zadań otworzą się ponownie, gdy tylko się połączysz. To zajmie minutę.</string>
+    <string name="verba_team_votes_refused">Wygrała, ale nie udało się zastosować</string>
 </resources>

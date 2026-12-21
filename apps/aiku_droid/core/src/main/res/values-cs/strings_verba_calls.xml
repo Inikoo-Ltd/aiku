@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Automatická hlasitost</string>
     <string name="verba_call_lock_note">Čekající hosté budou odmítnuti a nikdo nový nemůže požádat o připojení. Kolegové se stále mohou připojit.</string>
     <string name="verba_call_locked_note">Uzamčeno: nikdo nový nemůže požádat o připojení. Kolegové se stále mohou připojit.</string>
+    <string name="verba_call_camera_failed">Kameru se nepodařilo spustit. Možná ji používá jiná aplikace.</string>
 </resources>

@@ -268,4 +268,5 @@
     <string name="verba_desk_description_changed">Descrição alterada</string>
     <string name="verba_ops_closed_title">Ligue o seu Slack ao Verba para usar o V·Ops</string>
     <string name="verba_ops_closed_body">As mensagens e os botões de tarefas voltam a abrir assim que ligar. Demora um minuto.</string>
+    <string name="verba_team_votes_refused">Ganhou, mas não foi possível aplicar</string>
 </resources>

@@ -265,7 +265,10 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
 
     val appLinks = AppLinkInbox()
 
-    val verbaFront = VerbaFront(dismissNotification = VerbaNotifications(context.applicationContext)::cancel)
+    val verbaFront = VerbaFront(
+        dismissNotification = VerbaNotifications(context.applicationContext)::cancel,
+        dismissReadNotifications = VerbaNotifications(context.applicationContext)::cancelRead,
+    )
 
     private val verbaPersonData = VerbaPersonData(
         context = context.applicationContext,

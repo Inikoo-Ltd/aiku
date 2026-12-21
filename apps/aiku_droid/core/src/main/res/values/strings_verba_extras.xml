@@ -269,4 +269,5 @@
     <string name="verba_desk_description_changed">Description changed</string>
     <string name="verba_ops_closed_title">Connect your Slack to Verba to use V·Ops</string>
     <string name="verba_ops_closed_body">Messages and task buttons open again as soon as you connect. It takes a minute.</string>
+    <string name="verba_team_votes_refused">Won, but could not be applied</string>
 </resources>

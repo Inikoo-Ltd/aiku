@@ -166,6 +166,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         onStart = chat::startWatching,
         onStop = chat::stopWatching,
     )
+    val controller = LocalVerbaHub.current
+    LaunchedEffect(state.slack?.channelId) { state.slack?.channelId?.let(controller::onSlackShown) }
     LiveReconnectEffect { chat.catchUp() }
     LaunchedEffect(live, myId, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {

@@ -95,6 +95,8 @@ onBeforeUnmount(() => localUrls.forEach((url) => URL.revokeObjectURL(url)))
 
 
 const isSending = ref(false)
+const threadKey = createMessageKey("reply")
+const scheduleKey = createMessageKey("schedule")
 const problem = ref<string | null>(null)
 const openPanel = ref<"emoji" | "gif" | "format" | "later" | null>(null)
 const isChoosingTime = ref(false)
@@ -212,7 +214,13 @@ watch(targetKey, (key, previousKey) => {
 draft.value = draftTextOf(targetKey.value)
 files.value = heldFiles.get(targetKey.value) ?? []
 
-watch(draft, (text) => keepDraftText(targetKey.value, text), { flush: "sync" })
+watch(draft, (text) => {
+    keepDraftText(targetKey.value, text)
+    if (!text.trim() && !isSending.value && !files.value.length && !heldFiles.has(targetKey.value)) {
+        threadKey.forget(targetKey.value)
+        scheduleKey.forget(targetKey.value)
+    }
+}, { flush: "sync" })
 watch(areDraftsLoaded, () => {
     if (!draft.value) {
         draft.value = draftTextOf(targetKey.value)
@@ -476,8 +484,6 @@ async function send(body = draft.value, notifyEveryone = false) {
     }
 }
 
-const threadKey = createMessageKey("reply")
-const scheduleKey = createMessageKey("schedule")
 
 async function sendInThread(channelId: number, outgoing: { body?: string, files?: File[], voice?: { file: Blob, seconds: number, key: string }, notifyEveryone?: boolean }) {
     isSending.value = true

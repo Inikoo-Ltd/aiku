@@ -4,9 +4,9 @@ import { t } from "../i18n"
 import { faBold, faBracketsCurly, faCode, faItalic, faListOl, faListUl, faQuoteRight, faStrikethrough } from "../icons"
 import Icon from "./Icon.vue"
 import RichMessageBox, { type BoxFormat } from "./RichMessageBox.vue"
-import { activeConversation, verba } from "../state/verba"
+import { activeConversation, personName, verba } from "../state/verba"
 
-const props = withDefaults(defineProps<{ text: string, mode?: "verba" | "slack", isSaving?: boolean, problem?: string | null }>(), { mode: "verba" })
+const props = withDefaults(defineProps<{ text: string, mode?: "verba" | "slack", people?: { id: string, label: string, user_id?: number | null }[], isSaving?: boolean, problem?: string | null }>(), { mode: "verba" })
 const emit = defineEmits<{ save: [text: string], cancel: [] }>()
 
 const draft = ref(props.text)
@@ -23,7 +23,8 @@ function labelOf(id: string): string {
         return id.slice(1)
     }
     if (props.mode !== "verba") {
-        return id
+        const mentioned = props.people?.find((candidate) => candidate.id === id)
+        return mentioned ? personName(mentioned.user_id, mentioned.label) : id
     }
     const userId = Number(id)
     const person = activeConversation.value?.participants.find((participant) => participant.id === userId) ?? verba.coworkers.find((coworker) => coworker.id === userId)

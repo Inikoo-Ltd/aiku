@@ -274,4 +274,5 @@
     <string name="verba_desk_description_changed">Popis změněn</string>
     <string name="verba_ops_closed_title">Připojte svůj Slack k Verbě a používejte V·Ops</string>
     <string name="verba_ops_closed_body">Zprávy a tlačítka úkolů se znovu otevřou, jakmile se připojíte. Trvá to minutu.</string>
+    <string name="verba_team_votes_refused">Vyhrálo, ale nepodařilo se použít</string>
 </resources>

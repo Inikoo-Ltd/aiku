@@ -76,10 +76,18 @@ data class VerbaRecording(
     val people: List<VerbaCallPerson> = emptyList(),
     val summary: JsonObject? = null,
     val transcript: List<VerbaTranscriptLine> = emptyList(),
+    val audio: String? = null,
+    @SerialName("audio_url") val audioUrl: String? = null,
 ) {
+    val keptAudioUrl: String? get() = audioUrl?.takeIf { audio == AUDIO_KEPT }
+
     val summaryText: String? get() = (summary?.get("summary") as? kotlinx.serialization.json.JsonPrimitive)?.content
     val decisions: List<String> get() = stringsAt("decisions")
     val actionItems: List<String> get() = stringsAt("action_items")
+
+    private companion object {
+        const val AUDIO_KEPT = "kept"
+    }
 
     private fun stringsAt(key: String): List<String> =
         (summary?.get(key) as? kotlinx.serialization.json.JsonArray)?.mapNotNull { (it as? kotlinx.serialization.json.JsonPrimitive)?.content }.orEmpty()

@@ -262,4 +262,5 @@
     <string name="verba_desk_description_changed">Beschreibung geändert</string>
     <string name="verba_ops_closed_title">Verbinden Sie Ihr Slack mit Verba, um V·Ops zu nutzen</string>
     <string name="verba_ops_closed_body">Nachrichten und Aufgaben-Schaltflächen sind wieder offen, sobald Sie verbinden. Es dauert eine Minute.</string>
+    <string name="verba_team_votes_refused">Gewonnen, konnte aber nicht angewendet werden</string>
 </resources>

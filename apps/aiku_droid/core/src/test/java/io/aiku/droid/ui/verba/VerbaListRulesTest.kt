@@ -385,6 +385,48 @@ class VerbaListRulesTest {
     }
 
     @Test
+    fun onlyNotificationsOfReadChatsGoAfterARefresh() {
+        val hub = VerbaHubState(
+            signedInUserId = 3,
+            conversations = listOf(VerbaConversation(ulid = "READ"), VerbaConversation(ulid = "NEW", unreadCount = 1)),
+            desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 9), VerbaSlackChannel(id = 8, unread = 1)), directChannels = listOf(VerbaSlackChannel(id = 7))),
+        )
+        val gone = listOf("staff-READ", "staff-NEW", "staff-UNKNOWN", "staff-call-1", "slack-mention-9", "slack-mention-8", "slack-direct-7", "slack-mention-5").filter { VerbaPushTags.isRead(it, hub) }
+        assertEquals(listOf("staff-READ", "slack-mention-9", "slack-direct-7"), gone)
+    }
+
+    @Test
+    fun aChatWithAnUnreadSlackHalfKeepsItsNotification() {
+        val readHere = pairHub.copy(conversations = pairHub.conversations.map { it.asRead() })
+        val slackHalf = checkNotNull(readHere.slackDirectOf(readHere.conversations.first()))
+        fun withSlack(unread: Int) = readHere.copy(desks = readHere.desks.copy(directChannels = readHere.desks.directChannels.map { if (it.id == slackHalf.id) it.copy(unread = unread) else it }))
+        assertFalse(VerbaPushTags.isRead("staff-$ulidA", withSlack(1)))
+        assertTrue(VerbaPushTags.isRead("staff-$ulidA", withSlack(0)))
+        assertFalse(VerbaPushTags.isRead("staff-$ulidA", pairHub))
+    }
+
+    @Test
+    fun anOpenThreadIsKnownUntilItCloses() {
+        val gone = mutableListOf<String>()
+        val front = VerbaFront { gone += it }
+        front.openThread(21, "1.0")
+        assertEquals("slack-21:1.0", front.openThread)
+        assertEquals(listOf("slack-direct-21", "slack-mention-21"), gone)
+        front.closeThread(21, "2.0")
+        assertEquals("slack-21:1.0", front.openThread)
+        front.closeThread(21, "1.0")
+        assertNull(front.openThread)
+    }
+
+    @Test
+    fun theListsOfAnotherDeviceAreRead() {
+        val lists = VerbaLive.chatLists("""{"starred":["slack-4"],"categories":[{"id":"a","section":"verbs","name":"PIC","items":["dm-1"]}]}""")
+        assertEquals(listOf("slack-4"), lists?.starred)
+        assertEquals("PIC", lists?.categories?.single()?.name)
+        assertNull(VerbaLive.chatLists("{}"))
+    }
+
+    @Test
     fun onlyTheSentWordsLeaveTheBox() {
         val parcel = VerbaDraft(text = "hello").parcel({ "k" })
         assertEquals("", VerbaDraft(text = "hello ").after(parcel).text)

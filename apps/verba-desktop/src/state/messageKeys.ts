@@ -10,6 +10,10 @@ export function createMessageKey(purpose: "reply" | "schedule") {
             keys.set(message, key)
             return key
         },
+        forget(place: string) {
+            const start = `${JSON.stringify([purpose, place]).slice(0, -1)},`
+            ;[...keys.keys()].filter((message) => message.startsWith(start)).forEach((message) => keys.delete(message))
+        },
         clear(sentKey: string) {
             keys.forEach((key, message) => key === sentKey && keys.delete(message))
         },

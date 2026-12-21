@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Volume automatico</string>
     <string name="verba_call_lock_note">Gli ospiti in attesa vengono respinti e nessun altro può chiedere di partecipare. I colleghi possono ancora partecipare.</string>
     <string name="verba_call_locked_note">Bloccata: nessun altro può chiedere di partecipare. I colleghi possono ancora partecipare.</string>
+    <string name="verba_call_camera_failed">Impossibile avviare la fotocamera. Potrebbe essere in uso da un\'altra app.</string>
 </resources>

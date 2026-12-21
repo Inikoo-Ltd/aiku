@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">स्वचालित आवाज स्तर</string>
     <string name="verba_call_lock_note">पर्खिरहेका पाहुनाहरूलाई फर्काइन्छ र नयाँ कसैले जोडिन अनुरोध गर्न सक्दैन। सहकर्मीहरू अझै जोडिन सक्छन्।</string>
     <string name="verba_call_locked_note">लक गरिएको छ: नयाँ कसैले जोडिन अनुरोध गर्न सक्दैन। सहकर्मीहरू अझै जोडिन सक्छन्।</string>
+    <string name="verba_call_camera_failed">क्यामेरा सुरु गर्न सकिएन। अर्को एपले यसलाई प्रयोग गरिरहेको हुन सक्छ।</string>
 </resources>

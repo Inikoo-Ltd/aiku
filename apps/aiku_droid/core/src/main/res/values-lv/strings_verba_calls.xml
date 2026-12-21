@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Automātisks skaļums</string>
     <string name="verba_call_lock_note">Gaidošie viesi tiek noraidīti, un neviens jauns nevar lūgt pievienoties. Kolēģi joprojām var pievienoties.</string>
     <string name="verba_call_locked_note">Slēgta: neviens jauns nevar lūgt pievienoties. Kolēģi joprojām var pievienoties.</string>
+    <string name="verba_call_camera_failed">Neizdevās palaist kameru. Iespējams, to izmanto cita lietotne.</string>
 </resources>

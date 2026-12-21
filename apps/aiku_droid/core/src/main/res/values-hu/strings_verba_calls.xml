@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Automatikus hangerő</string>
     <string name="verba_call_lock_note">A várakozó vendégeket elutasítjuk, és senki új nem kérhet csatlakozást. A kollégák továbbra is csatlakozhatnak.</string>
     <string name="verba_call_locked_note">Zárolva: senki új nem kérhet csatlakozást. A kollégák továbbra is csatlakozhatnak.</string>
+    <string name="verba_call_camera_failed">Nem sikerült elindítani a kamerát. Lehet, hogy egy másik alkalmazás használja.</string>
 </resources>

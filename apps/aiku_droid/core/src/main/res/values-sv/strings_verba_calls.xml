@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Automatisk volym</string>
     <string name="verba_call_lock_note">Väntande gäster avvisas och ingen ny kan be om att få delta. Kollegor kan fortfarande ansluta.</string>
     <string name="verba_call_locked_note">Låst: ingen ny kan be om att få delta. Kollegor kan fortfarande ansluta.</string>
+    <string name="verba_call_camera_failed">Kameran kunde inte startas. Den kan användas av en annan app.</string>
 </resources>

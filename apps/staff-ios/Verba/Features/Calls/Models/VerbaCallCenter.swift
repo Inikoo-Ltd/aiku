@@ -1,3 +1,4 @@
+import AVFAudio
 import Foundation
 import Observation
 
@@ -431,7 +432,28 @@ final class VerbaCallCenter {
         call.isMuted.toggle()
         active = call
         let isOn = !call.isMuted
-        Task { await room?.setMicrophone(isOn: isOn); refreshTiles() }
+        Task {
+            if let room {
+                await switchMicrophone(of: room, isOn: isOn)
+            }
+            refreshTiles()
+        }
+    }
+
+    private func switchMicrophone(of room: VerbaCallRoom, isOn: Bool) async {
+        if isOn, await !AVAudioApplication.requestRecordPermission() {
+            microphoneFailed("Verba may not use your microphone. Allow it in the system privacy settings, then try again.")
+            return
+        }
+        if await !room.setMicrophone(isOn: isOn), isOn {
+            microphoneFailed("Your microphone could not be turned on.")
+        }
+    }
+
+    private func microphoneFailed(_ reason: String) {
+        guard active != nil, active?.isLost != true else { return }
+        active?.isMuted = true
+        notice = reason
     }
 
     func toggleCamera() {
@@ -860,7 +882,7 @@ final class VerbaCallCenter {
         if isWaiting {
             startRingTimeout()
         }
-        await room.setMicrophone(isOn: !call.isMuted)
+        await switchMicrophone(of: room, isOn: !call.isMuted)
         await room.apply(call.dataMode)
         if call.dataMode == .audio {
             active?.isCameraOn = false
@@ -987,7 +1009,7 @@ final class VerbaCallCenter {
             return identity?.local(userID)
         }, nickname: { nicknames[$0] })
         marks.me = active?.me.map { ($0.id, store.me.name) }
-        marks.show(screenOf: active?.presenter?.id)
+        marks.show(screenOf: active?.presenter?.id, sharers: Set(active?.tiles.filter { $0.screen != nil }.map(\.id) ?? []))
     }
 
     private func nickname(of identity: String) -> String? {

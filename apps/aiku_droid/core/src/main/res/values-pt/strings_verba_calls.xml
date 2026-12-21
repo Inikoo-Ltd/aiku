@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Volume automático</string>
     <string name="verba_call_lock_note">Os convidados em espera são recusados e ninguém novo pode pedir para entrar. Os colegas ainda podem entrar.</string>
     <string name="verba_call_locked_note">Bloqueada: ninguém novo pode pedir para entrar. Os colegas continuam a poder entrar.</string>
+    <string name="verba_call_camera_failed">Não foi possível iniciar a câmara. Pode estar a ser usada por outra app.</string>
 </resources>

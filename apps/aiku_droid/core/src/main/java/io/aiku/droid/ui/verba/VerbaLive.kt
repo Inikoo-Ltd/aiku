@@ -5,6 +5,7 @@ import androidx.compose.runtime.key
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import io.aiku.droid.data.api.VerbaChatCategory
 import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.data.api.VerbaSlackDesks
@@ -13,6 +14,7 @@ import io.aiku.droid.data.live.LiveChannels
 import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.live.LiveEventEffect
 import io.aiku.droid.ui.live.LiveReconnectEffect
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -73,6 +75,11 @@ object VerbaLive {
         return desks.copy(channels = desks.channels.map(count), privateChannels = desks.privateChannels.map(count))
     }
 
+    @Serializable
+    data class ChatLists(val starred: List<String>, val categories: List<VerbaChatCategory>)
+
+    fun chatLists(data: String): ChatLists? = runCatching { VerbaJson.json.decodeFromString<ChatLists>(data) }.getOrNull()
+
     fun slackChannelsRead(data: String, desks: VerbaSlackDesks): List<Long> =
         (payloadOf(data)?.get("channel_ids") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.longOrNull }
             ?: (desks.channels + desks.privateChannels).map { it.id }
@@ -87,6 +94,7 @@ fun VerbaHubLiveEffects(hub: VerbaHubController, userId: Long, live: LiveChannel
     val personal = LiveChannelNames.personal(userId)
     LiveEffect(channel = personal, events = LIVE_VERBA_LIST_EVENTS, live = live) { hub.refresh() }
     LiveEffect(channel = personal, events = LIVE_VERBA_COUNT_EVENTS, live = live) { hub.refreshCounts() }
+    LiveEventEffect(channel = personal, event = LIVE_CHAT_LISTS, live = live) { event -> hub.onMyChatLists(event.data) }
     LiveEventEffect(channel = personal, event = LIVE_SLACK_READ, live = live) { event -> hub.onSlackRead(event.data) }
     LiveEventEffect(channel = personal, event = LIVE_STAFF_READ, live = live) { event ->
         val payload = VerbaLive.payloadOf(event.data) ?: return@LiveEventEffect

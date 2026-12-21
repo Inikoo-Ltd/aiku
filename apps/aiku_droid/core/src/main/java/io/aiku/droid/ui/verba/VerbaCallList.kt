@@ -435,6 +435,9 @@ private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaR
             summaryText.isNullOrBlank() -> Text(text = stringResource(R.string.verba_summary_pending), color = colors.textSecondary)
             else -> Text(text = summaryText.orEmpty(), fontSize = 15.sp, color = colors.text)
         }
+        recording.keptAudioUrl?.let { url ->
+            VerbaAudioPlayer(id = "recording-${recording.ulid}", url = url, totalSeconds = recording.durationSeconds ?: 0L, textColour = colors.text, modifier = Modifier.fillMaxWidth(), isKept = false)
+        }
         if (decisions.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_decisions))
             decisions.forEach { Text(text = "• $it", fontSize = 14.sp, color = colors.text) }

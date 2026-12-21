@@ -3,7 +3,7 @@ import { UserFacingError } from "../api/http"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { ConnectionQuality, createLocalVideoTrack, DisconnectReason, LocalAudioTrack, LocalVideoTrack, Room, RoomEvent, Track, VideoQuality, type Participant, type RemoteParticipant, type RemoteTrack } from "livekit-client"
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
-import { callLink, declineCall, endMeeting, inviteToCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
+import { callLink, declineCall, endMeeting, inviteToCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall, loadLiveCalls } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { devicePreferences, microphoneOptions, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
@@ -1243,6 +1243,23 @@ export function dismissStartedCall(callUlid: string) {
 export async function joinStartedCall(call: StaffCall) {
     await rejoin(call.ulid, call.kind, false, call.conversation_name ?? "")
     dismissStartedCall(call.ulid)
+}
+
+export async function catchUpCalls() {
+    const known = [...calls.started.map((call) => call.ulid), ...(calls.incoming ? [calls.incoming.ulid] : [])]
+    const live = await loadLiveCalls().catch(() => null)
+    if (!live) {
+        return
+    }
+    const gone = known.filter((ulid) => !live.data.some((call) => call.ulid === ulid))
+    calls.started = calls.started.filter((call) => !gone.includes(call.ulid))
+    if (calls.incoming && gone.includes(calls.incoming.ulid)) {
+        calls.incoming = null
+        stopRinging()
+        void closeRingWindow()
+        void discardPreparedCallWindow()
+    }
+    live.data.forEach(receiveCallEvent)
 }
 
 export function receiveCallEvent(call: StaffCall) {

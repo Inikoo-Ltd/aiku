@@ -117,6 +117,7 @@ fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWith
         call.notices.collect { notice ->
             val text = when (notice) {
                 VerbaCallNotice.BackgroundFailed -> R.string.verba_call_background_failed
+                VerbaCallNotice.CameraFailed -> R.string.verba_call_camera_failed
                 VerbaCallNotice.PictureFailed -> R.string.verba_call_background_picture_failed
                 VerbaCallNotice.AudioOnlyCamera -> R.string.verba_call_audio_only_camera
             }

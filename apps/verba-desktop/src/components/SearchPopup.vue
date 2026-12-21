@@ -248,7 +248,7 @@ const messageRows = computed<Row[]>(() => {
         key: `verba-hit-${hit.message_id}`,
         group: phrase("Messages"),
         title: hit.text,
-        detail: `${hit.author ?? t("Someone")} · ${placeText(verbaHitPlace(hit))}`,
+        detail: `${hit.author ? personName(hit.user_id, hit.author) : t("Someone")} · ${placeText(verbaHitPlace(hit))}`,
         html: withMarks(hit.text, wordsOf(words.value)),
         when: whenOf(hit.sent_at),
         person: hit.user_id ? { id: hit.user_id, name: hit.author ?? "" } : undefined,

@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Automatyczna głośność</string>
     <string name="verba_call_lock_note">Oczekujący goście zostaną odrzuceni i nikt nowy nie może poprosić o dołączenie. Współpracownicy nadal mogą dołączyć.</string>
     <string name="verba_call_locked_note">Zablokowane: nikt nowy nie może poprosić o dołączenie. Współpracownicy nadal mogą dołączyć.</string>
+    <string name="verba_call_camera_failed">Nie udało się uruchomić kamery. Może jej używać inna aplikacja.</string>
 </resources>

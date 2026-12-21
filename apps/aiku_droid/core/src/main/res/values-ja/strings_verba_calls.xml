@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">自動音量</string>
     <string name="verba_call_lock_note">待機中のゲストは参加を断られ、新しい人は参加をリクエストできなくなります。同僚は引き続き参加できます。</string>
     <string name="verba_call_locked_note">ロック中：新しい人は参加をリクエストできません。同僚は引き続き参加できます。</string>
+    <string name="verba_call_camera_failed">カメラを起動できませんでした。別のアプリが使用している可能性があります。</string>
 </resources>

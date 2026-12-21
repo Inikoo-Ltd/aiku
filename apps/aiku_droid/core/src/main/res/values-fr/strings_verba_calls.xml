@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Volume automatique</string>
     <string name="verba_call_lock_note">Les invités en attente sont refusés et personne de nouveau ne peut demander à rejoindre. Les collègues peuvent toujours rejoindre.</string>
     <string name="verba_call_locked_note">Verrouillée : personne de nouveau ne peut demander à rejoindre. Les collègues peuvent toujours rejoindre.</string>
+    <string name="verba_call_camera_failed">Impossible de démarrer la caméra. Elle est peut-être utilisée par une autre app.</string>
 </resources>

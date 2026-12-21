@@ -1,6 +1,417 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Verba may not use your microphone. Allow it in the system privacy settings, then try again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba няма достъп до микрофона ви. Разрешете го в системните настройки за поверителност и опитайте отново."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba nemá přístup k mikrofonu. Povolte ho v systémovém nastavení soukromí a zkuste to znovu."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba darf dein Mikrofon nicht verwenden. Erlaube es in den Datenschutzeinstellungen des Systems und versuche es erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba no puede usar tu micrófono. Permítelo en la configuración de privacidad del sistema e inténtalo de nuevo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba ne peut pas utiliser votre micro. Autorisez-le dans les paramètres de confidentialité du système, puis réessayez."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba आपके माइक्रोफ़ोन का इस्तेमाल नहीं कर सकता। सिस्टम की गोपनीयता सेटिंग में इसकी अनुमति दें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba ne smije koristiti vaš mikrofon. Dopustite to u postavkama privatnosti sustava i pokušajte ponovno."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "A Verba nem használhatja a mikrofont. Engedélyezze a rendszer adatvédelmi beállításaiban, majd próbálja újra."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba tidak boleh memakai mikrofon Anda. Izinkan di pengaturan privasi sistem, lalu coba lagi."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba non può usare il tuo microfono. Consentilo nelle impostazioni della privacy del sistema e riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba はマイクを使用できません。システムのプライバシー設定で許可してから、もう一度お試しください。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba nedrīkst izmantot jūsu mikrofonu. Atļaujiet to sistēmas privātuma iestatījumos un mēģiniet vēlreiz."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba ले तपाईंको माइक्रोफोन प्रयोग गर्न पाउँदैन। प्रणालीको गोपनीयता सेटिङमा अनुमति दिनुहोस्, अनि फेरि प्रयास गर्नुहोस्।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba mag je microfoon niet gebruiken. Sta het toe in de privacyinstellingen van het systeem en probeer het opnieuw."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba nie może używać mikrofonu. Zezwól na to w systemowych ustawieniach prywatności i spróbuj ponownie."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "O Verba não pode usar o seu microfone. Permita-o nas definições de privacidade do sistema e tente novamente."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba nu are voie să folosească microfonul. Permite acest lucru în setările de confidențialitate ale sistemului, apoi încearcă din nou."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba nemá prístup k mikrofónu. Povoľte ho v systémových nastaveniach súkromia a skúste to znova."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba får inte använda din mikrofon. Tillåt det i systemets integritetsinställningar och försök igen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba mikrofonunuzu kullanamıyor. Sistemin gizlilik ayarlarından izin verip tekrar deneyin."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba не може використовувати мікрофон. Дозвольте це в системних налаштуваннях конфіденційності й спробуйте ще раз."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Verba 无法使用你的麦克风。请在系统隐私设置中允许，然后重试。"
+          }
+        }
+      }
+    },
+    "Your microphone could not be turned on.": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Микрофонът ви не можа да се включи."
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mikrofon se nepodařilo zapnout."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Dein Mikrofon konnte nicht eingeschaltet werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "No se pudo encender tu micrófono."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Impossible d'allumer votre micro."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "आपका माइक्रोफ़ोन चालू नहीं हो सका।"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mikrofon se nije mogao uključiti."
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nem sikerült bekapcsolni a mikrofont."
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mikrofon Anda tidak bisa dinyalakan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Impossibile accendere il microfono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "マイクをオンにできませんでした。"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mikrofonu neizdevās ieslēgt."
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "तपाईंको माइक्रोफोन खोल्न सकिएन।"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Je microfoon kon niet worden ingeschakeld."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nie udało się włączyć mikrofonu."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Não foi possível ligar o microfone."
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Microfonul nu a putut fi pornit."
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mikrofón sa nepodarilo zapnúť."
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Det gick inte att slå på mikrofonen."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Mikrofonunuz açılamadı."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Не вдалося ввімкнути мікрофон."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "无法打开麦克风。"
+          }
+        }
+      }
+    },
+    "Won, but could not be applied": {
+      "extractionState": "manual",
+      "localizations": {
+        "bg": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Спечели, но не можа да бъде приложено"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vyhrálo, ale nepodařilo se použít"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gewonnen, konnte aber nicht angewendet werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ganó, pero no se pudo aplicar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gagné, mais n'a pas pu être appliqué"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "जीता, पर लागू नहीं हो सका"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Pobijedilo, ali nije moglo biti primijenjeno"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Nyert, de nem sikerült alkalmazni"
+          }
+        },
+        "id": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Menang, tetapi tidak dapat diterapkan"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ha vinto, ma non è stato possibile applicarlo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "可決しましたが、適用できませんでした"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Uzvarēja, bet nevarēja piemērot"
+          }
+        },
+        "ne": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "जित्यो, तर लागू गर्न सकिएन"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Gewonnen, maar kon niet worden toegepast"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Wygrała, ale nie udało się zastosować"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Ganhou, mas não foi possível aplicar"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Câștigat, dar nu a putut fi aplicat"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vyhralo, ale nepodarilo sa použiť"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Vann, men kunde inte tillämpas"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Kazandı, ancak uygulanamadı"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "Перемогло, але не вдалося застосувати"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "needs_review",
+            "value": "已胜出，但无法应用"
+          }
+        }
+      }
+    },
     " (next day)": {
       "extractionState": "manual",
       "localizations": {

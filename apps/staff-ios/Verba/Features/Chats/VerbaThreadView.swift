@@ -34,13 +34,13 @@ struct VerbaThreadView: View {
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
         .onAppear {
-            store.openedThread(in: chatID)
+            store.openedThread(of: messageID, in: chatID)
             if store.replies(to: messageID).isEmpty && !isDeskThread {
                 isComposing = true
             }
         }
         .onDisappear {
-            store.closedThread(in: chatID)
+            store.closedThread(of: messageID, in: chatID)
         }
         .verbaReconnect {
             await store.loadThread(of: messageID, in: chatID)

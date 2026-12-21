@@ -12,6 +12,7 @@ struct VerbaPushMessage: Equatable, Sendable {
     let slackChannelID: Int?
     let isMeeting: Bool
     let isInThread: Bool
+    let threadTS: String?
 
     init(userInfo: [AnyHashable: Any]) {
         type = Self.text(userInfo["type"])
@@ -22,6 +23,7 @@ struct VerbaPushMessage: Equatable, Sendable {
         slackChannelID = Self.text(userInfo["slack_channel"]).flatMap { Int($0) }
         isMeeting = Self.text(userInfo["is_meeting"]) == "1"
         isInThread = Self.text(userInfo["in_thread"]) == "1"
+        threadTS = Self.text(userInfo["thread_ts"])
     }
 
     var isVerba: Bool {

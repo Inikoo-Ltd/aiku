@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Automatska glasnoća</string>
     <string name="verba_call_lock_note">Gosti koji čekaju bit će odbijeni i nitko novi ne može zatražiti pridruživanje. Kolege se i dalje mogu pridružiti.</string>
     <string name="verba_call_locked_note">Zaključano: nitko novi ne može zatražiti pridruživanje. Kolege se i dalje mogu pridružiti.</string>
+    <string name="verba_call_camera_failed">Kamera se nije mogla pokrenuti. Možda je koristi druga aplikacija.</string>
 </resources>

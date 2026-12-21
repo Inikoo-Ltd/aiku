@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Volum automat</string>
     <string name="verba_call_lock_note">Oaspeții care așteaptă sunt refuzați și nimeni nou nu poate cere să se alăture. Colegii se pot alătura în continuare.</string>
     <string name="verba_call_locked_note">Blocată: nimeni nou nu poate cere să intre. Colegii pot intra în continuare.</string>
+    <string name="verba_call_camera_failed">Camera nu a putut fi pornită. Este posibil să fie folosită de altă aplicație.</string>
 </resources>

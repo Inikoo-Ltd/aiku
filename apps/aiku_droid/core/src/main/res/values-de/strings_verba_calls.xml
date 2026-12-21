@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Automatische Lautstärke</string>
     <string name="verba_call_lock_note">Wartende Gäste werden abgewiesen und niemand Neues kann um Teilnahme bitten. Kollegen können weiterhin beitreten.</string>
     <string name="verba_call_locked_note">Gesperrt: Niemand Neues kann um Teilnahme bitten. Kollegen können weiterhin beitreten.</string>
+    <string name="verba_call_camera_failed">Die Kamera konnte nicht gestartet werden. Sie wird möglicherweise von einer anderen App verwendet.</string>
 </resources>

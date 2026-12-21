@@ -7,7 +7,7 @@ import { faArrowRight, faLock, faTimes } from "../icons"
 import { plainTextOf } from "../state/messageText"
 import { slackNodesText } from "../state/mrkdwn"
 import { highlighted, hitWhen, type HitPlace } from "../state/searchLabels"
-import { coworkerById } from "../state/verba"
+import { coworkerById, personName } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import VOpsIcon from "./VOpsIcon.vue"
@@ -47,7 +47,7 @@ async function load() {
             const messages = await loadMessages(result.hit.conversation_ulid, { beforeId: result.hit.message_id + 1, marksRead: false })
             lines.value = messages.slice(-(LINES_BEFORE + 1)).map((message) => ({
                 key: `m${message.id}`,
-                author: message.user_name,
+                author: personName(message.user_id, message.user_name),
                 authorId: message.user_id,
                 avatarUrl: coworkerById(message.user_id)?.avatar?.original ?? null,
                 at: message.created_at ?? "",
@@ -60,7 +60,7 @@ async function load() {
             const position = Math.max(0, sorted.findIndex((message) => message.ts === result.hit.ts))
             lines.value = sorted.slice(Math.max(0, position - LINES_BEFORE), position + LINES_AFTER + 1).map((message) => ({
                 key: `s${message.ts}`,
-                author: message.author?.name ?? "Slack",
+                author: message.author?.name ? personName(message.author.user_id, message.author.name) : "Slack",
                 authorId: message.author?.user_id ?? 0,
                 avatarUrl: avatarOf(message.author?.avatar),
                 at: message.sent_at ?? new Date(Number(message.ts) * 1000).toISOString(),

@@ -1038,6 +1038,7 @@ struct VerbaUploadFile: Hashable, Sendable {
     let name: String
     let mimeType: String
     let data: Data
+    let uploadID = UUID().uuidString.lowercased()
 
     private var fileExtension: String {
         (name as NSString).pathExtension.lowercased()
@@ -1050,6 +1051,16 @@ struct VerbaUploadFile: Hashable, Sendable {
     var verbaByteLimit: Int {
         if isChunkedVideo { return Self.chunkedVideoBytes }
         return Self.wholeVideoExtensions.contains(fileExtension) ? Self.wholeVideoBytes : Self.verbaFileBytes
+    }
+}
+
+private extension APIError {
+    var isPassing: Bool {
+        switch self {
+        case .offline, .invalidResponse: true
+        case .http(let statusCode): statusCode >= 500
+        default: false
+        }
     }
 }
 
@@ -1638,7 +1649,7 @@ struct VerbaAPI: Sendable {
     }
 
     private func uploadVideoInChunks(ulid: String, video: VerbaUploadFile) async throws -> String {
-        let uploadID = UUID().uuidString.lowercased()
+        let uploadID = video.uploadID
         var offset = 0
         repeat {
             let end = min(offset + VerbaUploadFile.videoChunkBytes, video.data.count)
@@ -1674,7 +1685,11 @@ struct VerbaAPI: Sendable {
         while state.state == "relaying" {
             guard Date() < giveUpAt else { throw APIError.rejected(message: L10n.formatInSavedLanguage("Slack is taking too long with this file. Try again.")) }
             try await Task.sleep(for: .seconds(2))
-            state = try await client.send(Endpoint(path: path("slack/\(channelID)/large-files/\(started.upload)")), as: VerbaAPILargeUploadState.self)
+            do {
+                state = try await client.send(Endpoint(path: path("slack/\(channelID)/large-files/\(started.upload)")), as: VerbaAPILargeUploadState.self)
+            } catch let error as APIError where error.isPassing {
+                continue
+            }
         }
         guard state.state == "done", let fileID = state.fileId else {
             throw APIError.rejected(message: state.error ?? L10n.formatInSavedLanguage("Slack did not accept this file. Try again."))

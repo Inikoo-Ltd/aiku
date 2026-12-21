@@ -128,6 +128,7 @@ final class VerbaStore {
     private var unreadByHand: Set<String> = []
     private(set) var openChatID: String?
     private(set) var openThreadChatID: String?
+    @ObservationIgnored private var openThreadID: Int?
     private var slackTSByMessageID: [Int: String] = [:]
     private let api = VerbaAPI()
 
@@ -153,9 +154,6 @@ final class VerbaStore {
                 await performRefresh()
             } while needsAnotherRefresh
             refreshTask = nil
-            if hasLoaded {
-                VerbaPush.shared.clearDeliveredAndRead()
-            }
         }
         refreshTask = task
         await task.value
@@ -196,6 +194,7 @@ final class VerbaStore {
         isLoading = true
         defer { isLoading = false }
         let changesBefore = settingsChanges
+        let startedAt = refreshStartedAt
         do {
             async let settingsAnswer = api.settings()
             async let conversationsAnswer = api.conversations()
@@ -221,6 +220,9 @@ final class VerbaStore {
             }
             loadProblem = nil
             hasLoaded = true
+            if desks != nil, directUnread != nil {
+                VerbaPush.shared.clearDeliveredAndRead(shownBefore: startedAt)
+            }
             await acknowledgeDelivery()
         } catch where error.isCancellation {
             return
@@ -430,14 +432,21 @@ final class VerbaStore {
         }
     }
 
-    func openedThread(in chatID: String) {
+    func openedThread(of messageID: Int, in chatID: String) {
         openThreadChatID = chatID
+        openThreadID = messageID
     }
 
-    func closedThread(in chatID: String) {
-        if openThreadChatID == chatID {
+    func closedThread(of messageID: Int, in chatID: String) {
+        if openThreadChatID == chatID, openThreadID == messageID {
             openThreadChatID = nil
+            openThreadID = nil
         }
+    }
+
+    func isThreadOnScreen(_ threadTS: String?, in chatID: String) -> Bool {
+        guard let threadTS, openThreadChatID == chatID, let openThreadID else { return false }
+        return slackTSByMessageID[openThreadID] == threadTS
     }
 
     func isOnScreen(_ chatID: String) -> Bool {

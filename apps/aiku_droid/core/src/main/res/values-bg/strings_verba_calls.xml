@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Автоматична сила на звука</string>
     <string name="verba_call_lock_note">Чакащите гости се отпращат и никой нов не може да поиска да се присъедини. Колегите все още могат да се присъединят.</string>
     <string name="verba_call_locked_note">Заключена: никой нов не може да поиска да се присъедини. Колегите все още могат да се присъединят.</string>
+    <string name="verba_call_camera_failed">Камерата не можа да се стартира. Може да се използва от друго приложение.</string>
 </resources>

@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Automatisch volume</string>
     <string name="verba_call_lock_note">Wachtende gasten worden geweigerd en niemand nieuw kan vragen om deel te nemen. Collega’s kunnen nog steeds deelnemen.</string>
     <string name="verba_call_locked_note">Vergrendeld: niemand nieuw kan vragen om deel te nemen. Collega’s kunnen nog steeds deelnemen.</string>
+    <string name="verba_call_camera_failed">De camera kon niet worden gestart. Mogelijk wordt hij door een andere app gebruikt.</string>
 </resources>

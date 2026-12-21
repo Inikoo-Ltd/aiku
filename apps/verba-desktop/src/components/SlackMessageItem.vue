@@ -13,6 +13,7 @@ import ReactionsDialog from "./ReactionsDialog.vue"
 import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
+import { slackTextToBox } from "../state/verbaMarkup"
 import { directDeskIds, discardSlackLocalMessage, markSlackUnreadFrom, markSlackVoicePlayed, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import EveryoneConfirmDialog from "./EveryoneConfirmDialog.vue"
@@ -95,6 +96,7 @@ const threadParentPreview = computed(() => {
     return firstLine.length > 90 ? `${firstLine.slice(0, 90)}…` : firstLine
 })
 const editText = ref<string | null>(null)
+const editPeople = computed(() => [...(verba.slackHeaders[props.channelId]?.write?.people ?? []), { id: "!here", label: "here" }, { id: "!channel", label: "channel" }])
 const isSavingEdit = ref(false)
 const editProblem = ref<string | null>(null)
 
@@ -103,7 +105,7 @@ async function startEdit() {
     problem.value = null
     try {
         editProblem.value = null
-        editText.value = await loadOwnSlackText(props.channelId, props.message.ts)
+        editText.value = slackTextToBox(await loadOwnSlackText(props.channelId, props.message.ts), editPeople.value)
     } catch (error) {
         problem.value = firstProblemOf(error)
     }
@@ -239,7 +241,7 @@ function onBodyClick(event: MouseEvent) {
             </div>
             <button v-if="isThreadReplyInChannel" type="button" class="thread-origin" @click="emit('thread', message)">{{ t("replied to a thread:") }} <strong v-if="threadParentPreview">{{ threadParentPreview }}</strong></button>
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
-            <InlineMessageEditor v-else-if="editText !== null" :text="editText" mode="slack" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="editText = null" />
+            <InlineMessageEditor v-else-if="editText !== null" :text="editText" mode="slack" :people="editPeople" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="editText = null" />
             <img v-else-if="gifUrl" :src="gifUrl" alt="GIF" class="gif" loading="lazy">
             <div v-else-if="nodes" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" :plain-mentions="isOneToOne" /></div>
             <div v-else-if="text" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />

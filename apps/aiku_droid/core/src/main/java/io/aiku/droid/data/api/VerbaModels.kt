@@ -481,6 +481,8 @@ data class VerbaSlackMessages(
 )
 
 data class VerbaUpload(val name: String, val mimeType: String, val sizeBytes: Long?, val open: () -> java.io.InputStream?) {
+    val uploadId: String by lazy { java.util.UUID.randomUUID().toString() }
+
     val isVideo: Boolean get() = mimeType.startsWith("video/") || name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
 
     val isChunkedVideo: Boolean get() = sizeBytes != null && name.length <= MAX_NAME_LENGTH && name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS

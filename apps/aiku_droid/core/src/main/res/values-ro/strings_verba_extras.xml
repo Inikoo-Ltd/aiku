@@ -268,4 +268,5 @@
     <string name="verba_desk_description_changed">Descriere schimbată</string>
     <string name="verba_ops_closed_title">Conectați-vă contul Slack la Verba pentru a folosi V·Ops</string>
     <string name="verba_ops_closed_body">Mesajele și butoanele de sarcini se deschid din nou imediat ce vă conectați. Durează un minut.</string>
+    <string name="verba_team_votes_refused">Câștigat, dar nu a putut fi aplicat</string>
 </resources>

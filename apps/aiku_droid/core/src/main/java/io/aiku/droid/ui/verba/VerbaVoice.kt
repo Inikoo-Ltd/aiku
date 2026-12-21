@@ -84,27 +84,54 @@ object VerbaVoiceFormat {
 
 @Composable
 fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color) {
+    val client = LocalVerbaClient.current
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val myId = hub.settings?.userId?.takeIf { it > 0 } ?: LocalStaff.current.userId
+    val scope = rememberCoroutineScope()
+    var hasMarkedListened by remember { mutableStateOf(myId in voice.listenedBy) }
+    VerbaAudioPlayer(
+        id = message.id.toString(),
+        url = voice.url,
+        totalSeconds = voice.duration?.toLong() ?: 0L,
+        textColour = textColour,
+        modifier = Modifier.width(VOICE_WIDTH),
+        onPlayed = {
+            if (message.userId != myId && !hasMarkedListened) {
+                hasMarkedListened = true
+                scope.launch {
+                    when (val slackId = VerbaDirectSlackRules.slackIdOf(message.id)) {
+                        null -> client.markVoiceListened(message.id)
+                        else -> client.markSlackVoiceListened(slackId)
+                    }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+fun VerbaAudioPlayer(id: String, url: String, totalSeconds: Long, textColour: Color, modifier: Modifier = Modifier, isKept: Boolean = true, onPlayed: () -> Unit = {}) {
     val colors = LocalAikuColors.current
     val context = LocalContext.current
     val client = LocalVerbaClient.current
     val toasts = LocalToasts.current
     val resources = LocalResources.current
-    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
-    val myId = hub.settings?.userId?.takeIf { it > 0 } ?: LocalStaff.current.userId
     val scope = rememberCoroutineScope()
+    val target = remember(id) { File(File(context.cacheDir, VOICE_CACHE), "$id.${VerbaVoiceFormat.EXTENSION}") }
     var player by remember { mutableStateOf<MediaPlayer?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var isPreparing by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
-    var hasMarkedListened by remember { mutableStateOf(myId in voice.listenedBy) }
     var speed by remember { mutableFloatStateOf(VerbaVoiceFormat.SPEEDS.first()) }
     val applySpeed = { playing: MediaPlayer -> runCatching { playing.playbackParams = playing.playbackParams.setSpeed(speed) } }
-    val totalSeconds = voice.duration?.toLong() ?: 0L
 
-    DisposableEffect(message.id) {
+    DisposableEffect(id) {
         onDispose {
             player?.release()
             player = null
+            if (!isKept) {
+                target.delete()
+            }
         }
     }
     LaunchedEffect(isPlaying) {
@@ -119,15 +146,7 @@ fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color
         ready.start()
         applySpeed(ready)
         isPlaying = true
-        if (message.userId != myId && !hasMarkedListened) {
-            hasMarkedListened = true
-            scope.launch {
-                when (val slackId = VerbaDirectSlackRules.slackIdOf(message.id)) {
-                    null -> client.markVoiceListened(message.id)
-                    else -> client.markSlackVoiceListened(slackId)
-                }
-            }
-        }
+        onPlayed()
     }
     val toggle = {
         val current = player
@@ -140,8 +159,7 @@ fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color
             !isPreparing -> {
                 isPreparing = true
                 scope.launch {
-                    val target = File(File(context.cacheDir, VOICE_CACHE), "${message.id}.${VerbaVoiceFormat.EXTENSION}")
-                    val download = if (target.exists() && target.length() > 0) AttachmentDownload.Saved(target, null) else client.download(voice.url, target)
+                    val download = if (target.exists() && target.length() > 0) AttachmentDownload.Saved(target, null) else client.download(url, target)
                     if (download is AttachmentDownload.Saved) {
                         try {
                             val created = MediaPlayer().apply {
@@ -170,7 +188,7 @@ fun VerbaVoicePlayer(message: VerbaMessage, voice: VerbaVoice, textColour: Color
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.width(VOICE_WIDTH),
+        modifier = modifier,
     ) {
         HeaderlessIcon(
             icon = if (isPlaying) R.drawable.ic_ui_pause else R.drawable.ic_verba_play,

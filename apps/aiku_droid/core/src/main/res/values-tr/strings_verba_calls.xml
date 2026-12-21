@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Otomatik ses düzeyi</string>
     <string name="verba_call_lock_note">Bekleyen misafirler geri çevrilir ve yeni kimse katılma isteği gönderemez. İş arkadaşları yine de katılabilir.</string>
     <string name="verba_call_locked_note">Kilitli: yeni kimse katılma isteği gönderemez. İş arkadaşları yine de katılabilir.</string>
+    <string name="verba_call_camera_failed">Kamera başlatılamadı. Başka bir uygulama tarafından kullanılıyor olabilir.</string>
 </resources>

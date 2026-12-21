@@ -248,7 +248,7 @@ data class VerbaCallUiState(
     val chat: List<VerbaChatLine> = emptyList(),
     val chatUnread: Int = 0,
     val lastSpeaker: String? = null,
-    val isSharerDrawingOff: Boolean = false,
+    val drawingOffBy: Set<String> = emptySet(),
     val marksVersion: Long = 0,
     val layout: VerbaCallLayout = VerbaCallLayout.Grid,
     val pinned: String? = null,
@@ -257,12 +257,13 @@ data class VerbaCallUiState(
     val isLeftAlone: Boolean
         get() = phase == VerbaCallPhase.InCall && !isReconnecting && hasMetOthers && call?.isDirect == true && call.answeredAt != null && people.none { !it.isLocal }
     val markedScreen: String? get() = sharedScreen?.identity
+    val isSharerDrawingOff: Boolean get() = markedScreen in drawingOffBy
     val canDraw: Boolean get() = markedScreen != null && !isSharerDrawingOff
 }
 
 data class VerbaCameraPreview(val video: VideoTrack? = null)
 
-enum class VerbaCallNotice { BackgroundFailed, PictureFailed, AudioOnlyCamera }
+enum class VerbaCallNotice { BackgroundFailed, CameraFailed, PictureFailed, AudioOnlyCamera }
 
 enum class VerbaChatSend { Sent, TooFast, NotSent }
 
@@ -365,6 +366,7 @@ class VerbaCallEngine(
     private var strokeJob: Job? = null
     private var lastStrokePoint: Pair<Float, Float>? = null
     private var markedScreen: String? = null
+    private var sharingBefore: Set<String> = emptySet()
     private var hasLeft = false
     private var wasCameraOnBeforeBackground = false
     private var startedActivities = 0
@@ -679,15 +681,15 @@ class VerbaCallEngine(
 
     private fun receiveMark(identity: String, name: String, payload: ByteArray) {
         val mark = VerbaMarks.read(payload) ?: return
+        if (mark is VerbaMark.DrawingOff) {
+            if (mark.screen == identity) {
+                mutableState.update { it.copy(drawingOffBy = if (mark.isOff) it.drawingOffBy + identity else it.drawingOffBy - identity) }
+            }
+            return
+        }
         val current = mutableState.value
         val screen = current.markedScreen ?: return
         if (mark.screen != screen) {
-            return
-        }
-        if (mark is VerbaMark.DrawingOff) {
-            if (identity == screen) {
-                mutableState.update { it.copy(isSharerDrawingOff = mark.isOff) }
-            }
             return
         }
         if (current.isSharerDrawingOff && identity != screen) {
@@ -747,7 +749,7 @@ class VerbaCallEngine(
             }
             if (track == null) {
                 mutableState.update { it.copy(cameraPreview = null) }
-                noticeChannel.trySend(VerbaCallNotice.BackgroundFailed)
+                noticeChannel.trySend(cameraProblem)
                 return@launch
             }
             previewTrack = track
@@ -1014,11 +1016,17 @@ class VerbaCallEngine(
                 lastSpeaker = speaker ?: it.lastSpeaker,
             )
         }
+        val sharing = current.remoteParticipants.values.filter { it.getTrackPublication(Track.Source.SCREEN_SHARE) != null }.mapNotNull { it.identity?.value }.toSet()
+        val stopped = sharingBefore - sharing
+        sharingBefore = sharing
+        if (stopped.isNotEmpty()) {
+            mutableState.update { it.copy(drawingOffBy = it.drawingOffBy - stopped) }
+        }
         val screen = mutableState.value.markedScreen
         if (screen != markedScreen) {
             markedScreen = screen
             marks.clear()
-            mutableState.update { it.copy(isSharerDrawingOff = false, marksVersion = it.marksVersion + 1) }
+            mutableState.update { it.copy(marksVersion = it.marksVersion + 1) }
         }
     }
 
@@ -1052,6 +1060,7 @@ class VerbaCallEngine(
 
     private suspend fun cameraTrackFor(current: Room): LocalVideoTrack? {
         val choice = mutableState.value.background
+        cameraProblem = VerbaCallNotice.BackgroundFailed
         val processor = runCatching { processorFor() }.getOrNull()
         if (processor == null && choice != VerbaCallBackground.None) {
             return null
@@ -1059,6 +1068,7 @@ class VerbaCallEngine(
         if (processor != null && !applyBackground(processor, choice)) {
             return null
         }
+        cameraProblem = VerbaCallNotice.CameraFailed
         val preset = VerbaDataModes.cameraPreset(mutableState.value.dataMode, mutableState.value.isMetered)
         val position = if (mutableState.value.isFrontCamera) CameraPosition.FRONT else CameraPosition.BACK
         val track = runCatching {
@@ -1092,8 +1102,10 @@ class VerbaCallEngine(
     private suspend fun cameraFailed(current: Room) {
         runCatching { current.localParticipant.setCameraEnabled(false) }
         mutableState.update { it.copy(isCameraOn = false) }
-        noticeChannel.trySend(VerbaCallNotice.BackgroundFailed)
+        noticeChannel.trySend(cameraProblem)
     }
+
+    private var cameraProblem = VerbaCallNotice.CameraFailed
 
     private fun processorFor(): VerbaBackgroundProcessor =
         backgroundProcessor ?: VerbaBackgroundProcessor().also { backgroundProcessor = it }

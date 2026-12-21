@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">Volume otomatis</string>
     <string name="verba_call_lock_note">Tamu yang menunggu ditolak dan tidak ada orang baru yang dapat meminta bergabung. Rekan kerja tetap dapat bergabung.</string>
     <string name="verba_call_locked_note">Terkunci: tidak ada orang baru yang dapat meminta bergabung. Rekan kerja tetap dapat bergabung.</string>
+    <string name="verba_call_camera_failed">Kamera tidak bisa dinyalakan. Mungkin sedang dipakai aplikasi lain.</string>
 </resources>

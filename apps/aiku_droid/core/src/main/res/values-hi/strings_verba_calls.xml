@@ -167,4 +167,5 @@
     <string name="verba_call_automatic_volume">स्वचालित आवाज़ स्तर</string>
     <string name="verba_call_lock_note">प्रतीक्षा कर रहे मेहमानों को लौटा दिया जाता है और कोई नया व्यक्ति जुड़ने का अनुरोध नहीं कर सकता। सहकर्मी अब भी जुड़ सकते हैं।</string>
     <string name="verba_call_locked_note">लॉक है: कोई नया व्यक्ति जुड़ने का अनुरोध नहीं कर सकता। सहकर्मी अब भी जुड़ सकते हैं।</string>
+    <string name="verba_call_camera_failed">कैमरा शुरू नहीं हो सका। हो सकता है कोई दूसरा ऐप इसका उपयोग कर रहा हो।</string>
 </resources>

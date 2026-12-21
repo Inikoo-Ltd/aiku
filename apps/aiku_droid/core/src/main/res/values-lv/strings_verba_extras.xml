@@ -268,4 +268,5 @@
     <string name="verba_desk_description_changed">Apraksts mainīts</string>
     <string name="verba_ops_closed_title">Savieno savu Slack ar Verba, lai izmantotu V·Ops</string>
     <string name="verba_ops_closed_body">Ziņojumi un uzdevumu pogas atkal atvērsies, tiklīdz savienosi. Tas aizņem minūti.</string>
+    <string name="verba_team_votes_refused">Uzvarēja, bet nevarēja piemērot</string>
 </resources>

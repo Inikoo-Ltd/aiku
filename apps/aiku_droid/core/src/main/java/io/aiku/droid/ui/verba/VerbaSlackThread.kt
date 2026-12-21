@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
@@ -148,6 +149,11 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
 
     SessionExpiredGuard(isExpired = state.isSessionExpired)
     LiveReconnectEffect { thread.load() }
+    val controller = LocalVerbaHub.current
+    LifecycleStartEffect(thread.channelId, thread.ts, controller) {
+        controller.openThread(thread.channelId, thread.ts)
+        onStopOrDispose { controller.closeThread(thread.channelId, thread.ts) }
+    }
     LaunchedEffect(liveChannels, lifecycleOwner) {
         if (liveChannels.isEmpty()) {
             return@LaunchedEffect

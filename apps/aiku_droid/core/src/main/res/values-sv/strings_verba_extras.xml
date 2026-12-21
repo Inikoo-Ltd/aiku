@@ -262,4 +262,5 @@
     <string name="verba_desk_description_changed">Beskrivningen ändrad</string>
     <string name="verba_ops_closed_title">Anslut ditt Slack till Verba för att använda V·Ops</string>
     <string name="verba_ops_closed_body">Meddelanden och uppgiftsknappar öppnas igen så fort du ansluter. Det tar en minut.</string>
+    <string name="verba_team_votes_refused">Vann, men kunde inte tillämpas</string>
 </resources>

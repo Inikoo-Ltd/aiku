@@ -1,6 +1,6 @@
 import { t } from "../i18n"
 import { UserFacingError } from "../api/http"
-import { computed, reactive, watch } from "vue"
+import { computed, reactive, watch, ref } from "vue"
 import type { DirectRoutePage, Avatar, Conversation, Coworker, MembersChange, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
 import {
     archiveConversation,
@@ -55,8 +55,8 @@ import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
 import { connectLive, liveState, type LiveConnection } from "../live/liveConnection"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import { applySidebarTheme } from "../theme/themes"
-import { loadLiveCalls, type StaffCall } from "../api/calls"
-import { nameChatsWith, receiveCallEvent, resetCalls } from "./calls"
+import type { StaffCall } from "../api/calls"
+import { nameChatsWith, receiveCallEvent, resetCalls, catchUpCalls } from "./calls"
 import { callsEveryoneIn, mentionsIn, setPersonNamer, slackNodesText } from "./mrkdwn"
 import { clearDrafts, heldReplies, loadDrafts } from "./drafts"
 import { session } from "../session/session"
@@ -157,7 +157,7 @@ function checkCallsWhileOffline() {
         return
     }
     isCheckingCalls = true
-    void loadLiveCalls().then((live) => live.data.forEach(receiveCallEvent)).catch(() => undefined).finally(() => (isCheckingCalls = false))
+    void catchUpCalls().finally(() => (isCheckingCalls = false))
 }
 let lastTypingSentAt = 0
 
@@ -629,6 +629,7 @@ watch(liveState, (state, previous) => {
         reloadConversationsSoon()
         reloadDesksSoon()
         void catchUpActiveChat().catch(() => undefined)
+        void catchUpCalls()
     }
     hasBeenConnected = true
 })
@@ -968,7 +969,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
         }
         return
     }
-    if (payload.kind !== "new") {
+    if (payload.kind !== "new" || payload.in_thread) {
         return
     }
     const message = payload.message as SlackMessage | null
@@ -997,18 +998,25 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
     const isGroupDirect = isDirect && !desk.other_user_id
     const isWanted = (mentionsMe && wantsPopup("mention")) || (isDirect && wantsPopup(isGroupDirect ? "group" : "direct"))
-    if (isWanted && !desk.is_muted && !mutedDeskIds.value.has(desk.id)) {
+    const isThreadOnScreen = !isInStream && isSlackThreadOpen(channelId, message?.thread_ts)
+    if (isWanted && !isThreadOnScreen && !desk.is_muted && !mutedDeskIds.value.has(desk.id)) {
         const sender = message?.author?.name ? personName(message.author.user_id, message.author.name) : deskTitle(desk)
         void showPopup(sender, message ? notificationTextOf(slackNodesText(message.nodes)) || t("New message") : t("New message"), target)
     }
 }
 
-function receiveSlackNotice(notice: { channel_id: number, conversation_ulid?: string | null, is_direct: boolean, is_private: boolean, in_thread?: boolean, title: string, body: string }) {
-    if (notice.is_direct || !notice.is_private || !wantsPopup("mention")) {
+export const openSlackThread = ref<{ channelId: number, ts: string } | null>(null)
+
+const isSlackThreadOpen = (channelId: number, threadTs: string | null | undefined) => isChatVisible() && openSlackThread.value?.channelId === channelId && openSlackThread.value.ts === threadTs
+
+function receiveSlackNotice(notice: { channel_id: number, conversation_ulid?: string | null, kind?: "direct" | "group" | "mention", is_direct: boolean, is_private: boolean, thread_ts?: string | null, title: string, body: string }) {
+    const isShownElsewhere = notice.is_direct ? !notice.thread_ts : !notice.is_private
+    if (isShownElsewhere || !wantsPopup(notice.kind ?? "mention")) {
         return
     }
     const target: ChatTarget = notice.conversation_ulid && findConversation(notice.conversation_ulid) ? { kind: "verba", ulid: notice.conversation_ulid } : { kind: "slack", id: Number(notice.channel_id) }
-    if (notice.in_thread || !isReadingSlack(Number(notice.channel_id), target)) {
+    const isOnScreen = notice.thread_ts ? isSlackThreadOpen(Number(notice.channel_id), notice.thread_ts) : isReadingSlack(Number(notice.channel_id), target)
+    if (!isOnScreen) {
         void showPopup(notice.title, notice.body, target)
     }
 }
