@@ -1,5 +1,59 @@
 [
     {
+        "version": "0.2.33",
+        "date": "2026-12-21",
+        "title": "Verba works the same everywhere",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Messages",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Nothing you write gets lost.",
+                        "text": "Words, files and voice notes that could not be sent stay with their chat, and trying again never posts them twice."
+                    },
+                    {
+                        "lead": "Editing keeps your text as it is.",
+                        "text": "Signs such as & and > and the people you mention look right while you edit, and stay right after you save."
+                    },
+                    {
+                        "lead": "Polish & send stays in its chat.",
+                        "text": "If you switch to another chat while your text is being polished, it no longer goes there."
+                    }
+                ]
+            },
+            {
+                "heading": "Unread and notifications",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "One number in every app.",
+                        "text": "The number counts your direct messages and the times you are mentioned, in V·Desks you are in or starred. Muted chats and @channel no longer pop up."
+                    },
+                    {
+                        "lead": "Mentions in private V·Desks pop up.",
+                        "text": "So do answers in a thread you are part of, unless you already have it open."
+                    }
+                ]
+            },
+            {
+                "heading": "Calls",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "A lost connection no longer ends your call.",
+                        "text": "Verba keeps the call on screen and offers Rejoin while the others are still talking."
+                    },
+                    {
+                        "lead": "Rings stop when they should.",
+                        "text": "A call you answered on another device stops ringing here, and a second call during a call stays silent."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.32",
         "date": "2026-12-19",
         "title": "Online shows who is really there",
