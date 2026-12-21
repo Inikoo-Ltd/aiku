@@ -1632,12 +1632,36 @@ trait WithEbayApiRequest
         try {
             $endpoint = "/sell/inventory/v1/offer";
 
-            return $this->makeEbayRequest('get', $endpoint, [], $fields);
+            $response = $this->makeEbayRequest('get', $endpoint, [], $fields);
+
+            if (is_array(Arr::get($response, 'offers'))) {
+                [$response['offers'], $response['offersOnOtherMarketplaces']] = $this->splitOffersByMarketplace($response['offers']);
+            }
+
+            return $response;
         } catch (Exception $e) {
             Log::error('Get eBay Offers Error: '.$e->getMessage());
 
             return ['error' => $e->getMessage()];
         }
+    }
+
+    /**
+     * eBay answers every offer the account holds for a SKU, whichever marketplace the request names, and one
+     * account can serve channels on several marketplaces (PRE-221: eBay.co.uk and eBay.de). An offer on another
+     * marketplace belongs to another channel: it is never this channel's to read a price from, replace or delete.
+     *
+     * @param  array<int, array<string, mixed>>  $offers
+     * @return array{0: array<int, array<string, mixed>>, 1: array<int, array<string, mixed>>} this channel's offers, then the others
+     */
+    public function splitOffersByMarketplace(array $offers): array
+    {
+        $marketplaceId = Arr::get($this->getEbayConfig(), 'marketplace_id');
+
+        return collect($offers)
+            ->partition(fn ($offer) => blank($marketplaceId) || Arr::get($offer, 'marketplaceId', $marketplaceId) === $marketplaceId)
+            ->map(fn ($part) => $part->values()->all())
+            ->all();
     }
 
     /**
@@ -1678,7 +1702,7 @@ trait WithEbayApiRequest
                         continue;
                     }
 
-                    $offers = Arr::get($response->json(), 'offers', []);
+                    [$offers] = $this->splitOffersByMarketplace(Arr::get($response->json(), 'offers', []));
 
                     if (filled($offers)) {
                         $offersBySku[$sku] = $offers;
