@@ -183,6 +183,15 @@ class SlackChannel extends Model implements Auditable
     }
 
     /**
+     * A private channel moved to Verba (INI-722): read only as its V·Desk, but its files can still be copied from Slack with a
+     * member's own token, so a move made before they were copied can be completed.
+     */
+    public function scopeMovedPrivate(Builder $query): Builder
+    {
+        return $query->where('is_private', true)->where('is_public', false)->whereNull('direct_type')->where('is_ignored', false)->whereNull('deleted_in_slack_at')->whereNotNull('detached_at');
+    }
+
+    /**
      * Direct messages and group DMs brought by people who opted in (INI-431). Never part of kept() or keptPrivate(): they are
      * read by their members only, through directVisibleTo, and each message keeps its words only while its author has opted in.
      */

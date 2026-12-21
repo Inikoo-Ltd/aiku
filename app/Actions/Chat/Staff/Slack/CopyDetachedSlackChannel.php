@@ -240,6 +240,21 @@ class CopyDetachedSlackChannel
     }
 
     /**
+     * A file copied after its channel was moved (INI-722) joins the message already in the V·Desk. Only the files change:
+     * the words may have been edited in Verba since.
+     */
+    public function refreshFiles(SlackMessage $message): void
+    {
+        $conversation = $message->channel?->staffConversation;
+        if (!$conversation) {
+            return;
+        }
+        $files = SlackFile::where('slack_message_id', $message->id)->where('is_private', (bool) $message->channel->is_private)->get()->groupBy('slack_message_id');
+        $row   = $this->row($conversation, $message, FormatSlackMessages::make()->handle(collect([$message])), $files, []);
+        StaffMessage::withTrashed()->where('staff_conversation_id', $conversation->id)->where('slack_ts', $message->ts)->toBase()->update(['attachments' => $row['attachments']]);
+    }
+
+    /**
      * A Slack link with its own label keeps the address next to it, as Verba messages are plain text.
      *
      * @param  list<array<string, mixed>>  $nodes

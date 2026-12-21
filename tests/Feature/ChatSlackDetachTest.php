@@ -412,6 +412,29 @@ describe('moving a private channel to Verba, INI-722', function () {
         Http::assertNothingSent();
     });
 
+    test('files never copied before the move are still copied afterwards and join their message in the V·Desk', function () {
+        config(['services.slack.notifications.bot_user_oauth_token' => 'xoxb-test']);
+        \Illuminate\Support\Facades\Storage::fake(\App\Actions\Chat\Staff\Slack\CopySlackMessageFile::PRIVATE_DISK);
+        $file    = ['id' => "FLATE{$this->s}", 'name' => 'brief.pdf', 'mimetype' => 'application/pdf', 'size' => 14, 'url_private_download' => 'https://files.slack.com/files-pri/T1-F1/download/brief.pdf'];
+        $message = ($this->postPrivate)(1, ['user' => $this->memberId, 'text' => 'Brief', 'files' => [$file]]);
+        $this->reader->update(['employed_in_organisation_id' => $this->organisation->id]);
+        $this->artisan('slack:detach-channel', ['slackChannel' => $this->private->id, '--by' => $this->admin->username, '--allow-missing-files' => true])->assertExitCode(0);
+        $conversation = StaffConversation::where('slack_channel_id', $this->private->id)->sole();
+        expect(CopyDetachedSlackChannel::make()->handle($conversation->refresh()))->toBeTrue();
+        $copy = StaffMessage::where('staff_conversation_id', $conversation->id)->where('slack_ts', $message->ts)->sole();
+        expect($copy->attachments)->toBeNull();
+
+        expect(\App\Actions\Chat\Staff\Slack\CopySlackMessageFiles::make()->handle($this->private->refresh(), pause: 0, private: true))->toBe(['queued' => 1, 'recorded' => 0]);
+        Http::fake(['files.slack.com/*' => Http::response('%PDF-1.4 brief', 200, ['Content-Type' => 'application/pdf'])]);
+        \App\Actions\Chat\Staff\Slack\CopySlackMessageFile::run($message->refresh(), $file['id']);
+
+        expect($copy->refresh()->attachments[0]['name'])->toBe('brief.pdf')
+            ->and($copy->body)->toBe('Brief');
+        $download = fn (User $user) => actingAs($user)->get(route('grp.chat.staff.messages.attachments.show', ['staffMessage' => $copy->id, 'index' => 0]));
+        expect($download($this->member)->assertOk()->streamedContent())->toBe('%PDF-1.4 brief');
+        $download($this->typed)->assertNotFound();
+    });
+
     test('never from a request, not even by a Verba admin or a member; the command takes Verba admins only, never a DM', function () {
         actingAs($this->admin)->getJson(route('grp.chat.staff.slack.detach.show', $this->private->id))->assertForbidden();
         actingAs($this->admin)->postJson(route('grp.chat.staff.slack.detach.store', $this->private->id))->assertForbidden();
