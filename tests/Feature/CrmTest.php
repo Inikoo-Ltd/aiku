@@ -3526,6 +3526,79 @@ describe('EU VAT re-validation (HELP-2374)', function () {
             ->and($taxNumber->refresh()->valid)->toBeTrue();
     });
 
+    $fakeVies = function (bool $valid): ValidateEuropeanTaxNumber {
+        $viesClient = new class ($valid) extends SoapClient {
+            public array $requests = [];
+
+            public function __construct(private readonly bool $valid)
+            {
+            }
+
+            public function checkVat(array $request): object
+            {
+                $this->requests[] = $request;
+
+                return (object)['valid' => $this->valid, 'name' => 'NOETIS  Családi Kft', 'address' => 'Budapest'];
+            }
+        };
+
+        $action = new class ($viesClient) extends ValidateEuropeanTaxNumber {
+            public function __construct(public readonly SoapClient $viesClient)
+            {
+                parent::__construct();
+            }
+
+            protected function getClient(): SoapClient
+            {
+                return $this->viesClient;
+            }
+        };
+        app()->instance(ValidateEuropeanTaxNumber::class, $action);
+
+        return $action;
+    };
+
+    test('a Hungarian adószám is looked up in VIES as HU and its first 8 digits, only to offer it (PRE-223)', function () use ($fakeVies) {
+        \Illuminate\Support\Facades\Cache::forget('adoszam-eu-vat-number:25338357');
+        $action = $fakeVies(true);
+
+        expect(\App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam::run('HU 25338357-2-42'))->toBe(['vat_number' => 'HU25338357', 'name' => 'NOETIS Családi Kft'])
+            ->and(\App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam::run('HU25338357'))->toBe(['vat_number' => null, 'name' => null])
+            ->and($action->viesClient->requests)->toBe([['countryCode' => 'HU', 'vatNumber' => '25338357']]);
+
+        $fakeVies(false);
+        expect(\App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam::run('12345678111'))->toBe(['vat_number' => null, 'name' => null])
+            ->and(\App\Actions\Helpers\TaxNumber\GetEuVatNumberFromAdoszam::run('25338357-2-42'))->toBe(['vat_number' => 'HU25338357', 'name' => 'NOETIS Családi Kft']);
+
+        app()->forgetInstance(ValidateEuropeanTaxNumber::class);
+    });
+
+    test('a customer who accepts the EU VAT number of its adószám keeps the adószám as its second number (PRE-223)', function () use ($fakeVies) {
+        $fakeVies(true);
+
+        UpdateCustomer::make()->action($this->euCustomer, [
+            'tax_number' => ['number' => 'HU25338357', 'country_id' => Country::where('code', 'HU')->value('id'), 'adoszam' => '25338357-2-42'],
+        ]);
+        $customer = $this->euCustomer->refresh();
+
+        expect($customer->taxNumber->number)->toBe('HU25338357')
+            ->and($customer->taxNumber->valid)->toBeTrue()
+            ->and($customer->identity_document_number_alt)->toBe('25338357-2-42');
+
+        UpdateCustomer::make()->action($customer, [
+            'tax_number' => ['number' => 'HU25338357', 'country_id' => Country::where('code', 'HU')->value('id'), 'adoszam' => '11111111-2-42'],
+        ]);
+        expect($customer->refresh()->identity_document_number_alt)->toBe('25338357-2-42');
+
+        $customer->update(['identity_document_number_alt' => null]);
+        UpdateCustomer::make()->action($customer, [
+            'tax_number' => ['number' => 'HU25338357', 'country_id' => Country::where('code', 'HU')->value('id'), 'adoszam' => '11111111-2-42'],
+        ]);
+        expect($customer->refresh()->identity_document_number_alt)->toBeNull();
+
+        app()->forgetInstance(ValidateEuropeanTaxNumber::class);
+    });
+
     test('a delayed re-check does not schedule further re-checks', function () use ($storeTaxNumber) {
         Queue::fake();
 

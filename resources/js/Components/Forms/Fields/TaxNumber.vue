@@ -20,6 +20,7 @@ import Button from "@/Components/Elements/Buttons/Button.vue"
 import { router } from "@inertiajs/vue3"
 import ModalConfirmation from "@/Components/Utils/ModalConfirmation.vue"
 import Checkbox from "primevue/checkbox"
+import axios from "axios"
 
 library.add(faExclamationCircle, faCheckCircle, faSpinnerThird, faCopy)
 defineOptions({ inheritAttrs: false })
@@ -170,11 +171,14 @@ const vatPrefixLabel = computed(() => {
 
 const countryNameWithoutCode = (label: string) => label.replace(/\s*\([A-Z]{2}\)$/, '')
 
+const confirmedAdoszam = ref<string | null>(null)
+
 const updateFormValue = () => {
     const payload = {
         number: number.value,
         value: number.value,
-        country_code: countryCode.value
+        country_code: countryCode.value,
+        ...(confirmedAdoszam.value ? { adoszam: confirmedAdoszam.value } : {})
     }
 
     if (Array.isArray(props.fieldName)) {
@@ -197,8 +201,55 @@ const clearTaxNumberError = () => {
     props.form.clearErrors?.(taxNumberErrorKey.value)
 }
 
+const hungarianAdoszam = computed(() => {
+    const parts = /^hu$/i.test(countryCode.value) ? String(number.value ?? '').trim().match(/^(?:HU)?\s*(\d{8})-?(\d)-?(\d{2})$/i) : null
+
+    return parts ? `${parts[1]}-${parts[2]}-${parts[3]}` : null
+})
+
+const euVatOffer = ref<{ adoszam: string, vatNumber: string, name: string | null } | null>(null)
+const askedAdoszams = new Set<string>()
+
+const offerEuVatNumber = async (adoszam: string) => {
+    if (askedAdoszams.has(adoszam) || !route().has('iris.json.eu_vat_number_from_adoszam')) {
+        return
+    }
+    askedAdoszams.add(adoszam)
+
+    try {
+        const { data } = await axios.get(route('iris.json.eu_vat_number_from_adoszam'), { params: { adoszam } })
+        if (data?.vat_number && hungarianAdoszam.value === adoszam) {
+            euVatOffer.value = { adoszam, vatNumber: data.vat_number, name: data.name || null }
+        }
+    } catch {
+        askedAdoszams.delete(adoszam)
+    }
+}
+
+const useEuVatNumber = () => {
+    const offer = euVatOffer.value
+    euVatOffer.value = null
+    if (!offer) {
+        return
+    }
+
+    isFormDirty.value = true
+    number.value = offer.vatNumber
+    confirmedAdoszam.value = offer.adoszam
+    updateFormValue()
+    validateTaxNumber()
+}
+
 const validateTaxNumber = () => {
     const status = currentTaxNumberStatus.value
+
+    if (hungarianAdoszam.value) {
+        vatValidationResult.value = null
+        setTaxNumberWarning(ctrans('This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.'))
+        offerEuVatNumber(hungarianAdoszam.value)
+
+        return
+    }
 
     if (status === 'empty' || status === 'country_missing') {
         vatValidationResult.value = null
@@ -219,6 +270,7 @@ const debouncedValidation = debounce(() => validateTaxNumber(), 500)
 const updateVat = (newInputValue: string) => {
     isFormDirty.value = true
     number.value = newInputValue
+    confirmedAdoszam.value = null
     clearTaxNumberError()
     updateFormValue()
     debouncedValidation()
@@ -227,6 +279,7 @@ const updateVat = (newInputValue: string) => {
 const updateCountry = (newCountryCode: string) => {
     isCountryPickedByUser.value = true
     countryCode.value = newCountryCode ?? ''
+    confirmedAdoszam.value = null
     clearTaxNumberError()
     updateFormValue()
     validateTaxNumber()
@@ -402,6 +455,23 @@ const markAsValid = () => {
             <p v-if="markAsValidError" class="pt-1 text-xs text-red-600">{{ markAsValidError }}</p>
         </div>
     </div>
+
+    <Modal :isOpen="!!euVatOffer" @onClose="euVatOffer = null" width="w-[460px]">
+        <div v-if="euVatOffer" class="space-y-3">
+            <div class="font-bold">{{ ctrans('Use the EU VAT number?') }}</div>
+            <p class="text-sm">
+                {{ ctrans('This company has the EU VAT number :number.', { number: euVatOffer.vatNumber }) }}
+                <span v-if="euVatOffer.name" class="block font-medium">{{ euVatOffer.name }}</span>
+            </p>
+            <p class="text-sm">
+                {{ ctrans('With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.') }}
+            </p>
+            <div class="flex justify-end gap-2 pt-1">
+                <Button type="tertiary" :label="ctrans('No, keep the adószám')" @click="euVatOffer = null" />
+                <Button type="tertiary" :label="ctrans('Yes, use :number', { number: euVatOffer.vatNumber })" @click="useEuVatNumber" />
+            </div>
+        </div>
+    </Modal>
 
     <Modal :isOpen="isModalOpen" @onClose="isModalOpen = false" width="w-[500px]">
         <slot name="modal" :closeModal="() => isModalOpen = false" >

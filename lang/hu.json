@@ -10699,5 +10699,11 @@
     "Send items from your stock to any address": "Küldjön árut a készletéből bármilyen címre",
     "Send your pallets out of the warehouse": "Raklapjai kiszállítása a raktárból",
     "Send whole pallets or boxes out of the warehouse, unopened": "Teljes raklapok vagy dobozok kiszállítása a raktárból, bontatlanul",
-    "This service is available when you have stock with us": "Ez a szolgáltatás akkor érhető el, ha van Önnek készlete nálunk"
+    "This service is available when you have stock with us": "Ez a szolgáltatás akkor érhető el, ha van Önnek készlete nálunk",
+    "This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.": "Ez egy magyar adószám: rákerül a számlákra, és a számlák áfát tartalmaznak.",
+    "Use the EU VAT number?": "Használja a közösségi adószámot?",
+    "This company has the EU VAT number :number.": "A cég közösségi adószáma: :number.",
+    "With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.": "Ezzel a számlák áfa nélkül készülnek (fordított adózás), az áfát Magyarországon kell elszámolni. Az adószámot is megőrizzük, és az is rákerül a számlákra.",
+    "No, keep the adószám": "Nem, maradjon az adószám",
+    "Yes, use :number": "Igen, legyen :number"
 }

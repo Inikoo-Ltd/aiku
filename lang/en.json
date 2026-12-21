@@ -28004,5 +28004,11 @@
     "Send items from your stock to any address": "Send items from your stock to any address",
     "Send your pallets out of the warehouse": "Send your pallets out of the warehouse",
     "Send whole pallets or boxes out of the warehouse, unopened": "Send whole pallets or boxes out of the warehouse, unopened",
-    "This service is available when you have stock with us": "This service is available when you have stock with us"
+    "This service is available when you have stock with us": "This service is available when you have stock with us",
+    "This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.": "This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.",
+    "Use the EU VAT number?": "Use the EU VAT number?",
+    "This company has the EU VAT number :number.": "This company has the EU VAT number :number.",
+    "With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.": "With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.",
+    "No, keep the adószám": "No, keep the adószám",
+    "Yes, use :number": "Yes, use :number"
 }

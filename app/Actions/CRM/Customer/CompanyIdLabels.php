@@ -132,7 +132,8 @@ class CompanyIdLabels
      * check, or a Spanish one as typed, under the caller's own label (label null). A Romanian number that did not pass
      * is still the company's CUI, whether it is not registered for VAT or only missing from the EU register: it prints
      * as "CUI" without the RO prefix, which in Romania marks a VAT payer, and only when it is 2 to 10 digits, as trade
-     * register numbers get typed there too.
+     * register numbers get typed there too. PRE-223: a Hungarian adószám (12345678-1-12, dashes or not) that did not pass is the
+     * buyer's domestic tax number, which Hungarian accountants need on the invoice: it prints as "Adószám" without HU.
      *
      * @return array{label: string|null, number: string}|null
      */
@@ -147,8 +148,33 @@ class CompanyIdLabels
         if ($countryCode === 'RO' && preg_match('/^(?:RO)?\s*(\d{2,10})$/i', trim($number), $cui)) {
             return ['label' => 'CUI', 'number' => $cui[1]];
         }
+        if ($countryCode === 'HU' && $adoszam = self::adoszam($number)) {
+            return ['label' => 'Adószám', 'number' => $adoszam];
+        }
 
         return null;
+    }
+
+    /**
+     * PRE-223. A Hungarian adószám as 12345678-1-12, typed with or without dashes or a HU prefix, or null when it is not
+     * one. Its first 8 digits are the company's EU VAT number after HU, when it has one.
+     */
+    public static function adoszam(?string $value): ?string
+    {
+        return preg_match('/^(?:HU)?\s*(\d{8})-?(\d)-?(\d{2})$/i', trim((string)$value), $parts) ? "$parts[1]-$parts[2]-$parts[3]" : null;
+    }
+
+    /**
+     * PRE-223. The adószám of a Hungarian company that chose to give its EU VAT number instead becomes its second number,
+     * printed on invoices as "Adószám", unless it already holds one.
+     */
+    public static function keepAdoszam(mixed $owner, ?string $adoszam, ?string $vatNumber): void
+    {
+        $adoszam = self::adoszam($adoszam);
+        if ($adoszam && 'HU'.substr($adoszam, 0, 8) === strtoupper((string)preg_replace('/\s/', '', (string)$vatNumber))
+            && $owner instanceof Customer && blank($owner->identity_document_number_alt)) {
+            $owner->update(['identity_document_number_alt' => $adoszam]);
+        }
     }
 
     /**

@@ -38683,5 +38683,11 @@
     "Send items from your stock to any address": "Trimite produse din stocul tău la orice adresă",
     "Send your pallets out of the warehouse": "Scoate-ți paleții din depozit",
     "Send whole pallets or boxes out of the warehouse, unopened": "Scoate din depozit paleți sau cutii întregi, nedeschise",
-    "This service is available when you have stock with us": "Acest serviciu este disponibil când ai stoc la noi"
+    "This service is available when you have stock with us": "Acest serviciu este disponibil când ai stoc la noi",
+    "This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.": "Acesta este un cod fiscal maghiar (adószám): apare pe facturi, iar facturile includ TVA.",
+    "Use the EU VAT number?": "Folosiți codul de TVA UE?",
+    "This company has the EU VAT number :number.": "Această firmă are codul de TVA UE :number.",
+    "With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.": "Cu el, facturile se emit fără TVA (taxare inversă), iar TVA-ul se declară în Ungaria. Adószám-ul se păstrează și apare și pe facturi.",
+    "No, keep the adószám": "Nu, păstrați adószám-ul",
+    "Yes, use :number": "Da, folosiți :number"
 }

@@ -39305,5 +39305,11 @@
     "Send items from your stock to any address": "Envie artigos do seu stock para qualquer morada",
     "Send your pallets out of the warehouse": "Retire as suas paletes do armazém",
     "Send whole pallets or boxes out of the warehouse, unopened": "Retire paletes ou caixas inteiras do armazém, por abrir",
-    "This service is available when you have stock with us": "Este serviço está disponível quando tem stock connosco"
+    "This service is available when you have stock with us": "Este serviço está disponível quando tem stock connosco",
+    "This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.": "É um número fiscal húngaro (adószám): aparece nas faturas, e as faturas incluem IVA.",
+    "Use the EU VAT number?": "Usar o número de IVA da UE?",
+    "This company has the EU VAT number :number.": "Esta empresa tem o número de IVA da UE :number.",
+    "With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.": "Com ele, as faturas são emitidas sem IVA (autoliquidação) e o IVA é declarado na Hungria. O adószám é mantido e também aparece nas faturas.",
+    "No, keep the adószám": "Não, manter o adószám",
+    "Yes, use :number": "Sim, usar :number"
 }

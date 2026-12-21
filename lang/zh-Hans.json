@@ -39489,5 +39489,11 @@
     "Send items from your stock to any address": "从您的库存发送货品到任意地址",
     "Send your pallets out of the warehouse": "将您的托盘发出仓库",
     "Send whole pallets or boxes out of the warehouse, unopened": "将整托盘或整箱原封不动发出仓库",
-    "This service is available when you have stock with us": "当您在我们这里有库存时可使用此服务"
+    "This service is available when you have stock with us": "当您在我们这里有库存时可使用此服务",
+    "This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.": "这是匈牙利税号（adószám）：会显示在发票上，发票含增值税。",
+    "Use the EU VAT number?": "使用欧盟增值税号吗？",
+    "This company has the EU VAT number :number.": "该公司的欧盟增值税号为 :number。",
+    "With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.": "使用后，发票不含增值税（反向征税），增值税在匈牙利申报。adószám 也会保留并显示在发票上。",
+    "No, keep the adószám": "不，保留 adószám",
+    "Yes, use :number": "是，使用 :number"
 }

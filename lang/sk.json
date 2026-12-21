@@ -39456,5 +39456,11 @@
     "Send items from your stock to any address": "Odošlite tovar zo svojich zásob na akúkoľvek adresu",
     "Send your pallets out of the warehouse": "Odošlite svoje palety zo skladu",
     "Send whole pallets or boxes out of the warehouse, unopened": "Odošlite celé palety alebo krabice zo skladu, neotvorené",
-    "This service is available when you have stock with us": "Táto služba je dostupná, keď u nás máte zásoby"
+    "This service is available when you have stock with us": "Táto služba je dostupná, keď u nás máte zásoby",
+    "This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.": "Toto je maďarské daňové číslo (adószám): uvádza sa na faktúrach a faktúry obsahujú DPH.",
+    "Use the EU VAT number?": "Použiť IČ DPH EÚ?",
+    "This company has the EU VAT number :number.": "Táto firma má IČ DPH EÚ :number.",
+    "With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.": "S ním sa faktúry vystavujú bez DPH (prenesenie daňovej povinnosti) a DPH sa priznáva v Maďarsku. Adószám sa zachová a uvádza sa aj na faktúrach.",
+    "No, keep the adószám": "Nie, ponechať adószám",
+    "Yes, use :number": "Áno, použiť :number"
 }

@@ -38729,5 +38729,11 @@
     "Send items from your stock to any address": "Wyślij towar ze swojego stanu na dowolny adres",
     "Send your pallets out of the warehouse": "Wyślij swoje palety z magazynu",
     "Send whole pallets or boxes out of the warehouse, unopened": "Wyślij całe palety lub kartony z magazynu, nieotwierane",
-    "This service is available when you have stock with us": "Ta usługa jest dostępna, gdy masz u nas towar"
+    "This service is available when you have stock with us": "Ta usługa jest dostępna, gdy masz u nas towar",
+    "This is a Hungarian tax number (adószám): it prints on invoices, and invoices include VAT.": "To jest węgierski numer podatkowy (adószám): pojawia się na fakturach, a faktury zawierają VAT.",
+    "Use the EU VAT number?": "Użyć unijnego numeru VAT?",
+    "This company has the EU VAT number :number.": "Ta firma ma unijny numer VAT :number.",
+    "With it, invoices are issued without VAT (reverse charge) and the VAT is accounted for in Hungary. The adószám is kept and printed on invoices too.": "Z nim faktury są wystawiane bez VAT (odwrotne obciążenie), a VAT rozlicza się na Węgrzech. Adószám zostaje zachowany i również pojawia się na fakturach.",
+    "No, keep the adószám": "Nie, zostaw adószám",
+    "Yes, use :number": "Tak, użyj :number"
 }
