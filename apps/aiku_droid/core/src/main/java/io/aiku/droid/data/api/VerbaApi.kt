@@ -211,8 +211,13 @@ suspend fun VerbaClient.slackDesks(): GoodsOutResult<VerbaSlackDesks> =
 suspend fun VerbaClient.coworkers(query: String? = null): GoodsOutResult<List<VerbaCoworker>> =
     getAs<VerbaCoworkers>("coworkers", listOfNotNull(query?.takeIf { it.isNotBlank() }?.let { "q" to it })).map { it.data }
 
-suspend fun VerbaClient.messages(ulid: String, beforeId: Long? = null): GoodsOutResult<List<VerbaMessage>> =
-    getAs<VerbaMessages>("conversations/$ulid/messages", listOfNotNull(beforeId?.let { "before_id" to it.toString() })).map { it.data }
+suspend fun VerbaClient.messages(ulid: String, isMarkingRead: Boolean, beforeId: Long? = null): GoodsOutResult<List<VerbaMessage>> =
+    getAs<VerbaMessages>("conversations/$ulid/messages", VerbaMessageQuery.of(beforeId, isMarkingRead)).map { it.data }
+
+object VerbaMessageQuery {
+    fun of(beforeId: Long?, isMarkingRead: Boolean): List<Pair<String, String>> =
+        listOfNotNull(beforeId?.let { "before_id" to it.toString() }, if (isMarkingRead) null else "mark_read" to "0")
+}
 
 suspend fun VerbaClient.sendMessage(ulid: String, outgoing: VerbaOutgoing, onProgress: (Float) -> Unit = {}): GoodsOutResult<VerbaMessage> {
     val (chunked, direct) = outgoing.attachments.partition { it.isChunkedVideo }

@@ -38,8 +38,8 @@ object VerbaSlackMentions {
 
     fun queryOf(draft: String): String? = VerbaMentions.queryOf(draft)
 
-    fun matches(people: List<VerbaSlackMentionable>, query: String): List<VerbaSlackMentionable> =
-        people.filter { person -> person.label.contains(query, ignoreCase = true) || person.id.removePrefix("!").startsWith(query, ignoreCase = true) }
+    fun matches(people: List<VerbaSlackMentionable>, query: String, nameOf: (String) -> String = { it }): List<VerbaSlackMentionable> =
+        people.filter { person -> person.label.contains(query, ignoreCase = true) || nameOf(person.label).contains(query, ignoreCase = true) || person.id.removePrefix("!").startsWith(query, ignoreCase = true) }
             .take(MAX_SUGGESTIONS)
 
     fun labelOf(person: VerbaSlackMentionable): String = person.label.ifBlank { person.id.removePrefix("!") }
@@ -95,7 +95,7 @@ fun VerbaEmojiButton(onPick: (String) -> Unit) {
 }
 
 @Composable
-fun VerbaSlackMentionSuggestions(matches: List<VerbaSlackMentionable>, onPick: (VerbaSlackMentionable) -> Unit) {
+fun VerbaSlackMentionSuggestions(matches: List<VerbaSlackMentionable>, hub: VerbaHubState, onPick: (VerbaSlackMentionable) -> Unit) {
     val colors = LocalAikuColors.current
     Column(modifier = Modifier.fillMaxWidth().background(colors.surface).padding(vertical = 4.dp)) {
         matches.forEach { person ->
@@ -108,7 +108,12 @@ fun VerbaSlackMentionSuggestions(matches: List<VerbaSlackMentionable>, onPick: (
                     .clickable(role = Role.Button) { onPick(person) }
                     .padding(horizontal = 16.dp),
             ) {
-                Text(text = "@" + VerbaSlackMentions.labelOf(person), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                val label = VerbaSlackMentions.labelOf(person)
+                val name = hub.nameOf(null, label)
+                Text(text = "@$label", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                if (name != label) {
+                    Text(text = name, fontSize = 14.sp, color = colors.textSecondary)
+                }
             }
         }
     }

@@ -506,7 +506,8 @@ private fun CallStage(state: VerbaCallUiState, call: VerbaCallEngine, title: Str
     val people = state.people
     val sharedScreen = state.sharedScreen
     val you = stringResource(R.string.verba_call_you)
-    val labelOf = { person: VerbaCallTile -> if (person.isLocal) you else person.name }
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val labelOf = { person: VerbaCallTile -> if (person.isLocal) you else hub.callName(person.identity, person.name) }
     val canPin = VerbaCallLayouts.canChooseLayout(people.size, sharedScreen != null)
     val tile = @Composable { person: VerbaCallTile, modifier: Modifier, ratio: Float? ->
         CallTile(
@@ -580,7 +581,8 @@ private fun SharedScreenStage(state: VerbaCallUiState, screen: VerbaSharedScreen
     var size by remember { mutableStateOf(IntSize.Zero) }
     var isDrawing by remember(screen.identity) { mutableStateOf(false) }
     val isDrawingNow = isDrawing && state.canDraw
-    val sharer = screen.name.ifBlank { stringResource(R.string.verba_call_someone) }
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val sharer = hub.callName(screen.identity, screen.name).ifBlank { stringResource(R.string.verba_call_someone) }
     val description = stringResource(R.string.verba_call_sharing_screen, sharer)
     val gestures = if (isDrawingNow) {
         Modifier

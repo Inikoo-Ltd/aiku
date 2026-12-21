@@ -22,6 +22,7 @@ import io.aiku.droid.data.settings.DeviceAppLocales
 import io.aiku.droid.push.OfflineOpen
 import io.aiku.droid.push.PushData
 import io.aiku.droid.push.VerbaNotifications
+import io.aiku.droid.ui.app.ForgetPerson
 import io.aiku.droid.ui.app.SignedInApp
 import io.aiku.droid.ui.navigation.RouteLinks
 import io.aiku.droid.ui.app.WarehousesViewModel
@@ -162,6 +163,7 @@ private fun AikuDroidApp(container: AppContainer) {
     val signedInSession = session
 
     if (signedInSession == null) {
+        ForgetPerson()
         val loginViewModel: LoginViewModel = viewModel(
             factory = viewModelFactory {
                 initializer { LoginViewModel(container.authApi, container.sessions, container.deviceName) }

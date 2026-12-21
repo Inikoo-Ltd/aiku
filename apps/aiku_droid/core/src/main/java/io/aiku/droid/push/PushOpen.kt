@@ -6,6 +6,8 @@ import io.aiku.droid.ui.inbox.RecordOpening
 import io.aiku.droid.ui.inbox.openingIn
 import io.aiku.droid.ui.navigation.VerbaCallRoute
 import io.aiku.droid.ui.navigation.VerbaChatRoute
+import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
+import io.aiku.droid.ui.verba.VerbaChatKeys
 
 data class PushOpen(val notificationId: String, val record: WorkRecord?, val verba: VerbaPushOpen? = null)
 
@@ -14,6 +16,10 @@ sealed interface VerbaPushOpen {
 
     data class Chat(val conversationUlid: String, val title: String, val messageId: Long?) : VerbaPushOpen {
         override val route: Any get() = VerbaChatRoute(ulid = conversationUlid, title = title, messageId = messageId)
+    }
+
+    data class SlackChat(val channelId: Long, val title: String) : VerbaPushOpen {
+        override val route: Any get() = VerbaSlackChatRoute(channelId = channelId, title = title)
     }
 
     data class Call(
@@ -65,6 +71,7 @@ object PushData {
     const val TAG = "tag"
     const val CONVERSATION = "conversation"
     const val MESSAGE_ID = "message_id"
+    const val SLACK_CHANNEL = "slack_channel"
     const val CALL = "call"
     const val CALL_ID = "call_id"
     const val IS_VIDEO = "is_video"
@@ -83,7 +90,7 @@ object PushData {
 
     val keys = listOf(
         NOTIFICATION_ID, KIND, EVENT, RECORD_TYPE, RECORD_ID, REFERENCE, WAREHOUSE_ID, STATE, TYPE_GROUP,
-        TYPE, TITLE, CONVERSATION, MESSAGE_ID, CALL, CALL_ID, IS_VIDEO, VERBA_ACTION,
+        TYPE, TITLE, CONVERSATION, MESSAGE_ID, SLACK_CHANNEL, CALL, CALL_ID, IS_VIDEO, VERBA_ACTION,
     )
 
     fun openOf(data: Map<String, String?>): PushOpen? {
@@ -103,13 +110,25 @@ object PushData {
 
     fun isVerba(data: Map<String, String?>): Boolean = data[TYPE].trimmedOrNull() in setOf(TYPE_VERBA, TYPE_VERBA_CALL)
 
-    fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean): Boolean = isPhonePushOn || data[TYPE].trimmedOrNull() == TYPE_VERBA_CALL
+    fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean, openChat: String? = null): Boolean = when {
+        data[TYPE].trimmedOrNull() == TYPE_VERBA_CALL -> true
+        openChat != null && openChat in chatKeysOf(data) -> false
+        else -> isPhonePushOn
+    }
+
+    private fun chatKeysOf(data: Map<String, String?>): List<String> = listOfNotNull(
+        data[CONVERSATION].trimmedOrNull()?.let(VerbaChatKeys::conversation),
+        slackChannelOf(data)?.let(VerbaChatKeys::slack),
+    )
+
+    private fun slackChannelOf(data: Map<String, String?>): Long? = data[SLACK_CHANNEL].trimmedOrNull()?.toLongOrNull()
 
     private fun verbaOf(data: Map<String, String?>): VerbaPushOpen? {
         val conversation = data[CONVERSATION].trimmedOrNull()
         val title = data[TITLE].trimmedOrNull().orEmpty()
         return when (data[TYPE].trimmedOrNull()) {
             TYPE_VERBA -> conversation?.let { VerbaPushOpen.Chat(conversationUlid = it, title = title, messageId = data[MESSAGE_ID].trimmedOrNull()?.toLongOrNull()) }
+                ?: slackChannelOf(data)?.let { VerbaPushOpen.SlackChat(channelId = it, title = title) }
             TYPE_VERBA_CALL -> {
                 val callUlid = data[CALL].trimmedOrNull()
                 val callId = data[CALL_ID].trimmedOrNull()?.toLongOrNull()

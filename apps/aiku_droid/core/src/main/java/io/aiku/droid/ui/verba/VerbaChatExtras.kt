@@ -224,6 +224,8 @@ object VerbaWallpaperMemory {
     fun forget(after: VerbaWallpaper?) {
         replaced.entries.removeAll { it.value == after }
     }
+
+    fun clear() = replaced.clear()
 }
 
 @Composable

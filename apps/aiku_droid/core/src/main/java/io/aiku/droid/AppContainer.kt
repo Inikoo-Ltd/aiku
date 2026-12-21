@@ -56,6 +56,7 @@ import io.aiku.droid.data.offline.WorkManagerSyncScheduler
 import io.aiku.droid.data.session.DeviceRecentSearches
 import io.aiku.droid.data.session.DeviceSessionRepository
 import io.aiku.droid.data.session.DeviceVerbaDraftStore
+import io.aiku.droid.push.VerbaNotifications
 import io.aiku.droid.ui.verba.VerbaDrafts
 import io.aiku.droid.data.session.DeviceWarehouseCache
 import io.aiku.droid.data.session.KeystoreCipher
@@ -79,6 +80,8 @@ import io.aiku.droid.ui.goodsout.DeliveryNoteHandoff
 import io.aiku.droid.ui.goodsout.extra.PickingSessionHandoff
 import io.aiku.droid.ui.scan.DeviceScanSignals
 import io.aiku.droid.ui.scan.ScanController
+import io.aiku.droid.ui.verba.VerbaFront
+import io.aiku.droid.ui.verba.VerbaPersonData
 import io.aiku.droid.update.AppVersionGate
 import io.aiku.droid.ui.navigation.AppLinkInbox
 import io.aiku.droid.ui.navigation.SiblingApps
@@ -176,7 +179,9 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
 
     val offlineWork: OfflineWork by lazy { deviceOfflineWork }
 
-    val images: ImageSource = RemoteImages(httpClient, BuildConfig.AIKU_API_BASE_URL)
+    private val remoteImages = RemoteImages(httpClient, BuildConfig.AIKU_API_BASE_URL)
+
+    val images: ImageSource = remoteImages
 
     val deliveryNoteHandoff = DeliveryNoteHandoff()
 
@@ -260,6 +265,20 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
 
     val appLinks = AppLinkInbox()
 
+    val verbaFront = VerbaFront(dismissNotification = VerbaNotifications(context.applicationContext)::cancel)
+
+    private val verbaPersonData = VerbaPersonData(
+        context = context.applicationContext,
+        sessions = sessions,
+        scope = applicationScope,
+        onPersonLeft = {
+            workNotifications.clear()
+            pushInbox.forget()
+            appLinks.take()
+            remoteImages.clear()
+        },
+    )
+
     val notificationPrompt = NotificationPrompt(context.getSharedPreferences(PUSH_PREFERENCES, Context.MODE_PRIVATE), pushTokens)
 
     private val appVersionApi: AppVersionApi = OkHttpAppVersionApi(mobileApi)
@@ -319,6 +338,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
             recentSearches.clear()
         }
         verbaDrafts.start()
+        verbaPersonData.start()
         accountLanguage.start()
         screenCache.start(applicationScope)
         liveUpdates.start()

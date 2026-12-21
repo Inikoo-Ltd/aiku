@@ -202,6 +202,7 @@
     <string name="verba_dnd_8h">8 timmar</string>
     <string name="verba_dnd_off">Av</string>
     <string name="verba_dnd_off_note">Aviseringar är på</string>
+    <string name="verba_dnd_person_until">Stör ej till %1$s</string>
     <string name="verba_dnd_turned_off">Aviseringar är på</string>
     <string name="verba_dnd_turned_on">Aviseringar pausade</string>
     <string name="verba_dnd_until">Aviseringar pausade till %1$s</string>

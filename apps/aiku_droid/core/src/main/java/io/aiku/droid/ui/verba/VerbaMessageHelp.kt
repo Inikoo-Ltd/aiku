@@ -100,10 +100,10 @@ object VerbaMentions {
     fun handleOf(participant: VerbaParticipant): String =
         participant.handle?.takeIf { it.isNotBlank() } ?: participant.name.substringBefore(' ')
 
-    fun matches(participants: List<VerbaParticipant>, myId: Long, query: String): List<VerbaParticipant> =
+    fun matches(participants: List<VerbaParticipant>, myId: Long, query: String, nameOf: (VerbaParticipant) -> String = { it.name }): List<VerbaParticipant> =
         participants
             .filter { it.id != myId }
-            .filter { query.isEmpty() || handleOf(it).lowercase().startsWith(query) || it.name.lowercase().startsWith(query) }
+            .filter { person -> query.isEmpty() || listOf(handleOf(person), person.name, nameOf(person)).any { it.lowercase().startsWith(query) } }
             .take(MAX_SUGGESTIONS)
 
     fun insert(draft: String, participant: VerbaParticipant): String {

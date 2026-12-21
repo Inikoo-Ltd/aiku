@@ -88,7 +88,8 @@ const val LIVE_SLACK_READ = "slack-channel-read"
 const val LIVE_STAFF_CALL = "staff-call"
 const val LIVE_CALL_SUMMARIES = "call-summaries-update"
 
-val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_READ, LIVE_STAFF_ARCHIVED, LIVE_STAFF_DELETED, LIVE_SLACK_READ)
+val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_ARCHIVED, LIVE_STAFF_DELETED, LIVE_SLACK_READ)
+val LIVE_VERBA_SLACK_EVENTS = setOf(LIVE_SLACK_MESSAGE)
 val LIVE_VERBA_COUNT_EVENTS = setOf(LIVE_STAFF_CALL, LIVE_CALL_SUMMARIES)
 val LIVE_VERBA_CHAT_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED, LIVE_STAFF_DELETED, LIVE_STAFF_READ, LIVE_STAFF_DELIVERED)
 
@@ -183,7 +184,7 @@ fun VerbaNewChatScreen() {
     var problem by remember { mutableStateOf<String?>(null) }
     val now = remember { Instant.now().epochSecond }
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: staff.userId
-    val people = hub.coworkers.filter { it.id != myId && (query.isBlank() || hub.nameOf(it.id, it.name).contains(query, ignoreCase = true)) }
+    val people = hub.coworkers.filter { it.id != myId && hub.isCalled(it.id, it.name, query) }
     val nameOf = { userId: Long -> hub.coworker(userId)?.let { hub.nameOf(it.id, it.name) }.orEmpty() }
     val start: () -> Unit = {
         problem = null
@@ -268,7 +269,7 @@ fun VerbaNewChatScreen() {
                     modifier = Modifier.semantics { selected = isPicked },
                     leading = {
                         Box {
-                            VerbaAvatar(name = name, url = person.avatar?.url, isOnline = person.isOnline(now))
+                            VerbaAvatar(name = name, url = person.avatar?.url, presence = person.presence(now))
                             if (isPicked) {
                                 Box(
                                     contentAlignment = Alignment.Center,

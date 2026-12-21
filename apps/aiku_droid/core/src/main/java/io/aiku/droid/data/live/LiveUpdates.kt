@@ -49,6 +49,10 @@ object NoLiveChannels : LiveChannels {
 object LiveChannelNames {
     fun personal(userId: Long): String = "private-grp.personal.$userId"
 
+    fun slackDirects(userId: Long): String = "private-grp.slack-direct.$userId"
+
+    fun private(name: String): String = "private-$name"
+
     fun record(type: String, id: Long): String = "private-grp.mobile.$type.$id"
 
     fun dispatchingBacklog(organisationId: Long): String = "private-grp.org.$organisationId.dispatching-backlog"

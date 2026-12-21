@@ -241,7 +241,7 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                         SearchField(value = memberQuery, onValueChange = { memberQuery = it }, placeholder = stringResource(R.string.verba_desk_search_members))
                     }
                     VerbaSlackMemberList(
-                        members = loadedSlackMembers.filter { memberQuery.isBlank() || it.name.contains(memberQuery, ignoreCase = true) }.let { if (showAllMembers) it else it.take(MEMBERS_SHOWN) },
+                        members = loadedSlackMembers.filter { hub.isCalled(it.userId, it.name, memberQuery) }.let { if (showAllMembers) it else it.take(MEMBERS_SHOWN) },
                         hub = hub,
                         onOpen = { userId -> navigator.open(VerbaProfileRoute(userId = userId, conversationUlid = null)) },
                     )
@@ -265,7 +265,7 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                         SearchField(value = memberQuery, onValueChange = { memberQuery = it }, placeholder = stringResource(R.string.verba_desk_search_members))
                     }
                     val shown = members
-                        .filter { memberQuery.isBlank() || hub.nameOf(it.id, it.name).contains(memberQuery, ignoreCase = true) }
+                        .filter { hub.isCalled(it.id, it.name, memberQuery) }
                         .let { if (showAllMembers) it else it.take(MEMBERS_SHOWN) }
                     MemberList(members = shown, hub = hub, onOpen = { navigator.open(VerbaProfileRoute(userId = it.id, conversationUlid = null)) })
                     if (!showAllMembers && members.size > MEMBERS_SHOWN) {
@@ -355,7 +355,7 @@ private fun MemberList(members: List<VerbaParticipant>, hub: VerbaHubState, onOp
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxWidth().clickable(role = Role.Button) { onOpen(member) }.heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
             ) {
-                VerbaAvatar(name = name, url = member.avatar?.url ?: hub.coworker(member.id)?.avatar?.url, size = 36.dp, isOnline = hub.coworker(member.id)?.isOnline(now) == true)
+                VerbaAvatar(name = name, url = member.avatar?.url ?: hub.coworker(member.id)?.avatar?.url, size = 36.dp, presence = hub.presenceOf(member.id, now))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(text = name, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     member.handle?.let { Text(text = "@$it", fontSize = 12.sp, color = colors.textSecondary, maxLines = 1) }

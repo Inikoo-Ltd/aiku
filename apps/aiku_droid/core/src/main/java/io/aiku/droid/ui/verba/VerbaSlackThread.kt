@@ -46,6 +46,7 @@ import io.aiku.droid.data.api.VerbaSlackChannelHeader
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaSlackReaction
 import io.aiku.droid.data.api.VerbaSlackReactionChoice
+import io.aiku.droid.ui.live.LiveReconnectEffect
 import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.data.api.slackMessages
 import io.aiku.droid.data.api.slackThread
@@ -138,21 +139,22 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
     val live = LocalLiveChannels.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val listState = rememberLazyListState()
-    val liveChannels = listOfNotNull(hub.desks.liveChannel?.let { "private-$it" })
     val sheets = remember { VerbaSlackSheets() }
     val draft by thread.composer.box.state.collectAsStateWithLifecycle()
     var isScheduledOpen by remember { mutableStateOf(false) }
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: LocalStaff.current.userId
+    val liveChannels = VerbaLive.channelsOf(myId, state.header?.liveChannel, hub.desks.liveChannel)
     val toggleReaction = { message: VerbaSlackMessage -> { reaction: VerbaSlackReaction -> thread.writer.react(message, VerbaSlackReactionChoice.Named(reaction.name), VerbaSlackRules.isAdding(message, reaction)) } }
 
     SessionExpiredGuard(isExpired = state.isSessionExpired)
+    LiveReconnectEffect { thread.load() }
     LaunchedEffect(liveChannels, lifecycleOwner) {
         if (liveChannels.isEmpty()) {
             return@LaunchedEffect
         }
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             merge(*liveChannels.map { live.events(it) }.toTypedArray())
-                .filter { it.event == LIVE_SLACK_MESSAGE }
+                .filter { it.event == LIVE_SLACK_MESSAGE && VerbaLive.isAboutSlackChannel(it.data, thread.channelId) }
                 .collect { thread.load() }
         }
     }

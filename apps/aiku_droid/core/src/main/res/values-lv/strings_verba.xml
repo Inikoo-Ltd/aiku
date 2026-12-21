@@ -204,6 +204,7 @@
     <string name="verba_dnd_8h">8 stundas</string>
     <string name="verba_dnd_off">Izslēgts</string>
     <string name="verba_dnd_off_note">Paziņojumi ir ieslēgti</string>
+    <string name="verba_dnd_person_until">Netraucēt līdz %1$s</string>
     <string name="verba_dnd_turned_off">Paziņojumi ir ieslēgti</string>
     <string name="verba_dnd_turned_on">Paziņojumi apturēti</string>
     <string name="verba_dnd_until">Paziņojumi apturēti līdz %1$s</string>

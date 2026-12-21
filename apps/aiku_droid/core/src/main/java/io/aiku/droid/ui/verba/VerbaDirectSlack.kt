@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
@@ -279,6 +280,7 @@ fun VerbaSlackGapsNotice(gaps: VerbaSlackGaps?, channelId: Long) {
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val asked = remember(gaps) { mutableStateMapOf<Long, Boolean>() }
     val problems = remember(gaps) { mutableStateMapOf<Long, String>() }
     var askingId by remember { mutableStateOf<Long?>(null) }
@@ -291,18 +293,19 @@ fun VerbaSlackGapsNotice(gaps: VerbaSlackGaps?, channelId: Long) {
             )
         }
         gaps.others.forEach { other ->
+            val name = hub.nameOf(other.userId, other.name)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = gaps.workspace?.let { stringResource(R.string.verba_gaps_other_from, other.name, it) } ?: stringResource(R.string.verba_gaps_other, other.name),
+                    text = gaps.workspace?.let { stringResource(R.string.verba_gaps_other_from, name, it) } ?: stringResource(R.string.verba_gaps_other, name),
                     fontSize = 12.sp,
                     color = colors.textSecondary,
                     modifier = Modifier.weight(1f),
                 )
                 if (other.asked || asked[other.userId] == true) {
-                    Text(text = stringResource(R.string.verba_gaps_asked, other.name), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.success)
+                    Text(text = stringResource(R.string.verba_gaps_asked, name), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.success)
                 } else {
                     Text(
-                        text = stringResource(R.string.verba_gaps_ask, other.name),
+                        text = stringResource(R.string.verba_gaps_ask, name),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.link,

@@ -147,9 +147,10 @@ fun VerbaSlackComposerBox(
     val showScheduled = rememberScheduledToast()
     val voiceLabel = stringResource(R.string.verba_voice_message)
     VerbaDraftNotes(draft = draft, box = composer.box, onRetry = composer::retry)
-    val matches = VerbaSlackMentions.queryOf(draft.text)?.let { VerbaSlackMentions.matches(write?.people.orEmpty(), it) }.orEmpty()
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val matches = VerbaSlackMentions.queryOf(draft.text)?.let { query -> VerbaSlackMentions.matches(write?.people.orEmpty(), query) { hub.nameOf(null, it) } }.orEmpty()
     if (matches.isNotEmpty()) {
-        VerbaSlackMentionSuggestions(matches = matches, onPick = { person: VerbaSlackMentionable -> composer.box.change { it.mentioning(person) } })
+        VerbaSlackMentionSuggestions(matches = matches, hub = hub, onPick = { person: VerbaSlackMentionable -> composer.box.change { it.mentioning(person) } })
     }
     VerbaMessageBox(
         draft = draft.text,

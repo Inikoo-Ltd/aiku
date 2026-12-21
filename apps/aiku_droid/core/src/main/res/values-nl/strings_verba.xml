@@ -202,6 +202,7 @@
     <string name="verba_dnd_8h">8 uur</string>
     <string name="verba_dnd_off">Uit</string>
     <string name="verba_dnd_off_note">Meldingen staan aan</string>
+    <string name="verba_dnd_person_until">Niet storen tot %1$s</string>
     <string name="verba_dnd_turned_off">Meldingen staan aan</string>
     <string name="verba_dnd_turned_on">Meldingen gepauzeerd</string>
     <string name="verba_dnd_until">Meldingen gepauzeerd tot %1$s</string>

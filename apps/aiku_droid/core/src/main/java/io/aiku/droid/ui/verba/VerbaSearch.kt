@@ -85,7 +85,7 @@ data class VerbaSearchSegment(val text: String = "", val hit: Boolean = false)
 data class VerbaSearchChannel(val id: Long, val name: String? = null)
 
 @Serializable
-data class VerbaSearchAuthor(val name: String? = null, val avatar: VerbaAvatar? = null)
+data class VerbaSearchAuthor(@SerialName("user_id") val userId: Long? = null, val name: String? = null, val avatar: VerbaAvatar? = null)
 
 @Serializable
 data class VerbaSearchHit(
@@ -256,9 +256,9 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
         val isMatchingNames = query.isNotEmpty() && !filter.hasAnyChoice
         val chats = if (!isMatchingNames) emptyList() else hub.conversations
             .map { it to conversationTitle(it, myId, hub) }
-            .filter { (_, title) -> title.contains(query, ignoreCase = true) }
+            .filter { (conversation, title) -> title.contains(query, ignoreCase = true) || VerbaListing.matches(conversation, query, hub) }
             .take(MAX_CHATS)
-        val people = if (!isMatchingNames) emptyList() else hub.coworkers.filter { hub.nameOf(it.id, it.name).contains(query, ignoreCase = true) }.take(MAX_PEOPLE)
+        val people = if (!isMatchingNames) emptyList() else VerbaListing.peopleFound(hub, query, chats.map { it.first }).take(MAX_PEOPLE)
         val found = state.found
 
         if (chats.isNotEmpty()) {
@@ -271,15 +271,18 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
                     VerbaChatRow(
                         title = title,
                         preview = conversationPreview(conversation, myId, hub),
-                        time = VerbaTime.listLabel(conversation.lastMessageAt, today, yesterday),
-                        unread = conversation.unreadCount,
+                        time = VerbaTime.listLabel(hub.lastActivityOf(conversation), today, yesterday),
+                        unread = hub.badgeOf(conversation),
+                        isUnread = hub.isUnread(conversation) && !conversation.isMuted,
+                        hasMention = hub.hasMention(conversation),
+                        isMuted = conversation.isMuted,
                         isStarred = conversation.starKey in hub.starred,
                         onClick = { navigator.open(VerbaChatRoute(ulid = conversation.ulid, title = title)) },
                         onToggleStar = null,
                         leading = {
                             when {
                                 conversation.isOps -> VerbaContextBadge(contextType = conversation.contextType)
-                                conversation.isDirect -> VerbaAvatar(name = title, url = conversation.participants.firstOrNull { it.id != myId }?.avatar?.url)
+                                conversation.isDirect -> VerbaConversationAvatar(conversation = conversation, myId = myId, hub = hub)
                                 else -> VerbaChannelBadge(isPrivate = !conversation.isOpen)
                             }
                         },
@@ -305,19 +308,19 @@ fun VerbaSearchScreen(route: VerbaSearchRoute = VerbaSearchRoute()) {
                     val time = VerbaTime.listLabel(message.sentAt, today, yesterday)
                     when (message) {
                         is VerbaFoundMessage.InVerba -> VerbaSearchHitRow(
-                            author = message.hit.author.orEmpty(),
+                            author = hub.nameOf(message.hit.userId, message.hit.author.orEmpty()),
                             avatarUrl = message.hit.userId?.let(hub::avatarOf),
-                            place = verbaHitPlaceLabel(VerbaSearchRules.placeOf(message.hit, myId)),
+                            place = verbaHitPlaceLabel(VerbaSearchRules.placeOf(message.hit.copy(where = VerbaSearchRules.titleOf(message.hit, hub)), myId)),
                             time = time,
                             text = highlightedWords(message.hit.text, query, colors.cautionSoft),
                             onClick = {
                                 message.hit.conversationUlid?.let { ulid ->
-                                    navigator.open(VerbaChatRoute(ulid = ulid, title = message.hit.where, messageId = message.hit.messageId))
+                                    navigator.open(VerbaChatRoute(ulid = ulid, title = VerbaSearchRules.titleOf(message.hit, hub), messageId = message.hit.messageId))
                                 }
                             },
                         )
                         is VerbaFoundMessage.InDesk -> VerbaSearchHitRow(
-                            author = message.hit.author.name.orEmpty(),
+                            author = hub.nameOf(message.hit.author.userId, message.hit.author.name.orEmpty()),
                             avatarUrl = message.hit.author.avatar?.url,
                             place = message.hit.channel?.name?.let { "#$it" },
                             time = time,
@@ -498,14 +501,14 @@ private fun VerbaSearchChip(label: String?, value: String, isSet: Boolean, onCli
 private fun VerbaSearchPlaceSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaSearchPlace?) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
     val chats = hub.conversations.filter { !it.isAlertsFeed }.map { VerbaSearchPlace.Chat(ulid = it.ulid, title = conversationTitle(it, myId, hub)) to it }
-    val desks = hub.desks.everyChannel.map { VerbaSearchPlace.Desk(channelId = it.id, title = "#${it.name.orEmpty()}") }
+    val desks = hub.deskChannels.map { VerbaSearchPlace.Desk(channelId = it.id, title = "#${it.name.orEmpty()}") }
     val isShown = { place: VerbaSearchPlace -> query.isBlank() || place.title.contains(query, ignoreCase = true) }
     AikuBottomSheet(title = stringResource(R.string.verba_search_in), onDismiss = onDismiss) {
         SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_forward_search))
         Spacer(modifier = Modifier.padding(top = 8.dp))
         VerbaSheetAction(icon = R.drawable.ic_ui_search, label = stringResource(R.string.verba_search_everywhere), onClick = { onPick(null) })
         chats
-            .filter { (place, _) -> isShown(place) }
+            .filter { (place, conversation) -> isShown(place) || VerbaListing.matches(conversation, query, hub) }
             .take(MAX_PLACES)
             .forEach { (place, conversation) ->
                 VerbaSheetAction(
@@ -533,7 +536,7 @@ private fun VerbaSearchPersonSheet(hub: VerbaHubState, myId: Long, onPick: (Verb
         Spacer(modifier = Modifier.padding(top = 8.dp))
         VerbaSheetAction(icon = R.drawable.ic_ui_person, label = stringResource(R.string.verba_search_anyone), onClick = { onPick(null) })
         people
-            .filter { query.isBlank() || it.name.contains(query, ignoreCase = true) }
+            .filter { person -> hub.isCalled(person.userId, hub.coworker(person.userId)?.name.orEmpty(), query) }
             .take(MAX_PLACES)
             .forEach { person -> VerbaSheetAction(icon = R.drawable.ic_ui_person, label = person.name, onClick = { onPick(person) }) }
     }

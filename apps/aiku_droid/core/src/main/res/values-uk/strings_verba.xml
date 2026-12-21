@@ -206,6 +206,7 @@
     <string name="verba_dnd_8h">8 годин</string>
     <string name="verba_dnd_off">Вимкнено</string>
     <string name="verba_dnd_off_note">Сповіщення увімкнено</string>
+    <string name="verba_dnd_person_until">Не турбувати до %1$s</string>
     <string name="verba_dnd_turned_off">Сповіщення увімкнено</string>
     <string name="verba_dnd_turned_on">Сповіщення призупинено</string>
     <string name="verba_dnd_until">Сповіщення призупинено до %1$s</string>

@@ -64,11 +64,11 @@ private enum class VerbaTaskChoice { Priority, Assignee, Department }
 object VerbaTaskPeople {
     const val SHOWN_MAX = 40
 
-    fun candidates(coworkers: List<VerbaCoworker>, myId: Long, query: String): List<VerbaCoworker> =
-        coworkers
+    fun candidates(hub: VerbaHubState, myId: Long, query: String): List<VerbaCoworker> =
+        hub.coworkers
             .filter { it.id > 0 && it.id != myId && it.name.isNotBlank() }
-            .filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
-            .sortedBy { it.name.lowercase() }
+            .filter { hub.isCalled(it.id, it.name, query) }
+            .sortedBy { hub.nameOf(it.id, it.name).lowercase() }
             .take(SHOWN_MAX)
 }
 
@@ -192,7 +192,7 @@ private fun VerbaTaskSheet(origin: VerbaMessageOrigin, onDismiss: () -> Unit, on
                         ChoiceRow(title = stringResource(R.string.verba_task_me), selected = shown.assigneeId == myId, onClick = { pick(myId) })
                         ChoiceRow(title = stringResource(R.string.verba_task_nobody), selected = shown.assigneeId == null, onClick = { pick(null) })
                     }
-                    VerbaTaskPeople.candidates(hub.coworkers, myId, personQuery).forEach { person ->
+                    VerbaTaskPeople.candidates(hub, myId, personQuery).forEach { person ->
                         ChoiceRow(title = hub.nameOf(person.id, person.name), selected = shown.assigneeId == person.id, onClick = { pick(person.id) })
                     }
                 }

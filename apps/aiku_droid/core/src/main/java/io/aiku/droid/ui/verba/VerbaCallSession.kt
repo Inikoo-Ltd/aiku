@@ -167,6 +167,8 @@ object VerbaCallHandoff {
     }
 
     fun take(callUlid: String): VerbaCallJoin? = started.remove(callUlid)
+
+    fun clear() = started.clear()
 }
 
 enum class VerbaCallPhase { Incoming, Connecting, Ringing, InCall, Ended, Failed }

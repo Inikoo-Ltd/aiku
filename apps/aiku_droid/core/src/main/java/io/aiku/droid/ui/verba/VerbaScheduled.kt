@@ -183,6 +183,7 @@ fun VerbaSendLaterSheet(book: VerbaScheduledBook, myId: Long, onPick: (ZonedDate
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun VerbaScheduledSheet(book: VerbaScheduledBook, myId: Long, onDismiss: () -> Unit) {
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val state by book.state.collectAsStateWithLifecycle()
     val colors = LocalAikuColors.current
     val toasts = LocalToasts.current
@@ -217,7 +218,7 @@ fun VerbaScheduledSheet(book: VerbaScheduledBook, myId: Long, onDismiss: () -> U
             val isBusy = item.id in state.busyIds
             Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text(
-                    text = listOfNotNull(item.target.name.takeIf { it.isNotBlank() }, moment?.let { VerbaSchedule.label(it, today, todayWord) }).joinToString(" · "),
+                    text = listOfNotNull(item.target.name.takeIf { it.isNotBlank() }?.let { hub.nameOf(null, it) }, moment?.let { VerbaSchedule.label(it, today, todayWord) }).joinToString(" · "),
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.text,

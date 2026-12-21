@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaSlackMentionable
@@ -180,9 +181,10 @@ fun VerbaSlackEditSheet(message: VerbaSlackMessage, write: VerbaSlackWrite?, wri
                     isMultiLine = true,
                     minHeight = 120.dp,
                 )
-                val matches = VerbaSlackMentions.queryOf(draft.text)?.let { VerbaSlackMentions.matches(people, it) }.orEmpty()
+                val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+                val matches = VerbaSlackMentions.queryOf(draft.text)?.let { query -> VerbaSlackMentions.matches(people, query) { hub.nameOf(null, it) } }.orEmpty()
                 if (matches.isNotEmpty() && draft.text != loaded?.text) {
-                    VerbaSlackMentionSuggestions(matches = matches, onPick = { draft = draft.mentioning(it) })
+                    VerbaSlackMentionSuggestions(matches = matches, hub = hub, onPick = { draft = draft.mentioning(it) })
                 }
                 VerbaTextLimitLine(text = draft.text, limit = VerbaTextLimit.Slack)
             }

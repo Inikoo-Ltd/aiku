@@ -113,10 +113,36 @@ class VerbaChatViewModel(
     private var slackMessages: List<VerbaSlackMessage> = emptyList()
     private var myId = 0L
     private var shownDeliveries = 0
+    private var loadJob: Job? = null
+    private var hasLoaded = false
+    private var isWatched = false
+
+    val isKeptUnread: Boolean get() = keptUnreadFrom != null
+
+    private val isMarkingRead: Boolean get() = isWatched && !isKeptUnread
 
     init {
-        load()
         refreshAfterEarlierDeliveries()
+    }
+
+    fun startWatching() {
+        isWatched = true
+        catchUp()
+    }
+
+    fun catchUp() {
+        if (!hasLoaded) {
+            load()
+            return
+        }
+        refreshJob?.cancel()
+        refreshJob = null
+        refreshNewest()
+        viewModelScope.launch { loadConversation() }
+    }
+
+    fun stopWatching() {
+        isWatched = false
     }
 
     private fun refreshAfterEarlierDeliveries() {
@@ -128,11 +154,13 @@ class VerbaChatViewModel(
     }
 
     fun load() {
-        viewModelScope.launch {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true, problem = null) }
             loadConversation()
-            when (val result = client.messages(ulid)) {
+            when (val result = client.messages(ulid, isMarkingRead)) {
                 is GoodsOutResult.Loaded -> {
+                    hasLoaded = true
                     absorb(result.value) { it.copy(hasOlder = result.value.size >= PAGE_SIZE, isLoading = false) }
                     keepUnread()
                 }
@@ -171,7 +199,7 @@ class VerbaChatViewModel(
         showSlackHalf()
         val slack = mutableState.value.slack
         val channelId = slack?.channelId ?: return
-        if (keptUnreadFrom == null && !isOlderPage) {
+        if (isMarkingRead && !isOlderPage) {
             VerbaDirectSlackRules.newestUnreadTs(slack, slackMessages)?.let { ts ->
                 if (client.markSlackRead(channelId, ts) is GoodsOutResult.Loaded) {
                     mutableState.update { state -> state.copy(slack = state.slack?.copy(lastReadTs = ts)) }
@@ -218,7 +246,7 @@ class VerbaChatViewModel(
             return
         }
         refreshJob = viewModelScope.launch {
-            when (val result = client.messages(ulid)) {
+            when (val result = client.messages(ulid, isMarkingRead)) {
                 is GoodsOutResult.Loaded -> {
                     absorb(result.value) { it.copy(problem = null) }
                     keepUnread()
@@ -249,7 +277,7 @@ class VerbaChatViewModel(
         }
         viewModelScope.launch {
             mutableState.update { it.copy(isLoadingOlder = true) }
-            when (val result = client.messages(ulid, beforeId = oldestId)) {
+            when (val result = client.messages(ulid, isMarkingRead, beforeId = oldestId)) {
                 is GoodsOutResult.Loaded -> {
                     absorb(result.value) { it.copy(hasOlder = result.value.size >= PAGE_SIZE, isLoadingOlder = false) }
                     keepUnread()
@@ -539,7 +567,7 @@ class VerbaChatViewModel(
                     return
                 }
                 absorb(listOf(message)) { state -> state.copy(typists = state.typists.filterNot { it.userId == message.userId }) }
-                if (event.event == LiveEventNames.STAFF_MESSAGE && message.userId != myId && keptUnreadFrom == null) {
+                if (event.event == LiveEventNames.STAFF_MESSAGE && message.userId != myId && isMarkingRead) {
                     viewModelScope.launch { client.markRead(ulid) }
                 }
             }

@@ -95,7 +95,7 @@ class VerbaConversationControls(
         scope.launch {
             when (val result = client.setMuted(conversation.ulid, !conversation.isMuted)) {
                 is GoodsOutResult.Loaded -> {
-                    hub.replaceConversation(conversation.copy(isMuted = result.value))
+                    hub.replaceConversation(conversation.asMuted(result.value))
                     toasts.show(resources.getString(if (result.value) R.string.verba_muted_toast else R.string.verba_unmuted_toast), ToastKind.Info)
                 }
                 else -> refuse(result, R.string.verba_change_failed)
@@ -172,7 +172,16 @@ class VerbaConversationControls(
     }
 
     fun markRead(conversation: VerbaConversation) {
-        hub.replaceConversation(conversation.copy(unreadCount = 0, hasMention = false))
+        val slack = hub.state.value.slackDirectOf(conversation)?.takeIf { it.isUnread }
+        if (conversation.isUnread || slack == null) {
+            markVerbaRead(conversation)
+        }
+        slack?.let(::markRead)
+    }
+
+    private fun markVerbaRead(conversation: VerbaConversation) {
+        hub.releaseUnread(conversation.starKey)
+        hub.replaceConversation(conversation.asRead())
         scope.launch {
             val result = client.markRead(conversation.ulid)
             if (result is GoodsOutResult.Loaded) {
@@ -185,11 +194,24 @@ class VerbaConversationControls(
     }
 
     fun markUnread(conversation: VerbaConversation) {
-        hub.replaceConversation(conversation.copy(unreadCount = maxOf(1, conversation.unreadCount)))
+        val slack = hub.state.value.slackDirectOf(conversation)
+        val newestInSlack = VerbaReading.newestHalfOf(conversation, slack)
+        if (newestInSlack != null) {
+            markUnread(newestInSlack)
+            return
+        }
+        hub.keepUnread(conversation.starKey)
+        hub.replaceConversation(conversation.asUnread(maxOf(1, conversation.unreadCount), conversation.hasMention))
         scope.launch {
             when (val result = client.markUnread(conversation.ulid)) {
-                is GoodsOutResult.Loaded -> hub.replaceConversation(conversation.copy(unreadCount = result.value.unreadCount, hasMention = result.value.isMentioned))
+                is GoodsOutResult.Loaded -> {
+                    hub.replaceConversation(conversation.asUnread(result.value.unreadCount, result.value.isMentioned))
+                    if (result.value.unreadCount == 0 && slack != null) {
+                        markUnread(slack)
+                    }
+                }
                 else -> {
+                    hub.releaseUnread(conversation.starKey)
                     hub.replaceConversation(conversation)
                     refuse(result, R.string.verba_change_failed)
                 }
@@ -198,7 +220,8 @@ class VerbaConversationControls(
     }
 
     fun markRead(channel: VerbaSlackChannel) {
-        hub.updateSlackChannel(channel.id) { it.copy(unread = 0, mentions = 0) }
+        hub.releaseUnread(channel.starKey)
+        hub.updateSlackChannel(channel.id) { it.asRead() }
         scope.launch {
             val result = client.markSlackChannelRead(channel.id)
             if (result is GoodsOutResult.Loaded) {
@@ -211,11 +234,13 @@ class VerbaConversationControls(
     }
 
     fun markUnread(channel: VerbaSlackChannel) {
+        hub.keepUnread(channel.starKey)
         hub.updateSlackChannel(channel.id) { it.copy(unread = maxOf(1, channel.unread)) }
         scope.launch {
             when (val result = client.markSlackUnread(channel.id)) {
                 is GoodsOutResult.Loaded -> hub.updateSlackChannel(channel.id) { it.copy(unread = result.value.unreadCount, mentions = result.value.unreadMentions) }
                 else -> {
+                    hub.releaseUnread(channel.starKey)
                     hub.updateSlackChannel(channel.id) { it.copy(unread = channel.unread, mentions = channel.mentions) }
                     refuse(result, R.string.verba_change_failed)
                 }
@@ -240,11 +265,18 @@ fun rememberConversationControls(): VerbaConversationControls {
 }
 
 @Composable
-fun VerbaConversationRowSheet(conversation: VerbaConversation, title: String, controls: VerbaConversationControls, onDismiss: () -> Unit, onMoveToCategory: (() -> Unit)? = null) {
+fun VerbaConversationRowSheet(
+    conversation: VerbaConversation,
+    title: String,
+    controls: VerbaConversationControls,
+    onDismiss: () -> Unit,
+    isUnread: Boolean,
+    onMoveToCategory: (() -> Unit)? = null,
+) {
     val close = { action: () -> Unit -> { action(); onDismiss() } }
     AikuBottomSheet(title = title, onDismiss = onDismiss) {
         VerbaReadStateAction(
-            isUnread = conversation.unreadCount > 0 || conversation.hasMention,
+            isUnread = isUnread,
             onMarkRead = close { controls.markRead(conversation) },
             onMarkUnread = close { controls.markUnread(conversation) },
         )
@@ -267,7 +299,7 @@ fun VerbaSlackChannelRowSheet(channel: VerbaSlackChannel, title: String, control
     val close = { action: () -> Unit -> { action(); onDismiss() } }
     AikuBottomSheet(title = title, onDismiss = onDismiss) {
         VerbaReadStateAction(
-            isUnread = channel.unread > 0 || channel.mentions > 0,
+            isUnread = channel.isUnread,
             onMarkRead = close { controls.markRead(channel) },
             onMarkUnread = close { controls.markUnread(channel) },
         )
@@ -303,7 +335,7 @@ fun VerbaAddPeopleSheet(conversation: VerbaConversation, onDismiss: () -> Unit) 
     val chosen = remember { mutableStateListOf<Long>() }
     var isSaving by remember { mutableStateOf(false) }
     val people = VerbaGroupRules.invitable(conversation, hub.coworkers, myId)
-        .filter { query.isBlank() || hub.nameOf(it.id, it.name).contains(query, ignoreCase = true) }
+        .filter { hub.isCalled(it.id, it.name, query) }
         .sortedBy { hub.nameOf(it.id, it.name) }
 
     AikuBottomSheet(

@@ -37,6 +37,10 @@ class PushInbox(
 
     fun take(): PushOpen? = mutablePending.getAndUpdate { null }
 
+    fun forget() {
+        mutablePending.value = null
+    }
+
     fun markRead(notificationId: String, onRead: () -> Unit) {
         val token = sessions.session.value?.token ?: return
         scope.launch {

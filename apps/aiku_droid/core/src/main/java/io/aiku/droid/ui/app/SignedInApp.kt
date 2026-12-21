@@ -234,8 +234,7 @@ import io.aiku.droid.ui.navigation.GoodsOutBacklogRoute
 import io.aiku.droid.ui.navigation.HomeRoute
 import io.aiku.droid.ui.navigation.InboxRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
-import io.aiku.droid.ui.verba.LIVE_VERBA_LIST_EVENTS
-import io.aiku.droid.ui.verba.LIVE_VERBA_COUNT_EVENTS
+import io.aiku.droid.ui.verba.VerbaHubLiveEffects
 import io.aiku.droid.ui.verba.LocalVerbaHub
 import io.aiku.droid.ui.verba.LocalVerbaClient
 import io.aiku.droid.ui.verba.LocalVerbaDrafts
@@ -370,15 +369,17 @@ fun SignedInApp(container: AppContainer, session: StaffSession) {
         }
         WarehousesUiState.NoWarehouses, is WarehousesUiState.Ready -> {
             val ready = current as? WarehousesUiState.Ready
-            WarehouseApp(
-                container = container,
-                session = session,
-                warehouses = ready?.warehouses.orEmpty(),
-                selected = ready?.selected,
-                onSelectWarehouse = warehousesViewModel::select,
-                onSignOut = warehousesViewModel::signOut,
-                onSignInAgain = warehousesViewModel::signInAgain,
-            )
+            PersonScope(userId = session.userId) {
+                WarehouseApp(
+                    container = container,
+                    session = session,
+                    warehouses = ready?.warehouses.orEmpty(),
+                    selected = ready?.selected,
+                    onSelectWarehouse = warehousesViewModel::select,
+                    onSignOut = warehousesViewModel::signOut,
+                    onSignInAgain = warehousesViewModel::signInAgain,
+                )
+            }
         }
     }
 }
@@ -431,15 +432,14 @@ private fun WarehouseApp(
     LaunchedEffect(badgesViewModel) { container.pushInbox.arrivals.collect { badgesViewModel.refresh() } }
     LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_BADGE_EVENTS, live = container.liveUpdates) { badgesViewModel.refresh() }
     val verbaHub: VerbaHubViewModel? = if (app.hasVerba) {
-        viewModel(factory = viewModelFactory { initializer { VerbaHubViewModel(container.verbaClient) } })
+        viewModel(factory = viewModelFactory { initializer { VerbaHubViewModel(container.verbaClient, session.userId, container.verbaFront) } })
     } else {
         null
     }
     if (verbaHub != null) {
         LifecycleEventEffect(Lifecycle.Event.ON_START) { verbaHub.refresh() }
         LaunchedEffect(verbaHub) { container.pushInbox.arrivals.collect { verbaHub.refresh() } }
-        LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_VERBA_LIST_EVENTS, live = container.liveUpdates) { verbaHub.refresh() }
-        LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_VERBA_COUNT_EVENTS, live = container.liveUpdates) { verbaHub.refreshCounts() }
+        VerbaHubLiveEffects(hub = verbaHub, userId = session.userId, live = container.liveUpdates)
     }
     val isClockingSessionExpired by clockingViewModel.isSessionExpired.collectAsStateWithLifecycle()
     val isHrSessionExpired = listOfNotNull(

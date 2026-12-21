@@ -162,7 +162,7 @@ fun VerbaNewDeskSheet(onDismiss: () -> Unit) {
                 Text(text = stringResource(R.string.verba_new_desk_people), fontSize = 13.sp, color = colors.text)
                 SearchField(value = personQuery, onValueChange = { personQuery = it }, placeholder = stringResource(R.string.verba_find_coworker))
                 hub.coworkers
-                    .filter { it.id != myId && (it.id in chosen || personQuery.isBlank() || hub.nameOf(it.id, it.name).contains(personQuery, ignoreCase = true)) }
+                    .filter { it.id != myId && (it.id in chosen || hub.isCalled(it.id, it.name, personQuery)) }
                     .sortedWith(compareByDescending<VerbaCoworker> { it.id in chosen }.thenBy { hub.nameOf(it.id, it.name) })
                     .take(MAX_PEOPLE_SHOWN)
                     .forEach { person ->

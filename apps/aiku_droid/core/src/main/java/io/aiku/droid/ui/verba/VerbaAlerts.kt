@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,6 +71,7 @@ fun VerbaAlertsNote(modifier: Modifier = Modifier) {
 fun VerbaAlertCard(alert: VerbaAlert, actions: VerbaAlertActions?, onReply: () -> Unit, content: @Composable () -> Unit) {
     val colors = LocalAikuColors.current
     val tone = alertTone(alert)
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val shape = RoundedCornerShape(10.dp)
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -93,7 +95,7 @@ fun VerbaAlertCard(alert: VerbaAlert, actions: VerbaAlertActions?, onReply: () -
                     tint = tone,
                     modifier = Modifier.size(14.dp),
                 )
-                Text(text = alertStatusLabel(alert), fontSize = 12.sp, fontWeight = FontWeight.Black, color = tone)
+                Text(text = alertStatusLabel(alert) { hub.nameOf(null, it) }, fontSize = 12.sp, fontWeight = FontWeight.Black, color = tone)
             }
             if (alert.occurrences > 1) {
                 Text(
@@ -132,9 +134,9 @@ private fun alertTone(alert: VerbaAlert): Color {
 }
 
 @Composable
-private fun alertStatusLabel(alert: VerbaAlert): String = when (alert.status) {
-    VerbaAlert.RESOLVED -> alert.resolvedBy?.let { stringResource(R.string.verba_alert_resolved_by, it) } ?: stringResource(R.string.verba_alert_resolved)
-    VerbaAlert.ACKNOWLEDGED -> alert.acknowledgedBy?.let { stringResource(R.string.verba_alert_on_it, it) } ?: stringResource(R.string.verba_alert_someone_on_it)
+private fun alertStatusLabel(alert: VerbaAlert, nameOf: (String) -> String): String = when (alert.status) {
+    VerbaAlert.RESOLVED -> alert.resolvedBy?.let { stringResource(R.string.verba_alert_resolved_by, nameOf(it)) } ?: stringResource(R.string.verba_alert_resolved)
+    VerbaAlert.ACKNOWLEDGED -> alert.acknowledgedBy?.let { stringResource(R.string.verba_alert_on_it, nameOf(it)) } ?: stringResource(R.string.verba_alert_someone_on_it)
     else -> stringResource(R.string.verba_alert_needs_someone)
 }
 

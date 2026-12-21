@@ -8,6 +8,7 @@ import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaRecordAsk
 import io.aiku.droid.data.api.VerbaRecordCards
 import io.aiku.droid.data.api.VerbaRecordSource
+import io.aiku.droid.data.api.VerbaSettings
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaTaskAnswer
 import io.aiku.droid.data.api.VerbaTaskDraft
@@ -188,8 +189,15 @@ class VerbaMessageWorkTest {
     fun `the people for a task leave me out, match the search and sort by name`() {
         val people = listOf(VerbaCoworker(id = 7, name = "Eka"), VerbaCoworker(id = 3, name = "zoe"), VerbaCoworker(id = 2, name = "Anna"), VerbaCoworker(id = 4, name = ""))
 
-        assertEquals(listOf(2L, 3L), VerbaTaskPeople.candidates(people, myId = 7, query = "").map { it.id })
-        assertEquals(listOf(3L), VerbaTaskPeople.candidates(people, myId = 7, query = " ZO ").map { it.id })
+        val hub = VerbaHubState(coworkers = people)
+
+        assertEquals(listOf(2L, 3L), VerbaTaskPeople.candidates(hub, myId = 7, query = "").map { it.id })
+        assertEquals(listOf(3L), VerbaTaskPeople.candidates(hub, myId = 7, query = " ZO ").map { it.id })
+
+        val withNickname = hub.copy(settings = VerbaSettings(nicknames = mapOf("3" to "Abby")))
+        assertEquals(listOf(3L, 2L), VerbaTaskPeople.candidates(withNickname, myId = 7, query = "").map { it.id })
+        assertEquals(listOf(3L), VerbaTaskPeople.candidates(withNickname, myId = 7, query = "abb").map { it.id })
+        assertEquals(listOf(3L), VerbaTaskPeople.candidates(withNickname, myId = 7, query = "zoe").map { it.id })
     }
 
     @Test

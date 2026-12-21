@@ -115,6 +115,8 @@ class VerbaMeetingCodes {
         codeOf(link)?.let(::rememberCode)
     }
 
+    fun clear() = codes.clear()
+
     fun canEnd(meetingUrl: String?): Boolean = codeOf(meetingUrl)?.let { it in codes } == true
 
     companion object {

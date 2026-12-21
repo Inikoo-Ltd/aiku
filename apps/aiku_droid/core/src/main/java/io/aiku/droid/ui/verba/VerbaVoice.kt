@@ -326,8 +326,8 @@ class VerbaVoiceRecording private constructor(private val recorder: MediaRecorde
     }
 }
 
-private const val VOICE_CACHE = "verba-voice"
-private const val RECORDINGS_CACHE = "verba-recordings"
+internal const val VOICE_CACHE = "verba-voice"
+internal const val RECORDINGS_CACHE = "verba-recordings"
 private const val PROGRESS_TICK_MILLIS = 200L
 private const val MILLIS_IN_SECOND = 1000L
 private const val MIN_SECONDS = 0.5

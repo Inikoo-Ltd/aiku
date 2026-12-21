@@ -200,6 +200,7 @@
     <string name="verba_dnd_8h">8 jam</string>
     <string name="verba_dnd_off">Mati</string>
     <string name="verba_dnd_off_note">Notifikasi aktif</string>
+    <string name="verba_dnd_person_until">Jangan ganggu sampai %1$s</string>
     <string name="verba_dnd_turned_off">Notifikasi aktif</string>
     <string name="verba_dnd_turned_on">Notifikasi dijeda</string>
     <string name="verba_dnd_until">Notifikasi dijeda sampai %1$s</string>

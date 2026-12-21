@@ -8,7 +8,6 @@ import io.aiku.droid.data.api.VerbaChatCategory
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaCoworker
-import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.VerbaSettings
 import io.aiku.droid.data.api.VerbaUnreadCounts
 import io.aiku.droid.data.api.markAllSlackRead
@@ -42,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 
 data class VerbaHubState(
+    val signedInUserId: Long = 0,
     val settings: VerbaSettings? = null,
     val conversations: List<VerbaConversation> = emptyList(),
     val desks: VerbaSlackDesks = VerbaSlackDesks(),
@@ -56,6 +56,8 @@ data class VerbaHubState(
     val missedCalls: Int = 0,
     val callSummariesUnread: Int = 0,
 ) {
+    val myId: Long get() = settings?.userId?.takeIf { it > 0 } ?: signedInUserId
+
     val starred: Set<String> get() = settings?.starred?.toSet().orEmpty()
 
     val categories: List<VerbaChatCategory> get() = settings?.categories.orEmpty()
@@ -68,29 +70,65 @@ data class VerbaHubState(
 
     val opsConversations: List<VerbaConversation> get() = conversations.filter { it.isOps && it.myLeftAt == null }
 
-    val verbConversations: List<VerbaConversation> get() = conversations.filter { !it.isOps && it.myLeftAt == null && (it.isDirect || it.team != null) }
+    val verbConversations: List<VerbaConversation> get() = conversations.filter { it.myLeftAt == null && VerbaListing.isInVerbs(it) }
 
-    val deskConversations: List<VerbaConversation> get() = conversations.filter { !it.isOps && !it.isDirect && it.team == null && !it.isAlertsFeed && it.myLeftAt == null }
+    val deskConversations: List<VerbaConversation> get() = conversations.filter { it.myLeftAt == null && VerbaListing.isInDesks(it) }
 
     val alertsFeed: VerbaConversation? get() = conversations.firstOrNull { it.isAlertsFeed && it.myLeftAt == null }
 
-    val hasUnreadAlerts: Boolean get() = (alertsFeed?.unreadCount ?: 0) > 0
+    val hasUnreadAlerts: Boolean get() = alertsFeed?.let { it.unreadCount > 0 && !it.isMuted } == true
+
+    private val slackDirectByPerson: Map<Long, VerbaSlackChannel> by lazy {
+        desks.directsWithoutNotes.mapNotNull { channel -> channel.otherUserId?.let { it to channel } }.toMap()
+    }
+
+    fun slackDirectOf(conversation: VerbaConversation): VerbaSlackChannel? = VerbaListing.partnerOf(conversation, myId)?.let(slackDirectByPerson::get)
+
+    val separateDirects: List<VerbaSlackChannel>
+        get() {
+            val peopleWithChat = verbConversations.mapNotNull { VerbaListing.partnerOf(it, myId) }.toSet()
+            val starredKeys = starred
+            return desks.directs.filter { VerbaListing.isSeparateDirect(it, peopleWithChat, starredKeys) }
+        }
 
     val deskChannels: List<VerbaSlackChannel>
         get() {
-            val categorised = categoriesIn(VerbaSections.DESKS).flatMap { it.items }.toSet()
-            return desks.everyChannel.filter { it.isInList || it.starKey in starred || it.unread > 0 || it.starKey in categorised }
+            val starredKeys = starred
+            val categorised = VerbaListing.categorisedDesks(categories)
+            return desks.everyChannel.filter { VerbaListing.isListedDesk(it, starredKeys, categorised) }
         }
 
-    val unreadOps: Int get() = opsConversations.count { it.unreadCount > 0 }
+    fun lastActivityOf(conversation: VerbaConversation): String? =
+        VerbaReading.newestHalfOf(conversation, slackDirectOf(conversation))?.lastMessageAt ?: conversation.lastMessageAt
 
-    val unreadVerbs: Int get() = verbConversations.count { it.unreadCount > 0 } + desks.directs.count { it.unread > 0 }
+    fun presenceOf(userId: Long, nowEpochSeconds: Long): VerbaPresence = coworker(userId)?.presence(nowEpochSeconds) ?: VerbaPresence.Offline
 
-    val unreadDesks: Int get() = deskConversations.count { it.unreadCount > 0 } + deskChannels.count { it.mentions > 0 }
+    fun badgeOf(conversation: VerbaConversation): Int =
+        if (conversation.isMuted) 0 else conversation.badge + (slackDirectOf(conversation)?.badge ?: 0)
 
-    val unreadChats: Int get() = conversations.count { it.unreadCount > 0 && !it.isMuted } + desks.directs.count { it.unread > 0 } + deskChannels.count { it.mentions > 0 }
+    fun isUnread(conversation: VerbaConversation): Boolean = conversation.isUnread || slackDirectOf(conversation)?.isUnread == true
 
-    fun nameOf(userId: Long, fallback: String): String = settings?.nicknameOf(userId) ?: fallback
+    fun hasMention(conversation: VerbaConversation): Boolean = conversation.hasMention || (slackDirectOf(conversation)?.mentions ?: 0) > 0
+
+    val unreadOps: Int get() = opsConversations.sumOf { badgeOf(it) }
+
+    val unreadVerbs: Int get() = verbConversations.sumOf { badgeOf(it) } + separateDirects.sumOf { it.badge }
+
+    val unreadDesks: Int get() = deskConversations.sumOf { badgeOf(it) } + deskChannels.sumOf { it.badge }
+
+    fun nameOf(userId: Long?, name: String): String {
+        val known = userId ?: coworkers.filter { it.name == name }.singleOrNull()?.id
+        return known?.let { settings?.nicknameOf(it) } ?: name
+    }
+
+    fun callName(identity: String, name: String): String = identity.toLongOrNull()?.let { nameOf(it, name) } ?: name
+
+    fun nameOf(channel: VerbaSlackChannel): String = channel.otherUserId?.let { nameOf(it, channel.name.orEmpty()) } ?: channel.displayName()
+
+    fun isCalled(userId: Long?, name: String, query: String): Boolean {
+        val wanted = query.trim()
+        return wanted.isEmpty() || name.contains(wanted, ignoreCase = true) || nameOf(userId, name).contains(wanted, ignoreCase = true)
+    }
 
     fun coworker(userId: Long): VerbaCoworker? = coworkers.firstOrNull { it.id == userId }
 
@@ -111,6 +149,12 @@ interface VerbaHubController {
     fun updateSlackChannel(channelId: Long, change: (VerbaSlackChannel) -> VerbaSlackChannel) = Unit
     fun saveCategories(next: List<VerbaChatCategory>, onRefused: (reason: String?) -> Unit = {}) = Unit
     fun markAllRead(section: String, onFailed: () -> Unit = {}) = Unit
+    fun refreshDesks() = Unit
+    fun openChat(key: String, isReading: Boolean) = Unit
+    fun closeChat(key: String) = Unit
+    fun keepUnread(key: String) = Unit
+    fun releaseUnread(key: String) = Unit
+    fun onConversationRead(conversationUlid: String, userId: Long, lastReadAt: String?) = Unit
     fun refreshCounts() = Unit
     fun clearCallCounts() = Unit
     fun clearActivityCount() = Unit
@@ -142,18 +186,98 @@ val LocalVerbaPhonePush = staticCompositionLocalOf<VerbaPhonePush> {
 val LocalVerbaClient =staticCompositionLocalOf<VerbaClient> { error("Verba is only available when signed in") }
 val LocalVerbaDrafts = staticCompositionLocalOf<VerbaDrafts> { error("Verba is only available when signed in") }
 
-class VerbaHubViewModel(private val client: VerbaClient) : ViewModel(), VerbaHubController {
+class VerbaHubViewModel(
+    private val client: VerbaClient,
+    signedInUserId: Long,
+    private val front: VerbaFront,
+) : ViewModel(), VerbaHubController {
 
-    private val mutableState = MutableStateFlow(VerbaHubState())
+    private val mutableState = MutableStateFlow(VerbaHubState(signedInUserId = signedInUserId))
     override val state: StateFlow<VerbaHubState> = mutableState.asStateFlow()
 
     private var refreshJob: Job? = null
+    private var isRefreshWanted = false
+    private var desksJob: Job? = null
+    private var areDesksWanted = false
     private var localChanges = 0
+    private var readingKey: String? = null
+    private var keptUnread: Set<String> = emptySet()
+
+    override fun openChat(key: String, isReading: Boolean) {
+        val keys = VerbaReading.keysReadWith(mutableState.value, key)
+        front.open(key, VerbaPushTags.of(keys))
+        if (!isReading) {
+            return
+        }
+        readingKey = key
+        keptUnread = keptUnread - keys
+        mutableState.update { VerbaReading.read(it, keys) }
+    }
+
+    override fun closeChat(key: String) {
+        front.close(key)
+        if (readingKey == key) {
+            readingKey = null
+            localChanges++
+        }
+    }
+
+    override fun keepUnread(key: String) {
+        if (readingKey == key) {
+            readingKey = null
+        }
+        keptUnread = keptUnread + key
+    }
+
+    override fun releaseUnread(key: String) {
+        keptUnread = keptUnread - key
+    }
+
+    override fun onConversationRead(conversationUlid: String, userId: Long, lastReadAt: String?) {
+        if (userId != mutableState.value.myId) {
+            return
+        }
+        when (val outcome = VerbaReading.onOwnReadElsewhere(mutableState.value, conversationUlid, lastReadAt, keptUnread)) {
+            is VerbaOwnRead.Cleared -> {
+                localChanges++
+                mutableState.value = outcome.hub
+                front.dismiss(VerbaPushTags.of(setOf(VerbaChatKeys.conversation(conversationUlid))))
+                refreshCounts()
+            }
+            VerbaOwnRead.KeptUnread -> Unit
+            VerbaOwnRead.Unknown -> refresh()
+        }
+    }
+
+    override fun refreshDesks() {
+        if (refreshJob?.isActive == true) {
+            isRefreshWanted = true
+            return
+        }
+        if (desksJob?.isActive == true) {
+            areDesksWanted = true
+            return
+        }
+        desksJob = viewModelScope.launch {
+            do {
+                areDesksWanted = false
+                val changesAtStart = localChanges
+                val desks = (client.slackDesks() as? GoodsOutResult.Loaded)?.value
+                if (desks != null && localChanges == changesAtStart) {
+                    mutableState.update { VerbaReading.readWhole(it.copy(desks = desks), readingKey) }
+                } else if (desks != null) {
+                    areDesksWanted = true
+                }
+            } while (areDesksWanted)
+        }
+    }
 
     override fun refresh() {
         if (refreshJob?.isActive == true) {
+            isRefreshWanted = true
             return
         }
+        isRefreshWanted = false
         refreshJob = viewModelScope.launch {
             mutableState.update { it.copy(isLoading = true) }
             val changesAtStart = localChanges
@@ -177,12 +301,12 @@ class VerbaHubViewModel(private val client: VerbaClient) : ViewModel(), VerbaHub
                     hasLoaded = true,
                     problem = failure?.problem(),
                     isSessionExpired = failure is GoodsOutResult.SessionExpired,
-                ).withCounts((counts.await() as? GoodsOutResult.Loaded)?.value)
+                ).let { VerbaReading.readWhole(it, readingKey) }.withCounts((counts.await() as? GoodsOutResult.Loaded)?.value)
             }
             if (conversations.await() is GoodsOutResult.Loaded) {
                 client.markDelivered()
             }
-            if (isOvertaken) {
+            if (isOvertaken || isRefreshWanted) {
                 val finished = coroutineContext[Job]
                 viewModelScope.launch {
                     finished?.join()
@@ -308,15 +432,13 @@ class VerbaHubViewModel(private val client: VerbaClient) : ViewModel(), VerbaHub
             return
         }
         localChanges++
+        keptUnread = keptUnread - VerbaReadAll.keysOf(plan)
         mutableState.update { VerbaReadAll.applied(it, plan) }
         viewModelScope.launch {
             val conversationReads = plan.conversationUlids.map { ulid -> async { client.markRead(ulid) } }
-            val slackReads = if (plan.isEverySlackDesk) {
-                listOf(async { client.markAllSlackRead() })
-            } else {
-                plan.slackChannelIds.map { channelId -> async { client.markSlackChannelRead(channelId) } }
-            }
-            val results = (conversationReads + slackReads).map { it.await() }
+            val everyDeskRead = if (plan.isEveryDeskAtOnce) listOf(async { client.markAllSlackRead() }) else emptyList()
+            val slackReads = plan.oneByOne.map { channelId -> async { client.markSlackChannelRead(channelId) } }
+            val results = (conversationReads + everyDeskRead + slackReads).map { it.await() }
             if (results.any { it !is GoodsOutResult.Loaded }) {
                 onFailed()
                 refresh()

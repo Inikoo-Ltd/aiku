@@ -89,6 +89,7 @@ import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.components.rememberFileOpener
 import io.aiku.droid.ui.components.rememberRemoteImage
 import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
+import io.aiku.droid.ui.live.LiveReconnectEffect
 import io.aiku.droid.ui.live.LocalLiveChannels
 import io.aiku.droid.ui.mywork.workRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
@@ -158,9 +159,15 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     SessionExpiredGuard(isExpired = state.isSessionExpired)
     DisposableEffect(chat) { onDispose { chat.releaseKeptUnread() } }
 
+    VerbaWatchEffect(
+        chatKey = VerbaChatKeys.conversation(chat.ulid),
+        isKeptUnread = { chat.isKeptUnread },
+        onStart = chat::startWatching,
+        onStop = chat::stopWatching,
+    )
+    LiveReconnectEffect { chat.catchUp() }
     LaunchedEffect(live, myId, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            chat.refreshNewest()
             live.events(LiveChannelNames.personal(myId))
                 .filter { it.event in LIVE_VERBA_CHAT_EVENTS || it.event == LIVE_STAFF_TYPING }
                 .collect { chat.onLiveEvent(it, myId) }
@@ -398,7 +405,8 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                     chat.markUnreadFrom(message) { result ->
                         if (result is GoodsOutResult.Loaded) {
                             hubController.state.value.conversations.firstOrNull { it.ulid == chat.ulid }?.let { listed ->
-                                hubController.replaceConversation(listed.copy(unreadCount = result.value.unreadCount, hasMention = result.value.isMentioned))
+                                hubController.keepUnread(listed.starKey)
+                                hubController.replaceConversation(listed.asUnread(result.value.unreadCount, result.value.isMentioned))
                             }
                         } else {
                             showOutcome(R.string.verba_change_failed, R.string.verba_change_failed)(VerbaChatViewModel.changeOutcomeOf(result))
@@ -532,9 +540,9 @@ private fun headerKicker(conversation: VerbaConversation?, otherId: Long?, hub: 
     conversation ?: return null
     if (otherId != null) {
         val person = hub.coworker(otherId) ?: return null
-        val now = remember { java.time.Instant.now().epochSecond }
+        val now = java.time.ZonedDateTime.now()
         val status = person.status?.let { listOfNotNull(it.emoji, it.text).joinToString(" ") }?.takeIf { it.isNotBlank() }
-        val online = if (person.isOnline(now)) stringResource(R.string.verba_chat_online) else null
+        val online = quietLabel(person.quietUntil, now) ?: if (person.presence(now.toEpochSecond()) == VerbaPresence.Active) stringResource(R.string.verba_chat_online) else null
         return listOfNotNull(online, status).joinToString(" · ").ifBlank { null }
     }
     if (conversation.isOps) {
@@ -861,7 +869,7 @@ private fun MessageContent(
                     .clickable(role = Role.Button) { onOpenQuote(quote.id) }
                     .padding(horizontal = 8.dp, vertical = 4.dp),
             ) {
-                Text(text = hub.nameOf(quote.userId ?: 0, quote.userName.orEmpty()), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.link)
+                Text(text = hub.nameOf(quote.userId, quote.userName.orEmpty()), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = colors.link)
                 Text(text = quote.text, fontSize = 12.sp, color = colors.textSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -1105,10 +1113,10 @@ private fun VerbaComposer(
     Column(modifier = modifier.fillMaxWidth().background(colors.surface)) {
         HorizontalDivider(thickness = 1.dp, color = colors.border)
         val mentionQuery = VerbaMentions.queryOf(draft.text)
-        val slackMatches = mentionQuery?.takeIf { goesToSlack }?.let { VerbaSlackMentions.matches(state.slack?.people.orEmpty(), it) }.orEmpty()
-        val mentionMatches = mentionQuery?.takeUnless { goesToSlack }?.let { VerbaMentions.matches(participants, myId, it) }.orEmpty()
+        val slackMatches = mentionQuery?.takeIf { goesToSlack }?.let { query -> VerbaSlackMentions.matches(state.slack?.people.orEmpty(), query) { hub.nameOf(null, it) } }.orEmpty()
+        val mentionMatches = mentionQuery?.takeUnless { goesToSlack }?.let { query -> VerbaMentions.matches(participants, myId, query) { hub.nameOf(it.id, it.name) } }.orEmpty()
         if (slackMatches.isNotEmpty()) {
-            VerbaSlackMentionSuggestions(matches = slackMatches, onPick = { person -> box.change { it.mentioning(person) } })
+            VerbaSlackMentionSuggestions(matches = slackMatches, hub = hub, onPick = { person -> box.change { it.mentioning(person) } })
         } else if (mentionMatches.isNotEmpty()) {
             VerbaMentionSuggestions(matches = mentionMatches, hub = hub, onPick = { onDraft(VerbaMentions.insert(draft.text, it)) })
         } else if (!draft.hasContent && draft.replyTo == null && !draft.isSending) {
@@ -1280,7 +1288,7 @@ fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation
         Spacer(modifier = Modifier.padding(top = 8.dp))
         targets
             .map { it to conversationTitle(it, myId, hub) }
-            .filter { (_, title) -> query.isBlank() || title.contains(query, ignoreCase = true) }
+            .filter { (conversation, title) -> query.isBlank() || title.contains(query, ignoreCase = true) || VerbaListing.matches(conversation, query, hub) }
             .take(MAX_FORWARD_TARGETS)
             .forEach { (conversation, title) ->
                 VerbaSheetAction(

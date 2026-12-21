@@ -49,7 +49,9 @@ private suspend fun decodeScaled(file: File): Bitmap? = withContext(Dispatchers.
     BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = sample })
 }
 
-private const val ATTACHMENT_FOLDER = "verba-images"
+internal fun clearVerbaAttachmentImages() = attachmentImages.evictAll()
+
+internal const val ATTACHMENT_FOLDER = "verba-images"
 private const val MAX_EDGE_PIXELS = 480
 private const val BYTES_IN_KILOBYTE = 1024
 private const val ATTACHMENT_CACHE_KILOBYTES = 16 * 1024

@@ -204,6 +204,7 @@
     <string name="verba_dnd_8h">8 ore</string>
     <string name="verba_dnd_off">Oprit</string>
     <string name="verba_dnd_off_note">Notificările sunt pornite</string>
+    <string name="verba_dnd_person_until">Nu deranja până la %1$s</string>
     <string name="verba_dnd_turned_off">Notificările sunt pornite</string>
     <string name="verba_dnd_turned_on">Notificări întrerupte</string>
     <string name="verba_dnd_until">Notificări întrerupte până la %1$s</string>

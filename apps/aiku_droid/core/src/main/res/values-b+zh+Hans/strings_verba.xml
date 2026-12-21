@@ -200,6 +200,7 @@
     <string name="verba_dnd_8h">8 小时</string>
     <string name="verba_dnd_off">关闭</string>
     <string name="verba_dnd_off_note">通知已开启</string>
+    <string name="verba_dnd_person_until">勿扰至 %1$s</string>
     <string name="verba_dnd_turned_off">通知已开启</string>
     <string name="verba_dnd_turned_on">通知已暂停</string>
     <string name="verba_dnd_until">通知暂停至 %1$s</string>

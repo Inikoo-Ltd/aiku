@@ -176,12 +176,13 @@ fun CallBanners(state: VerbaCallUiState, call: VerbaCallEngine) {
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     val current = state.call
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         if (state.isReconnecting) {
             CallBanner(text = stringResource(R.string.verba_call_reconnecting), dot = colors.warn)
         }
         state.recordingBy?.let { by ->
-            CallBanner(text = stringResource(R.string.verba_call_recording_banner, by), dot = colors.danger) {
+            CallBanner(text = stringResource(R.string.verba_call_recording_banner, hub.nameOf(null, by)), dot = colors.danger) {
                 if (current?.canRecord == true) {
                     CallBannerAction(label = stringResource(R.string.verba_call_stop), onClick = {
                         scope.launch {
@@ -199,7 +200,7 @@ fun CallBanners(state: VerbaCallUiState, call: VerbaCallEngine) {
                 CallBannerAction(label = stringResource(R.string.verba_call_admit), onClick = { call.decideGuest(guest.ulid, VerbaGuestDecision.Admit) })
             }
         }
-        val ringing = current?.pendingInvites().orEmpty().filter { it.isRinging }.mapNotNull { it.name?.takeIf(String::isNotBlank) }
+        val ringing = current?.pendingInvites().orEmpty().filter { it.isRinging }.mapNotNull { invite -> invite.name?.takeIf(String::isNotBlank)?.let { hub.nameOf(invite.userId, it) } }
         if (ringing.isNotEmpty()) {
             CallBanner(text = stringResource(R.string.verba_call_ringing_people, ringing.joinToString(", ")))
         }
@@ -259,6 +260,7 @@ fun MeetingChatSheet(state: VerbaCallUiState, call: VerbaCallEngine, onDismiss: 
             )
         }
         val palette = colors.markColours()
+        val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
         state.chat.forEachIndexed { index, line ->
             val continues = VerbaMeetingChat.continuesPrevious(state.chat, index)
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = if (continues) 2.dp else 10.dp)) {
@@ -266,7 +268,7 @@ fun MeetingChatSheet(state: VerbaCallUiState, call: VerbaCallEngine, onDismiss: 
                     val name = when {
                         line.isMine -> you
                         line.isGuest -> "${line.name.ifBlank { guest }} · $guest"
-                        else -> line.name
+                        else -> hub.callName(line.identity, line.name)
                     }
                     Text(
                         text = name,
@@ -332,6 +334,7 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
     val resources = LocalResources.current
     val you = stringResource(R.string.verba_call_you)
     val guestLabel = stringResource(R.string.verba_call_guest)
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val current = state.call
     AikuBottomSheet(title = stringResource(R.string.verba_call_people), onDismiss = onDismiss) {
         VerbaSheetAction(icon = R.drawable.ic_verba_person_add, label = stringResource(R.string.verba_call_add_people), onClick = onAddPeople)
@@ -351,7 +354,7 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
             }
             val guestUlid = current?.guestsIn?.firstOrNull { "guest-${it.ulid}" == person.identity }?.ulid
             PersonLine(
-                name = if (person.isLocal) you else person.name,
+                name = if (person.isLocal) you else hub.callName(person.identity, person.name),
                 detail = listOfNotNull(guestLabel.takeIf { person.isGuest }, person.signal?.let { stringResource(signalLabelOf(it)) }).joinToString(" · "),
             ) {
                 if (!person.isMicrophoneOn) {
@@ -365,7 +368,7 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
         current?.pendingInvites().orEmpty().takeIf { it.isNotEmpty() }?.let { invites ->
             SheetHeading(stringResource(R.string.verba_call_invited_title))
             invites.forEach { invite ->
-                PersonLine(name = invite.name.orEmpty(), detail = stringResource(inviteLabelOf(invite))) {
+                PersonLine(name = hub.nameOf(invite.userId, invite.name.orEmpty()), detail = stringResource(inviteLabelOf(invite))) {
                     if (!invite.isRinging) {
                         SheetLink(label = stringResource(R.string.verba_call_ring_again), onClick = {
                             scope.launch {
@@ -426,7 +429,7 @@ fun AddCallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onDismiss
 fun CoworkerChecklist(hub: VerbaHubState, query: String, exclude: Set<Long>, chosen: Set<Long>, onChosen: (Set<Long>) -> Unit) {
     val people = hub.coworkers
         .filter { it.id !in exclude }
-        .filter { query.isBlank() || hub.nameOf(it.id, it.name).contains(query.trim(), ignoreCase = true) }
+        .filter { hub.isCalled(it.id, it.name, query) }
         .sortedBy { hub.nameOf(it.id, it.name).lowercase() }
         .take(MAX_PEOPLE)
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
@@ -575,6 +578,7 @@ fun MarksLayer(state: VerbaCallUiState, call: VerbaCallEngine, isDrawing: Boolea
     val colors = LocalAikuColors.current
     val palette = colors.markColours()
     val measurer = rememberTextMeasurer()
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     var now by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     LaunchedEffect(state.marksVersion) {
         do {
@@ -634,7 +638,7 @@ fun MarksLayer(state: VerbaCallUiState, call: VerbaCallEngine, isDrawing: Boolea
                     val centre = Offset(x * size.width, y * size.height)
                     drawCircle(colour.copy(alpha = alpha), radius = 6.dp.toPx(), center = centre)
                     if (person.name.isNotBlank()) {
-                        val label = measurer.measure(person.name, TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.onNav.copy(alpha = alpha)))
+                        val label = measurer.measure(hub.nameOf(null, person.name), TextStyle(fontSize = 11.sp, fontWeight = FontWeight.Bold, color = colors.onNav.copy(alpha = alpha)))
                         val topLeft = Offset(
                             (centre.x + 8.dp.toPx()).coerceAtMost(size.width - label.size.width - 4.dp.toPx()).coerceAtLeast(0f),
                             (centre.y + 8.dp.toPx()).coerceAtMost(size.height - label.size.height - 2.dp.toPx()).coerceAtLeast(0f),
@@ -656,7 +660,8 @@ fun MarksLayer(state: VerbaCallUiState, call: VerbaCallEngine, isDrawing: Boolea
 @Composable
 fun DrawingTools(state: VerbaCallUiState, call: VerbaCallEngine, isDrawing: Boolean, onDrawing: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val colors = LocalAikuColors.current
-    val sharer = state.sharedScreen?.name?.ifBlank { null } ?: stringResource(R.string.verba_call_someone)
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val sharer = state.sharedScreen?.let { hub.callName(it.identity, it.name) }?.ifBlank { null } ?: stringResource(R.string.verba_call_someone)
     if (!state.canDraw) {
         if (state.isSharerDrawingOff) {
             Text(

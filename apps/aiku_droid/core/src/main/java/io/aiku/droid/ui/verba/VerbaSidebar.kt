@@ -24,6 +24,8 @@ class VerbaPhoneMemory(context: Context) {
         get() = preferences.getString(SEEN_RELEASE_KEY, null)
         set(value) = preferences.edit { putString(SEEN_RELEASE_KEY, value) }
 
+    fun forgetPerson() = preferences.edit { remove(SIDEBAR_THEME_KEY) }
+
     private companion object {
         const val PREFERENCES = "aiku_verba"
         const val SIDEBAR_THEME_KEY = "sidebar_theme"

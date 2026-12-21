@@ -38,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.ui.components.AppHeader
@@ -253,5 +254,8 @@ private fun hostOf(url: String): String = runCatching { java.net.URI(url).host }
 
 private fun dayOf(value: String?): String = VerbaTime.dayOf(value)?.format(DateTimeFormatter.ofPattern("d MMM")).orEmpty()
 
-private fun sharedLine(item: VerbaSharedItem, size: Long?): String =
-    listOfNotNull(size?.let { readableSize(it) }, dayOf(item.sentAt).ifBlank { null }, item.sharedBy).joinToString(" · ")
+@Composable
+private fun sharedLine(item: VerbaSharedItem, size: Long?): String {
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    return listOfNotNull(size?.let { readableSize(it) }, dayOf(item.sentAt).ifBlank { null }, item.sharedBy?.let { hub.nameOf(null, it) }).joinToString(" · ")
+}

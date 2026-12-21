@@ -73,6 +73,7 @@ import io.aiku.droid.data.api.slackMessages
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.live.LiveReconnectEffect
 import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.ui.navigation.VerbaSlackThreadRoute
 import io.aiku.droid.ui.components.HeaderIconButton
@@ -123,9 +124,17 @@ class VerbaSlackChatViewModel(private val client: VerbaClient, drafts: VerbaDraf
     )
 
     private var keptUnreadTs: String? = null
+    private var isWatched = false
 
-    init {
+    val isKeptUnread: Boolean get() = keptUnreadTs != null
+
+    fun startWatching() {
+        isWatched = true
         load()
+    }
+
+    fun stopWatching() {
+        isWatched = false
     }
 
     fun markUnreadFrom(message: VerbaSlackMessage, onDone: (GoodsOutResult<VerbaMarkedUnread>) -> Unit) {
@@ -157,7 +166,7 @@ class VerbaSlackChatViewModel(private val client: VerbaClient, drafts: VerbaDraf
                         )
                     }
                     records.load(result.value.data.map { it.id to it.text })
-                    if (keptUnreadTs == null) {
+                    if (isWatched && !isKeptUnread) {
                         result.value.data.maxByOrNull { it.ts }?.let { newest -> client.markSlackRead(channelId, newest.ts) }
                     }
                 }
@@ -202,7 +211,14 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
     val channel = state.channel
     val isPersonalNotes = hub.desks.personalNotes?.id == chat.channelId
     val notesTitle = stringResource(R.string.verba_personal_notes)
-    val title = if (isPersonalNotes) notesTitle else channel?.name?.let { if (channel.isPrivate || channel.isDirect) it else "#$it" } ?: fallbackTitle
+    val otherPersonId = channel?.takeIf { it.isDirect }?.otherUserId
+    val title = when {
+        isPersonalNotes -> notesTitle
+        channel?.name == null -> fallbackTitle
+        otherPersonId != null -> hub.nameOf(otherPersonId, channel.name)
+        channel.isPrivate || channel.isDirect -> channel.name
+        else -> "#${channel.name}"
+    }
     val listState = rememberLazyListState()
     var isMenuOpen by remember { mutableStateOf(false) }
     val sheets = remember { VerbaSlackSheets() }
@@ -215,17 +231,24 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
     val resources = LocalResources.current
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: LocalStaff.current.userId
     val openThread = { message: VerbaSlackMessage -> navigator.open(VerbaSlackThreadRoute(channelId = chat.channelId, ts = message.threadTs ?: message.ts, title = title)) }
-    val liveChannels = listOfNotNull(channel?.liveChannel?.let { "private-$it" }, hub.desks.liveChannel?.let { "private-$it" }).distinct()
+    val liveChannels = VerbaLive.channelsOf(myId, channel?.liveChannel, hub.desks.liveChannel)
 
     SessionExpiredGuard(isExpired = state.isSessionExpired)
     DisposableEffect(chat) { onDispose { chat.releaseKeptUnread() } }
+    VerbaWatchEffect(
+        chatKey = VerbaChatKeys.slack(chat.channelId),
+        isKeptUnread = { chat.isKeptUnread },
+        onStart = chat::startWatching,
+        onStop = chat::stopWatching,
+    )
+    LiveReconnectEffect { chat.load() }
     LaunchedEffect(liveChannels, lifecycleOwner) {
         if (liveChannels.isEmpty()) {
             return@LaunchedEffect
         }
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             merge(*liveChannels.map { live.events(it) }.toTypedArray())
-                .filter { it.event == LIVE_SLACK_MESSAGE }
+                .filter { it.event == LIVE_SLACK_MESSAGE && VerbaLive.isAboutSlackChannel(it.data, chat.channelId) }
                 .collect { chat.load() }
         }
     }
@@ -255,6 +278,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
             kicker = channel?.let { header ->
                 listOfNotNull(
                     stringResource(if (header.isPrivate) R.string.verba_desks_private_tag else R.string.verba_desks_slack_tag),
+                    otherPersonId?.let { quietLabel(hub.coworker(it)?.quietUntil, java.time.ZonedDateTime.now()) },
                     header.memberCount.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.verba_chat_members, it, it) },
                 ).joinToString(" · ")
             },
@@ -262,7 +286,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
                 {
                     val otherId = header.otherUserId
                     if (header.isDirect && otherId != null) {
-                        VerbaAvatar(name = title, url = hub.avatarOf(otherId), size = 38.dp)
+                        VerbaAvatar(name = title, url = hub.avatarOf(otherId), size = 38.dp, presence = hub.presenceOf(otherId, java.time.Instant.now().epochSecond))
                     } else {
                         VerbaChannelBadge(isPrivate = header.isPrivate, size = 38.dp)
                     }
@@ -387,6 +411,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
         onMarkUnread = { message ->
             chat.markUnreadFrom(message) { result ->
                 if (result is GoodsOutResult.Loaded) {
+                    hubController.keepUnread(VerbaChatKeys.slack(chat.channelId))
                     hubController.updateSlackChannel(chat.channelId) { it.copy(unread = result.value.unreadCount, mentions = result.value.unreadMentions) }
                 } else {
                     toasts.show((VerbaChatViewModel.changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason ?: resources.getString(R.string.verba_change_failed), ToastKind.Error)
@@ -428,8 +453,8 @@ fun SlackMessageRow(
         )
         return
     }
-    val name = message.author.name.orEmpty()
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val name = message.author.userId?.let { hub.nameOf(it, message.author.name.orEmpty()) } ?: message.author.name.orEmpty()
     val pressing = if (onLongPress != null && !message.isDeleted) {
         Modifier.combinedClickable(onClick = {}, onLongClick = onLongPress, onLongClickLabel = stringResource(R.string.verba_message_actions))
     } else {
