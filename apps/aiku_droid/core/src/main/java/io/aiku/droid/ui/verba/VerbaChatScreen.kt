@@ -1163,7 +1163,7 @@ private fun VerbaComposer(
             draft = state.draft,
             onDraft = onDraft,
             placeholder = placeholder,
-            flavour = VerbaFormatFlavour.Verba,
+            flavour = if (state.slack?.sendsToSlack == true && state.replyTo == null) VerbaFormatFlavour.Slack else VerbaFormatFlavour.Verba,
             onAttach = { picker.launch(arrayOf("*/*")) },
             onGif = { url -> onDraft(url); onSend() },
         ) {

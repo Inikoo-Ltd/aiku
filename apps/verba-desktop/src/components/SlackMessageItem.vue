@@ -6,7 +6,7 @@ import type { Avatar, SlackMessage } from "../api/types"
 import { editSlackMessage, firstProblemOf, loadOwnSlackText, pinOnSlack, reactOnSlack } from "../api/verba"
 import { markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
 import InlineMessageEditor from "./InlineMessageEditor.vue"
-import { faCommentDots, faCopy, faEllipsisV, faEnvelope, faExclamationCircle, faHistory, faPaperclip, faPencil, faRedo, faSmilePlus, faThumbtack, faTrashAlt, faUsers } from "../icons"
+import { faAlarmClock, faCommentDots, faCopy, faEllipsisV, faEnvelope, faExclamationCircle, faHistory, faLifeRing, faPaperclip, faPencil, faPlus, faRedo, faSmilePlus, faTasks, faThumbtack, faTrashAlt, faUsers } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
 import EmojiGlyph from "./EmojiGlyph.vue"
 import ReactionHint from "./ReactionHint.vue"
@@ -27,7 +27,7 @@ import { hoverPerson, leavePerson } from "../state/personHover"
 
 const props = defineProps<{ message: SlackMessage, channelId: number, inThread?: boolean, isBubbles?: boolean, ownOnRight?: boolean }>()
 const previewItems = computed(() => previewItemsOf(props.message.files ?? []))
-const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number], updated: [message: SlackMessage] }>()
+const emit = defineEmits<{ thread: [message: SlackMessage], edit: [message: SlackMessage], remove: [message: SlackMessage], versions: [message: SlackMessage], person: [userId: number], updated: [message: SlackMessage], record: [kind: "task" | "ticket" | "add", message: SlackMessage], remind: [message: SlackMessage, when: "hour" | "tomorrow" | "choose"] }>()
 const mentions = computed(() => mentionsIn(props.message.nodes))
 const mentionsMe = computed(() => !!verba.myId && mentions.value.some((mention) => mention.userId === verba.myId))
 const mentionOf = (event: Event) => (event.target as HTMLElement).closest<HTMLElement>(".mention[data-user-id]")
@@ -71,6 +71,7 @@ const isPickerOpen = ref(false)
 const menuButton = ref<HTMLElement | null>(null)
 const pickerButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
+const pickerPoint = ref<{ x: number, y: number } | null>(null)
 const problem = ref<string | null>(null)
 const isThreadReplyInChannel = computed(() => !props.inThread && !!props.message.thread_ts && props.message.thread_ts !== props.message.ts && (props.message.is_broadcast ?? true))
 const threadParentPreview = computed(() => {
@@ -151,6 +152,18 @@ function onContextMenu(event: MouseEvent) {
 function openMenu() {
     menuPoint.value = null
     isMenuOpen.value = true
+}
+
+function openPicker() {
+    isMenuOpen.value = false
+    pickerPoint.value = null
+    isPickerOpen.value = true
+}
+
+function openPickerFromMenu() {
+    pickerPoint.value = menuPoint.value
+    isMenuOpen.value = false
+    isPickerOpen.value = true
 }
 
 const copyText = () => void navigator.clipboard.writeText(text.value)
@@ -240,30 +253,36 @@ function onBodyClick(event: MouseEvent) {
 
         <div v-if="canAct" class="toolbar" :class="{ open: isMenuOpen || isPickerOpen }">
             <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="tool" :aria-label="t('React with :emoji', { emoji })" @click="reactWith(emoji)">{{ emoji }}</button>
-            <button ref="pickerButton" type="button" class="tool" :aria-label="t('Add reaction')" @click="isPickerOpen = true"><Icon :icon="faSmilePlus" /></button>
+            <button ref="pickerButton" type="button" class="tool" :aria-label="t('Add reaction')" @click="openPicker"><Icon :icon="faSmilePlus" /></button>
             <button v-if="!inThread" type="button" class="tool" :aria-label="t('Reply in thread')" :title="t('Reply in thread')" @click="emit('thread', message)"><Icon :icon="faCommentDots" /></button>
             <button ref="menuButton" type="button" class="tool" :aria-label="t('More actions')" @click="openMenu"><Icon :icon="faEllipsisV" /></button>
         </div>
-        <FloatingLayer v-if="isPickerOpen" :anchor="pickerButton" @close="isPickerOpen = false">
+        <FloatingLayer v-if="isPickerOpen" :anchor="pickerPoint ? null : pickerButton" :point="pickerPoint" @close="isPickerOpen = false">
             <EmojiPicker custom @pick="reactWith" @close="isPickerOpen = false" />
         </FloatingLayer>
         <FloatingLayer v-if="isMenuOpen" :anchor="menuPoint ? null : menuButton" :point="menuPoint" @close="isMenuOpen = false">
-            <div class="menu" role="menu">
+            <div class="menu message-menu" role="menu">
                 <div class="quick-row">
-                    <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="quick" @click="reactWith(emoji)">{{ emoji }}</button>
+                    <button v-for="emoji in QUICK_REACTIONS" :key="emoji" type="button" class="quick" :aria-label="t('React with :emoji', { emoji })" @click="reactWith(emoji)">{{ emoji }}</button>
+                    <button type="button" class="quick" :aria-label="t('Add reaction')" @click="openPickerFromMenu"><Icon :icon="faSmilePlus" /></button>
                 </div>
                 <hr>
                 <button v-if="!inThread" type="button" @click="choose(() => emit('thread', message))"><Icon :icon="faCommentDots" /> {{ t("Reply in thread") }}</button>
                 <button v-if="canMarkUnread" type="button" @click="choose(markUnreadFromHere)"><Icon :icon="faEnvelope" /> {{ t("Mark unread") }}</button>
                 <button v-if="text" type="button" @click="choose(copyText)"><Icon :icon="faCopy" /> {{ t("Copy text") }}</button>
                 <button v-if="reactionGroups.length" type="button" @click="choose(() => (isReactionsOpen = true))"><Icon :icon="faUsers" /> {{ t("See who reacted") }}</button>
+                <button v-if="isMine" type="button" @click="startEdit"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
+                <button v-if="isMine" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>
                 <button type="button" @click="togglePin"><Icon :icon="faThumbtack" /> {{ message.is_pinned ? t("Unpin from channel") : t("Pin to channel") }}</button>
                 <button v-if="message.is_edited" type="button" @click="choose(() => emit('versions', message))"><Icon :icon="faHistory" /> {{ t("Edited versions") }}</button>
-                <template v-if="isMine">
-                    <hr>
-                    <button type="button" @click="startEdit"><Icon :icon="faPencil" /> {{ t("Edit") }}</button>
-                    <button type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete") }}</button>
-                </template>
+                <hr>
+                <button type="button" @click="choose(() => emit('record', 'task', message))"><Icon :icon="faTasks" /> {{ t("Create a task from this message") }}</button>
+                <button type="button" @click="choose(() => emit('record', 'ticket', message))"><Icon :icon="faLifeRing" /> {{ t("Raise a ticket") }}</button>
+                <button type="button" @click="choose(() => emit('record', 'add', message))"><Icon :icon="faPlus" /> {{ t("Add to ticket…") }}</button>
+                <hr>
+                <button type="button" @click="choose(() => emit('remind', message, 'hour'))"><Icon :icon="faAlarmClock" /> {{ t("Remind me in an hour") }}</button>
+                <button type="button" @click="choose(() => emit('remind', message, 'tomorrow'))"><Icon :icon="faAlarmClock" /> {{ t("Remind me tomorrow at 9:00") }}</button>
+                <button type="button" @click="choose(() => emit('remind', message, 'choose'))"><Icon :icon="faAlarmClock" /> {{ t("Remind me at a time…") }}</button>
             </div>
         </FloatingLayer>
         <ReactionHint v-if="hint" :anchor="hint.anchor" :group="hint.group" />
@@ -651,12 +670,18 @@ function onBodyClick(event: MouseEvent) {
     background: var(--surface-soft);
 }
 
+.message-menu {
+    min-width: 260px;
+}
+
 .quick-row {
     display: flex;
     gap: 2px;
+    padding: 2px;
 }
 
-.quick {
+.quick-row .quick {
+    padding: 6px 0;
     flex: 1;
     justify-content: center;
     font-size: 18px;

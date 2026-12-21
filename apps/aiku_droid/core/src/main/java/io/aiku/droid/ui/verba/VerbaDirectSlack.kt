@@ -86,6 +86,12 @@ data class VerbaDirectSlack(
     val needsOpening: Boolean get() = sendsToSlack && channelId == null
 }
 
+sealed interface VerbaSendRoute {
+    data object Verba : VerbaSendRoute
+    data class Slack(val channelId: Long) : VerbaSendRoute
+    data class Blocked(val reason: String?) : VerbaSendRoute
+}
+
 sealed interface VerbaDirectSlackNote {
     data object GoesToSlack : VerbaDirectSlackNote
     data class Reason(val text: String) : VerbaDirectSlackNote
@@ -103,6 +109,12 @@ object VerbaDirectSlackRules {
     fun isSlackHalf(messageId: Long): Boolean = messageId <= -ID_OFFSET
 
     fun wantsSlack(isDirect: Boolean, isSlackAttached: Boolean, isOps: Boolean): Boolean = !isOps && (isDirect || isSlackAttached)
+
+    fun routeOf(slack: VerbaDirectSlack?): VerbaSendRoute = when {
+        slack == null -> VerbaSendRoute.Blocked(null)
+        !slack.sendsToSlack -> VerbaSendRoute.Verba
+        else -> slack.slackRoute?.let { VerbaSendRoute.Slack(it) } ?: VerbaSendRoute.Blocked(slack.writeReason)
+    }
 
     fun stateOf(page: VerbaDirectSlackPage, previous: VerbaDirectSlack?, isOlderPage: Boolean): VerbaDirectSlack {
         val write = page.channel?.write

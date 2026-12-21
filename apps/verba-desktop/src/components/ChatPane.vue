@@ -7,16 +7,17 @@ import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } f
 import { dayOf, relativeAgo } from "../state/messageText"
 import { memberEventText } from "../state/memberEvents"
 import AikuDeskPeopleView from "./AikuDeskPeopleView.vue"
-import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
+import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, type ReminderTarget, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
 import Icon from "./Icon.vue"
 import type { SlackMessage } from "../api/types"
+import type { MessageSource } from "../api/verba"
 import { changeDesk, deleteSlackBookmark, loadPersonCard, saveSlackBookmark, type PersonCard } from "../api/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 import TeamCrest from "./TeamCrest.vue"
 import { faArchive, faBookmark, faEllipsisH, faPencil, faSignOut, faThumbtack } from "../icons"
-import { directDeskIds, directDeskOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything, retryChat } from "../state/verba"
+import { directDeskIds, directDeskOf, goesToSlack, slackChannelOf, jumpToSlackMessage, refreshDesks, refreshSlackChannel, reloadEverything, retryChat } from "../state/verba"
 import { liveState } from "../live/liveConnection"
 import FloatingLayer from "./FloatingLayer.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
@@ -73,8 +74,8 @@ const callBlockedReason = computed(() => {
 watch(() => verba.active, () => (chatView.value = "messages"))
 const isLoadingOlder = ref(false)
 const forwarding = ref<Message | null>(null)
-const recording = ref<{ kind: "task" | "ticket" | "add", message: Message } | null>(null)
-const remindingAt = ref<Message | null>(null)
+const recording = ref<{ kind: "task" | "ticket" | "add", source: MessageSource, messageId: number } | null>(null)
+const remindingAt = ref<ReminderTarget | null>(null)
 const toast = ref<string | null>(null)
 const slackPanel = ref<{ mode: "thread" | "pins", ts?: string } | null>(null)
 const slackDialog = ref<{ mode: "edit" | "remove" | "versions", message: SlackMessage } | null>(null)
@@ -200,7 +201,8 @@ const ownOnRight = computed(() => isBubbles.value && verba.settings?.wallpaper.s
 const title = computed(() => (activeConversation.value ? conversationTitle(activeConversation.value) : activeDesk.value ? deskTitle(activeDesk.value) : ""))
 const slackHeader = computed(() => (verba.active?.kind === "slack" ? verba.slackHeaders[verba.active.id] ?? null : null))
 const pairedDesk = computed(() => directDeskOf(activeConversation.value))
-const slackChannelId = computed(() => (verba.active?.kind === "slack" ? verba.active.id : pairedDesk.value?.id ?? null))
+const slackChannelId = computed(() => (verba.active?.kind === "slack" ? verba.active.id : slackChannelOf(activeConversation.value) ?? null))
+const sendsToSlack = computed(() => goesToSlack(activeConversation.value) && !verba.replyTo)
 
 const directPersonId = computed<number | null>(() => {
     const conversation = activeConversation.value
@@ -282,6 +284,10 @@ const writeBlockedReason = computed(() => {
     }
     if (activeConversation.value && isAikuDesk(activeConversation.value) && activeConversation.value.my_left_at) {
         return t("You are no longer in this V·Desk.")
+    }
+    const route = activeConversation.value ? verba.directRoutes[activeConversation.value.ulid] : undefined
+    if (sendsToSlack.value && route?.channelId && !route.canSend) {
+        return route.blockedReason ?? t("You cannot write here.")
     }
     const header = slackHeader.value
     if (header?.is_archived) {
@@ -514,21 +520,21 @@ function showToast(text: string) {
     setTimeout(() => (toast.value = null), 4000)
 }
 
-async function remindAt(message: Message, date: Date) {
+async function remindAt(target: ReminderTarget, date: Date) {
     remindingAt.value = null
     try {
-        await remind(message, serverDateTime(date))
+        await remind(target, serverDateTime(date))
         showToast(t("I'll remind you :day at :hour.", { day: describeDay(date), hour: describeHour(date) }))
     } catch (error) {
         showToast(t("Reminder not set: :problem", { problem: firstProblemOf(error) }))
     }
 }
 
-function onRemind(message: Message, when: "hour" | "tomorrow" | "choose") {
+function onRemind(target: ReminderTarget, when: "hour" | "tomorrow" | "choose") {
     if (when === "choose") {
-        remindingAt.value = message
+        remindingAt.value = target
     } else {
-        void remindAt(message, when === "hour" ? inAnHour() : tomorrowAtNine())
+        void remindAt(target, when === "hour" ? inAnHour() : tomorrowAtNine())
     }
 }
 
@@ -666,8 +672,8 @@ defineExpose({ focusComposer })
                             @person="(userId) => (personId = userId)"
                             @reply="(message) => { verba.replyTo = message; composer?.focus() }"
                             @forward="(message) => (forwarding = message)"
-                            @record="(kind, message) => (recording = { kind, message })"
-                            @remind="onRemind"
+                            @record="(kind, message) => (recording = { kind, source: 'verba', messageId: message.id })"
+                            @remind="(message, when) => onRemind({ kind: 'verba', messageId: message.id }, when)"
                             @edit="(message) => (messageDialog = { mode: 'edit', message })"
                             @remove="(message) => (messageDialog = { mode: 'remove', message })"
                         />
@@ -681,6 +687,8 @@ defineExpose({ focusComposer })
                             @edit="(message) => (slackDialog = { mode: 'edit', message })"
                             @remove="(message) => (slackDialog = { mode: 'remove', message })"
                             @versions="(message) => (slackDialog = { mode: 'versions', message })"
+                            @record="(kind, message) => (recording = { kind, source: 'slack', messageId: message.id })"
+                            @remind="(message, when) => onRemind({ kind: 'slack', channelId: slackChannelId!, ts: message.ts }, when)"
                             @person="(userId) => (personId = userId)"
                         />
                         <p v-else-if="row.memberLine" class="member-line">{{ row.memberLine }}</p>
@@ -699,6 +707,7 @@ defineExpose({ focusComposer })
                     </Transition>
                 </div>
                 <p v-if="outsideHoursNotice" class="outside-hours"><Icon :icon="faClock" /> {{ t("It is :time for :name. Outside their working hours, so they may answer later.", { time: outsideHoursNotice.time, name: outsideHoursNotice.name }) }}</p>
+                <p v-if="sendsToSlack && !writeBlockedReason" class="slack-note">{{ t("Messages you send here go to Slack.") }}</p>
                 <Composer ref="composer" :placeholder="t('Message :name', { name: title })" :write-blocked-reason="writeBlockedReason" />
             </template>
             <p v-if="toast" class="toast" role="status">{{ toast }}</p>
@@ -716,6 +725,8 @@ defineExpose({ focusComposer })
             @edit="(message) => (slackDialog = { mode: 'edit', message })"
             @remove="(message) => (slackDialog = { mode: 'remove', message })"
             @versions="(message) => (slackDialog = { mode: 'versions', message })"
+            @record="(kind, message) => (recording = { kind, source: 'slack', messageId: message.id })"
+            @remind="(message, when) => onRemind({ kind: 'slack', channelId: slackChannelId!, ts: message.ts }, when)"
             @jump="jumpInDesk"
         />
         <MessageEditDialogs v-if="messageDialog" :mode="messageDialog.mode" :message="messageDialog.message" @close="messageDialog = null" />
@@ -744,12 +755,19 @@ defineExpose({ focusComposer })
 
         <PersonCardDialog v-if="personId" :user-id="personId" @close="personId = null" />
         <ForwardDialog v-if="forwarding" :message="forwarding" @close="forwarding = null" @done="(name) => { forwarding = null; showToast(t('Forwarded to :name.', { name })) }" />
-        <RecordDialog v-if="recording" :kind="recording.kind" :message="recording.message" @close="recording = null" @done="(reference) => { recording = null; showToast(t('Done: :reference.', { reference })) }" />
+        <RecordDialog v-if="recording" :kind="recording.kind" :source="recording.source" :message-id="recording.messageId" @close="recording = null" @done="(reference) => { recording = null; showToast(t('Done: :reference.', { reference })) }" />
         <TimeDialog v-if="remindingAt" :title="t('Remind me at')" :action-label="t('Set reminder')" @choose="(date) => remindAt(remindingAt!, date)" @close="remindingAt = null" />
     </div>
 </template>
 
 <style scoped>
+.slack-note {
+    margin: 0;
+    padding: 0 24px 4px;
+    font-size: 12px;
+    color: var(--chat-muted);
+}
+
 .chat-area {
     flex: 1;
     min-width: 0;

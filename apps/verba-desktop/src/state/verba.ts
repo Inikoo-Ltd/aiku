@@ -1,7 +1,7 @@
 import { t } from "../i18n"
 import { UserFacingError } from "../api/http"
 import { computed, reactive, watch } from "vue"
-import type { Avatar, Conversation, Coworker, MembersChange, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
+import type { DirectRoutePage, Avatar, Conversation, Coworker, MembersChange, Message, SlackChannelHeader, SlackDesk, SlackDesks, SlackMessage, VerbaSettings, ChatCategory, ChatCategorySection } from "../api/types"
 import {
     archiveConversation,
     firstProblemOf,
@@ -24,6 +24,7 @@ import {
     markSlackRead,
     markSlackUnread,
     remindAbout,
+    remindAboutSlack,
     sendMessage,
     postSlackMessage,
     sendSlackFiles,
@@ -39,9 +40,11 @@ import {
     CATCH_UP_LIMIT,
     loadMessagesAfter,
     askToJoinSlackChannel,
+    loadDirectRoutePage,
+    openSlackDirect,
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
-import { notifiesEveryone } from "./slackMentions"
+import { MENTION_MARK, notifiesEveryone } from "./slackMentions"
 import { eraseLocalStore, openLocalStore, readPreference, readStoredMessages, storeMessages, writePreference } from "./localStore"
 import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
@@ -60,6 +63,14 @@ export type Section = ChatSection | "home" | "activity" | "search" | "calls" | "
 
 export const isChatSection = (section: Section): section is ChatSection => section === "verbs" || section === "ops" || section === "desks" || section === "alerts"
 export type ChatTarget = { kind: "verba", ulid: string } | { kind: "slack", id: number }
+
+export interface DirectRoute {
+    sendsTo: "slack" | "aiku"
+    channelId: number | null
+    canSend: boolean
+    blockedReason: string | null
+    slackIds: Record<number, string>
+}
 
 interface Typist {
     userId: number
@@ -90,6 +101,7 @@ export const verba = reactive({
     slackMessages: {} as Record<number, SlackMessage[]>,
     slackCursor: {} as Record<number, string | null>,
     slackHeaders: {} as Record<number, SlackChannelHeader>,
+    directRoutes: {} as Record<string, DirectRoute>,
     typing: {} as Record<string, Typist[]>,
     replyTo: null as Message | null,
     highlightedMessageId: null as number | null,
@@ -238,6 +250,71 @@ export function directDeskOf(conversation: Conversation | null | undefined): Sla
     }
     const other = otherParticipant(conversation)
     return other ? (verba.desks?.slack_direct_channels ?? []).find((desk) => desk.other_user_id === other.id) : undefined
+}
+
+export function sharesSlack(conversation: Conversation | null | undefined): boolean {
+    return !!conversation && (conversation.type === "dm" || !!conversation.slack_attached) && !conversation.context_type && !conversation.my_left_at && !conversation.is_alerts_feed
+}
+
+export function slackChannelOf(conversation: Conversation | null | undefined): number | undefined {
+    if (!conversation) {
+        return undefined
+    }
+    return verba.directRoutes[conversation.ulid]?.channelId ?? directDeskOf(conversation)?.id
+}
+
+export function goesToSlack(conversation: Conversation | null | undefined): boolean {
+    return sharesSlack(conversation) && verba.directRoutes[conversation!.ulid]?.sendsTo === "slack"
+}
+
+function keepDirectRoute(ulid: string, page: DirectRoutePage): DirectRoute {
+    const write = page.channel?.write
+    const route: DirectRoute = {
+        sendsTo: page.sends_to,
+        channelId: page.channel?.id ?? null,
+        canSend: !!write?.allowed && (!write.reason || !!write.stand_in),
+        blockedReason: write?.reason ?? null,
+        slackIds: Object.fromEntries((write?.people ?? []).filter((person) => person.user_id).map((person) => [person.user_id, person.id])),
+    }
+    verba.directRoutes[ulid] = route
+    return route
+}
+
+const refreshDirectRoute = async (ulid: string) => keepDirectRoute(ulid, await loadDirectRoutePage(ulid))
+
+export async function slackChannelForSending(ulid: string): Promise<number | null> {
+    if (!sharesSlack(findConversation(ulid))) {
+        return null
+    }
+    let route = verba.directRoutes[ulid] ?? await refreshDirectRoute(ulid)
+    if (route.sendsTo === "aiku") {
+        return null
+    }
+    if (route.channelId === null) {
+        route = keepDirectRoute(ulid, await openSlackDirect(ulid))
+    }
+    if (route.channelId !== null && !route.canSend) {
+        route = await refreshDirectRoute(ulid)
+    }
+    if (route.sendsTo !== "slack" || route.channelId === null || !route.canSend) {
+        throw new UserFacingError(route.blockedReason ?? t("Slack could not open this conversation. Try again in a moment."))
+    }
+    return route.channelId
+}
+
+export function slackTextOf(ulid: string, text: string): string {
+    const slackIds = verba.directRoutes[ulid]?.slackIds ?? {}
+    return text
+        .replace(/<@(\d{1,10})>/g, (_token, id: string) => {
+            const slackId = slackIds[Number(id)]
+            if (slackId) {
+                return `${MENTION_MARK}@${slackId}${MENTION_MARK}`
+            }
+            const person = coworkerById(Number(id)) ?? findConversation(ulid)?.participants.find((participant) => participant.id === Number(id))
+            return person ? `@${person.name}` : ""
+        })
+        .replace(/<@(here|channel)>/g, (_token, code: string) => `${MENTION_MARK}!${code}${MENTION_MARK}`)
+        .replace(/\[([^[\]\n]+)\]\((https?:\/\/[^\s()<>"]+)\)/g, "$1 ($2)")
 }
 
 export function verbaDmForDesk(channelId: number): Conversation | undefined {
@@ -470,9 +547,9 @@ async function refreshNewestVerbaPageNow(ulid: string) {
 async function catchUpActiveChat() {
     const target = verba.active
     if (target?.kind === "verba") {
-        const pairedDesk = directDeskOf(verba.conversations.find((conversation) => conversation.ulid === target.ulid))
-        if (pairedDesk && verba.slackMessages[pairedDesk.id]) {
-            void refreshNewestSlackPage(pairedDesk.id).catch(() => undefined)
+        const pairedChannelId = slackChannelOf(verba.conversations.find((conversation) => conversation.ulid === target.ulid))
+        if (pairedChannelId && verba.slackMessages[pairedChannelId]) {
+            void refreshNewestSlackPage(pairedChannelId).catch(() => undefined)
         }
         if (verba.savedOnly[target.ulid]) {
             await catchUpSavedChat(target.ulid)
@@ -487,7 +564,7 @@ async function catchUpActiveChat() {
 function forgetMessagesOutsideActiveChat() {
     const active = verba.active
     Object.keys(verba.messages).filter((ulid) => !(active?.kind === "verba" && active.ulid === ulid)).forEach((ulid) => delete verba.messages[ulid])
-    const pairedDeskId = active?.kind === "verba" ? directDeskOf(verba.conversations.find((conversation) => conversation.ulid === active.ulid))?.id : undefined
+    const pairedDeskId = active?.kind === "verba" ? slackChannelOf(verba.conversations.find((conversation) => conversation.ulid === active.ulid)) : undefined
     Object.keys(verba.slackMessages).map(Number).filter((channelId) => !(active?.kind === "slack" && active.id === channelId) && channelId !== pairedDeskId).forEach((channelId) => delete verba.slackMessages[channelId])
 }
 
@@ -1068,6 +1145,13 @@ async function openConversation(requestedUlid: string) {
     if (pairedDesk) {
         void loadDesk(pairedDesk.id, false).catch(() => undefined)
     }
+    if (sharesSlack(conversation)) {
+        void refreshDirectRoute(ulid).then((route) => {
+            if (route.channelId !== null && route.channelId !== pairedDesk?.id) {
+                return loadDesk(route.channelId, false)
+            }
+        }).catch(() => undefined)
+    }
 }
 
 export function retryChat(ulid: string) {
@@ -1119,7 +1203,8 @@ async function loadDesk(channelId: number, isWholeChat: boolean) {
         loadingDesks.add(channelId)
         try {
             const page = await loadSlackMessages(channelId)
-            verba.slackMessages[channelId] = [...page.data].sort((first, second) => Number(first.ts) - Number(second.ts))
+            const waiting = ((verba.slackMessages[channelId] as SlackMessage[] | undefined) ?? []).filter((message) => message.local_state)
+            verba.slackMessages[channelId] = [...page.data, ...waiting].sort((first, second) => Number(first.ts) - Number(second.ts))
             verba.slackCursor[channelId] = page.next_cursor ?? null
             if (page.channel) {
                 verba.slackHeaders[channelId] = page.channel
@@ -1151,15 +1236,15 @@ export async function loadOlderMessages(): Promise<boolean> {
     }
     if (target.kind === "verba") {
         const loaded = verba.messages[target.ulid]
-        const pairedDesk = directDeskOf(verba.conversations.find((conversation) => conversation.ulid === target.ulid))
-        const slackCursor = pairedDesk ? verba.slackCursor[pairedDesk.id] : null
+        const pairedChannelId = slackChannelOf(verba.conversations.find((conversation) => conversation.ulid === target.ulid))
+        const slackCursor = pairedChannelId ? verba.slackCursor[pairedChannelId] : null
         const verbaHasOlder = !!loaded?.length && verba.hasOlder[target.ulid] !== false
-        if (pairedDesk && slackCursor) {
-            const oldestSlack = verba.slackMessages[pairedDesk.id]?.[0]
+        if (pairedChannelId && slackCursor) {
+            const oldestSlack = verba.slackMessages[pairedChannelId]?.[0]
             const oldestSlackAt = oldestSlack ? Number(oldestSlack.ts) * 1000 : Infinity
             const oldestVerbaAt = loaded?.length ? new Date(loaded[0].created_at ?? 0).getTime() : -Infinity
             if (!verbaHasOlder || oldestSlackAt >= oldestVerbaAt) {
-                return loadOlderSlack(pairedDesk.id, slackCursor)
+                return loadOlderSlack(pairedChannelId, slackCursor)
             }
         }
         if (!loaded?.length || !verbaHasOlder) {
@@ -1236,6 +1321,11 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
     }
     const replyTo = verba.replyTo
     verba.replyTo = null
+    const route = verba.directRoutes[target.ulid]
+    if (!replyTo && goesToSlack(activeConversation.value) && route?.channelId && route.canSend) {
+        await sendToSlackChannel(route.channelId, { ...outgoing, body: slackTextOf(target.ulid, outgoing.body ?? "") })
+        return
+    }
     nextLocalId -= 1
     const local: Message = {
         id: nextLocalId,
@@ -1350,6 +1440,13 @@ function localMessage(localId: number, ulid: string) {
     return verba.messages[ulid]?.find((message) => message.id === localId)
 }
 
+function dropLocal(localId: number, ulid: string) {
+    const loaded = verba.messages[ulid]
+    if (loaded) {
+        verba.messages[ulid] = loaded.filter((message) => message.id !== localId)
+    }
+}
+
 async function deliverLocal(localId: number) {
     const pending = pendingSends.get(localId)
     if (!pending) {
@@ -1361,12 +1458,17 @@ async function deliverLocal(localId: number) {
         local.local_error = null
     }
     try {
+        const slackChannelId = pending.outgoing.parentId ? null : await slackChannelForSending(pending.ulid)
+        if (slackChannelId !== null) {
+            pendingSends.delete(localId)
+            dropLocal(localId, pending.ulid)
+            void loadDesk(slackChannelId, false).catch(() => undefined)
+            await sendToSlackChannel(slackChannelId, { ...pending.outgoing, body: slackTextOf(pending.ulid, pending.outgoing.body ?? "") })
+            return
+        }
         const sent = await sendMessage(pending.ulid, pending.outgoing)
         pendingSends.delete(localId)
-        const loaded = verba.messages[pending.ulid]
-        if (loaded) {
-            verba.messages[pending.ulid] = loaded.filter((message) => message.id !== localId)
-        }
+        dropLocal(localId, pending.ulid)
         receiveMessage(sent)
         local?.local_files?.forEach((file) => file.url && setTimeout(() => URL.revokeObjectURL(file.url!), 5000))
     } catch (error) {
@@ -1410,7 +1512,9 @@ export async function forward(message: Message, conversationUlid: string) {
     receiveMessage(await forwardMessage(message.id, conversationUlid))
 }
 
-export const remind = (message: Message, remindAt: string) => remindAbout(message.id, remindAt)
+export type ReminderTarget = { kind: "verba", messageId: number } | { kind: "slack", channelId: number, ts: string }
+
+export const remind = (target: ReminderTarget, remindAt: string) => target.kind === "slack" ? remindAboutSlack(target.channelId, target.ts, remindAt) : remindAbout(target.messageId, remindAt)
 
 export async function startChatWith(userIds: number[], name?: string) {
     const conversation = await startConversation(userIds, name)

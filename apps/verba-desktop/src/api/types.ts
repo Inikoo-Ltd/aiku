@@ -49,6 +49,7 @@ export interface Conversation {
     has_mention: boolean
     is_muted: boolean
     is_watching?: boolean
+    slack_attached?: boolean
     can_call?: boolean
     can_invite?: boolean
     can_manage?: boolean
@@ -382,7 +383,7 @@ export interface SlackChannelHeader {
     bookmarks?: SlackBookmark[] | null
     is_mine?: boolean
     is_listed?: boolean
-    write?: { allowed: boolean, reason?: string | null } | null
+    write?: SlackWrite | null
 }
 
 export interface SlackDeskMember {
@@ -391,6 +392,18 @@ export interface SlackDeskMember {
     name: string
     avatar?: Avatar | null
     is_bot: boolean
+}
+
+export interface SlackWrite {
+    allowed: boolean
+    reason?: string | null
+    stand_in?: boolean
+    people?: { id: string, label: string, user_id?: number | null }[]
+}
+
+export interface DirectRoutePage {
+    sends_to: "slack" | "aiku"
+    channel: { id: number, is_archived: boolean, write?: SlackWrite | null } | null
 }
 
 export interface SlackMessagePage {

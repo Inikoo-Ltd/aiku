@@ -1,19 +1,24 @@
-use tauri::{AppHandle, Emitter};
+use serde_json::Value;
+use tauri::AppHandle;
+#[cfg(not(target_os = "macos"))]
+use tauri::Emitter;
 
+#[cfg(not(target_os = "macos"))]
 const POPUP_FOLLOWED_EVENT: &str = "popup-followed";
 
 #[tauri::command]
-pub fn show_popup(app: AppHandle, title: String, body: String) -> Result<(), String> {
-    show(app, &title, &body)
+pub fn show_popup(app: AppHandle, title: String, body: String, chat: Value) -> Result<(), String> {
+    show(app, &title, &body, chat)
 }
 
-fn open_from_popup(app: &AppHandle) {
+#[cfg(not(target_os = "macos"))]
+fn open_from_popup(app: &AppHandle, chat: &Value) {
     crate::show_main_window(app);
-    let _ = app.emit_to(crate::MAIN_WINDOW, POPUP_FOLLOWED_EVENT, ());
+    let _ = app.emit_to(crate::MAIN_WINDOW, POPUP_FOLLOWED_EVENT, chat);
 }
 
 #[cfg(target_os = "macos")]
-fn show(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
+fn show(app: AppHandle, title: &str, body: &str, _chat: Value) -> Result<(), String> {
     use tauri_plugin_notification::NotificationExt;
     app.notification()
         .builder()
@@ -24,7 +29,7 @@ fn show(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
 }
 
 #[cfg(windows)]
-fn show(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
+fn show(app: AppHandle, title: &str, body: &str, chat: Value) -> Result<(), String> {
     use tauri_winrt_notification::Toast;
     let identifier = app.config().identifier.clone();
     let app_id = if runs_installed() { identifier.as_str() } else { Toast::POWERSHELL_APP_ID };
@@ -32,7 +37,7 @@ fn show(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
         .title(title)
         .text1(body)
         .on_activated(move |_action| {
-            open_from_popup(&app);
+            open_from_popup(&app, &chat);
             Ok(())
         })
         .show()
@@ -50,14 +55,14 @@ fn runs_installed() -> bool {
 }
 
 #[cfg(not(any(windows, target_os = "macos")))]
-fn show(app: AppHandle, title: &str, body: &str) -> Result<(), String> {
+fn show(app: AppHandle, title: &str, body: &str, chat: Value) -> Result<(), String> {
     let mut notification = notify_rust::Notification::new();
     notification.summary(title).body(body).auto_icon().action("default", "Verba");
     let handle = notification.show().map_err(|error| error.to_string())?;
     std::thread::spawn(move || {
         handle.wait_for_action(|action| {
             if action == "default" {
-                open_from_popup(&app);
+                open_from_popup(&app, &chat);
             }
         })
     });

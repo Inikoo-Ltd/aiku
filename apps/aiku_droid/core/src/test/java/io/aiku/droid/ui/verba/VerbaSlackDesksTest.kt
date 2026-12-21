@@ -55,13 +55,22 @@ class VerbaSlackDesksTest {
     }
 
     @Test
-    fun `a Slack direct message nobody can write to shows its reason and sends through Verba`() {
+    fun `a Slack direct message nobody can write to shows its reason and is never sent through Verba instead`() {
         val page = VerbaDirectSlackPage(sendsTo = "slack", channel = VerbaDirectSlackChannel(id = 5, write = VerbaSlackWrite(allowed = false, reason = "Connect Slack first")))
         val state = VerbaDirectSlackRules.stateOf(page, previous = null, isOlderPage = false)
 
         assertNull(state.slackRoute)
+        assertEquals(VerbaSendRoute.Blocked("Connect Slack first"), VerbaDirectSlackRules.routeOf(state))
         assertEquals(VerbaDirectSlackNote.Reason("Connect Slack first"), VerbaDirectSlackRules.note(state))
         assertNull(VerbaDirectSlackRules.note(VerbaDirectSlackRules.stateOf(VerbaDirectSlackPage(sendsTo = "aiku"), null, false)))
+    }
+
+    @Test
+    fun `a message goes where aiku says, and nowhere while that is unknown`() {
+        assertEquals(VerbaSendRoute.Blocked(null), VerbaDirectSlackRules.routeOf(null))
+        assertEquals(VerbaSendRoute.Verba, VerbaDirectSlackRules.routeOf(VerbaDirectSlack(sendsToSlack = false, channelId = 5, canSend = true)))
+        assertEquals(VerbaSendRoute.Slack(5), VerbaDirectSlackRules.routeOf(VerbaDirectSlack(sendsToSlack = true, channelId = 5, canSend = true)))
+        assertEquals(VerbaSendRoute.Blocked(null), VerbaDirectSlackRules.routeOf(VerbaDirectSlack(sendsToSlack = true)))
     }
 
     @Test

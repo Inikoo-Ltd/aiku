@@ -345,7 +345,7 @@ final class VerbaStore {
                 messages[chatID] = loaded + arrived.map(\.message)
             } else if let ulid = chat.ulid {
                 let api = api
-                async let slackAnswer = chat.directPersonID == nil ? nil : try? api.directSlackMessages(ulid: ulid)
+                async let slackAnswer = !chat.sharesSlack ? nil : try? api.directSlackMessages(ulid: ulid)
                 let answer = try await api.messages(ulid: ulid)
                 let members = participants[ulid] ?? []
                 let slackPage = await slackAnswer
@@ -1926,12 +1926,25 @@ final class VerbaStore {
         post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, delivery: .sending), to: chatID, parentID: quote?.messageID, files: [])
     }
 
-    func slackRoute(of chatID: String) -> Int? {
-        if let channelID = chat(chatID)?.slackChannelID {
+    private func slackChannelForSending(in chatID: String, parentID: Int?) async throws -> Int? {
+        guard let chat = chat(chatID) else { return nil }
+        if let channelID = chat.slackChannelID {
             return channelID
         }
-        guard let slack = directSlack[chatID], slack.sendsToSlack, slack.canSend else { return nil }
-        return slack.channelID
+        guard parentID == nil, chat.sharesSlack, let ulid = chat.ulid else { return nil }
+        guard let identity else { throw VerbaSendBlocked(reason: nil) }
+        if directSlack[chatID] == nil {
+            _ = directSlackRows(try await api.directSlackMessages(ulid: ulid), in: chatID, identity: identity)
+        }
+        if let slack = directSlack[chatID], slack.sendsToSlack, slack.channelID == nil {
+            _ = directSlackRows(try await api.openSlackDirect(ulid: ulid), in: chatID, identity: identity)
+        } else if let slack = directSlack[chatID], slack.sendsToSlack, !slack.canSend {
+            _ = directSlackRows(try await api.directSlackMessages(ulid: ulid), in: chatID, identity: identity)
+        }
+        guard let slack = directSlack[chatID] else { throw VerbaSendBlocked(reason: nil) }
+        guard slack.sendsToSlack else { return nil }
+        guard slack.canSend, let channelID = slack.channelID else { throw VerbaSendBlocked(reason: slack.writeReason) }
+        return channelID
     }
 
     func directSlackNote(of chatID: String) -> String? {
@@ -1943,18 +1956,21 @@ final class VerbaStore {
     }
 
     func sendVoice(_ voice: VerbaRecordedVoice, to chatID: String, quote: VerbaQuote?) {
-        if quote == nil, let channelID = slackRoute(of: chatID) {
-            sendSlackVoice(voice, to: chatID, channelID: channelID)
-            return
-        }
-        guard let ulid = chat(chatID)?.ulid else { return }
+        guard let chat = chat(chatID), chat.ulid != nil || chat.slackChannelID != nil else { return }
         let localID = takeLocalID()
         messages[chatID, default: []].append(VerbaMessage(id: localID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", quote: quote, attachment: .voice(seconds: Int(voice.seconds.rounded())), delivery: .sending))
         let api = api
         Task {
             do {
-                let sent = try await api.sendVoice(ulid: ulid, voice: voice, parentID: quote?.messageID)
-                replace(localID, in: chatID, with: sent)
+                if let channelID = try await slackChannelForSending(in: chatID, parentID: quote?.messageID) {
+                    let transcript = (try? await api.transcribeVoice(voice)) ?? ""
+                    try await api.sendSlackFiles(channelID: channelID, text: transcript, files: [VerbaUploadFile(name: Self.slackVoiceFileName(), mimeType: "audio/mp4", data: voice.data)])
+                    setDelivery(.sent, of: localID, in: chatID)
+                    await loadMessages(chatID)
+                } else if let ulid = chat.ulid {
+                    let sent = try await api.sendVoice(ulid: ulid, voice: voice, parentID: quote?.messageID)
+                    replace(localID, in: chatID, with: sent)
+                }
             } catch {
                 setDelivery(.failed, of: localID, in: chatID)
                 writeProblem = VerbaWriteProblem(text: error.localizedDescription)
@@ -1982,23 +1998,6 @@ final class VerbaStore {
         } catch {
             writeProblem = VerbaWriteProblem(text: error.localizedDescription)
             return nil
-        }
-    }
-
-    private func sendSlackVoice(_ voice: VerbaRecordedVoice, to chatID: String, channelID: Int) {
-        let localID = takeLocalID()
-        messages[chatID, default: []].append(VerbaMessage(id: localID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: .voice(seconds: Int(voice.seconds.rounded())), delivery: .sending))
-        let api = api
-        Task {
-            let transcript = (try? await api.transcribeVoice(voice)) ?? ""
-            do {
-                try await api.sendSlackFiles(channelID: channelID, text: transcript, files: [VerbaUploadFile(name: Self.slackVoiceFileName(), mimeType: "audio/mp4", data: voice.data)])
-                setDelivery(.sent, of: localID, in: chatID)
-                await loadMessages(chatID)
-            } catch {
-                setDelivery(.failed, of: localID, in: chatID)
-                writeProblem = VerbaWriteProblem(text: error.localizedDescription)
-            }
         }
     }
 
@@ -2033,7 +2032,7 @@ final class VerbaStore {
         messages[chatID]?.removeAll { $0.id == messageID }
         var again = message
         again.delivery = .sending
-        post(again, to: chatID, parentID: nil, files: [], text: again.body.isEmpty ? again.imageURL : nil)
+        post(again, to: chatID, parentID: message.quote?.messageID, files: [], text: again.body.isEmpty ? again.imageURL : nil)
     }
 
     func discardUnsent(_ messageID: Int, in chatID: String) {
@@ -2061,14 +2060,9 @@ final class VerbaStore {
         messages[chatID, default: []].append(pending)
         let api = api
         let localID = pending.id
-        let isOpeningSlack = parentID == nil && chat.ulid != nil && directSlack[chatID].map { $0.sendsToSlack && $0.channelID == nil } == true
-        var slackChannelID = parentID == nil ? slackRoute(of: chatID) : chat.slackChannelID
         Task {
             do {
-                if isOpeningSlack, let ulid = chat.ulid, let identity {
-                    _ = directSlackRows(try await api.openSlackDirect(ulid: ulid), in: chatID, identity: identity)
-                    slackChannelID = slackRoute(of: chatID)
-                }
+                let slackChannelID = try await slackChannelForSending(in: chatID, parentID: parentID)
                 if let channelID = slackChannelID, !files.isEmpty {
                     try await api.sendSlackFiles(channelID: channelID, text: body, files: files, maxFileBytes: slackFileLimits[chatID])
                     setDelivery(.sent, of: localID, in: chatID)
@@ -2083,7 +2077,7 @@ final class VerbaStore {
                 }
             } catch {
                 setDelivery(.failed, of: localID, in: chatID)
-                if !files.isEmpty {
+                if !files.isEmpty || error is VerbaSendBlocked {
                     writeProblem = VerbaWriteProblem(text: error.localizedDescription)
                 }
             }
@@ -2241,11 +2235,12 @@ final class VerbaStore {
         }
     }
 
-    func schedule(_ text: String, to chatID: String, at date: Date) async -> Bool {
+    func schedule(_ text: String, to chatID: String, at date: Date, parentID: Int? = nil) async -> Bool {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !body.isEmpty, let chat = chat(chatID) else { return false }
         do {
-            try await api.schedule(ulid: chat.ulid, slackChannelID: chat.slackChannelID, text: body, sendAt: serverSendAt(date))
+            let slackChannelID = try await slackChannelForSending(in: chatID, parentID: parentID)
+            try await api.schedule(ulid: chat.ulid, slackChannelID: slackChannelID, text: body, sendAt: serverSendAt(date), parentID: parentID)
             await loadScheduled()
             return true
         } catch {
