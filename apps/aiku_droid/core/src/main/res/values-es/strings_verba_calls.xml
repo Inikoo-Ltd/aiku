@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Desbloquear reunión</string>
     <string name="verba_call_unpin">Desfijar</string>
     <string name="verba_call_waiting_title">Esperando para entrar</string>
+    <string name="verba_call_moved">Te uniste a esta llamada en otro lugar, así que se movió allí.</string>
+    <string name="verba_call_answering_leaves">Al responder saldrá de su llamada actual.</string>
+    <string name="verba_call_waiting_for_person">Esperando a que vuelva %1$s…</string>
+    <string name="verba_call_dropped">La llamada se cortó. Vuelve a unirte para continuar.</string>
+    <string name="verba_call_unreachable">Verba no pudo conectar con la llamada. Revisa tu conexión y vuelve a unirte.</string>
+    <string name="verba_call_rejoin">Volver a unirse</string>
+    <string name="verba_call_back_to">Volver a la llamada</string>
+    <string name="verba_call_dismiss">Descartar</string>
+    <string name="verba_call_person_calling">%1$s le está llamando</string>
+    <string name="verba_call_person_calling_meeting">%1$s te llama a una reunión</string>
+    <string name="verba_call_person_started">%1$s ha iniciado una llamada</string>
+    <string name="verba_call_microphone">Micrófono</string>
+    <string name="verba_call_noise_removal">Supresión de ruido</string>
+    <string name="verba_call_echo_removal">Cancelación de eco</string>
+    <string name="verba_call_automatic_volume">Volumen automático</string>
+    <string name="verba_call_lock_note">Se rechaza a los invitados que esperan y nadie nuevo puede pedir unirse. Los compañeros pueden seguir uniéndose.</string>
+    <string name="verba_call_locked_note">Bloqueada: nadie nuevo puede pedir unirse. Los compañeros pueden seguir uniéndose.</string>
 </resources>

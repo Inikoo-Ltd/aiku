@@ -81,6 +81,7 @@ import io.aiku.droid.ui.components.RadioRow
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.components.ToggleRow
 import io.aiku.droid.ui.components.animateFocusProgress
 import io.aiku.droid.ui.components.focusHalo
 import io.aiku.droid.ui.components.rememberNavFocusIndication
@@ -503,6 +504,19 @@ fun DataModeSheet(state: VerbaCallUiState, call: VerbaCallEngine, onDismiss: () 
                     onClick = { call.chooseDataMode(mode) },
                 )
             }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
+    }
+}
+
+@Composable
+fun MicrophoneSheet(state: VerbaCallUiState, call: VerbaCallEngine, onDismiss: () -> Unit) {
+    val cleaning = state.microphoneCleaning
+    AikuBottomSheet(title = stringResource(R.string.verba_call_microphone), onDismiss = onDismiss) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            ToggleRow(label = stringResource(R.string.verba_call_noise_removal), checked = cleaning.isNoiseRemoved, onCheckedChange = { call.chooseMicrophoneCleaning(cleaning.copy(isNoiseRemoved = it)) })
+            ToggleRow(label = stringResource(R.string.verba_call_echo_removal), checked = cleaning.isEchoRemoved, onCheckedChange = { call.chooseMicrophoneCleaning(cleaning.copy(isEchoRemoved = it)) })
+            ToggleRow(label = stringResource(R.string.verba_call_automatic_volume), checked = cleaning.isVolumeAutomatic, onCheckedChange = { call.chooseMicrophoneCleaning(cleaning.copy(isVolumeAutomatic = it)) })
         }
         Spacer(modifier = Modifier.height(8.dp))
     }

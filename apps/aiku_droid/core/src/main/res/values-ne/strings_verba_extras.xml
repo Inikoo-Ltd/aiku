@@ -258,4 +258,8 @@
     <string name="verba_format_code">कोड</string>
     <string name="verba_format_code_block">कोड ब्लक</string>
     <string name="verba_mention_someone">कसैलाई उल्लेख गर्नुहोस्</string>
+    <string name="verba_desk_change_description">विवरण परिवर्तन गर्नुहोस्</string>
+    <string name="verba_desk_description_changed">विवरण परिवर्तन भयो</string>
+    <string name="verba_ops_closed_title">V·Ops प्रयोग गर्न आफ्नो Slack Verba सँग जडान गर्नुहोस्</string>
+    <string name="verba_ops_closed_body">जडान गर्ने बित्तिकै सन्देश र कार्य बटनहरू फेरि खुल्नेछन्। एक मिनेट लाग्छ।</string>
 </resources>

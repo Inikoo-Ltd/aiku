@@ -248,12 +248,12 @@ final class VerbaCallCenter {
     }
 
     private func rememberMeetingOfMine(_ call: VerbaAPICall) {
-        guard startedWithoutMe(call), let code = call.meetingUrl.flatMap({ Self.meetingCode(in: $0) }) else { return }
+        guard call.isMeeting, startedWithoutMe(call), let code = call.meetingUrl.flatMap({ Self.meetingCode(in: $0) }) else { return }
         remember(meetingCode: code)
     }
 
     private func startedWithoutMe(_ call: VerbaAPICall) -> Bool {
-        guard let me = store.identity?.myUserID, call.isMeeting, call.endedAt == nil, call.startedByUserId != me else { return false }
+        guard let me = store.identity?.myUserID, call.conversationType != "dm", call.endedAt == nil, call.startedByUserId != me else { return false }
         let hasBeenIn = (call.joinedUserIds ?? []).contains(me) || (call.presentUserIds ?? []).contains(me)
         return !hasBeenIn && !(call.invites ?? []).contains { $0.userId == me }
     }

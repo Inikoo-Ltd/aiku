@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Jauns pieteikums no šīs ziņas</string>
     <string name="verba_ticket_subject">Temats</string>
     <string name="verba_ticket_description">Apraksts</string>
-    <string name="verba_ticket_private_note">Šī ziņa ir privāta. Tās teksts tiks iekopēts pieteikumā.</string>
     <string name="verba_ticket_create">Izveidot pieteikumu</string>
     <string name="verba_ticket_created">Pieteikums izveidots</string>
     <string name="verba_ticket_failed">Pieteikums netika izveidots</string>
@@ -90,4 +89,11 @@
     <string name="verba_unsent_voice">Balss ziņa nav nosūtīta</string>
     <string name="verba_unsent_gif">GIF nav nosūtīts</string>
     <string name="verba_scheduled_change_text">Mainīt tekstu</string>
+    <string name="verba_copy_continue">Kopēt un turpināt</string>
+    <string name="verba_ticket_page">Lapa, kurā tas notiek</string>
+    <string name="verba_ticket_type">Veids</string>
+    <string name="verba_ticket_kind">Veids</string>
+    <string name="verba_ticket_module">Modulis</string>
+    <string name="verba_ticket_module_hint">Kura aiku daļa</string>
+    <string name="verba_ticket_mute">Izslēgt man šīs pieteikuma paziņojumus</string>
 </resources>

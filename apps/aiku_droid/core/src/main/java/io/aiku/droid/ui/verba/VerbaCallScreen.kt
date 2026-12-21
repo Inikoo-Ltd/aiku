@@ -96,11 +96,14 @@ import kotlinx.coroutines.launch
 import livekit.org.webrtc.RendererCommon
 import livekit.org.webrtc.VideoSink
 
-private enum class CallSheet { Audio, More, Background, Chat, People, AddPeople, Record, DataMode, EndLink }
+private enum class CallSheet { Audio, More, Background, Chat, People, AddPeople, Record, Microphone, DataMode, EndLink }
 
 @Composable
-fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) {
+fun VerbaCallScreen(call: VerbaCallEngine, isAnswering: Boolean, isAnsweringWithCamera: Boolean) {
     val state by call.state.collectAsStateWithLifecycle()
+    val title = call.shownTitle()
+    val activity = LocalActivity.current
+    val active by VerbaOngoingCall.active.collectAsStateWithLifecycle()
     val colors = LocalAikuColors.current
     val navigator = LocalAppNavigator.current
     val permissions = rememberCallPermissions()
@@ -121,20 +124,40 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
         }
     }
 
+    val answer = { withCamera: Boolean ->
+        permissions.withMicrophone(action = { if (withCamera) permissions.withCamera { call.answer(withCamera = true) } else call.answer() })
+    }
     LaunchedEffect(Unit) {
         when {
-            state.phase == VerbaCallPhase.Connecting -> permissions.withMicrophone(onRefused = call::hangUp, action = call::startIfOutgoing)
-            state.phase == VerbaCallPhase.Incoming && isAnswering -> permissions.withMicrophone(action = { call.answer() })
+            state.phase == VerbaCallPhase.Connecting -> permissions.withMicrophone(
+                onRefused = call::hangUp,
+                action = {
+                    val isStartedHere = call.startIfOutgoing()
+                    if (isStartedHere && state.isVideo && !call.isMeeting) {
+                        permissions.withCamera(call::previewCamera)
+                    }
+                },
+            )
+            state.phase == VerbaCallPhase.Incoming && isAnswering -> answer(isAnsweringWithCamera)
+        }
+    }
+    DisposableEffect(call) {
+        val screen = Any()
+        VerbaOngoingCall.show(call.callUlid, screen)
+        onDispose {
+            VerbaOngoingCall.hide(screen)
+            if (activity?.isChangingConfigurations != true) {
+                call.closePreview()
+            }
         }
     }
     LaunchedEffect(state.phase) {
         if (state.phase == VerbaCallPhase.Ended || state.phase == VerbaCallPhase.Failed) {
-            delay(CLOSE_AFTER_MILLIS)
+            delay(if (state.hasMoved) CLOSE_AFTER_MOVE_MILLIS else CLOSE_AFTER_MILLIS)
             navigator.back()
         }
     }
     KeepScreenForCall()
-    BackHandler(enabled = isLive) { call.hangUp() }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -147,8 +170,8 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
                 .padding(16.dp),
         ) {
             Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.onNav, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(text = statusText(state), fontSize = 14.sp, color = colors.onNavSecondary, modifier = Modifier.padding(top = 4.dp))
-            if (state.phase == VerbaCallPhase.InCall && state.isVideo && state.isMetered) {
+            Text(text = callStatusText(state, title), fontSize = 14.sp, color = colors.onNavSecondary, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
+            if (state.phase == VerbaCallPhase.InCall && (state.isVideo || state.isCameraOn) && state.isMetered) {
                 Text(
                     text = stringResource(R.string.verba_call_mobile_data),
                     fontSize = 12.sp,
@@ -165,22 +188,20 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
                 CallStage(state = state, call = call, title = title)
             }
             if (state.phase == VerbaCallPhase.Incoming) {
-                Row(horizontalArrangement = Arrangement.spacedBy(if (state.isVideo) 24.dp else 48.dp)) {
-                    CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_decline), fill = colors.danger, onClick = call::decline)
-                    CallButton(
-                        icon = R.drawable.ic_ui_phone,
-                        label = stringResource(R.string.verba_call_answer),
-                        fill = colors.success,
-                        onClick = { permissions.withMicrophone(action = { call.answer() }) },
+                if (active != null && active !== call) {
+                    Text(
+                        text = stringResource(R.string.verba_call_answering_leaves),
+                        fontSize = 14.sp,
+                        color = colors.onNavSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(bottom = 16.dp),
                     )
-                    if (state.isVideo) {
-                        CallButton(
-                            icon = R.drawable.ic_verba_video,
-                            label = stringResource(R.string.verba_call_answer_video),
-                            fill = colors.success,
-                            onClick = { permissions.withMicrophone(action = { permissions.withCamera { call.answer(withCamera = true) } }) },
-                        )
-                    }
+                }
+                CallAnswerButtons(onDecline = call::decline, onAnswer = answer)
+            } else if (state.phase == VerbaCallPhase.Lost) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    AikuButton(text = stringResource(R.string.verba_desk_leave), onClick = call::hangUp, style = ButtonStyle.Danger, icon = R.drawable.ic_verba_call_end, modifier = Modifier.weight(1f))
+                    AikuButton(text = stringResource(R.string.verba_call_rejoin), onClick = { permissions.withMicrophone(action = call::rejoin) }, icon = R.drawable.ic_ui_phone, modifier = Modifier.weight(1f))
                 }
             } else if (isLive) {
                 CallControls(state = state, call = call, permissions = permissions, onSheet = { sheet = it })
@@ -205,6 +226,7 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
         CallSheet.People -> CallPeopleSheet(state = state, call = call, onAddPeople = { sheet = CallSheet.AddPeople }, onDismiss = { sheet = null })
         CallSheet.AddPeople -> AddCallPeopleSheet(state = state, call = call, onDismiss = { sheet = null })
         CallSheet.Record -> RecordCallSheet(call = call, onDismiss = { sheet = null })
+        CallSheet.Microphone -> MicrophoneSheet(state = state, call = call, onDismiss = { sheet = null })
         CallSheet.DataMode -> DataModeSheet(state = state, call = call, onDismiss = { sheet = null })
         CallSheet.EndLink -> EndMeetingLinkDialog(
             onConfirm = {
@@ -218,6 +240,23 @@ fun VerbaCallScreen(call: VerbaCallEngine, title: String, isAnswering: Boolean) 
             onDismiss = { sheet = null },
         )
         null -> Unit
+    }
+}
+
+@Composable
+fun VerbaCallEngine.shownTitle(): String {
+    val current by state.collectAsStateWithLifecycle()
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    return VerbaCallRules.titleOf(current.call, myId, opened = title, meeting = stringResource(R.string.verba_meeting), nameOf = hub::nameOf)
+}
+
+@Composable
+fun CallAnswerButtons(onDecline: () -> Unit, onAnswer: (withCamera: Boolean) -> Unit) {
+    val colors = LocalAikuColors.current
+    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        CallButton(icon = R.drawable.ic_verba_call_end, label = stringResource(R.string.verba_call_decline), fill = colors.danger, onClick = onDecline)
+        CallButton(icon = R.drawable.ic_ui_phone, label = stringResource(R.string.verba_call_answer), fill = colors.success, onClick = { onAnswer(false) })
+        CallButton(icon = R.drawable.ic_verba_video, label = stringResource(R.string.verba_call_answer_video), fill = colors.success, onClick = { onAnswer(true) })
     }
 }
 
@@ -327,18 +366,16 @@ private fun CallControls(state: VerbaCallUiState, call: VerbaCallEngine, permiss
             onClick = call::toggleMicrophone,
             modifier = slot,
         )
-        if (state.isVideo) {
-            CallButton(
-                icon = if (state.isCameraOn) R.drawable.ic_verba_video else R.drawable.ic_verba_video_off,
-                label = stringResource(if (state.isCameraOn) R.string.verba_call_camera_off else R.string.verba_call_camera_on),
-                fill = if (state.isCameraOn) colors.navActive else colors.onNav,
-                tint = if (state.isCameraOn) colors.onNav else colors.nav,
-                onClick = {
-                    if (state.isCameraOn || !VerbaDataModes.allowsCamera(state.dataMode)) call.toggleCamera() else permissions.withCamera(call::toggleCamera)
-                },
-                modifier = slot,
-            )
-        }
+        CallButton(
+            icon = if (state.isCameraOn) R.drawable.ic_verba_video else R.drawable.ic_verba_video_off,
+            label = stringResource(if (state.isCameraOn) R.string.verba_call_camera_off else R.string.verba_call_camera_on),
+            fill = if (state.isCameraOn) colors.navActive else colors.onNav,
+            tint = if (state.isCameraOn) colors.onNav else colors.nav,
+            onClick = {
+                if (state.isCameraOn || !VerbaDataModes.allowsCamera(state.dataMode)) call.toggleCamera() else permissions.withCamera(call::toggleCamera)
+            },
+            modifier = slot,
+        )
         val option = state.audioOption
         CallButton(
             icon = audioIconOf(option?.route),
@@ -386,9 +423,8 @@ private fun MoreSheet(
         if (state.isCameraOn) {
             VerbaSheetAction(icon = R.drawable.ic_verba_switch_camera, label = stringResource(R.string.verba_call_switch_camera), onClick = onSwitchCamera)
         }
-        if (state.isVideo) {
-            VerbaSheetAction(icon = R.drawable.ic_verba_wallpaper, label = stringResource(R.string.verba_call_background), onClick = { onSheet(CallSheet.Background) })
-        }
+        VerbaSheetAction(icon = R.drawable.ic_verba_wallpaper, label = stringResource(R.string.verba_call_background), onClick = { onSheet(CallSheet.Background) })
+        VerbaSheetAction(icon = R.drawable.ic_verba_mic, label = stringResource(R.string.verba_call_microphone), onClick = { onSheet(CallSheet.Microphone) })
         VerbaSheetAction(icon = R.drawable.ic_verba_person_add, label = stringResource(R.string.verba_call_add_people), onClick = { onSheet(CallSheet.AddPeople) })
         MeetingLinkAction(call = call, onDone = onDismiss)
         if (current?.meetingUrl != null) {
@@ -397,8 +433,15 @@ private fun MoreSheet(
                 label = stringResource(if (current.isMeetingLocked) R.string.verba_call_unlock else R.string.verba_call_lock),
                 onClick = { call.lockMeeting(!current.isMeetingLocked); onDismiss() },
             )
+            Text(
+                text = stringResource(if (current.isMeetingLocked) R.string.verba_call_locked_note else R.string.verba_call_lock_note),
+                fontSize = 12.sp,
+                lineHeight = 17.sp,
+                color = LocalAikuColors.current.textTertiary,
+                modifier = Modifier.padding(start = 44.dp, end = 16.dp, bottom = 8.dp),
+            )
         }
-        if (VerbaMeetingCodes.madeHere.canEnd(current?.meetingUrl)) {
+        if (VerbaMeetingCodes.madeHere.canEnd(current?.meetingUrl, current?.meetingMadeByUserId, call.myId)) {
             VerbaSheetAction(
                 icon = R.drawable.ic_fa_unlink,
                 label = stringResource(R.string.verba_call_end_link),
@@ -647,7 +690,7 @@ private fun CallLabel(text: String, modifier: Modifier = Modifier, iconOff: Bool
 }
 
 @Composable
-private fun statusText(state: VerbaCallUiState): String {
+fun callStatusText(state: VerbaCallUiState, title: String): String {
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(state.phase) {
         while (state.phase == VerbaCallPhase.InCall) {
@@ -661,9 +704,26 @@ private fun statusText(state: VerbaCallUiState): String {
         VerbaCallPhase.Ringing -> stringResource(R.string.verba_call_ringing)
         VerbaCallPhase.InCall -> if (state.isReconnecting) stringResource(R.string.verba_call_reconnecting) else {
             val seconds = ((now - (state.connectedAtMillis ?: now)) / 1_000).coerceAtLeast(0)
-            if (state.people.size < 2) stringResource(R.string.verba_call_waiting_for_others) else stringResource(R.string.verba_call_in_call, "%d:%02d".format(seconds / 60, seconds % 60))
+            when {
+                state.isLeftAlone -> stringResource(R.string.verba_call_waiting_for_person, title)
+                state.people.size < 2 -> stringResource(R.string.verba_call_waiting_for_others)
+                else -> stringResource(R.string.verba_call_in_call, "%d:%02d".format(seconds / 60, seconds % 60))
+            }
         }
-        VerbaCallPhase.Ended -> stringResource(if (state.wasUnanswered) R.string.verba_call_no_answer else R.string.verba_call_ended)
+        VerbaCallPhase.Lost -> stringResource(
+            when (state.problem) {
+                VerbaCallProblem.Refused -> R.string.verba_call_join_failed
+                VerbaCallProblem.Unreachable -> R.string.verba_call_unreachable
+                VerbaCallProblem.Dropped, null -> R.string.verba_call_dropped
+            },
+        )
+        VerbaCallPhase.Ended -> stringResource(
+            when {
+                state.hasMoved -> R.string.verba_call_moved
+                state.wasUnanswered -> R.string.verba_call_no_answer
+                else -> R.string.verba_call_ended
+            },
+        )
         VerbaCallPhase.Failed -> stringResource(R.string.verba_call_join_failed)
     }
 }
@@ -837,6 +897,7 @@ private fun KeepScreenForCall() {
 }
 
 private const val CLOSE_AFTER_MILLIS = 1_500L
+private const val CLOSE_AFTER_MOVE_MILLIS = 4_000L
 private const val TILE_RATIO = 0.8f
 private val SMALL_TILE_WIDTH = 96.dp
 private val CALL_BUTTON_WIDTH = 64.dp

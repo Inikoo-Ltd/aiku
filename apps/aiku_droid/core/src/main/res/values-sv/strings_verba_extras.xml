@@ -258,4 +258,8 @@
     <string name="verba_format_code">Kod</string>
     <string name="verba_format_code_block">Kodblock</string>
     <string name="verba_mention_someone">Nämn någon</string>
+    <string name="verba_desk_change_description">Ändra beskrivning</string>
+    <string name="verba_desk_description_changed">Beskrivningen ändrad</string>
+    <string name="verba_ops_closed_title">Anslut ditt Slack till Verba för att använda V·Ops</string>
+    <string name="verba_ops_closed_body">Meddelanden och uppgiftsknappar öppnas igen så fort du ansluter. Det tar en minut.</string>
 </resources>

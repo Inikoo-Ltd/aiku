@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Meeting entsperren</string>
     <string name="verba_call_unpin">Lösen</string>
     <string name="verba_call_waiting_title">Warten auf Zutritt</string>
+    <string name="verba_call_moved">Sie sind diesem Anruf woanders beigetreten, daher wurde er dorthin verschoben.</string>
+    <string name="verba_call_answering_leaves">Wenn Sie annehmen, verlassen Sie Ihren aktuellen Anruf.</string>
+    <string name="verba_call_waiting_for_person">Warten, bis %1$s zurückkommt…</string>
+    <string name="verba_call_dropped">Der Anruf wurde unterbrochen. Tritt erneut bei, um weiterzumachen.</string>
+    <string name="verba_call_unreachable">Verba konnte den Anruf nicht erreichen. Prüfen Sie Ihre Verbindung und treten Sie erneut bei.</string>
+    <string name="verba_call_rejoin">Erneut beitreten</string>
+    <string name="verba_call_back_to">Zurück zum Anruf</string>
+    <string name="verba_call_dismiss">Zurückweisen</string>
+    <string name="verba_call_person_calling">%1$s ruft Sie an</string>
+    <string name="verba_call_person_calling_meeting">%1$s ruft dich in ein Meeting</string>
+    <string name="verba_call_person_started">%1$s hat einen Anruf gestartet</string>
+    <string name="verba_call_microphone">Mikrofon</string>
+    <string name="verba_call_noise_removal">Geräuschunterdrückung</string>
+    <string name="verba_call_echo_removal">Echounterdrückung</string>
+    <string name="verba_call_automatic_volume">Automatische Lautstärke</string>
+    <string name="verba_call_lock_note">Wartende Gäste werden abgewiesen und niemand Neues kann um Teilnahme bitten. Kollegen können weiterhin beitreten.</string>
+    <string name="verba_call_locked_note">Gesperrt: Niemand Neues kann um Teilnahme bitten. Kollegen können weiterhin beitreten.</string>
 </resources>

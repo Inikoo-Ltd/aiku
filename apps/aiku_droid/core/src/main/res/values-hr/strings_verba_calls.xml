@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Otključaj sastanak</string>
     <string name="verba_call_unpin">Otkvači</string>
     <string name="verba_call_waiting_title">Čekaju ulazak</string>
+    <string name="verba_call_moved">Pridružili ste se ovom pozivu negdje drugdje, pa se premjestio tamo.</string>
+    <string name="verba_call_answering_leaves">Ako se javite, napustit ćete trenutačni poziv.</string>
+    <string name="verba_call_waiting_for_person">Čeka se povratak: %1$s…</string>
+    <string name="verba_call_dropped">Poziv je prekinut. Ponovno se pridružite za nastavak.</string>
+    <string name="verba_call_unreachable">Verba nije mogla dosegnuti poziv. Provjerite vezu pa se ponovno pridružite.</string>
+    <string name="verba_call_rejoin">Ponovno se pridruži</string>
+    <string name="verba_call_back_to">Natrag na poziv</string>
+    <string name="verba_call_dismiss">Odbaci</string>
+    <string name="verba_call_person_calling">%1$s vas zove</string>
+    <string name="verba_call_person_calling_meeting">%1$s te zove na sastanak</string>
+    <string name="verba_call_person_started">%1$s je započeo/la poziv</string>
+    <string name="verba_call_microphone">Mikrofon</string>
+    <string name="verba_call_noise_removal">Suzbijanje buke</string>
+    <string name="verba_call_echo_removal">Poništavanje jeke</string>
+    <string name="verba_call_automatic_volume">Automatska glasnoća</string>
+    <string name="verba_call_lock_note">Gosti koji čekaju bit će odbijeni i nitko novi ne može zatražiti pridruživanje. Kolege se i dalje mogu pridružiti.</string>
+    <string name="verba_call_locked_note">Zaključano: nitko novi ne može zatražiti pridruživanje. Kolege se i dalje mogu pridružiti.</string>
 </resources>

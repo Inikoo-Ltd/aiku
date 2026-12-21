@@ -126,6 +126,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
     val title = conversation?.let { conversationTitle(it, myId, hub) } ?: fallbackTitle
     val other = conversation?.takeIf { it.isDirect }?.participants?.firstOrNull { it.id != myId }
     val isAlertsFeed = conversation?.isAlertsFeed == true
+    val isOpsClosed = VerbaJoinRules.isOpsClosed(conversation?.contextType, hub.settings?.join)
     var actionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var slackActionsFor by remember { mutableStateOf<VerbaMessage?>(null) }
     var isConnectingSlack by remember { mutableStateOf(false) }
@@ -232,6 +233,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                 .verbaWallpaper(conversation?.wallpaper, hub.settings),
         ) {
             when {
+                isOpsClosed -> Box(modifier = Modifier.padding(vertical = 16.dp)) { VerbaOpsClosedNotice(join = hub.settings?.join) }
                 state.isLoading && rows.isEmpty() -> Unit
                 state.problem != null && rows.isEmpty() -> Column(modifier = Modifier.padding(16.dp)) {
                     GoodsOutLoadProblem(problem = state.problem!!, title = stringResource(R.string.verba_chat_failed), onRetry = chat::load)
@@ -332,34 +334,36 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         if (!isAlertsFeed) {
             VerbaDirectSlackNoteLine(note = VerbaDirectSlackRules.note(state.slack))
         }
-        if (isAlertsFeed && draft.replyTo == null) {
-            VerbaAlertsNote()
-        } else VerbaComposer(
-            state = state,
-            draft = draft,
-            box = chat.box,
-            placeholder = stringResource(R.string.verba_chat_placeholder, title.substringBefore(' ')),
-            hub = hub,
-            myId = myId,
-            participants = conversation?.participants.orEmpty().takeUnless { conversation?.isDirect == true }.orEmpty(),
-            quickReplies = VerbaQuickReplies.kindFor(VerbaQuickReplies.lastFromOthers(state.messages, myId)),
-            isPolishSendingAfter = polishButton != POLISH_ONLY,
-            onPolish = if (conversation?.isDirect == true) {
-                { chat.polish(isSendingAfter = polishButton != POLISH_ONLY, showPolished) }
-            } else {
-                null
-            },
-            onSendLater = { isSendLaterOpen = true },
-            onQuickReply = { reply -> chat.onDraft(VerbaQuickReplies.added(draft.text, reply)) },
-            onDraft = chat::onDraft,
-            onSend = { chat.send() },
-            onCancelReply = chat::cancelReply,
-            onAttach = chat::addAttachments,
-            onGif = chat::sendGif,
-            onRetry = chat::retry,
-            onVoice = { recording, seconds -> chat.sendVoice(recording, seconds, voiceLabel) },
-            modifier = Modifier.imePadding(),
-        )
+        when {
+            isOpsClosed -> Unit
+            isAlertsFeed && draft.replyTo == null -> VerbaAlertsNote()
+            else -> VerbaComposer(
+                state = state,
+                draft = draft,
+                box = chat.box,
+                placeholder = stringResource(R.string.verba_chat_placeholder, title.substringBefore(' ')),
+                hub = hub,
+                myId = myId,
+                participants = conversation?.participants.orEmpty().takeUnless { conversation?.isDirect == true }.orEmpty(),
+                quickReplies = VerbaQuickReplies.kindFor(VerbaQuickReplies.lastFromOthers(state.messages, myId)),
+                isPolishSendingAfter = polishButton != POLISH_ONLY,
+                onPolish = if (conversation?.isDirect == true) {
+                    { chat.polish(isSendingAfter = polishButton != POLISH_ONLY, showPolished) }
+                } else {
+                    null
+                },
+                onSendLater = { isSendLaterOpen = true },
+                onQuickReply = { reply -> chat.onDraft(VerbaQuickReplies.added(draft.text, reply)) },
+                onDraft = chat::onDraft,
+                onSend = { chat.send() },
+                onCancelReply = chat::cancelReply,
+                onAttach = chat::addAttachments,
+                onGif = chat::sendGif,
+                onRetry = chat::retry,
+                onVoice = { recording, seconds -> chat.sendVoice(recording, seconds, voiceLabel) },
+                modifier = Modifier.imePadding(),
+            )
+        }
         if (!WindowInsets.isImeVisible) {
             MainBar(active = tab ?: MainTab.Verba)
         } else {

@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Atslēgt sapulci</string>
     <string name="verba_call_unpin">Atspraust</string>
     <string name="verba_call_waiting_title">Gaida pievienošanos</string>
+    <string name="verba_call_moved">Jūs pievienojāties šim zvanam citur, tāpēc tas pārcēlās turp.</string>
+    <string name="verba_call_answering_leaves">Atbildot jūs pametīsiet pašreizējo zvanu.</string>
+    <string name="verba_call_waiting_for_person">Gaida, kad %1$s atgriezīsies…</string>
+    <string name="verba_call_dropped">Zvans pārtrūka. Pievienojieties vēlreiz, lai turpinātu.</string>
+    <string name="verba_call_unreachable">Verba nevarēja sasniegt zvanu. Pārbaudiet savienojumu un pievienojieties vēlreiz.</string>
+    <string name="verba_call_rejoin">Pievienoties vēlreiz</string>
+    <string name="verba_call_back_to">Atpakaļ uz zvanu</string>
+    <string name="verba_call_dismiss">Aizvērt</string>
+    <string name="verba_call_person_calling">%1$s jums zvana</string>
+    <string name="verba_call_person_calling_meeting">%1$s aicina tevi uz sapulci</string>
+    <string name="verba_call_person_started">%1$s sāka zvanu</string>
+    <string name="verba_call_microphone">Mikrofons</string>
+    <string name="verba_call_noise_removal">Trokšņu slāpēšana</string>
+    <string name="verba_call_echo_removal">Atbalss novēršana</string>
+    <string name="verba_call_automatic_volume">Automātisks skaļums</string>
+    <string name="verba_call_lock_note">Gaidošie viesi tiek noraidīti, un neviens jauns nevar lūgt pievienoties. Kolēģi joprojām var pievienoties.</string>
+    <string name="verba_call_locked_note">Slēgta: neviens jauns nevar lūgt pievienoties. Kolēģi joprojām var pievienoties.</string>
 </resources>

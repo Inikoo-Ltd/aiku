@@ -252,10 +252,10 @@ private fun VerbaLiveCallCard(live: VerbaLiveCall, hub: VerbaHubState) {
                 color = colors.textSecondary,
             )
         }
-        live.conversationUlid?.let { ulid ->
+        live.conversationUlid.orEmpty().let { ulid ->
             AikuButton(
                 text = stringResource(R.string.verba_calls_rejoin),
-                onClick = { navigator.open(VerbaCallRoute(callId = 0, conversationUlid = ulid, title = title, isVideo = live.isVideo, callUlid = live.ulid)) },
+                onClick = { navigator.open(VerbaCallRoute(callId = 0, conversationUlid = ulid, title = title, isVideo = live.isVideo, callUlid = live.ulid, isMeeting = ulid.isEmpty())) },
                 style = ButtonStyle.Finish,
                 height = 40.dp,
             )

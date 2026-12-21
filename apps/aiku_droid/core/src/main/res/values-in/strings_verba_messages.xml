@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Tiket baru dari pesan ini</string>
     <string name="verba_ticket_subject">Subjek</string>
     <string name="verba_ticket_description">Deskripsi</string>
-    <string name="verba_ticket_private_note">Pesan ini bersifat privat. Teksnya akan disalin ke tiket.</string>
     <string name="verba_ticket_create">Buat tiket</string>
     <string name="verba_ticket_created">Tiket dibuat</string>
     <string name="verba_ticket_failed">Tiket tidak dibuat</string>
@@ -90,4 +89,11 @@
     <string name="verba_unsent_voice">Pesan suara tidak terkirim</string>
     <string name="verba_unsent_gif">GIF tidak terkirim</string>
     <string name="verba_scheduled_change_text">Ubah teks</string>
+    <string name="verba_copy_continue">Salin dan lanjutkan</string>
+    <string name="verba_ticket_page">Halaman tempat terjadinya</string>
+    <string name="verba_ticket_type">Jenis</string>
+    <string name="verba_ticket_kind">Jenis</string>
+    <string name="verba_ticket_module">Modul</string>
+    <string name="verba_ticket_module_hint">Bagian aiku yang mana</string>
+    <string name="verba_ticket_mute">Bisukan tiket ini untuk saya</string>
 </resources>

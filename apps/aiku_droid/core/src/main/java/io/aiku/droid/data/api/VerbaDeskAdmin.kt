@@ -34,13 +34,12 @@ data class VerbaDetachPreview(val counts: VerbaDetachCounts? = null, val detach:
 @Serializable
 data class VerbaDetached(val ulid: String)
 
-@Serializable
-data class VerbaCreatedPrivateDesk(val id: Long, val url: String? = null)
-
 object VerbaDeskOperation {
     const val LEAVE = "leave"
     const val RENAME = "rename"
     const val TOPIC = "topic"
+    const val DESCRIPTION = "purpose"
+    const val INVITE = "invite"
     const val ARCHIVE = "archive"
 }
 
@@ -50,7 +49,7 @@ suspend fun VerbaClient.changeSlackDesk(channelId: Long, operation: String, name
     patchAs<JsonElement>("slack/$channelId/channel", buildJsonObject {
         put("operation", operation)
         name?.let { put("name", it) }
-        if (operation == VerbaDeskOperation.TOPIC) {
+        if (operation == VerbaDeskOperation.TOPIC || operation == VerbaDeskOperation.DESCRIPTION) {
             put("text", text?.takeIf { it.isNotBlank() })
         }
     }).map { }
@@ -58,11 +57,18 @@ suspend fun VerbaClient.changeSlackDesk(channelId: Long, operation: String, name
 suspend fun VerbaClient.setDeskListed(channelId: Long, isListed: Boolean): GoodsOutResult<Boolean> =
     patchAs<VerbaListing>("groups/slack/$channelId/listing", buildJsonObject { put("is_listed", isListed) }).map { it.isListed }
 
-suspend fun VerbaClient.createPrivateDesk(name: String, userIds: List<Long>): GoodsOutResult<VerbaCreatedPrivateDesk> =
-    postAs("groups/slack", buildJsonObject {
-        put("name", name)
+suspend fun VerbaClient.createPrivateDesk(name: String, purpose: String, userIds: List<Long>): GoodsOutResult<VerbaConversation> =
+    postAs<VerbaConversationEnvelope>("conversations", buildJsonObject {
+        put("name", name.trim())
+        purpose.trim().takeIf { it.isNotEmpty() }?.let { put("purpose", it) }
         put("user_ids", JsonArray(userIds.map { JsonPrimitive(it) }))
-    })
+    }).map { it.data }
+
+suspend fun VerbaClient.inviteToSlackDesk(channelId: Long, slackUserIds: List<String>): GoodsOutResult<Unit> =
+    patchAs<JsonElement>("slack/$channelId/channel", buildJsonObject {
+        put("operation", VerbaDeskOperation.INVITE)
+        put("slack_user_ids", JsonArray(slackUserIds.map { JsonPrimitive(it) }))
+    }).map { }
 
 suspend fun VerbaClient.attachToSlack(ulid: String, name: String): GoodsOutResult<Long> =
     postAs<VerbaAttachedSlack>("conversations/$ulid/slack-channel", buildJsonObject { put("name", name) }).map { it.slackChannelId }

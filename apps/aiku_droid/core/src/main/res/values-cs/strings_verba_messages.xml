@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Nový tiket z této zprávy</string>
     <string name="verba_ticket_subject">Předmět</string>
     <string name="verba_ticket_description">Popis</string>
-    <string name="verba_ticket_private_note">Tato zpráva je soukromá. Její text bude zkopírován do tiketu.</string>
     <string name="verba_ticket_create">Vytvořit tiket</string>
     <string name="verba_ticket_created">Tiket vytvořen</string>
     <string name="verba_ticket_failed">Tiket nebyl vytvořen</string>
@@ -90,4 +89,11 @@
     <string name="verba_unsent_voice">Hlasová zpráva nebyla odeslána</string>
     <string name="verba_unsent_gif">GIF nebyl odeslán</string>
     <string name="verba_scheduled_change_text">Změnit text</string>
+    <string name="verba_copy_continue">Zkopírovat a pokračovat</string>
+    <string name="verba_ticket_page">Stránka, kde se to děje</string>
+    <string name="verba_ticket_type">Typ</string>
+    <string name="verba_ticket_kind">Druh</string>
+    <string name="verba_ticket_module">Modul</string>
+    <string name="verba_ticket_module_hint">Která část aiku</string>
+    <string name="verba_ticket_mute">Ztlumit tento tiket</string>
 </resources>

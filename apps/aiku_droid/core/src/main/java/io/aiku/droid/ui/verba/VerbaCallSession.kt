@@ -27,6 +27,7 @@ import io.livekit.android.room.Room
 import io.livekit.android.room.participant.Participant
 import io.livekit.android.room.track.CameraPosition
 import io.livekit.android.room.track.DataPublishReliability
+import io.livekit.android.room.track.LocalAudioTrackOptions
 import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.LocalVideoTrackOptions
 import io.livekit.android.room.track.RemoteTrackPublication
@@ -41,13 +42,18 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -70,8 +76,12 @@ data class VerbaCall(
     @SerialName("ended_at") val endedAt: String? = null,
     val outcome: String? = null,
     @SerialName("present_user_ids") val presentUserIds: List<Long> = emptyList(),
+    @SerialName("joined_user_ids") val joinedUserIds: List<Long> = emptyList(),
+    @SerialName("silenced_user_ids") val silencedUserIds: List<Long> = emptyList(),
+    @SerialName("elapsed_seconds") val elapsedSeconds: Long = 0,
     @SerialName("conversation_type") val conversationType: String? = null,
     @SerialName("meeting_url") val meetingUrl: String? = null,
+    @SerialName("meeting_made_by_user_id") val meetingMadeByUserId: Long? = null,
     @SerialName("meeting_locked") val isMeetingLocked: Boolean = false,
     @SerialName("guests_waiting") val guestsWaiting: List<VerbaMeetingGuest> = emptyList(),
     @SerialName("guests_in") val guestsIn: List<VerbaMeetingGuest> = emptyList(),
@@ -86,6 +96,7 @@ data class VerbaCall(
     companion object {
         const val KIND_VOICE = "voice"
         const val KIND_VIDEO = "video"
+        const val TYPE_MEETING = "meeting"
     }
 }
 
@@ -97,6 +108,9 @@ data class VerbaCallInvite(
     @SerialName("user_id") val userId: Long = 0,
     val name: String? = null,
     val state: String = STATE_MISSED,
+    @SerialName("invited_by_id") val invitedById: Long? = null,
+    @SerialName("invited_by_name") val invitedByName: String? = null,
+    @SerialName("rung_at") val rungAt: String = "",
 ) {
     val isRinging: Boolean get() = state == STATE_RINGING
 
@@ -124,6 +138,11 @@ data class VerbaCallJoin(val call: VerbaCall, val token: String, val url: String
 @Serializable
 data class VerbaCallEnvelope(val call: VerbaCall)
 
+@Serializable
+data class VerbaCallsNow(val data: List<VerbaCall> = emptyList())
+
+suspend fun VerbaClient.callsNow(): GoodsOutResult<List<VerbaCall>> = getAs<VerbaCallsNow>("calls/live").map { it.data }
+
 suspend fun VerbaClient.startCall(conversationUlid: String, isVideo: Boolean): GoodsOutResult<VerbaCallJoin> =
     postAs("conversations/$conversationUlid/calls", buildJsonObject { put("kind", if (isVideo) VerbaCall.KIND_VIDEO else VerbaCall.KIND_VOICE) })
 
@@ -134,7 +153,7 @@ suspend fun VerbaClient.leaveCall(callUlid: String, isRingTimeout: Boolean = fal
 
 suspend fun VerbaClient.declineCall(callUlid: String): GoodsOutResult<Unit> = send("calls/$callUlid/decline")
 
-suspend fun VerbaClient.pingCall(callUlid: String): GoodsOutResult<Unit> = send("calls/$callUlid/ping")
+suspend fun VerbaClient.pingCall(callUlid: String): GoodsOutResult<VerbaCallEnvelope> = postAs("calls/$callUlid/ping")
 
 suspend fun VerbaClient.joinMeeting(code: String): GoodsOutResult<VerbaCallJoin> = postAs("meetings/$code/join")
 
@@ -166,12 +185,25 @@ object VerbaCallHandoff {
         started[join.call.ulid] = join
     }
 
+    fun has(callUlid: String): Boolean = started.containsKey(callUlid)
+
     fun take(callUlid: String): VerbaCallJoin? = started.remove(callUlid)
 
     fun clear() = started.clear()
 }
 
-enum class VerbaCallPhase { Incoming, Connecting, Ringing, InCall, Ended, Failed }
+enum class VerbaCallPhase { Incoming, Connecting, Ringing, InCall, Lost, Ended, Failed }
+
+enum class VerbaCallProblem { Dropped, Refused, Unreachable }
+
+data class VerbaMicrophoneCleaning(
+    val isNoiseRemoved: Boolean = true,
+    val isEchoRemoved: Boolean = true,
+    val isVolumeAutomatic: Boolean = true,
+) {
+    fun asOptions(): LocalAudioTrackOptions =
+        LocalAudioTrackOptions(noiseSuppression = isNoiseRemoved, echoCancellation = isEchoRemoved, autoGainControl = isVolumeAutomatic)
+}
 
 data class VerbaCallTile(
     val identity: String,
@@ -200,6 +232,10 @@ data class VerbaCallUiState(
     val isMetered: Boolean = false,
     val isInBackground: Boolean = false,
     val wasUnanswered: Boolean = false,
+    val hasMoved: Boolean = false,
+    val problem: VerbaCallProblem? = null,
+    val hasMetOthers: Boolean = false,
+    val microphoneCleaning: VerbaMicrophoneCleaning = VerbaMicrophoneCleaning(),
     val connectedAtMillis: Long? = null,
     val background: VerbaCallBackground = VerbaCallBackground.None,
     val hasBackgroundPicture: Boolean = false,
@@ -216,7 +252,9 @@ data class VerbaCallUiState(
     val layout: VerbaCallLayout = VerbaCallLayout.Grid,
     val pinned: String? = null,
 ) {
-    val hasChat: Boolean get() = call?.isDirect != true
+    val hasChat: Boolean get() = call?.isDirect == false
+    val isLeftAlone: Boolean
+        get() = phase == VerbaCallPhase.InCall && !isReconnecting && hasMetOthers && call?.isDirect == true && call.answeredAt != null && people.none { !it.isLocal }
     val markedScreen: String? get() = sharedScreen?.identity
     val canDraw: Boolean get() = markedScreen != null && !isSharerDrawingOff
 }
@@ -231,9 +269,34 @@ object VerbaOngoingCall {
     private val engines = ConcurrentHashMap<String, VerbaCallEngine>()
     private val mutableActive = MutableStateFlow<VerbaCallEngine?>(null)
     val active: StateFlow<VerbaCallEngine?> = mutableActive.asStateFlow()
+    private val mutableShown = MutableStateFlow<String?>(null)
+    val shown: StateFlow<String?> = mutableShown.asStateFlow()
+
+    private val movedCalls = MutableSharedFlow<String>(extraBufferCapacity = 1)
+    val moved: SharedFlow<String> = movedCalls.asSharedFlow()
+
+    internal fun hasMoved(callUlid: String) {
+        movedCalls.tryEmit(callUlid)
+    }
+
+    private var shownBy: Any? = null
+
+    fun show(callUlid: String, screen: Any) {
+        shownBy = screen
+        mutableShown.value = callUlid
+    }
+
+    fun hide(screen: Any) {
+        if (shownBy === screen) {
+            shownBy = null
+            mutableShown.value = null
+        }
+    }
+
+    fun find(callUlid: String): VerbaCallEngine? = engines[callUlid]?.takeUnless { it.isOver }
 
     fun engineFor(callUlid: String, create: () -> VerbaCallEngine): VerbaCallEngine =
-        engines[callUlid]?.takeUnless { it.isOver } ?: create().also { engines[callUlid] = it }
+        find(callUlid) ?: create().also { engines[callUlid] = it }
 
     internal fun becameActive(engine: VerbaCallEngine) {
         mutableActive.value?.takeIf { it !== engine }?.hangUp()
@@ -250,6 +313,7 @@ object VerbaOngoingCall {
 
 class VerbaCallEngine(
     private val client: VerbaClient,
+    val myId: Long,
     private val appContext: Context,
     callEvents: Flow<String>,
     val callUlid: String,
@@ -269,6 +333,7 @@ class VerbaCallEngine(
             hasBackgroundPicture = backgrounds.hasPicture,
             dataMode = backgrounds.dataMode,
             layout = backgrounds.layout,
+            microphoneCleaning = backgrounds.microphoneCleaning,
         ),
     )
     val state: StateFlow<VerbaCallUiState> = mutableState.asStateFlow()
@@ -279,7 +344,12 @@ class VerbaCallEngine(
     private var room: Room? = null
     private var audioHandler: AudioSwitchHandler? = null
     private var devices: List<AudioDevice> = emptyList()
+    private var roomJob: Job? = null
     private var pingJob: Job? = null
+    private var aloneJob: Job? = null
+    private var hasStarted = false
+    private var isRoomConnected = false
+    private val microphoneChanges = Mutex()
     private var backgroundProcessor: VerbaBackgroundProcessor? = null
     private var previewTrack: LocalVideoTrack? = null
     val marks = VerbaMarkBoard()
@@ -335,13 +405,38 @@ class VerbaCallEngine(
         connect()
     }
 
-    fun startIfOutgoing() {
-        if (isOutgoing && room == null && mutableState.value.phase == VerbaCallPhase.Connecting) {
+    fun startIfOutgoing(): Boolean {
+        val isStarting = isOutgoing && !hasStarted && mutableState.value.phase == VerbaCallPhase.Connecting
+        val isStartedHere = VerbaCallHandoff.has(callUlid)
+        if (isStarting) {
             connect()
+        }
+        return isStarting && isStartedHere
+    }
+
+    fun previewCamera() {
+        if (VerbaCallRules.isLive(mutableState.value.phase) && !mutableState.value.isCameraOn && VerbaDataModes.allowsCamera(mutableState.value.dataMode)) {
+            openPreview()
+        }
+    }
+
+    fun rejoin() {
+        if (mutableState.value.phase != VerbaCallPhase.Lost) {
+            return
+        }
+        mutableState.update { it.copy(phase = VerbaCallPhase.Connecting) }
+        VerbaCallService.start(appContext)
+        scope.launch {
+            when (val result = client.joinCall(callUlid)) {
+                is GoodsOutResult.Loaded -> enter(result.value, isRejoining = true)
+                is GoodsOutResult.Forbidden, is GoodsOutResult.NotFound -> lose(VerbaCallProblem.Refused)
+                else -> lose(VerbaCallProblem.Unreachable)
+            }
         }
     }
 
     fun decline() {
+        VerbaIncomingCalls.settle(callUlid)
         scope.launch { client.declineCall(callUlid) }
         finish(wasUnanswered = false)
     }
@@ -353,7 +448,25 @@ class VerbaCallEngine(
     fun toggleMicrophone() {
         val next = !mutableState.value.isMicrophoneOn
         mutableState.update { it.copy(isMicrophoneOn = next) }
-        scope.launch { runCatching { room?.localParticipant?.setMicrophoneEnabled(next) } }
+        scope.launch { microphoneChanges.withLock { applyMicrophone() } }
+    }
+
+    fun chooseMicrophoneCleaning(cleaning: VerbaMicrophoneCleaning) {
+        backgrounds.microphoneCleaning = cleaning
+        mutableState.update { it.copy(microphoneCleaning = cleaning) }
+        scope.launch {
+            microphoneChanges.withLock {
+                val local = room?.localParticipant ?: return@withLock
+                local.audioTrackCaptureDefaults = mutableState.value.microphoneCleaning.asOptions()
+                local.getTrackPublication(Track.Source.MICROPHONE)?.track?.let { track -> runCatching { local.unpublishTrack(track, true) } }
+                applyMicrophone()
+            }
+            refreshPeople()
+        }
+    }
+
+    private suspend fun applyMicrophone() {
+        runCatching { room?.localParticipant?.setMicrophoneEnabled(mutableState.value.isMicrophoneOn) }
     }
 
     fun toggleCamera() {
@@ -419,9 +532,11 @@ class VerbaCallEngine(
             ?: (client.meetingLink(callUlid) as? GoodsOutResult.Loaded)?.value?.url?.takeIf { it.isNotBlank() }?.also(VerbaMeetingCodes.madeHere::rememberLink)
 
     suspend fun endMeetingLink(): Boolean {
-        val code = VerbaMeetingCodes.codeOf(mutableState.value.call?.meetingUrl) ?: return false
+        val link = mutableState.value.call?.meetingUrl
+        val code = VerbaMeetingCodes.codeOf(link) ?: return false
         val isEnded = (client.endMeeting(code) as? GoodsOutResult.Loaded)?.value?.isEnded == true
         if (isEnded) {
+            VerbaMeetingCodes.madeHere.forgetLink(link)
             hangUp()
         }
         return isEnded
@@ -462,10 +577,11 @@ class VerbaCallEngine(
     fun strokeEnd() {
         strokeJob?.cancel()
         strokeJob = null
-        mutableState.value.markedScreen?.let { screen ->
+        mutableState.value.markedScreen?.takeIf { mutableState.value.canDraw }?.let { screen ->
             sendStrokeBatch(screen, isLast = true)
             showMine(VerbaMark.Stroke(screen, strokeKey, emptyList(), isLast = true))
         }
+        strokeBatch.clear()
         strokeKey++
         lastStrokePoint = null
     }
@@ -607,7 +723,9 @@ class VerbaCallEngine(
             return
         }
         mutableState.update { it.copy(cameraPreview = VerbaCameraPreview()) }
-        room?.let(::startPreview)
+        if (mutableState.value.phase != VerbaCallPhase.Connecting) {
+            room?.let(::startPreview)
+        }
     }
 
     private fun startPreview(current: Room) {
@@ -717,14 +835,17 @@ class VerbaCallEngine(
         }
         mutableState.update { it.copy(call = call) }
         refreshRecording()
-        if (call.endedAt != null) {
-            finish(wasUnanswered = call.answeredAt == null)
-        } else if (mutableState.value.phase == VerbaCallPhase.Incoming && call.answeredAt != null && call.presentUserIds.size >= 2) {
-            finish(wasUnanswered = false)
+        val phase = mutableState.value.phase
+        when {
+            call.endedAt != null -> finish(wasUnanswered = call.answeredAt == null)
+            phase == VerbaCallPhase.Incoming && !VerbaRingRules.isStillRinging(call, myId) -> finish(wasUnanswered = false)
+            phase == VerbaCallPhase.InCall && !mutableState.value.isReconnecting && myId !in call.presentUserIds -> finish(wasUnanswered = false)
         }
     }
 
     private fun connect() {
+        hasStarted = true
+        VerbaIncomingCalls.settle(callUlid)
         VerbaOngoingCall.becameActive(this)
         VerbaCallService.start(appContext)
         scope.launch {
@@ -735,54 +856,74 @@ class VerbaCallEngine(
                     return@launch
                 }
             }
-            mutableState.update { it.copy(call = join.call, isVideo = join.call.isVideo || it.isVideo) }
-            refreshRecording()
-            val handler = AudioSwitchHandler(appContext).apply {
-                preferredDeviceList = VerbaCallRules.preferredDevices(mutableState.value.isVideo)
-                registerAudioDeviceChangeListener { available, selected -> onAudioDevices(available, selected) }
-            }
-            audioHandler = handler
-            val created = LiveKit.create(
-                appContext,
-                RoomOptions(adaptiveStream = false, dynacast = true),
-                LiveKitOverrides(audioOptions = AudioOptions(audioHandler = handler)),
+            enter(join, isRejoining = false)
+        }
+    }
+
+    private suspend fun enter(join: VerbaCallJoin, isRejoining: Boolean) {
+        if (isOver) {
+            sendLeave(isRingTimeout = false)
+            return
+        }
+        isRoomConnected = false
+        mutableState.update { it.copy(call = join.call, isVideo = join.call.isVideo || it.isVideo) }
+        refreshRecording()
+        val handler = AudioSwitchHandler(appContext).apply {
+            preferredDeviceList = VerbaCallRules.preferredDevices(mutableState.value.isVideo)
+            registerAudioDeviceChangeListener { available, selected -> onAudioDevices(available, selected) }
+        }
+        audioHandler = handler
+        val created = LiveKit.create(
+            appContext,
+            RoomOptions(adaptiveStream = false, dynacast = true, audioTrackCaptureDefaults = mutableState.value.microphoneCleaning.asOptions()),
+            LiveKitOverrides(audioOptions = AudioOptions(audioHandler = handler)),
+        )
+        room = created
+        roomJob = scope.launch { created.events.events.collect { event -> onRoomEvent(event) } }
+        val isConnected = runCatching { created.connect(join.url, join.token) }.isSuccess
+        if (isOver || room !== created) {
+            return
+        }
+        if (!isConnected) {
+            if (isRejoining) lose(VerbaCallProblem.Unreachable) else failAndLeave()
+            return
+        }
+        isRoomConnected = true
+        networkWatcher.start()
+        activityWatcher.start()
+        microphoneChanges.withLock { applyMicrophone() }
+        if (room !== created) {
+            return
+        }
+        if (mutableState.value.isCameraOn && !startCamera(created)) {
+            cameraFailed(created)
+        }
+        if (mutableState.value.cameraPreview != null) {
+            startPreview(created)
+        }
+        val hasOthers = created.remoteParticipants.isNotEmpty()
+        val isUnderWay = hasOthers || !isOutgoing || isMeeting || mutableState.value.call?.answeredAt != null
+        mutableState.update {
+            it.copy(
+                phase = if (isUnderWay) VerbaCallPhase.InCall else VerbaCallPhase.Ringing,
+                problem = null,
+                hasMetOthers = it.hasMetOthers || hasOthers,
+                connectedAtMillis = it.connectedAtMillis ?: if (isUnderWay) System.currentTimeMillis() else null,
             )
-            room = created
-            launch { created.events.events.collect { event -> onRoomEvent(event) } }
-            val isConnected = runCatching { created.connect(join.url, join.token) }.isSuccess
-            if (!isConnected) {
-                fail()
-                return@launch
-            }
-            networkWatcher.start()
-            activityWatcher.start()
-            runCatching { created.localParticipant.setMicrophoneEnabled(mutableState.value.isMicrophoneOn) }
-            if (mutableState.value.isCameraOn && !startCamera(created)) {
-                cameraFailed(created)
-            }
-            if (mutableState.value.cameraPreview != null) {
-                startPreview(created)
-            }
-            val hasOthers = created.remoteParticipants.isNotEmpty()
-            val isUnderWay = hasOthers || !isOutgoing || isMeeting
-            mutableState.update {
-                it.copy(
-                    phase = if (isUnderWay) VerbaCallPhase.InCall else VerbaCallPhase.Ringing,
-                    connectedAtMillis = if (isUnderWay) System.currentTimeMillis() else null,
-                )
-            }
-            refreshPeople()
-            refreshRecording()
-            applyRemoteVideo()
-            startPinging()
-            if (!isUnderWay) {
-                launch {
-                    delay(RING_TIMEOUT_MILLIS)
-                    if (mutableState.value.phase == VerbaCallPhase.Ringing) {
-                        leave(isRingTimeout = true)
-                    }
+        }
+        refreshPeople()
+        refreshRecording()
+        applyRemoteVideo()
+        startPinging()
+        if (!isUnderWay) {
+            scope.launch {
+                delay(RING_TIMEOUT_MILLIS)
+                if (mutableState.value.phase == VerbaCallPhase.Ringing) {
+                    leave(isRingTimeout = true)
                 }
             }
+        } else if (!hasOthers) {
+            watchLeftAlone()
         }
     }
 
@@ -795,10 +936,22 @@ class VerbaCallEngine(
 
     private fun onRoomEvent(event: RoomEvent) {
         when (event) {
-            is RoomEvent.ParticipantConnected -> mutableState.update {
-                if (it.phase == VerbaCallPhase.Ringing) it.copy(phase = VerbaCallPhase.InCall, connectedAtMillis = System.currentTimeMillis()) else it
+            is RoomEvent.ParticipantConnected -> {
+                aloneJob?.cancel()
+                mutableState.update {
+                    val met = it.copy(hasMetOthers = true)
+                    if (it.phase == VerbaCallPhase.Ringing) met.copy(phase = VerbaCallPhase.InCall, connectedAtMillis = System.currentTimeMillis()) else met
+                }
             }
-            is RoomEvent.Disconnected -> finish(wasUnanswered = false)
+            is RoomEvent.ParticipantDisconnected -> watchLeftAlone()
+            is RoomEvent.Disconnected -> {
+                when (VerbaCallRules.endingOf(event.reason)) {
+                    VerbaCallEnding.Moved -> finish(wasUnanswered = false, hasMoved = true)
+                    VerbaCallEnding.Over -> finish(wasUnanswered = false)
+                    VerbaCallEnding.Dropped -> if (isRoomConnected) lose(VerbaCallProblem.Dropped)
+                }
+                return
+            }
             is RoomEvent.Reconnecting -> mutableState.update { it.copy(isReconnecting = true) }
             is RoomEvent.Reconnected -> mutableState.update { it.copy(isReconnecting = false) }
             is RoomEvent.RoomMetadataChanged -> refreshRecording()
@@ -983,17 +1136,56 @@ class VerbaCallEngine(
         pingJob = scope.launch {
             while (isActive) {
                 delay(PING_MILLIS)
-                client.pingCall(callUlid)
+                when (val result = client.pingCall(callUlid)) {
+                    is GoodsOutResult.Loaded -> applyCall(result.value.call)
+                    is GoodsOutResult.Forbidden, is GoodsOutResult.NotFound -> finish(wasUnanswered = false)
+                    else -> Unit
+                }
             }
         }
     }
 
+    private fun watchLeftAlone() {
+        aloneJob?.cancel()
+        aloneJob = scope.launch {
+            delay(LEFT_ALONE_MILLIS)
+            if (mutableState.value.isLeftAlone) {
+                hangUp()
+            }
+        }
+    }
+
+    private fun lose(problem: VerbaCallProblem) {
+        if (isOver) {
+            return
+        }
+        closeRoom()
+        mutableState.update {
+            it.copy(phase = VerbaCallPhase.Lost, problem = problem, isReconnecting = false, people = emptyList(), sharedScreen = null, cameraPreview = null, isCameraOn = false, isInBackground = false)
+        }
+    }
+
     private fun leave(isRingTimeout: Boolean) {
-        if (!hasLeft && mutableState.value.phase != VerbaCallPhase.Incoming) {
-            hasLeft = true
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { client.leaveCall(callUlid, isRingTimeout) }
+        if (mutableState.value.phase != VerbaCallPhase.Incoming) {
+            postLeave(isRingTimeout)
         }
         finish(wasUnanswered = isRingTimeout)
+    }
+
+    private fun postLeave(isRingTimeout: Boolean) {
+        if (!hasLeft && !isOver) {
+            hasLeft = true
+            sendLeave(isRingTimeout)
+        }
+    }
+
+    private fun sendLeave(isRingTimeout: Boolean) {
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { client.leaveCall(callUlid, isRingTimeout) }
+    }
+
+    private fun failAndLeave() {
+        postLeave(isRingTimeout = false)
+        fail()
     }
 
     private fun fail() {
@@ -1001,17 +1193,33 @@ class VerbaCallEngine(
         release()
     }
 
-    private fun finish(wasUnanswered: Boolean) {
+    private fun finish(wasUnanswered: Boolean, hasMoved: Boolean = false) {
         if (isOver) {
             return
         }
-        mutableState.update { it.copy(phase = VerbaCallPhase.Ended, wasUnanswered = wasUnanswered, people = emptyList(), sharedScreen = null, cameraPreview = null) }
+        mutableState.update { it.copy(phase = VerbaCallPhase.Ended, wasUnanswered = wasUnanswered, hasMoved = hasMoved, people = emptyList(), sharedScreen = null, cameraPreview = null) }
         release()
+        if (hasMoved) {
+            VerbaOngoingCall.hasMoved(callUlid)
+        }
     }
 
     private fun release() {
+        closeRoom()
+        VerbaOngoingCall.ended(this)
+        scope.launch {
+            delay(RELEASE_DELAY_MILLIS)
+            scope.cancel()
+        }
+    }
+
+    private fun closeRoom() {
+        roomJob?.cancel()
         pingJob?.cancel()
+        aloneJob?.cancel()
         strokeJob?.cancel()
+        strokeJob = null
+        wasCameraOnBeforeBackground = false
         networkWatcher.stop()
         activityWatcher.stop()
         val current = room
@@ -1024,11 +1232,6 @@ class VerbaCallEngine(
             }
         }
         releaseCamera()
-        VerbaOngoingCall.ended(this)
-        scope.launch {
-            delay(RELEASE_DELAY_MILLIS)
-            scope.cancel()
-        }
     }
 
     private inner class ActivityWatcher : Application.ActivityLifecycleCallbacks {
@@ -1099,6 +1302,7 @@ class VerbaCallEngine(
         const val PING_MILLIS = 20_000L
         const val RING_TIMEOUT_MILLIS = 35_000L
         const val INCOMING_GIVE_UP_MILLIS = 60_000L
+        const val LEFT_ALONE_MILLIS = 75_000L
         private const val RELEASE_DELAY_MILLIS = 2_000L
         private const val CAMERA_TRACK_NAME = "camera"
 

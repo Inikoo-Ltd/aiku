@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Nuovo ticket da questo messaggio</string>
     <string name="verba_ticket_subject">Oggetto</string>
     <string name="verba_ticket_description">Descrizione</string>
-    <string name="verba_ticket_private_note">Questo messaggio è privato. Il testo sarà copiato nel ticket.</string>
     <string name="verba_ticket_create">Crea ticket</string>
     <string name="verba_ticket_created">Ticket creato</string>
     <string name="verba_ticket_failed">Il ticket non è stato creato</string>
@@ -90,4 +89,11 @@
     <string name="verba_unsent_voice">Messaggio vocale non inviato</string>
     <string name="verba_unsent_gif">GIF non inviata</string>
     <string name="verba_scheduled_change_text">Cambia testo</string>
+    <string name="verba_copy_continue">Copia e continua</string>
+    <string name="verba_ticket_page">Pagina in cui succede</string>
+    <string name="verba_ticket_type">Tipo</string>
+    <string name="verba_ticket_kind">Tipo</string>
+    <string name="verba_ticket_module">Modulo</string>
+    <string name="verba_ticket_module_hint">Quale parte di aiku</string>
+    <string name="verba_ticket_mute">Silenzia questo ticket per me</string>
 </resources>

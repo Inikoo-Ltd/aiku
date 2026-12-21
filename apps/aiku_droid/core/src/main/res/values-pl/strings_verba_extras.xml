@@ -270,4 +270,8 @@
     <string name="verba_format_code">Kod</string>
     <string name="verba_format_code_block">Blok kodu</string>
     <string name="verba_mention_someone">Wspomnij o kimś</string>
+    <string name="verba_desk_change_description">Zmień opis</string>
+    <string name="verba_desk_description_changed">Opis zmieniony</string>
+    <string name="verba_ops_closed_title">Połącz swojego Slacka z Verba, aby korzystać z V·Ops</string>
+    <string name="verba_ops_closed_body">Wiadomości i przyciski zadań otworzą się ponownie, gdy tylko się połączysz. To zajmie minutę.</string>
 </resources>

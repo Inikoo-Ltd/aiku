@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Нов тикет от това съобщение</string>
     <string name="verba_ticket_subject">Тема</string>
     <string name="verba_ticket_description">Описание</string>
-    <string name="verba_ticket_private_note">Това съобщение е лично. Текстът му ще бъде копиран в тикета.</string>
     <string name="verba_ticket_create">Създай тикет</string>
     <string name="verba_ticket_created">Тикетът е създаден</string>
     <string name="verba_ticket_failed">Тикетът не беше създаден</string>
@@ -90,4 +89,11 @@
     <string name="verba_unsent_voice">Гласовото съобщение не е изпратено</string>
     <string name="verba_unsent_gif">GIF файлът не е изпратен</string>
     <string name="verba_scheduled_change_text">Промени текста</string>
+    <string name="verba_copy_continue">Копирай и продължи</string>
+    <string name="verba_ticket_page">Страница, на която се случва</string>
+    <string name="verba_ticket_type">Тип</string>
+    <string name="verba_ticket_kind">Вид</string>
+    <string name="verba_ticket_module">Модул</string>
+    <string name="verba_ticket_module_hint">Коя част от aiku</string>
+    <string name="verba_ticket_mute">Заглуши този тикет за мен</string>
 </resources>

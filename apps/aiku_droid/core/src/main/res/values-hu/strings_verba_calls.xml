@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Megbeszélés feloldása</string>
     <string name="verba_call_unpin">Rögzítés feloldása</string>
     <string name="verba_call_waiting_title">Belépésre várnak</string>
+    <string name="verba_call_moved">Máshol csatlakozott ehhez a híváshoz, ezért oda került át.</string>
+    <string name="verba_call_answering_leaves">Ha fogadja, kilép a jelenlegi hívásból.</string>
+    <string name="verba_call_waiting_for_person">Várakozás, amíg %1$s visszatér…</string>
+    <string name="verba_call_dropped">A hívás megszakadt. Csatlakozzon újra a folytatáshoz.</string>
+    <string name="verba_call_unreachable">A Verba nem érte el a hívást. Ellenőrizze a kapcsolatot, majd csatlakozzon újra.</string>
+    <string name="verba_call_rejoin">Újracsatlakozás</string>
+    <string name="verba_call_back_to">Vissza a híváshoz</string>
+    <string name="verba_call_dismiss">Bezárás</string>
+    <string name="verba_call_person_calling">%1$s hívja Önt</string>
+    <string name="verba_call_person_calling_meeting">%1$s megbeszélésre hív</string>
+    <string name="verba_call_person_started">%1$s hívást indított</string>
+    <string name="verba_call_microphone">Mikrofon</string>
+    <string name="verba_call_noise_removal">Zajcsökkentés</string>
+    <string name="verba_call_echo_removal">Visszhangszűrés</string>
+    <string name="verba_call_automatic_volume">Automatikus hangerő</string>
+    <string name="verba_call_lock_note">A várakozó vendégeket elutasítjuk, és senki új nem kérhet csatlakozást. A kollégák továbbra is csatlakozhatnak.</string>
+    <string name="verba_call_locked_note">Zárolva: senki új nem kérhet csatlakozást. A kollégák továbbra is csatlakozhatnak.</string>
 </resources>

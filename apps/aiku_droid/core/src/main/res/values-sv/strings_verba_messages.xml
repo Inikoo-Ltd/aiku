@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Nytt ärende från det här meddelandet</string>
     <string name="verba_ticket_subject">Ämne</string>
     <string name="verba_ticket_description">Beskrivning</string>
-    <string name="verba_ticket_private_note">Det här meddelandet är privat. Texten kopieras till ärendet.</string>
     <string name="verba_ticket_create">Skapa ärende</string>
     <string name="verba_ticket_created">Ärende skapat</string>
     <string name="verba_ticket_failed">Ärendet skapades inte</string>
@@ -90,4 +89,11 @@
     <string name="verba_unsent_voice">Röstmeddelandet skickades inte</string>
     <string name="verba_unsent_gif">GIF:en skickades inte</string>
     <string name="verba_scheduled_change_text">Ändra text</string>
+    <string name="verba_copy_continue">Kopiera och fortsätt</string>
+    <string name="verba_ticket_page">Sidan där det händer</string>
+    <string name="verba_ticket_type">Typ</string>
+    <string name="verba_ticket_kind">Typ</string>
+    <string name="verba_ticket_module">Modul</string>
+    <string name="verba_ticket_module_hint">Vilken del av aiku</string>
+    <string name="verba_ticket_mute">Tysta det här ärendet för mig</string>
 </resources>

@@ -28,11 +28,14 @@ import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaDeskOperation
 import io.aiku.droid.data.api.VerbaDetachPreview
 import io.aiku.droid.data.api.VerbaSlackChannelHeader
+import io.aiku.droid.data.api.VerbaSlackMentionable
 import io.aiku.droid.data.api.VerbaSlackMessage
+import io.aiku.droid.data.api.VerbaSlackWrite
 import io.aiku.droid.data.api.attachToSlack
 import io.aiku.droid.data.api.changeSlackDesk
 import io.aiku.droid.data.api.detachFromSlack
 import io.aiku.droid.data.api.detachPreview
+import io.aiku.droid.data.api.inviteToSlackDesk
 import io.aiku.droid.data.api.joinSlackDesk
 import io.aiku.droid.data.api.pinSlack
 import io.aiku.droid.data.api.setDeskListed
@@ -41,8 +44,10 @@ import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.CheckboxRow
 import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.LocalToasts
+import io.aiku.droid.ui.components.SearchField
 import io.aiku.droid.ui.components.ToastKind
 import io.aiku.droid.ui.goodsout.extra.PlainTextField
 import io.aiku.droid.ui.navigation.LocalStaff
@@ -51,6 +56,7 @@ import kotlinx.coroutines.launch
 import java.text.Normalizer
 
 data class VerbaDeskOptions(
+    val canAddPeople: Boolean = false,
     val canChangeTopic: Boolean = false,
     val canRename: Boolean = false,
     val canLeave: Boolean = false,
@@ -72,6 +78,7 @@ object VerbaDeskOptionRules {
         val hasOwnWrite = header.write.allowed && header.write.reason == null
         val isMember = header.isMine == true
         return VerbaDeskOptions(
+            canAddPeople = hasOwnWrite,
             canChangeTopic = header.write.canSend || isVerbaAdmin,
             canRename = isVerbaAdmin,
             canLeave = isMember && hasOwnWrite,
@@ -79,6 +86,11 @@ object VerbaDeskOptionRules {
             listing = header.isListed?.takeIf { header.isPrivate },
             canMoveToVerba = isVerbaAdmin && !header.isPrivate && !isAttachedToVerba,
         )
+    }
+
+    fun addable(write: VerbaSlackWrite): List<VerbaSlackMentionable> {
+        val people = write.people.filterNot { it.id.startsWith("!") || it.label.isBlank() }
+        return people.filter { it.outside }.ifEmpty { people }
     }
 
     fun deskName(text: String): String =
@@ -90,6 +102,68 @@ object VerbaDeskOptionRules {
     }
 }
 
+private enum class VerbaDeskText(val operation: String) {
+    Topic(VerbaDeskOperation.TOPIC),
+    Description(VerbaDeskOperation.DESCRIPTION),
+}
+
+@Composable
+private fun VerbaAddSlackPeopleSheet(header: VerbaSlackChannelHeader, onAdded: () -> Unit, onDismiss: () -> Unit) {
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    val client = LocalVerbaClient.current
+    val resources = LocalResources.current
+    val colors = LocalAikuColors.current
+    val scope = rememberCoroutineScope()
+    var query by remember { mutableStateOf("") }
+    var chosen by remember { mutableStateOf(emptySet<String>()) }
+    var isSaving by remember { mutableStateOf(false) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    val people = VerbaDeskOptionRules.addable(header.write)
+        .filter { it.id in chosen || hub.isCalled(null, it.label, query) }
+        .sortedWith(compareByDescending<VerbaSlackMentionable> { it.id in chosen }.thenBy { hub.nameOf(null, it.label).lowercase() })
+    AikuBottomSheet(
+        title = stringResource(R.string.verba_add_people),
+        onDismiss = onDismiss,
+        pinnedTop = { SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_find_coworker)) },
+        footer = {
+            AikuButton(
+                text = if (chosen.isEmpty()) stringResource(R.string.verba_add_people) else stringResource(R.string.verba_add_people_count, chosen.size),
+                enabled = chosen.isNotEmpty(),
+                isLoading = isSaving,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    isSaving = true
+                    problem = null
+                    scope.launch {
+                        val result = client.inviteToSlackDesk(header.id, chosen.toList())
+                        isSaving = false
+                        onAdded()
+                        if (result is GoodsOutResult.Loaded) {
+                            onDismiss()
+                        } else {
+                            problem = (VerbaChatViewModel.changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason ?: resources.getString(R.string.verba_add_people_failed)
+                        }
+                    }
+                },
+            )
+        },
+    ) {
+        problem?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
+        if (people.isEmpty()) {
+            Text(text = stringResource(R.string.verba_add_people_none), fontSize = 14.sp, color = colors.textSecondary, modifier = Modifier.padding(vertical = 12.dp))
+        }
+        people.take(MAX_PEOPLE_SHOWN).forEach { person ->
+            CheckboxRow(
+                label = hub.nameOf(null, person.label),
+                checked = person.id in chosen,
+                onCheckedChange = { isChecked -> chosen = if (isChecked) chosen + person.id else chosen - person.id },
+            )
+        }
+    }
+}
+
+private const val MAX_PEOPLE_SHOWN = 60
+
 @Composable
 fun VerbaDeskOptionsCard(header: VerbaSlackChannelHeader, isVerbaAdmin: Boolean, isAttachedToVerba: Boolean, onChanged: () -> Unit, onGone: () -> Unit) {
     val client = LocalVerbaClient.current
@@ -98,7 +172,8 @@ fun VerbaDeskOptionsCard(header: VerbaSlackChannelHeader, isVerbaAdmin: Boolean,
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     val options = VerbaDeskOptionRules.of(header, isVerbaAdmin, isAttachedToVerba)
-    var isTopicOpen by remember { mutableStateOf(false) }
+    var isAddingPeople by remember { mutableStateOf(false) }
+    var textOpen by remember { mutableStateOf<VerbaDeskText?>(null) }
     var isRenameOpen by remember { mutableStateOf(false) }
     var isArchiveAsked by remember { mutableStateOf(false) }
     var isMoveOpen by remember { mutableStateOf(false) }
@@ -112,8 +187,12 @@ fun VerbaDeskOptionsCard(header: VerbaSlackChannelHeader, isVerbaAdmin: Boolean,
     }
     val shape = RoundedCornerShape(12.dp)
     Column(modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape).padding(horizontal = 14.dp, vertical = 4.dp)) {
+        if (options.canAddPeople) {
+            VerbaSheetAction(icon = R.drawable.ic_verba_person_add, label = stringResource(R.string.verba_add_people), onClick = { isAddingPeople = true })
+        }
         if (options.canChangeTopic) {
-            VerbaSheetAction(icon = R.drawable.ic_ui_chat, label = stringResource(R.string.verba_desk_change_topic), onClick = { isTopicOpen = true })
+            VerbaSheetAction(icon = R.drawable.ic_ui_chat, label = stringResource(R.string.verba_desk_change_topic), onClick = { textOpen = VerbaDeskText.Topic })
+            VerbaSheetAction(icon = R.drawable.ic_ui_edit, label = stringResource(R.string.verba_desk_change_description), onClick = { textOpen = VerbaDeskText.Description })
         }
         if (options.canRename) {
             VerbaSheetAction(icon = R.drawable.ic_ui_edit, label = stringResource(R.string.verba_desk_rename), onClick = { isRenameOpen = true })
@@ -175,24 +254,28 @@ fun VerbaDeskOptionsCard(header: VerbaSlackChannelHeader, isVerbaAdmin: Boolean,
         }
     }
 
-    if (isTopicOpen) {
+    if (isAddingPeople) {
+        VerbaAddSlackPeopleSheet(header = header, onAdded = onChanged, onDismiss = { isAddingPeople = false })
+    }
+    textOpen?.let { field ->
+        val isTopic = field == VerbaDeskText.Topic
         VerbaEditTextSheet(
-            original = header.topic.orEmpty(),
-            key = "topic-${header.id}",
-            title = stringResource(R.string.verba_desk_topic),
-            savedMessage = stringResource(R.string.verba_desk_topic_changed),
+            original = (if (isTopic) header.topic else header.purpose).orEmpty(),
+            key = "${field.operation}-${header.id}",
+            title = stringResource(if (isTopic) R.string.verba_desk_topic else R.string.verba_ticket_description),
+            savedMessage = stringResource(if (isTopic) R.string.verba_desk_topic_changed else R.string.verba_desk_description_changed),
             allowsBlank = true,
             maxLength = VerbaDeskOptionRules.TOPIC_MAX_LENGTH,
             onSave = { text, onDone ->
                 scope.launch {
-                    val result = client.changeSlackDesk(header.id, VerbaDeskOperation.TOPIC, text = text.trim())
+                    val result = client.changeSlackDesk(header.id, field.operation, text = text.trim())
                     if (result is GoodsOutResult.Loaded) {
                         onChanged()
                     }
                     onDone(VerbaChatViewModel.changeOutcomeOf(result, field = "text"))
                 }
             },
-            onDismiss = { isTopicOpen = false },
+            onDismiss = { textOpen = null },
         )
     }
     if (isRenameOpen) {

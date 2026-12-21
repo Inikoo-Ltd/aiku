@@ -5,6 +5,8 @@ import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaCoworker
 import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.VerbaSlackChannel
+import io.aiku.droid.push.PushData
+import io.aiku.droid.push.VerbaPushMessage
 import java.time.Instant
 
 enum class VerbaPresence { Active, Quiet, Offline }
@@ -110,7 +112,24 @@ class VerbaFront(private val dismissNotification: (tag: String) -> Unit = {}) {
     @Volatile
     private var openKey: String? = null
 
+    @Volatile
+    private var callPushes: ((VerbaPushMessage) -> Unit)? = null
+
     val openChat: String? get() = openKey
+
+    fun takeCallPushes(onPush: (VerbaPushMessage) -> Unit) {
+        callPushes = onPush
+    }
+
+    fun leaveCallPushes() {
+        callPushes = null
+    }
+
+    fun takes(message: VerbaPushMessage): Boolean {
+        val take = callPushes?.takeIf { message.isCall && message.kind in IN_APP_KINDS } ?: return false
+        take(message)
+        return true
+    }
 
     fun open(key: String, tags: Collection<String>) {
         openKey = key
@@ -123,6 +142,10 @@ class VerbaFront(private val dismissNotification: (tag: String) -> Unit = {}) {
         if (openKey == key) {
             openKey = null
         }
+    }
+
+    private companion object {
+        val IN_APP_KINDS = setOf(PushData.CALL_RING, PushData.MEETING_STARTED)
     }
 }
 

@@ -264,4 +264,8 @@
     <string name="verba_format_code">Kods</string>
     <string name="verba_format_code_block">Koda bloks</string>
     <string name="verba_mention_someone">Pieminēt kādu</string>
+    <string name="verba_desk_change_description">Mainīt aprakstu</string>
+    <string name="verba_desk_description_changed">Apraksts mainīts</string>
+    <string name="verba_ops_closed_title">Savieno savu Slack ar Verba, lai izmantotu V·Ops</string>
+    <string name="verba_ops_closed_body">Ziņojumi un uzdevumu pogas atkal atvērsies, tiklīdz savienosi. Tas aizņem minūti.</string>
 </resources>

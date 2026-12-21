@@ -4,8 +4,13 @@ import android.Manifest
 import android.content.pm.ServiceInfo
 import android.os.Build
 import com.twilio.audioswitch.AudioDevice
+import io.aiku.droid.data.api.VerbaJoinState
+import io.aiku.droid.data.api.VerbaMyPresence
+import io.aiku.droid.data.api.VerbaQuietHours
+import io.livekit.android.events.DisconnectReason
 import io.livekit.android.room.track.VideoPreset169
 import io.livekit.android.room.track.VideoQuality
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -109,5 +114,139 @@ class VerbaCallRulesTest {
         assertEquals(1440f / 900f, VerbaCallRules.frameRatio(1440, 900), 0.0001f)
         assertEquals(0f, VerbaCallRules.frameRatio(0, 1080), 0f)
         assertEquals(0f, VerbaCallRules.frameRatio(1920, 0), 0f)
+    }
+
+    private val me = 7L
+    private val direct = VerbaCall(ulid = "C1", conversationUlid = "D1", conversationType = "dm", isDirect = true, startedByUserId = 3, startedByName = "Ana", presentUserIds = listOf(3), joinedUserIds = listOf(3), elapsedSeconds = 5)
+    private val meeting = VerbaCall(ulid = "M1", conversationType = "meeting", conversationName = "Supplier catch-up", startedByUserId = 3, startedByName = "Ana", answeredAt = "2026-12-21T09:00:00Z", presentUserIds = listOf(3, 4), joinedUserIds = listOf(3, 4))
+    private val ringingInvite = VerbaCallInvite(userId = me, state = VerbaCallInvite.STATE_RINGING, invitedById = 4, invitedByName = "Ben", rungAt = "2026-12-21T09:01:00Z")
+
+    @Test
+    fun `a direct call rings until it is answered, ended or silenced`() {
+        assertEquals(VerbaRingKind.Direct, VerbaRingRules.ringOf(direct, me)?.kind)
+        assertNull(VerbaRingRules.ringOf(direct, 3))
+        assertNull(VerbaRingRules.ringOf(direct.copy(answeredAt = "2026-12-21T09:00:00Z"), me))
+        assertNull(VerbaRingRules.ringOf(direct.copy(endedAt = "2026-12-21T09:00:00Z"), me))
+        assertNull(VerbaRingRules.ringOf(direct.copy(silencedUserIds = listOf(me)), me))
+        assertTrue(VerbaRingRules.isStillRinging(direct.copy(silencedUserIds = listOf(me)), me))
+    }
+
+    @Test
+    fun `an invite into a running meeting rings, someone starting your meeting only tells you`() {
+        val invited = VerbaRingRules.ringOf(meeting.copy(invites = listOf(ringingInvite)), me)
+        val started = VerbaRingRules.ringOf(meeting, me)
+
+        assertEquals(VerbaRingKind.Invite, invited?.kind)
+        assertEquals("Ben", invited?.callerName)
+        assertTrue(invited?.routeOf("Supplier catch-up", withCamera = false)?.isAnswering == true)
+        assertEquals(VerbaRingKind.MeetingStarted, started?.kind)
+        assertFalse(started!!.isRinging)
+        assertFalse(started.routeOf("Supplier catch-up", withCamera = false).isIncoming)
+        assertEquals(VerbaRingKind.MeetingStarted, VerbaRingRules.ringOf(meeting.copy(conversationType = "group"), me)?.kind)
+        assertNull(VerbaRingRules.ringOf(meeting.copy(joinedUserIds = listOf(3, me)), me))
+        assertNull(VerbaRingRules.ringOf(meeting.copy(invites = listOf(ringingInvite.copy(state = VerbaCallInvite.STATE_DECLINED))), me))
+        assertTrue(VerbaRingRules.isStillRinging(meeting.copy(invites = listOf(ringingInvite)), me))
+    }
+
+    @Test
+    fun `a ring stops after its time, when handled and during do not disturb, and rings again when called again`() {
+        val state = VerbaRingRules.received(VerbaIncomingState(), direct, me, nowMillis = 100_000)
+
+        assertEquals(1, VerbaRingRules.ringsIn(state, me, nowMillis = 100_000, isQuiet = false).size)
+        assertTrue(VerbaRingRules.ringsIn(state, me, nowMillis = 100_000, isQuiet = true).isEmpty())
+        assertTrue(VerbaRingRules.ringsIn(state, me, nowMillis = 130_000, isQuiet = false).isEmpty())
+        assertTrue(VerbaRingRules.ringsIn(VerbaRingRules.settled(state, "C1"), me, nowMillis = 100_000, isQuiet = false).isEmpty())
+
+        val invited = meeting.copy(invites = listOf(ringingInvite))
+        val declined = VerbaRingRules.settled(VerbaRingRules.received(VerbaIncomingState(), invited, me, 0), "M1")
+        val again = VerbaRingRules.received(declined, invited.copy(invites = listOf(ringingInvite.copy(rungAt = "2026-12-21T09:05:00Z"))), me, 60_000)
+        assertTrue(VerbaRingRules.ringsIn(declined, me, 0, isQuiet = false).isEmpty())
+        assertEquals(1, VerbaRingRules.ringsIn(again, me, 60_000, isQuiet = false).size)
+    }
+
+    @Test
+    fun `reloading drops calls that are over and keeps what arrived meanwhile`() {
+        val state = VerbaRingRules.received(VerbaRingRules.received(VerbaIncomingState(), direct, me, 100), meeting, me, 300)
+
+        assertEquals(setOf("M1"), VerbaRingRules.reloaded(state, emptyList(), me, askedAtMillis = 200, nowMillis = 400).calls.keys)
+        assertTrue(VerbaRingRules.received(state, direct.copy(endedAt = "x"), me, 500).calls.keys == setOf("M1"))
+    }
+
+    @Test
+    fun `only a direct call fills the screen, and never during a call`() {
+        val rings = listOfNotNull(VerbaRingRules.ringOf(meeting, me), VerbaRingRules.ringOf(direct, me))
+
+        assertEquals("C1", VerbaRingRules.fullScreenRing(rings, isInCall = false, folded = emptySet())?.callUlid)
+        assertNull(VerbaRingRules.fullScreenRing(rings, isInCall = true, folded = emptySet()))
+        assertNull(VerbaRingRules.fullScreenRing(rings, isInCall = false, folded = setOf("C1")))
+    }
+
+    @Test
+    fun `the reason a call stopped decides between moved, over and dropped`() {
+        assertEquals(VerbaCallEnding.Moved, VerbaCallRules.endingOf(DisconnectReason.DUPLICATE_IDENTITY))
+        assertEquals(VerbaCallEnding.Over, VerbaCallRules.endingOf(DisconnectReason.ROOM_DELETED))
+        assertEquals(VerbaCallEnding.Over, VerbaCallRules.endingOf(DisconnectReason.PARTICIPANT_REMOVED))
+        assertEquals(VerbaCallEnding.Dropped, VerbaCallRules.endingOf(DisconnectReason.CONNECTION_TIMEOUT))
+        assertEquals(VerbaCallEnding.Dropped, VerbaCallRules.endingOf(null))
+        assertFalse(VerbaCallRules.isLive(VerbaCallPhase.Lost))
+        assertTrue(VerbaCallRules.staysOpen(VerbaCallPhase.Lost))
+        assertFalse(VerbaCallRules.staysOpen(VerbaCallPhase.Ended))
+    }
+
+    @Test
+    fun `left behind in a direct call only after the other was there`() {
+        val mine = VerbaCallTile(identity = "7", name = "Me", isLocal = true, isSpeaking = false, isMicrophoneOn = true, video = null)
+        val alone = VerbaCallUiState(phase = VerbaCallPhase.InCall, call = direct.copy(answeredAt = "x"), people = listOf(mine), hasMetOthers = true)
+
+        assertTrue(alone.isLeftAlone)
+        assertFalse(alone.copy(hasMetOthers = false).isLeftAlone)
+        assertFalse(alone.copy(isReconnecting = true).isLeftAlone)
+        assertFalse(alone.copy(people = listOf(mine, mine.copy(identity = "3", isLocal = false))).isLeftAlone)
+        assertFalse(alone.copy(call = meeting).isLeftAlone)
+        assertFalse(alone.hasChat)
+        assertTrue(alone.copy(call = meeting).hasChat)
+    }
+
+    @Test
+    fun `a call is named after the caller or the meeting`() {
+        val nameOf = { id: Long?, name: String -> if (id == 3L) "Annie" else name }
+
+        assertEquals("Annie", VerbaCallRules.titleOf(direct, me, opened = "Ana is calling you", meeting = "Meeting", nameOf = nameOf))
+        assertEquals("Ben", VerbaCallRules.titleOf(direct, 3, opened = "Ben", meeting = "Meeting", nameOf = nameOf))
+        assertEquals("Supplier catch-up", VerbaCallRules.titleOf(meeting, me, opened = "x", meeting = "Meeting", nameOf = nameOf))
+        assertEquals("Meeting", VerbaCallRules.titleOf(meeting.copy(conversationName = null), me, opened = "x", meeting = "Meeting", nameOf = nameOf))
+    }
+
+    @Test
+    fun `do not disturb covers a pause and quiet hours over midnight`() {
+        val zone = java.time.ZoneId.of("Europe/London")
+        val night = java.time.Instant.parse("2026-12-21T23:30:00Z")
+        val noon = java.time.Instant.parse("2026-12-21T12:00:00Z")
+        val quiet = VerbaMyPresence(quietHours = VerbaQuietHours(from = "22:00", to = "07:00"))
+
+        assertTrue(VerbaPresenceRules.isQuiet(quiet, night, zone))
+        assertFalse(VerbaPresenceRules.isQuiet(quiet, noon, zone))
+        assertTrue(VerbaPresenceRules.isQuiet(VerbaMyPresence(focusUntil = "2026-12-21T13:00:00Z"), noon, zone))
+        assertFalse(VerbaPresenceRules.isQuiet(null, night, zone))
+    }
+
+    @Test
+    fun `noise, echo and volume are on until switched off`() {
+        val options = VerbaMicrophoneCleaning().copy(isEchoRemoved = false).asOptions()
+
+        assertTrue(options.noiseSuppression)
+        assertFalse(options.echoCancellation)
+        assertTrue(options.autoGainControl)
+    }
+
+    @Test
+    fun `work chats close only once joining is overdue`() {
+        val overdue = VerbaJoinState(ops = JsonObject(emptyMap()), isDeadlinePassed = true)
+
+        assertTrue(VerbaJoinRules.isOpsClosed("DeliveryNote", overdue))
+        assertFalse(VerbaJoinRules.isOpsClosed("DeliveryNote", overdue.copy(isDeadlinePassed = false)))
+        assertFalse(VerbaJoinRules.isOpsClosed("DeliveryNote", overdue.copy(ops = null)))
+        assertFalse(VerbaJoinRules.isOpsClosed(null, overdue))
+        assertFalse(VerbaJoinRules.isOpsClosed("DeliveryNote", null))
     }
 }

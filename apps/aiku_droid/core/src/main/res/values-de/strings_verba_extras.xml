@@ -258,4 +258,8 @@
     <string name="verba_format_code">Code</string>
     <string name="verba_format_code_block">Codeblock</string>
     <string name="verba_mention_someone">Jemanden erwähnen</string>
+    <string name="verba_desk_change_description">Beschreibung ändern</string>
+    <string name="verba_desk_description_changed">Beschreibung geändert</string>
+    <string name="verba_ops_closed_title">Verbinden Sie Ihr Slack mit Verba, um V·Ops zu nutzen</string>
+    <string name="verba_ops_closed_body">Nachrichten und Aufgaben-Schaltflächen sind wieder offen, sobald Sie verbinden. Es dauert eine Minute.</string>
 </resources>
