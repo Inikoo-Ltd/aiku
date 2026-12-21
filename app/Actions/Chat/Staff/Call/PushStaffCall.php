@@ -30,6 +30,9 @@ class PushStaffCall
 
     public const string OVER = 'call_over';
 
+    /** Someone started the meeting this person made the link of (verba-platforms.md, C14). */
+    public const string MEETING_STARTED = 'meeting_started';
+
     public const int MISSED_TTL_SECONDS = 86400;
 
     private const int OVER_TTL_SECONDS = 60;

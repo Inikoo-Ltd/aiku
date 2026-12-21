@@ -311,6 +311,7 @@ class StaffCall extends Model
             'is_direct'          => $this->isDirect(),
             'meeting_url'        => $this->meeting?->url(),
             'meeting_locked'     => $this->meeting?->locked_at !== null,
+            'meeting_made_by_user_id' => $this->meeting?->created_by_user_id,
             'guests_waiting'     => $waitingGuests->map(fn (StaffMeetingGuest $guest) => ['ulid' => $guest->ulid, 'name' => $guest->name])->values()->all(),
             'guests_in'          => $guestsIn->map(fn (StaffMeetingGuest $guest) => ['ulid' => $guest->ulid, 'name' => $guest->name])->values()->all(),
             'started_by_user_id' => $this->started_by_user_id,

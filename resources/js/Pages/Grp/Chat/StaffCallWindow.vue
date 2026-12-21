@@ -17,6 +17,7 @@ library.add(faPhone, faPhoneSlash, faTimes)
 
 defineOptions({ layout: (_h: unknown, page: unknown) => page })
 
+const StaffCallCameraCheck = defineAsyncComponent(() => import("@/Components/Messaging/Call/StaffCallCameraCheck.vue"))
 const StaffCallPanel = defineAsyncComponent(() => import("@/Components/Messaging/Call/StaffCallPanel.vue"))
 
 const props = defineProps<{
@@ -64,7 +65,8 @@ onMounted(() => {
     <Head :title="title" />
 
     <div class="min-h-screen bg-gray-950 font-desk text-white">
-        <StaffCallPanel v-if="store.active && stage === 'in_call'" :key="store.active.call.ulid" :join="store.active" start-expanded standalone :title="title" />
+        <StaffCallCameraCheck />
+        <StaffCallPanel v-if="store.active && stage === 'in_call'" :key="store.active.token" :join="store.active" start-expanded standalone :title="title" />
 
         <div v-else class="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
             <template v-if="stage === 'joining'">

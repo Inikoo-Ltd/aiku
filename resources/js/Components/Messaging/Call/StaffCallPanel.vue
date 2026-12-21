@@ -13,7 +13,9 @@ import { faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCo
 import Popover from "primevue/popover"
 import StaffPeoplePicker, { type PickedPerson } from "@/Components/Messaging/Call/StaffPeoplePicker.vue"
 import Select from "primevue/select"
+import ToggleSwitch from "primevue/toggleswitch"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
+import Button from "@/Components/Elements/Buttons/Button.vue"
 import StaffCallTrack from "@/Components/Messaging/Call/StaffCallTrack.vue"
 import StaffCallTile from "@/Components/Messaging/Call/StaffCallTile.vue"
 import { gridPage, rememberLayout, rememberedLayout, type StaffCallLayout } from "@/Components/Messaging/Call/staffCallLayout"
@@ -29,7 +31,7 @@ import { CallBackgroundError, applyCallBackground, callBackground, checkCallBack
 import Image from "@/Common/Components/Image.vue"
 import { callPartner, useIsCallPhone } from "@/Composables/useCallPhone"
 import { useStaffCalls, type StaffCallJoin } from "@/Stores/staff-calls"
-import { rememberDataMode, rememberedDataMode, staffCallQuality, staffCallQualitySampler, type StaffCallDataMode } from "@/Components/Messaging/Call/staffCallQuality"
+import { rememberDataMode, rememberMicrophoneCleaning, rememberedDataMode, rememberedMicrophoneCleaning, staffCallQuality, staffCallQualitySampler, type StaffCallDataMode } from "@/Components/Messaging/Call/staffCallQuality"
 import { BEAT_MS, HELP_SIGHT_TOPIC, HelpSight, encodeBeat, helpCall, readBeat, type HelpCall } from "@/Components/Messaging/Help/helpSight"
 import type { LocalTrack, LocalVideoTrack, Participant, Room, Track } from "livekit-client"
 
@@ -59,7 +61,7 @@ let ringTimer: ReturnType<typeof setTimeout> | null = null
 
 const version = ref(0)
 const bump = () => version.value++
-const connection = ref<"connecting" | "connected" | "reconnecting" | "failed">("connecting")
+const connection = ref<"connecting" | "connected" | "reconnecting" | "failed" | "lost">("connecting")
 const connectError = ref<string | null>(null)
 const mediaError = ref<string | null>(null)
 const audioBlocked = ref(false)
@@ -134,6 +136,16 @@ const aloneInCallText = computed(() => {
     if (ringing.length) return ctrans("Ringing :name…", { name: ringing.join(", ") })
     return isDm.value ? ctrans("Waiting for :name to join…", { name: callTitle.value }) : null
 })
+
+const mayEndLink = computed(() => !isGuest.value && !!call.value.meeting_url && call.value.meeting_made_by_user_id === store.myId)
+const isAskingToEndLink = ref(false)
+const endLinkFailed = ref(false)
+const endMeetingLink = async () => {
+    isAskingToEndLink.value = false
+    endLinkFailed.value = false
+    if (await store.endMeetingLink(call.value)) await hangUp()
+    else endLinkFailed.value = true
+}
 
 const linkState = ref<"idle" | "copying" | "copied" | "failed">("idle")
 const copyMeetingLink = async () => {
@@ -696,7 +708,10 @@ const flipCamera = () => runMedia("camera", async () => {
     facing.value = next
 })
 
-const toggleCamera = () => runMedia("camera", () => (local.value.camera ? room.value!.localParticipant.setCameraEnabled(false) : startCamera()))
+const toggleCamera = async () => {
+    if (!local.value.camera && !isDirect.value && !isGuest.value && !(await store.checkCamera(ctrans("Turn on your camera"), true))) return
+    await runMedia("camera", () => (local.value.camera ? room.value!.localParticipant.setCameraEnabled(false) : startCamera()))
+}
 const toggleScreen = () => runMedia("screen", () => room.value!.localParticipant.setScreenShareEnabled(!local.value.screen, {
     audio: true,
     systemAudio: "include",
@@ -757,6 +772,28 @@ const chooseDevice = async (kind: MediaDeviceKind, deviceId: string) => {
     }
 }
 
+const microphoneCleaning = reactive(rememberedMicrophoneCleaning())
+const microphoneCleaningOptions = computed(() => [
+    { key: "noiseSuppression" as const, label: ctrans("Noise suppression") },
+    { key: "echoCancellation" as const, label: ctrans("Echo cancellation") },
+    { key: "autoGainControl" as const, label: ctrans("Automatic volume") },
+])
+const saveMicrophoneCleaning = async () => {
+    rememberMicrophoneCleaning({ ...microphoneCleaning })
+    const lkRoom = room.value
+    if (!lkRoom) return
+    lkRoom.options.audioCaptureDefaults = { ...lkRoom.options.audioCaptureDefaults, ...microphoneCleaning }
+    const track = lkRoom.localParticipant.getTrackPublication(livekit!.Track.Source.Microphone)?.audioTrack
+    if (!track || !local.value.microphone) return
+    try {
+        await track.restartTrack({ ...lkRoom.options.audioCaptureDefaults, ...(chosenDevice.audioinput ? { deviceId: chosenDevice.audioinput } : {}) })
+    } catch (error) {
+        mediaError.value = mediaFailureText(error, "microphone")
+    }
+}
+
+const isLeftAlone = computed(() => isDirect.value && connection.value === "connected" && !!call.value.answered_at && !tiles.value.some((tile) => !tile.isLocal))
+
 const startAudio = async () => {
     await room.value?.startAudio()
     audioBlocked.value = !room.value?.canPlaybackAudio
@@ -774,14 +811,29 @@ const hangUp = async (reason: "ring_timeout" | null = null) => {
     await leaving
 }
 
+const isRejoining = ref(false)
+const rejoinProblem = ref<string | null>(null)
+const rejoin = async () => {
+    if (isRejoining.value) return
+    if (isGuest.value) {
+        window.location.reload()
+        return
+    }
+    isRejoining.value = true
+    rejoinProblem.value = await store.rejoinLost()
+    isRejoining.value = false
+}
+
 const leaveOnPageHide = () => store.leaveOnPageHide()
 
+/** aiku ends a direct call when the one who dropped out has not come back for a minute; this is only the last resort. */
+const LEFT_ALONE_MS = 75_000
 let aloneTimer: ReturnType<typeof setTimeout> | null = null
 const endWhenLeftAlone = () => {
     if (aloneTimer) clearTimeout(aloneTimer)
     aloneTimer = setTimeout(() => {
-        if (isDirect.value && call.value.answered_at && room.value && room.value.remoteParticipants.size === 0) hangUp()
-    }, 3000)
+        if (isDirect.value && connection.value === "connected" && call.value.answered_at && room.value && room.value.remoteParticipants.size === 0) hangUp()
+    }, LEFT_ALONE_MS)
 }
 
 const warnBeforeUnload = (event: BeforeUnloadEvent) => {
@@ -842,9 +894,14 @@ const connect = async () => {
             if (isLeaving) return
             if (reason === livekit!.DisconnectReason.DUPLICATE_IDENTITY) {
                 store.active = null
+                store.error = { conversationUlid: call.value.conversation_ulid, text: ctrans("You joined this call somewhere else, so it moved there.") }
                 return
             }
-            store.leave()
+            if ([livekit!.DisconnectReason.PARTICIPANT_REMOVED, livekit!.DisconnectReason.ROOM_DELETED].includes(reason as number)) {
+                store.active = null
+                return
+            }
+            connection.value = "lost"
         })
 
     const withCamera = props.join.withCamera && dataMode.value !== "audio"
@@ -859,10 +916,14 @@ const connect = async () => {
     try {
         await lkRoom.connect(props.join.url, props.join.token)
     } catch {
-        connection.value = "failed"
-        connectError.value = ctrans("Could not connect to the call server.")
-        store.error = { conversationUlid: call.value.conversation_ulid, text: ctrans("Could not connect to the call server.") }
-        hangUp()
+        if (isGuest.value) {
+            connection.value = "failed"
+            connectError.value = ctrans("Could not connect to the call server.")
+            hangUp()
+        } else {
+            connection.value = "lost"
+            rejoinProblem.value = ctrans("Could not connect to the call server.")
+        }
         ;(await microphoneTrack)?.stop()
         ;(await cameraTrack)?.stop()
         props.join.screen?.getTracks().forEach((track) => track.stop())
@@ -910,6 +971,7 @@ onMounted(() => {
     window.addEventListener("pagehide", leaveOnPageHide)
     window.addEventListener("resize", keepPanelOnScreen)
     pingTimer = setInterval(async () => {
+        if (connection.value === "lost") return
         const sample = sampleQuality ? await Promise.race([sampleQuality().catch(() => null), new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000))]) : null
         store.ping(sample)
     }, store.pingSeconds * 1000)
@@ -1054,12 +1116,22 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     v-if="call.meeting_url"
                     type="button"
                     class="ml-auto flex items-center gap-1.5 rounded px-1.5 py-1 text-gray-200 hover:bg-white/10"
-                    v-tooltip="isPhone ? null : (call.meeting_locked ? ctrans('Locked: nobody new can ask to join. Colleagues can still join.') : ctrans('Lock the meeting so nobody new can ask to join'))"
+                    v-tooltip="isPhone ? null : (call.meeting_locked ? ctrans('Locked: nobody new can ask to join. Colleagues can still join.') : ctrans('Lock the meeting: guests who are waiting are turned away and nobody new can ask to join. Colleagues can still join.'))"
                     @click="store.lockMeeting(call, !call.meeting_locked)">
                     <FontAwesomeIcon :icon="call.meeting_locked ? 'fal fa-lock' : 'fal fa-lock-open'" :class="call.meeting_locked && 'text-amber-300'" fixed-width aria-hidden="true" />
                     {{ call.meeting_locked ? ctrans("Locked") : ctrans("Lock") }}
                 </button>
+                <button v-if="mayEndLink" type="button" class="flex items-center gap-1.5 rounded px-1.5 py-1 text-red-300 hover:bg-white/10" :aria-expanded="isAskingToEndLink" @click="isAskingToEndLink = !isAskingToEndLink">
+                    <FontAwesomeIcon icon="fal fa-times" fixed-width aria-hidden="true" />
+                    {{ ctrans("End meeting link") }}
+                </button>
             </div>
+            <div v-if="isAskingToEndLink && mayEndLink" class="flex flex-wrap items-center gap-2 rounded bg-white/10 px-2 py-1.5" role="alertdialog" :aria-label="ctrans('End the meeting link?')">
+                <span class="min-w-0 flex-1">{{ ctrans("The link stops working for everyone and this call ends.") }}</span>
+                <button type="button" class="rounded px-1.5 py-0.5 hover:bg-white/10" @click="isAskingToEndLink = false">{{ ctrans("Cancel") }}</button>
+                <button type="button" class="rounded bg-red-600 px-1.5 py-0.5 font-semibold hover:bg-red-700" @click="endMeetingLink">{{ ctrans("End meeting link") }}</button>
+            </div>
+            <p v-if="endLinkFailed" class="text-red-300">{{ ctrans("Could not end the meeting link. Try again.") }}</p>
             <div v-for="guest in call.guests_waiting" :key="guest.ulid" class="flex shrink-0 items-center gap-2 rounded bg-white/10 px-2 py-1.5" role="alert">
                 <span class="min-w-0 flex-1 truncate">{{ ctrans(":name wants to join", { name: guest.name }) }}</span>
                 <button type="button" class="flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-white/10" @click="store.decideGuest(call, guest.ulid, 'deny')">
@@ -1183,17 +1255,21 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     </button>
                 </div>
             </Popover>
-            <div v-if="showsPartner" class="pointer-events-none absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-gray-900 px-6 text-center landscape:gap-1">
+            <div v-if="showsPartner && connection !== 'lost'" class="pointer-events-none absolute inset-0 z-[5] flex flex-col items-center justify-center gap-3 bg-gray-900 px-6 text-center landscape:gap-1">
                 <span class="flex h-28 w-28 items-center justify-center overflow-hidden rounded-full bg-gray-700 text-4xl font-semibold landscape:h-16 landscape:w-16 landscape:text-2xl">
                     <Image v-if="partner?.avatar" :src="partner.avatar" :alt="callTitle" image-cover />
                     <template v-else>{{ callTitle.charAt(0).toUpperCase() }}</template>
                 </span>
                 <span class="max-w-full truncate text-xl font-semibold">{{ callTitle }}</span>
-                <span class="text-sm text-gray-300">{{ connection === "connecting" ? ctrans("Connecting…") : isWaitingForAnswer ? ctrans("Ringing. The call stops by itself if nobody answers.") : ctrans("Waiting for the others") }}</span>
+                <span class="text-sm text-gray-300">{{ connection === "connecting" ? ctrans("Connecting…") : isWaitingForAnswer ? ctrans("Ringing. The call stops by itself if nobody answers.") : isLeftAlone ? ctrans("Waiting for :name to come back…", { name: callTitle }) : ctrans("Waiting for the others") }}</span>
             </div>
             <div v-if="connection === 'connecting'" class="flex h-40 items-center justify-center gap-2 text-sm text-gray-300">
                 <LoadingIcon />
                 {{ ctrans("Connecting…") }}
+            </div>
+            <div v-else-if="connection === 'lost'" class="flex h-40 flex-col items-center justify-center gap-3 px-4 text-center text-sm text-amber-200" role="alert">
+                <p>{{ rejoinProblem ?? ctrans("The call dropped. Rejoin to carry on.") }}</p>
+                <Button type="primary" :label="ctrans('Rejoin')" :loading="isRejoining" @click="rejoin" />
             </div>
             <div v-else-if="connection === 'failed'" class="flex h-40 items-center justify-center px-4 text-center text-sm text-amber-200">{{ connectError }}</div>
             <template v-else>
@@ -1359,6 +1435,10 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans("Microphone") }}</span>
                     <Select :model-value="chosenDevice.audioinput" :options="devices.audioinput" option-label="label" option-value="value" size="small" :placeholder="ctrans('No microphone found')" @update:model-value="chooseDevice('audioinput', $event)" />
+                </label>
+                <label v-for="option in microphoneCleaningOptions" :key="option.key" class="flex items-center justify-between gap-2 text-xs text-gray-700">
+                    {{ option.label }}
+                    <ToggleSwitch v-model="microphoneCleaning[option.key]" @update:model-value="saveMicrophoneCleaning" />
                 </label>
                 <label class="flex flex-col gap-1">
                     <span class="text-xs text-gray-500">{{ ctrans("Camera") }}</span>

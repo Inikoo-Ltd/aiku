@@ -35,6 +35,7 @@ export interface StaffCall {
     answered_at: string | null
     ended_at: string | null
     silenced_user_ids?: number[]
+    meeting_made_by_user_id?: number | null
     outcome: "answered" | "declined" | "missed" | "cancelled" | null
     present_user_ids: number[]
     invites?: StaffCallInvite[]
@@ -95,6 +96,7 @@ export const pickScreen = (): Promise<MediaStream> =>
     })
 
 export interface StaffCallCameraCheck {
+    isInCall?: boolean
     title: string
     choose: (withCamera: boolean | null) => void
 }
@@ -195,12 +197,24 @@ export const useStaffCalls = defineStore("staff-calls", {
                 && (call.conversation_type !== "dm" || !call.answered_at)
         },
 
-        async checkCamera(title: string): Promise<boolean | null> {
+        async endMeetingLink(call: StaffCall): Promise<boolean> {
+            const code = call.meeting_url?.split(/[?#]/)[0].split("/").filter(Boolean).pop()
+            if (!code) return false
+            try {
+                await axios.delete(route("grp.chat.staff.meetings.destroy", code))
+                return true
+            } catch {
+                return false
+            }
+        },
+
+        async checkCamera(title: string, isInCall = false): Promise<boolean | null> {
             if (this.cameraCheck) return null
             if (!this.cameraCheckViews || rememberedDataMode() === "audio") return true
             return new Promise((resolve) => {
                 this.cameraCheck = {
                     title,
+                    isInCall,
                     choose: (withCamera) => {
                         this.cameraCheck = null
                         resolve(withCamera)
@@ -336,6 +350,20 @@ export const useStaffCalls = defineStore("staff-calls", {
                 return errorText(error)
             } finally {
                 this.joining = null
+            }
+        },
+
+        /** After a lost connection (C12): the new token mounts a fresh panel; the old one stays with the reason when that fails. */
+        async rejoinLost(): Promise<string | null> {
+            const lost = this.active
+            if (!lost) return null
+            try {
+                const { data } = await axios.post(route("grp.chat.staff.calls.join", lost.call.ulid))
+                this.handleBroadcast(data.call)
+                this.active = { ...data, withCamera: false }
+                return null
+            } catch (error) {
+                return errorText(error)
             }
         },
 

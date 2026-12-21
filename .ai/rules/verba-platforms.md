@@ -103,6 +103,34 @@ Louis, 21 Dec 2026, section 2 of the review of that day (the numbers are the rev
 | L18 | Names | The nickname the reader gave, then the person's own chat nickname, then the full name: in lists, messages, search, pop-ups and pushes |
 | L19 | Signing out | Nothing of the last person stays on the device or on screen: chats, names, counts, notifications |
 
+## Calls, V·Desks and work: what every app does
+Louis, 21 Dec 2026, section 3 of the review of that day (the numbers are the review's). The web was the model except where said. Every app does exactly this:
+
+| No. | Subject | Decided |
+| --- | --- | --- |
+| C1 | Joining the same call on a second device | The first device closes its own call screen and says the call moved. It never posts `leave`, which would end the call for the other person |
+| C2 | Being called into a running call or meeting | Rings on every device of the person like a normal call, also phones (`PushStaffCallInvite` sends the app push too, with `is_meeting` and `meeting_code`) |
+| C3 | New private V·Desk | Kept in Verba: `POST conversations` with a name (INI-703). Never a Slack channel |
+| C4 | Do not disturb and ringing | A call never rings for someone in `silenced_user_ids` (INI-476) |
+| C5 | Camera background | Put on the camera before the picture is sent. If that fails the camera stays off with the reason (HELP-5088). The choice (none, blur, a preset, your own picture) is remembered on the device |
+| C6 | Camera when joining | Off when joining a meeting, by link or by starting one. Turning it on there first shows yourself. A video call you start or answer with video starts with the camera |
+| C7 | Chat in a one-to-one call | Not offered (HELP-5043); the direct chat is there for it |
+| C8 | Recording | Before it starts: how long to keep the audio, "Do not keep" unless chosen, and that everyone sees it and gets the transcript and summary. While it runs: who started it (INI-586) |
+| C9 | Task from a message | No due date and nobody chosen, until the person sets them |
+| C10 | Copying a private message into a task or ticket | A step that asks first, then an empty subject. `confirm_copy` is sent only after that yes. When aiku's draft cannot be loaded the message counts as private (INI-464) |
+| C11 | A call coming in while the app is open | Rings aloud, and vibrates on a phone. A second call shows a card; answering it leaves the current call |
+| C12 | Losing the connection in a call | Reconnects by itself. When that fails the call screen stays, with the reason, Rejoin and Leave. Only Leave posts `leave`. The person left behind in a direct call sees "Waiting for :name to come back"; aiku ends the call after `StaffCall::STALE_SECONDS` without a ping, so an app that lost its connection stops pinging and nobody hangs up on their own before that |
+| C13 | "Others may not draw" on a shared screen | Obeyed by everyone, the pointer too; the sharer can switch it |
+| C14 | Someone starts the meeting you made | A card ":name started a call" with Join in the open app, and a push (`kind` `meeting_started`). Do not disturb applies |
+| C15 | Lock meeting | Says what it does: guests who wait are turned away and nobody new can ask to join; colleagues still can |
+| C16 | V·Team votes | Propose with a name, see each crest, vote only while voting runs |
+| C17 | V·Ops before joining Verba | The chat says why and how to join, from `join` in `GET verba/settings` |
+| C18 | Back during a call | Keeps the call and offers a way back to it. Only the red button hangs up |
+| C19 | Call controls | In every app: camera also in a voice call, noise removal, echo removal and automatic volume as switches (all on at first, remembered on the device), remove a guest, copy and end a meeting link, data use remembered |
+| C20 | V·Desk and ticket fields | In every app: add people to a Slack V·Desk, change topic and description, add the whole thread to a ticket, and the same ticket fields with the same preselection as the web |
+
+Who may end a meeting link: `meeting_made_by_user_id` on every call (added 21 Dec 2026) says who made it, and only that person sees "End meeting link".
+
 ## Known differences
 Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason says "none recorded", nobody decided it: the four apps are separate code and the feature reached one without the others. Take a row out in the change that fixes it.
 
@@ -126,6 +154,7 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Remove a member, choose who may invite, change a V·Desk's photo | Android | None recorded |
 | Custom emoji show as `:name:` | Android, iOS | None recorded |
 | Slack messages inside a direct chat can only be copied: no reaction, thread, edit, ticket or reminder | Android, iOS | Chosen for iOS and copied on Android, both say so in their `CLAUDE.md`; why is not recorded |
+| Pictures and "Mute this ticket for me" when raising a ticket from a message | iOS | Left out on 21 Dec 2026; the form has the other fields |
 | An iPhone does not ring for a call while Verba is closed: it shows an alert, which stays after the call is over | iOS | Ringing and taking it off need a VoIP push (CallKit), not built. Found 21 Dec 2026 |
 | Forward a Slack message | All four | Never built |
 | Notifications while the app is closed (L2) | iOS | Built on both sides on 21 Dec 2026, but Apple delivers nothing until an APNs key is uploaded to each Firebase project and the push capability is on the App IDs. Needs the Apple developer account |

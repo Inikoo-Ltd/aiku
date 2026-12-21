@@ -1433,6 +1433,37 @@ test('a call rings the devices of the person called, then says it was missed, wi
     PushStaffCall::assertPushed(1, fn ($action, array $arguments) => $arguments === [$call->id, PushStaffCall::MISSED]);
 });
 
+test('phones are rung into a running call too, and the maker of a meeting link hears when someone else starts it (verba-platforms.md C2, C14)', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    foreach ([$this->user, $this->callee, $this->outsider] as $user) {
+        $user->pushSubscriptions()->delete();
+        $user->fcmTokens()->create(['fcm_token' => 'calls-'.uniqid(), 'personal_access_token_id' => $user->createToken('phone')->accessToken->id]);
+    }
+    $told = fn (User $user) => \Illuminate\Support\Facades\Notification::sent($user, \App\Notifications\VerbaPushNotification::class)->map(fn ($push) => $push->toFcm($user)['data']);
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    JoinStaffCall::run($call, $this->callee);
+    \App\Actions\Chat\Staff\Call\InviteToStaffCall::run($call->refresh(), $this->user, [$this->outsider->id]);
+    \App\Actions\Chat\Staff\Call\PushStaffCallInvite::make()->handle($call->id, [$this->outsider->id], PushStaffCall::RING);
+    expect($told($this->outsider)->last())->toMatchArray(['type' => 'verba_call', 'kind' => 'call', 'call' => $call->ulid, 'is_meeting' => '1', 'meeting_code' => $call->refresh()->meeting->code]);
+    EndStaffCall::run($call->refresh());
+
+    $meeting = \App\Models\Chat\StaffMeeting::create(['group_id' => $this->user->group_id, 'created_by_user_id' => $this->user->id, 'title' => 'Stock talk']);
+    $started = fn () => $told($this->user)->where('kind', PushStaffCall::MEETING_STARTED);
+    $live    = \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->outsider)['call'];
+    \App\Actions\Chat\Staff\Meeting\PushStaffMeetingStarted::make()->handle($live->id);
+    expect($started()->isNotEmpty())->toBeTrue()
+        ->and($live->toBroadcast()['meeting_made_by_user_id'])->toBe($this->user->id)
+        ->and($started()->last())->toMatchArray(['title' => $this->outsider->chatName().' started your meeting', 'body' => 'Stock talk', 'meeting_code' => $meeting->code])
+        ->and($told($this->outsider)->where('kind', PushStaffCall::MEETING_STARTED))->toBeEmpty();
+
+    $count = $started()->count();
+    $this->user->updateQuietly(['settings' => ['focus_until' => now()->addHour()->toIso8601String()]]);
+    \App\Actions\Chat\Staff\Meeting\PushStaffMeetingStarted::make()->handle($live->id);
+    expect($started()->count())->toBe($count);
+    $this->user->updateQuietly(['settings' => []]);
+    EndStaffCall::run($live->refresh());
+});
+
 test('answering or declining a call takes its ring off the other devices, once', function () {
     Queue::fake();
 

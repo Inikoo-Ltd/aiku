@@ -13,6 +13,7 @@ use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Models\Chat\StaffCall;
 use App\Models\SysAdmin\User;
+use App\Notifications\VerbaPushNotification;
 use Lorisleiva\Actions\Concerns\AsAction;
 
 class PushStaffCallInvite
@@ -22,7 +23,7 @@ class PushStaffCallInvite
     public string $jobQueue = 'default';
 
     /**
-     * The phone side of being rung into a meeting: the same ring and missed call a direct call sends, opening the meeting.
+     * The push side of being rung into a meeting, to browsers and to the Verba apps: the same ring and missed call a direct call sends, opening the meeting.
      *
      * @param array<int, int> $userIds
      */
@@ -33,7 +34,7 @@ class PushStaffCallInvite
             return;
         }
 
-        $users = User::whereIn('id', $userIds)->where('status', true)->whereHas('pushSubscriptions')->get()
+        $users = User::whereIn('id', $userIds)->where('status', true)->where(fn ($query) => $query->whereHas('pushSubscriptions')->orWhereHas('fcmTokens'))->get()
             ->filter(fn (User $user) => PushStaffMessage::choicesOf($user)[PushStaffMessage::DIRECT] && ($kind === PushStaffCall::OVER || !$user->isFocusing()));
 
         foreach ($users as $user) {
@@ -43,7 +44,7 @@ class PushStaffCallInvite
             $caller = \App\Actions\Chat\Staff\SetStaffNickname::nameFor($user, $by->id, $by->chatName());
             $title  = $call->meeting->title;
 
-            rescue(fn () => SendUserPushNotification::run($user, [
+            $payload = [
                 'title'         => $kind === PushStaffCall::RING
                     ? ($title ? __(':name is calling you into :meeting', ['name' => $caller, 'meeting' => $title], $locale) : __(':name is calling you into a meeting', ['name' => $caller], $locale))
                     : $caller,
@@ -56,11 +57,32 @@ class PushStaffCallInvite
                 'tag'           => 'staff-call-'.$call->ulid,
                 'kind'          => $kind,
                 'skip_in_front' => $kind !== PushStaffCall::OVER,
-            ], ['TTL' => match ($kind) {
+            ];
+            $ttl = match ($kind) {
                 PushStaffCall::RING => StaffCall::RING_SECONDS,
                 PushStaffCall::OVER => 60,
                 default             => PushStaffCall::MISSED_TTL_SECONDS,
-            }, 'urgency' => 'high']));
+            };
+            rescue(fn () => SendUserPushNotification::run($user, $payload, ['TTL' => $ttl, 'urgency' => 'high']));
+            rescue(fn () => $user->notify(self::toApp($call, $payload, $kind, $ttl)));
         }
+    }
+
+    /**
+     * @param array{title: string, body: string, tag: string} $payload
+     */
+    public static function toApp(StaffCall $call, array $payload, string $kind, int $ttlSeconds): VerbaPushNotification
+    {
+        return new VerbaPushNotification($payload['title'], $payload['body'], $payload['tag'], [
+            'type'         => 'verba_call',
+            'kind'         => $kind,
+            'call_id'      => $call->id,
+            'call'         => $call->ulid,
+            'conversation' => $call->conversation?->ulid,
+            'is_video'     => $call->kind === StaffCall::KIND_VIDEO ? '1' : '0',
+            'is_meeting'   => '1',
+            'meeting_code' => $call->meeting?->code,
+            'caller_id'    => $call->started_by_user_id,
+        ], isCall: true, ttlSeconds: $ttlSeconds);
     }
 }

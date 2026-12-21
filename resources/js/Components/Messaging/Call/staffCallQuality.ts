@@ -38,9 +38,7 @@ export const staffCallQuality = (lk: typeof import("livekit-client")) => {
         adaptiveStream: true,
         dynacast: true,
         audioCaptureDefaults: {
-            echoCancellation: true,
-            noiseSuppression: true,
-            autoGainControl: true,
+            ...rememberedMicrophoneCleaning(),
             channelCount: 1,
         },
         publishDefaults: {
@@ -69,6 +67,29 @@ export const staffCallQuality = (lk: typeof import("livekit-client")) => {
     }
 
     return { room, camera, screen, cameraFor }
+}
+
+export interface MicrophoneCleaning {
+    noiseSuppression: boolean
+    echoCancellation: boolean
+    autoGainControl: boolean
+}
+
+const MICROPHONE_KEY = "aiku.staff-call.microphone"
+
+/** Noise removal, echo removal and automatic volume: on until switched off, remembered in this browser (verba-platforms.md, C19). */
+export const rememberedMicrophoneCleaning = (): MicrophoneCleaning => {
+    let saved: Partial<MicrophoneCleaning> = {}
+    try {
+        saved = JSON.parse(window.localStorage.getItem(MICROPHONE_KEY) ?? "{}") ?? {}
+    } catch { }
+    return { noiseSuppression: saved.noiseSuppression !== false, echoCancellation: saved.echoCancellation !== false, autoGainControl: saved.autoGainControl !== false }
+}
+
+export const rememberMicrophoneCleaning = (cleaning: MicrophoneCleaning) => {
+    try {
+        window.localStorage.setItem(MICROPHONE_KEY, JSON.stringify(cleaning))
+    } catch { }
 }
 
 export const rememberedDataMode = (): StaffCallDataMode => {

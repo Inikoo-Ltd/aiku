@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
         </div>
     </div>
 
-    <StaffCallPanel v-if="store.active" :key="store.active.call.ulid" :join="store.active" />
+    <StaffCallPanel v-if="store.active" :key="store.active.token" :join="store.active" />
     <StaffCallPageMarks />
     <StaffCallCameraCheck />
 </template>
