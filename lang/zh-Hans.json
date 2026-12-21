@@ -1,4 +1,10 @@
 {
+    "Holiday reply": "假期回复",
+    "On now: every closed reply is the holiday reply": "已开启：所有非营业时间回复均为假期回复",
+    "Ended: closed replies are back to normal": "已结束：非营业时间回复已恢复正常",
+    "For a longer break such as Christmas. Between these times every customer who writes, by email, WhatsApp or website chat, gets only this text instead of the reply above, even during normal opening hours. Afterwards the normal reply comes back by itself. Leave the text empty to remove it.": "适用于较长的假期，例如圣诞节。在此期间，所有通过电子邮件、WhatsApp 或网站聊天联系我们的客户都只会收到这段文字，而不是上面的回复，即使在正常营业时间内也是如此。之后会自动恢复正常回复。清空文字即可删除。",
+    "For example: Thank you for your message. Our office is closed for Christmas from 23 December to 3 January. We will reply from 4 January.": "例如：感谢您的留言。我们的办公室圣诞期间（12月23日至1月3日）休息，将于1月4日起回复。",
+    "Choose when the holiday reply starts and ends": "请选择假期回复的开始和结束时间",
     "Record call": "录制通话",
     "Clear my drawings": "清除我的绘制",
     "Ringing :name…": "正在呼叫 :name…",

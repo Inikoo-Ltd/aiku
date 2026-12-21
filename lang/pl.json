@@ -1,4 +1,10 @@
 {
+    "Holiday reply": "Odpowiedź urlopowa",
+    "On now: every closed reply is the holiday reply": "Włączona: każda odpowiedź poza godzinami pracy to odpowiedź urlopowa",
+    "Ended: closed replies are back to normal": "Zakończona: odpowiedzi poza godzinami pracy wróciły do normalnych",
+    "For a longer break such as Christmas. Between these times every customer who writes, by email, WhatsApp or website chat, gets only this text instead of the reply above, even during normal opening hours. Afterwards the normal reply comes back by itself. Leave the text empty to remove it.": "Na dłuższą przerwę, np. świąteczną. W tym czasie każdy klient, który napisze e-mailem, przez WhatsApp lub czat na stronie, otrzyma tylko ten tekst zamiast odpowiedzi powyżej, nawet w normalnych godzinach otwarcia. Potem zwykła odpowiedź wraca sama. Zostaw tekst pusty, aby ją usunąć.",
+    "For example: Thank you for your message. Our office is closed for Christmas from 23 December to 3 January. We will reply from 4 January.": "Na przykład: Dziękujemy za wiadomość. Nasze biuro jest zamknięte z okazji świąt od 23 grudnia do 3 stycznia. Odpowiemy od 4 stycznia.",
+    "Choose when the holiday reply starts and ends": "Wybierz, kiedy odpowiedź urlopowa zaczyna się i kończy",
     "Record call": "Nagraj rozmowę",
     "Clear my drawings": "Wyczyść moje rysunki",
     "Ringing :name…": "Dzwonienie do :name…",

@@ -1,4 +1,10 @@
 {
+    "Holiday reply": "Răspuns de concediu",
+    "On now: every closed reply is the holiday reply": "Activ acum: fiecare răspuns în afara programului este răspunsul de concediu",
+    "Ended: closed replies are back to normal": "Încheiat: răspunsurile în afara programului au revenit la normal",
+    "For a longer break such as Christmas. Between these times every customer who writes, by email, WhatsApp or website chat, gets only this text instead of the reply above, even during normal opening hours. Afterwards the normal reply comes back by itself. Leave the text empty to remove it.": "Pentru o pauză mai lungă, cum ar fi Crăciunul. Între aceste momente, fiecare client care scrie, pe email, WhatsApp sau chatul site-ului, primește doar acest text în locul răspunsului de mai sus, chiar și în programul normal. După aceea, răspunsul normal revine singur. Lasă textul gol pentru a-l elimina.",
+    "For example: Thank you for your message. Our office is closed for Christmas from 23 December to 3 January. We will reply from 4 January.": "De exemplu: Vă mulțumim pentru mesaj. Biroul nostru este închis de Crăciun între 23 decembrie și 3 ianuarie. Vă vom răspunde începând cu 4 ianuarie.",
+    "Choose when the holiday reply starts and ends": "Alege când începe și când se termină răspunsul de concediu",
     "Record call": "Înregistrează apelul",
     "Clear my drawings": "Șterge desenele mele",
     "Ringing :name…": "Se sună :name…",

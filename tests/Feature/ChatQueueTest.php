@@ -1216,6 +1216,38 @@ test('assigning a conversation nobody holds creates the assignment instead of le
         ->and($session->assignments()->where('status', ChatAssignmentStatusEnum::ACTIVE->value)->count())->toBe(1);
 });
 
+test('during a holiday reply period the chat is answered with it even inside opening hours (HELP-5365)', function () {
+    config(['chat.out_of_hours_reply' => true]);
+    fakeActionJobs(ProcessChatMessageSideEffects::class, TranslateChatMessage::class);
+    $schedule = outOfHoursTestSchedule($this->shop);
+    \Illuminate\Support\Carbon::setTestNow(\Illuminate\Support\Carbon::parse('2026-09-24 11:00', 'Europe/London'));
+
+    $session = ChatSession::create([
+        'ulid'                    => (string) Str::ulid(),
+        'status'                  => ChatSessionStatusEnum::WAITING,
+        'channel'                 => ChatChannelEnum::WEBSITE,
+        'shop_id'                 => $this->shop->id,
+        'last_visitor_message_at' => now(),
+    ]);
+
+    expect(\App\Actions\Chat\ChatSession\SendOutOfHoursReply::make()->handle($session))->toBeFalse();
+
+    $settings = $this->shop->fresh()->settings ?? [];
+    data_set($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING, [
+        'message' => 'Closed for the holidays.',
+        'from'    => now()->subDay()->toISOString(),
+        'until'   => now()->addDay()->toISOString(),
+    ]);
+    $this->shop->update(['settings' => $settings]);
+
+    expect(\App\Actions\Chat\ChatSession\SendOutOfHoursReply::make()->handle($session))->toBeTrue()
+        ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->sole()->message_text)->toBe('Closed for the holidays.');
+
+    data_forget($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING);
+    $this->shop->update(['settings' => $settings]);
+    outOfHoursTestCleanUp($schedule, [$session]);
+});
+
 test('staff can flag a closed-now reply as wrong, but not an ordinary message', function () {
     config(['chat.out_of_hours_reply' => true]);
     fakeActionJobs(ProcessChatMessageSideEffects::class, TranslateChatMessage::class);

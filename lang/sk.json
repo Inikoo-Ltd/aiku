@@ -1,4 +1,10 @@
 {
+    "Holiday reply": "Dovolenková odpoveď",
+    "On now: every closed reply is the holiday reply": "Zapnutá: každá odpoveď mimo pracovného času je dovolenková odpoveď",
+    "Ended: closed replies are back to normal": "Skončená: odpovede mimo pracovného času sú opäť bežné",
+    "For a longer break such as Christmas. Between these times every customer who writes, by email, WhatsApp or website chat, gets only this text instead of the reply above, even during normal opening hours. Afterwards the normal reply comes back by itself. Leave the text empty to remove it.": "Na dlhšiu prestávku, napríklad cez Vianoce. V tomto čase dostane každý zákazník, ktorý napíše e-mailom, cez WhatsApp alebo chat na webe, len tento text namiesto odpovede vyššie, aj počas bežných otváracích hodín. Potom sa bežná odpoveď vráti sama. Ak ju chcete odstrániť, nechajte text prázdny.",
+    "For example: Thank you for your message. Our office is closed for Christmas from 23 December to 3 January. We will reply from 4 January.": "Napríklad: Ďakujeme za vašu správu. Naša kancelária je počas Vianoc zatvorená od 23. decembra do 3. januára. Odpovieme vám od 4. januára.",
+    "Choose when the holiday reply starts and ends": "Vyberte, kedy sa dovolenková odpoveď začína a končí",
     "Record call": "Nahrať hovor",
     "Clear my drawings": "Vymazať moje kresby",
     "Ringing :name…": "Volá sa :name…",

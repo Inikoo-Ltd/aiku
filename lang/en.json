@@ -1,4 +1,10 @@
 {
+    "Holiday reply": "Holiday reply",
+    "On now: every closed reply is the holiday reply": "On now: every closed reply is the holiday reply",
+    "Ended: closed replies are back to normal": "Ended: closed replies are back to normal",
+    "For a longer break such as Christmas. Between these times every customer who writes, by email, WhatsApp or website chat, gets only this text instead of the reply above, even during normal opening hours. Afterwards the normal reply comes back by itself. Leave the text empty to remove it.": "For a longer break such as Christmas. Between these times every customer who writes, by email, WhatsApp or website chat, gets only this text instead of the reply above, even during normal opening hours. Afterwards the normal reply comes back by itself. Leave the text empty to remove it.",
+    "For example: Thank you for your message. Our office is closed for Christmas from 23 December to 3 January. We will reply from 4 January.": "For example: Thank you for your message. Our office is closed for Christmas from 23 December to 3 January. We will reply from 4 January.",
+    "Choose when the holiday reply starts and ends": "Choose when the holiday reply starts and ends",
     "Record call": "Record call",
     "Leave the call": "Leave the call",
     "Turn on your camera": "Turn on your camera",

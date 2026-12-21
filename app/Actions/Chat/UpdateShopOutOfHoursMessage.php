@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat;
 
+use App\Actions\Chat\ChatSession\SendOutOfHoursReply;
 use App\Actions\Chat\Whatsapp\AnswerWhatsappAfterHours;
 use App\Actions\Chat\Whatsapp\AnswerWhatsappWithMerlin;
 use App\Actions\Chat\Whatsapp\KeepWhatsappWindowOpen;
@@ -15,6 +16,8 @@ use App\Actions\OrgAction;
 use App\Models\Catalogue\Shop;
 use App\Models\SysAdmin\Organisation;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\Validator;
 use Lorisleiva\Actions\ActionRequest;
 
 /**
@@ -22,7 +25,8 @@ use Lorisleiva\Actions\ActionRequest;
  * writes them, so whoever may work the shop's chat may change them; empty removes them.
  * They may also leave out the line saying when we open again, when their words say it, and
  * switch on the Yes/No question that keeps waiting WhatsApp chats open until we are back, and
- * Merlin answering easy WhatsApp questions while we are closed.
+ * Merlin answering easy WhatsApp questions while we are closed. A holiday reply (HELP-5365)
+ * is set ahead with its start and end in the shop's own time; empty words remove it.
  */
 class UpdateShopOutOfHoursMessage extends OrgAction
 {
@@ -41,7 +45,17 @@ class UpdateShopOutOfHoursMessage extends OrgAction
             'whatsapp_keep_window_open' => ['sometimes', 'boolean'],
             'whatsapp_merlin'           => ['sometimes', 'boolean'],
             'whatsapp_after_hours'      => ['sometimes', 'boolean'],
+            'holiday_message'           => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'holiday_from'              => ['required_with:holiday_until', 'nullable', 'date_format:Y-m-d H:i'],
+            'holiday_until'             => ['required_with:holiday_from', 'nullable', 'date_format:Y-m-d H:i', 'after:holiday_from'],
         ];
+    }
+
+    public function afterValidator(Validator $validator, ActionRequest $request): void
+    {
+        if (trim((string) $request->input('holiday_message')) !== '' && (!$request->input('holiday_from') || !$request->input('holiday_until'))) {
+            $validator->errors()->add('holiday_until', __('Choose when the holiday reply starts and ends'));
+        }
     }
 
     public function handle(Shop $shop, array $modelData): Shop
@@ -73,6 +87,21 @@ class UpdateShopOutOfHoursMessage extends OrgAction
 
         if (array_key_exists('whatsapp_merlin', $modelData)) {
             data_set($settings, AnswerWhatsappWithMerlin::SETTING, (bool) $modelData['whatsapp_merlin']);
+        }
+
+        if (array_key_exists('holiday_message', $modelData)) {
+            $holidayMessage = trim((string) $modelData['holiday_message']);
+
+            if ($holidayMessage === '') {
+                data_forget($settings, SendOutOfHoursReply::HOLIDAY_SETTING);
+            } else {
+                $timezone = $shop->timezoneName();
+                data_set($settings, SendOutOfHoursReply::HOLIDAY_SETTING, [
+                    'message' => $holidayMessage,
+                    'from'    => Carbon::createFromFormat('Y-m-d H:i', $modelData['holiday_from'], $timezone)->utc()->toISOString(),
+                    'until'   => Carbon::createFromFormat('Y-m-d H:i', $modelData['holiday_until'], $timezone)->utc()->toISOString(),
+                ]);
+            }
         }
 
         $shop->update(['settings' => $settings]);
