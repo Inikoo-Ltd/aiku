@@ -86,10 +86,24 @@ class MarkSlackChannelRead
         return ['ok' => true];
     }
 
+    /**
+     * Every V·Desk the person may read, private ones too, or with only=directs their Slack direct and group chats.
+     */
     public function inAllChannels(ActionRequest $request): array
     {
-        $this->upToNow($request->user(), SlackChannel::visibleTo($request->user())->pluck('id')->all());
-        BroadcastSlackChannelRead::dispatch($request->user()->id, null);
+        $user = $request->user();
+        if ($request->input('only') === 'directs') {
+            $directs = SlackChannel::directVisibleTo($user)->pluck('id')->all();
+            $this->upToNow($user, $directs);
+            foreach (array_chunk($directs, 500) as $channelIds) {
+                BroadcastSlackChannelRead::dispatch($user->id, $channelIds);
+            }
+
+            return ['ok' => true];
+        }
+
+        $this->upToNow($user, SlackChannel::readableBy($user)->whereNull('direct_type')->pluck('id')->all());
+        BroadcastSlackChannelRead::dispatch($user->id, null);
 
         return ['ok' => true];
     }

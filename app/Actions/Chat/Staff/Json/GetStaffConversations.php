@@ -9,6 +9,7 @@
 namespace App\Actions\Chat\Staff\Json;
 
 use App\Actions\Chat\Staff\StaffChatTabs;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\Chat\ChatSession;
 use App\Models\Chat\StaffConversation;
@@ -81,6 +82,12 @@ class GetStaffConversations
                     ->whereColumn('staff_conversation_id', 'staff_conversations.id')
                     ->whereNotNull('pinned_at')
                     ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)'),
+                'mention_count' => StaffMessage::selectRaw('count(*)')
+                    ->whereColumn('staff_conversation_id', 'staff_conversations.id')
+                    ->notWrittenBy($user->id)
+                    ->whereRaw('staff_messages.created_at > coalesce(me.last_read_at, ?)', ['1970-01-01'])
+                    ->whereRaw('(me.left_at is null or staff_messages.created_at <= me.left_at)')
+                    ->whereRaw('mentions @> ?', [json_encode([$user->id])]),
                 'has_mention' => StaffMessage::selectRaw('count(*) > 0')
                     ->whereColumn('staff_conversation_id', 'staff_conversations.id')
                     ->notWrittenBy($user->id)
@@ -125,6 +132,8 @@ class GetStaffConversations
     public function asController(ActionRequest $request): AnonymousResourceCollection
     {
         $conversations = $this->handle($request->user());
+        $badgeCounts   = StaffUnreadNumber::byConversation($request->user(), $conversations);
+        $conversations->each(fn (StaffConversation $conversation) => $conversation->setAttribute('badge_count', $badgeCounts[$conversation->id] ?? 0));
         $resources     = StaffConversationResource::collection($conversations);
         $resources->collection->each(function (StaffConversationResource $resource) {
             $resource->avatarsApart = true;

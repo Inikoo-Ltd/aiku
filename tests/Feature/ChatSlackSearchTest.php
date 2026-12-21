@@ -85,13 +85,13 @@ test('Slack search finds a message by a few of its words in every channel the pe
     $result = ($this->search)($this->viewer, ['q' => "$w pallet"]);
     expect(($this->ids)($result))->toBe([$other->id, $plain->id])
         ->and($result['data'][1]['channel'])->toBe(['id' => $this->general->id, 'name' => "general-{$this->s}"])
-        ->and($result['data'][1]['author'])->toBe(['name' => 'Ann Author', 'avatar' => null, 'is_bot' => false])
+        ->and($result['data'][1]['author'])->toBe(['name' => 'Ann Author', 'avatar' => null, 'is_bot' => false, 'user_id' => null])
         ->and(collect($result['data'][1]['segments'])->where('hit', true)->pluck('text')->all())->toBe(['pallet', $w])
         ->and(collect($result['data'][0]['segments'])->pluck('text')->implode(''))->toBe("Moved the $w pallets to aisle 4");
 
     $everything = ($this->search)($this->viewer, ['q' => $w]);
     expect(($this->ids)($everything))->toBe([$reply->id, $file->id, $bot->id, $other->id, $plain->id])
-        ->and(collect($everything['data'])->firstWhere('id', $bot->id)['author'])->toBe(['name' => 'Ticket Bot', 'avatar' => null, 'is_bot' => true])
+        ->and(collect($everything['data'])->firstWhere('id', $bot->id)['author'])->toBe(['name' => 'Ticket Bot', 'avatar' => null, 'is_bot' => true, 'user_id' => null])
         ->and(($this->ids)($everything))->not->toContain($deleted->id)->not->toContain($system->id);
     foreach ($hidden as $message) {
         expect(($this->ids)($everything))->not->toContain($message->id);

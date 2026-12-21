@@ -109,7 +109,7 @@ class PushStaffCall
     public function payload(StaffCall $call, User $user, string $kind): array
     {
         $locale = $user->language?->code ?: 'en';
-        $caller = $call->startedBy->chatName();
+        $caller = \App\Actions\Chat\Staff\SetStaffNickname::nameFor($user, $call->started_by_user_id, $call->startedBy->chatName());
 
         return [
             'title'         => $kind === self::RING ? __(':name is calling you', ['name' => $caller], $locale) : $caller,

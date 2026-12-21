@@ -462,6 +462,8 @@ test('a Verba message reaches the staff app on Android saying who wrote, never w
             && $fcm['data']['message_id'] === (string) $message->id
             && $fcm['data']['channel'] === VerbaPushNotification::MESSAGE_CHANNEL
             && !array_key_exists('notification', $fcm)
+            && $fcm['apns']['payload']['aps']['alert'] === ['title' => $fcm['data']['title'], 'body' => $fcm['data']['body']]
+            && $fcm['apns']['payload']['aps']['badge'] === (int) $fcm['data']['unread']
             && !str_contains(json_encode($fcm), 'Secret words');
     });
     Notification::assertNotSentTo($this->other, VerbaPushNotification::class);
@@ -473,7 +475,9 @@ test('a Verba call goes to the app as data only, so the app rings and takes the 
 
     expect($fcm)->not->toHaveKey('notification')
         ->and($fcm['data'])->toMatchArray(['type' => 'verba_call', 'kind' => 'call', 'call_id' => '9', 'title' => 'Priya is calling you', 'channel' => VerbaPushNotification::CALL_CHANNEL])
-        ->and($fcm['android'])->toBe(['priority' => 'high', 'ttl' => '30s']);
+        ->and($fcm['android'])->toBe(['priority' => 'high', 'ttl' => '30s'])
+        ->and($fcm['apns']['payload']['aps'])->toHaveKeys(['alert', 'sound'])->not->toHaveKey('badge')
+        ->and((new VerbaPushNotification('Priya', 'Call answered', 'staff-call-x', ['type' => 'verba_call', 'kind' => 'call_over'], isCall: true))->toFcm(new User()))->not->toHaveKey('apns');
 });
 
 test('search finds the person\'s words across every chat they are in, V·Ops chats included, and nothing past leaving or outside their chats', function () {

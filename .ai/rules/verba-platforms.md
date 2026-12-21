@@ -78,6 +78,31 @@ Louis, 21 Dec 2026, after the review of that day (its section 1; the numbers are
 | M19 | Suggested replies | A tap puts the words in the box. The person sends |
 | M20 | "Translate messages into my language" (`chat_auto_translate`) | On: other people's messages show translated, "Show original" turns one back. Off: the original shows, "Show translation" turns one. Your own messages are never translated |
 
+## Lists, unread counts, notifications and people: what every app does
+Louis, 21 Dec 2026, section 2 of the review of that day (the numbers are the review's). L1 and L17 were his choice when asked; the rest follows the web or an older rule. Every app does exactly this:
+
+| No. | Subject | Decided |
+| --- | --- | --- |
+| L1 | A message that goes to Slack | Pushed like any direct message: "New message from <name>", never the words (`PushSlackDirectMessage`), also in a Slack group chat. Do not disturb, mute, the choices of L10 and "already read" apply. Amends INI-593's "no mention notifications" for Slack direct chats |
+| L2 | Notifications while the app is closed | Every app gets them. iOS through the `apns` part of `VerbaPushNotification`; it stays silent until the APNs key is in Firebase (see Known differences) |
+| L3 | Do not disturb and quiet hours | No pop-up and no sound in any app while either is on (INI-476). Counts still move |
+| L4 | Notification choices | One set on the account, `chat_push`, with the keys `direct`, `group` and `mention` |
+| L5 | What marks a chat read | Only a person looking at it: the chat open and the app in front. A reload in the background asks with `mark_read=0`. A plain GET still marks read, for older apps |
+| L6 | Coming back to an open chat | It is marked read at that moment |
+| L7 | After losing the connection | The lists and the open chat are loaded again, without marking read unless L5 holds |
+| L8 | Read in one app | Cleared in the others at once: `staff-conversation-read` also goes to the reader. Only when nothing newer than `last_read_at` arrived, and never for a chat kept unread by hand there |
+| L9 | Mark all as read | aiku marks every V·Desk the person may read, private ones too (`slack-read-all`), or with `only=directs` their Slack direct chats. An app never shows as read what it did not send |
+| L10 | What causes a pop-up | The choices of L4, as the pushes do: direct chats `direct`, group chats and V·Desks kept in Verba `group`, a mention `mention`. A V·Ops chat only when mentioned. Never a call that was answered, your own message, a muted chat or the chat you are looking at |
+| L11 | The @ mark on a new mention | At once, from the message's own `mentions`. `mentioned_me` in a live message is about the sender, never use it there |
+| L12 | V·Desks a Verba admin hid, and Slack chats closed in Slack | Not listed (`in_list` false, `is_closed`), unless starred, open or unread (INI-595) |
+| L13 | One colleague, one line | The Verba chat and the Slack direct chat with the same person are one row, with both counts added |
+| L14 | Where a chat is listed | V·Desks: every named chat, invite-only or open, V·Teams and Slack channels. Verbs: direct chats and groups without a name. V·Ops: chats about a record or task. Private means invite-only |
+| L15 | Mute | Only on chats kept in Verba. aiku has no mute for Slack, so it is not offered there |
+| L16 | Who is online | Active within 15 minutes. Do not disturb and quiet hours show their own mark (`quiet_until`), as in `useStaffPresence.ts` |
+| L17 | The unread number (app icon, tabs, rows) | Messages in Verbs, in Verba and Slack, plus messages that mention you in V·Desks and V·Ops. aiku counts a Verba chat in `badge_count`; a Slack direct chat adds its unread messages, a Slack V·Desk its mentions. Muted chats add nothing. Other unread chats are bold, without a number |
+| L18 | Names | The nickname the reader gave, then the person's own chat nickname, then the full name: in lists, messages, search, pop-ups and pushes |
+| L19 | Signing out | Nothing of the last person stays on the device or on screen: chats, names, counts, notifications |
+
 ## Known differences
 Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason says "none recorded", nobody decided it: the four apps are separate code and the feature reached one without the others. Take a row out in the change that fixes it.
 
@@ -101,7 +126,9 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Remove a member, choose who may invite, change a V·Desk's photo | Android | None recorded |
 | Custom emoji show as `:name:` | Android, iOS | None recorded |
 | Slack messages inside a direct chat can only be copied: no reaction, thread, edit, ticket or reminder | Android, iOS | Chosen for iOS and copied on Android, both say so in their `CLAUDE.md`; why is not recorded |
+| An iPhone does not ring for a call while Verba is closed: it shows an alert, which stays after the call is over | iOS | Ringing and taking it off need a VoIP push (CallKit), not built. Found 21 Dec 2026 |
 | Forward a Slack message | All four | Never built |
+| Notifications while the app is closed (L2) | iOS | Built on both sides on 21 Dec 2026, but Apple delivers nothing until an APNs key is uploaded to each Firebase project and the push capability is on the App IDs. Needs the Apple developer account |
 
 **Different answer to the same question.**
 

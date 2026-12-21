@@ -6,7 +6,7 @@
 
 import type { SlackMessageFile } from "@/Components/Messaging/Slack/SlackMessageFiles.vue"
 import type { SlackNode } from "@/Components/Messaging/Slack/SlackNodes.vue"
-import { defineStore } from "pinia"
+import { defineStore, getActivePinia } from "pinia"
 import { markRaw } from "vue"
 import axios from "axios"
 import { router, usePage } from "@inertiajs/vue3"
@@ -182,6 +182,7 @@ export interface StaffConversation {
     members_can_invite?: boolean | null
     image?: object | null
     is_muted?: boolean
+    badge_count?: number | null
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
 }
 
@@ -293,6 +294,9 @@ const readShowHiddenChats = () => {
 
 const isOrdinaryDirect = (conversation: StaffConversation | undefined) => conversation?.type === "dm" && !isWorkThread(conversation)
 
+const pushChoices = () => (usePage().props.auth as { user?: { settings?: { chat_push?: { direct: boolean, group: boolean, mention: boolean } } } }).user?.settings?.chat_push
+const hasPushChoices = () => !!pushChoices()
+
 const isPushedToMe = (message: StaffMessage, conversation: StaffConversation | undefined) => {
     const { user } = usePage().props.auth as { user?: { id: number, settings?: { chat_push?: { direct: boolean, group: boolean, mention: boolean } } } }
     const wants = user?.settings?.chat_push
@@ -300,6 +304,18 @@ const isPushedToMe = (message: StaffMessage, conversation: StaffConversation | u
     if (wants.mention && message.mentions?.includes(user.id)) return true
     return !isWorkThread(conversation) && (conversation.type === "dm" ? wants.direct : wants.group)
 }
+
+/** A chat with people: every message in it counts in the unread number, elsewhere only the ones that mention you (verba-platforms.md, L17). */
+export const countsEveryMessage = (conversation: StaffConversation) =>
+    !isWorkThread(conversation) && !conversation.is_alerts_feed && !conversation.team && !(conversation.type === "group" && !!conversation.name?.trim())
+
+export const badgeOf = (conversation: StaffConversation) => {
+    if (conversation.is_muted || conversation.my_left_at || !conversation.unread_count) return 0
+    return conversation.badge_count ?? (countsEveryMessage(conversation) ? conversation.unread_count : Number(!!conversation.has_mention))
+}
+
+/** The pop-ups follow the same choices as the pushes (L10). */
+const popsUp = (message: StaffMessage, conversation: StaffConversation) => !conversation.is_muted && (hasPushChoices() ? isPushedToMe(message, conversation) || !!message.assistant && isAlerting(conversation) : isAlerting(conversation))
 
 export const isAlerting = (conversation: StaffConversation) => !conversation.is_muted && (conversation.has_mention || isOrdinaryDirect(conversation))
 
@@ -355,10 +371,15 @@ export const useStaffMessaging = defineStore("staff-messaging", {
     }),
 
     getters: {
-        totalUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.is_muted ? 0 : c.unread_count || 0), 0),
-        directsUnread: (state) => state.conversations.reduce((sum, c) => sum + (c.is_muted || isWorkThread(c) ? 0 : c.unread_count || 0), 0),
-        opsUnreadChats: (state) => state.conversations.filter((c) => isWorkThread(c) && !isHiddenChat(c) && !c.is_muted && (c.unread_count || 0) > 0).length,
-        alertingUnread: (state) => state.conversations.reduce((sum, c) => sum + (isAlerting(c) ? c.unread_count || 0 : 0), 0),
+        totalUnread(): number {
+            return this.directsUnread + this.opsUnread + this.desksUnread
+        },
+        directsUnread(): number {
+            return this.conversations.reduce((sum, c) => sum + (countsEveryMessage(c) ? badgeOf(c) : 0), 0) + this.slackUnread
+        },
+        opsUnread: (state) => state.conversations.reduce((sum, c) => sum + (isWorkThread(c) ? badgeOf(c) : 0), 0),
+        desksUnread: (state) => state.conversations.reduce((sum, c) => sum + (isWorkThread(c) || countsEveryMessage(c) ? 0 : badgeOf(c)), 0) + state.slackDesks.reduce((sum, desk) => sum + desk.mentions, 0),
+        alertingUnread: (state) => state.conversations.reduce((sum, c) => sum + badgeOf(c), 0),
         openWindowsVisible: (state) => state.openWindows.filter((w) => !w.minimised),
         slackDirectOf: (state) => (conversation: StaffConversation | null | undefined) => {
             if (conversation?.type !== "dm" || conversation.context_type) return null
@@ -369,7 +390,11 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             return (conversation) => (conversation?.unread_count ?? 0) + (this.slackDirectOf(conversation)?.count ?? 0)
         },
         slackUnread(): number {
-            return this.conversations.reduce((sum, conversation) => sum + (conversation.is_muted ? 0 : this.slackDirectOf(conversation)?.count ?? 0), 0)
+            const muted = new Set(this.conversations.filter((conversation) => conversation.is_muted).map((conversation) => this.slackDirectOf(conversation)?.channel_id))
+            return Object.values(this.slackDirects).reduce((sum, direct) => sum + (muted.has(direct.channel_id) ? 0 : direct.count), 0)
+        },
+        badgeWithSlackOf(): (conversation: StaffConversation | null | undefined) => number {
+            return (conversation) => (!conversation || conversation.is_muted ? 0 : badgeOf(conversation) + (this.slackDirectOf(conversation)?.count ?? 0))
         },
         openWindowsMinimised: (state) => state.openWindows.filter((w) => w.minimised),
         conversationByUlid: (state) => (ulid: string) => state.conversations.find((c) => c.ulid === ulid) ?? state.visitingConversations.find((c) => c.ulid === ulid),
@@ -1001,6 +1026,55 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         handleRead(e: { conversation_ulid: string; user_id: number; last_read_at: string }) {
             const participant = this.conversationByUlid(e.conversation_ulid)?.participants.find((p) => p.id === e.user_id)
             if (participant) participant.last_read_at = e.last_read_at
+            if (e.user_id === currentUserId()) this.readElsewhere(e.conversation_ulid, e.last_read_at)
+        },
+
+        /** Read on another device or tab of mine: cleared here too, unless something newer came since or I kept it unread here. */
+        readElsewhere(ulid: string, readAt: string) {
+            const conversation = this.conversationByUlid(ulid)
+            if (!conversation?.unread_count || this.keptUnread["dm-" + ulid]) return
+            if (conversation.last_message_at && Date.parse(conversation.last_message_at) > Date.parse(readAt)) {
+                this.fetchConversations().catch(() => { })
+                return
+            }
+            this.clearUnread(conversation)
+        },
+
+        clearUnread(conversation: StaffConversation) {
+            conversation.unread_count = 0
+            conversation.has_mention = false
+            conversation.badge_count = 0
+        },
+
+        openUlids(): string[] {
+            const windows = this.usesTabs && isVerbaPage() ? [] : this.openWindows.filter((w) => !w.minimised).map((w) => w.ulid)
+            return [...new Set([...windows, ...(this.fullViewUlid ? [this.fullViewUlid] : [])])]
+        },
+
+        readOnReturn() {
+            this.openUlids().filter((ulid) => (this.conversationByUlid(ulid)?.unread_count ?? 0) > 0).forEach((ulid) => this.markRead(ulid))
+        },
+
+        async catchUp() {
+            if (!this.fetched) return
+            await this.fetchConversations().catch(() => { })
+            await Promise.all(this.openUlids().map((ulid) => this.catchUpChat(ulid).catch(() => { })))
+            if (document.hasFocus()) this.readOnReturn()
+        },
+
+        async catchUpChat(ulid: string) {
+            const newest = (this.messagesByUlid[ulid] ?? []).reduce((id, message) => Math.max(id, message.id), 0)
+            if (!newest) return
+            const { data } = await axios.get(route("grp.chat.staff.conversations.messages.index", ulid), { params: { after_id: newest } })
+            const missed: StaffMessage[] = data.data
+            if (missed.length >= 100) {
+                const { data: page } = await axios.get(route("grp.chat.staff.conversations.messages.index", ulid), { params: { mark_read: 0 } })
+                this.messagesByUlid[ulid] = [...page.data, ...(this.messagesByUlid[ulid] ?? []).filter((m) => !!m.client_status)]
+            } else {
+                const list = this.messageListOf(ulid)
+                missed.filter((message) => !list.some((m) => m.id === message.id)).forEach((message) => list.push(message))
+            }
+            this.cacheChatSoon(ulid)
         },
 
         async toggleReaction(message: StaffMessage, emoji: string, userId: number) {
@@ -1063,6 +1137,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 if (conversation) {
                     conversation.unread_count = data.unread_count
                     conversation.has_mention = data.has_mention
+                    conversation.badge_count = null
                 }
                 if (data.unread_count > 0) this.keepUnread("dm-" + ulid)
                 refreshVerbaCountsSoon()
@@ -1076,10 +1151,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         async markRead(ulid: string) {
             if (this.keptUnread["dm-" + ulid]) return
             const conversation = this.conversationByUlid(ulid)
-            if (conversation) {
-                conversation.unread_count = 0
-                conversation.has_mention = false
-            }
+            if (conversation) this.clearUnread(conversation)
             try {
                 await axios.post(route("grp.chat.staff.conversations.read", ulid))
                 refreshVerbaCountsSoon()
@@ -1146,11 +1218,11 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             const alertMessage = () => (isVerbaDesktopOpen() && !this.conversationByUlid(ulid)?.context_type) || alertOnce({
                 event: "colleague",
                 key: `staff:${message.id}`,
-                title: message.user_name,
+                title: nicknameOf(message.user_id) ?? message.user_name,
                 body: message.voice ? `🎤 ${message.body || ctrans("Voice message")}` : previewOf(message) ?? "",
                 tag: `staff-${ulid}`,
                 sound: chosenAlertSound("colleague"),
-                spoken: ctrans("You have a message from :name", { name: message.user_name }),
+                spoken: ctrans("You have a message from :name", { name: nicknameOf(message.user_id) ?? message.user_name }),
                 url: route("grp.chat.staff.show", ulid),
                 isPushed: isPushedToMe(message, this.conversationByUlid(ulid)),
                 quietForMs: 5 * 60_000,
@@ -1164,7 +1236,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     if (fetched && message.user_id !== myId) {
                         this.tabUnreadVerbs()
                         if (alertWayIsOn("colleague", "popup") && !fetched.is_muted) this.showAsBubble(ulid)
-                        if (isAlerting(fetched)) alertMessage()
+                        if (popsUp(message, fetched)) alertMessage()
                     }
                 })
                 return
@@ -1205,8 +1277,11 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 const isMentioned = !!message.mentions?.includes(myId)
                 const isQuietCallEntry = !!message.call && message.call.outcome !== "missed"
 
-                if (!isOpen && !isQuietCallEntry) {
+                if (!(isOpen && document.hasFocus()) && !isQuietCallEntry) {
+                    if (countsEveryMessage(conversation) || isMentioned) conversation.badge_count = badgeOf(conversation) + 1
                     conversation.unread_count = (conversation.unread_count || 0) + 1
+                }
+                if (!isOpen && !isQuietCallEntry) {
                     this.tabUnreadVerbs()
                     if (alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
                 }
@@ -1215,7 +1290,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 }
 
                 const isSeen = (isOpen && document.hasFocus()) || isOpenInFront(ulid)
-                if (isAlerting(conversation) && !isSeen && !isQuietCallEntry) {
+                if (popsUp(message, conversation) && !isSeen && !isQuietCallEntry) {
                     alertMessage()
                 }
             }
@@ -1254,8 +1329,9 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             if (!isOpen && alertWayIsOn("colleague", "popup") && !conversation.is_muted) this.showAsBubble(ulid)
 
             const isSeen = (isOpen && document.hasFocus()) || isOpenInFront(ulid)
-            if (!isAlerting(conversation) || isSeen || (isVerbaDesktopOpen() && !conversation.context_type)) return
-            const name = conversation.participants.find((p) => p.id === authorId)?.name ?? conversation.name ?? ""
+            const wantsDirect = pushChoices()?.direct ?? true
+            if (!isAlerting(conversation) || !wantsDirect || isSeen || (isVerbaDesktopOpen() && !conversation.context_type)) return
+            const name = nicknameOf(authorId) ?? conversation.participants.find((p) => p.id === authorId)?.name ?? conversation.name ?? ""
             alertOnce({
                 event: "colleague",
                 key: `slack:${channelId}:${ts}`,
@@ -1265,7 +1341,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 sound: chosenAlertSound("colleague"),
                 spoken: ctrans("You have a message from :name", { name }),
                 url: route("grp.chat.staff.show", ulid),
-                isPushed: false,
+                isPushed: !!pushChoices()?.direct,
                 quietForMs: 5 * 60_000,
                 onOpen: () => this.openConversation(ulid),
             })
@@ -1296,3 +1372,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         },
     },
 })
+
+if (typeof window !== "undefined") {
+    window.addEventListener("focus", () => getActivePinia() && useStaffMessaging().readOnReturn())
+}

@@ -485,13 +485,12 @@ const directChats = computed(() => newestConversationsAll.value.filter((conversa
 const askChats = computed(() => newestConversationsAll.value.filter(isAskChat))
 const taskChats = computed(() => newestConversationsAll.value.filter((conversation) => conversation.context_type && !isAskChat(conversation)))
 const opsChats = computed(() => [...askChats.value, ...taskChats.value].sort((a, b) => Number(store.unreadOf(b) > 0) - Number(store.unreadOf(a) > 0) || Date.parse(b.last_message_at ?? "") - Date.parse(a.last_message_at ?? "") || 0))
-const needingAttention = (conversations: any[]) => conversations.filter((conversation) => store.unreadOf(conversation) > 0).length
-const unreadIn = (conversations: any[]) => conversations.reduce((sum, conversation) => sum + store.unreadOf(conversation), 0)
+const unreadIn = (conversations: any[]) => conversations.reduce((sum, conversation) => sum + store.badgeWithSlackOf(conversation), 0)
 
 const railGroups = computed(() => [
-                        { key: 'ask', icon: 'fal fa-shopping-cart', label: ctrans('V·Ops'), count: needingAttention(opsChats.value), badge: 'bg-[var(--chat-red)] text-white', show: opsChats.value.length > 0 },
-                        { key: 'alerts', icon: 'fal fa-siren-on', label: ctrans('Alerts'), count: alertsFeed.value ? needingAttention([alertsFeed.value]) : 0, badge: 'bg-[var(--chat-red)] text-white', show: !!alertsFeed.value && !outsideVerba.value },
-                        { key: 'dms', icon: 'fal fa-comment', label: ctrans('Verbs'), count: needingAttention(directChats.value), badge: 'bg-[var(--chat-red)] text-white', show: !outsideVerba.value },
+                        { key: 'ask', icon: 'fal fa-shopping-cart', label: ctrans('V·Ops'), count: unreadIn(opsChats.value), badge: 'bg-[var(--chat-red)] text-white', show: opsChats.value.length > 0 },
+                        { key: 'alerts', icon: 'fal fa-siren-on', label: ctrans('Alerts'), count: alertsFeed.value ? unreadIn([alertsFeed.value]) : 0, badge: 'bg-[var(--chat-red)] text-white', show: !!alertsFeed.value && !outsideVerba.value },
+                        { key: 'dms', icon: 'fal fa-comment', label: ctrans('Verbs'), count: unreadIn(directChats.value), badge: 'bg-[var(--chat-red)] text-white', show: !outsideVerba.value },
                         { key: 'channels', icon: 'fal fa-hashtag', label: ctrans('V·Desks'), count: store.slackDesks.filter((desk) => desk.mentions > 0).length, dot: deskUnread.value > 0, badge: 'bg-[var(--chat-red)] text-white', show: store.slackDesks.length > 0 && !outsideVerba.value },
 ].filter((group) => group.show))
 const hasMentionIn = (conversations: any[]) => conversations.some((conversation) => conversation.has_mention && store.unreadOf(conversation) > 0)

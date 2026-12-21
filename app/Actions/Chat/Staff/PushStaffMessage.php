@@ -118,43 +118,35 @@ class PushStaffMessage
     }
 
     /**
+     * @return array{title: string, body: string}
+     */
+    public static function words(User $user, string $kind, string $name): array
+    {
+        $locale = $user->language?->code ?: 'en';
+
+        return [
+            'title' => match ($kind) {
+                self::MENTION => __(':name mentioned you', ['name' => $name], $locale),
+                self::GROUP   => __('New group message from :name', ['name' => $name], $locale),
+                default       => __('New message from :name', ['name' => $name], $locale),
+            },
+            'body'  => __('Open Verba to read it', [], $locale),
+        ];
+    }
+
+    /**
      * @return array{title: string, body: string, url: string, tag: string, skip_in_front: bool, unread: int}
      */
     private function payload(StaffMessage $message, User $user, string $kind): array
     {
         $conversation = $message->conversation;
-        $locale       = $user->language?->code ?: 'en';
-        $name         = ['name' => $message->authorName()];
 
         return [
-            'title'         => match ($kind) {
-                self::MENTION => __(':name mentioned you', $name, $locale),
-                self::GROUP   => __('New group message from :name', $name, $locale),
-                default       => __('New message from :name', $name, $locale),
-            },
-            'body'          => __('Open Verba to read it', [], $locale),
+            ...self::words($user, $kind, $message->agentName() ?? SetStaffNickname::nameFor($user, $message->user_id, $message->authorName())),
             'url'           => route($conversation->isVerbration() ? 'grp.chat.staff.groups.show' : 'grp.chat.staff.show', ['staffConversation' => $conversation->ulid, 'message' => $message->id]),
             'tag'           => 'staff-'.$conversation->ulid,
             'skip_in_front' => true,
-            'unread'        => $this->unreadCount($user),
+            'unread'        => StaffUnreadNumber::of($user),
         ];
-    }
-
-    /**
-     * The number on the app icon: unread messages of the conversations they have not muted.
-     */
-    private function unreadCount(User $user): int
-    {
-        return StaffMessage::query()
-            ->join('staff_conversation_participants as me', fn ($join) => $join
-                ->on('me.staff_conversation_id', '=', 'staff_messages.staff_conversation_id')
-                ->where('me.user_id', $user->id))
-            ->whereNull('me.left_at')
-            ->whereNull('me.archived_at')
-            ->whereNull('me.muted_at')
-            ->notWrittenBy($user->id)
-            ->where(fn ($query) => $query->whereNull('staff_messages.staff_call_id')->orWhereIn('staff_messages.body', StaffCall::MISSED_ENTRY_MARKERS))
-            ->whereRaw('staff_messages.created_at > coalesce(me.last_read_at, ?)', ['1970-01-01'])
-            ->count();
     }
 }

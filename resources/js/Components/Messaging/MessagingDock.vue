@@ -19,7 +19,7 @@ import { faComments, faSearch, faUser, faChevronLeft, faTimes, faEye, faEyeSlash
 import { faEye as faEyeSolid } from "@fas"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import Image from "@/Common/Components/Image.vue"
-import { useStaffMessaging, windowsStorageKey, isAlerting, isWorkThread, isHiddenChat, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
+import { useStaffMessaging, windowsStorageKey, isWorkThread, isHiddenChat, type StaffConversation, type StaffCoworker } from "@/Stores/staff-messaging"
 import { useTruncate } from "@/Composables/useTruncate"
 import StaffConversationPreview from "@/Components/Messaging/StaffConversationPreview.vue"
 import { chatsThatFit, placeChats } from "@/Components/Messaging/chatTabs"
@@ -183,7 +183,8 @@ const otherName = (conversation: any) => conversation?.name || others(conversati
 const otherAvatar = (conversation: any) => conversationAvatar(conversation, myId.value)
 
 const unreadOf = (ulid: string) => store.unreadOf(store.conversationByUlid(ulid))
-const isQuietUnread = (ulid: string) => unreadOf(ulid) > 0 && !isAlerting(store.conversationByUlid(ulid))
+const badgeOf = (ulid: string) => store.badgeWithSlackOf(store.conversationByUlid(ulid))
+const isQuietUnread = (ulid: string) => unreadOf(ulid) > 0 && !badgeOf(ulid)
 
 
 const MAX_SINGLE_BUBBLES = 3
@@ -193,7 +194,7 @@ const CLUSTER_POSITION_KEY = "staff-chat-bubble-cluster"
 const orderedBubbles = computed(() => [...store.openWindowsMinimised].reverse().sort((a, b) => Number(unreadOf(b.ulid) > 0) - Number(unreadOf(a.ulid) > 0)))
 const singleBubbles = computed(() => orderedBubbles.value.slice(0, MAX_SINGLE_BUBBLES))
 const overflowBubbles = computed(() => orderedBubbles.value.slice(MAX_SINGLE_BUBBLES))
-const overflowUnread = computed(() => overflowBubbles.value.reduce((total, w) => total + unreadOf(w.ulid), 0))
+const overflowUnread = computed(() => overflowBubbles.value.reduce((total, w) => total + badgeOf(w.ulid), 0))
 
 const isHoveringOverflow = ref(false)
 const isOverflowPinned = ref(false)
@@ -565,10 +566,10 @@ onUnmounted(() => {
                 </div>
                 <span
                     v-if="unreadOf(w.ulid)"
-                    :class="isQuietUnread(w.ulid) ? 'bg-gray-400' : 'bg-red-500'"
-                    class="pointer-events-none absolute -right-1 -top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10px] font-semibold leading-none text-white ring-2 ring-white"
+                    :class="isQuietUnread(w.ulid) ? 'h-3 w-3 bg-gray-400' : 'h-[18px] min-w-[18px] bg-red-500 px-1'"
+                    class="pointer-events-none absolute -right-1 -top-1 flex items-center justify-center rounded-full text-[10px] font-semibold leading-none text-white ring-2 ring-white"
                 >
-                    {{ unreadOf(w.ulid) > 99 ? "99+" : unreadOf(w.ulid) }}
+                    {{ isQuietUnread(w.ulid) ? "" : badgeOf(w.ulid) > 99 ? "99+" : badgeOf(w.ulid) }}
                 </span>
                 <button
                     type="button"
@@ -631,7 +632,7 @@ onUnmounted(() => {
                                         <span class="block truncate text-sm" :class="unreadOf(w.ulid) ? 'font-semibold text-gray-900' : 'text-gray-700'">{{ otherName(store.conversationByUlid(w.ulid)) }}</span>
                                         <span class="block truncate text-xs text-gray-500">{{ lastMessagePreview(store.conversationByUlid(w.ulid)?.last_message ?? null) }}</span>
                                     </span>
-                                    <span v-if="unreadOf(w.ulid)" class="flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-red-500 px-1 text-xxs font-semibold text-white">{{ unreadOf(w.ulid) }}</span>
+                                    <span v-if="badgeOf(w.ulid)" class="flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full bg-red-500 px-1 text-xxs font-semibold text-white">{{ badgeOf(w.ulid) }}</span>
                                 </button>
                                 <button
                                     type="button"

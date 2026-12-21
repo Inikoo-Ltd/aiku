@@ -10,7 +10,7 @@ import { ref } from "vue"
 interface SlackSearchResult {
     id: number
     channel: { id: number; name: string | null }
-    author: { name: string | null; avatar: Record<string, string> | null; is_bot: boolean }
+    author: { name: string | null; avatar: Record<string, string> | null; is_bot: boolean; user_id?: number | null }
     sent_at: string
     is_reply: boolean
     segments: { text: string; hit: boolean }[]
@@ -50,6 +50,7 @@ import DatePicker from "primevue/datepicker"
 import Checkbox from "primevue/checkbox"
 import { ctrans } from "@/Composables/useTrans"
 import { useFormatTime } from "@/Composables/useFormatTime"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import TicketUserAvatar from "@/Components/Tickets/TicketUserAvatar.vue"
 
@@ -283,7 +284,7 @@ const groups = computed(() => {
                                 <TicketUserAvatar :name="result.author.name" :avatar="result.author.avatar" size="lg" class="!rounded-lg" />
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-baseline gap-x-2">
-                                        <span class="truncate text-[15px] font-black" :class="!result.author.name && 'italic text-[#616061]'">{{ result.author.name ?? ctrans("Unknown person") }}</span>
+                                        <span class="truncate text-[15px] font-black" :class="!result.author.name && 'italic text-[#616061]'">{{ result.author.name ? nameFor(result.author.user_id, result.author.name) : ctrans("Unknown person") }}</span>
                                         <span v-if="result.author.is_bot" class="shrink-0 rounded-sm bg-[#1d1c1d]/[.13] px-1 text-[10px] font-bold uppercase leading-4 text-[#616061]">{{ ctrans("App") }}</span>
                                         <span class="shrink-0 whitespace-nowrap text-xs text-[#616061]">{{ useFormatTime(result.sent_at, { formatTime: "short-datetime" }) }}</span>
                                         <span v-if="result.is_reply" class="shrink-0 whitespace-nowrap text-xs text-[#616061]">· {{ ctrans("in a thread") }}</span>

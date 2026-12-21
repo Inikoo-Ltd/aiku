@@ -141,6 +141,10 @@ describe('staff messaging', function () {
         $second = $conversation->messages()->create(['user_id' => $this->user->id, 'body' => 'And again']);
         expect(array_values($push())[0]['unread'])->toBe($payload['unread'] + 1);
 
+        $this->otherUser->updateQuietly(['settings' => [...($this->otherUser->settings ?? []), 'chat_nicknames' => [$this->user->id => 'Boss']]]);
+        expect(array_values($push())[0]['title'])->toBe('New message from Boss');
+        $this->otherUser->updateQuietly(['settings' => Arr::except($this->otherUser->settings, 'chat_nicknames')]);
+
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['muted_at' => now()]);
         expect($push())->toBe([]);
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['muted_at' => null]);
@@ -752,6 +756,53 @@ describe('staff messaging', function () {
         $first->release();
     });
 
+    test('the unread number counts every message in chats with people, only mentions elsewhere, and nothing muted; the list and the push agree', function () {
+        Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationRead::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $reader = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+        $chat   = fn (array $people, array $changes = []) => tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => $people]))->update($changes);
+        $write  = fn ($conversation, string $body, array $mentions = []) => $conversation->messages()->create(['user_id' => $this->user->id, 'body' => $body, 'mentions' => $mentions]);
+        $direct = $chat([$reader->id]);
+        $group  = $chat([$reader->id, $this->otherUser->id]);
+        $desk   = $chat([$reader->id, $this->otherUser->id], ['name' => 'Packing tips']);
+        $ops    = $chat([$reader->id, $this->otherUser->id], ['context_type' => 'Order', 'context_id' => 0, 'name' => 'SO-77']);
+        $muted  = $chat([$reader->id, User::factory()->create(['group_id' => $this->user->group_id])->id]);
+        foreach ([$direct, $group, $desk, $ops, $muted] as $conversation) {
+            $conversation->update(['last_message_at' => now()]);
+            $write($conversation, 'one');
+            $write($conversation, 'two');
+        }
+        $write($desk, 'for you', [$reader->id]);
+        $write($ops, 'for you', [$reader->id]);
+        $muted->participants()->updateExistingPivot($reader->id, ['muted_at' => now()]);
+
+        $rows = fn () => collect(actingAs($reader)->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data'))->pluck('badge_count', 'ulid');
+        expect($rows()->only([$direct->ulid, $group->ulid, $desk->ulid, $ops->ulid, $muted->ulid])->all())->toEqualCanonicalizing([$direct->ulid => 2, $group->ulid => 2, $desk->ulid => 1, $ops->ulid => 1, $muted->ulid => 0])
+            ->and(\App\Actions\Chat\Staff\StaffUnreadNumber::of($reader))->toBe(6)
+            ->and($rows()->sum())->toBe(6);
+    });
+
+    test('reading tells the reader\'s other apps only when something became read, and a background load reads nothing', function () {
+        Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationRead::class]);
+        $reader       = User::factory()->create(['group_id' => $this->user->group_id]);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$reader->id]]);
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => 'Hello']);
+        $messages = fn (array $query = []) => actingAs($reader)->getJson(route('grp.chat.staff.conversations.messages.index', ['staffConversation' => $conversation, ...$query]))->assertOk()->assertJsonCount(1, 'data');
+        $readAt   = fn () => $conversation->participants()->whereKey($reader->id)->first()->pivot->last_read_at;
+        $channels = fn () => Event::dispatched(\App\Events\StaffConversationRead::class)->map(fn (array $call) => collect($call[0]->broadcastOn())->map->name->all())->all();
+
+        $messages(['mark_read' => 0]);
+        expect($readAt())->toBeNull();
+        Event::assertNotDispatched(\App\Events\StaffConversationRead::class);
+
+        $messages();
+        $messages();
+        $others = 'private-grp.personal.'.$this->user->id;
+        expect($readAt())->not->toBeNull()
+            ->and($channels()[0])->toEqualCanonicalizing([$others, 'private-grp.personal.'.$reader->id])
+            ->and($channels()[1])->toBe([$others]);
+    });
+
     test('empty conversation is listed only for its creator until a message is sent', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
@@ -1165,7 +1216,7 @@ describe('staff messaging archive', function () {
         Event::assertNotDispatched(\App\Events\StaffConversationRead::class);
     });
 
-    test('reading a conversation tells the other participants when, for their read ticks', function () {
+    test('reading a conversation tells the other participants when, for their read ticks, and the reader\'s own other apps', function () {
         Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationRead::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
         $other = User::where('group_id', $this->user->group_id)->where('id', '!=', $this->user->id)->first()
@@ -1180,7 +1231,9 @@ describe('staff messaging archive', function () {
 
             return $event->conversation->is($conversation)
                 && $event->broadcastWith()['user_id'] === $other->id
-                && $channels === ['private-grp.personal.'.$this->user->id];
+                && in_array('private-grp.personal.'.$this->user->id, $channels, true)
+                && in_array('private-grp.personal.'.$other->id, $channels, true)
+                && count($channels) === 2;
         });
 
         $participants = collect((new \App\Http\Resources\Chat\StaffConversationResource($conversation->fresh()->load('participants')))->resolve()['participants']);

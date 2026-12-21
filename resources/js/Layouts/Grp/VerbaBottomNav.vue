@@ -33,9 +33,9 @@ const isSearching = computed(() => isVerbaPhoneSearchOpen.value)
 const hasCalls = computed(() => calls.enabled || !!usePage().props.staff_calls)
 const tabs = computed(() => [
     { key: "home", label: ctrans("Home"), icon: "fal fa-home", route: "grp.chat.staff.feed", roots: ["grp.chat.staff.feed"], unread: 0 },
-    { key: "ops", label: "V·Ops", icon: null, route: "grp.chat.staff.ops.index", roots: ["grp.chat.staff.ops."], unread: messaging.opsUnreadChats },
+    { key: "ops", label: "V·Ops", icon: null, route: "grp.chat.staff.ops.index", roots: ["grp.chat.staff.ops."], unread: messaging.opsUnread },
     { key: "directs", label: "Verbs", icon: "fal fa-comments", route: "grp.chat.staff.index", roots: ["grp.chat.staff.index", "grp.chat.staff.show"], unread: messaging.directsUnread },
-    { key: "desks", label: "V·Desks", icon: "fal fa-hashtag", route: "grp.chat.staff.slack.index", roots: ["grp.chat.staff.slack.", "grp.chat.staff.groups."], unread: 0 },
+    { key: "desks", label: "V·Desks", icon: "fal fa-hashtag", route: "grp.chat.staff.slack.index", roots: ["grp.chat.staff.slack.", "grp.chat.staff.groups."], unread: messaging.desksUnread },
 ])
 const moreItems = computed(() => [
     { key: "activity", label: ctrans("Activity"), icon: "fal fa-bell", route: "grp.chat.staff.activity", roots: ["grp.chat.staff.activity"], unread: verbaActivityUnread() },

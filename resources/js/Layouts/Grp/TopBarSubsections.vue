@@ -58,21 +58,10 @@ const badgeCount = (subSection: SubSection): number => {
 }
 
 const messaging = useStaffMessaging()
-const isDesk = (conversation: { type?: string; context_type?: string | null; name?: string | null; is_alerts_feed?: boolean }) => conversation.type === "group" && !conversation.context_type && !!conversation.name && !conversation.is_alerts_feed
-const verbaUnreadChats = (subSection: SubSection): number => {
-    if (subSection.root === "grp.chat.staff.ops.") {
-        return messaging.conversations.filter((conversation) => isWorkThread(conversation) && !isHiddenChat(conversation) && !conversation.is_muted && messaging.unreadOf(conversation) > 0).length
-    }
-    if (subSection.root === "grp.chat.staff.index") {
-        const directs = messaging.conversations.filter((conversation) => !isWorkThread(conversation) && !conversation.is_alerts_feed && !isDesk(conversation))
-        const withAikuChat = new Set(directs.filter((conversation) => conversation.type === "dm").flatMap((conversation) => conversation.participants.map((participant) => participant.id)))
-        const slackOnly = Object.entries(messaging.slackDirects).filter(([userId, direct]) => direct.count > 0 && !withAikuChat.has(Number(userId))).length
-        return directs.filter((conversation) => !conversation.is_muted && messaging.unreadOf(conversation) > 0).length + slackOnly
-    }
-    if (subSection.root === "grp.chat.staff.slack.") {
-        const desks = messaging.conversations.filter((conversation) => isDesk(conversation) && !conversation.my_left_at && !conversation.team?.is_archived && !conversation.is_muted && (conversation.unread_count ?? 0) > 0).length
-        return desks + messaging.slackDesks.filter((desk) => desk.unread > 0).length
-    }
+const verbaUnread = (subSection: SubSection): number => {
+    if (subSection.root === "grp.chat.staff.ops.") return messaging.opsUnread
+    if (subSection.root === "grp.chat.staff.index") return messaging.directsUnread
+    if (subSection.root === "grp.chat.staff.slack.") return messaging.desksUnread
     return 0
 }
 
@@ -169,7 +158,7 @@ const getTooltip = (subSection: SubSection) => {
             <FontAwesomeIcon v-else-if="subSection.icon" :icon="subSection.icon" fixed-width class="h-5 lg:h-3.5 w-auto group-hover:opacity-100 opacity-70" aria-hidden="true" />
             <FontAwesomeIcon v-else icon="fas fa-dot-circle" fixed-width class="h-5 lg:h-3.5" aria-hidden="true" />
             <span v-if="subSection.label" class="hidden lg:inline whitespace-nowrap">{{ subSection.label }}<span v-if="subSection.note" class="ml-1 text-xs text-gray-400">{{ subSection.note }}<FontAwesomeIcon v-if="subSection.noteIcon" :icon="subSection.noteIcon" class="ml-1" aria-hidden="true" /></span></span>
-            <span v-if="verbaUnreadChats(subSection) > 0" class="min-w-[1.25rem] rounded-full bg-gray-200 px-1.5 text-center text-xs font-semibold leading-5 text-gray-700 tabular-nums" :aria-label="ctrans(':count chats with unread messages', { count: verbaUnreadChats(subSection) })">{{ verbaUnreadChats(subSection) > 99 ? "99+" : verbaUnreadChats(subSection) }}</span>
+            <span v-if="verbaUnread(subSection) > 0" class="min-w-[1.25rem] rounded-full bg-gray-200 px-1.5 text-center text-xs font-semibold leading-5 text-gray-700 tabular-nums" :aria-label="ctrans(':count chats with unread messages', { count: verbaUnread(subSection) })">{{ verbaUnread(subSection) > 99 ? "99+" : verbaUnread(subSection) }}</span>
             <span v-if="badgeCount(subSection) > 0" class="absolute top-1.5 right-1.5">
                 <PingIcon v-tooltip="ctrans(':count waiting', { count: badgeCount(subSection) })" class="text-[7px] text-amber-500 self-start" aria-hidden="true" />
             </span>

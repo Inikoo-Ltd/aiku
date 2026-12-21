@@ -883,6 +883,67 @@ function optInPrivately(object $test): SlackConnection
     return $connection;
 }
 
+test('mark all as read covers private V·Desks too, and only=directs the Slack direct chats alone (verba-platforms.md L9)', function () {
+    Event::fake([\App\Events\BroadcastSlackChannelRead::class]);
+    optInPrivately($this);
+    $private = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "GALL{$this->s}", 'name' => "all-{$this->s}", 'is_public' => false, 'is_private' => true, 'is_member' => false]);
+    $private->members()->create(['slack_user_id' => "UWRITE{$this->s}"]);
+    $dm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    expect($private->isPrivateVisibleTo($this->writer))->toBeTrue()->and($dm->isDirectVisibleTo($this->writer))->toBeTrue();
+    $hasRead = fn (SlackChannel $channel) => \Illuminate\Support\Facades\DB::table('slack_channel_reads')->where('user_id', $this->writer->id)->where('slack_channel_id', $channel->id)->exists();
+
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.read-all'))->assertOk();
+    expect($hasRead($private))->toBeTrue()->and($hasRead($this->general))->toBeTrue()->and($hasRead($dm))->toBeFalse();
+
+    actingAs($this->writer)->postJson(route('grp.chat.staff.slack.read-all'), ['only' => 'directs'])->assertOk();
+    expect($hasRead($dm))->toBeTrue();
+    Event::assertDispatched(\App\Events\BroadcastSlackChannelRead::class, fn ($event) => in_array($dm->id, $event->channelIds ?? [], true) && !in_array($private->id, $event->channelIds, true));
+});
+
+test('a message in a Slack direct chat is pushed like a Verba one, who wrote and never what, once, to members who want it and have not read it (verba-platforms.md L1)', function () {
+    Notification::fake();
+    Event::fake([\App\Events\SlackDirectMessageChanged::class]);
+    Config::set('services.slack.team_id', 'T1');
+    optInPrivately($this);
+    $dm = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    foreach ([$this->reader, $this->writer] as $user) {
+        $user->fcmTokens()->create(['fcm_token' => 'slack-direct-'.Str::random(12), 'personal_access_token_id' => $user->createToken('phone')->accessToken->id]);
+    }
+    $write = fn (string $ts, ?string $text = 'Secret pallet words') => SlackMessage::create(['slack_channel_id' => $dm->id, 'ts' => $ts, 'slack_user_id' => "UWRITE{$this->s}", 'user_id' => $this->writer->id, 'sent_at' => now(), 'text' => $text, 'data' => $text === null ? null : ['ts' => $ts, 'text' => $text]]);
+    $chat  = App\Actions\Chat\Staff\StoreStaffConversation::run($this->writer, ['user_ids' => [$this->reader->id]]);
+    $push  = fn (SlackMessage $message) => App\Actions\Chat\Staff\PushSlackDirectMessage::make()->handle($message->id, $chat->id);
+    $count = fn () => Notification::sent($this->reader, App\Notifications\VerbaPushNotification::class)->count();
+
+    $first = $write('1900000000.000100');
+    $push($first);
+    $push($first);
+    expect($count())->toBe(1);
+    Notification::assertNotSentTo($this->writer, App\Notifications\VerbaPushNotification::class);
+    $fcm = Notification::sent($this->reader, App\Notifications\VerbaPushNotification::class)->first()->toFcm($this->reader);
+    expect($fcm['data'])->toMatchArray(['type' => 'verba', 'kind' => 'direct', 'title' => 'New message from '.$this->writer->chatName(), 'conversation' => $chat->ulid, 'slack_channel' => (string) $dm->id])
+        ->and(json_encode($fcm))->not->toContain('Secret pallet words');
+
+    $push($write('1900000000.000200', null));
+    expect($count())->toBe(1);
+
+    App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::run($this->reader, $dm);
+    $read = $write('1800000000.000300');
+    $push($read);
+    expect($count())->toBe(1);
+
+    $chat->participants()->updateExistingPivot($this->reader->id, ['muted_at' => now()]);
+    $push($write('1900000000.000400'));
+    $chat->participants()->updateExistingPivot($this->reader->id, ['muted_at' => null]);
+    $settings = $this->reader->settings;
+    $this->reader->updateQuietly(['settings' => [...($settings ?? []), 'chat_push' => ['direct' => false]]]);
+    $push($write('1900000000.000500'));
+    $this->reader->updateQuietly(['settings' => $settings]);
+    expect($count())->toBe(1);
+
+    $push($write('1900000000.000600'));
+    expect($count())->toBe(2);
+});
+
 test('an opted-in member replies, edits and deletes in a Slack DM from Verba with their own token, stored once and never broadcast; the echo adds nothing; pins work too (HELP-5214); non-members and other writes are refused, INI-593', function () {
     Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class]);
     Config::set('services.slack.team_id', 'T1');

@@ -289,7 +289,8 @@ const onSlackChannelRead = (channelId: number, ts: string | null) => {
 
 const onSlackReadElsewhere = (event: Event) => {
     const { channel_ids: channelIds, ts } = (event as CustomEvent<{ channel_ids: number[] | null; ts: string | null }>).detail
-    ;(channelIds ?? Object.keys(slackUnread.value).map(Number)).forEach((channelId) => onSlackChannelRead(channelId, ts))
+    const directIds = new Set(knownDirectChannels.value.map((channel) => channel.id))
+    ;(channelIds ?? Object.keys(slackUnread.value).map(Number).filter((channelId) => !directIds.has(channelId))).forEach((channelId) => onSlackChannelRead(channelId, ts))
 }
 const onSlackMarkedUnread = (event: Event) => {
     const detail = (event as CustomEvent<SlackUnreadDetail>).detail
@@ -323,7 +324,7 @@ const markAllSlackChannelsRead = async () => {
     slackReadError.value = null
     try {
         await axios.post(route("grp.chat.staff.slack.read-all"))
-        ;(knownSlackChannels.value ?? []).forEach((channel) => onSlackChannelRead(channel.id, null))
+        ;[...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value].forEach((channel) => onSlackChannelRead(channel.id, null))
     } catch {
         slackReadError.value = ctrans("The channels could not be marked as read, try again")
     }
@@ -1190,6 +1191,7 @@ onUnmounted(() => {
                             :label="ctrans('Alerts')"
                             icon="fal fa-siren-on"
                             :unread="alertsFeed.is_muted ? 0 : alertsFeed.unread_count"
+                            :mentions="store.badgeWithSlackOf(alertsFeed)"
                             :is-active="selectedUlid === alertsFeed.ulid"
                             :is-muted="alertsFeed.is_muted"
                             no-star
@@ -1209,6 +1211,7 @@ onUnmounted(() => {
                             :label="conversation.name ?? ''"
                             :team="conversation.team"
                             :unread="conversation.is_muted ? 0 : conversation.unread_count"
+                            :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             :is-muted="conversation.is_muted"
                             no-star
@@ -1266,6 +1269,7 @@ onUnmounted(() => {
                             :group-size="conversation.type === 'group' && !conversation.image ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="unreadOfConversation(conversation)"
+                            :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             is-starred
                             has-menu
@@ -1360,6 +1364,7 @@ onUnmounted(() => {
                             :group-size="conversation.type === 'group' && !conversation.image ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="unreadOfConversation(conversation)"
+                            :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             :is-starred="false"
                             has-menu
@@ -1466,6 +1471,7 @@ onUnmounted(() => {
                             :label="conversationTitle(conversation)"
                             :icon="OPS_ICONS[conversation.context_type] ?? 'fal fa-comments'"
                             :unread="conversation.unread_count"
+                            :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             no-star
                             has-menu
@@ -1538,6 +1544,7 @@ onUnmounted(() => {
                             :group-size="conversation.type === 'group' && !conversation.image ? conversation.participants.length - 1 : undefined"
                             :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                             :unread="unreadOfConversation(conversation)"
+                            :mentions="store.badgeWithSlackOf(conversation)"
                             :is-active="selectedUlid === conversation.ulid"
                             @select="selectConversation(conversation.ulid)" />
                         <div class="mx-3 h-px shrink-0 bg-[var(--desk-border)]" />
@@ -1549,6 +1556,7 @@ onUnmounted(() => {
                         :label="conversation.name ?? ''"
                         :team="conversation.team"
                         :unread="conversation.is_muted ? 0 : conversation.unread_count"
+                        :mentions="store.badgeWithSlackOf(conversation)"
                         :is-active="selectedUlid === conversation.ulid"
                         @select="selectConversation(conversation.ulid)" />
                     <DeskSidebarRow
@@ -1597,6 +1605,7 @@ onUnmounted(() => {
                         :label="conversationTitle(conversation)"
                         :icon="OPS_ICONS[conversation.context_type] ?? 'fal fa-comments'"
                         :unread="conversation.unread_count"
+                        :mentions="store.badgeWithSlackOf(conversation)"
                         :is-active="selectedUlid === conversation.ulid"
                         @select="selectConversation(conversation.ulid)" />
                     <DeskSidebarRow
@@ -1609,6 +1618,7 @@ onUnmounted(() => {
                         :group-size="conversation.type === 'group' && !conversation.image ? conversation.participants.length - 1 : undefined"
                         :user-id="conversation.type === 'dm' ? conversation.participants.find((participant) => participant.id !== myId)?.id : null"
                         :unread="unreadOfConversation(conversation)"
+                        :mentions="store.badgeWithSlackOf(conversation)"
                         :last-at="lastActivityOf(conversation) ? new Date(lastActivityOf(conversation)).toISOString() : null"
                         :is-active="selectedUlid === conversation.ulid"
                         @select="selectConversation(conversation.ulid)" />

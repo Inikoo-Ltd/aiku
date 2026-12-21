@@ -48,6 +48,14 @@ class SetStaffNickname
     }
 
     /**
+     * The name to show $reader for a person: the nickname they gave them, else $name.
+     */
+    public static function nameFor(User $reader, ?int $userId, string $name): string
+    {
+        return $userId ? self::of($reader)[$userId] ?? $name : $name;
+    }
+
+    /**
      * @return array<int, string>
      */
     public function handle(User $owner, User $colleague, ?string $nickname): array

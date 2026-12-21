@@ -39,7 +39,8 @@ class PushStaffCallInvite
         foreach ($users as $user) {
             $invite = $call->invites()->with('invitedBy')->where('user_id', $user->id)->first();
             $locale = $user->language?->code ?: 'en';
-            $caller = $invite?->invitedBy?->chatName() ?? $call->startedBy->chatName();
+            $by     = $invite?->invitedBy ?? $call->startedBy;
+            $caller = \App\Actions\Chat\Staff\SetStaffNickname::nameFor($user, $by->id, $by->chatName());
             $title  = $call->meeting->title;
 
             rescue(fn () => SendUserPushNotification::run($user, [

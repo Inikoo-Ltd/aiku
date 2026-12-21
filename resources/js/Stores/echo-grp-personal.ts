@@ -85,6 +85,14 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
     },
     actions: {
         subscribe(userID: number) {
+            const connection = (window.Echo as any)?.connector?.pusher?.connection
+            let hasDropped = false
+            connection?.bind("state_change", ({ previous, current }: { previous: string; current: string }) => {
+                if (previous === "connected") hasDropped = true
+                if (current !== "connected" || !hasDropped) return
+                hasDropped = false
+                setTimeout(() => useStaffMessaging().catchUp(), 1000 + Math.random() * 4000)
+            })
             let param = window.Echo.private("grp.personal." + userID)
                 .listen(
                     ".action-progress",
