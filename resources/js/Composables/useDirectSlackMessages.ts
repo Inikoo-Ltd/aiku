@@ -27,6 +27,7 @@ interface DirectSlackPage {
 }
 
 const LIVE_REFRESH_MS = 400
+const failedByChat = new Map<string, SlackStreamMessage[]>()
 
 /**
  * The Slack half of a direct chat (INI-635). It lives only in memory while the chat is open: Slack words never go to
@@ -82,7 +83,9 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
             if (mine !== generation) return
             channel.value = newest.channel
             sendsTo.value = newest.sends_to
-            messages.value = [...rows, ...messages.value.filter((message) => message.client_status)]
+            const waiting = messages.value.filter((message) => message.client_status)
+            const failed = (failedByChat.get(conversation) ?? []).filter((message) => !waiting.some((shown) => shown.id === message.id))
+            messages.value = [...rows, ...failed, ...waiting]
             hasOlder.value = more
         } catch {
             if (mine === generation) isFailed.value = true
@@ -182,9 +185,13 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
 
     const failSending = () => {
         messages.value = messages.value.map((message) => (message.client_status === "sending" ? { ...message, client_status: "failed" } : message))
+        const conversation = ulid()
+        if (conversation) failedByChat.set(conversation, messages.value.filter((message) => message.client_status === "failed"))
     }
     const dropMessage = (id: number) => {
         messages.value = messages.value.filter((message) => message.id !== id)
+        const conversation = ulid()
+        if (conversation) failedByChat.set(conversation, (failedByChat.get(conversation) ?? []).filter((message) => message.id !== id))
     }
 
     const newestTs = computed(() => messages.value.filter((message) => !message.client_status).at(-1)?.ts ?? null)

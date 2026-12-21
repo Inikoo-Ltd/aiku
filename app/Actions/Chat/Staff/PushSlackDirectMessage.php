@@ -57,6 +57,7 @@ class PushSlackDirectMessage
                 || strcmp((string) ($readUpTo[$user->id] ?? ''), (string) $message->ts) >= 0
                 || !$channel->isDirectVisibleTo($user))
             ->each(function (User $user) use ($message, $channel, $conversation) {
+                StaffUnreadNumber::forgetSlack($user->id);
                 if ($kind = $this->kindFor($message, $channel, $user)) {
                     $payload = $this->payload($message, $channel, $conversation, $user, $kind);
                     rescue(fn () => SendUserPushNotification::run($user, $payload), report: false);

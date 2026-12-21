@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Cache;
  */
 final class StaffUnreadNumber
 {
-    private const int SLACK_SECONDS = 30;
+    private const int SLACK_SECONDS = 300;
 
     /**
      * A chat with people, a direct one or a group without a name: every message in it counts.
@@ -57,7 +57,33 @@ final class StaffUnreadNumber
 
     public static function of(User $user): int
     {
-        return self::inVerba($user) + Cache::remember('staff-unread-number-slack:'.$user->id, self::SLACK_SECONDS, fn () => self::inSlack($user));
+        return self::inVerba($user) + Cache::remember(self::slackKey($user->id), self::SLACK_SECONDS, fn () => self::inSlack($user));
+    }
+
+    /**
+     * The Slack part is kept for a few minutes, so a message to a large group does not work it out again for everyone.
+     * Whatever changes it for one person calls this: reading, marking unread, muting, a new direct message or mention.
+     */
+    public static function forgetSlack(int $userId): void
+    {
+        Cache::forget(self::slackKey($userId));
+    }
+
+    private static function slackKey(int $userId): string
+    {
+        return 'staff-unread-number-slack:'.$userId;
+    }
+
+    /**
+     * The Slack channels of the connected V·Desks the person muted: their mentions count nowhere.
+     *
+     * @return list<int>
+     */
+    public static function mutedDeskIds(User $user): array
+    {
+        return StaffConversation::whereNotNull('slack_channel_id')
+            ->whereHas('participants', fn ($query) => $query->where('users.id', $user->id)->whereNotNull('staff_conversation_participants.muted_at'))
+            ->pluck('slack_channel_id')->map(fn ($id) => (int) $id)->values()->all();
     }
 
     private static function inVerba(User $user): int
@@ -85,10 +111,10 @@ final class StaffUnreadNumber
         $muted   = StaffConversation::where('type', 'dm')->whereHas('participants', fn ($query) => $query->where('users.id', $user->id)->whereNotNull('staff_conversation_participants.muted_at'))
             ->with('participants:id')->get()->flatMap(fn (StaffConversation $conversation) => $conversation->participants->pluck('id'))->unique()->all();
         $silent  = array_values(array_intersect_key(StaffConversationResource::slackDirectMap($user), array_flip($muted)));
-        $directs = SlackChannel::directVisibleTo($user)->whereNotIn('id', $silent)->pluck('id')->all();
-        $desks   = SlackChannel::readableBy($user)->whereNull('direct_type')->pluck('id')->all();
+        $directs = SlackChannel::directVisibleTo($user)->where('is_archived', false)->whereNotIn('id', $silent)->pluck('id')->all();
+        $desks   = SlackChannel::readableBy($user)->whereNull('direct_type')->whereNotIn('id', self::mutedDeskIds($user))->pluck('id')->all();
+        $counts  = GetSlackChannelUnreadCounts::make()->handle($user, [...$directs, ...$desks]);
 
-        return collect(GetSlackChannelUnreadCounts::make()->handle($user, $directs))->sum('count')
-            + collect(GetSlackChannelUnreadCounts::make()->handle($user, $desks))->sum('mentions');
+        return collect($directs)->sum(fn ($id) => $counts[$id]['count'] ?? 0) + collect($desks)->sum(fn ($id) => $counts[$id]['mentions'] ?? 0);
     }
 }

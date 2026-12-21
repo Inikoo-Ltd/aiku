@@ -27,7 +27,7 @@ class GetSlackDeskUnread
     use AsAction;
 
     /**
-     * @return array{desks: list<array{id: int, name: string|null, is_private: bool, is_starred: bool, unread: int, mentions: int}>, live_channel: string|null, live_team_channels: list<string>}
+     * @return array{desks: list<array{id: int, name: string|null, is_private: bool, is_starred: bool, is_muted: bool, unread: int, mentions: int}>, live_channel: string|null, live_team_channels: list<string>}
      */
     public function handle(User $user): array
     {
@@ -43,6 +43,7 @@ class GetSlackDeskUnread
             'name'       => $channel['name'],
             'is_private' => $isPrivate,
             'is_starred' => isset($starred['slack-'.$channel['id']]),
+            'is_muted'   => $channel['is_muted'],
             'unread'     => $channel['unread_count'],
             'mentions'   => $channel['unread_mentions'],
         ];

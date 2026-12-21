@@ -11,6 +11,7 @@ namespace App\Actions\Chat\Staff\Slack;
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\SetStaffNickname;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
 use App\Models\Chat\SlackChannel;
@@ -51,7 +52,7 @@ class PushSlackPublicMentions
                 || in_array((string) $message->slack_user_id, SlackChannel::linkedSlackIds($user), true)
                 || $user->isFocusing()
                 || !PushStaffMessage::choicesOf($user)[PushStaffMessage::MENTION])
-            ->filter(fn (User $user) => $channel->isVisibleTo($user) && Cache::add('slack-public-mention:'.$message->id.':'.$user->id, true, now()->addWeek()))
+            ->filter(fn (User $user) => $channel->isVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true) && Cache::add('slack-public-mention:'.$message->id.':'.$user->id, true, now()->addWeek()))
             ->each(function (User $user) use ($message, $author, $authorName) {
                 $payload = [
                     ...PushStaffMessage::words($user, PushStaffMessage::MENTION, $author ? SetStaffNickname::nameFor($user, $author->id, $authorName) : $authorName),

@@ -270,6 +270,7 @@ class ShowStaffSlackChannels extends OrgAction
         $avatars      = $direct ? self::directAvatars($channels->modelKeys(), $user) : [];
         $directPlaces = $direct ? $channels->pluck('slack_team_id')->unique()->mapWithKeys(fn (?string $teamId) => [$teamId ?? '' => SlackWorkspace::forTeam($teamId)?->displayName()])->all() : [];
         $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
+        $mutedIds     = $direct ? [] : array_flip(\App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIds($user));
         $closedIds    = $direct ? array_flip(self::closedDirectIds($channels->modelKeys())) : [];
 
         return collect($channels->map(fn (SlackChannel $channel) => ['channel' => $channel, 'last_message_at' => $channel->last_message_at, 'name' => $channel->name])->all())
@@ -290,7 +291,8 @@ class ShowStaffSlackChannels extends OrgAction
                 'in_list'         => !$public || (bool) $channel->in_list,
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,
                 'unread_count'    => $reads[$channel->id]['count'] ?? 0,
-                'unread_mentions' => $reads[$channel->id]['mentions'] ?? 0,
+                'unread_mentions' => isset($mutedIds[$channel->id]) ? 0 : $reads[$channel->id]['mentions'] ?? 0,
+                'is_muted'        => isset($mutedIds[$channel->id]),
                 'last_read_ts'    => $reads[$channel->id]['last_read_ts'] ?? null,
             ])
             ->values()

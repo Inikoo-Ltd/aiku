@@ -14,6 +14,7 @@ import Popover from "primevue/popover"
 import StaffPeoplePicker, { type PickedPerson } from "@/Components/Messaging/Call/StaffPeoplePicker.vue"
 import Select from "primevue/select"
 import ToggleSwitch from "primevue/toggleswitch"
+import { notify } from "@kyvg/vue3-notification"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import Button from "@/Components/Elements/Buttons/Button.vue"
 import StaffCallTrack from "@/Components/Messaging/Call/StaffCallTrack.vue"
@@ -655,7 +656,10 @@ const runMedia = async (kind: "microphone" | "camera" | "screen", action: () => 
     bump()
 }
 
-const toggleMicrophone = () => runMedia("microphone", () => room.value!.localParticipant.setMicrophoneEnabled(!local.value.microphone, chosenDevice.audioinput ? { deviceId: chosenDevice.audioinput } : undefined))
+const toggleMicrophone = async () => {
+    await runMedia("microphone", () => room.value!.localParticipant.setMicrophoneEnabled(!local.value.microphone, chosenDevice.audioinput ? { deviceId: chosenDevice.audioinput } : undefined))
+    if (isCleaningWaiting && local.value.microphone) await saveMicrophoneCleaning()
+}
 const othersInCall = () => room.value?.remoteParticipants.size ?? Math.max(call.value.present_user_ids.length - 1, 1)
 
 const cameraOptions = () => {
@@ -710,6 +714,7 @@ const flipCamera = () => runMedia("camera", async () => {
 
 const toggleCamera = async () => {
     if (!local.value.camera && !isDirect.value && !isGuest.value && !(await store.checkCamera(ctrans("Turn on your camera"), true))) return
+    if (isLeaving || !room.value) return
     await runMedia("camera", () => (local.value.camera ? room.value!.localParticipant.setCameraEnabled(false) : startCamera()))
 }
 const toggleScreen = () => runMedia("screen", () => room.value!.localParticipant.setScreenShareEnabled(!local.value.screen, {
@@ -778,12 +783,14 @@ const microphoneCleaningOptions = computed(() => [
     { key: "echoCancellation" as const, label: ctrans("Echo cancellation") },
     { key: "autoGainControl" as const, label: ctrans("Automatic volume") },
 ])
+let isCleaningWaiting = false
 const saveMicrophoneCleaning = async () => {
     rememberMicrophoneCleaning({ ...microphoneCleaning })
     const lkRoom = room.value
     if (!lkRoom) return
     lkRoom.options.audioCaptureDefaults = { ...lkRoom.options.audioCaptureDefaults, ...microphoneCleaning }
     const track = lkRoom.localParticipant.getTrackPublication(livekit!.Track.Source.Microphone)?.audioTrack
+    isCleaningWaiting = !!track && !local.value.microphone
     if (!track || !local.value.microphone) return
     try {
         await track.restartTrack({ ...lkRoom.options.audioCaptureDefaults, ...(chosenDevice.audioinput ? { deviceId: chosenDevice.audioinput } : {}) })
@@ -894,7 +901,8 @@ const connect = async () => {
             if (isLeaving) return
             if (reason === livekit!.DisconnectReason.DUPLICATE_IDENTITY) {
                 store.active = null
-                store.error = { conversationUlid: call.value.conversation_ulid, text: ctrans("You joined this call somewhere else, so it moved there.") }
+                store.hasMoved = true
+                notify({ title: ctrans("Call"), text: ctrans("You joined this call somewhere else, so it moved there."), type: "info" })
                 return
             }
             if ([livekit!.DisconnectReason.PARTICIPANT_REMOVED, livekit!.DisconnectReason.ROOM_DELETED].includes(reason as number)) {
@@ -965,6 +973,7 @@ watch(() => [call.value.ended_at, call.value.present_user_ids.join(","), call.va
 })
 
 onMounted(() => {
+    store.hasMoved = false
     checkCallBackgroundSupport()
     loadUploadedBackground()
     window.addEventListener("beforeunload", warnBeforeUnload)
@@ -985,6 +994,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+    if (store.cameraCheck?.isInCall) store.cameraCheck.choose(null)
     window.removeEventListener("beforeunload", warnBeforeUnload)
     window.removeEventListener("pagehide", leaveOnPageHide)
     window.removeEventListener("resize", keepPanelOnScreen)
@@ -1023,7 +1033,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
         <div v-if="isPhone && isMinimised" class="call-bar flex min-h-[44px] items-center bg-green-700 pt-[env(safe-area-inset-top)] text-sm">
             <button type="button" class="flex h-11 min-w-0 flex-1 items-center gap-2 px-3 text-left" :aria-label="ctrans('Back to the call')" @click="isMinimised = false">
                 <FontAwesomeIcon icon="fal fa-chevron-down" fixed-width aria-hidden="true" />
-                <span class="min-w-0 flex-1 truncate">{{ isWaitingForAnswer ? ctrans("Calling…") : connection === "reconnecting" ? ctrans("Reconnecting…") : callTitle }}</span>
+                <span class="min-w-0 flex-1 truncate">{{ isWaitingForAnswer ? ctrans("Calling…") : connection === "reconnecting" ? ctrans("Reconnecting…") : connection === "lost" ? ctrans("The call dropped. Rejoin to carry on.") : callTitle }}</span>
                 <span v-if="recordingBy" class="h-2 w-2 shrink-0 animate-pulse rounded-full bg-red-500" :aria-label="ctrans('Recording')" />
                 <span v-if="call.guests_waiting.length" class="shrink-0 truncate text-xs">{{ ctrans(":name wants to join", { name: call.guests_waiting[0].name }) }}</span>
             </button>
@@ -1189,6 +1199,13 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                         <FontAwesomeIcon v-if="chosenDevice[group.kind] === option.value" icon="fal fa-check" class="text-green-400" fixed-width aria-hidden="true" />
                     </button>
                     <p v-if="!group.options.length" class="py-2 text-gray-400">{{ group.empty }}</p>
+                </div>
+                <div>
+                    <h2 class="text-xs text-gray-400">{{ ctrans("Microphone") }}</h2>
+                    <label v-for="option in microphoneCleaningOptions" :key="option.key" class="flex min-h-[44px] w-full items-center justify-between gap-2 border-b border-white/10">
+                        {{ option.label }}
+                        <ToggleSwitch v-model="microphoneCleaning[option.key]" @update:model-value="saveMicrophoneCleaning" />
+                    </label>
                 </div>
                 <div v-if="callBackground.isSupported" class="flex flex-col gap-1">
                     <h2 class="text-xs text-gray-400">{{ ctrans("Background") }}</h2>

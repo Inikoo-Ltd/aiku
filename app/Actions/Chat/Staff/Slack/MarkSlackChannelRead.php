@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Events\BroadcastSlackChannelRead;
 use App\Models\Chat\SlackChannel;
 use App\Models\SysAdmin\User;
@@ -50,6 +51,7 @@ class MarkSlackChannelRead
             ON CONFLICT (user_id, slack_channel_id) DO UPDATE SET last_read_ts = greatest(slack_channel_reads.last_read_ts, excluded.last_read_ts), updated_at = now()',
             [$user->id, $slackChannel->id, $ts, $slackChannel->id]
         );
+        StaffUnreadNumber::forgetSlack($user->id);
     }
 
     /**
@@ -76,6 +78,7 @@ class MarkSlackChannelRead
             ON CONFLICT (user_id, slack_channel_id) $onConflict",
             [$user->id, ...$slackChannelIds]
         );
+        StaffUnreadNumber::forgetSlack($user->id);
     }
 
     public function asController(SlackChannel $slackChannel, ActionRequest $request): array

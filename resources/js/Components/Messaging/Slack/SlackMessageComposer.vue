@@ -21,7 +21,7 @@ import { formatBytes } from "@/Composables/useUploadLimits"
 import { useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
 import { useMessageKey } from "@/Components/Messaging/messageKeys"
-import { heldFiles, loadDraft, saveDraft, UPLOADED_FILE_KEPT_MS } from "@/Components/Messaging/deskDrafts"
+import { heldFiles, loadDraft, saveDraft, unsentVoices, UPLOADED_FILE_KEPT_MS, type UnsentVoice } from "@/Components/Messaging/deskDrafts"
 import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
 import ScheduledMessagesDialog from "@/Components/Messaging/ScheduledMessagesDialog.vue"
@@ -308,7 +308,10 @@ onMounted(() => {
     dropTarget?.addEventListener("dragover", onDragOver)
     dropTarget?.addEventListener("drop", onDrop)
 })
+let isGone = false
+const keepText = (channelId: number, threadTs: string | null, body: string) => saveDraft(channelId, threadTs, [loadDraft(channelId, threadTs), body].filter((part) => part.trim()).join("\n"))
 onBeforeUnmount(() => {
+    isGone = true
     holdFiles(props.channelId, props.threadTs)
     dropTarget?.removeEventListener("dragover", onDragOver)
     dropTarget?.removeEventListener("drop", onDrop)
@@ -330,14 +333,14 @@ const transcribe = async (file: File): Promise<string> => {
     }
 }
 
-const unsentVoice = ref<{ file: File; key: string; channelId: number; threadTs: string | null } | null>(null)
-const hasUnsentVoiceHere = computed(() => unsentVoice.value?.channelId === props.channelId && unsentVoice.value.threadTs === (props.threadTs ?? null))
-const sendVoice = async (file: File, again: typeof unsentVoice.value = null) => {
+const unsentVoice = computed(() => unsentVoices.value.find((voice) => voice.channelId === props.channelId && voice.threadTs === (props.threadTs ?? null)) ?? null)
+const dropUnsentVoice = (key: string) => (unsentVoices.value = unsentVoices.value.filter((voice) => voice.key !== key))
+const sendVoice = async (file: File, again: UnsentVoice | null = null) => {
     if (sending.value) return
     sending.value = true
     error.value = null
     const sentTo = again ?? { file, key: crypto.randomUUID() as string, channelId: props.channelId, threadTs: props.threadTs ?? null }
-    unsentVoice.value = null
+    dropUnsentVoice(sentTo.key)
     try {
         const form = new FormData()
         form.append("file", file)
@@ -359,7 +362,7 @@ const sendVoice = async (file: File, again: typeof unsentVoice.value = null) => 
             error.value = ctrans("Slack has not shown the voice message yet. Check the channel before sending again.")
         }, PENDING_MESSAGE_SECONDS * 1000)
     } catch (e: any) {
-        unsentVoice.value = sentTo
+        unsentVoices.value = [...unsentVoices.value, sentTo]
         error.value = uploadErrorOf(e)
     } finally {
         sending.value = false
@@ -450,7 +453,7 @@ const send = async (notifyEveryone = false) => {
         offerConnect.value = Boolean(data.stand_in && props.write.connect_url)
         editorRef.value?.focus()
     } catch (e: any) {
-        const isStillHere = sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)
+        const isStillHere = !isGone && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)
         if (isStillHere && e?.response?.status === 422 && e?.response?.data?.errors?.notify_everyone) {
             if (!hasFiles) {
                 emit("unsent")
@@ -459,12 +462,12 @@ const send = async (notifyEveryone = false) => {
             confirmingEveryone.value = true
             return
         }
-        if (!hasFiles && props.embedded) {
+        if (!hasFiles && !isStillHere) {
+            keepText(sentFrom.channelId, sentFrom.threadTs, typed)
+        } else if (!hasFiles && props.embedded) {
             quickKeys.set(`${sentFrom.channelId}:${typed}`, idempotencyKey)
             messageKey.clear()
             emit("failed")
-        } else if (!hasFiles && !isStillHere) {
-            saveDraft(sentFrom.channelId, sentFrom.threadTs, typed)
         } else if (!hasFiles && !text.value.trim()) {
             text.value = typed
             await nextTick()
@@ -516,7 +519,19 @@ const schedule = async (local: string, notifyEveryone = false) => {
 }
 
 const quickKeys = new Map<string, string>()
-const sendText = async (body: string) => {
+const textToConfirm = ref<string | null>(null)
+const sendConfirmedText = () => {
+    const body = textToConfirm.value
+    textToConfirm.value = null
+    confirmingEveryone.value = false
+    if (body) sendText(body, true)
+}
+watch(confirmingEveryone, (isAsking) => {
+    if (isAsking || !textToConfirm.value) return
+    insertText(textToConfirm.value)
+    textToConfirm.value = null
+})
+const sendText = async (body: string, notifyEveryone = false) => {
     if (sending.value) return
     sending.value = true
     error.value = null
@@ -526,10 +541,20 @@ const sendText = async (body: string) => {
     quickKeys.set(claim, key)
     emit("sending", body)
     try {
-        const { data } = await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel }), { text: body, idempotency_key: key })
+        const { data } = await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel }), { text: body, idempotency_key: key, notify_everyone: notifyEveryone })
         quickKeys.delete(claim)
         emit("sent", data)
     } catch (e: any) {
+        if (isGone || slackChannel !== props.channelId) {
+            keepText(slackChannel, null, body)
+            return
+        }
+        if (!notifyEveryone && e?.response?.status === 422 && e?.response?.data?.errors?.notify_everyone) {
+            emit("unsent")
+            textToConfirm.value = body
+            confirmingEveryone.value = true
+            return
+        }
         emit("failed")
         error.value = e?.response?.status === 429
             ? ctrans("You are sending too fast. Try again in a moment.")
@@ -651,9 +676,12 @@ const editLast = () => {
                 <button v-if="scheduledWaiting || scheduledFailed" type="button" class="whitespace-nowrap text-xs hover:underline" :class="scheduledFailed ? 'text-red-600' : 'text-gray-500'" @click="showScheduled = true">
                     {{ scheduledFailed ? ctrans(":count not sent", { count: String(scheduledFailed) }) : ctrans(":count scheduled", { count: String(scheduledWaiting) }) }}
                 </button>
-                <p v-if="error" class="ml-auto text-xs text-red-600" role="alert">
-                    {{ error }}
-                    <button v-if="unsentVoice && hasUnsentVoiceHere" type="button" class="font-semibold underline" @click="sendVoice(unsentVoice.file, unsentVoice)">{{ ctrans("Try again") }}</button>
+                <p v-if="error || unsentVoice" class="ml-auto text-xs text-red-600" role="alert">
+                    {{ error ?? ctrans("The voice message was not sent. Try again.") }}
+                    <template v-if="unsentVoice">
+                        <button type="button" class="font-semibold underline" :disabled="sending" @click="sendVoice(unsentVoice.file, unsentVoice)">{{ ctrans("Try again") }}</button>
+                        <button type="button" class="ml-2 underline" :disabled="sending" @click="dropUnsentVoice(unsentVoice.key); error = null">{{ ctrans("Delete") }}</button>
+                    </template>
                 </p>
                 <p v-else-if="scheduledNotice" class="ml-auto text-xs text-gray-600" role="status">
                     {{ scheduledNotice }}
@@ -670,7 +698,7 @@ const editLast = () => {
                     <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="confirmingEveryone = false; pendingScheduleAt = null">
                         <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
                     </Button>
-                    <Button type="primary" full :label="ctrans('Notify everyone')" @click="pendingScheduleAt ? schedule(pendingScheduleAt, true) : send(true)">
+                    <Button type="primary" full :label="ctrans('Notify everyone')" @click="textToConfirm ? sendConfirmedText() : pendingScheduleAt ? schedule(pendingScheduleAt, true) : send(true)">
                         <template #icon><FontAwesomeIcon icon="fal fa-check" fixed-width aria-hidden="true" /></template>
                     </Button>
                 </div>

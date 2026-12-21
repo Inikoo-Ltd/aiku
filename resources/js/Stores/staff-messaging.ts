@@ -192,6 +192,7 @@ export interface SlackDesk {
     name: string | null
     is_private: boolean
     is_starred: boolean
+    is_muted?: boolean
     unread: number
     mentions: number
 }
@@ -366,6 +367,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         savedTabs: [] as SavedTab[],
         tabCentres: {} as Record<string, number>,
         slackDirects: {} as Record<string, { channel_id: number; count: number }>,
+        slackOtherDirects: [] as { channel_id: number; count: number }[],
         slackDesks: [] as SlackDesk[],
         slackDesksFetched: false,
         slackDeskLive: { channel: null as string | null, teams: [] as string[] },
@@ -394,7 +396,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         },
         slackUnread(): number {
             const muted = new Set(this.conversations.filter((conversation) => conversation.is_muted).map((conversation) => this.slackDirectOf(conversation)?.channel_id))
-            return Object.values(this.slackDirects).reduce((sum, direct) => sum + (muted.has(direct.channel_id) ? 0 : direct.count), 0)
+            return Object.values(this.slackDirects).reduce((sum, direct) => sum + (muted.has(direct.channel_id) ? 0 : direct.count), 0) + this.slackOtherDirects.reduce((sum, direct) => sum + direct.count, 0)
         },
         badgeWithSlackOf(): (conversation: StaffConversation | null | undefined) => number {
             return (conversation) => (!conversation || conversation.is_muted ? 0 : badgeOf(conversation) + (this.slackDirectOf(conversation)?.count ?? 0))
@@ -521,6 +523,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             try {
                 const { data } = await axios.get(route("grp.chat.staff.slack.direct-unread"), { headers: { "X-Background-Request": "1" } })
                 this.slackDirects = data.people ?? {}
+                this.slackOtherDirects = data.others ?? []
             } catch { }
             this.tabUnreadVerbs()
         },
@@ -536,13 +539,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
         },
 
-        countSlackDesk(channelId: number, ts: string, kind: string) {
+        countSlackDesk(channelId: number, ts: string, kind: string, isMention = false) {
             const desk = this.slackDesks.find((candidate) => candidate.id === channelId)
             if (!desk) return
             const counted = this.slackDeskCounted[channelId] ?? []
             if (kind === "new" && !counted.includes(ts)) {
                 this.slackDeskCounted[channelId] = [...counted, ts]
                 desk.unread++
+                if (isMention && !desk.is_muted) desk.mentions++
             } else if (kind === "deleted" && counted.includes(ts)) {
                 this.slackDeskCounted[channelId] = counted.filter((countedTs) => countedTs !== ts)
                 desk.unread = Math.max(0, desk.unread - 1)
@@ -550,7 +554,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
         },
 
         clearSlackDirect(channelId: number) {
-            const direct = Object.values(this.slackDirects).find((candidate) => candidate.channel_id === channelId)
+            const direct = [...Object.values(this.slackDirects), ...this.slackOtherDirects].find((candidate) => candidate.channel_id === channelId)
             if (!direct?.count) return
             direct.count = 0
             this.tabUnreadVerbs()
@@ -1380,6 +1384,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             conversation.is_muted = isMuted
             try {
                 await axios.post(route("grp.chat.staff.conversations.mute", ulid), { is_muted: isMuted })
+                if (conversation.slack_attached) window.dispatchEvent(new CustomEvent("verba:slack-desks-changed"))
+                if (conversation.slack_attached && this.slackDesksFetched) this.loadSlackDesks()
             } catch {
                 conversation.is_muted = !isMuted
             }

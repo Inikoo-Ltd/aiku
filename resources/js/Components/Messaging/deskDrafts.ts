@@ -7,6 +7,15 @@ const ownPrefix = (kind: "slack" | "verba" = "slack") => `${PREFIX}${kind}:${use
 
 const keys = ref<string[]>([])
 
+export interface UnsentVoice {
+    file: File
+    key: string
+    channelId: number
+    threadTs: string | null
+}
+
+export const unsentVoices = ref<UnsentVoice[]>([])
+
 const storage = (): Storage | null => {
     try {
         return window.localStorage

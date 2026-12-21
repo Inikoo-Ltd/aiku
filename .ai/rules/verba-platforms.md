@@ -91,15 +91,15 @@ Louis, 21 Dec 2026, section 2 of the review of that day (the numbers are the rev
 | L6 | Coming back to an open chat | It is marked read at that moment |
 | L7 | After losing the connection | The lists and the open chat are loaded again, without marking read unless L5 holds |
 | L8 | Read in one app | Cleared in the others at once: `staff-conversation-read` also goes to the reader. Only when nothing newer than `last_read_at` arrived, and never for a chat kept unread by hand there |
-| L9 | Mark all as read | aiku marks every V·Desk the person may read, private ones too (`slack-read-all`), or with `only=directs` their Slack direct chats. An app never shows as read what it did not send |
+| L9 | Mark all as read | aiku marks every V·Desk the person may read, private ones too (`slack-read-all`), or with `only=directs` their Slack direct chats. An app never shows as read what it did not send The button covers V·Desks kept in Verba too, which each app reads one by one. |
 | L10 | What causes a pop-up | The choices of L4, as the pushes do: direct chats `direct`, group chats and V·Desks kept in Verba `group`, a mention `mention`, also one in a Slack V·Desk, public (`PushSlackPublicMentions`) or private (`NotifySlackPrivateMentions`), on phones too. A V·Ops chat only when mentioned. Never a call that was answered, your own message, a muted chat or the chat you are looking at |
 | L11 | The @ mark on a new mention | At once, from the message's own `mentions`. `mentioned_me` in a live message is about the sender, never use it there |
 | L12 | V·Desks a Verba admin hid, and Slack chats closed in Slack | Not listed (`in_list` false, `is_closed`), unless starred, open or unread (INI-595) |
 | L13 | One colleague, one line | The Verba chat and the Slack direct chat with the same person are one row, with both counts added |
 | L14 | Where a chat is listed | V·Desks: every named chat, invite-only or open, V·Teams and Slack channels. Verbs: direct chats and groups without a name. V·Ops: chats about a record or task. Private means invite-only |
-| L15 | Mute | Only on chats kept in Verba. aiku has no mute for Slack, so it is not offered there |
+| L15 | Mute | Only on chats kept in Verba. aiku has no mute for Slack, so it is not offered there A V·Desk connected to Slack takes the mute of its Verba chat (see L17). |
 | L16 | Who is online | Active within 15 minutes. Do not disturb and quiet hours show their own mark (`quiet_until`), as in `useStaffPresence.ts` |
-| L17 | The unread number (app icon, tabs, rows) | Messages in Verbs, in Verba and Slack, plus messages that mention you in V·Desks and V·Ops. aiku counts a Verba chat in `badge_count`; a Slack direct chat adds its unread messages, a Slack V·Desk its mentions. Muted chats add nothing. Other unread chats are bold, without a number |
+| L17 | The unread number (app icon, tabs, rows) | Messages in Verbs, in Verba and Slack, plus messages that mention you in V·Desks and V·Ops. aiku counts a Verba chat in `badge_count`; a Slack direct chat adds its unread messages, a Slack V·Desk its mentions. Muted chats add nothing, also the Slack side of a muted V·Desk connected to Slack (`is_muted` on its row, `StaffUnreadNumber::mutedDeskIds`), which causes no notification either. aiku keeps the Slack part for 5 minutes per person and forgets it on a read, a mute, a new direct message or a mention (`StaffUnreadNumber::forgetSlack`). Other unread chats are bold, without a number `GetSlackDirectUnread` gives the Slack direct chats without an aiku person as `others`; archived ones never count. |
 | L18 | Names | The nickname the reader gave, then the person's own chat nickname, then the full name: in lists, messages, search, pop-ups and pushes |
 | L19 | Signing out | Nothing of the last person stays on the device or on screen: chats, names, counts, notifications |
 
@@ -108,7 +108,7 @@ Louis, 21 Dec 2026, section 3 of the review of that day (the numbers are the rev
 
 | No. | Subject | Decided |
 | --- | --- | --- |
-| C1 | Joining the same call on a second device | The first device closes its own call screen and says the call moved. It never posts `leave`, which would end the call for the other person |
+| C1 | Joining the same call on a second device | The first device closes its own call screen and says the call moved. It never posts `leave`, which would end the call for the other person The web keeps this in `staff-calls.ts` (`hasMoved`). |
 | C2 | Being called into a running call or meeting | Rings on every device of the person like a normal call, also phones (`PushStaffCallInvite` sends the app push too, with `is_meeting` and `meeting_code`), however long the call has run. The ring stops everywhere once the person joins on one device or the call ends (`PushStaffCallInvite::stopRinging`), and the same invite never rings twice |
 | C3 | New private V·Desk | Kept in Verba: `POST conversations` with a name (INI-703). Never a Slack channel |
 | C4 | Do not disturb and ringing | A call never rings for someone in `silenced_user_ids` (INI-476). aiku sends that list until the call ends, also after it is answered, because people can still be called into it |
@@ -167,3 +167,4 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Ticks: iPhone draws one tick, a circled tick and a blue circled tick instead of one, two and two blue. The three states mean the same (M12) | iOS | Its own icons, since before the rule |
 | A message that failed: the web, Desktop and iPhone show it in the chat with Try again; Android keeps it in the box with the reason (voice notes and GIFs as a line above the box with Try again). Nothing is lost in either (M4) | Android | Layout |
 | A forwarded file over 25 MB is refused when the chat goes to Slack, with the reason shown | aiku, so all four | `ForwardStaffMessage` sends inside the request; larger files need the queued upload (`UploadSlackLargeFile`) |
+| A new Slack message: Android, the web and Desktop count it on the device; iPhone reloads its lists. The numbers are the same, the iPhone asks aiku more often | iOS | Only Android was changed on 21 Dec 2026 |

@@ -54,7 +54,7 @@ import { useLayoutStore } from "@/Stores/layout"
 import { deskShortcutList, isMac, useDeskShortcuts } from "@/Composables/useDeskShortcuts"
 import SlackChannelStream, { type SlackChannelHeader, type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackChannelStream.vue"
 import SlackMessageSearch from "@/Components/Messaging/Slack/SlackMessageSearch.vue"
-import { FETCHED_SLACK_LIVE, fetchSlackLive, isInSlackStream, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import { FETCHED_SLACK_LIVE, fetchSlackLive, isInSlackStream, mentionsMe, reloadSlack, useSlackLive, useSlackLiveMany, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import TieredMenu from "primevue/tieredmenu"
 import ChatCategoryHeading from "@/Components/Messaging/ChatCategoryHeading.vue"
 import NewChatCategoryDialog from "@/Components/Messaging/NewChatCategoryDialog.vue"
@@ -65,6 +65,7 @@ import type { Image as ImageProxy } from "@/types/Image"
 library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar)
 
 interface SlackChannelListItem {
+    is_muted?: boolean
     other_user_id?: number | null
     avatar?: ImageProxy | null
     slack_workspace?: string | null
@@ -241,8 +242,14 @@ watch([knownSlackChannels, knownPrivateChannels, knownDirectChannels], ([channel
     slackUnread.value = Object.fromEntries([...(channels ?? []), ...privates, ...directs].map((channel) => [channel.id, { count: channel.unread_count ?? 0, mentions: channel.unread_mentions ?? 0, lastReadTs: channel.last_read_ts ?? null, counted: [] }]))
 }, { immediate: true })
 const unreadOf = (channelId: number) => slackUnread.value[channelId]?.count ?? 0
-const mentionsOf = (channelId: number) => slackUnread.value[channelId]?.mentions ?? 0
-const hasSlackUnread = computed(() => (knownSlackChannels.value ?? []).some((channel) => unreadOf(channel.id) > 0))
+const mentionsOf = (channelId: number) => Math.max(slackUnread.value[channelId]?.mentions ?? 0, slackUnread.value[channelId]?.count ? store.slackDesks.find((desk) => desk.id === channelId)?.mentions ?? 0 : 0)
+const isMutedChannel = (channelId: number) => [...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value].some((channel) => channel.id === channelId && channel.is_muted)
+const hasSlackUnread = computed(() => [...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value].some((channel) => unreadOf(channel.id) > 0))
+const unreadVerbaDesks = computed(() => store.conversations.filter((conversation) => conversation.type === "group" && !conversation.context_type && !conversation.is_alerts_feed && (conversation.team || conversation.name?.trim()) && conversation.unread_count > 0))
+const markAllDesksRead = () => {
+    unreadVerbaDesks.value.forEach((conversation) => store.markRead(conversation.ulid))
+    if (hasSlackUnread.value) markAllSlackChannelsRead()
+}
 
 const onSlackLive = (event: SlackLiveEvent) => {
     const state = slackUnread.value[event.channel_id]
@@ -274,6 +281,7 @@ const onSlackLive = (event: SlackLiveEvent) => {
     if (message.author.user_id === myId.value || (state.lastReadTs && message.ts <= state.lastReadTs) || state.counted.includes(message.ts)) return
     state.counted.push(message.ts)
     state.count++
+    if (mentionsMe(message, myId.value) && !isMutedChannel(event.channel_id)) state.mentions++
 }
 useSlackLiveMany(() => [knownSlackLiveChannel.value, ...knownTeamLiveChannels.value].filter((name): name is string => !!name), onSlackLive)
 
@@ -295,6 +303,7 @@ const onSlackReadElsewhere = (event: Event) => {
     const directIds = new Set(knownDirectChannels.value.map((channel) => channel.id))
     ;(channelIds ?? Object.keys(slackUnread.value).map(Number).filter((channelId) => !directIds.has(channelId))).forEach((channelId) => onSlackChannelRead(channelId, ts))
 }
+const reloadDeskCounts = () => reloadSlack(["slack_channels", "slack_private_channels"])
 const onSlackMarkedUnread = (event: Event) => {
     const detail = (event as CustomEvent<SlackUnreadDetail>).detail
     const state = slackUnread.value[detail.channel_id]
@@ -306,10 +315,12 @@ const onSlackMarkedUnread = (event: Event) => {
 }
 onMounted(() => {
     window.addEventListener("verba:slack-read", onSlackReadElsewhere)
+    window.addEventListener("verba:slack-desks-changed", reloadDeskCounts)
     window.addEventListener(SLACK_UNREAD_EVENT, onSlackMarkedUnread)
 })
 onUnmounted(() => {
     window.removeEventListener("verba:slack-read", onSlackReadElsewhere)
+    window.removeEventListener("verba:slack-desks-changed", reloadDeskCounts)
     window.removeEventListener(SLACK_UNREAD_EVENT, onSlackMarkedUnread)
 })
 
@@ -834,7 +845,7 @@ const directChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id),
     canStar: false,
     nav: null,
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, avatar: channel.avatar ?? avatarOfUser(channel.other_user_id), slackWorkspace: channel.slack_workspace ?? null, icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: channel.other_user_id ? undefined : route("grp.chat.staff.direct.slack.show", channel.id), visit: slackVisitFor(channel.id), userId: channel.other_user_id, avatar: channel.avatar ?? avatarOfUser(channel.other_user_id), slackWorkspace: channel.slack_workspace ?? null, icon: "fab fa-slack", unread: directChannelUnread(channel), mentions: directChannelUnread(channel), isActive: isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id) },
     select: () => openDirect(channel),
 })
 const conversationRow = (conversation: StaffConversation): CategoryRow => ({
@@ -844,7 +855,7 @@ const conversationRow = (conversation: StaffConversation): CategoryRow => ({
     isActive: selectedUlid.value === conversation.ulid,
     canStar: true,
     nav: { ulid: conversation.ulid },
-    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" && !conversation.image ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), isActive: selectedUlid.value === conversation.ulid },
+    bind: { label: conversationTitle(conversation), swatch: listSwatch(conversation), avatar: conversationAvatar(conversation), groupSize: conversation.type === "group" && !conversation.image ? conversation.participants.length - 1 : undefined, userId: otherUserIdOf(conversation), unread: unreadOfConversation(conversation), mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid },
     select: () => selectConversation(conversation.ulid),
 })
 const opsRow = (conversation: StaffConversation): CategoryRow => ({
@@ -854,7 +865,7 @@ const opsRow = (conversation: StaffConversation): CategoryRow => ({
     isActive: selectedUlid.value === conversation.ulid,
     canStar: false,
     nav: { ulid: conversation.ulid },
-    bind: { label: conversationTitle(conversation), icon: OPS_ICONS[conversation.context_type ?? ""] ?? "fal fa-comments", unread: conversation.unread_count, isActive: selectedUlid.value === conversation.ulid },
+    bind: { label: conversationTitle(conversation), icon: OPS_ICONS[conversation.context_type ?? ""] ?? "fal fa-comments", unread: conversation.unread_count, mentions: store.badgeWithSlackOf(conversation), isActive: selectedUlid.value === conversation.ulid },
     select: () => selectConversation(conversation.ulid),
 })
 const categoryCandidateRows = computed<CategoryRow[]>(() => {
@@ -1124,12 +1135,12 @@ onUnmounted(() => {
                             <FontAwesomeIcon icon="fal fa-folder-plus" fixed-width aria-hidden="true" />
                         </button>
                         <button
-                            v-if="isDesks && hasSlackUnread && !sidebarFilter"
+                            v-if="isDesks && (hasSlackUnread || unreadVerbaDesks.length) && !sidebarFilter"
                             type="button"
                             class="flex h-5 w-5 items-center justify-center rounded hover:bg-[var(--desk-hover)]"
                             :aria-label="ctrans('Mark all as read')"
                             v-tooltip="ctrans('Mark all as read') + ' (Shift+Esc)'"
-                            @click.prevent="markAllSlackChannelsRead">
+                            @click.prevent="markAllDesksRead">
                             <FontAwesomeIcon icon="fal fa-check-double" fixed-width aria-hidden="true" />
                         </button>
                     </label>
@@ -1335,7 +1346,7 @@ onUnmounted(() => {
                             :slack-workspace="channel.slack_workspace ?? null"
                             icon="fab fa-slack"
                             :unread="directChannelUnread(channel)"
-                            :mentions="mentionsOf(channel.id)"
+                            :mentions="directChannelUnread(channel)"
                             :is-active="isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id)"
                             :is-starred="false"
                             has-menu
@@ -1588,7 +1599,7 @@ onUnmounted(() => {
                         icon="fab fa-slack"
                         :unread="directChannelUnread(channel)"
                         :last-at="channel.last_message_at"
-                        :mentions="mentionsOf(channel.id)"
+                        :mentions="directChannelUnread(channel)"
                         :is-active="isSelectedChannel(channel.id) || isDirectChatOpenWith(channel.other_user_id)" />
                     <DeskSidebarRow
                         v-for="channel in compactPrivateChannels"

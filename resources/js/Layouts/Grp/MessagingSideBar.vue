@@ -41,7 +41,7 @@ import QuickCallButton from "@/Layouts/Grp/QuickCallButton.vue"
 import SidebarRecentCalls from "@/Layouts/Grp/SidebarRecentCalls.vue"
 import WhatsappCallAlert from "@/Layouts/Grp/WhatsappCallAlert.vue"
 import { useTruncate } from "@/Composables/useTruncate"
-import { useSlackLive, useSlackLiveMany, isInSlackStream, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import { mentionsMe, useSlackLive, useSlackLiveMany, isInSlackStream, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackDesk } from "@/Stores/staff-messaging"
 
 library.add(faSirenOn, faCarBuilding, faHashtag, faLock, faTruck, faPlusCircle, faCommentAlt, faChevronLeft, faChevronDoubleLeft, faChevronDoubleRight, faSearch, faUser, faComments, faStarRegular, faStarSolid, faPlus, faTimes, faComment, faGopuram, faHomeAlt, faHeart, faExpandAlt, faPencil, faLifeRing, faShoppingCart, faCube, faCircle, faSpinner, faCheckCircle, faBan, faTasks, faEye, faEyeSlash, faEyeSolid, faLightbulbOn, faMoonSolid)
@@ -541,7 +541,8 @@ const countDeskEvent = (event: SlackLiveEvent) => {
     const message = event.message
     if (message && (!isInSlackStream(message) || message.is_system || (event.kind === "new" && (message.is_deleted || message.author.user_id === myId.value)))) return
     if (!message && event.kind === "new" && event.user_id != null && event.user_id === myId.value) return
-    store.countSlackDesk(event.channel_id, message?.ts ?? event.ts, event.kind)
+    if (!message && event.kind === "new") store.slackReadElsewhere(null)
+    store.countSlackDesk(event.channel_id, message?.ts ?? event.ts, event.kind, mentionsMe(message, myId.value))
 }
 useSlackLiveMany(() => [store.slackDeskLive.channel, ...store.slackDeskLive.teams].filter((name): name is string => !!name), countDeskEvent)
 useSlackLive(() => (hasPrivateDesks.value && myId.value ? "grp.slack-direct." + myId.value : null), (event: SlackLiveEvent) => {

@@ -145,6 +145,7 @@ export const useStaffCalls = defineStore("staff-calls", {
         quickPeople: [] as StaffQuickPerson[],
         cameraCheck: null as StaffCallCameraCheck | null,
         cameraCheckViews: 0,
+        hasMoved: false,
     }),
     getters: {
         myId: () => usePage().props?.auth?.user?.id as number | undefined,
@@ -193,7 +194,7 @@ export const useStaffCalls = defineStore("staff-calls", {
                 && call.started_by_user_id !== this.myId
                 && !call.present_user_ids.includes(this.myId as number)
                 && !this.dismissed[call.ulid]
-                && !(call.conversation_type !== "dm" && this.left[call.ulid])
+                && !(call.conversation_type !== "dm" && (this.left[call.ulid] || call.joined_user_ids.includes(this.myId as number)))
                 && (call.conversation_type !== "dm" || !call.answered_at)
         },
 

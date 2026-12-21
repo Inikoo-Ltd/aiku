@@ -39,6 +39,16 @@ export const reloadSlack = (only: string[]) =>
 export const myReactions = (reactors: Record<string, number[]> | undefined, userId: number | null | undefined): string[] =>
     Object.entries(reactors ?? {}).filter(([, ids]) => userId != null && ids.includes(userId)).map(([name]) => name)
 
+const holdsMention = (value: unknown, userId: number): boolean => {
+    if (Array.isArray(value)) return value.some((item) => holdsMention(item, userId))
+    if (!value || typeof value !== "object") return false
+    const node = value as Record<string, unknown>
+    if (node.type === "user" && node.user_id === userId) return true
+    if (node.type === "broadcast" && (node.range === "here" || node.range === "channel")) return true
+    return Object.values(node).some((child) => typeof child === "object" && holdsMention(child, userId))
+}
+export const mentionsMe = (message: SlackStreamMessage | null | undefined, userId: number | null | undefined) => !!message && userId != null && holdsMention(message.nodes, userId)
+
 export const isInSlackStream = (message: SlackStreamMessage) => !message.thread_ts || message.thread_ts === message.ts || message.is_broadcast
 
 export const useSlackLiveMany = (channelNames: () => string[], handler: (event: SlackLiveEvent) => void) => {

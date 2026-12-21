@@ -60,7 +60,7 @@ class NotifySlackPrivateMentions
                 || in_array((string) $message->slack_user_id, SlackChannel::linkedSlackIds($user), true)
                 || $user->isFocusing()
                 || !PushStaffMessage::choicesOf($user)[PushStaffMessage::MENTION])
-            ->filter(fn (User $user) => $channel->isPrivateVisibleTo($user))
+            ->filter(fn (User $user) => $channel->isPrivateVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true))
             ->each(function (User $user) use ($message) {
                 $key = 'slack-private-mention:'.$message->id.':'.$user->id;
                 if (Cache::add($key, true, now()->addWeek())) {
@@ -79,6 +79,7 @@ class NotifySlackPrivateMentions
         if (!$user->fcmTokens()->exists()) {
             return;
         }
+        StaffUnreadNumber::forgetSlack($user->id);
         rescue(fn () => $user->notify(new VerbaPushNotification($payload['title'], $payload['body'], $payload['tag'], [
             'type'          => 'verba',
             'kind'          => PushStaffMessage::MENTION,
