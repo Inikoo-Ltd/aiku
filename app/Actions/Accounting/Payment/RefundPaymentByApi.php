@@ -302,8 +302,8 @@ class RefundPaymentByApi extends OrgAction
         $blocked = null;
         if (!$refundInvoices && !$credit && !$orderExcess) {
             $blocked = match (true) {
-                $creditLeft > 0 => __('The customer credit is :balance, nothing left of this payment to send back from it', ['balance' => number_format($balance, 2)]),
                 $payment->invoices()->where('invoices.type', InvoiceTypeEnum::INVOICE)->exists() => __('Make the refund invoice first: money goes back to the card against a refund invoice'),
+                $creditLeft > 0 => __('The customer credit is :balance, nothing left of this payment to send back from it', ['balance' => number_format($balance, 2)]),
                 $payment->orders()->exists() => __('The order is still open: cancel it first, its money then goes to the customer credit and can be sent back from there'),
                 default => __('This payment is not linked to an invoice, an order or the customer credit'),
             };
@@ -324,7 +324,8 @@ class RefundPaymentByApi extends OrgAction
 
     /**
      * What of this payment sits in the customer credit and was not refunded from there yet: the credit its top up
-     * added, or, when it paid only orders that were all cancelled, what those cancellations put in the credit
+     * added, or, when it paid an invoice, the excess of its orders that went to the credit (invoicedExcessLeft),
+     * or, when it paid only orders that were all cancelled, what those cancellations put in the credit
      * (CancelOrder records it as account refunds on the orders, less any deposit kept) net of what card payments
      * of those orders already sent back from it.
      */
@@ -340,8 +341,7 @@ class RefundPaymentByApi extends OrgAction
             return max(0, round(min($topUp - self::refundedFromCredit([$payment->id]), $leftOnPayment), 2));
         }
 
-        if ($payment->invoices()->where('invoices.type', InvoiceTypeEnum::INVOICE)->exists()
-            && $payment->orders()->whereNotNull('orders.data->excess_refund')->exists()) {
+        if ($payment->invoices()->where('invoices.type', InvoiceTypeEnum::INVOICE)->exists()) {
             return self::invoicedExcessLeft($payment, $leftOnPayment);
         }
 
@@ -367,9 +367,10 @@ class RefundPaymentByApi extends OrgAction
     }
 
     /**
-     * What invoicing put in the customer credit for items not shipped in the orders this payment paid (the
-     * FROM_EXCESS credit of their account refund payments), net of what card payments of those orders already
-     * sent back from the credit, and never more than is left on this payment.
+     * What went to the customer credit as excess of the orders this payment paid: for items not shipped at
+     * invoicing, or for refund invoices paid to the balance afterwards (the FROM_EXCESS credit of their account
+     * refund payments), net of what card payments of those orders already sent back from the credit, and never
+     * more than is left on this payment.
      */
     private static function invoicedExcessLeft(Payment $payment, float $leftOnPayment): float
     {
