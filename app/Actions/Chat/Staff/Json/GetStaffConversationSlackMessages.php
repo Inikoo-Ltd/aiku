@@ -77,6 +77,28 @@ class GetStaffConversationSlackMessages
         return [$mayWrite ? GetStaffDirectRoute::SLACK : GetStaffDirectRoute::AIKU, $write];
     }
 
+    /**
+     * Where a new message of this viewer goes, the Slack channel it goes to when there is one, and what they may write there.
+     *
+     * @return array{0: string, 1: SlackChannel|null, 2: array<string, mixed>|null}
+     */
+    public function routeOf(StaffConversation $conversation, User $viewer): array
+    {
+        if (self::isAttached($conversation)) {
+            $channel           = self::attachedChannelFor($conversation, $viewer);
+            [$sendsTo, $write] = $this->attachedRoute($viewer, $channel);
+
+            return [$sendsTo, $channel, $write];
+        }
+        $channel = self::slackDirectOf($conversation, $viewer);
+
+        return [
+            GetStaffDirectRoute::run($conversation, $viewer, $channel),
+            $channel,
+            $channel ? ShowStaffSlackChannels::make()->directWriteState($viewer, $channel) : null,
+        ];
+    }
+
     public function rules(): array
     {
         return ['before_ts' => ['sometimes', 'string', 'regex:/^\d{1,12}\.\d{1,8}$/']];
@@ -107,14 +129,7 @@ class GetStaffConversationSlackMessages
      */
     public function handle(StaffConversation $conversation, User $viewer, ?string $beforeTs = null): array
     {
-        if (self::isAttached($conversation)) {
-            $channel        = self::attachedChannelFor($conversation, $viewer);
-            [$sendsTo, $write] = $this->attachedRoute($viewer, $channel);
-        } else {
-            $channel = self::slackDirectOf($conversation, $viewer);
-            $sendsTo = GetStaffDirectRoute::run($conversation, $viewer, $channel);
-            $write   = $channel ? ShowStaffSlackChannels::make()->directWriteState($viewer, $channel) : null;
-        }
+        [$sendsTo, $channel, $write] = $this->routeOf($conversation, $viewer);
         if (!$channel) {
             return ['sends_to' => $sendsTo, 'channel' => null, 'messages' => [], 'has_more' => false];
         }

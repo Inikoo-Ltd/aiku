@@ -14,6 +14,10 @@ The Laravel, PHP, Vue and Pest rules in the aiku root do not apply here.
 - Build settings live in `Config/*.xcconfig`. `Config/Signing.xcconfig` (signing team) and `Config/Local.xcconfig` (API URL for a physical device) are per developer and gitignored; copy them from their `.example` files.
 - Write `//` as `/$()/` inside xcconfig values, otherwise the rest of the line is a comment.
 
+## Verba is the same in every app
+
+Before changing anything in Verba, read `../../.ai/rules/verba-platforms.md` (shared by the web, Verba Desktop, Android and iOS). The same action must have the same result in all four, and an app never does something else silently. Make a change to what Verba does in all four at once, or list it there under "Known differences" with the reason. Write every decision about Verba in `../../.ai/rules` in the same change, not only in this file.
+
 ## Sample data
 
 Most screens still run on sample data so developers can see each screen before it is wired to the API.

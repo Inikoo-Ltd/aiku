@@ -10,6 +10,7 @@ namespace App\Actions\Chat\Staff;
 
 use App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages;
 use App\Actions\Chat\Staff\Slack\Write\SlackWriteAccess;
+use App\Models\Chat\SlackChannel;
 use App\Models\Chat\StaffConversation;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +31,37 @@ class OpenStaffConversationSlackDirect
         return GetStaffConversationSlackMessages::mayRead($request->route('staffConversation'), $request->user());
     }
 
+    /**
+     * The Slack channel a new message of this person must go to, opened first when the direct chat has none yet; null when
+     * the message stays in aiku.
+     */
+    public static function channelForSending(StaffConversation $conversation, User $user): ?SlackChannel
+    {
+        if (!GetStaffConversationSlackMessages::mayRead($conversation, $user)) {
+            return null;
+        }
+        [$sendsTo, $channel] = GetStaffConversationSlackMessages::make()->routeOf($conversation, $user);
+        if ($sendsTo !== GetStaffDirectRoute::SLACK) {
+            return null;
+        }
+        if (!$channel) {
+            self::openDirect($conversation, $user);
+            $channel = GetStaffConversationSlackMessages::slackDirectOf($conversation, $user);
+        }
+
+        return $channel ?? throw ValidationException::withMessages(['slack' => __('Slack could not open this conversation. Try again in a moment.')]);
+    }
+
+    private static function openDirect(StaffConversation $conversation, User $user): void
+    {
+        $otherId = $conversation->activeParticipants()->where('users.id', '!=', $user->id)->value('users.id');
+        if (!StoreStaffConversation::slackDirectInstead($user, ['user_ids' => [$otherId]])) {
+            throw ValidationException::withMessages([
+                'slack' => SlackWriteAccess::directReasonUnavailable($user, GetStaffDirectRoute::workspaceFor($user, User::find($otherId))) ?? __('Slack could not open this conversation. Try again in a moment.'),
+            ]);
+        }
+    }
+
     public function asController(StaffConversation $staffConversation, ActionRequest $request): JsonResponse
     {
         $user        = $request->user();
@@ -37,12 +69,7 @@ class OpenStaffConversationSlackDirect
         abort_unless(GetStaffDirectRoute::run($staffConversation, $user, $slackDirect) === GetStaffDirectRoute::SLACK, 403);
 
         if (!$slackDirect) {
-            $otherId = $staffConversation->activeParticipants()->where('users.id', '!=', $user->id)->value('users.id');
-            if (!StoreStaffConversation::slackDirectInstead($user, ['user_ids' => [$otherId]])) {
-                throw ValidationException::withMessages([
-                    'slack' => SlackWriteAccess::directReasonUnavailable($user, GetStaffDirectRoute::workspaceFor($user, User::find($otherId))) ?? __('Slack could not open this conversation. Try again in a moment.'),
-                ]);
-            }
+            self::openDirect($staffConversation, $user);
         }
 
         return response()

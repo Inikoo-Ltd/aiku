@@ -1303,6 +1303,59 @@ test('a direct chat sends to Slack only when both people opted in, whatever the 
     $read()->assertOk()->assertJsonPath('sends_to', 'aiku');
 });
 
+test('a message forwarded into a direct chat goes where a new message there goes: to Slack with its files when both people opted in, and nowhere when Slack refuses, else to aiku', function () {
+    Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class, \App\Events\StaffMessageSent::class]);
+    \Illuminate\Support\Facades\Queue::fake();
+    Config::set('services.slack.team_id', 'T1');
+    Storage::fake(config('media-library.disk_name'));
+    Storage::fake('local');
+    $uploads = [];
+    Http::fake([
+        'slack.com/api/conversations.open'           => Http::response(['ok' => true, 'channel' => ['id' => "DFWD{$this->s}"]]),
+        'slack.com/api/files.getUploadURLExternal'   => Http::response(['ok' => true, 'file_id' => 'FFWD'.$this->s, 'upload_url' => 'https://files.slack.com/upload/v1/x']),
+        'files.slack.com/upload/*'                   => Http::response('OK'),
+        'slack.com/api/files.completeUploadExternal' => function (Request $request) use (&$uploads) {
+            $uploads[] = [$request['channel_id'], $request['initial_comment'], (is_string($request['files']) ? json_decode($request['files'], true) : $request['files'])[0]['title']];
+
+            return Http::response(['ok' => true, 'files' => []]);
+        },
+    ]);
+    $chatOf = function (array $users): StaffConversation {
+        $chat = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => StaffConversation::dmKey(array_map(fn (User $user) => $user->id, $users))]);
+        $chat->addParticipants(array_map(fn (User $user) => $user->id, $users));
+
+        return $chat;
+    };
+    $source  = $chatOf([$this->writer, $this->bob]);
+    $target  = $chatOf([$this->writer, $this->reader]);
+    $words   = $source->messages()->create(['user_id' => $this->bob->id, 'body' => "*Hi* <@{$this->writer->id}> see [the sheet](https://x.test/a)", 'format' => 1]);
+    $forward = fn (\App\Models\Chat\StaffMessage $message) => actingAs($this->writer)->postJson(route('grp.chat.staff.messages.forward', $message->id), ['conversation' => $target->ulid]);
+
+    $forward($words)->assertSuccessful()->assertJsonPath('sends_to', 'aiku')->assertJsonPath('data.is_forwarded', true);
+    expect($target->messages()->count())->toBe(1)->and(($this->posts)())->toHaveCount(0);
+
+    $mine   = optInPrivately($this);
+    $theirs = SlackConnection::create(['user_id' => $this->reader->id, 'slack_user_id' => "UREAD{$this->s}", 'team_id' => 'T1', 'token' => 'xoxp-reader-'.$this->s, 'scopes' => implode(',', SlackWriteAccess::USER_SCOPES), 'connected_at' => now()]);
+    $theirs->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
+
+    $forward($words)->assertSuccessful()->assertJsonPath('sends_to', 'slack')->assertJsonPath('data.id', $words->id);
+    expect($target->messages()->count())->toBe(1)
+        ->and(($this->posts)()->last()[0]['channel'])->toBe("DFWD{$this->s}")
+        ->and(($this->posts)()->last()[0]['text'])->toBe('_'.__('Forwarded')."_\n*Hi* @".\App\Actions\Chat\Staff\Text\WriteVerbaText::handleOf($this->writer).' see the sheet (https://x.test/a)');
+
+    $sent = actingAs($this->writer)->post(route('grp.chat.staff.conversations.messages.store', $source), [
+        'body'        => 'The quote',
+        'attachments' => [UploadedFile::fake()->createWithContent('Quote.pdf', "%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n")],
+    ], ['Accept' => 'application/json'])->assertSuccessful();
+    $forward(\App\Models\Chat\StaffMessage::find($sent->json('data.id')))->assertSuccessful()->assertJsonPath('sends_to', 'slack');
+    expect($uploads)->toBe([["DFWD{$this->s}", '_'.__('Forwarded')."_\nThe quote", 'Quote.pdf']])
+        ->and($target->messages()->count())->toBe(1);
+
+    $mine->forceFill(['needs_reconnect' => true])->save();
+    $forward($words)->assertUnprocessable()->assertJsonValidationErrors('slack');
+    expect($target->messages()->count())->toBe(1);
+});
+
 describe('Verba through MCP, INI-596', function () {
     beforeEach(function () {
         $this->verbaDm = StaffConversation::create(['group_id' => $this->group->id, 'type' => 'dm', 'dm_key' => "verba-{$this->s}", 'last_message_at' => now()]);
