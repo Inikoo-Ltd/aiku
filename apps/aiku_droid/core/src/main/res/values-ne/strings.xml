@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">%1$s लाई फिर्ता गरिएको रूपमा सेट गर्ने?</string>
     <string name="goodsin_sheet_checked_note">SKO (आउटर) मा गन्नुहोस्। फरकहरू खरिद विभागले समाधान गर्छ: फेरि गणना, युनिट त्रुटि, आपूर्तिकर्ता दाबी वा बढी परिमाण स्वीकार।</string>
     <string name="goodsin_sheet_checked_title">%1$s · जाँच गरिएको परिमाण</string>
+    <string name="goodsin_surplus_title">डेलिभरीले पठाएभन्दा बढी</string>
+    <string name="goodsin_surplus_body">%1$s: यसले जम्मा %2$s बनाउँछ, डेलिभरीले पठाएभन्दा %3$s बढी। के यो आइपुगेको थप स्टक हो? स्टकलाई अर्को स्थानमा लैजान स्टक सार्नुहोस् प्रयोग गर्नुहोस्, फेरि नराख्नुहोस्।</string>
+    <string name="goodsin_surplus_confirm">हो, थप स्टक</string>
+    <string name="goodsin_close_delivery">डेलिभरी नोट बन्द गर्नुहोस्</string>
+    <string name="goodsin_close_differences">यी लाइनहरू पठाइएकोभन्दा फरक छन्। बन्द गर्नुअघि जाँच गर्नुहोस्।</string>
+    <string name="goodsin_close_acknowledge">मैले यी लाइनहरू जाँचेँ</string>
+    <string name="goodsin_close_no_differences">हरेक लाइन पठाइएअनुसार प्राप्त भयो।</string>
+    <string name="goodsin_close_note">बन्द गर्दा डेलिभरी बुक-इन हुन्छ र यसको लागत गणना सुरु हुन्छ।</string>
     <string name="goodsin_sort_dispatched_date">पठाइएको मिति</string>
     <string name="goodsin_sort_items">वस्तुहरू</string>
     <string name="goodsin_sort_newest">नयाँ पहिले</string>

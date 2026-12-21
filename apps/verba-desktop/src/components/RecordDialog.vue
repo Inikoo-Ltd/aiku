@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from "vue"
-import type { Message, MessageDraft, TaskOptions, TicketMatch } from "../api/types"
-import { addMessageToTicket, createTaskFromMessage, firstProblemOf, loadMessageDraft, loadTaskOptions, raiseTicketFromMessage, searchTickets } from "../api/verba"
+import type { MessageDraft, TaskOptions, TicketMatch } from "../api/types"
+import { addMessageToTicket, createTaskFromMessage, firstProblemOf, loadMessageDraft, loadTaskOptions, raiseTicketFromMessage, searchTickets, type MessageSource } from "../api/verba"
 import { t } from "../i18n"
 import { verba, personName } from "../state/verba"
 
-const props = defineProps<{ kind: "task" | "ticket" | "add", message: Message }>()
+const props = defineProps<{ kind: "task" | "ticket" | "add", source: MessageSource, messageId: number }>()
 const emit = defineEmits<{ close: [], done: [reference: string] }>()
 
 const draft = ref<MessageDraft | null>(null)
@@ -28,7 +28,7 @@ const canSave = computed(() => !isBusy.value && (props.kind === "add" ? !!chosen
 
 onMounted(async () => {
     try {
-        draft.value = await loadMessageDraft(props.message.id)
+        draft.value = await loadMessageDraft(props.source, props.messageId)
         subject.value = draft.value.subject
         description.value = props.kind === "task" ? t("Asked by :author in Verba:\n:description", { author: draft.value.author, description: draft.value.description }).slice(0, 5000) : draft.value.description
         if (props.kind === "task") {
@@ -55,7 +55,7 @@ async function save() {
     problem.value = null
     try {
         if (props.kind === "task") {
-            const task = await createTaskFromMessage(props.message.id, {
+            const task = await createTaskFromMessage(props.source, props.messageId, {
                 subject: subject.value.trim(),
                 description: description.value,
                 assignee_id: assigneeId.value,
@@ -65,10 +65,10 @@ async function save() {
             })
             emit("done", task.reference)
         } else if (props.kind === "ticket") {
-            const ticket = await raiseTicketFromMessage(props.message.id, { subject: subject.value.trim(), description: description.value, priority: priority.value, module: module.value || undefined })
+            const ticket = await raiseTicketFromMessage(props.source, props.messageId, { subject: subject.value.trim(), description: description.value, priority: priority.value, module: module.value || undefined })
             emit("done", ticket.reference)
         } else if (chosenTicket.value) {
-            const result = await addMessageToTicket(props.message.id, chosenTicket.value.reference)
+            const result = await addMessageToTicket(props.source, props.messageId, chosenTicket.value.reference)
             emit("done", result.reference)
         }
     } catch (error) {

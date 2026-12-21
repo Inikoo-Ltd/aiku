@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { devicePreferences } from "../desktop/desktop"
+import { devicePreferences, microphoneOptions } from "../desktop/desktop"
 import { playSpeakerTest } from "../desktop/sound"
 import { t } from "../i18n"
 import { faMicrophone, faPlay } from "../icons"
@@ -57,7 +57,7 @@ async function startMicrophoneTest() {
     stopMicrophoneTest()
     problem.value = null
     try {
-        testStream = await navigator.mediaDevices.getUserMedia({ audio: devicePreferences.microphoneId ? { deviceId: { exact: devicePreferences.microphoneId } } : true })
+        testStream = await navigator.mediaDevices.getUserMedia({ audio: microphoneOptions() })
     } catch {
         problem.value = t("The microphone could not be used. Check it is connected and that Windows lets Verba use it.")
         return
@@ -82,7 +82,7 @@ async function startMicrophoneTest() {
 
 const toggleMicrophoneTest = () => (isTestingMicrophone.value ? stopMicrophoneTest() : void startMicrophoneTest())
 
-watch(() => devicePreferences.microphoneId, () => {
+watch(() => [devicePreferences.microphoneId, devicePreferences.noiseSuppression, devicePreferences.echoCancellation, devicePreferences.autoGainControl], () => {
     if (isTestingMicrophone.value) {
         void startMicrophoneTest()
     }
@@ -117,6 +117,9 @@ onBeforeUnmount(() => {
             <SelectMenu v-model="devicePreferences.speakerId" :label="t('Speaker')" :options="speakers" />
             <button type="button" class="button" @click="playSpeakerTest"><Icon :icon="faPlay" /> {{ t("Play test sound") }}</button>
         </div>
+        <label class="toggle"><input v-model="devicePreferences.noiseSuppression" type="checkbox"> {{ t("Noise suppression: less keyboard, fan and room noise") }}</label>
+        <label class="toggle"><input v-model="devicePreferences.echoCancellation" type="checkbox"> {{ t("Echo cancellation: keeps your speakers out of your microphone") }}</label>
+        <label class="toggle"><input v-model="devicePreferences.autoGainControl" type="checkbox"> {{ t("Automatic volume: keeps your voice at an even level") }}</label>
         <p class="hint">{{ t("Calls, ringing and pop-up sounds use these. Change them during a call and the call switches over.") }}</p>
         <p v-if="problem" class="problem">{{ problem }}</p>
     </div>
@@ -169,6 +172,25 @@ h3 {
     border-radius: inherit;
     background: #22c55e;
     transition: width 0.08s linear;
+}
+
+.toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 28px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.toggle input {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
+    flex: none;
+    accent-color: var(--desk-accent);
+    cursor: pointer;
 }
 
 .hint {

@@ -156,6 +156,7 @@ export const faCode = icon(`<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14"/>`
 export const faBracketsCurly = icon(`<path d="M8.5 4H8a2 2 0 0 0-2 2v3.5A2.5 2.5 0 0 1 3.5 12 2.5 2.5 0 0 1 6 14.5V18a2 2 0 0 0 2 2h.5M15.5 4h.5a2 2 0 0 1 2 2v3.5a2.5 2.5 0 0 0 2.5 2.5 2.5 2.5 0 0 0-2.5 2.5V18a2 2 0 0 1-2 2h-.5"/>`)
 
 export const faMicrophone = icon(MIC)
+export const faWaveform = icon(`<path d="M3.5 10.5v3M7.75 7v10M12 4v16M16.25 7v10M20.5 10.5v3"/>`)
 export const faMicrophoneSlash = icon(MIC + SLASH)
 export const faVideo = icon(VIDEO)
 export const faVideoSlash = icon(VIDEO + SLASH)

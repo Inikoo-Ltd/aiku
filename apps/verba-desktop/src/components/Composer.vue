@@ -12,7 +12,7 @@ import { firstProblemOf, polishText, postSlackMessage, scheduleMessage, schedule
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
-import { activeConversation, announceTyping, avatarUrlOf, sendToActiveChat, verba, personName } from "../state/verba"
+import { activeConversation, announceTyping, avatarUrlOf, goesToSlack, sendToActiveChat, slackChannelForSending, slackTextOf, verba, personName } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faLink, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiGlyph from "./EmojiGlyph.vue"
@@ -28,7 +28,7 @@ import { drafts, dropHeldVoice, heldVoices, holdVoice } from "../state/drafts"
 import { devicePreferences } from "../desktop/desktop"
 import VoicePlayer from "./VoicePlayer.vue"
 
-const props = defineProps<{ placeholder: string, writeBlockedReason?: string | null, threadTs?: string | null }>()
+const props = defineProps<{ placeholder: string, writeBlockedReason?: string | null, threadTs?: string | null, channelId?: number }>()
 const emit = defineEmits<{ threadSent: [] }>()
 const alsoToChannel = ref(false)
 
@@ -159,9 +159,15 @@ let recordingTimer: ReturnType<typeof setInterval> | undefined
 let sendRecordingWhenStopped = false
 let holdRecordingFor: string | null = null
 
-const threadChannelId = computed(() => (props.threadTs && verba.active?.kind === "slack" ? verba.active.id : null))
-const targetKey = computed(() => (verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : `slack-${verba.active.id}${props.threadTs ? `-thread-${props.threadTs}` : ""}`) : ""))
-const isVerba = computed(() => verba.active?.kind === "verba")
+const threadChannelId = computed(() => (props.threadTs ? props.channelId ?? null : null))
+const targetKey = computed(() => {
+    if (props.threadTs) {
+        return `slack-${props.channelId}-thread-${props.threadTs}`
+    }
+    return verba.active ? (verba.active.kind === "verba" ? verba.active.ulid : `slack-${verba.active.id}`) : ""
+})
+const isVerba = computed(() => verba.active?.kind === "verba" && !props.threadTs)
+const hasSlackLimit = computed(() => !isVerba.value || (goesToSlack(activeConversation.value) && !verba.replyTo))
 const canSchedule = computed(() => {
     const target = verba.active
     if (props.threadTs) {
@@ -174,10 +180,10 @@ const canSchedule = computed(() => {
 })
 const polishLabel = computed(() => (verba.settings?.polish_button === "polish" ? t("Polish with AI") : t("Polish & send")))
 const canSend = computed(() => !isSending.value && !props.writeBlockedReason && (!!draft.value.trim() || files.value.length > 0))
-const maxCharacters = computed(() => (isVerba.value ? VERBA_MAX_CHARACTERS : SLACK_MAX_CHARACTERS))
+const maxCharacters = computed(() => (hasSlackLimit.value ? SLACK_MAX_CHARACTERS : VERBA_MAX_CHARACTERS))
 const draftCharacters = computed(() => Array.from(draft.value.trim()).length)
 const isTooLong = computed(() => draftCharacters.value > maxCharacters.value)
-const showsLength = computed(() => draftCharacters.value >= (isVerba.value ? VERBA_COUNT_SHOWN_FROM : SLACK_COUNT_SHOWN_FROM))
+const showsLength = computed(() => draftCharacters.value >= (hasSlackLimit.value ? SLACK_COUNT_SHOWN_FROM : VERBA_COUNT_SHOWN_FROM))
 const lengthText = computed(() => {
     const replacements = { count: draftCharacters.value.toLocaleString(localeTag()), max: maxCharacters.value.toLocaleString(localeTag()) }
     return isTooLong.value
@@ -523,7 +529,13 @@ async function sendLater(date: Date) {
     problem.value = null
     try {
         if (target.kind === "verba") {
-            await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id)
+            const slackChannelId = verba.replyTo ? null : await slackChannelForSending(target.ulid)
+            if (slackChannelId === null) {
+                await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id)
+            } else {
+                const slackText = slackTextOf(target.ulid, text)
+                await scheduleSlackMessage(slackChannelId, slackText, serverDateTime(date), notifiesEveryone(slackText))
+            }
         } else {
             await scheduleSlackMessage(target.id, withSlackMentions(text), serverDateTime(date), notifiesEveryone(text))
         }
@@ -625,7 +637,7 @@ defineExpose({ addFiles, focus: () => box.value?.focus() })
         </div>
         <p v-if="writeBlockedReason" class="blocked">{{ writeBlockedReason }}</p>
         <div v-else class="box" :class="{ recording: !!recorder }">
-            <div v-if="verba.replyTo" class="reply-banner">
+            <div v-if="verba.replyTo && !threadTs" class="reply-banner">
                 <span>{{ t("Replying to") }} <strong>{{ personName(verba.replyTo.user_id, verba.replyTo.user_name) }}</strong>: {{ (verba.replyTo.plain ?? plainTextOf(verba.replyTo.body)).slice(0, 120) }}</span>
                 <button type="button" class="icon-button" :aria-label="t('Cancel reply')" @click="verba.replyTo = null"><Icon :icon="faTimes" /></button>
             </div>

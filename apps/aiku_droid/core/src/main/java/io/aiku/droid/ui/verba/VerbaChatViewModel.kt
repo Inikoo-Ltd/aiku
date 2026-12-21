@@ -179,15 +179,30 @@ class VerbaChatViewModel(
         }
     }
 
-    private suspend fun slackRoute(): Long? {
-        val slack = mutableState.value.slack ?: return null
-        if (slack.needsOpening) {
-            val opened = client.openSlackDirect(ulid)
-            if (opened is GoodsOutResult.Loaded) {
-                absorbSlack(opened.value, isOlderPage = false)
+    private suspend fun sendRoute(parentId: Long?): VerbaSendRoute {
+        if (parentId != null) {
+            return VerbaSendRoute.Verba
+        }
+        if (mutableState.value.conversation == null) {
+            loadConversation()
+        }
+        val conversation = mutableState.value.conversation ?: return VerbaSendRoute.Blocked(null)
+        if (!VerbaDirectSlackRules.wantsSlack(conversation.isDirect, conversation.isSlackAttached, conversation.isOps)) {
+            return VerbaSendRoute.Verba
+        }
+        if (mutableState.value.slack == null) {
+            loadSlack()
+        }
+        if (mutableState.value.slack?.needsOpening == true) {
+            when (val opened = client.openSlackDirect(ulid)) {
+                is GoodsOutResult.Loaded -> absorbSlack(opened.value, isOlderPage = false)
+                else -> return VerbaSendRoute.Blocked((changeOutcomeOf(opened) as? VerbaChangeOutcome.Refused)?.reason)
             }
         }
-        return mutableState.value.slack?.slackRoute
+        if (mutableState.value.slack?.let { it.sendsToSlack && !it.canSend } == true) {
+            loadSlack()
+        }
+        return VerbaDirectSlackRules.routeOf(mutableState.value.slack)
     }
 
     fun refreshNewest() {
@@ -290,10 +305,16 @@ class VerbaChatViewModel(
     private fun sendOutgoing(outgoing: VerbaOutgoing, clearsDraft: Boolean) {
         mutableState.update { it.copy(isSending = true, sendProblem = null, tooBig = null, sendProgress = null) }
         viewModelScope.launch {
-            val slackChannelId = if (outgoing.parentId == null) slackRoute() else null
-            if (slackChannelId != null) {
-                sendThroughSlack(slackChannelId, outgoing, clearsDraft)
-                return@launch
+            when (val route = sendRoute(outgoing.parentId)) {
+                is VerbaSendRoute.Slack -> {
+                    sendThroughSlack(route.channelId, outgoing, clearsDraft)
+                    return@launch
+                }
+                is VerbaSendRoute.Blocked -> {
+                    mutableState.update { it.copy(isSending = false, sendProblem = route.reason.orEmpty()) }
+                    return@launch
+                }
+                VerbaSendRoute.Verba -> Unit
             }
             val result = client.sendMessage(ulid, outgoing) { fraction -> mutableState.update { it.copy(sendProgress = fraction) } }
             mutableState.update { it.copy(sendProgress = null) }
@@ -535,7 +556,15 @@ class VerbaChatViewModel(
             return
         }
         viewModelScope.launch {
-            val result = client.schedule(VerbaSchedulePlace.Conversation(ulid), text, VerbaSchedule.wireOf(moment, scheduledBook.accountZone), current.replyTo?.id)
+            val place = when (val route = sendRoute(current.replyTo?.id)) {
+                is VerbaSendRoute.Slack -> VerbaSchedulePlace.Slack(route.channelId)
+                is VerbaSendRoute.Blocked -> {
+                    onDone(VerbaChangeOutcome.Refused(route.reason))
+                    return@launch
+                }
+                VerbaSendRoute.Verba -> VerbaSchedulePlace.Conversation(ulid)
+            }
+            val result = client.schedule(place, text, VerbaSchedule.wireOf(moment, scheduledBook.accountZone), current.replyTo?.id)
             if (result is GoodsOutResult.Loaded) {
                 scheduledBook.added(result.value)
                 mutableState.update { state -> if (state.draft.trim() == text) state.copy(draft = "", replyTo = null) else state }

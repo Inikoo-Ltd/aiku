@@ -151,6 +151,7 @@ enum VerbaRemote {
             membersCanInvite: conversation.membersCanInvite,
             imageURL: conversation.image?["original_2x"]?.string ?? conversation.image?["original"]?.string,
             canAttachSlack: conversation.canAttachSlack ?? false,
+            isSlackAttached: conversation.slackAttached ?? false,
             isOpenChannel: conversation.isOpen ?? false,
             wallpaper: VerbaChatWallpaper(conversation.wallpaper, isSet: conversation.wallpaperIsSet),
             hasHistory: conversation.type == "group" && conversation.name?.isEmpty == false && conversation.team == nil && conversation.contextType == nil && conversation.isAlertsFeed != true,

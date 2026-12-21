@@ -44,6 +44,7 @@ object GoodsInActionKey {
     const val ADD_ITEM = "add_item"
     const val CHECK = "check"
     const val PLACE = "place"
+    const val CLOSE = "close"
     const val CHECKLIST = "checklist"
     const val START = "start"
     const val PUT_BACK = "put_back"
@@ -329,6 +330,14 @@ enum class CheckResult(val key: String) {
 }
 
 @Serializable
+data class CloseException(
+    val code: String? = null,
+    @Serializable(with = LenientDouble::class) val expected: Double = 0.0,
+    @Serializable(with = LenientDouble::class) val received: Double = 0.0,
+    val issue: String = "",
+)
+
+@Serializable
 data class StockDelivery(
     val id: Long,
     val reference: String = "",
@@ -346,6 +355,7 @@ data class StockDelivery(
     val items: List<StockDeliveryItem> = emptyList(),
     val checklist: GoodsInChecklist? = null,
     @SerialName("available_actions") val availableActions: List<DeliveryNoteAction> = emptyList(),
+    @SerialName("close_exceptions") val closeExceptions: List<CloseException> = emptyList(),
 ) {
     fun action(key: String): DeliveryNoteAction? = availableActions.firstOrNull { it.key == key }
 
@@ -392,7 +402,8 @@ sealed interface StockDeliveryWrite {
     data object Cancel : StockDeliveryWrite
     data class AddItem(val itemId: Long, val skoQuantity: Double) : StockDeliveryWrite
     data object CheckAll : StockDeliveryWrite
-    data class Check(val itemId: Long, val skoQuantity: Double) : StockDeliveryWrite
+    data class Close(val acknowledgeExceptions: Boolean) : StockDeliveryWrite
+    data class Check(val itemId: Long, val skoQuantity: Double, val confirmSurplus: Boolean = false) : StockDeliveryWrite
     data class RestNotReceived(val itemId: Long) : StockDeliveryWrite
     data class Place(
         val itemId: Long,

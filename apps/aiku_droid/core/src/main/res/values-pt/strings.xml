@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Definir %1$s como devolvida?</string>
     <string name="goodsin_sheet_checked_note">Conte em SKOs (caixas exteriores). As Compras resolvem as diferenças: nova contagem, erro de unidade, reclamação ao fornecedor ou excedente aceite.</string>
     <string name="goodsin_sheet_checked_title">%1$s · quantidade verificada</string>
+    <string name="goodsin_surplus_title">Mais do que a entrega enviou</string>
+    <string name="goodsin_surplus_body">%1$s: isso dá %2$s, %3$s a mais do que a entrega enviou. É stock extra que chegou? Para levar stock para outra localização use Mover stock, não o arrume outra vez.</string>
+    <string name="goodsin_surplus_confirm">Sim, stock extra</string>
+    <string name="goodsin_close_delivery">Fechar guia de remessa</string>
+    <string name="goodsin_close_differences">Estas linhas diferem do que foi enviado. Verifique-as antes de fechar.</string>
+    <string name="goodsin_close_acknowledge">Verifiquei estas linhas</string>
+    <string name="goodsin_close_no_differences">Todas as linhas foram recebidas como enviadas.</string>
+    <string name="goodsin_close_note">Fechar dá entrada da entrega e inicia o custeio.</string>
     <string name="goodsin_sort_dispatched_date">Data de expedição</string>
     <string name="goodsin_sort_items">Itens</string>
     <string name="goodsin_sort_newest">Mais recentes primeiro</string>

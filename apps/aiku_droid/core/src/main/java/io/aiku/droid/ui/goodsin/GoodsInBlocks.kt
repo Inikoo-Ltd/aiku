@@ -65,6 +65,7 @@ internal val goodsInActionLooks: Map<String, ButtonLook> = mapOf(
     GoodsInActionKey.START to ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_next),
     GoodsInActionKey.PUT_BACK to ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_next),
     GoodsInActionKey.PLACE to ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_location),
+    GoodsInActionKey.CLOSE to ButtonLook(ButtonStyle.Finish, R.drawable.ic_ui_check),
     GoodsInActionKey.CHECK to ButtonLook(ButtonStyle.Soft, R.drawable.ic_ui_check_double),
     GoodsInActionKey.SET_AS_RETURNED to ButtonLook(ButtonStyle.Finish, R.drawable.ic_ui_check),
     GoodsInActionKey.UNRECEIVE to ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_undo),

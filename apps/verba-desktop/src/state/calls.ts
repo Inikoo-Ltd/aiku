@@ -5,7 +5,7 @@ import { ConnectionQuality, DisconnectReason, LocalAudioTrack, LocalVideoTrack, 
 import { markRaw, reactive, shallowRef, watch, type Raw } from "vue"
 import { declineCall, inviteToCall, joinCall, joinMeeting, leaveCall, pingCall, startCall, type CallConnection, type CallKind, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
-import { devicePreferences, isWindowFocused, showPopup } from "../desktop/desktop"
+import { devicePreferences, microphoneOptions, isWindowFocused, showPopup } from "../desktop/desktop"
 import { ringtone } from "./ringtone"
 import { namedPerson } from "./mrkdwn"
 import { closeCallWindow, closeRingWindow, discardPreparedCallWindow, forwardCallEvent, openCallWindow, openRingWindow, prepareCallWindow, ringWindow, windowRole } from "../desktop/callWindows"
@@ -270,7 +270,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
     const newRoom = new Room({
         adaptiveStream: true,
         dynacast: true,
-        ...(devicePreferences.microphoneId ? { audioCaptureDefaults: { deviceId: devicePreferences.microphoneId } } : {}),
+        audioCaptureDefaults: { ...microphoneOptions(), deviceId: devicePreferences.microphoneId || { ideal: "default" } },
         ...(devicePreferences.speakerId ? { audioOutput: { deviceId: devicePreferences.speakerId } } : {}),
     })
     room.value = markRaw(newRoom)
@@ -1019,4 +1019,19 @@ watch(() => [devicePreferences.microphoneId, devicePreferences.speakerId] as con
     if (speakerId !== previous?.[1]) {
         void current.switchActiveDevice("audiooutput", speakerId || "default").catch(() => undefined)
     }
+})
+
+watch(() => [devicePreferences.noiseSuppression, devicePreferences.echoCancellation, devicePreferences.autoGainControl], async () => {
+    const current = room.value
+    if (!current) {
+        return
+    }
+    const processing = { ...microphoneOptions(), deviceId: devicePreferences.microphoneId || { ideal: "default" } }
+    current.options.audioCaptureDefaults = { ...current.options.audioCaptureDefaults, ...processing }
+    const microphone = current.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined
+    await microphone?.restartTrack(processing).catch((error: Error) => {
+        if (calls.active && room.value === current) {
+            calls.active.problem = deviceProblemOf("microphone", error)
+        }
+    })
 })

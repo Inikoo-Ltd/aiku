@@ -19,6 +19,7 @@ import {
     faLink,
     faLock,
     faMicrophone,
+    faWaveform,
     faMicrophoneSlash,
     faPencilPaintbrush,
     faEraser,
@@ -285,6 +286,11 @@ const settingGroups = computed(() => {
         { value: "low", label: t("Low data") },
         { value: "audio", label: t("Audio only") },
     ] as const
+    const noiseControls = [
+        { key: "noiseSuppression", label: t("Noise suppression") },
+        { key: "echoCancellation", label: t("Echo cancellation") },
+        { key: "autoGainControl", label: t("Automatic volume") },
+    ] as const
     const groups = [
         {
             key: "microphone",
@@ -299,6 +305,13 @@ const settingGroups = computed(() => {
             title: t("Speaker"),
             current: labelOf(speakerOptions.value, devicePreferences.speakerId),
             options: speakerOptions.value.map((option) => ({ value: option.value, label: option.label, isChosen: option.value === devicePreferences.speakerId, choose: pick(() => (devicePreferences.speakerId = option.value)) })),
+        },
+        {
+            key: "noise",
+            icon: faWaveform,
+            title: t("Noise control"),
+            current: noiseControls.filter((control) => devicePreferences[control.key]).map((control) => control.label).join(", ") || t("Off"),
+            options: noiseControls.map((control) => ({ value: control.key, label: control.label, isChosen: devicePreferences[control.key], choose: () => { devicePreferences[control.key] = !devicePreferences[control.key] } })),
         },
         {
             key: "data",
@@ -725,7 +738,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                         <Icon :icon="faChevronRight" class="chevron" />
                     </button>
                     <div v-if="openSubmenu === group.key" class="menu submenu" role="menu">
-                        <button v-for="option in group.options" :key="option.value" type="button" role="menuitemradio" :aria-checked="option.isChosen" class="choice" :class="{ chosen: option.isChosen }" @click="option.choose()">
+                        <button v-for="option in group.options" :key="option.value" type="button" :role="group.key === 'noise' ? 'menuitemcheckbox' : 'menuitemradio'" :aria-checked="option.isChosen" class="choice" :class="{ chosen: option.isChosen }" @click="option.choose()">
                             <span>{{ option.label }}</span>
                             <Icon v-if="option.isChosen" :icon="faCheck" class="tick" />
                         </button>

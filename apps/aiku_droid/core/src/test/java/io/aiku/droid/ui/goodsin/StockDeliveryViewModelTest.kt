@@ -3,6 +3,7 @@ package io.aiku.droid.ui.goodsin
 import io.aiku.droid.data.api.AddableItem
 import io.aiku.droid.data.api.AddableSko
 import io.aiku.droid.data.api.CheckResult
+import io.aiku.droid.data.api.CloseException
 import io.aiku.droid.data.api.GoodsInActionKey
 import io.aiku.droid.data.api.GoodsInChecklist
 import io.aiku.droid.data.api.GoodsInErrorKey
@@ -167,6 +168,88 @@ class StockDeliveryViewModelTest {
         assertEquals(listOf(StockDeliveryWrite.Check(1, 2.25), StockDeliveryWrite.Check(1, 0.0)), api.deliveryWrites)
         assertFalse(checked.wasRaised)
         assertEquals(0.0, delivery.state.value.delivery?.item(1)?.skoChecked!!, 0.0)
+    }
+
+    private fun closable(exceptions: List<CloseException> = emptyList()): StockDelivery =
+        stockDelivery("booking_in", listOf(deliveryItem(1, state = "placed", checked = 10.0, placed = 10.0)), actions = listOf(GoodsInActionKey.CHECK, GoodsInActionKey.PLACE, GoodsInActionKey.CLOSE))
+            .copy(closeExceptions = exceptions)
+
+    @Test
+    fun `closing is offered once and books the delivery in`() {
+        val delivery = viewModel(closable())
+        api.deliveryWriteResults = answer(stockDelivery("booked_in", listOf(deliveryItem(1, state = "placed", checked = 10.0, placed = 10.0))), message = "Closed.")
+
+        assertTrue(delivery.state.value.shouldOfferClose)
+        delivery.closeOffered()
+        assertFalse(delivery.state.value.shouldOfferClose)
+
+        delivery.close(acknowledgeExceptions = false)
+
+        assertEquals(listOf(StockDeliveryWrite.Close(acknowledgeExceptions = false)), api.deliveryWrites)
+        assertEquals("booked_in", delivery.state.value.delivery?.state)
+        assertEquals("Closed.", (delivery.state.value.event as GoodsInEvent.Done).message)
+        assertFalse(delivery.state.value.shouldOfferClose)
+    }
+
+    @Test
+    fun `a refused close shows the reason and reloads the lines to check`() {
+        val delivery = viewModel(closable())
+        val exceptions = listOf(CloseException(code = "SKO-1", expected = 10.0, received = 8.0, issue = "Under delivered"))
+        api.delivery = GoodsOutResult.Loaded(closable(exceptions))
+        api.deliveryWriteResults = { GoodsOutResult.Invalid("Confirm the lines first", mapOf("acknowledge_exceptions" to listOf("Confirm the lines first"))) }
+
+        delivery.close(acknowledgeExceptions = false)
+
+        assertEquals("Confirm the lines first", (delivery.state.value.event as GoodsInEvent.Refused).message)
+        assertEquals(exceptions, delivery.state.value.delivery?.closeExceptions)
+        assertFalse(delivery.state.value.isWorking)
+    }
+
+    @Test
+    fun `the close button shows on the check, place and done tabs only when aiku offers it`() {
+        val tabs = DeliveryView.entries.filter { closable().closeActionIn(it) != null }
+
+        assertEquals(listOf(DeliveryView.Check, DeliveryView.Place, DeliveryView.Done), tabs)
+        assertNull(stockDelivery("booking_in", listOf(deliveryItem(1)), actions = listOf(GoodsInActionKey.PLACE)).closeActionIn(DeliveryView.Done))
+    }
+
+    @Test
+    fun `lines that differ must be ticked before closing`() {
+        val exceptions = listOf(CloseException(code = "SKO-1", expected = 10.0, received = 0.0, issue = "Not received"))
+
+        assertTrue(canConfirmClose(emptyList(), isAcknowledged = false))
+        assertFalse(canConfirmClose(exceptions, isAcknowledged = false))
+        assertTrue(canConfirmClose(exceptions, isAcknowledged = true))
+    }
+
+    @Test
+    fun `a confirmed surplus count is sent as confirmed`() {
+        val delivery = viewModel(stockDelivery("received", listOf(deliveryItem(1, expected = 10.0)), actions = listOf(GoodsInActionKey.CHECK)))
+        api.deliveryWriteResults = answer(stockDelivery("checked", listOf(deliveryItem(1, state = "checked", expected = 10.0, checked = 12.0))))
+
+        delivery.check(itemId = 1, skoQuantity = 12.0, confirmSurplus = true)
+
+        assertEquals(listOf(StockDeliveryWrite.Check(1, 12.0, confirmSurplus = true)), api.deliveryWrites)
+    }
+
+    @Test
+    fun `a count asks about surplus only above what was sent and above the current count`() {
+        val untouched = deliveryItem(1, expected = 10.0)
+        val placedInFull = deliveryItem(2, state = "placed", expected = 10.0, checked = 10.0, placed = 10.0)
+        val partlyPlaced = deliveryItem(3, state = "checked", expected = 10.0, checked = 7.0, placed = 7.0, outstanding = 3.0)
+        val alreadyOver = deliveryItem(4, state = "checked", expected = 10.0, checked = 15.0, toPlace = 15.0)
+        val inTenths = deliveryItem(5, state = "checked", expected = 0.3, checked = 0.1, placed = 0.1)
+
+        assertEquals(null, surplusToConfirm(untouched, 9.0))
+        assertEquals(null, surplusToConfirm(untouched, 10.0))
+        assertEquals(2.0, surplusToConfirm(untouched, 12.0)!!, 0.0)
+        assertEquals(10.0, surplusToConfirm(placedInFull, checkSheetTotal(placedInFull, 10.0))!!, 0.0)
+        assertEquals(null, surplusToConfirm(partlyPlaced, checkSheetTotal(partlyPlaced, 3.0)))
+        assertEquals(7.0, surplusToConfirm(partlyPlaced, checkSheetTotal(partlyPlaced, 10.0))!!, 0.0)
+        assertEquals(null, surplusToConfirm(alreadyOver, 15.0))
+        assertEquals(null, surplusToConfirm(alreadyOver, 12.0))
+        assertEquals(6.0, surplusToConfirm(alreadyOver, 16.0)!!, 0.0)
+        assertEquals(null, surplusToConfirm(inTenths, checkSheetTotal(inTenths, 0.2)))
     }
 
     @Test

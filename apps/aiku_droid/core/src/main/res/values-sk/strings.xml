@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Nastaviť %1$s ako vrátené?</string>
     <string name="goodsin_sheet_checked_note">Počítajte v SKO (vonkajších baleniach). Rozdiely rieši nákupné oddelenie: nové prepočítanie, chyba jednotky, reklamácia u dodávateľa alebo prijatý prebytok.</string>
     <string name="goodsin_sheet_checked_title">%1$s · skontrolované množstvo</string>
+    <string name="goodsin_surplus_title">Viac, než dodávka poslala</string>
+    <string name="goodsin_surplus_body">%1$s: to je spolu %2$s, o %3$s viac, než dodávka poslala. Sú to zásoby navyše, ktoré prišli? Na presun zásob na iné miesto použite Presunúť zásoby, nie opätovné uskladnenie.</string>
+    <string name="goodsin_surplus_confirm">Áno, zásoby navyše</string>
+    <string name="goodsin_close_delivery">Uzavrieť dodací list</string>
+    <string name="goodsin_close_differences">Tieto riadky sa líšia od odoslaného. Skontrolujte ich pred uzavretím.</string>
+    <string name="goodsin_close_acknowledge">Tieto riadky som skontroloval(a)</string>
+    <string name="goodsin_close_no_differences">Každý riadok bol prijatý tak, ako bol odoslaný.</string>
+    <string name="goodsin_close_note">Uzavretím sa dodávka naskladní a spustí sa kalkulácia nákladov.</string>
     <string name="goodsin_sort_dispatched_date">Dátum odoslania</string>
     <string name="goodsin_sort_items">Položky</string>
     <string name="goodsin_sort_newest">Najnovšie ako prvé</string>

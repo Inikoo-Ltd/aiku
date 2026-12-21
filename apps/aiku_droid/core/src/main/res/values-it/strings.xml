@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Impostare %1$s come restituito?</string>
     <string name="goodsin_sheet_checked_note">Conti in SKO (cartoni). Gli acquisti gestiscono le differenze: riconteggio, errore di unità, reclamo al fornitore o eccedenza accettata.</string>
     <string name="goodsin_sheet_checked_title">%1$s · quantità verificata</string>
+    <string name="goodsin_surplus_title">Più di quanto inviato dalla consegna</string>
+    <string name="goodsin_surplus_body">%1$s: così fa %2$s, %3$s in più di quanto inviato dalla consegna. È stock extra arrivato? Per spostare lo stock in un\'altra ubicazione usa Sposta stock, non riporlo di nuovo.</string>
+    <string name="goodsin_surplus_confirm">Sì, stock extra</string>
+    <string name="goodsin_close_delivery">Chiudi bolla di consegna</string>
+    <string name="goodsin_close_differences">Queste righe differiscono da quanto inviato. Controllale prima di chiudere.</string>
+    <string name="goodsin_close_acknowledge">Ho controllato queste righe</string>
+    <string name="goodsin_close_no_differences">Ogni riga è stata ricevuta come inviata.</string>
+    <string name="goodsin_close_note">La chiusura registra l’entrata della consegna e avvia il calcolo dei costi.</string>
     <string name="goodsin_sort_dispatched_date">Data di spedizione</string>
     <string name="goodsin_sort_items">Articoli</string>
     <string name="goodsin_sort_newest">Prima le più recenti</string>

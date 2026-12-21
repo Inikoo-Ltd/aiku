@@ -3,6 +3,7 @@ import { slackNameOf } from "../state/emojiData"
 import { AikuUnreachable, ApiError, UserFacingError, apiRequest } from "./http"
 import { invoke } from "@tauri-apps/api/core"
 import type {
+    DirectRoutePage,
     StaffAlertSummary,
     Avatar,
     TeamRoom,
@@ -283,6 +284,10 @@ export const CATCH_UP_LIMIT = 100
 export const loadMessagesAfter = (ulid: string, afterId: number) =>
     apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages?after_id=${afterId}`).then((response) => response.data)
 
+export const loadDirectRoutePage = (ulid: string) => apiRequest<DirectRoutePage>("GET", `verba/conversations/${ulid}/slack-messages`)
+
+export const openSlackDirect = (ulid: string) => apiRequest<DirectRoutePage>("POST", `verba/conversations/${ulid}/slack-direct`, {})
+
 export interface OutgoingMessage {
     body?: string
     parentId?: number | null
@@ -416,20 +421,24 @@ export const loadCoworkers = () => apiRequest<{ data: Coworker[] }>("GET", "verb
 
 export const polishText = (text: string) => apiRequest<{ status: "polished" | "unchanged" | "kept", text: string }>("POST", "verba/polish", { text, channel: "verba" })
 
-export const loadMessageDraft = (messageId: number) => apiRequest<MessageDraft>("GET", `verba/message-records/verba/${messageId}/draft`)
+export type MessageSource = "verba" | "slack"
 
-export const raiseTicketFromMessage = (messageId: number, fields: { subject: string, description: string, priority?: string, module?: string }) =>
-    apiRequest<{ reference: string }>("POST", `verba/message-records/verba/${messageId}/ticket`, { ...fields, confirm_copy: 1 })
+export const remindAboutSlack = (channelId: number, ts: string, remindAt: string) => apiRequest<{ remind_at: string }>("POST", `verba/slack/${channelId}/reminders`, { ts, remind_at: remindAt })
 
-export const addMessageToTicket = (messageId: number, ticketReference: string) =>
-    apiRequest<{ reference: string }>("POST", `verba/message-records/verba/${messageId}/ticket-comment`, { ticket: ticketReference, confirm_copy: 1 })
+export const loadMessageDraft = (source: MessageSource, messageId: number) => apiRequest<MessageDraft>("GET", `verba/message-records/${source}/${messageId}/draft`)
+
+export const raiseTicketFromMessage = (source: MessageSource, messageId: number, fields: { subject: string, description: string, priority?: string, module?: string }) =>
+    apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket`, { ...fields, confirm_copy: 1 })
+
+export const addMessageToTicket = (source: MessageSource, messageId: number, ticketReference: string) =>
+    apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket-comment`, { ticket: ticketReference, confirm_copy: 1 })
 
 export const searchTickets = (query: string) => apiRequest<TicketMatch[]>("GET", `verba/tickets/search?search=${encodeURIComponent(query)}`)
 
 export const loadTaskOptions = () => apiRequest<TaskOptions>("GET", "verba/tasks/options")
 
-export const createTaskFromMessage = (messageId: number, fields: { subject: string, description: string, assignee_id?: number | null, department?: string | null, priority?: string, due_at?: string | null }) =>
-    apiRequest<{ data: { reference: string } }>("POST", "verba/tasks", { ...fields, source_message_id: messageId, confirm_copy: 1 }).then((response) => response.data)
+export const createTaskFromMessage = (source: MessageSource, messageId: number, fields: { subject: string, description: string, assignee_id?: number | null, department?: string | null, priority?: string, due_at?: string | null }) =>
+    apiRequest<{ data: { reference: string } }>("POST", "verba/tasks", { ...fields, [source === "slack" ? "source_slack_message_id" : "source_message_id"]: messageId, confirm_copy: 1 }).then((response) => response.data)
 
 export const loadSlackDesks = () => apiRequest<{ data: SlackDesks }>("GET", "verba/slack-desks").then((response) => response.data)
 

@@ -26,6 +26,9 @@ interface DevicePreferences {
     popupSound: PopupSound
     microphoneId: string
     speakerId: string
+    noiseSuppression: boolean
+    echoCancellation: boolean
+    autoGainControl: boolean
 }
 
 const savedPreferences = JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "{}") as Partial<DevicePreferences>
@@ -36,15 +39,35 @@ export const devicePreferences = reactive<DevicePreferences>({
     ringWhenHidden: true,
     microphoneId: "",
     speakerId: "",
+    noiseSuppression: true,
+    echoCancellation: true,
+    autoGainControl: true,
     ...savedPreferences,
     popupSound: soundKeyOf(savedPreferences.popupSound),
 })
 
 watch(devicePreferences, (preferences) => localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify(preferences)), { deep: true })
+window.addEventListener("storage", (event) => {
+    if (event.key === DEVICE_PREFERENCES_KEY && event.newValue) {
+        Object.assign(devicePreferences, JSON.parse(event.newValue))
+    }
+})
+
+export const microphoneOptions = () => ({
+    deviceId: devicePreferences.microphoneId ? { exact: devicePreferences.microphoneId } : { ideal: "default" },
+    noiseSuppression: devicePreferences.noiseSuppression,
+    voiceIsolation: devicePreferences.noiseSuppression,
+    echoCancellation: devicePreferences.echoCancellation,
+    autoGainControl: devicePreferences.autoGainControl,
+})
+
 watch(() => devicePreferences.speakerId, (speakerId) => void useOutputDevice(speakerId), { immediate: true })
 export const isWindowFocused = ref(true)
 
-let chatFromLastPopup: unknown = null
+const IS_MAC = navigator.userAgent.includes("Mac")
+const POPUP_FOLLOWED_WITHIN_MS = 8000
+
+let lastPopup: { chat: unknown, shownAt: number } | null = null
 let openChat: (chat: unknown) => void = () => undefined
 
 export function whenPopupIsFollowed(handler: (chat: unknown) => void) {
@@ -67,16 +90,22 @@ export async function showPopup(title: string, body: string, chat: unknown) {
     if (!allowed) {
         return
     }
-    chatFromLastPopup = chat
-    await invoke<void>("show_popup", { title, body }).catch(() => sendNotification({ title, body }))
+    lastPopup = isWindowFocused.value ? null : { chat, shownAt: Date.now() }
+    await invoke<void>("show_popup", { title, body, chat }).catch(() => sendNotification({ title, body }))
     void playSound(devicePreferences.popupSound)
 }
 
-function followLastPopup() {
-    if (chatFromLastPopup) {
-        openChat(chatFromLastPopup)
-        chatFromLastPopup = null
+function followPopup(chat: unknown) {
+    if (chat) {
+        openChat(chat)
     }
+}
+
+function followPopupOnMacFocus() {
+    if (IS_MAC && lastPopup && Date.now() - lastPopup.shownAt < POPUP_FOLLOWED_WITHIN_MS) {
+        followPopup(lastPopup.chat)
+    }
+    lastPopup = null
 }
 
 export const showUnreadCount = (count: number) => invoke<void>("set_unread_count", { count: devicePreferences.unreadOnIcon ? count : 0 }).catch(() => undefined)
@@ -87,10 +116,10 @@ export async function startDesktopIntegration() {
     await appWindow.onFocusChanged(({ payload: focused }) => {
         isWindowFocused.value = focused
         if (focused) {
-            followLastPopup()
+            followPopupOnMacFocus()
         }
     })
-    await listen("popup-followed", followLastPopup)
+    await listen("popup-followed", ({ payload }) => followPopup(payload))
     await listen("pause-popups", pausePopupsForAnHour)
 
     if (!localStorage.getItem(AUTOSTART_OFFERED_KEY)) {

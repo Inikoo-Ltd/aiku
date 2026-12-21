@@ -153,6 +153,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var membersCanInvite: Bool?
     var imageURL: String?
     var canAttachSlack = false
+    var isSlackAttached = false
     var isOpenChannel = false
     var wallpaper: VerbaChatWallpaper?
     var hasHistory = false
@@ -167,6 +168,10 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
 
     var isAikuDesk: Bool {
         membersCanInvite != nil
+    }
+
+    var sharesSlack: Bool {
+        slackChannelID == nil && ulid != nil && kind != .ops && kind != .alerts && (directPersonID != nil || isSlackAttached)
     }
 
     func keepingLoadedDetails(of earlier: VerbaChat) -> VerbaChat {
@@ -211,6 +216,14 @@ struct VerbaDirectSlack: Hashable, Sendable {
 
     static func messageID(_ slackMessageID: Int) -> Int {
         -1_000_000_000 - slackMessageID
+    }
+}
+
+struct VerbaSendBlocked: LocalizedError {
+    let reason: String?
+
+    var errorDescription: String? {
+        reason ?? L10n.text("The message was not sent.")
     }
 }
 

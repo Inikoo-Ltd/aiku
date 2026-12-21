@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Да се маркира ли %1$s като върнато?</string>
     <string name="goodsin_sheet_checked_note">Бройте в SKO (външни опаковки). Отдел „Покупки“ решава разликите: повторно преброяване, грешка в единиците, рекламация към доставчика или приет излишък.</string>
     <string name="goodsin_sheet_checked_title">%1$s · проверено количество</string>
+    <string name="goodsin_surplus_title">Повече от изпратеното в доставката</string>
+    <string name="goodsin_surplus_body">%1$s: това прави %2$s, с %3$s повече от изпратеното в доставката. Това допълнителна наличност ли е, която е пристигнала? За да преместите наличност на друго място, използвайте Преместване на наличност, а не я прибирайте отново.</string>
+    <string name="goodsin_surplus_confirm">Да, допълнителна наличност</string>
+    <string name="goodsin_close_delivery">Затвори документа за доставка</string>
+    <string name="goodsin_close_differences">Тези редове се различават от изпратеното. Проверете ги преди затваряне.</string>
+    <string name="goodsin_close_acknowledge">Проверих тези редове</string>
+    <string name="goodsin_close_no_differences">Всеки ред е получен както е изпратен.</string>
+    <string name="goodsin_close_note">Затварянето приема доставката и започва изчисляването на разходите.</string>
     <string name="goodsin_sort_dispatched_date">Дата на изпращане</string>
     <string name="goodsin_sort_items">Артикули</string>
     <string name="goodsin_sort_newest">Първо най-новите</string>

@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Visszaküldöttnek jelöli: %1$s?</string>
     <string name="goodsin_sheet_checked_note">SKO-ban (gyűjtőcsomagban) számoljon. Az eltéréseket a beszerzés rendezi: újraszámolás, egységhiba, beszállítói reklamáció vagy elfogadott többlet.</string>
     <string name="goodsin_sheet_checked_title">%1$s · ellenőrzött mennyiség</string>
+    <string name="goodsin_surplus_title">Több, mint amit a szállítmány küldött</string>
+    <string name="goodsin_surplus_body">%1$s: ez összesen %2$s, %3$s-val több, mint amit a szállítmány küldött. Ez többletkészlet, ami megérkezett? Készlet másik helyre mozgatásához a Készlet mozgatása funkciót használja, ne tárolja be újra.</string>
+    <string name="goodsin_surplus_confirm">Igen, többletkészlet</string>
+    <string name="goodsin_close_delivery">Szállítólevél lezárása</string>
+    <string name="goodsin_close_differences">Ezek a sorok eltérnek a küldöttől. Lezárás előtt ellenőrizze őket.</string>
+    <string name="goodsin_close_acknowledge">Ellenőriztem ezeket a sorokat</string>
+    <string name="goodsin_close_no_differences">Minden sor úgy érkezett, ahogy küldték.</string>
+    <string name="goodsin_close_note">A lezárás bevételezi a szállítmányt és elindítja a költségszámítást.</string>
     <string name="goodsin_sort_dispatched_date">Feladás dátuma</string>
     <string name="goodsin_sort_items">Tételek</string>
     <string name="goodsin_sort_newest">Legújabb elöl</string>

@@ -124,6 +124,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var membersCanInvite: Bool?
     var image: VerbaJSON?
     var canAttachSlack: Bool?
+    var slackAttached: Bool?
     var lastMessageAt: String?
     var lastMessage: String?
     var unreadCount: Int?
@@ -1539,9 +1540,13 @@ struct VerbaAPI: Sendable {
         return try JSONDecoder().decode(VerbaJSON.self, from: data)
     }
 
-    func schedule(ulid: String?, slackChannelID: Int?, text: String, sendAt: String) async throws {
+    func schedule(ulid: String?, slackChannelID: Int?, text: String, sendAt: String, parentID: Int? = nil) async throws {
         let base = slackChannelID.map { "slack/\($0)/scheduled" } ?? "conversations/\(ulid ?? "")/scheduled"
-        _ = try await client.send(Endpoint(path: path(base), method: .post, body: json(["text": text, "send_at": sendAt])))
+        var body: [String: Any] = ["text": text, "send_at": sendAt]
+        if slackChannelID == nil, let parentID {
+            body["parent_id"] = parentID
+        }
+        _ = try await client.send(Endpoint(path: path(base), method: .post, body: json(body)))
     }
 
     func reschedule(id: Int, sendAt: String) async throws {

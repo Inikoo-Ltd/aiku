@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">将 %1$s 设为已退回？</string>
     <string name="goodsin_sheet_checked_note">以 SKO（外箱）为单位清点。差异由采购部门处理：重新清点、单位错误、向供应商索赔或接受多余数量。</string>
     <string name="goodsin_sheet_checked_title">%1$s · 检查数量</string>
+    <string name="goodsin_surplus_title">比到货单发来的多</string>
+    <string name="goodsin_surplus_body">%1$s：这样合计 %2$s，比到货单发来的多 %3$s。这是额外到货的库存吗？要把库存移到其他库位，请使用“移动库存”，不要再次上架。</string>
+    <string name="goodsin_surplus_confirm">是，额外库存</string>
+    <string name="goodsin_close_delivery">关闭送货单</string>
+    <string name="goodsin_close_differences">这些行与发货内容不同。关闭前请检查。</string>
+    <string name="goodsin_close_acknowledge">我已检查这些行</string>
+    <string name="goodsin_close_no_differences">每一行都按发货内容收到。</string>
+    <string name="goodsin_close_note">关闭后到货入库，并开始成本核算。</string>
     <string name="goodsin_sort_dispatched_date">发货日期</string>
     <string name="goodsin_sort_items">货品</string>
     <string name="goodsin_sort_newest">最新在前</string>

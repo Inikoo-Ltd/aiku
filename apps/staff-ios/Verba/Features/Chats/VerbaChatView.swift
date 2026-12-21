@@ -1045,7 +1045,7 @@ struct VerbaChatView: View {
         let text = draft
         sheet = nil
         Task {
-            if await store.schedule(text, to: chatID, at: date) {
+            if await store.schedule(text, to: chatID, at: date, parentID: replyingTo?.messageID) {
                 if draft == text {
                     draft = ""
                     replyingTo = nil
