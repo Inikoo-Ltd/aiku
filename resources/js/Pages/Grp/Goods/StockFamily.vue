@@ -32,6 +32,8 @@ import { capitalize } from "@/Composables/capitalize"
 import TableStocks from "@/Components/Tables/Grp/Goods/TableStocks.vue";
 import { Link } from "@inertiajs/vue3"
 import Button from '@/Components/Elements/Buttons/Button.vue';
+import { ctrans } from "@/Composables/useTrans"
+
 import SalesAnalysis from "@/Components/SalesAnalysis/SalesAnalysis.vue"
 import StockFamilyShowcase from "@/Components/Showcases/Grp/StockFamilyShowcase.vue"
 import TableHistories from "@/Components/Tables/Grp/Helpers/TableHistories.vue"
@@ -106,7 +108,7 @@ const component = computed(() => {
     <PageHeading :data="pageHead">
         <template #other>
             <Link v-if="currentTab === 'stocks'"  :href="route(createStockRoute.name, createStockRoute.parameters)" >
-                <Button  label="Create" icon="create"/>
+                <Button :label="ctrans('Create')" icon="create"/>
             </Link>
         </template>
     </PageHeading>

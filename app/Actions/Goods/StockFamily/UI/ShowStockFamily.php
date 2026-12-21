@@ -54,7 +54,7 @@ class ShowStockFamily extends OrgAction
         return Inertia::render(
             'Goods/StockFamily',
             [
-                'title'       => __('stock family'),
+                'title'       => __('Master SKO family').' '.$stockFamily->code,
                 'breadcrumbs' => $this->getBreadcrumbs($request->route()->originalParameters()),
                 'navigation'  => [
                     'previous' => $this->getPrevious($stockFamily, $request),
@@ -64,9 +64,13 @@ class ShowStockFamily extends OrgAction
                     'icon'    =>
                         [
                             'icon'  => ['fal', 'fa-boxes-alt'],
-                            'title' => __('Stock family')
+                            'title' => __('Master SKO family')
                         ],
-                    'title'   => $stockFamily->name,
+                    'model'      => __('Master SKO family'),
+                    'title'      => $stockFamily->code,
+                    'afterTitle' => [
+                        'label' => $stockFamily->name
+                    ],
                     'actions' => [
                         $this->canEdit ? [
                             'type'  => 'button',
@@ -159,7 +163,7 @@ class ShowStockFamily extends OrgAction
                             'route' => [
                                 'name' => 'grp.goods.stock-families.index',
                             ],
-                            'label' => __('SKOs families'),
+                            'label' => __('Master SKOs families'),
                             'icon'  => 'fal fa-bars'
                         ],
                         'model' => [

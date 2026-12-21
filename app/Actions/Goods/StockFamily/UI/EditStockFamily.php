@@ -40,16 +40,20 @@ class EditStockFamily extends OrgAction
         return Inertia::render(
             'EditModel',
             [
-                'title'                            => __('stock family'),
+                'title'                            => __('Edit master SKO family').' '.$stockFamily->code,
                 'breadcrumbs'                      => $this->getBreadcrumbs($stockFamily),
                 'navigation'                       => [
                 'previous' => $this->getPrevious($stockFamily, $request),
                 'next'     => $this->getNext($stockFamily, $request),
                 ],
                 'pageHead'    => [
-                    'title'     => $stockFamily->name,
+                    'model'      => __('Editing master SKO family'),
+                    'title'      => $stockFamily->code,
+                    'afterTitle' => [
+                        'label' => $stockFamily->name
+                    ],
                     'icon'      => [
-                        'title' => __("stock's families"),
+                        'title' => __('Master SKO family'),
                         'icon'  => 'fal fa-boxes-alt'
                     ],
                     'actions'   => [
@@ -67,7 +71,7 @@ class EditStockFamily extends OrgAction
                 'formData' => [
                     'blueprint' => [
                         [
-                            'title'  => __('Edit stock family'),
+                            'title'  => __('Master SKO family'),
                             'fields' => [
                                 'code' => [
                                     'type'  => 'input',
@@ -76,7 +80,7 @@ class EditStockFamily extends OrgAction
                                 ],
                                 'name' => [
                                     'type'  => 'input',
-                                    'label' => __('label'),
+                                    'label' => __('Name'),
                                     'value' => $stockFamily->name
                                 ],
                                 'understock_days' => [
