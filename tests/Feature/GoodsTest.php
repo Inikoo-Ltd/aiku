@@ -265,7 +265,7 @@ test("UI Edit stock family", function () {
             ])->etc())
             ->has(
                 "pageHead",
-                fn (AssertableInertia $page) => $page->where("title", $stockFamily->name)->etc()
+                fn (AssertableInertia $page) => $page->where("title", $stockFamily->code)->where("afterTitle.label", $stockFamily->name)->etc()
             )
             ->has("formData");
     });
@@ -286,7 +286,7 @@ test("UI Show Stock Family", function () {
             ->has('tabs')
             ->has(
                 "pageHead",
-                fn (AssertableInertia $page) => $page->where("title", $stockFamily->name)->etc()
+                fn (AssertableInertia $page) => $page->where("title", $stockFamily->code)->where("afterTitle.label", $stockFamily->name)->etc()
             );
     });
 });
