@@ -103,18 +103,25 @@ class ReconnectEbayChannel
         return $own->orders()->exists() || $own->portfolios()->exists();
     }
 
+    /**
+     * The customer picks a marketplace before authorising, so the fresh row carries that pick or the shop's default.
+     * A kept channel with products stays on the marketplace it sold on: its offers and policies are there, and
+     * another marketplace hides its own offers from it (PRE-221). A channel with no products takes the new pick.
+     */
     private function takeOverChannel(EbayUser $fresh, EbayUser $stale): CustomerSalesChannel
     {
         $keep   = $stale->customerSalesChannel;
         $minted = $fresh->customerSalesChannel;
 
+        $marketplaceSoldOn = $keep->portfolios()->exists() ? $stale->marketplace : null;
+
         $wasClosed = $keep->status == CustomerSalesChannelStatusEnum::CLOSED;
         $closedAt  = $keep->closed_at;
 
-        DB::transaction(function () use ($fresh, $stale, $keep, $minted) {
+        DB::transaction(function () use ($fresh, $stale, $keep, $minted, $marketplaceSoldOn) {
             $fresh->update([
                 'customer_sales_channel_id' => $keep->id,
-                'marketplace'               => $fresh->marketplace ?? $stale->marketplace,
+                'marketplace'               => $marketplaceSoldOn ?? $fresh->marketplace ?? $stale->marketplace,
                 'fulfillment_policy_id'     => $fresh->fulfillment_policy_id ?? $stale->fulfillment_policy_id,
                 'payment_policy_id'         => $fresh->payment_policy_id ?? $stale->payment_policy_id,
                 'return_policy_id'          => $fresh->return_policy_id ?? $stale->return_policy_id,
