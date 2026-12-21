@@ -9,6 +9,7 @@
 namespace App\Actions\Masters\MasterAsset\Hydrators;
 
 use App\Actions\Helpers\CurrencyExchange\GetCurrencyExchange;
+use App\Models\Catalogue\Shop;
 use App\Models\Inventory\OrgStock;
 use App\Models\Masters\MasterAsset;
 use App\Models\Masters\MasterShop;
@@ -25,7 +26,8 @@ use Lorisleiva\Actions\Concerns\AsAction;
  * Computes master_assets.effective_cost: the cost of one outer in group currency, each trade unit
  * averaged across the organisations that stock it, weighted by their available stock
  * (sales are served where the stock is). Falls back to a simple average when nothing
- * is in stock anywhere. A trade unit made in-house counts only the organisations making it.
+ * is in stock anywhere. A trade unit made in-house counts only the organisations making it; on a master shop
+ * its maker does not sell in, it counts only the organisations selling there, at what they paid (HELP-5366).
  * Per-org cost: stock value (FIFO) per SKO, or last purchase price, or current supplier cost,
  * / packed_in * trade unit quantity, org → group currency. A value above the price and over 3x the cheapest
  * organisation is left out; organisations over 3x apart are flagged. The per-org breakdown is kept in
@@ -47,6 +49,9 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
 
     /** @var array<int, string|null> */
     private array $organisationCodes = [];
+
+    /** @var array<int, array<int, int>> */
+    private array $sellingOrganisationIds = [];
 
     public function getJobUniqueId(MasterAsset $masterAsset): string
     {
@@ -146,7 +151,8 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
 
         foreach ($masterAsset->tradeUnits as $tradeUnit) {
             $quantity    = (float) $tradeUnit->pivot->quantity;
-            $orgStocks   = self::costingOrgStocks($tradeUnit->orgStocks, $toGroup);
+            $sellingIds  = $this->sellingOrganisationIds((int) $masterAsset->master_shop_id);
+            $orgStocks   = self::costingOrgStocks($tradeUnit->orgStocks, $toGroup, $sellingIds);
             $makersOnly  = $orgStocks->every(fn (OrgStock $orgStock) => $orgStock->is_made_in_house)
                 && $orgStocks->count() < $tradeUnit->orgStocks->count();
             $buyerMax    = $tradeUnit->orgStocks->reject(fn (OrgStock $orgStock) => $orgStock->is_made_in_house)
@@ -179,7 +185,7 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
                 ];
 
                 if (!in_array($orgStock->id, $costingIds, true)) {
-                    $line['excluded'] = 'buys_from_maker';
+                    $line['excluded'] = $orgStock->is_made_in_house && !in_array($orgStock->organisation_id, $sellingIds) ? 'maker' : 'buys_from_maker';
                 } elseif (!$rate || $skuCost <= 0) {
                     $line['excluded'] = 'no_cost';
                 } else {
@@ -295,17 +301,32 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
      * so a maker counts only with a real purchase price that is plausible against what the others paid for it:
      * at most their dearest price and at least a fifth of their cheapest. Otherwise every organisation counts.
      *
+     * On a master shop a maker does not sell in, the page shows the selling organisations' margin (HELP-5366):
+     * what they paid is their cost, so only the organisations selling there are looked at, as long as one of
+     * them has a cost. The rule above then runs among them.
+     *
      * @param  Collection<int, OrgStock>  $orgStocks
      * @param  callable(int): (float|null)|null  $toGroupRate
+     * @param  array<int, int>|null  $sellingOrganisationIds  organisations with a shop of the master shop, null to look at every organisation
      * @return Collection<int, OrgStock>
      */
-    public static function costingOrgStocks(Collection $orgStocks, ?callable $toGroupRate = null): Collection
+    public static function costingOrgStocks(Collection $orgStocks, ?callable $toGroupRate = null, ?array $sellingOrganisationIds = null): Collection
     {
         $groupUnitCost = function (OrgStock $orgStock) use ($toGroupRate): float {
             $rate = $toGroupRate ? (float) $toGroupRate($orgStock->organisation_id) : 1.0;
 
             return self::skuCost($orgStock) / (float) ($orgStock->packed_in ?: 1) * $rate;
         };
+
+        if ($sellingOrganisationIds !== null) {
+            $sells   = fn (OrgStock $orgStock) => in_array($orgStock->organisation_id, $sellingOrganisationIds);
+            $sellers = $orgStocks->filter($sells);
+
+            if ($orgStocks->contains(fn (OrgStock $orgStock) => $orgStock->is_made_in_house && !$sells($orgStock))
+                && $sellers->contains(fn (OrgStock $orgStock) => $groupUnitCost($orgStock) > 0)) {
+                $orgStocks = $sellers;
+            }
+        }
 
         $buyerCosts = $orgStocks->reject(fn (OrgStock $orgStock) => $orgStock->is_made_in_house)
             ->map($groupUnitCost)
@@ -387,6 +408,17 @@ class MasterAssetHydrateEffectiveCost implements ShouldBeUnique
         }
 
         return [null, 0.0];
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function sellingOrganisationIds(int $masterShopId): array
+    {
+        return $this->sellingOrganisationIds[$masterShopId] ??= Shop::where('master_shop_id', $masterShopId)
+            ->distinct()
+            ->pluck('organisation_id')
+            ->all();
     }
 
     private function organisationCode(int $organisationId): ?string
