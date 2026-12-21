@@ -738,6 +738,16 @@ export const showTicketPopup = (title: string, body: string, url: string | null)
 	})
 }
 
+export const showVerbaPopup = (title: string, body: string, url: string) => {
+	if (isFocusOn()) return
+	notify({
+		group: "alert-popups",
+		title,
+		text: body,
+		duration: popupDurationMs(),
+		data: { kind: "verba", url },
+	})
+}
 export const showAssignedPopup = (title: string, body: string, url: string | null) => {
 	if (isFocusOn()) return
 	notify({

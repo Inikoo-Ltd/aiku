@@ -16,6 +16,27 @@ export interface UnsentVoice {
 
 export const unsentVoices = ref<UnsentVoice[]>([])
 
+export interface UnsentChatVoice {
+    ulid: string
+    file: File
+    durationSeconds: number
+    parentId: number | null
+    key: string
+    problem: string
+}
+
+export const unsentChatVoices = ref<UnsentChatVoice[]>([])
+
+/** The idempotency key of a Slack message whose answer was lost, so sending the same words again never posts them twice. */
+export const unansweredSendKeys = new Map<string, string>()
+export const sendClaim = (channelId: number, threadTs: string | null, alsoToChannel: boolean, text: string) => [channelId, threadTs ?? "", alsoToChannel, text.trim()].join(":")
+
+/** What was typed after a message left the box stays; only the sent words go. */
+export const withoutSent = (typed: string, sent: string): string => {
+    const words = sent.trim()
+    return typed.trimStart().startsWith(words) ? typed.trimStart().slice(words.length).trimStart() : typed
+}
+
 const storage = (): Storage | null => {
     try {
         return window.localStorage
@@ -91,6 +112,9 @@ export const clearAllDrafts = () => {
         for (const key of keys.value) held?.removeItem(key)
         keys.value = []
         heldFiles.clear()
+        unsentVoices.value = []
+        unsentChatVoices.value = []
+        unansweredSendKeys.clear()
     } catch {
         return
     }

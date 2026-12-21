@@ -21,7 +21,7 @@ import { formatBytes } from "@/Composables/useUploadLimits"
 import { useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
 import { useMessageKey } from "@/Components/Messaging/messageKeys"
-import { heldFiles, loadDraft, saveDraft, unsentVoices, UPLOADED_FILE_KEPT_MS, type UnsentVoice } from "@/Components/Messaging/deskDrafts"
+import { heldFiles, loadDraft, saveDraft, sendClaim, unansweredSendKeys, unsentVoices, UPLOADED_FILE_KEPT_MS, withoutSent, type UnsentVoice } from "@/Components/Messaging/deskDrafts"
 import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import SendLaterButton from "@/Components/Messaging/SendLaterButton.vue"
 import ScheduledMessagesDialog from "@/Components/Messaging/ScheduledMessagesDialog.vue"
@@ -430,7 +430,8 @@ const send = async (notifyEveryone = false) => {
     const sentFrom = { channelId: props.channelId, threadTs: props.threadTs ?? null }
     const hasFiles = readyFileIds.value.length > 0
     const typed = text.value
-    const idempotencyKey = messageKey.keyFor(props.channelId, props.threadTs ?? null, alsoToChannel.value, typed, readyFileIds.value)
+    const claim = sendClaim(sentFrom.channelId, sentFrom.threadTs, Boolean(sentFrom.threadTs) && alsoToChannel.value, typed)
+    const idempotencyKey = (hasFiles ? null : unansweredSendKeys.get(claim)) ?? messageKey.keyFor(props.channelId, props.threadTs ?? null, alsoToChannel.value, typed, readyFileIds.value)
     if (!hasFiles) {
         emit("sending", typed)
         text.value = ""
@@ -446,6 +447,7 @@ const send = async (notifyEveryone = false) => {
                 notify_everyone: notifyEveryone,
             })).data
         messageKey.clear()
+        unansweredSendKeys.delete(claim)
         saveDraft(sentFrom.channelId, sentFrom.threadTs, "")
         if (hasFiles && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
         alsoToChannel.value = false
@@ -462,10 +464,10 @@ const send = async (notifyEveryone = false) => {
             confirmingEveryone.value = true
             return
         }
+        if (!hasFiles) unansweredSendKeys.set(claim, idempotencyKey)
         if (!hasFiles && !isStillHere) {
             keepText(sentFrom.channelId, sentFrom.threadTs, typed)
         } else if (!hasFiles && props.embedded) {
-            quickKeys.set(`${sentFrom.channelId}:${typed}`, idempotencyKey)
             messageKey.clear()
             emit("failed")
         } else if (!hasFiles && !text.value.trim()) {
@@ -488,19 +490,20 @@ const schedule = async (local: string, notifyEveryone = false) => {
     scheduling.value = true
     error.value = null
     const sentFrom = { channelId: props.channelId, threadTs: props.threadTs ?? null }
+    const scheduled = text.value
     try {
         await axios.post(route("grp.chat.staff.slack.scheduled.store", { slackChannel: props.channelId }), {
-            text: text.value,
+            text: scheduled,
             send_at: local,
             thread_ts: props.threadTs ?? null,
             also_to_channel: Boolean(props.threadTs) && alsoToChannel.value,
             notify_everyone: notifyEveryone,
-            idempotency_key: scheduleKey.keyFor(props.channelId, props.threadTs ?? null, Boolean(props.threadTs) && alsoToChannel.value, text.value),
+            idempotency_key: scheduleKey.keyFor(props.channelId, props.threadTs ?? null, Boolean(props.threadTs) && alsoToChannel.value, scheduled),
         })
         scheduleKey.clear()
         pendingScheduleAt.value = null
-        saveDraft(sentFrom.channelId, sentFrom.threadTs, "")
-        if (sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
+        if (!isGone && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = withoutSent(text.value, scheduled)
+        else saveDraft(sentFrom.channelId, sentFrom.threadTs, withoutSent(loadDraft(sentFrom.channelId, sentFrom.threadTs), scheduled))
         alsoToChannel.value = false
         sendLater.value?.close()
         scheduledNotice.value = ctrans("Scheduled for :time.", { time: wallClockLabel(local) })
@@ -518,7 +521,6 @@ const schedule = async (local: string, notifyEveryone = false) => {
     }
 }
 
-const quickKeys = new Map<string, string>()
 const textToConfirm = ref<string | null>(null)
 const sendConfirmedText = () => {
     const body = textToConfirm.value
@@ -527,7 +529,9 @@ const sendConfirmedText = () => {
     if (body) sendText(body, true)
 }
 watch(confirmingEveryone, (isAsking) => {
-    if (isAsking || !textToConfirm.value) return
+    if (isAsking) return
+    pendingScheduleAt.value = null
+    if (!textToConfirm.value) return
     insertText(textToConfirm.value)
     textToConfirm.value = null
 })
@@ -536,13 +540,13 @@ const sendText = async (body: string, notifyEveryone = false) => {
     sending.value = true
     error.value = null
     const slackChannel = props.channelId
-    const claim = `${slackChannel}:${body}`
-    const key = quickKeys.get(claim) ?? crypto.randomUUID()
-    quickKeys.set(claim, key)
+    const claim = sendClaim(slackChannel, null, false, body)
+    const key = unansweredSendKeys.get(claim) ?? crypto.randomUUID()
+    unansweredSendKeys.set(claim, key)
     emit("sending", body)
     try {
         const { data } = await axios.post(route("grp.chat.staff.slack.messages.store", { slackChannel }), { text: body, idempotency_key: key, notify_everyone: notifyEveryone })
-        quickKeys.delete(claim)
+        unansweredSendKeys.delete(claim)
         emit("sent", data)
     } catch (e: any) {
         if (isGone || slackChannel !== props.channelId) {
@@ -569,7 +573,7 @@ const insertText = (addition: string) => {
     editorRef.value?.focus()
 }
 
-defineExpose({ addFiles, sendText, insertText, filesArrived, focus: () => editorRef.value?.focus() })
+defineExpose({ addFiles, sendText, isBusy: () => sending.value, insertText, filesArrived, focus: () => editorRef.value?.focus() })
 
 const editLast = () => {
     const chat = chatElement()
@@ -695,7 +699,7 @@ const editLast = () => {
             <p class="text-sm text-gray-700">{{ ctrans("This will notify everyone in this channel.") }}</p>
             <template #footer>
                 <div class="flex w-full gap-2">
-                    <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="confirmingEveryone = false; pendingScheduleAt = null">
+                    <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="confirmingEveryone = false">
                         <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
                     </Button>
                     <Button type="primary" full :label="ctrans('Notify everyone')" @click="textToConfirm ? sendConfirmedText() : pendingScheduleAt ? schedule(pendingScheduleAt, true) : send(true)">

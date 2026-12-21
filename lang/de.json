@@ -1,4 +1,5 @@
 {
+    "Record call": "Anruf aufzeichnen",
     ":name is calling you": ":name ruft Sie an",
     ":name is calling you into a meeting": ":name ruft dich in ein Meeting",
     ":name started a call": ":name hat einen Anruf gestartet",
@@ -5980,7 +5981,7 @@
     "Declared by the agent": "Vom Agenten erklärt",
     "Declared g each": "Deklariert g jeweils",
     "Declared gross weight": "Angegebenes Bruttogewicht",
-    "Decline": "Abfall",
+    "Decline": "Ablehnen",
     "Decline appointment": "Termin ablehnen",
     "Decline edit access for :name": "Bearbeitungszugriff für :name ablehnen",
     "Declined": "Abgelehnt",

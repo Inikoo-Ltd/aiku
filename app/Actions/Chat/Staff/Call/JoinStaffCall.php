@@ -56,13 +56,14 @@ class JoinStaffCall
             return false;
         });
 
+        PushStaffCallInvite::stopRinging($call, $user);
+        $call->invites()->where('user_id', $user->id)->delete();
         StaffCallRecording::noteJoined($call, $user);
         $call->refresh()->unsetRelation('users');
         StaffCallUpdated::dispatch($call);
         if ($isFirstAnswer) {
             PushStaffCall::queue($call, PushStaffCall::OVER);
         }
-        PushStaffCallInvite::stopRinging($call, $user);
 
         return ['call' => $call, 'token' => $token, 'url' => config('services.livekit.url')];
     }

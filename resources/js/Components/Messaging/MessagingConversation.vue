@@ -86,7 +86,7 @@ import { nameFor, nameWithOriginal, nicknameOf, saveNickname } from "@/Composabl
 import ForwardMessageDialog from "@/Components/Messaging/ForwardMessageDialog.vue"
 import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
 import { useMessageKey } from "@/Components/Messaging/messageKeys"
-import { loadDraft, saveDraft, loadChatDraft, saveChatDraft } from "@/Components/Messaging/deskDrafts"
+import { loadDraft, saveDraft, loadChatDraft, saveChatDraft, unsentChatVoices, withoutSent, type UnsentChatVoice } from "@/Components/Messaging/deskDrafts"
 import { quickReplyKind, textOfSlackNodes } from "@/Components/Messaging/quickReplySuggestions"
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from "@/Composables/useDirectSlackMessages"
@@ -1053,8 +1053,10 @@ const onSlackSending = (text: string) => {
     slack.showSending(text)
 }
 const resendSlack = async (message: SlackStreamMessage) => {
+    const box = await openSlackBox()
+    if (!box || box.isBusy()) return
     slack.dropMessage(message.id)
-    await (await openSlackBox())?.sendText(message.text ?? "")
+    await box.sendText(message.text ?? "")
 }
 const onSlackSent = (sent: SlackSentMessage) => {
     stick.pin()
@@ -1124,11 +1126,13 @@ const scheduleCurrent = async (local: string) => {
         })
         scheduleKey.clear()
         if (!isStillIn(ulid)) {
-            delete store.draftByUlid[ulid]
-            saveChatDraft(ulid, "")
+            const left = withoutSent(store.draftByUlid[ulid]?.text ?? loadChatDraft(ulid), body)
+            if (left.trim() && store.draftByUlid[ulid]) store.draftByUlid[ulid].text = left
+            else delete store.draftByUlid[ulid]
+            saveChatDraft(ulid, left)
             return
         }
-        newMessage.value = ""
+        newMessage.value = withoutSent(newMessage.value, body)
         parentMessage.value = null
         sendLater.value?.close()
         scheduledNotice.value = ctrans("Scheduled for :time.", { time: wallClockLabel(local) })
@@ -1184,26 +1188,22 @@ const sendCurrent = async () => {
     }
 }
 
-const voiceError = ref<string | null>(null)
-
-type UnsentVoice = { ulid: string; file: File; durationSeconds: number; parentId: number | null; key: string }
-const unsentVoice = ref<UnsentVoice | null>(null)
+const unsentVoice = computed(() => unsentChatVoices.value.find((voice) => voice.ulid === props.conversation.ulid) ?? null)
+const dropUnsentVoice = (key: string) => (unsentChatVoices.value = unsentChatVoices.value.filter((voice) => voice.key !== key))
 
 const sendVoice = (file: File, durationSeconds: number) => {
     const parentId = parentMessage.value?.id ?? null
     parentMessage.value = null
-    return deliverVoice({ ulid: props.conversation.ulid, file, durationSeconds, parentId, key: crypto.randomUUID() })
+    return deliverVoice({ ulid: props.conversation.ulid, file, durationSeconds, parentId, key: crypto.randomUUID(), problem: "" })
 }
 
-const deliverVoice = async (voice: UnsentVoice) => {
-    voiceError.value = null
-    unsentVoice.value = null
+const deliverVoice = async (voice: UnsentChatVoice) => {
+    dropUnsentVoice(voice.key)
     try {
         await store.sendVoice(voice.ulid, voice.file, voice.durationSeconds, voice.parentId, voice.key)
         if (voice.ulid === props.conversation.ulid) scrollBottom()
     } catch (exception: any) {
-        unsentVoice.value = voice
-        voiceError.value = exception?.response?.data?.errors?.voice?.[0] ?? ctrans("The voice message was not sent. Try again.")
+        unsentChatVoices.value = [...unsentChatVoices.value, { ...voice, problem: exception?.response?.data?.errors?.voice?.[0] ?? ctrans("The voice message was not sent. Try again.") }]
     }
 }
 
@@ -2218,9 +2218,10 @@ const onReactionPick = (emoji: string) => {
             </div>
             <p v-if="attachError" class="pb-1 text-xs text-red-600" role="alert">{{ attachError }}</p>
 
-            <p v-if="voiceError && unsentVoice?.ulid === conversation.ulid" class="pb-1 text-xs text-red-600" role="alert">
-                {{ voiceError }}
+            <p v-if="unsentVoice" class="pb-1 text-xs text-red-600" role="alert">
+                {{ unsentVoice.problem }}
                 <button type="button" class="font-semibold underline" @click="deliverVoice(unsentVoice)">{{ ctrans("Try again") }}</button>
+                <button type="button" class="ml-2 underline" @click="dropUnsentVoice(unsentVoice.key)">{{ ctrans("Delete") }}</button>
             </p>
             <div class="relative flex items-end gap-x-2 pb-2" @keydown.capture="polishAndSendOnShortcut">
                 <div v-if="showGifPicker" ref="gifPickerContainer" class="absolute bottom-full left-0 mb-1 z-20" :class="fullScreen ? 'w-full max-w-md' : ''">

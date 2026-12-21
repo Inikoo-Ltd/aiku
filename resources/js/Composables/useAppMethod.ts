@@ -13,9 +13,16 @@ import { useChatAgentPresence } from '@/Composables/useChatAgentPresence'
 import { clearCachedChats } from '@/Composables/useStaffChatCache'
 import { clearAllDrafts } from '@/Components/Messaging/deskDrafts'
 import { releasePushDevice } from '@/Composables/useWebPushDevice'
+import { useStaffCalls } from '@/Stores/staff-calls'
 import { ctrans } from '@/Composables/useTrans'
 
-export const useLogoutAuth = (dataUser, options) => {
+const LEAVE_CALL_MS = 3000
+
+export const useLogoutAuth = async (dataUser, options) => {
+    const calls = useStaffCalls()
+    if (calls.active) {
+        await Promise.race([calls.leave(), new Promise((resolve) => setTimeout(resolve, LEAVE_CALL_MS))])
+    }
     clearCachedChats()
     clearAllDrafts()
     router.post(route('grp.logout'), { push_endpoint: releasePushDevice() }, options)

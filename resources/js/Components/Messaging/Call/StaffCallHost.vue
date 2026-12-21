@@ -36,7 +36,11 @@ const callerOf = (call: StaffCall) => {
     const invite = store.myInvite(call)
     return invite ? nameFor(invite.invited_by_id, invite.invited_by_name ?? call.started_by_name) : nameFor(call.started_by_user_id, call.started_by_name)
 }
-const isRingTimeLeft = (call: StaffCall) => isInvited(call) || call.conversation_type !== "dm" || now.value - (call.local_started_at ?? now.value) < store.ringSeconds * 1000
+const ringsSince = (call: StaffCall) => {
+    const invite = store.myInvite(call)
+    return (invite ? store.invitesSeenAt[`${call.ulid}:${invite.rung_at}`] : call.local_started_at) ?? now.value
+}
+const isRingTimeLeft = (call: StaffCall) => (!isInvited(call) && call.conversation_type !== "dm") || now.value - ringsSince(call) < store.ringSeconds * 1000
 
 const isSilenced = (call: StaffCall) => isQuietAt(now.value) || !!call.silenced_user_ids?.includes(store.myId as number)
 

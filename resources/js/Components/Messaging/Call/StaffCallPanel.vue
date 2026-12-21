@@ -1105,7 +1105,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     v-tooltip="isPhone ? null : ctrans('Record the call for a transcript and a summary')"
                     @click="openRecord($event)">
                     <span class="h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
-                    {{ ctrans("Record") }}
+                    {{ ctrans("Record call") }}
                 </button>
                 <span v-if="recordingError" class="text-red-300">{{ recordingError }}</span>
                 <Popover ref="recordPopover">
@@ -1172,7 +1172,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
             </button>
             <template v-if="phoneSheet === 'record'">
                 <p class="text-gray-300">{{ ctrans("Everyone in the call sees that it is being recorded. The transcript and summary go to the people in the call.") }}</p>
-                <div role="radiogroup" :aria-label="ctrans('Record')">
+                <div role="radiogroup" :aria-label="ctrans('Record call')">
                     <button v-for="option in keepAudioOptions" :key="option.value" type="button" role="radio" :aria-checked="keepAudioMonths === option.value" :class="phoneOptionClass" @click="keepAudioMonths = option.value">
                         <span class="min-w-0 flex-1">{{ option.label }}</span>
                         <FontAwesomeIcon v-if="keepAudioMonths === option.value" icon="fal fa-check" class="text-green-400" fixed-width aria-hidden="true" />
@@ -1423,7 +1423,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
             <button v-if="canShareScreen" type="button" :class="[controlClass, local.screen && '!bg-[var(--app-accent)] !text-[var(--app-accent-text)]']" :disabled="connection !== 'connected'" :aria-pressed="local.screen" :aria-busy="mediaBusy.screen" :aria-label="ctrans('Share screen')" v-tooltip="isPhone ? null : (local.screen ? ctrans('Stop sharing') : ctrans('Share screen'))" @click="toggleScreen">
                 <FontAwesomeIcon icon="fal fa-desktop" fixed-width aria-hidden="true" />
             </button>
-            <button v-if="isPhone && canStartRecording" type="button" :class="controlClass" :aria-label="ctrans('Record')" @click="openRecord($event)">
+            <button v-if="isPhone && canStartRecording" type="button" :class="controlClass" :aria-label="ctrans('Record call')" @click="openRecord($event)">
                 <span class="h-3.5 w-3.5 rounded-full bg-red-500" aria-hidden="true" />
             </button>
             <button type="button" :class="controlClass" :disabled="connection !== 'connected'" v-tooltip="isPhone ? null : ctrans('Microphone, camera and speaker')" :aria-label="ctrans('Call settings')" @click="openSettings($event)">

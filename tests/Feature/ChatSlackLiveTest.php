@@ -1481,6 +1481,49 @@ test('A mention in a Slack V·Desk reaches the phone, public and private: who, n
     expect($told()->count())->toBe($count);
 });
 
+test('Mentions count only in V·Desks you are in or starred, never in archived ones, and @channel forgets the kept number (verba-platforms.md L17)', function () {
+    slackPrivateMentionSetup($this);
+    $viewer = $this->viewer;
+    $open   = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => 'COPEN'.$this->s, 'name' => 'open-'.$this->s, 'is_member' => true]);
+    DB::table('slack_channel_reads')->updateOrInsert(['user_id' => $viewer->id, 'slack_channel_id' => $open->id], ['last_read_ts' => '1000000000.000000', 'created_at' => now(), 'updated_at' => now()]);
+    $number = fn () => \App\Actions\Chat\Staff\StaffUnreadNumber::of($viewer->refresh());
+    $fresh  = function () use ($viewer, $number) {
+        \App\Actions\Chat\Staff\StaffUnreadNumber::forgetSlack($viewer->id);
+
+        return $number();
+    };
+    $row    = fn () => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($viewer->refresh()))->firstWhere('id', $open->id);
+    $before = $fresh();
+    SlackMessage::create(['slack_channel_id' => $open->id, 'ts' => ($this->ts)(1), 'text' => "see <@UVIEW{$this->s}>", 'sent_at' => now()]);
+    expect($fresh())->toBe($before)->and($row())->toMatchArray(['unread_count' => 1, 'unread_mentions' => 0, 'counts_mentions' => false]);
+
+    $settings = $viewer->settings;
+    $viewer->update(['settings' => [...(array) $settings, 'desk_starred' => ['slack-'.$open->id]]]);
+    expect($fresh())->toBe($before + 1)->and($row())->toMatchArray(['unread_mentions' => 1, 'counts_mentions' => true]);
+
+    $everyone = SlackMessage::create(['slack_channel_id' => $open->id, 'ts' => ($this->ts)(2), 'text' => 'all <!channel>', 'sent_at' => now()]);
+    \App\Actions\Chat\Staff\StaffUnreadNumber::forgetSlackFor($everyone);
+    expect($number())->toBe($before + 2);
+
+    $open->update(['is_archived' => true]);
+    expect($fresh())->toBe($before)->and($row())->toMatchArray(['unread_mentions' => 0]);
+});
+
+test('A mention tells your open apps, but not when you already read it, and names no words (verba-platforms.md L10)', function () {
+    slackPrivateMentionSetup($this);
+    \Illuminate\Support\Facades\Event::fake([\App\Events\BroadcastSlackNotice::class]);
+    \App\Actions\SysAdmin\User\SendUserPushNotification::shouldRun()->andReturn(1);
+    $tell  = fn (SlackMessage $message) => \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($message->id, ["UVIEW{$this->s}"]);
+    $first = ($this->privatePost)(1, "the secret budget <@UVIEW{$this->s}>");
+    $tell($first);
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\BroadcastSlackNotice::class, fn ($event) => $event->userId === $this->viewer->id
+        && $event->broadcastWith()['channel_id'] === $this->privateChannel->id && $event->broadcastWith()['is_private'] && !str_contains(json_encode($event->broadcastWith()), 'secret'));
+
+    DB::table('slack_channel_reads')->updateOrInsert(['user_id' => $this->viewer->id, 'slack_channel_id' => $this->privateChannel->id], ['last_read_ts' => ($this->ts)(2), 'created_at' => now(), 'updated_at' => now()]);
+    $tell(($this->privatePost)(2, "more <@UVIEW{$this->s}>"));
+    \Illuminate\Support\Facades\Event::assertDispatchedTimes(\App\Events\BroadcastSlackNotice::class, 1);
+});
+
 test('The unread number: a muted V·Desk connected to Slack adds nothing anywhere, other Slack direct chats count, and a read shows at once (verba-platforms.md L15, L17)', function () {
     slackPrivateMentionSetup($this);
     $s      = $this->s;

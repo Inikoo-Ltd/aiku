@@ -80,6 +80,7 @@ interface SlackChannelListItem {
     last_message_at: string | null
     unread_count?: number
     unread_mentions?: number
+    counts_mentions?: boolean
     last_read_ts?: string | null
 }
 
@@ -243,7 +244,7 @@ watch([knownSlackChannels, knownPrivateChannels, knownDirectChannels], ([channel
 }, { immediate: true })
 const unreadOf = (channelId: number) => slackUnread.value[channelId]?.count ?? 0
 const mentionsOf = (channelId: number) => Math.max(slackUnread.value[channelId]?.mentions ?? 0, slackUnread.value[channelId]?.count ? store.slackDesks.find((desk) => desk.id === channelId)?.mentions ?? 0 : 0)
-const isMutedChannel = (channelId: number) => [...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value].some((channel) => channel.id === channelId && channel.is_muted)
+const isMutedChannel = (channelId: number) => [...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value].some((channel) => channel.id === channelId && (channel.is_muted || channel.counts_mentions === false))
 const hasSlackUnread = computed(() => [...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value].some((channel) => unreadOf(channel.id) > 0))
 const unreadVerbaDesks = computed(() => store.conversations.filter((conversation) => conversation.type === "group" && !conversation.context_type && !conversation.is_alerts_feed && (conversation.team || conversation.name?.trim()) && conversation.unread_count > 0))
 const markAllDesksRead = () => {
@@ -822,7 +823,7 @@ const publicChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id),
     canStar: true,
     nav: { channelId: channel.id },
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.value.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived },
 })
 const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     key: "slack-" + channel.id,

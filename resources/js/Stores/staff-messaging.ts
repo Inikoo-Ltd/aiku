@@ -13,7 +13,7 @@ import { router, usePage } from "@inertiajs/vue3"
 import { ctrans } from "@/Composables/useTrans"
 import { nicknameOf } from "@/Composables/useStaffNicknames"
 import { notify } from "@kyvg/vue3-notification"
-import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront } from "@/Composables/useNotificationSound"
+import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront, showVerbaPopup } from "@/Composables/useNotificationSound"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
 import { slackCatchUps } from "@/Components/Messaging/Slack/slackLive"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
@@ -185,6 +185,20 @@ export interface StaffConversation {
     is_muted?: boolean
     badge_count?: number | null
     team?: { region: string | null; crest: { colour?: string; icon?: string | null; initials?: string | null }; logo: object | null; is_archived: boolean } | null
+}
+
+/** A Slack message that is for you: a mention in a V·Desk, or a Slack chat without a Verba one. It names who wrote, never what. */
+export interface SlackNotice {
+    channel_id: number
+    conversation_ulid: string | null
+    ts: string
+    kind: "direct" | "group" | "mention"
+    is_direct: boolean
+    is_private: boolean
+    title: string
+    body: string
+    url: string
+    tag: string
 }
 
 export interface SlackDesk {
@@ -539,6 +553,23 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             }
         },
 
+        slackNoticed(notice: SlackNotice) {
+            if (isVerbaDesktopOpen() || !(pushChoices()?.[notice.kind] ?? true)) return
+            const isOnPage = document.hasFocus() && window.location.pathname.split("/").at(-2) === "slack" && window.location.pathname.split("/").at(-1) === String(notice.channel_id)
+            if (isOnPage || (notice.conversation_ulid && isOpenInFront(notice.conversation_ulid))) return
+            if (document.hasFocus() && alertWayIsOn("colleague", "popup")) showVerbaPopup(notice.title, notice.body, notice.url)
+            alertOnce({
+                event: "colleague",
+                key: `slack:${notice.channel_id}:${notice.ts}`,
+                title: notice.title,
+                body: notice.body,
+                tag: notice.tag,
+                sound: chosenAlertSound("colleague"),
+                spoken: notice.title,
+                url: notice.url,
+                isPushed: !!pushChoices()?.[notice.kind],
+            })
+        },
         countSlackDesk(channelId: number, ts: string, kind: string, isMention = false) {
             const desk = this.slackDesks.find((candidate) => candidate.id === channelId)
             if (!desk) return

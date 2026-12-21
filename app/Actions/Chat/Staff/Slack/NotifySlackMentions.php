@@ -8,6 +8,8 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Chat\Staff\PushStaffMessage;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
@@ -34,6 +36,7 @@ class NotifySlackMentions
 
     public function handle(SlackMessage $message): void
     {
+        StaffUnreadNumber::forgetSlackFor($message);
         if (!in_array($message->subtype, self::SUBTYPES, true)) {
             return;
         }
@@ -42,12 +45,12 @@ class NotifySlackMentions
         if ($mentioned === []) {
             return;
         }
-        PushSlackPublicMentions::dispatch($message->id, array_values(array_diff($mentioned, [(string) $message->slack_user_id])));
+        PushSlackPublicMentions::dispatch($message->id, array_values(array_diff($mentioned, [(string) $message->slack_user_id])))->delay(PushStaffMessage::WAIT_SECONDS);
 
         $channel = $message->channel;
         $users   = self::linkedUsers(array_diff($mentioned, [(string) $message->slack_user_id]))
             ->reject(fn (User $user) => $user->id === $message->user_id)
-            ->filter(fn (User $user) => UserNotificationEnum::SLACK_MENTION->channelsFor($user) !== [] && $channel->isVisibleTo($user));
+            ->filter(fn (User $user) => UserNotificationEnum::SLACK_MENTION->channelsFor($user) !== [] && $channel->isVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true));
         if ($users->isEmpty()) {
             return;
         }

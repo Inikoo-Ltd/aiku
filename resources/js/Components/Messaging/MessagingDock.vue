@@ -285,7 +285,7 @@ watch([isCompact, areaRight, anchorPx], () => {
     store.putDownExtraWindows()
 }, { immediate: true })
 
-const hasSlackDirects = computed(() => Object.keys(store.slackDirects).length > 0)
+const hasSlackDirects = computed(() => Object.keys(store.slackDirects).length > 0 || store.slackOtherDirects.length > 0)
 let slackDirectsTimer: ReturnType<typeof setTimeout> | null = null
 useSlackLive(() => (hasSlackDirects.value && myId.value ? "grp.slack-direct." + myId.value : null), (event: SlackLiveEvent) => {
     if (!event.is_direct) return

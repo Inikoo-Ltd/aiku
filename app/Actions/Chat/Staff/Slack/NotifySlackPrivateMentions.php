@@ -8,6 +8,9 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use Illuminate\Support\Facades\DB;
+use App\Models\Chat\StaffConversation;
+use App\Events\BroadcastSlackNotice;
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffUnreadNumber;
@@ -35,12 +38,13 @@ class NotifySlackPrivateMentions
 
     public static function dispatchFor(SlackMessage $message): void
     {
+        StaffUnreadNumber::forgetSlackFor($message);
         if ($message->trashed() || !in_array($message->subtype, NotifySlackMentions::SUBTYPES, true)) {
             return;
         }
         $slackIds = array_values(array_diff(NotifySlackMentions::make()->newlyMentioned($message), [(string) $message->slack_user_id]));
         if ($slackIds !== []) {
-            self::dispatch($message->id, $slackIds);
+            self::dispatch($message->id, $slackIds)->delay(PushStaffMessage::WAIT_SECONDS);
         }
     }
 
@@ -60,18 +64,38 @@ class NotifySlackPrivateMentions
                 || in_array((string) $message->slack_user_id, SlackChannel::linkedSlackIds($user), true)
                 || $user->isFocusing()
                 || !PushStaffMessage::choicesOf($user)[PushStaffMessage::MENTION])
-            ->filter(fn (User $user) => $channel->isPrivateVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true))
-            ->each(function (User $user) use ($message) {
+            ->filter(fn (User $user) => $channel->isPrivateVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true) && !self::hasRead($user, $message))
+            ->each(function (User $user) use ($message, $channel) {
                 $key = 'slack-private-mention:'.$message->id.':'.$user->id;
                 if (Cache::add($key, true, now()->addWeek())) {
                     $payload = $this->payload($message, $user);
                     rescue(fn () => SendUserPushNotification::run($user, $payload), fn () => Cache::forget($key), false);
+                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, true, $payload, self::connectedChat($user, $message)?->ulid);
                     self::pushToApps($user, $message, $payload);
                 }
             });
     }
 
     /**
+     * Someone who already has the message on screen is not told about it; a mention added to an older message always counts as new.
+     */
+    public static function hasRead(User $user, SlackMessage $message): bool
+    {
+        $readUpTo = DB::table('slack_channel_reads')->where('user_id', $user->id)->where('slack_channel_id', $message->slack_channel_id)->value('last_read_ts');
+
+        return $readUpTo !== null && strcmp((string) $readUpTo, (string) $message->ts) >= 0 && !$message->versions()->exists();
+    }
+
+    public static function connectedChat(User $user, SlackMessage $message): ?StaffConversation
+    {
+        return StaffConversation::where('slack_channel_id', $message->slack_channel_id)
+            ->whereHas('activeParticipants', fn ($query) => $query->where('users.id', $user->id))
+            ->first();
+    }
+
+    /**
+     * A V·Desk connected to Slack opens as its Verba chat, and each V·Desk keeps one notification that the app takes away once it is read.
+     *
      * @param array{title: string, body: string, tag: string} $payload
      */
     public static function pushToApps(User $user, SlackMessage $message, array $payload): void
@@ -79,10 +103,12 @@ class NotifySlackPrivateMentions
         if (!$user->fcmTokens()->exists()) {
             return;
         }
-        StaffUnreadNumber::forgetSlack($user->id);
-        rescue(fn () => $user->notify(new VerbaPushNotification($payload['title'], $payload['body'], $payload['tag'], [
+        $conversation = self::connectedChat($user, $message);
+        $tag = $conversation ? 'staff-'.$conversation->ulid : 'slack-mention-'.$message->slack_channel_id;
+        rescue(fn () => $user->notify(new VerbaPushNotification($payload['title'], $payload['body'], $tag, [
             'type'          => 'verba',
             'kind'          => PushStaffMessage::MENTION,
+            'conversation'  => $conversation?->ulid,
             'slack_channel' => $message->slack_channel_id,
             'is_ops'        => '0',
             'unread'        => StaffUnreadNumber::of($user),

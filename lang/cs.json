@@ -1,4 +1,5 @@
 {
+    "Record call": "Nahrát hovor",
     ":name is calling you": ":name vám volá",
     ":name is calling you into a meeting": ":name vás volá na schůzku",
     ":name started a call": ":name zahájil(a) hovor",
@@ -6325,7 +6326,7 @@
     "Declared by the agent": "Nahlásil zástupce",
     "Declared g each": "Nahlášeno g za kus",
     "Declared gross weight": "Nahlášená hrubá hmotnost",
-    "Decline": "Pokles",
+    "Decline": "Odmítnout",
     "Decline Reason": "Důvod zamítnutí",
     "Decline appointment": "Zamítnout schůzku",
     "Decline edit access for :name": "Odmítnout přístup k úpravám pro :name",

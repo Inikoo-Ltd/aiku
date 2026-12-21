@@ -9,6 +9,11 @@
 
 namespace App\Actions\Chat\Staff;
 
+use Illuminate\Support\Arr;
+use App\Models\Chat\SlackUser;
+use App\Models\Chat\SlackMessage;
+use App\Models\Chat\SlackChannelMember;
+use App\Actions\Chat\Staff\Slack\NotifySlackMentions;
 use App\Actions\Chat\Staff\Slack\GetSlackChannelUnreadCounts;
 use App\Http\Resources\Chat\StaffConversationResource;
 use App\Models\Chat\SlackChannel;
@@ -69,6 +74,41 @@ final class StaffUnreadNumber
         Cache::forget(self::slackKey($userId));
     }
 
+    /**
+     * A Slack message that mentions people, or everyone in its channel, changes their number whether or not they are notified.
+     */
+    public static function forgetSlackFor(SlackMessage $message): void
+    {
+        if (!$message->trashed() && !$message->wasRecentlyCreated && !$message->wasChanged('text')) {
+            return;
+        }
+        $isForEveryone = str_contains((string) $message->text, '<!channel>') || str_contains((string) $message->text, '<!here>');
+        $slackIds      = $isForEveryone
+            ? SlackChannelMember::where('slack_channel_id', $message->slack_channel_id)->pluck('slack_user_id')->all()
+            : NotifySlackMentions::mentionsIn($message->text);
+        if ($slackIds !== []) {
+            SlackUser::whereIn('slack_id', $slackIds)->whereNotNull('user_id')->pluck('user_id')->each(fn ($id) => self::forgetSlack((int) $id));
+        }
+        if ($isForEveryone) {
+            User::where('status', true)->whereJsonContains('settings->desk_starred', 'slack-'.$message->slack_channel_id)->pluck('id')->each(fn ($id) => self::forgetSlack((int) $id));
+        }
+    }
+
+    /**
+     * The public V·Desks whose mentions count for the person: the ones they are in or starred (Louis, 21 Dec 2026). Archived ones never count.
+     *
+     * @return list<int>
+     */
+    public static function countedPublicDeskIds(User $user): array
+    {
+        $starred = collect((array) (Arr::get($user->settings, 'desk_starred') ?? []))
+            ->filter(fn ($key) => is_string($key) && str_starts_with($key, 'slack-'))
+            ->map(fn (string $key) => (int) substr($key, 6));
+
+        return SlackChannelMember::whereIn('slack_user_id', SlackChannel::linkedSlackIds($user))->pluck('slack_channel_id')
+            ->merge($starred)->map(fn ($id) => (int) $id)->unique()->values()->all();
+    }
+
     private static function slackKey(int $userId): string
     {
         return 'staff-unread-number-slack:'.$userId;
@@ -112,7 +152,9 @@ final class StaffUnreadNumber
             ->with('participants:id')->get()->flatMap(fn (StaffConversation $conversation) => $conversation->participants->pluck('id'))->unique()->all();
         $silent  = array_values(array_intersect_key(StaffConversationResource::slackDirectMap($user), array_flip($muted)));
         $directs = SlackChannel::directVisibleTo($user)->where('is_archived', false)->whereNotIn('id', $silent)->pluck('id')->all();
-        $desks   = SlackChannel::readableBy($user)->whereNull('direct_type')->whereNotIn('id', self::mutedDeskIds($user))->pluck('id')->all();
+        $desks   = SlackChannel::visibleTo($user)->whereIn('id', self::countedPublicDeskIds($user))->where('is_archived', false)->pluck('id')
+            ->merge(SlackChannel::privateVisibleTo($user)->where('is_archived', false)->pluck('id'))
+            ->unique()->diff(self::mutedDeskIds($user))->values()->all();
         $counts  = GetSlackChannelUnreadCounts::make()->handle($user, [...$directs, ...$desks]);
 
         return collect($directs)->sum(fn ($id) => $counts[$id]['count'] ?? 0) + collect($desks)->sum(fn ($id) => $counts[$id]['mentions'] ?? 0);

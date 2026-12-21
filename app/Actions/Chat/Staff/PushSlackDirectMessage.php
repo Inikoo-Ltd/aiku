@@ -9,6 +9,7 @@
 
 namespace App\Actions\Chat\Staff;
 
+use App\Events\BroadcastSlackNotice;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
@@ -48,7 +49,6 @@ class PushSlackDirectMessage
 
         User::whereIn('id', SlackUser::whereIn('slack_id', $channel->members()->select('slack_user_id'))->whereNotNull('user_id')->select('user_id'))
             ->where('status', true)
-            ->where(fn ($query) => $query->whereHas('pushSubscriptions')->orWhereHas('fcmTokens'))
             ->get()
             ->reject(fn (User $user) => $user->id === $message->user_id
                 || in_array((string) $message->slack_user_id, SlackChannel::linkedSlackIds($user), true)
@@ -61,6 +61,12 @@ class PushSlackDirectMessage
                 if ($kind = $this->kindFor($message, $channel, $user)) {
                     $payload = $this->payload($message, $channel, $conversation, $user, $kind);
                     rescue(fn () => SendUserPushNotification::run($user, $payload), report: false);
+                    if (!$conversation) {
+                        BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, $kind, true, true, $payload);
+                    }
+                    if (!$user->fcmTokens()->exists()) {
+                        return;
+                    }
                     rescue(fn () => $user->notify(new VerbaPushNotification($payload['title'], $payload['body'], $payload['tag'], [
                         'type'          => 'verba',
                         'kind'          => $kind,

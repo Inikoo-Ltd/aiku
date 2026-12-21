@@ -1410,6 +1410,25 @@ test('someone in a call rings colleagues into it: a direct call becomes a meetin
         ->and(actingAs($this->outsider->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('missed_calls'))->toBe(1);
 });
 
+test('the same ring never comes back: joining takes the invite away, and someone called back who does not answer has missed it (verba-platforms.md C2)', function () {
+    Queue::fake();
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    $ring = fn () => actingAs($this->user)->postJson(route('grp.chat.staff.calls.invite', $call->ulid), ['user_ids' => [$this->outsider->id]])->assertOk();
+    $ring();
+
+    $joined = actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    expect($joined->json('call.invites'))->toBe([])
+        ->and($joined->json('call.joined_user_ids'))->toContain($this->outsider->id);
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
+    expect($call->invites()->count())->toBe(0);
+
+    $ring();
+    $this->travel(\App\Models\Chat\StaffCall::RING_SECONDS + 5)->seconds();
+    \App\Actions\Chat\Staff\Call\ExpireStaffCallInvites::make()->handle($call->id);
+    expect($call->invites()->where('user_id', $this->outsider->id)->value('missed_at'))->not->toBeNull();
+});
+
 test('a call rings the devices of the person called, then says it was missed, with nothing of the room', function () {
     $this->callee->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
     $this->user->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);

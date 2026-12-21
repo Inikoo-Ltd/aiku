@@ -135,6 +135,7 @@ export const useStaffCalls = defineStore("staff-calls", {
         calls: {} as Record<string, StaffCall>,
         dismissed: {} as Record<string, boolean>,
         dismissedInvites: {} as Record<string, string>,
+        invitesSeenAt: {} as Record<string, number>,
         joining: null as string | null,
         active: null as StaffCallJoin | null,
         error: null as { conversationUlid: string | null; text: string } | null,
@@ -173,6 +174,8 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
             call.local_started_at = this.calls[call.ulid]?.local_started_at ?? Date.now() - (call.elapsed_seconds ?? 0) * 1000
             this.calls[call.ulid] = call
+            const invite = this.myInvite(call)
+            if (invite) this.invitesSeenAt[`${call.ulid}:${invite.rung_at}`] ??= Date.now()
             if (this.active?.call.ulid === call.ulid) {
                 this.active.call = call
             }

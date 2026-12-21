@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Events\BroadcastSlackNotice;
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\SetStaffNickname;
@@ -52,8 +53,8 @@ class PushSlackPublicMentions
                 || in_array((string) $message->slack_user_id, SlackChannel::linkedSlackIds($user), true)
                 || $user->isFocusing()
                 || !PushStaffMessage::choicesOf($user)[PushStaffMessage::MENTION])
-            ->filter(fn (User $user) => $channel->isVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true) && Cache::add('slack-public-mention:'.$message->id.':'.$user->id, true, now()->addWeek()))
-            ->each(function (User $user) use ($message, $author, $authorName) {
+            ->filter(fn (User $user) => $channel->isVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true) && !NotifySlackPrivateMentions::hasRead($user, $message) && Cache::add('slack-public-mention:'.$message->id.':'.$user->id, true, now()->addWeek()))
+            ->each(function (User $user) use ($message, $channel, $author, $authorName) {
                 $payload = [
                     ...PushStaffMessage::words($user, PushStaffMessage::MENTION, $author ? SetStaffNickname::nameFor($user, $author->id, $authorName) : $authorName),
                     'url'           => SearchSlackMessages::messageUrl($message),
@@ -62,6 +63,7 @@ class PushSlackPublicMentions
                 ];
                 if (!in_array('browser', UserNotificationEnum::SLACK_MENTION->deliverTo($user), true)) {
                     rescue(fn () => SendUserPushNotification::run($user, $payload), report: false);
+                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, false, $payload, NotifySlackPrivateMentions::connectedChat($user, $message)?->ulid);
                 }
                 NotifySlackPrivateMentions::pushToApps($user, $message, $payload);
             });
