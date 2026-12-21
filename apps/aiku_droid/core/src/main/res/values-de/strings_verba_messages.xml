@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Es wurde nicht geteilt. Versuche es erneut.</string>
     <string name="verba_record_ask_warehouse">Lager fragen</string>
     <string name="verba_record_ask_crm">CRM fragen</string>
+    <string name="verba_text_too_long">Zu lang zum Senden: %1$d von %2$d Zeichen. Kürzen Sie sie oder senden Sie sie in Teilen.</string>
+    <string name="verba_text_length">%1$d von %2$d Zeichen. Längere Nachrichten können nicht gesendet werden.</string>
 </resources>

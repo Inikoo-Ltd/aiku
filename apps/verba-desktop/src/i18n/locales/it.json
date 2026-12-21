@@ -1293,5 +1293,6 @@
     "Automatic volume": "Volume automatico",
     "Automatic volume: keeps your voice at an even level": "Volume automatico: mantiene la voce a un livello uniforme",
     "Messages you send here go to Slack.": "I messaggi che invii qui vanno su Slack.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack non è riuscito ad aprire questa conversazione. Riprovi tra un momento."
+    "Slack could not open this conversation. Try again in a moment.": "Slack non è riuscito ad aprire questa conversazione. Riprovi tra un momento.",
+    "The file did not arrive complete. Try again.": "Il file non è arrivato completo. Riprovi."
 }

@@ -100,6 +100,7 @@ export interface FileAttachment {
     size?: number | null
     is_image?: boolean
     is_video?: boolean
+    audio_type?: string | null
     mime?: string | null
     url: string
     thumbnail_url?: string | null
@@ -303,6 +304,7 @@ export interface SlackMessage {
     text?: string | null
     reactions?: SlackReaction[]
     files?: FileAttachment[]
+    voice_listened_by?: number[]
     local_state?: "sending" | "failed"
     local_error?: string | null
     local_files?: { name: string, kind: "image" | "video" | "file", url: string | null, size: number }[]

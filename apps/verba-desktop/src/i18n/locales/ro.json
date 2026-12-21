@@ -1293,5 +1293,6 @@
     "Automatic volume": "Volum automat",
     "Automatic volume: keeps your voice at an even level": "Volum automat: vă menține vocea la un nivel constant",
     "Messages you send here go to Slack.": "Mesajele pe care le trimiteți aici ajung în Slack.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack nu a putut deschide această conversație. Încercați din nou peste câteva momente."
+    "Slack could not open this conversation. Try again in a moment.": "Slack nu a putut deschide această conversație. Încercați din nou peste câteva momente.",
+    "The file did not arrive complete. Try again.": "Fișierul nu a ajuns complet. Încercați din nou."
 }

@@ -989,6 +989,7 @@
     "The file": "The file",
     "The file could not be loaded (:status)": "The file could not be loaded (:status)",
     "The file could not be saved.": "The file could not be saved.",
+    "The file did not arrive complete. Try again.": "The file did not arrive complete. Try again.",
     "The item": "The item",
     "The link": "The link",
     "The message": "The message",

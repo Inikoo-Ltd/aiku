@@ -1251,5 +1251,6 @@
     "Automatic volume": "Volume otomatis",
     "Automatic volume: keeps your voice at an even level": "Volume otomatis: menjaga suara Anda tetap rata",
     "Messages you send here go to Slack.": "Pesan yang Anda kirim di sini masuk ke Slack.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack tidak dapat membuka percakapan ini. Coba lagi sebentar lagi."
+    "Slack could not open this conversation. Try again in a moment.": "Slack tidak dapat membuka percakapan ini. Coba lagi sebentar lagi.",
+    "The file did not arrive complete. Try again.": "File tidak tiba dengan lengkap. Coba lagi."
 }

@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Nie udostępniono. Spróbuj ponownie.</string>
     <string name="verba_record_ask_warehouse">Zapytaj magazyn</string>
     <string name="verba_record_ask_crm">Zapytaj CRM</string>
+    <string name="verba_text_too_long">Zbyt długie do wysłania: znaków %1$d z %2$d. Skróć wiadomość lub wyślij ją w częściach.</string>
+    <string name="verba_text_length">Znaków: %1$d z %2$d. Dłuższych wiadomości nie można wysłać.</string>
 </resources>

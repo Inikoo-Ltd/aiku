@@ -1251,5 +1251,6 @@
     "Automatic volume": "自动音量",
     "Automatic volume: keeps your voice at an even level": "自动音量：让您的声音保持平稳",
     "Messages you send here go to Slack.": "你在此发送的消息会发到 Slack。",
-    "Slack could not open this conversation. Try again in a moment.": "Slack 无法打开此对话。请稍后再试。"
+    "Slack could not open this conversation. Try again in a moment.": "Slack 无法打开此对话。请稍后再试。",
+    "The file did not arrive complete. Try again.": "文件未完整送达。请重试。"
 }

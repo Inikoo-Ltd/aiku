@@ -5,7 +5,8 @@ import { t } from "../i18n"
 import Icon from "./Icon.vue"
 import { makeSeekable } from "../desktop/seekableAudio"
 
-const props = defineProps<{ src: string | null, duration?: number | null, sending?: boolean }>()
+const props = defineProps<{ src: string | null, duration?: number | null, sending?: boolean, listened?: boolean }>()
+const emit = defineEmits<{ played: [] }>()
 
 const BARS = 40
 const SPEEDS = [1, 1.5, 2]
@@ -174,7 +175,7 @@ onBeforeUnmount(() => audio.value?.pause())
             ref="audio"
             :src="src ?? undefined"
             preload="metadata"
-            @play="isPlaying = true"
+            @play="isPlaying = true; emit('played')"
             @pause="isPlaying = false"
             @ended="onEnded"
             @timeupdate="readTime"
@@ -197,7 +198,7 @@ onBeforeUnmount(() => audio.value?.pause())
         >
             <span v-for="(peak, index) in peaks" :key="index" class="bar" :class="{ played: (index + 0.5) / peaks.length <= progress }" :style="{ height: `${Math.round(4 + peak * 20)}px` }" />
         </div>
-        <span class="time">{{ clockText }}</span>
+        <span class="time" :class="{ listened }">{{ clockText }}</span>
         <span v-if="sending" class="state">{{ t("Sending…") }}</span>
         <button v-else type="button" class="speed" :title="t('Playback speed :speed', { speed: `${speed}x` })" @click="nextSpeed">{{ speed }}x</button>
     </div>
@@ -306,5 +307,9 @@ onBeforeUnmount(() => audio.value?.pause())
     font-size: 11px;
     color: var(--chat-muted);
     white-space: nowrap;
+}
+
+.time.listened {
+    color: #2f80ed;
 }
 </style>

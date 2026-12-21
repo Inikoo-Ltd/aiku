@@ -44,6 +44,19 @@ object VerbaEditedVersions {
     }
 }
 
+enum class VerbaTextLimit(val max: Int, private val shownFrom: Int) {
+    Verba(max = 5_000, shownFrom = 4_000),
+    Slack(max = 40_000, shownFrom = 36_000);
+
+    fun isTooLong(text: String): Boolean = countOf(text) > max
+
+    fun isShownFor(text: String): Boolean = countOf(text) >= shownFrom
+
+    companion object {
+        fun countOf(text: String): Int = text.trim().let { it.codePointCount(0, it.length) }
+    }
+}
+
 object VerbaQuickReplies {
     enum class Kind { Thanks, Question }
 

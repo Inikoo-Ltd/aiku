@@ -1272,5 +1272,6 @@
     "Automatic volume": "Automatikus hangerő",
     "Automatic volume: keeps your voice at an even level": "Automatikus hangerő: egyenletes szinten tartja a hangját",
     "Messages you send here go to Slack.": "Az itt küldött üzeneteid a Slackbe kerülnek.",
-    "Slack could not open this conversation. Try again in a moment.": "A Slack nem tudta megnyitni ezt a beszélgetést. Próbálja újra egy pillanat múlva."
+    "Slack could not open this conversation. Try again in a moment.": "A Slack nem tudta megnyitni ezt a beszélgetést. Próbálja újra egy pillanat múlva.",
+    "The file did not arrive complete. Try again.": "A fájl nem érkezett meg teljesen. Próbálja újra."
 }

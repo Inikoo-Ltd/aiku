@@ -14,7 +14,7 @@ import ReactionsDialog from "./ReactionsDialog.vue"
 import { t, tp } from "../i18n"
 import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
-import { directDeskIds, discardSlackLocalMessage, markSlackUnreadFrom, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
+import { directDeskIds, discardSlackLocalMessage, markSlackUnreadFrom, markSlackVoicePlayed, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
@@ -71,6 +71,10 @@ const isPickerOpen = ref(false)
 const menuButton = ref<HTMLElement | null>(null)
 const pickerButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
+const isVoiceListened = computed(() => {
+    const listeners = props.message.voice_listened_by ?? []
+    return isMine.value ? listeners.length > 0 : listeners.includes(verba.myId)
+})
 const pickerPoint = ref<{ x: number, y: number } | null>(null)
 const problem = ref<string | null>(null)
 const isThreadReplyInChannel = computed(() => !props.inThread && !!props.message.thread_ts && props.message.thread_ts !== props.message.ts && (props.message.is_broadcast ?? true))
@@ -227,6 +231,7 @@ function onBodyClick(event: MouseEvent) {
             <template v-for="file in message.files ?? []" :key="file.url">
                 <ImageAttachment v-if="file.is_image" :url="file.url" :thumbnail-url="file.thumbnail_url" :name="file.name" @open="openPreview(previewItems, file.url)" />
                 <SignedMedia v-else-if="file.is_video" :url="file.url" kind="video" :name="file.name" />
+                <SignedMedia v-else-if="file.audio_type && file.url" :url="file.url" kind="audio" :listened="isVoiceListened" @played="markSlackVoicePlayed(message)" />
                 <FileCard v-else :name="file.name" :url="file.url" :size="file.size" :can-preview="!!previewKindOf(file)" @open="openPreview(previewItems, file.url)" />
             </template>
             <div v-if="message.local_files?.length" class="local-files">
