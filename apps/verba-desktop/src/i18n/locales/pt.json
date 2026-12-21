@@ -578,7 +578,6 @@
     "Online": "Online",
     "Online, new messages may take up to a minute": "Online, as novas mensagens podem demorar até um minuto",
     "Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.": "Só o Aiku publica novas mensagens em Alertas. Prima Responder num alerta para falar sobre ele.",
-    "Only for this computer. Your web and phone settings stay as they are.": "Apenas para este computador. As suas definições na web e no telemóvel mantêm-se.",
     "Only the people in this chat can read this message. Its words are copied, and everyone who can open the task can read them. Keep private details out of the subject.": "Só as pessoas desta conversa podem ler esta mensagem. As palavras são copiadas e todos os que podem abrir a tarefa podem lê-las. Não inclua dados privados no assunto.",
     "Only the people in this chat can read this message. Its words are copied, and everyone who can open the ticket can read them. Keep private details out of the subject.": "Só as pessoas desta conversa podem ler esta mensagem. As palavras são copiadas e todos os que podem abrir o ticket podem lê-las. Não inclua dados privados no assunto.",
     "Only with Bubbles.": "Só com Balões.",
@@ -617,7 +616,6 @@
     "People you message will show here": "As pessoas a quem enviar mensagens aparecerão aqui",
     "Perfect, thanks!": "Perfeito, obrigado!",
     "person": "pessoa",
-    "Phone and web push for": "Notificações no telemóvel e na web para",
     "Pick a chat on the left, or press Ctrl+J to jump to one.": "Escolha uma conversa à esquerda ou prima Ctrl+J para ir para uma.",
     "Pick a filter": "Escolher um filtro",
     "Pick a time in the future.": "Escolha uma hora no futuro.",
@@ -1301,5 +1299,7 @@
         "one": "Até :max ficheiros numa mensagem, por isso :count ficheiro ficou de fora.",
         "many": "Até :max ficheiros numa mensagem, por isso :count ficheiros ficaram de fora.",
         "other": "Até :max ficheiros numa mensagem, por isso :count ficheiros ficaram de fora."
-    }
+    },
+    "Notify me about": "Notificar-me sobre",
+    "This switch is only for this computer. What you are notified about is the same in every Verba app.": "Este interruptor é apenas para este computador. Aquilo sobre que é notificado é igual em todas as aplicações Verba."
 }

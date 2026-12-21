@@ -574,7 +574,6 @@
     "Online": "Online",
     "Online, new messages may take up to a minute": "Online, nieuwe berichten kunnen tot een minuut duren",
     "Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.": "Alleen Aiku plaatst nieuwe berichten in Waarschuwingen. Kies Antwoorden bij een waarschuwing om erover te praten.",
-    "Only for this computer. Your web and phone settings stay as they are.": "Alleen voor deze computer. Je web- en telefooninstellingen blijven zoals ze zijn.",
     "Only the people in this chat can read this message. Its words are copied, and everyone who can open the task can read them. Keep private details out of the subject.": "Alleen de mensen in deze chat kunnen dit bericht lezen. De tekst wordt gekopieerd en iedereen die de taak kan openen, kan hem lezen. Zet geen privégegevens in het onderwerp.",
     "Only the people in this chat can read this message. Its words are copied, and everyone who can open the ticket can read them. Keep private details out of the subject.": "Alleen de mensen in deze chat kunnen dit bericht lezen. De tekst wordt gekopieerd en iedereen die het ticket kan openen, kan hem lezen. Zet geen privégegevens in het onderwerp.",
     "Only with Bubbles.": "Alleen met Bubbels.",
@@ -613,7 +612,6 @@
     "People you message will show here": "Mensen aan wie je bericht stuurt, verschijnen hier",
     "Perfect, thanks!": "Perfect, bedankt!",
     "person": "persoon",
-    "Phone and web push for": "Telefoon- en webmeldingen voor",
     "Pick a chat on the left, or press Ctrl+J to jump to one.": "Kies links een chat, of druk op Ctrl+J om naar een chat te springen.",
     "Pick a filter": "Kies een filter",
     "Pick a time in the future.": "Kies een tijd in de toekomst.",
@@ -1279,5 +1277,7 @@
     "Up to :max files in one message, so :count files were left out.": {
         "one": "Maximaal :max bestanden per bericht, dus 1 bestand is weggelaten.",
         "other": "Maximaal :max bestanden per bericht, dus :count bestanden zijn weggelaten."
-    }
+    },
+    "Notify me about": "Meld mij over",
+    "This switch is only for this computer. What you are notified about is the same in every Verba app.": "Deze schakelaar geldt alleen voor deze computer. Waarover u meldingen krijgt, is in elke Verba-app hetzelfde."
 }

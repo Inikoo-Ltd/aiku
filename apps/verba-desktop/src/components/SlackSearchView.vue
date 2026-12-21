@@ -7,7 +7,7 @@ import { t } from "../i18n"
 import { deskHitPlace, highlighted, hitWhen, verbaHitPlace, wordsOf } from "../state/searchLabels"
 import { slackNodesText } from "../state/mrkdwn"
 import { ui } from "../state/ui"
-import { allDesks, conversationTitle, coworkerById, deskTitle, directDeskIds, jumpToMessage, jumpToSlackMessage, openTarget, verba } from "../state/verba"
+import { allDesks, conversationTitle, coworkerById, deskTitle, directDeskIds, jumpToMessage, jumpToSlackMessage, openTarget, personName, verba } from "../state/verba"
 import Icon from "./Icon.vue"
 import DateField from "./DateField.vue"
 import FloatingLayer from "./FloatingLayer.vue"
@@ -235,7 +235,7 @@ onMounted(() => {
                         />
                         <div class="hit-body">
                             <header class="hit-head">
-                                <strong class="hit-author">{{ result.kind === "verba" ? result.hit.author ?? t("Someone") : result.hit.author?.name ?? "Slack" }}</strong>
+                                <strong class="hit-author">{{ result.kind === "verba" ? (result.hit.author ? personName(result.hit.user_id, result.hit.author) : t("Someone")) : result.hit.author?.name ? personName(result.hit.author.user_id, result.hit.author.name) : "Slack" }}</strong>
                                 <span class="hit-place" :class="result.place.mark">
                                     <Icon v-if="result.place.mark === 'private'" :icon="faLock" />
                                     <template v-else-if="result.place.mark === 'desk'">#</template>

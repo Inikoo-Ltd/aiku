@@ -50,7 +50,7 @@ struct VerbaCountBadge: View {
     var isMention = false
 
     var body: some View {
-        Text(verbatim: isMention ? "@" : "\(count)")
+        Text(verbatim: isMention ? (count > 1 ? "@\(count)" : "@") : "\(count)")
             .font(.system(size: 11, weight: .bold))
             .foregroundStyle(.white)
             .padding(.horizontal, 5)

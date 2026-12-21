@@ -1,6 +1,6 @@
 import { phrase, t } from "../i18n"
 import { computed, reactive, watch } from "vue"
-import { allDesks, conversationTitle, deskTitle, directDeskIds, isChatSection, isOpsConversation, isSameTarget, openTarget, verba, verbaDmForDesk, type ChatTarget, type Section } from "./verba"
+import { allDesks, conversationTitle, deskTitle, directDeskIds, isChatSection, sectionOfConversation, isSameTarget, openTarget, verba, verbaDmForDesk, type ChatTarget, type Section } from "./verba"
 
 export interface Place {
     section: Section
@@ -47,7 +47,7 @@ function asShown(place: Place): Place {
     if (!conversation) {
         return place
     }
-    const section: Section = conversation.is_alerts_feed ? "alerts" : conversation.team ? place.section === "desks" ? "desks" : "verbs" : isOpsConversation(conversation) ? "ops" : "verbs"
+    const section: Section = sectionOfConversation(conversation)
     return { section, target }
 }
 

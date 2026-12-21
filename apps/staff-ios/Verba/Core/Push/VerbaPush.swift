@@ -60,10 +60,21 @@ final class VerbaPush: NSObject {
         try? await api.registerPushToken(token, appVersion: InstalledAppVersion.current().name)
     }
 
+    func forgetSignedInPerson() {
+        opened = nil
+        setSignedIn(false)
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.removeAllPendingNotificationRequests()
+        showOnIcon(unread: 0)
+    }
+
     private func showsInFront(_ message: VerbaPushMessage) -> Bool {
         guard isSignedIn, message.isVerba, !message.isCall else { return false }
-        guard let ulid = message.conversationULID, let screen = CurrentScreen.name else { return true }
-        return !screen.contains(ulid)
+        let store = VerbaStore.shared
+        guard VerbaSettings.shared.quietUntil(in: store.scheduleTimeZone) == nil else { return false }
+        guard let chatID = store.chatID(for: message) else { return true }
+        return !store.isOnScreen(chatID) && store.chat(chatID)?.isMuted != true
     }
 
     private func presentation(of message: VerbaPushMessage) -> UNNotificationPresentationOptions {

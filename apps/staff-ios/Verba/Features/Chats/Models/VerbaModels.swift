@@ -11,6 +11,7 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
     var statusUntil: Date?
     var quietUntil: Date?
     var leaveUntil: String?
+    var isGuest = false
 
     var isQuiet: Bool {
         quietUntil.map { $0 > .now } ?? false
@@ -161,6 +162,26 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var contextURL: URL?
     var task: VerbaChatTask?
     var otherPersonID: Int?
+    var badge = 0
+    var slackUnread = 0
+    var lastMessageAt: Date?
+    var isInList = true
+
+    var badgeCount: Int {
+        isMuted || !isMember || (isArchived && !isSlack) ? 0 : badge
+    }
+
+    var isNamedGroup: Bool {
+        kind == .group && !title.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    var countsEveryMessage: Bool {
+        directPersonID != nil || kind == .slackDirect || (kind == .group && !isNamedGroup)
+    }
+
+    var canMute: Bool {
+        ulid != nil && !isSlack
+    }
 
     var isSlack: Bool {
         slackChannelID != nil

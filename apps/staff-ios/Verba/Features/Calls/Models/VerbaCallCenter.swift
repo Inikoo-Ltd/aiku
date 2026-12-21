@@ -99,11 +99,26 @@ final class VerbaCallCenter {
     @ObservationIgnored private var pingSeconds = 20
     @ObservationIgnored private var ringSeconds = 30
     @ObservationIgnored private var nextChatID = 1
-    private let store = VerbaStore.shared
+    private var store: VerbaStore { .shared }
     private let api = VerbaAPI()
 
     var isShowingCallScreen: Bool {
         cameraCheck != nil || incoming != nil || (active != nil && !isMinimised)
+    }
+
+    func forgetSignedInPerson() {
+        incoming = nil
+        incomingTimeoutTask?.cancel()
+        cameraCheck = nil
+        leave(isRingTimeout: false)
+        notice = nil
+        live = [:]
+        left = []
+        dismissed = [:]
+        meetingCodesMadeHere = []
+        marks.me = nil
+        background.forgetUploaded()
+        background.choose(.none)
     }
 
     var meetingLink: String? {
@@ -383,12 +398,17 @@ final class VerbaCallCenter {
             incoming = nil
             incomingTimeoutTask?.cancel()
         }
-        let title = call.conversationName ?? call.startedByName ?? ""
+        let title = call.conversationName.flatMap { $0.isEmpty ? nil : store.shownNames(in: $0) } ?? starterName(of: call)
         begin(title: title, isVideo: call.isVideo, isDirect: call.isDirect ?? false)
         active?.isOutgoing = false
         active?.isCameraOn = false
         let ulid = call.ulid
         Task { await connect { try await $0.joinCall(ulid) } }
+    }
+
+    func starterName(of call: VerbaAPICall) -> String {
+        let known = store.identity.flatMap { identity in call.startedByUserId.flatMap { store.person(identity.local($0))?.name } }
+        return known ?? call.startedByName ?? ""
     }
 
     func removeGuest(_ guest: VerbaAPICallGuest) {
@@ -613,7 +633,7 @@ final class VerbaCallCenter {
             changed: { [weak self] in self?.roomChanged() },
             disconnected: { [weak self] in self?.roomDisconnected() },
             chat: { [weak self] identity, name, text in self?.receiveChat(identity: identity, name: name, text: text) },
-            mark: { [weak self] identity, name, mark in self?.marks.receive(mark, identity: identity, name: name.isEmpty ? L10n.text("Guest") : name) },
+            mark: { [weak self] identity, name, mark in self?.marks.receive(mark, identity: identity, name: self?.nickname(of: identity) ?? (name.isEmpty ? L10n.text("Guest") : name)) },
             backgroundFailed: { [weak self] in self?.backgroundFailed() }
         ))
         self.room = room
@@ -689,17 +709,22 @@ final class VerbaCallCenter {
     private func refreshTiles() {
         guard let room, active != nil else { return }
         let identity = store.identity
-        active?.tiles = room.tiles { value in
+        let nicknames = store.nicknames
+        active?.tiles = room.tiles(personID: { value in
             guard let userID = Int(value) else { return nil }
             return identity?.local(userID)
-        }
+        }, nickname: { nicknames[$0] })
         marks.me = active?.me.map { ($0.id, store.me.name) }
         marks.show(screenOf: active?.presenter?.id)
     }
 
+    private func nickname(of identity: String) -> String? {
+        Int(identity).flatMap { store.nicknames[$0] }
+    }
+
     private func receiveChat(identity: String, name: String, text: String) {
         guard active?.isDirect == false else { return }
-        appendChat(name: name, isMine: false, text: text)
+        appendChat(name: nickname(of: identity) ?? name, isMine: false, text: text)
     }
 
     private func appendChat(name: String, isMine: Bool, text: String) {

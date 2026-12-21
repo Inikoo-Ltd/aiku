@@ -178,6 +178,7 @@ final class VerbaVoicePlayer {
         player?.stop()
         player = nil
         currentID = nil
+        loadingID = nil
         isPlaying = false
         progress = 0
     }

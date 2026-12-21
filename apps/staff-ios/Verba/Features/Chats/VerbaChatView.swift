@@ -67,7 +67,7 @@ struct VerbaChatView: View {
                     VerbaDirectGapsNotice(chatID: chatID, gaps: gaps)
                 }
                 if let chat, chat.kind == .slackDirect, chat.isArchived == false, let personID = chat.otherPersonID {
-                    VerbaOutsideHoursNotice(personID: personID, name: chat.title)
+                    VerbaOutsideHoursNotice(personID: personID, name: store.title(of: chat))
                 } else if let chat, let personID = chat.directPersonID {
                     VerbaOutsideHoursNotice(personID: personID, name: store.title(of: chat), showsLeave: false)
                 }
@@ -161,6 +161,7 @@ struct VerbaChatView: View {
         }
         .onAppear {
             tabs.visibleChatID = chatID
+            store.openedChat(chatID)
         }
         .task(id: chatID) {
             if !hasOpened {
@@ -184,6 +185,10 @@ struct VerbaChatView: View {
                 await store.loadMessages(chatID)
             }
         }
+        .verbaReconnect {
+            await store.refresh()
+            await store.loadMessages(chatID)
+        }
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.conversation.union(VerbaLiveEvent.desk), matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) || store.isAboutDirectSlack(chatID, $0) }) {
             await store.refresh()
             await store.loadMessages(chatID)
@@ -201,6 +206,7 @@ struct VerbaChatView: View {
             if tabs.visibleChatID == chatID {
                 tabs.visibleChatID = nil
             }
+            store.closedChat(chatID)
             store.releaseKeptUnread(chatID)
         }
     }
@@ -277,10 +283,12 @@ struct VerbaChatView: View {
                     router.open(VerbaRoute.searchIn(chatID: chatID))
                 }
                 .frame(width: 34)
-                VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
-                    store.toggleMute(chatID)
+                if chat?.canMute == true {
+                    VerbaIconButton(systemName: chat?.isMuted == true ? "bell.slash" : "bell", label: "Notifications for this chat", tint: VerbaColor.muted) {
+                        store.toggleMute(chatID)
+                    }
+                    .frame(width: 34)
                 }
-                .frame(width: 34)
             }
         }
         .padding(.horizontal, 12)
@@ -1287,7 +1295,7 @@ struct VerbaDirectGapsNotice: View {
                 Text(verbatim: gaps.workspace.map { L10n.format("Your messages from %@ are not in Verba yet. Bring them from your profile on the web, under Slack.", $0) } ?? L10n.text("Your messages are not in Verba yet. Bring them from your profile on the web, under Slack."))
             }
             ForEach(gaps.others ?? [], id: \.userId) { other in
-                let name = other.name ?? ""
+                let name = store.person(other.userId)?.name ?? other.name ?? ""
                 HStack(spacing: 8) {
                     Text(verbatim: gaps.workspace.map { L10n.format("%@'s messages from %@ are not in Verba yet.", name, $0) } ?? L10n.format("%@'s messages are not in Verba yet.", name))
                         .frame(maxWidth: .infinity, alignment: .leading)

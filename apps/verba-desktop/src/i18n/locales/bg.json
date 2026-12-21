@@ -574,7 +574,6 @@
     "Online": "Онлайн",
     "Online, new messages may take up to a minute": "Онлайн, новите съобщения може да се забавят до минута",
     "Only Aiku posts new messages in Alerts. Press Reply on an alert to talk about it.": "Само Aiku публикува нови съобщения в Сигнали. Натиснете Отговор при сигнал, за да го обсъдите.",
-    "Only for this computer. Your web and phone settings stay as they are.": "Само за този компютър. Настройките Ви в мрежата и на телефона не се променят.",
     "Only the people in this chat can read this message. Its words are copied, and everyone who can open the task can read them. Keep private details out of the subject.": "Само хората в този чат могат да четат това съобщение. Текстът му се копира и всеки, който може да отвори задачата, ще го вижда. Не пишете лични данни в темата.",
     "Only the people in this chat can read this message. Its words are copied, and everyone who can open the ticket can read them. Keep private details out of the subject.": "Само хората в този чат могат да четат това съобщение. Текстът му се копира и всеки, който може да отвори заявката, ще го вижда. Не пишете лични данни в темата.",
     "Only with Bubbles.": "Само при Балончета.",
@@ -613,7 +612,6 @@
     "People you message will show here": "Хората, на които пишете, ще се покажат тук",
     "Perfect, thanks!": "Перфектно, благодаря!",
     "person": "човек",
-    "Phone and web push for": "Известия в телефона и мрежата за",
     "Pick a chat on the left, or press Ctrl+J to jump to one.": "Изберете чат отляво или натиснете Ctrl+J, за да преминете към някой.",
     "Pick a filter": "Изберете филтър",
     "Pick a time in the future.": "Изберете час в бъдещето.",
@@ -1279,5 +1277,7 @@
     "Up to :max files in one message, so :count files were left out.": {
         "one": "До :max файла в едно съобщение, затова 1 файл не беше добавен.",
         "other": "До :max файла в едно съобщение, затова :count файла не бяха добавени."
-    }
+    },
+    "Notify me about": "Известявай ме за",
+    "This switch is only for this computer. What you are notified about is the same in every Verba app.": "Този превключвател е само за този компютър. За какво получавате известия е еднакво във всяко приложение Verba."
 }

@@ -48,7 +48,7 @@ import {
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
 import { EveryoneConfirmNeeded, MENTION_MARK } from "./slackMentions"
-import { useAccountZone } from "./localTime"
+import { accountClock, useAccountZone } from "./localTime"
 import { eraseLocalStore, openLocalStore, readPreference, readStoredMessages, storeMessages, writePreference } from "./localStore"
 import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
@@ -87,7 +87,7 @@ interface Typist {
 const TYPING_SHOWN_MS = 6000
 const TYPING_SENT_EVERY_MS = 4000
 const PRESENCE_EVERY_MS = 60000
-const ONLINE_WINDOW_SECONDS = 300
+const ONLINE_WINDOW_SECONDS = 15 * 60
 const MAX_PAGES_WHEN_JUMPING = 40
 
 export const verba = reactive({
@@ -193,11 +193,32 @@ export const activeDesk = computed(() => {
     return target?.kind === "slack" ? allDesks.value.find((desk) => desk.id === target.id) ?? null : null
 })
 
-export const totalUnread = computed(() => {
-    const verbaUnread = verba.conversations.filter((conversation) => !conversation.is_muted).reduce((total, conversation) => total + conversation.unread_count, 0)
-    const deskUnread = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) || desk.unread_mentions > 0).reduce((total, desk) => total + (directDeskIds.value.has(desk.id) ? desk.unread_count : desk.unread_mentions), 0)
-    return verbaUnread + deskUnread
-})
+export const isNamedDesk = (conversation: Conversation) => conversation.type === "group" && !conversation.context_type && !conversation.is_alerts_feed && (!!conversation.team || !!conversation.name?.trim())
+
+export const sectionOfConversation = (conversation: Conversation): ChatSection => (conversation.is_alerts_feed ? "alerts" : isOpsConversation(conversation) ? "ops" : isNamedDesk(conversation) ? "desks" : "verbs")
+
+export const countsEveryMessage = (conversation: Conversation) => !conversation.context_type && !conversation.is_alerts_feed && !conversation.team && !isNamedDesk(conversation)
+
+export function badgeOf(conversation: Conversation): number {
+    if (conversation.is_muted || conversation.my_left_at || !conversation.unread_count) {
+        return 0
+    }
+    return conversation.badge_count ?? (countsEveryMessage(conversation) ? conversation.unread_count : Number(conversation.has_mention))
+}
+
+export const mutedDeskIds = computed(() => new Set(verba.conversations.filter((conversation) => conversation.is_muted).map((conversation) => directDeskOf(conversation)?.id)))
+
+export const badgeOfDesk = (desk: SlackDesk) => (mutedDeskIds.value.has(desk.id) ? 0 : directDeskIds.value.has(desk.id) ? desk.unread_count : desk.unread_mentions)
+
+function clearUnread(conversation: Conversation) {
+    conversation.unread_count = 0
+    conversation.has_mention = false
+    conversation.badge_count = 0
+}
+
+export const totalUnread = computed(() =>
+    verba.conversations.reduce((total, conversation) => total + badgeOf(conversation), 0) + allDesks.value.reduce((total, desk) => total + badgeOfDesk(desk), 0),
+)
 
 watch(totalUnread, (count) => void showUnreadCount(count), { immediate: true })
 
@@ -232,6 +253,13 @@ export function isOnline(userId: number | null | undefined): boolean {
     const coworker = coworkerById(userId)
     return !!coworker && isCoworkerOnline(coworker)
 }
+
+export function isQuiet(userId: number | null | undefined, now = Date.now()): boolean {
+    const until = userId === verba.myId ? null : coworkerById(userId)?.quiet_until
+    return userId === verba.myId ? isKeepingQuiet() : !!until && new Date(until).getTime() > now
+}
+
+export const presenceClass = (userId: number | null | undefined) => ({ online: isOnline(userId), quiet: isQuiet(userId) })
 
 export function isCoworkerOnline(coworker: Coworker, now = Date.now()): boolean {
     return !!coworker.slack_active || (!!coworker.last_active_at && now / 1000 - coworker.last_active_at < ONLINE_WINDOW_SECONDS)
@@ -425,6 +453,20 @@ export function rememberMyPresence(presence: MyPresence) {
 
 export const isDoNotDisturb = computed(() => !!verba.myPresence?.focus_until && new Date(verba.myPresence.focus_until).getTime() > Date.now())
 
+export function isKeepingQuiet(now = new Date()): boolean {
+    if (verba.myPresence?.focus_until && new Date(verba.myPresence.focus_until) > now) {
+        return true
+    }
+    const { from, to } = verba.myPresence?.quiet_hours ?? {}
+    if (!from || !to || from === to) {
+        return false
+    }
+    const clock = accountClock(now)
+    return from < to ? clock >= from && clock < to : clock >= from || clock < to
+}
+
+const wantsPopup = (kind: "direct" | "group" | "mention") => !isKeepingQuiet() && verba.settings?.chat_push?.[kind] !== false
+
 export async function saveMyPresence(changes: Parameters<typeof updatePresence>[0]) {
     rememberMyPresence(await updatePresence(changes))
 }
@@ -536,7 +578,7 @@ async function refreshNewestVerbaPage(ulid: string) {
 }
 
 async function refreshNewestVerbaPageNow(ulid: string) {
-    const page = (await loadMessages(ulid)).sort((first, second) => first.id - second.id)
+    const page = (await loadMessages(ulid, { marksRead: isReading({ kind: "verba", ulid }) })).sort((first, second) => first.id - second.id)
     const loaded = verba.messages[ulid]
     if (!loaded) {
         return
@@ -775,6 +817,7 @@ export async function markConversationUnreadFrom(ulid: string, messageId: number
     if (conversation) {
         conversation.unread_count = counts.unread_count
         conversation.has_mention = counts.has_mention
+        conversation.badge_count = null
     }
     if (counts.unread_count > 0) {
         keptUnread.add(`v:${ulid}`)
@@ -843,11 +886,19 @@ function receiveMessage(message: Message) {
         void markConversationRead(conversation.ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
         return
     }
+    if (message.call && (message.call as { outcome?: string }).outcome !== "missed") {
+        return
+    }
+    const isMention = !!verba.myId && !!message.mentions?.includes(verba.myId)
+    if (countsEveryMessage(conversation) || isMention) {
+        conversation.badge_count = badgeOf(conversation) + 1
+    }
     conversation.unread_count += 1
-    if (message.mentioned_me) {
+    if (isMention) {
         conversation.has_mention = true
     }
-    if (!conversation.is_muted) {
+    const isWanted = (isMention && wantsPopup("mention")) || (!conversation.context_type && wantsPopup(conversation.type === "dm" ? "direct" : "group"))
+    if (!conversation.is_muted && isWanted) {
         const sender = nicknameOf(message.user_id, message.user_name)
         const title = conversation.type === "dm" ? sender : t(":sender in :chat", { sender, chat: conversationTitle(conversation) })
         void showPopup(title, notificationTextOf(previewOf(message)) || t("New message"), { kind: "verba", ulid: conversation.ulid })
@@ -873,9 +924,12 @@ function receiveReadOrDelivered(payload: Record<string, unknown>, field: "last_r
     if (participant) {
         participant[field] = String(payload[timeKey] ?? new Date().toISOString())
     }
-    if (conversation && Number(payload.user_id) === verba.myId && field === "last_read_at") {
-        conversation.unread_count = 0
-        conversation.has_mention = false
+    if (conversation?.unread_count && Number(payload.user_id) === verba.myId && field === "last_read_at" && !keptUnread.has(`v:${conversation.ulid}`)) {
+        if (new Date(conversation.last_message_at ?? 0) > new Date(String(payload[timeKey]))) {
+            reloadConversationsSoon()
+        } else {
+            clearUnread(conversation)
+        }
     }
 }
 
@@ -930,7 +984,9 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     if (!message && !isDirect) {
         reloadDesksSoon()
     }
-    if (isDirect || mentionsMe) {
+    const isGroupDirect = isDirect && !desk.other_user_id
+    const isWanted = (mentionsMe && wantsPopup("mention")) || (isDirect && wantsPopup(isGroupDirect ? "group" : "direct"))
+    if (isWanted && !mutedDeskIds.value.has(desk.id)) {
         const sender = message?.author?.name ? personName(message.author.user_id, message.author.name) : deskTitle(desk)
         void showPopup(sender, message ? notificationTextOf(slackNodesText(message.nodes)) || t("New message") : t("New message"), target)
     }
@@ -1135,7 +1191,7 @@ async function openConversation(requestedUlid: string) {
     }
     const ulid = conversation.ulid
     verba.active = { kind: "verba", ulid }
-    verba.section = conversation.is_alerts_feed ? "alerts" : isOpsConversation(conversation) ? "ops" : conversation.team && verba.section === "desks" ? "desks" : "verbs"
+    verba.section = sectionOfConversation(conversation)
     let isShowingStored = false
     if (!verba.messages[ulid]) {
         const stored = await readStoredMessages(ulid)
@@ -1187,7 +1243,7 @@ async function loadFirstPage(ulid: string) {
     verba.chatsLoading[`v:${ulid}`] = Date.now()
     delete verba.failedChats[ulid]
     try {
-        const page = await loadMessages(ulid)
+        const page = await loadMessages(ulid, { marksRead: isReading({ kind: "verba", ulid }) })
         const waiting = [...((verba.messages[ulid] as Message[] | undefined) ?? []).filter((message: Message) => message.id < 0), ...(earlyMessages[ulid] ?? [])]
         verba.messages[ulid] = withoutRemoved(ulid, page.sort((first, second) => first.id - second.id))
         verba.hasOlder[ulid] = page.length >= 50
@@ -1271,7 +1327,7 @@ export async function loadOlderMessages(): Promise<boolean> {
         if (!loaded?.length || !verbaHasOlder) {
             return false
         }
-        const older = await loadMessages(target.ulid, loaded[0].id)
+        const older = await loadMessages(target.ulid, { beforeId: loaded[0].id, marksRead: isReading(target) })
         verba.hasOlder[target.ulid] = older.length >= 50
         const known = new Set(loaded.map((message) => message.id))
         loaded.unshift(...withoutRemoved(target.ulid, older).filter((message) => !known.has(message.id)).sort((first, second) => first.id - second.id))
@@ -1757,8 +1813,7 @@ export function markTargetRead(target: ChatTarget | null) {
     if (target?.kind === "verba") {
         const conversation = verba.conversations.find((candidate) => candidate.ulid === target.ulid)
         if (conversation) {
-            conversation.unread_count = 0
-            conversation.has_mention = false
+            clearUnread(conversation)
         }
         void markConversationRead(target.ulid).then(refreshActivityUnreadSoon).catch(() => undefined)
         const pairedDesk = directDeskOf(conversation)
@@ -1786,10 +1841,7 @@ export const markActiveRead = () => {
 export async function markEverythingRead() {
     keptUnread.clear()
     const unreadConversations = verba.conversations.filter((conversation) => conversation.unread_count > 0 || conversation.has_mention)
-    unreadConversations.forEach((conversation) => {
-        conversation.unread_count = 0
-        conversation.has_mention = false
-    })
+    unreadConversations.forEach(clearUnread)
     const unreadDirect = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) && desk.unread_count > 0)
     const anyDeskUnread = allDesks.value.some((desk) => !directDeskIds.value.has(desk.id) && (desk.unread_count > 0 || desk.unread_mentions > 0))
     allDesks.value.forEach((desk) => {

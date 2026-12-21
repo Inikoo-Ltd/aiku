@@ -15,6 +15,7 @@ import {
     deskTitle,
     directDeskIds,
     isOpsConversation,
+    sectionOfConversation,
     jumpToMessage,
     jumpToSlackMessage,
     openTarget,
@@ -123,7 +124,8 @@ function sectionFor(target: ChatTarget): "verbs" | "ops" | "desks" {
         return directDeskIds.value.has(target.id) ? "verbs" : "desks"
     }
     const conversation = verba.conversations.find((candidate) => candidate.ulid === target.ulid)
-    return conversation && isOpsConversation(conversation) ? "ops" : "verbs"
+    const section = conversation ? sectionOfConversation(conversation) : "verbs"
+    return section === "alerts" ? "verbs" : section
 }
 
 async function go(target: ChatTarget) {
@@ -259,7 +261,7 @@ const messageRows = computed<Row[]>(() => {
         key: `desk-hit-${hit.channel.id}-${hit.ts}`,
         group: phrase("Messages"),
         title: hit.text || slackNodesText(hit.segments as never) || "",
-        detail: hit.is_reply ? t(":author · :place · in a thread", { author: hit.author?.name ?? t("Someone"), place: placeText(deskHitPlace(hit)) }) : `${hit.author?.name ?? t("Someone")} · ${placeText(deskHitPlace(hit))}`,
+        detail: hit.is_reply ? t(":author · :place · in a thread", { author: hit.author?.name ? personName(hit.author.user_id, hit.author.name) : t("Someone"), place: placeText(deskHitPlace(hit)) }) : `${hit.author?.name ? personName(hit.author.user_id, hit.author.name) : t("Someone")} · ${placeText(deskHitPlace(hit))}`,
         html: withMarks(hit.text || slackNodesText(hit.segments as never) || "", wordsOf(words.value)),
         when: whenOf(hit.sent_at),
         icon: faHashtag,

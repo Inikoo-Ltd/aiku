@@ -128,6 +128,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var lastMessageAt: String?
     var lastMessage: String?
     var unreadCount: Int?
+    var badgeCount: Int?
     var hasMention: Bool?
     var isMuted: Bool?
     var isWatching: Bool?
@@ -240,6 +241,7 @@ struct VerbaAPIOpenChannels: Decodable, Sendable {
 
 struct VerbaAPIReplyTo: Decodable, Hashable, Sendable {
     var id: Int?
+    var userId: Int?
     var userName: String?
     var text: String?
 }
@@ -778,6 +780,7 @@ struct VerbaAPISlackHit: Decodable, Hashable, Sendable {
     struct Author: Decodable, Hashable, Sendable {
         var name: String?
         var isBot: Bool?
+        var userId: Int?
     }
 
     struct Segment: Decodable, Hashable, Sendable {
@@ -1313,6 +1316,7 @@ struct VerbaAPI: Sendable {
         if let afterID {
             query.append(URLQueryItem(name: "after_id", value: String(afterID)))
         }
+        query.append(URLQueryItem(name: "mark_read", value: "0"))
         return try await client.send(Endpoint(path: path("conversations/\(ulid)/messages"), queryItems: query), as: VerbaAPIMessages.self).data ?? []
     }
 
@@ -1827,7 +1831,7 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations/\(ulid)/search"), queryItems: [URLQueryItem(name: "q", value: query)]), as: VerbaAPIConversationHits.self).items ?? []
     }
 
-    func markSlackRead(channelID: Int, ts: String) async throws {
-        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/read"), method: .post, body: json(["ts": ts])))
+    func markSlackRead(channelID: Int, ts: String? = nil) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/read"), method: .post, body: json(ts.map { ["ts": $0] } ?? [:])))
     }
 }

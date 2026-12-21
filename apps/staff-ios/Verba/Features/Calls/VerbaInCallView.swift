@@ -788,7 +788,7 @@ struct VerbaCallLiveBanner: View {
             Image(systemName: "phone")
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.accent)
-            Text(L10n.format(call.kind == "screen" ? "%@ is sharing their screen" : "%@ started a call", call.startedByName ?? ""))
+            Text(L10n.format(call.kind == "screen" ? "%@ is sharing their screen" : "%@ started a call", calls.starterName(of: call)))
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.text)
                 .lineLimit(1)

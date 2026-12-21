@@ -7,7 +7,7 @@ import { shortPlaceOf, utcOffsetOf } from "../state/place"
 import { startCallIn } from "../state/calls"
 import { dayOf } from "../state/messageText"
 import { closePersonHover, keepPersonHover, leavePerson, openProfile, personHover } from "../state/personHover"
-import { isOnline, nicknameOf, startChatWith, verba } from "../state/verba"
+import { isOnline, isQuiet, presenceClass, nicknameOf, startChatWith, verba } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import PersonCardDialog from "./PersonCardDialog.vue"
@@ -33,6 +33,9 @@ const statusLine = computed(() => {
     }
     if (value.leave_until) {
         return t("On leave until :date", { date: dayOf(value.leave_until) })
+    }
+    if (isQuiet(personHover.userId)) {
+        return t("Do not disturb")
     }
     if (online.value) {
         return t("Active")
@@ -128,7 +131,7 @@ const call = (kind: "voice" | "video") => run(async () => {
                         <div class="lines">
                             <div class="name-line">
                                 <button type="button" class="name" @click="openProfile(card.id)">{{ displayName }}</button>
-                                <span class="presence" :class="{ online }" :aria-label="online ? t('Online') : t('Offline')" />
+                                <span class="presence" :class="presenceClass(personHover.userId)" :aria-label="isQuiet(personHover.userId) ? t('Do not disturb') : online ? t('Online') : t('Offline')" />
                                 <button v-if="!card.is_me" type="button" class="edit" :title="t('Nickname and profile')" :aria-label="t('Nickname and profile')" @click="openProfile(card.id)"><Icon :icon="faPencil" /></button>
                             </div>
                             <div v-if="organisation" class="organisation">
@@ -238,6 +241,10 @@ const call = (kind: "voice" | "video") => run(async () => {
 
 .presence.online {
     background: #2bac76;
+}
+
+.presence.quiet {
+    background: #e01e5a;
 }
 
 .edit {

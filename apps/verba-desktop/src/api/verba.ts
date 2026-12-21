@@ -277,8 +277,8 @@ export const updateVerbaSettings = (changes: Record<string, unknown>) =>
 
 export const loadConversations = () => apiRequest<ConversationList>("GET", "verba/conversations")
 
-export const loadMessages = (ulid: string, beforeId?: number) =>
-    apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages${beforeId ? `?before_id=${beforeId}` : ""}`).then((response) => response.data)
+export const loadMessages = (ulid: string, options: { beforeId?: number, marksRead: boolean }) =>
+    apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages?mark_read=${options.marksRead ? 1 : 0}${options.beforeId ? `&before_id=${options.beforeId}` : ""}`).then((response) => response.data)
 
 export const CATCH_UP_LIMIT = 100
 

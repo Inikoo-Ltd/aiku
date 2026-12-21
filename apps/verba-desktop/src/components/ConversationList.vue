@@ -327,7 +327,7 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
                                 <span v-else-if="row.mark === 'notes'" class="mark glyph notes"><Icon :icon="faNotes" /></span>
                                 <TeamCrest v-else-if="row.conversation?.team" :name="row.title" :crest="row.conversation.team.crest" :logo="row.conversation.team.logo" :size="20" />
                                 <span v-else class="mark">{{ row.mark }}</span>
-                                <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline }" />
+                                <span v-if="row.isOnline !== null" class="presence" :class="{ online: row.isOnline, quiet: row.isQuiet }" :title="row.isQuiet ? t('Do not disturb') : undefined" />
                             </span>
                             <span class="name">{{ row.title }}</span>
                             <span v-if="row.isMuted" class="muted-bell" :title="t('Muted')" :aria-label="t('Muted')"><Icon :icon="faBellSlash" /></span>
@@ -873,6 +873,10 @@ const liveLabel = computed(() => ({ connected: t("Online"), connecting: t("Conne
 
 .presence.online {
     background: #2bac76;
+}
+
+.presence.quiet {
+    background: #e01e5a;
 }
 
 .name {

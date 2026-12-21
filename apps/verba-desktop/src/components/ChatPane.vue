@@ -7,7 +7,7 @@ import { inAnHour, describeDay, describeHour, serverDateTime, tomorrowAtNine } f
 import { dayOf, relativeAgo } from "../state/messageText"
 import { memberEventText } from "../state/memberEvents"
 import AikuDeskPeopleView from "./AikuDeskPeopleView.vue"
-import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isStarred, loadOlderMessages, otherParticipant, remind, type ReminderTarget, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
+import { activeConversation, activeDesk, conversationTitle, deskTitle, isAikuDesk, isOnline, isQuiet, presenceClass, isStarred, loadOlderMessages, otherParticipant, remind, type ReminderTarget, toggleMute, toggleStar, verba, coworkerById, personName } from "../state/verba"
 import { faChartBarSolid, faCommentDotsSolid, faFolderSolid, faShieldSolid, faUsersSolid } from "../icons"
 import { faBell, faBellSlash, faChartBar, faExternalLink, faFolder, faSearch, faStarRegular, faStarSolid, faUsers } from "../icons"
 import Icon from "./Icon.vue"
@@ -237,7 +237,7 @@ const personLine = computed(() => {
     const coworker = coworkerById(userId)
     const card = directCard.value
     const lastActive = coworker?.last_active_at ?? card?.last_active_at
-    const presence = isOnline(userId) ? t("Online") : lastActive ? t("Last seen :time", { time: relativeAgo(lastActive) }) : t("Offline")
+    const presence = isQuiet(userId) ? t("Do not disturb") : isOnline(userId) ? t("Online") : lastActive ? t("Last seen :time", { time: relativeAgo(lastActive) }) : t("Offline")
     const status = coworker?.status ?? card?.status
     const statusText = status?.emoji || status?.text ? `${status.emoji ?? ""} ${status.text ?? ""}`.trim() : null
     const leave = card?.leave_until ? t("On leave until :day", { day: dayOf(card.leave_until) }) : null
@@ -571,7 +571,7 @@ defineExpose({ focusComposer })
                     <PersonAvatar :name="title" :url="coworkerById(directPersonId)?.avatar?.original" :colour-id="directPersonId" :size="34" />
                     <span class="head-text">
                         <strong>{{ title }}</strong>
-                        <span><span class="presence-dot" :class="{ online: isOnline(directPersonId) }" />{{ subtitle }}</span>
+                        <span><span class="presence-dot" :class="presenceClass(directPersonId)" />{{ subtitle }}</span>
                     </span>
                 </button>
                 <div v-else-if="activeConversation?.team" class="head-team">
@@ -936,6 +936,10 @@ defineExpose({ focusComposer })
 
 .presence-dot.online {
     background: #2bac76;
+}
+
+.presence-dot.quiet {
+    background: #e01e5a;
 }
 
 .outside-hours {

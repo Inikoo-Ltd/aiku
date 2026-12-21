@@ -5,7 +5,7 @@ import { firstProblemOf } from "../api/verba"
 import { t, tp } from "../i18n"
 import { faCheck, faLink, faTimes, faVideo } from "../icons"
 import { joinMeetingByCode } from "../state/calls"
-import { isOnline, verba, personName } from "../state/verba"
+import { isOnline, isQuiet, verba, personName } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
@@ -35,7 +35,7 @@ const candidates = computed(() => {
 const ringText = computed(() => (picked.value.length ? tp("1 person will be rung when the meeting starts.", ":count people will be rung when the meeting starts.", picked.value.length) : ""))
 
 function presenceOf(id: number) {
-    return isOnline(id) ? t("Active") : t("Offline")
+    return isQuiet(id) ? t("Do not disturb") : isOnline(id) ? t("Active") : t("Offline")
 }
 
 function add(id: number) {

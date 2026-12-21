@@ -183,7 +183,7 @@ struct VerbaScheduledMessagesSheet: View {
 
     private func row(_ item: VerbaScheduledMessage) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: "\(item.place.isEmpty ? store.place(of: item.chatID) : item.place) · \(VerbaSchedule.label(item.sendAt))")
+            Text(verbatim: "\(store.chat(item.chatID) == nil ? item.place : store.place(of: item.chatID)) · \(VerbaSchedule.label(item.sendAt))")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(VerbaColor.text)
             Text(verbatim: item.body)
@@ -706,7 +706,7 @@ struct VerbaRaiseTicketSheet: View {
 
     @ViewBuilder
     private func form(_ draft: VerbaAPIMessageDraft) -> some View {
-        Text(L10n.format("Asked by %@", draft.author ?? authorName))
+        Text(L10n.format("Asked by %@", draft.author.map(store.shownName(for:)) ?? authorName))
             .font(.system(size: 13))
             .foregroundStyle(VerbaColor.muted)
             .padding(.bottom, 10)

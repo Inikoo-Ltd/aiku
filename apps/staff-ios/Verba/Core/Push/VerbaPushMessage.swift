@@ -9,6 +9,7 @@ struct VerbaPushMessage: Equatable, Sendable {
     let conversationULID: String?
     let messageID: Int?
     let callULID: String?
+    let slackChannelID: Int?
 
     init(userInfo: [AnyHashable: Any]) {
         type = Self.text(userInfo["type"])
@@ -16,6 +17,7 @@ struct VerbaPushMessage: Equatable, Sendable {
         conversationULID = Self.text(userInfo["conversation"])
         messageID = Self.text(userInfo["message_id"]).flatMap { Int($0) }
         callULID = Self.text(userInfo["call"])
+        slackChannelID = Self.text(userInfo["slack_channel"]).flatMap { Int($0) }
     }
 
     var isVerba: Bool {

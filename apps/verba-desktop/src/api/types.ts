@@ -47,6 +47,7 @@ export interface Conversation {
     last_message_user_id?: number | null
     unread_count: number
     has_mention: boolean
+    badge_count?: number | null
     is_muted: boolean
     is_watching?: boolean
     slack_attached?: boolean
@@ -243,6 +244,7 @@ export interface SlackDesk {
     other_user_id?: number | null
     is_notes?: boolean
     in_list?: boolean
+    is_closed?: boolean
     member_count?: number | null
     requested?: boolean
     last_message_at?: string | null
@@ -323,7 +325,7 @@ export interface SlackSearchHit {
     ts: string
     thread_ts?: string | null
     channel: { id: number, name: string }
-    author?: { name: string, avatar?: string | Avatar | null, is_bot?: boolean } | null
+    author?: { name: string, avatar?: string | Avatar | null, is_bot?: boolean, user_id?: number | null } | null
     sent_at: string
     is_reply?: boolean
     segments?: unknown[]

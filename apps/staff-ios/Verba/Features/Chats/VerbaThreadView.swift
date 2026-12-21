@@ -32,9 +32,16 @@ struct VerbaThreadView: View {
         .background(VerbaColor.surface)
         .verbaStatusBar(onDarkHeader: false)
         .onAppear {
+            store.openedThread(in: chatID)
             if store.replies(to: messageID).isEmpty && !isDeskThread {
                 isComposing = true
             }
+        }
+        .onDisappear {
+            store.closedThread(in: chatID)
+        }
+        .verbaReconnect {
+            await store.loadThread(of: messageID, in: chatID)
         }
         .task {
             if work.isEmpty {

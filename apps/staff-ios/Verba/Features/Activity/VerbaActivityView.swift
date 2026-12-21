@@ -221,7 +221,7 @@ struct VerbaActivityView: View {
 
     private func headline(_ item: VerbaActivityItem, name: String) -> Text {
         let who = Text(verbatim: name).bold().foregroundColor(VerbaColor.text)
-        let place = Text(verbatim: item.place ?? "").bold().foregroundColor(VerbaColor.text)
+        let place = Text(verbatim: store.shownNames(in: item.place ?? "")).bold().foregroundColor(VerbaColor.text)
         switch item.kind {
         case .direct:
             return who + Text(verbatim: " ") + Text("sent you a message")

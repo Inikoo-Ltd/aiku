@@ -13,7 +13,7 @@ struct VerbaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            StaffRootView(forgetSignedInWork: { VerbaStore.shared.forgetSignedInWork() }) {
+            StaffRootView(forgetSignedInWork: { Self.forgetSignedInPerson() }) {
                 VerbaMainView()
             }
             .environment(\.apiClient, apiClient)
@@ -21,6 +21,19 @@ struct VerbaApp: App {
             .environment(authStore)
             .verbaScenePhase()
         }
+    }
+
+    private static func forgetSignedInPerson() {
+        VerbaCallCenter.shared.forgetSignedInPerson()
+        VerbaStore.forgetSignedInPerson()
+        VerbaPush.shared.forgetSignedInPerson()
+        VerbaSettings.shared.forgetAccount()
+        VerbaVoicePlayer.shared.stop()
+        VerbaImageLoader.shared.forgetAll()
+        VerbaSharedFile.deleteDownloads()
+        LiveUpdates.shared.setSignedIn(false)
+        URLCache.shared.removeAllCachedResponses()
+        CurrentScreen.name = nil
     }
 
     private static func makeAuthStore() -> AuthStore {

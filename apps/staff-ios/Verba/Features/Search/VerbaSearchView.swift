@@ -213,7 +213,7 @@ struct VerbaSearchView: View {
         case .ops: return "V·Ops · \(chat.title)"
         case .direct: return L10n.format("Verbs with %@", store.title(of: chat))
         case .desk: return "#\(chat.title)"
-        default: return chat.title
+        default: return store.title(of: chat)
         }
     }
 
@@ -230,7 +230,7 @@ struct VerbaSearchView: View {
                 }
                 Menu {
                     Button(L10n.text("Anyone")) { filter.personID = nil }
-                    ForEach(store.people.filter { $0.id != VerbaStore.meID }) { person in
+                    ForEach(store.people.filter { $0.id > 0 && !$0.isGuest }) { person in
                         Button(person.name) {
                             filter.personID = person.id
                             filter.isFromMe = false
@@ -356,8 +356,8 @@ struct VerbaSearchView: View {
                 }
                 Text(verbatim: store.title(of: chat)).font(.system(size: 14, weight: .bold)).foregroundStyle(VerbaColor.text)
                 Spacer()
-                if chat.unread > 0 {
-                    VerbaCountBadge(count: chat.unread)
+                if chat.badgeCount > 0 {
+                    VerbaCountBadge(count: chat.badgeCount)
                 }
             }
             .frame(minHeight: 44)

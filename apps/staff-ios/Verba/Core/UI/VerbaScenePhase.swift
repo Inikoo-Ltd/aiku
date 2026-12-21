@@ -1,6 +1,13 @@
 import SwiftUI
 import UIKit
 
+@MainActor
+enum VerbaAppState {
+    static var isInFront: Bool {
+        UIApplication.shared.applicationState == .active
+    }
+}
+
 extension View {
     func verbaScenePhase() -> some View {
         modifier(VerbaScenePhaseModifier())

@@ -190,7 +190,7 @@ struct VerbaChatFilesView: View {
             let answer = try await VerbaAPI().filesAndLinks(ulid: chat.ulid, slackChannelID: chat.slackChannelID, kind: filter.serverKind, sort: isOldestFirst ? "oldest" : "newest", query: search.trimmingCharacters(in: .whitespaces), cursor: reset ? nil : nextCursor)
             let page: [VerbaSharedItem]
             if case .array(let rows) = answer["items"] ?? .null {
-                page = rows.compactMap(VerbaRemote.shared)
+                page = rows.compactMap { VerbaRemote.shared($0, sharedBy: store.shownName(for: $0["shared_by"]?.string ?? "")) }
             } else {
                 page = []
             }
@@ -305,9 +305,17 @@ struct VerbaSharedFile: Identifiable {
     let id = UUID()
     let url: URL
 
+    private static var downloads: URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("verba-files", isDirectory: true)
+    }
+
+    static func deleteDownloads() {
+        try? FileManager.default.removeItem(at: downloads)
+    }
+
     static func download(_ link: String, named name: String) async -> VerbaSharedFile? {
         guard let data = await VerbaImageLoader.data(for: link) else { return nil }
-        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let folder = downloads.appendingPathComponent(UUID().uuidString, isDirectory: true)
         let fileName = name.isEmpty ? (URL(string: link)?.lastPathComponent ?? "file") : name
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -412,7 +420,7 @@ struct VerbaChatStatsView: View {
                         .foregroundStyle(VerbaColor.text)
                         .padding(.top, 6)
                     ForEach(Array(people.enumerated()), id: \.offset) { _, person in
-                        writerBar(person.name ?? "", count: person.messages ?? 0, share: CGFloat(person.messages ?? 0) / CGFloat(most))
+                        writerBar(store.shownName(for: person.name ?? ""), count: person.messages ?? 0, share: CGFloat(person.messages ?? 0) / CGFloat(most))
                     }
                 }
             }

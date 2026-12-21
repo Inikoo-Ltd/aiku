@@ -110,6 +110,16 @@ The decisions are M1 to M20 in `../../.ai/rules/verba-platforms.md`. Where they 
 - `postToSlackChannel` is the only place that writes a message to Slack, threads included. The caller gives it the message's `key` and keeps it for a retry. Messages kept in Verba and Send later send a key too (`src/state/messageKeys.ts`).
 - @here and @channel count only as tokens chosen from the list (`src/state/slackMentions.ts`); `EveryoneConfirmDialog` asks before `notify_everyone` is sent.
 
+## Lists, counts and pop-ups
+
+The decisions are L1 to L19 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+
+- The unread number comes from `badgeOf` (Verba chats, aiku's `badge_count`) and `badgeOfDesk` (Slack) in `src/state/verba.ts`; never add up `unread_count` for a badge.
+- `sectionOfConversation` says where a chat is listed; every named chat is a V·Desk (`isNamedDesk`).
+- A pop-up goes through `wantsPopup`, which asks the account's choices, Do not disturb and quiet hours in the account's time zone.
+- `loadMessages` always says whether it marks the chat read (`marksRead`): only when `isReading` is true.
+- `presenceClass` gives a person's dot (online, quiet).
+
 ## Conventions
 
 - No code comments; clear code instead.

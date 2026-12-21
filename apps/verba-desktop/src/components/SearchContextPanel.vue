@@ -44,7 +44,7 @@ async function load() {
     const result = props.result
     try {
         if (result.kind === "verba") {
-            const messages = await loadMessages(result.hit.conversation_ulid, result.hit.message_id + 1)
+            const messages = await loadMessages(result.hit.conversation_ulid, { beforeId: result.hit.message_id + 1, marksRead: false })
             lines.value = messages.slice(-(LINES_BEFORE + 1)).map((message) => ({
                 key: `m${message.id}`,
                 author: message.user_name,

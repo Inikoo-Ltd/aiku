@@ -81,7 +81,28 @@ private struct VerbaLiveReloadModifier: ViewModifier {
     }
 }
 
+private struct VerbaReconnectModifier: ViewModifier {
+    let action: @MainActor () async -> Void
+    @State private var hasLostConnection = false
+
+    func body(content: Content) -> some View {
+        content.onChange(of: LiveUpdates.shared.isConnected) { _, isConnected in
+            guard isConnected else {
+                hasLostConnection = true
+                return
+            }
+            guard hasLostConnection else { return }
+            hasLostConnection = false
+            Task { await action() }
+        }
+    }
+}
+
 extension View {
+    func verbaReconnect(perform action: @escaping @MainActor () async -> Void) -> some View {
+        modifier(VerbaReconnectModifier(action: action))
+    }
+
     func verbaLiveReload(
         on channels: [String],
         events: Set<String>,

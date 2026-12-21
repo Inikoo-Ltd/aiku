@@ -12,6 +12,11 @@ final class VerbaImageLoader {
         cache.object(forKey: url as NSString)
     }
 
+    func forgetAll() {
+        cache.removeAllObjects()
+        running = [:]
+    }
+
     func image(for url: String) async -> UIImage? {
         if let image = cached(url) { return image }
         if let task = running[url] { return await task.value }

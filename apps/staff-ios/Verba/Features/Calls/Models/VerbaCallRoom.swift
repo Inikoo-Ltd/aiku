@@ -161,16 +161,17 @@ final class VerbaCallRoom {
         try? await room.localParticipant.publish(data: data, options: DataPublishOptions(topic: VerbaCallMark.topic, reliable: true))
     }
 
-    func tiles(personID: (String) -> Int?) -> [VerbaCallTile] {
+    func tiles(personID: (String) -> Int?, nickname: (Int) -> String?) -> [VerbaCallTile] {
         let local = room.localParticipant
         let remote = room.remoteParticipants.values.sorted { ($0.joinedAt ?? .distantPast) < ($1.joinedAt ?? .distantPast) }
         let everyone: [Participant] = remote + [local]
         return everyone.map { participant in
             let identity = participant.identity?.stringValue ?? ""
+            let knownID = personID(identity)
             return VerbaCallTile(
                 id: identity,
-                personID: personID(identity),
-                name: participant.name ?? "",
+                personID: knownID,
+                name: knownID.flatMap(nickname) ?? participant.name ?? "",
                 isLocal: participant === local,
                 isSpeaking: participant.isSpeaking,
                 isMuted: !participant.isMicrophoneEnabled(),

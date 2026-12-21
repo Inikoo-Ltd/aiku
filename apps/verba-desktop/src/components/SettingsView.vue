@@ -336,13 +336,13 @@ onMounted(async () => {
 
         <section v-if="settings && category === 'notifications'">
             <h2>{{ t("Notifications") }}</h2>
-            <h3>{{ t("Phone and web push for") }}</h3>
-            <label v-for="kind in ['dm', 'group', 'mention']" :key="kind" class="toggle">
+            <h3>{{ t("Notify me about") }}</h3>
+            <label v-for="kind in ['direct', 'group', 'mention']" :key="kind" class="toggle">
                 <input type="checkbox" :checked="settings.chat_push[kind] !== false" @change="saveSettings({ chat_push: { ...settings.chat_push, [kind]: settings.chat_push[kind] === false } })">
-                {{ { dm: t("Verbs"), group: t("Group chats"), mention: t("Mentions") }[kind] }}
+                {{ { direct: t("Verbs"), group: t("Group chats"), mention: t("Mentions") }[kind] }}
             </label>
             <h3>{{ t("Pop-ups on this computer") }}</h3>
-            <p class="hint">{{ t("Only for this computer. Your web and phone settings stay as they are.") }}</p>
+            <p class="hint">{{ t("This switch is only for this computer. What you are notified about is the same in every Verba app.") }}</p>
             <label class="toggle"><input v-model="devicePreferences.popups" type="checkbox"> {{ t("Show a pop-up for new messages") }}</label>
             <div class="setting-row">
                 <span class="setting-label">{{ t("Sound") }}</span>

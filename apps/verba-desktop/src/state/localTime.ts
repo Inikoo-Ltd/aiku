@@ -32,6 +32,11 @@ export function dateFromInput(value: string): Date | null {
     return year ? instantOf({ year, month, day, hour, minute }) : null
 }
 
+export function accountClock(date = new Date()): string {
+    const { hour, minute } = wallClockOf(date)
+    return `${pad(hour)}:${pad(minute)}`
+}
+
 export function serverDateTime(date: Date): string {
     const { year, month, day, hour, minute } = wallClockOf(date)
     return `${year}-${pad(month)}-${pad(day)} ${pad(hour)}:${pad(minute)}`
