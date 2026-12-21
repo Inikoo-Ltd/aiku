@@ -22,6 +22,7 @@ use App\Helpers\PlatformResponseFormatter;
 use App\Models\Dropshipping\CustomerSalesChannel;
 use App\Models\Dropshipping\EbayUser;
 use App\Models\Dropshipping\ShopifyUser;
+use App\Models\Dropshipping\TiktokUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
@@ -116,7 +117,7 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
 
         $newOrders = $this->countImportedOrders($customerSalesChannel) - $ordersBefore;
 
-        $notImportedMessage = trim($this->awaitingFulfilmentRequestMessage().' '.$this->withoutLinkedProductsMessage());
+        $notImportedMessage = trim($this->awaitingFulfilmentRequestMessage().' '.$this->withoutLinkedProductsMessage($customerSalesChannel));
 
         if ($newOrders < 1 && !$notImportedMessage) {
             return $this->notification(
@@ -154,16 +155,16 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
      * It does not promise the order once a product is linked: the listing that sold may not be the
      * linked one, and the customer may already have ordered it from AW by hand (PRE-155).
      */
-    private function withoutLinkedProductsMessage(): string
+    private function withoutLinkedProductsMessage(CustomerSalesChannel $customerSalesChannel): string
     {
         if (!$this->ordersWithoutLinkedProducts) {
             return '';
         }
 
         return trans_choice(
-            '{1} eBay order :orders was not imported: the listing that sold is not linked to a product in My Products.|[2,*] eBay orders :orders were not imported: the listings that sold are not linked to products in My Products.',
+            '{1} :platform order :orders was not imported: the listing that sold is not linked to a product in My Products.|[2,*] :platform orders :orders were not imported: the listings that sold are not linked to products in My Products.',
             count($this->ordersWithoutLinkedProducts),
-            ['orders' => $this->nameOrders($this->ordersWithoutLinkedProducts)]
+            ['platform' => $customerSalesChannel->platform->type === PlatformTypeEnum::TIKTOK ? 'TikTok' : 'eBay', 'orders' => $this->nameOrders($this->ordersWithoutLinkedProducts)]
         );
     }
 
@@ -212,7 +213,7 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
         match ($customerSalesChannel->platform->type) {
             PlatformTypeEnum::SHOPIFY => $this->fetchShopify($platformUser),
             PlatformTypeEnum::WOOCOMMERCE => FetchWooUserOrders::run($platformUser),
-            PlatformTypeEnum::TIKTOK => GetTiktokOrdersApi::run($platformUser),
+            PlatformTypeEnum::TIKTOK => $this->fetchTiktok($platformUser),
             PlatformTypeEnum::EBAY => $this->fetchEbay($platformUser),
             PlatformTypeEnum::AMAZON => GetRetinaOrdersFromAmazon::run($platformUser),
             PlatformTypeEnum::ALLEGRO => GetAllegroOrdersFromApi::run($platformUser),
@@ -239,6 +240,16 @@ class FetchRetinaCustomerSalesChannelOrders extends RetinaAction
     {
         $fetcher = FetchEbayUserOrders::make();
         $fetcher->handle($ebayUser);
+        $this->ordersWithoutLinkedProducts = $fetcher->ordersWithoutLinkedProducts;
+    }
+
+    /**
+     * @throws \Exception
+     */
+    private function fetchTiktok(TiktokUser $tiktokUser): void
+    {
+        $fetcher = GetTiktokOrdersApi::make();
+        $fetcher->handle($tiktokUser);
         $this->ordersWithoutLinkedProducts = $fetcher->ordersWithoutLinkedProducts;
     }
 
