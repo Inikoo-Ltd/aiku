@@ -1,4 +1,10 @@
 {
+    "Send items": "Skicka artiklar",
+    "Return whole pallets": "Returnera hela pallar",
+    "Send items from your stock to any address": "Skicka artiklar från ditt lager till valfri adress",
+    "Send your pallets out of the warehouse": "Skicka ut dina pallar från lagret",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Skicka ut hela pallar eller kartonger från lagret, oöppnade",
+    "This service is available when you have stock with us": "Den här tjänsten är tillgänglig när du har lager hos oss",
     "Loading printers…": "Läser in skrivare…",
     "The printers could not be loaded, open the list to try again": "Skrivarna kunde inte läsas in, öppna listan för att försöka igen",
     "Verba is now Verba Desktop": "Verba är nu Verba Desktop",

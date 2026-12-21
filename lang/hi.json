@@ -1,4 +1,10 @@
 {
+    "Send items": "सामान भेजें",
+    "Return whole pallets": "पूरे पैलेट लौटाएँ",
+    "Send items from your stock to any address": "अपने स्टॉक से किसी भी पते पर सामान भेजें",
+    "Send your pallets out of the warehouse": "अपने पैलेट गोदाम से बाहर भेजें",
+    "Send whole pallets or boxes out of the warehouse, unopened": "पूरे पैलेट या डिब्बे बिना खोले गोदाम से बाहर भेजें",
+    "This service is available when you have stock with us": "यह सेवा तब उपलब्ध है जब हमारे पास आपका स्टॉक हो",
     "Loading printers…": "प्रिंटर लोड हो रहे हैं…",
     "The printers could not be loaded, open the list to try again": "प्रिंटर लोड नहीं हो सके, फिर से कोशिश करने के लिए सूची खोलें",
     "Verba is now Verba Desktop": "Verba अब Verba Desktop है",

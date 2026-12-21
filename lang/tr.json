@@ -1,4 +1,10 @@
 {
+    "Send items": "Ürün gönder",
+    "Return whole pallets": "Tam paletleri iade et",
+    "Send items from your stock to any address": "Stoğunuzdaki ürünleri herhangi bir adrese gönderin",
+    "Send your pallets out of the warehouse": "Paletlerinizi depodan gönderin",
+    "Send whole pallets or boxes out of the warehouse, unopened": "Tam paletleri veya kolileri depodan açılmadan gönderin",
+    "This service is available when you have stock with us": "Bu hizmet, bizde stoğunuz olduğunda kullanılabilir",
     "Loading printers…": "Yazıcılar yükleniyor…",
     "The printers could not be loaded, open the list to try again": "Yazıcılar yüklenemedi, tekrar denemek için listeyi açın",
     "Verba is now Verba Desktop": "Verba artık Verba Desktop",
