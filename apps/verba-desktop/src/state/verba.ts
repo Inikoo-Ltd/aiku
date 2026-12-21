@@ -943,6 +943,12 @@ async function refreshNewestSlackPage(channelId: number) {
     }
 }
 
+function isReadingSlack(channelId: number, target: ChatTarget): boolean {
+    const active = verba.active
+    const isConnectedChat = active?.kind === "verba" && slackChannelOf(verba.conversations.find((conversation) => conversation.ulid === active.ulid)) === channelId
+    return isReading(target) || (isConnectedChat && isReading(active))
+}
+
 export const slackLiveTicks = reactive<Record<number, number>>({})
 
 function receiveSlackMessage(payload: Record<string, unknown>) {
@@ -974,7 +980,7 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     if (authorId === verba.myId || message?.is_system || message?.is_deleted) {
         return
     }
-    if (isReading(target)) {
+    if (isInStream && isReadingSlack(channelId, target)) {
         void markSlackRead(channelId).then(refreshActivityUnreadSoon).catch(() => undefined)
         return
     }
@@ -997,12 +1003,12 @@ function receiveSlackMessage(payload: Record<string, unknown>) {
     }
 }
 
-function receiveSlackNotice(notice: { channel_id: number, conversation_ulid?: string | null, is_direct: boolean, is_private: boolean, title: string, body: string }) {
+function receiveSlackNotice(notice: { channel_id: number, conversation_ulid?: string | null, is_direct: boolean, is_private: boolean, in_thread?: boolean, title: string, body: string }) {
     if (notice.is_direct || !notice.is_private || !wantsPopup("mention")) {
         return
     }
     const target: ChatTarget = notice.conversation_ulid && findConversation(notice.conversation_ulid) ? { kind: "verba", ulid: notice.conversation_ulid } : { kind: "slack", id: Number(notice.channel_id) }
-    if (!isReading(target) && !isReading({ kind: "slack", id: Number(notice.channel_id) })) {
+    if (notice.in_thread || !isReadingSlack(Number(notice.channel_id), target)) {
         void showPopup(notice.title, notice.body, target)
     }
 }

@@ -200,8 +200,8 @@ struct VerbaScheduledMessagesSheet: View {
                     if !item.hasMentions {
                         VerbaSecondaryButton(title: "Edit") { onChangeText(item.id) }
                     }
+                    VerbaSecondaryButton(title: "Change time") { onChangeTime(item.id) }
                 }
-                VerbaSecondaryButton(title: "Change time") { onChangeTime(item.id) }
                 VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) { Task { await store.deleteScheduled(item.id) } }
             }
             .padding(.top, 4)

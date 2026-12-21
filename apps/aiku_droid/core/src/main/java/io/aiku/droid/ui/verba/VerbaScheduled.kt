@@ -244,16 +244,18 @@ fun VerbaScheduledSheet(book: VerbaScheduledBook, myId: Long, onDismiss: () -> U
                             onClick = { rewording = item },
                         )
                     }
-                    AikuButton(
-                        text = stringResource(R.string.verba_scheduled_change_time),
-                        style = ButtonStyle.Outline,
-                        enabled = !isBusy,
-                        height = 36.dp,
-                        onClick = {
-                            changing = item
-                            pickMoment()
-                        },
-                    )
+                    if (!item.isFailed) {
+                        AikuButton(
+                            text = stringResource(R.string.verba_scheduled_change_time),
+                            style = ButtonStyle.Outline,
+                            enabled = !isBusy,
+                            height = 36.dp,
+                            onClick = {
+                                changing = item
+                                pickMoment()
+                            },
+                        )
+                    }
                     AikuButton(
                         text = stringResource(R.string.verba_action_delete),
                         style = ButtonStyle.Outline,

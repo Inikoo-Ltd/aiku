@@ -1071,6 +1071,7 @@ struct VerbaChatView: View {
         }
         store.send(outgoing, to: chatID)
         work = VerbaUnsentWork()
+        store.keepUnsentWork(work, in: .chat(chatID))
     }
 
     private func polishDraft() {
@@ -1136,9 +1137,9 @@ struct VerbaChatView: View {
         Task {
             switch await store.schedule(VerbaOutgoing(scheduled, notifiesEveryone: notifiesEveryone), to: chatID, at: date) {
             case .done:
-                if work == scheduled {
-                    work = VerbaUnsentWork()
-                }
+                let left = store.unsentWork(in: .chat(chatID)).left(after: scheduled)
+                store.keepUnsentWork(left, in: .chat(chatID))
+                work = left
                 toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
             case .asksEveryone:
                 sheet = .notifyEveryone(.schedule(date))

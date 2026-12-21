@@ -74,7 +74,7 @@ final class VerbaPush: NSObject {
         let store = VerbaStore.shared
         guard VerbaSettings.shared.quietUntil(in: store.scheduleTimeZone) == nil else { return false }
         guard let chatID = store.chatID(for: message) else { return true }
-        return !store.isOnScreen(chatID) && store.chat(chatID)?.isMuted != true
+        return (message.isInThread || !store.isOnScreen(chatID)) && store.chat(chatID)?.isMuted != true
     }
 
     private func presentation(of message: VerbaPushMessage) -> UNNotificationPresentationOptions {
@@ -84,6 +84,32 @@ final class VerbaPush: NSObject {
         guard showsInFront(message), VerbaSettings.shared.showsPopUps else { return [] }
         VerbaPopUpSound.play(VerbaSettings.shared.popUpSound)
         return [.banner, .list]
+    }
+
+    func clearDelivered(for chatID: String) {
+        clearDelivered { message in VerbaStore.shared.chatID(for: message) == chatID }
+    }
+
+    func clearDeliveredAndRead() {
+        clearDelivered { message in
+            guard !message.isInThread, let chatID = VerbaStore.shared.chatID(for: message), let chat = VerbaStore.shared.chat(chatID) else { return false }
+            return chat.unread == 0
+        }
+    }
+
+    private func clearDelivered(where isDone: @escaping @MainActor (VerbaPushMessage) -> Bool) {
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let delivered = await center.deliveredNotifications()
+            let identifiers = delivered
+                .filter { notification in
+                    let message = VerbaPushMessage(userInfo: notification.request.content.userInfo)
+                    return message.isVerba && !message.isCall && isDone(message)
+                }
+                .map(\.request.identifier)
+            guard !identifiers.isEmpty else { return }
+            center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        }
     }
 
     func showOnIcon(unread: Int) {

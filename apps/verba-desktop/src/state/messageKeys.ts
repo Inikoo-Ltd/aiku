@@ -1,15 +1,17 @@
-export function createMessageKey() {
-    let claimed: { message: string, key: string } | null = null
+const keys = new Map<string, string>()
+
+export const clearMessageKeys = () => keys.clear()
+
+export function createMessageKey(purpose: "reply" | "schedule") {
     return {
         keyFor(...parts: unknown[]): string {
-            const message = JSON.stringify(parts)
-            if (claimed?.message !== message) {
-                claimed = { message, key: crypto.randomUUID() }
-            }
-            return claimed.key
+            const message = JSON.stringify([purpose, ...parts])
+            const key = keys.get(message) ?? crypto.randomUUID()
+            keys.set(message, key)
+            return key
         },
-        clear() {
-            claimed = null
+        clear(sentKey: string) {
+            keys.forEach((key, message) => key === sentKey && keys.delete(message))
         },
     }
 }

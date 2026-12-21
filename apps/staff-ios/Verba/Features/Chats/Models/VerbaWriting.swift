@@ -138,6 +138,22 @@ struct VerbaUnsentWork: Equatable, Sendable {
     var isEmpty: Bool {
         text.isEmpty && files.isEmpty && quote == nil && !alsoToChannel
     }
+
+    func left(after sent: VerbaUnsentWork) -> VerbaUnsentWork {
+        var left = self
+        let words = sent.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let typed = String(text.drop(while: \.isWhitespace))
+        if typed.hasPrefix(words) {
+            left.text = String(typed.dropFirst(words.count).drop(while: \.isWhitespace))
+        }
+        left.mentions = VerbaSlackMentions.stillChosen(mentions, in: left.text)
+        left.files = files.filter { !sent.files.contains($0) }
+        if quote == sent.quote {
+            left.quote = nil
+        }
+        left.alsoToChannel = false
+        return left
+    }
 }
 
 struct VerbaOutgoing: Sendable {

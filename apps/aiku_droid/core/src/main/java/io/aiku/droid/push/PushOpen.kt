@@ -80,6 +80,7 @@ object PushData {
     const val CONVERSATION = "conversation"
     const val MESSAGE_ID = "message_id"
     const val SLACK_CHANNEL = "slack_channel"
+    const val IN_THREAD = "in_thread"
     const val CALL = "call"
     const val CALL_ID = "call_id"
     const val IS_VIDEO = "is_video"
@@ -123,7 +124,7 @@ object PushData {
 
     fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean, openChat: String? = null): Boolean = when {
         data[TYPE].trimmedOrNull() == TYPE_VERBA_CALL -> true
-        openChat != null && openChat in chatKeysOf(data) -> false
+        openChat != null && openChat in chatKeysOf(data) && data[IN_THREAD].trimmedOrNull() != "1" -> false
         else -> isPhonePushOn
     }
 

@@ -153,6 +153,9 @@ final class VerbaStore {
                 await performRefresh()
             } while needsAnotherRefresh
             refreshTask = nil
+            if hasLoaded {
+                VerbaPush.shared.clearDeliveredAndRead()
+            }
         }
         refreshTask = task
         await task.value
@@ -418,6 +421,7 @@ final class VerbaStore {
 
     func openedChat(_ chatID: String) {
         openChatID = chatID
+        VerbaPush.shared.clearDelivered(for: chatID)
     }
 
     func closedChat(_ chatID: String) {

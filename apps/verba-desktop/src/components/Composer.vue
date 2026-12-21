@@ -435,7 +435,7 @@ function confirmEveryone() {
 
 async function send(body = draft.value, notifyEveryone = false) {
     const isDraft = body === draft.value
-    const attached = isDraft ? files.value : []
+    const attached = isDraft ? [...files.value] : []
     if (isSending.value || props.writeBlockedReason || (isDraft && isTooLong.value) || (!body.trim() && !attached.length)) {
         return
     }
@@ -476,8 +476,8 @@ async function send(body = draft.value, notifyEveryone = false) {
     }
 }
 
-const threadKey = createMessageKey()
-const scheduleKey = createMessageKey()
+const threadKey = createMessageKey("reply")
+const scheduleKey = createMessageKey("schedule")
 
 async function sendInThread(channelId: number, outgoing: { body?: string, files?: File[], voice?: { file: Blob, seconds: number, key: string }, notifyEveryone?: boolean }) {
     isSending.value = true
@@ -487,7 +487,7 @@ async function sendInThread(channelId: number, outgoing: { body?: string, files?
     try {
         const key = outgoing.voice?.key ?? threadKey.keyFor(targetKey.value, alsoToChannel.value, outgoing.body, outgoing.files?.map((file) => [file.name, file.size, file.lastModified]))
         await postToSlackChannel(channelId, { ...outgoing, threadTs: props.threadTs, alsoToChannel: alsoToChannel.value && !outgoing.files?.length && !outgoing.voice, key })
-        threadKey.clear()
+        threadKey.clear(key)
         if (isDraft && !isGone && sentFrom === targetKey.value) {
             draft.value = withoutSent(draft.value, outgoing.body ?? "")
             mentionQuery.value = null
@@ -614,7 +614,7 @@ async function sendLater(date: Date, notifyEveryone = false) {
         } else if (target.kind === "verba") {
             await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id, key)
         }
-        scheduleKey.clear()
+        scheduleKey.clear(key)
         if (!isGone && sentFrom === targetKey.value) {
             draft.value = withoutSent(draft.value, text)
             alsoToChannel.value = false

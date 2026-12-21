@@ -1,6 +1,7 @@
 import { reactive, ref } from "vue"
 import { keepEncrypted, readEncrypted } from "../session/localVault"
 import type { Message } from "../api/types"
+import { clearMessageKeys } from "./messageKeys"
 
 export interface HeldVoice {
     blob: Blob
@@ -82,6 +83,7 @@ export function dropHeldVoice(chatKey: string) {
 export function clearDrafts() {
     isSignedOut = true
     clearTimeout(saveTimer)
+    clearMessageKeys()
     texts.clear()
     heldFiles.clear()
     heldReplies.clear()

@@ -70,9 +70,9 @@ onMounted(load)
                     <button type="button" class="button" @click="editing = null">{{ t("Cancel") }}</button>
                 </div>
                 <div v-else class="actions">
-                    <button type="button" class="button" @click="run(() => sendScheduledNow(item.id))">{{ t("Send now") }}</button>
+                    <button v-if="item.state === 'pending'" type="button" class="button" @click="run(() => sendScheduledNow(item.id))">{{ t("Send now") }}</button>
                     <button v-if="item.state === 'pending' && !item.has_mentions" type="button" class="button" @click="editing = { item, text: item.text }">{{ t("Edit message") }}</button>
-                    <button type="button" class="button" @click="rescheduling = item">{{ t("Change time") }}</button>
+                    <button v-if="item.state === 'pending'" type="button" class="button" @click="rescheduling = item">{{ t("Change time") }}</button>
                     <button type="button" class="button danger" @click="run(() => cancelScheduled(item.id))">{{ t("Delete") }}</button>
                 </div>
             </article>

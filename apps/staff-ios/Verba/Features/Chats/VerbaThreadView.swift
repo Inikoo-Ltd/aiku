@@ -381,9 +381,9 @@ struct VerbaThreadView: View {
         Task {
             switch await store.schedule(VerbaOutgoing(scheduled, notifiesEveryone: notifiesEveryone), to: chatID, at: date, threadID: messageID) {
             case .done:
-                if work == scheduled {
-                    work = VerbaUnsentWork()
-                }
+                let left = store.unsentWork(in: place).left(after: scheduled)
+                store.keepUnsentWork(left, in: place)
+                work = left
                 toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
             case .asksEveryone:
                 sheet = .notifyEveryone(.schedule(date))
