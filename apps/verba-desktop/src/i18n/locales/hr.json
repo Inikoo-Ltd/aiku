@@ -1293,5 +1293,6 @@
     "Automatic volume": "Automatska glasnoća",
     "Automatic volume: keeps your voice at an even level": "Automatska glasnoća: održava vaš glas na ujednačenoj razini",
     "Messages you send here go to Slack.": "Poruke koje ovdje pošalješ idu na Slack.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack nije mogao otvoriti ovaj razgovor. Pokušajte ponovno za trenutak."
+    "Slack could not open this conversation. Try again in a moment.": "Slack nije mogao otvoriti ovaj razgovor. Pokušajte ponovno za trenutak.",
+    "The file did not arrive complete. Try again.": "Datoteka nije stigla cijela. Pokušajte ponovno."
 }

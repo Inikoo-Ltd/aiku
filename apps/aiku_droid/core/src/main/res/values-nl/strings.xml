@@ -319,6 +319,7 @@
     <string name="dn_state_packing">Wordt ingepakt</string>
     <string name="dn_state_picked">Gepickt</string>
     <string name="dn_state_picking">Picken</string>
+    <string name="dn_state_queued">In sessie</string>
     <string name="dn_state_to_do">Te doen</string>
     <string name="dn_state_waiting">Wachtend</string>
     <string name="file_open_failed">Het bestand kon niet worden gedownload. Probeer het zo opnieuw.</string>
@@ -628,6 +629,8 @@
     <string name="goodsin_check_all_items">Alle items controleren</string>
     <string name="goodsin_check_all_title">Alle items controleren?</string>
     <string name="goodsin_check_as_zero">Controleren als 0 · niet ontvangen</string>
+    <string name="goodsin_receive_body">Doe dit als de goederen in het magazijn zijn. Daarna kan de controle beginnen.</string>
+    <string name="goodsin_receive_title">%1$s markeren als ontvangen?</string>
     <string name="goodsin_rest_not_received">Rest niet ontvangen</string>
     <string name="goodsin_stepper_this_count">Nu geteld (SKO\'s)</string>
     <string name="goodsin_put_away_outstanding">%1$s opgeborgen · %2$s open van %3$s</string>
@@ -880,6 +883,7 @@
     <string name="goodsout_back">Terug</string>
     <string name="goodsout_back_to_backlog">Terug naar de achterstand</string>
     <string name="goodsout_back_to_picking_hint_no_bay">De picker kan de wachtende regels dan opnieuw picken.</string>
+    <string name="goodsout_backlog_channel_total">Totaal %1$d</string>
     <string name="goodsout_backlog_delivery_notes">Leveringsbonnen</string>
     <string name="goodsout_backlog_empty_body">Zodra er bestellingen in dit magazijn binnenkomen, krijgt elk verkoopkanaal hier een kaart.</string>
     <string name="goodsout_backlog_empty_title">Geen leveringsbonnen in dit magazijn</string>
@@ -1075,6 +1079,9 @@
     <string name="goodsout_extra_session_remove_title">Selecteer leveringsbonnen om te verwijderen</string>
     <string name="goodsout_extra_session_scan_off_body">Pick elke regel met de hand: tik op een leveringsbon onder Leggen in.</string>
     <string name="goodsout_extra_session_scan_off_title">Scannen om te picken staat uit voor deze sessie</string>
+    <string name="goodsout_extra_session_status_by_hand">Open de volgende locatie en pick elke regel met de hand.</string>
+    <string name="goodsout_extra_session_status_nothing">Er is nu niets te doen in deze sessie.</string>
+    <string name="goodsout_extra_session_status_to_pack">Open elke leveringsbon die nog ingepakt moet worden en pak hem daar in.</string>
     <string name="goodsout_extra_session_trolley_caption">Trolley voor de hele sessie</string>
     <string name="goodsout_extra_session_trolley_free_only">Alleen vrije trolleys kunnen worden toegevoegd</string>
     <string name="goodsout_extra_session_trolley_title">Trolley toevoegen</string>
@@ -1140,6 +1147,8 @@
     <string name="goodsout_flag_gift_message">Cadeaubericht</string>
     <string name="goodsout_flag_replacement">Vervanging</string>
     <string name="goodsout_flag_shipped_by_channel">Verzonden door het kanaal</string>
+    <string name="goodsout_in_session">Deze leveringsbon zit in een picksessie en wordt daar gepickt.</string>
+    <string name="goodsout_in_session_by">%1$s pickt deze leveringsbon in een picksessie.</string>
     <string name="goodsout_incomplete_set_body">Zet %1$s terug in het schap.</string>
     <string name="goodsout_incomplete_set_body_action">Zet %1$s terug in het schap en druk daarna op %2$s.</string>
     <string name="goodsout_inserts">Bijlagen</string>
@@ -1428,6 +1437,7 @@
     <string name="inventory_add_subtitle">Scan of zoek een locatie</string>
     <string name="inventory_add_title">Locatie toevoegen · %1$s</string>
     <string name="inventory_all">Alle</string>
+    <string name="inventory_audit_confirm_reason">Reden: %1$s</string>
     <string name="inventory_audit_help">Tik op een rij om de telling te wijzigen. Elk verschil heeft een reden nodig: afnames zoals Teltekort of Beschadigde voorraad, toenames zoals Teloverschot (voorraad gevonden). Een ongewijzigde telling wordt opgeslagen als hertelling. Een notitie is optioneel.</string>
     <string name="inventory_audit_no_change">geen wijziging</string>
     <string name="inventory_audit_reason_decrease">Reden voor %1$s (afname)</string>
@@ -1446,6 +1456,8 @@
     <string name="inventory_chip_discontinued">Stopgezet</string>
     <string name="inventory_chip_with_count">%1$s %2$,d</string>
     <string name="inventory_consume_confirm">Verbruik registreren</string>
+    <string name="inventory_consume_confirm_body">%1$s van %2$s wordt uit %3$s gehaald.</string>
+    <string name="inventory_consume_confirm_title">Dit verbruik registreren?</string>
     <string name="inventory_consume_nothing">Geen locatie van deze SKO heeft voorraad om te verbruiken.</string>
     <string name="inventory_consume_subtitle">Voorraad die binnen het bedrijf wordt gebruikt (showroom, monsters…)</string>
     <string name="inventory_consume_title">Intern verbruik · %1$s</string>
@@ -1826,6 +1838,7 @@
     <string name="reset_title">Wachtwoord vergeten</string>
     <string name="scan_camera_off_body">Zet de camera aan bij de instellingen van je telefoon. Een scanner werkt ook zonder.</string>
     <string name="scan_close">Scanner sluiten</string>
+    <string name="scan_cut_short">De scan was onvolledig. Scan opnieuw.</string>
     <string name="scan_failed_forbidden">Je kunt %1$s niet opzoeken in dit magazijn</string>
     <string name="scan_failed_offline">Kon %1$s niet opzoeken · geen verbinding</string>
     <string name="scan_failed_server">Kon %1$s niet opzoeken · aiku heeft problemen</string>
@@ -2601,4 +2614,18 @@
     <string name="clocking_timesheets_last_month">Vorige maand</string>
     <string name="clocking_timesheets_previous_month">Vorige maand</string>
     <string name="clocking_timesheets_next_month">Volgende maand</string>
+    <string name="goodsout_fast_picking">Snel picken</string>
+    <string name="goodsout_fast_picking_caption">Veeg door de regels in de volgorde van de pickroute</string>
+    <string name="goodsout_fast_picking_kicker">Snel picken · vegen</string>
+    <string name="goodsout_fast_picking_hint">Veeg om de actieknoppen te tonen · veeg helemaal door om het meteen te doen · rechts = Gepickt, links = Gedeeltelijk / Niet gepickt</string>
+    <string name="goodsout_fast_picking_order">Gesorteerd op pickroute</string>
+    <string name="goodsout_fast_picking_scanner">de scanner werkt nog: scan = +1</string>
+    <string name="goodsout_fast_picking_picked">Gepickt ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Gedeeltelijk</string>
+    <string name="goodsout_fast_picking_picked_of">Gepickt %1$s van %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Te picken</string>
+    <string name="goodsout_fast_picking_more">Meer voor %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Alles afgehandeld · Naar inpakken</string>
+    <string name="goodsout_fast_picking_not_picking">Snel picken werkt terwijl een pakbon wordt gepickt.</string>
+    <string name="goodsout_open_delivery_note">Pakbon openen</string>
 </resources>

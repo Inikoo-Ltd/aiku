@@ -14,6 +14,10 @@ The Laravel, PHP, Vue and Pest rules in the aiku root do not apply here.
 - Build settings live in `Config/*.xcconfig`. `Config/Signing.xcconfig` (signing team) and `Config/Local.xcconfig` (API URL for a physical device) are per developer and gitignored; copy them from their `.example` files.
 - Write `//` as `/$()/` inside xcconfig values, otherwise the rest of the line is a comment.
 
+## Verba is the same in every app
+
+Before changing anything in Verba, read `../../.ai/rules/verba-platforms.md` (shared by the web, Verba Desktop, Android and iOS). The same action must have the same result in all four, and an app never does something else silently. Make a change to what Verba does in all four at once, or list it there under "Known differences" with the reason. Write every decision about Verba in `../../.ai/rules` in the same change, not only in this file.
+
 ## Sample data
 
 Most screens still run on sample data so developers can see each screen before it is wired to the API.
@@ -84,7 +88,7 @@ As on aiku_droid, `Core/Live/LiveUpdates` keeps a Pusher protocol 7 websocket (`
 
 ## Goods in writes
 
-As on aiku_droid, a Goods in write waits for aiku and never changes the screen first. One write runs at a time (`GoodsInDeliveryFeed.working`, `GoodsInReturnFeed.working`); a second tap is ignored. The answer replaces the record, its `result.message` is the toast, `nothing_changed` is an info toast, and a check raised above what was sent warns. A refusal shows aiku's message (in the open sheet, or as a toast), 422 field errors sit under their field, and an action with a `disabled_reason` shows the reason instead of its button. A placement or return put made offline, or one that loses its connection, is saved on the phone instead (see Offline); a placement that gets a 5xx shows "The placement may not be saved" with Try again, which resends the same `client_request_id`.
+As on aiku_droid, a Goods in write waits for aiku and never changes the screen first. One write runs at a time (`GoodsInDeliveryFeed.working`, `GoodsInReturnFeed.working`); a second tap is ignored. The answer replaces the record, its `result.message` is the toast, `nothing_changed` is an info toast, and a check raised above what was sent warns. A refusal shows aiku's message (in the open sheet, or as a toast), 422 field errors sit under their field, and an action with a `disabled_reason` shows the reason instead of its button. A placement or return put made offline, or one that loses its connection, is saved on the phone instead (see Offline); a placement that gets a 5xx shows "The placement may not be saved" with Try again, which resends the same `client_request_id`. A check that brings a line above what the delivery sent (placed plus this count, and more than is already checked) first asks "More than the delivery sent" (`GoodsInSurplus`, `.goodsInSurplusConfirm`), and Yes, extra stock sends the check with `confirm_surplus`; a 422 on `confirm_surplus` opens the same question with the server's message. A partner's delivery with `close` in its `available_actions` shows Close delivery note once nothing is left to place (`GoodsInCloseDeliverySheet`): it lists `close_exceptions`, needs the "I have checked these lines" tick when there are any, and posts `stock-deliveries/{id}/close` with `acknowledge_exceptions`.
 
 ## Icons, menu and Home
 

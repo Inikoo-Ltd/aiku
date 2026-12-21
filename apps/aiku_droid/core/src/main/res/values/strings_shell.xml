@@ -55,6 +55,7 @@
     <string name="scan_type_code">Type code</string>
     <string name="scan_listening">Listening · camera or scanner device</string>
     <string name="scan_looking_up">Looking up %1$s…</string>
+    <string name="scan_cut_short">The scan was cut short. Scan again.</string>
     <string name="scan_failed_offline">Couldn’t look up %1$s · no connection</string>
     <string name="scan_failed_forbidden">You can’t look up %1$s in this warehouse</string>
     <string name="scan_failed_server">Couldn’t look up %1$s · aiku is having trouble</string>

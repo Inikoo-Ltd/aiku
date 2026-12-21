@@ -305,7 +305,7 @@ fun VerbaSlackMessageSheets(
         VerbaEditedVersionsSheet(current = message.text, load = { writer.versions(message) }, onDismiss = { sheets.versionsFor = null })
     }
     sheets.editFor?.let { message ->
-        VerbaEditTextSheet(original = message.text, key = message.id, onSave = { text, onDone -> writer.edit(message, text, onDone) }, onDismiss = { sheets.editFor = null })
+        VerbaEditTextSheet(original = message.text, key = message.id, limit = VerbaTextLimit.Slack, onSave = { text, onDone -> writer.edit(message, text, onDone) }, onDismiss = { sheets.editFor = null })
     }
     sheets.deleteFor?.let { message ->
         VerbaDeleteMessageDialog(onDelete = { onDone -> writer.delete(message, onDone) }, onDismiss = { sheets.deleteFor = null })

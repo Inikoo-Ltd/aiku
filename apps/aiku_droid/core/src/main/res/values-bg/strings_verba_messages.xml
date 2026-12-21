@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Не беше споделено. Опитай отново.</string>
     <string name="verba_record_ask_warehouse">Попитай склада</string>
     <string name="verba_record_ask_crm">Попитай CRM</string>
+    <string name="verba_text_too_long">Твърде дълго за изпращане: %1$d от %2$d знака. Съкратете го или го изпратете на части.</string>
+    <string name="verba_text_length">%1$d от %2$d знака. По-дълги съобщения не могат да се изпращат.</string>
 </resources>

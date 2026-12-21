@@ -9,7 +9,7 @@ import { dayOf, plainTextOf, timeOf, translationInto } from "../state/messageTex
 import { renderMrkdwn } from "../state/mrkdwn"
 import { withCustomEmoji } from "../state/customEmoji"
 import SlackNodes, { type SlackNode } from "./SlackNodes.vue"
-import { activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, markConversationUnreadFrom, nicknameOf, react, retryLocalMessage, verba, personName } from "../state/verba"
+import { markVoicePlayed, activeConversation, avatarUrlOf, replaceMessage, coworkerById, discardLocalMessage, jumpToMessage, markConversationUnreadFrom, nicknameOf, react, retryLocalMessage, verba, personName } from "../state/verba"
 import { faCheckCircle, faExclamationCircle, faPaperclip, faRedo, faSiren } from "../icons"
 import { faAlarmClock, faCheck, faCheckDouble, faCommentDots, faCopy, faEllipsisV, faEnvelope, faLanguage, faLifeRing, faPlus, faShare, faSmilePlus, faTasks } from "../icons"
 import EmojiGlyph from "./EmojiGlyph.vue"
@@ -308,6 +308,14 @@ function onContextMenu(event: MouseEvent) {
 const copyText = () => navigator.clipboard.writeText(shownText.value)
 
 const copyableImage = computed(() => files.value.find((file) => file.is_image)?.url ?? props.message.image?.original_2x ?? props.message.image?.original ?? null)
+const isVoiceListened = computed(() => {
+    const listeners = props.message.voice?.listened_by ?? []
+    if (!isMine.value) {
+        return listeners.includes(verba.myId)
+    }
+    const others = (verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid)?.participants ?? []).filter((participant) => participant.id !== verba.myId)
+    return others.length > 0 && others.every((participant) => listeners.includes(participant.id))
+})
 const copyShownImage = () => copyableImage.value && copyImage(copyableImage.value)
 
 const isAlertBusy = ref(false)
@@ -444,7 +452,7 @@ function onBodyClick(event: MouseEvent) {
                 <FileCard v-else :name="file.name" :url="file.url" :size="file.size" :can-preview="!!previewKindOf(file)" @open="openPreview(previewItems, file.url)" />
             </template>
             <div v-if="message.voice" class="voice">
-                <SignedMedia :url="message.voice.url" kind="audio" :duration="message.voice.duration" />
+                <SignedMedia :url="message.voice.url" kind="audio" :duration="message.voice.duration" :listened="isVoiceListened" @played="markVoicePlayed(message)" />
                 <p v-if="message.voice.status === 'transcribing'" class="muted-text">{{ t("Writing out what was said…") }}</p>
             </div>
             <p v-if="message.question && message.question.status !== 'answered'" class="muted-text">{{ { waiting: t("Waiting for Aiku…"), working: t("Aiku is working on it…"), limited: t("Aiku could not finish this one."), failed: t("Aiku could not answer."), skipped: t("Aiku skipped this one.") }[message.question.status] }}</p>

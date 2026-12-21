@@ -1251,5 +1251,6 @@
     "Automatic volume": "自動音量",
     "Automatic volume: keeps your voice at an even level": "自動音量：声の大きさを一定に保ちます",
     "Messages you send here go to Slack.": "ここで送信したメッセージは Slack に届きます。",
-    "Slack could not open this conversation. Try again in a moment.": "Slack でこの会話を開けませんでした。しばらくしてからもう一度お試しください。"
+    "Slack could not open this conversation. Try again in a moment.": "Slack でこの会話を開けませんでした。しばらくしてからもう一度お試しください。",
+    "The file did not arrive complete. Try again.": "ファイルが完全に届きませんでした。もう一度お試しください。"
 }

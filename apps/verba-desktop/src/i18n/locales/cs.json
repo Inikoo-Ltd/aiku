@@ -1314,5 +1314,6 @@
     "Automatic volume": "Automatická hlasitost",
     "Automatic volume: keeps your voice at an even level": "Automatická hlasitost: udržuje váš hlas na stejné úrovni",
     "Messages you send here go to Slack.": "Zprávy, které sem pošlete, jdou do Slacku.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack nemohl tuto konverzaci otevřít. Zkuste to za chvíli znovu."
+    "Slack could not open this conversation. Try again in a moment.": "Slack nemohl tuto konverzaci otevřít. Zkuste to za chvíli znovu.",
+    "The file did not arrive complete. Try again.": "Soubor nedorazil celý. Zkuste to znovu."
 }

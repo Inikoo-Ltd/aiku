@@ -8,7 +8,8 @@ import { t } from "../i18n"
 import VideoPlayer from "./VideoPlayer.vue"
 import VoicePlayer from "./VoicePlayer.vue"
 
-const props = defineProps<{ url: string, kind: "image" | "audio" | "video", alt?: string, name?: string, duration?: number | null }>()
+const props = defineProps<{ url: string, kind: "image" | "audio" | "video", alt?: string, name?: string, duration?: number | null, listened?: boolean }>()
+const emit = defineEmits<{ played: [] }>()
 
 const source = ref<string | null>(null)
 const problem = ref<unknown>(null)
@@ -71,7 +72,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 <template>
     <span v-if="problem" class="unavailable">{{ problemText }}</span>
-    <VoicePlayer v-else-if="kind === 'audio'" :src="source" :duration="duration" />
+    <VoicePlayer v-else-if="kind === 'audio'" :src="source" :duration="duration" :listened="listened" @played="emit('played')" />
     <span v-else-if="!source" ref="placeholder" class="loading" />
     <img v-else-if="kind === 'image'" :src="source" :alt="alt ?? ''" class="image">
     <VideoPlayer v-else :src="source" :can-download="!!name" :can-float="windowRole === 'main'" @download="name && downloadFile(url, name)" @float="(at) => openFloatingVideo({ url, name: name || t('Video'), at })" />

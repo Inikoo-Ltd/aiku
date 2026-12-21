@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Nije podijeljeno. Pokušaj ponovno.</string>
     <string name="verba_record_ask_warehouse">Pitaj skladište</string>
     <string name="verba_record_ask_crm">Pitaj CRM</string>
+    <string name="verba_text_too_long">Predugo za slanje: %1$d od %2$d znakova. Skratite je ili je pošaljite u dijelovima.</string>
+    <string name="verba_text_length">%1$d od %2$d znakova. Dulje poruke ne mogu se poslati.</string>
 </resources>

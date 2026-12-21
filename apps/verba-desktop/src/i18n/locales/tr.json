@@ -1272,5 +1272,6 @@
     "Automatic volume": "Otomatik ses düzeyi",
     "Automatic volume: keeps your voice at an even level": "Otomatik ses düzeyi: sesinizi eşit düzeyde tutar",
     "Messages you send here go to Slack.": "Burada gönderdiğin mesajlar Slack'e gider.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack bu konuşmayı açamadı. Birazdan tekrar deneyin."
+    "Slack could not open this conversation. Try again in a moment.": "Slack bu konuşmayı açamadı. Birazdan tekrar deneyin.",
+    "The file did not arrive complete. Try again.": "Dosya eksiksiz ulaşmadı. Tekrar deneyin."
 }

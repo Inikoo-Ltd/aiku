@@ -1272,5 +1272,6 @@
     "Automatic volume": "स्वचालित आवाज़ स्तर",
     "Automatic volume: keeps your voice at an even level": "स्वचालित आवाज़ स्तर: आपकी आवाज़ को एक समान स्तर पर रखता है",
     "Messages you send here go to Slack.": "यहाँ भेजे गए आपके संदेश Slack में जाते हैं।",
-    "Slack could not open this conversation. Try again in a moment.": "Slack यह बातचीत नहीं खोल सका। थोड़ी देर में फिर कोशिश करें।"
+    "Slack could not open this conversation. Try again in a moment.": "Slack यह बातचीत नहीं खोल सका। थोड़ी देर में फिर कोशिश करें।",
+    "The file did not arrive complete. Try again.": "फ़ाइल पूरी नहीं पहुँची। फिर कोशिश करें।"
 }

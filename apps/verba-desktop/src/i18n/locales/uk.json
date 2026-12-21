@@ -1314,5 +1314,6 @@
     "Automatic volume": "Автоматична гучність",
     "Automatic volume: keeps your voice at an even level": "Автоматична гучність: утримує ваш голос на рівному рівні",
     "Messages you send here go to Slack.": "Повідомлення, які ви надсилаєте тут, потрапляють у Slack.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack не зміг відкрити цю розмову. Спробуйте ще раз за мить."
+    "Slack could not open this conversation. Try again in a moment.": "Slack не зміг відкрити цю розмову. Спробуйте ще раз за мить.",
+    "The file did not arrive complete. Try again.": "Файл надійшов не повністю. Спробуйте ще раз."
 }

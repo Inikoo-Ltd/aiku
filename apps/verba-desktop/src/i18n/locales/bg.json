@@ -1272,5 +1272,6 @@
     "Automatic volume": "Автоматична сила на звука",
     "Automatic volume: keeps your voice at an even level": "Автоматична сила на звука: поддържа гласа ви на равномерно ниво",
     "Messages you send here go to Slack.": "Съобщенията, които изпращаш тук, отиват в Slack.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack не успя да отвори този разговор. Опитайте отново след малко."
+    "Slack could not open this conversation. Try again in a moment.": "Slack не успя да отвори този разговор. Опитайте отново след малко.",
+    "The file did not arrive complete. Try again.": "Файлът не пристигна цял. Опитайте отново."
 }

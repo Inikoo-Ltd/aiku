@@ -41,6 +41,7 @@ import androidx.navigation.toRoute
 import io.aiku.droid.AikuApp
 import io.aiku.droid.AppContainer
 import io.aiku.droid.data.api.VerbaSections
+import io.aiku.droid.ui.navigation.FastPickingRoute
 import io.aiku.droid.ui.navigation.LocalAikuApp
 import io.aiku.droid.ui.navigation.RouteOwners
 import io.aiku.droid.ui.navigation.SiblingApps
@@ -95,6 +96,7 @@ import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.TabHandoff
 import io.aiku.droid.ui.components.ToastHost
 import io.aiku.droid.ui.components.ToastKind
+import io.aiku.droid.ui.components.ToastMessage
 import io.aiku.droid.ui.components.ToastState
 import io.aiku.droid.ui.components.forConfirm
 import io.aiku.droid.ui.dashboard.WarehouseDashboardScreen
@@ -138,6 +140,7 @@ import io.aiku.droid.ui.goodsout.DeliveryNoteToDoScreen
 import io.aiku.droid.ui.goodsout.DeliveryNoteViewModel
 import io.aiku.droid.ui.goodsout.DeliveryNotesScreen
 import io.aiku.droid.ui.goodsout.DeliveryNotesViewModel
+import io.aiku.droid.ui.goodsout.FastPickingScreen
 import io.aiku.droid.ui.goodsout.GoodsOutBacklogScreen
 import io.aiku.droid.ui.goodsout.GoodsOutBacklogViewModel
 import io.aiku.droid.ui.goodsout.ScanToPickScreen
@@ -468,6 +471,18 @@ private fun WarehouseApp(
                 if (!container.offlineWork.isOnline.value && waiting > 0) signOutWaiting = waiting else onSignOut()
             },
         )
+    }
+    val cutShortText = stringResource(R.string.scan_cut_short)
+    LaunchedEffect(container.scans, cutShortText) {
+        var shown: ToastMessage? = null
+        container.scans.cutShortScan.collect { cutShort ->
+            if (cutShort == null) {
+                toasts.dismiss(shown)
+            } else {
+                toasts.show(cutShortText, ToastKind.Error)
+                shown = toasts.current
+            }
+        }
     }
     val offlineOpen by container.offlineOpenRequests.isPending.collectAsStateWithLifecycle()
     LaunchedEffect(offlineOpen) {
@@ -979,6 +994,9 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             }
             composable<ScanToPickRoute> { entry ->
                 entry.toRoute<ScanToPickRoute>().let { route -> ScanToPickScreen(route.reference, route.id?.let { rememberDeliveryNote(container, it) }) }
+            }
+            composable<FastPickingRoute> { entry ->
+                entry.toRoute<FastPickingRoute>().let { route -> FastPickingScreen(rememberDeliveryNote(container, route.id), route.reference) }
             }
             composable<DeliveryNotePickedRoute> { entry ->
                 entry.toRoute<DeliveryNotePickedRoute>().let { route -> DeliveryNotePickedScreen(rememberDeliveryNote(container, route.id), route.reference) }

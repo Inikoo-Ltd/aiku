@@ -53,6 +53,21 @@ import io.aiku.droid.ui.components.focusHalo
 import io.aiku.droid.ui.theme.LocalAikuColors
 
 @Composable
+fun VerbaTextLimitLine(text: String, limit: VerbaTextLimit, modifier: Modifier = Modifier) {
+    if (!limit.isShownFor(text)) {
+        return
+    }
+    val colors = LocalAikuColors.current
+    val isTooLong = limit.isTooLong(text)
+    Text(
+        text = stringResource(if (isTooLong) R.string.verba_text_too_long else R.string.verba_text_length, VerbaTextLimit.countOf(text), limit.max),
+        fontSize = 12.sp,
+        color = if (isTooLong) colors.danger else colors.textSecondary,
+        modifier = modifier,
+    )
+}
+
+@Composable
 fun VerbaMessageBox(
     draft: String,
     onDraft: (String) -> Unit,
@@ -61,6 +76,7 @@ fun VerbaMessageBox(
     onAttach: () -> Unit,
     onGif: (String) -> Unit,
     modifier: Modifier = Modifier,
+    limit: VerbaTextLimit = VerbaTextLimit.Slack,
     trailing: @Composable RowScope.() -> Unit,
 ) {
     val colors = LocalAikuColors.current
@@ -108,6 +124,7 @@ fun VerbaMessageBox(
             },
             modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
         )
+        VerbaTextLimitLine(text = draft, limit = limit, modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(start = 2.dp, end = 6.dp, bottom = 4.dp),

@@ -3,11 +3,25 @@ package io.aiku.droid.ui.verba
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaReplyTo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 import java.time.LocalDateTime
 
 class VerbaMessageExtrasTest {
+
+    @Test
+    fun `a long message is counted as aiku counts it and refused past the limit, never cut`() {
+        assertFalse(VerbaTextLimit.Verba.isShownFor("a".repeat(3_999)))
+        assertTrue(VerbaTextLimit.Verba.isShownFor("a".repeat(4_000)))
+        assertFalse(VerbaTextLimit.Verba.isTooLong(" " + "a".repeat(5_000) + "\n"))
+        assertTrue(VerbaTextLimit.Verba.isTooLong("a".repeat(5_001)))
+        assertFalse(VerbaTextLimit.Slack.isTooLong("a".repeat(5_001)))
+        assertEquals(2, VerbaTextLimit.countOf("👍👍"))
+        assertEquals(VerbaTextLimit.Verba, VerbaChatUiState().textLimit)
+        assertEquals(VerbaTextLimit.Slack, VerbaChatUiState(slack = VerbaDirectSlack(sendsToSlack = true)).textLimit)
+    }
 
     @Test
     fun `a reminder in an hour drops the seconds and is sent as local date and minutes`() {

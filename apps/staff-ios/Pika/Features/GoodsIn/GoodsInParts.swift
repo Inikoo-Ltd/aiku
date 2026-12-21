@@ -397,7 +397,28 @@ struct GoodsInEvents: ViewModifier {
     }
 }
 
+struct GoodsInSurplusConfirm: ViewModifier {
+    let feed: GoodsInDeliveryFeed
+
+    func body(content: Content) -> some View {
+        let surplus = feed.surplusToConfirm
+        content.aikuConfirm(
+            GoodsInSurplus.title,
+            isPresented: Binding(get: { feed.surplusToConfirm != nil }, set: { if !$0 { feed.surplusToConfirm = nil } }),
+            message: surplus?.message ?? "",
+            confirmTitle: GoodsInSurplus.confirmTitle
+        ) {
+            guard let surplus else { return }
+            Task { await feed.confirm(surplus) }
+        }
+    }
+}
+
 extension View {
+    func goodsInSurplusConfirm(_ feed: GoodsInDeliveryFeed) -> some View {
+        modifier(GoodsInSurplusConfirm(feed: feed))
+    }
+
     func goodsInEvents(
         _ event: GoodsInEvent?,
         onHandled: @escaping () -> Void,

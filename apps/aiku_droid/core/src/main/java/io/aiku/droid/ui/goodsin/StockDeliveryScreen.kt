@@ -84,6 +84,7 @@ private sealed interface DeliverySheet {
     data class ChooseLine(val code: String, val itemIds: List<Long>) : DeliverySheet
     data class ChecklistResult(val key: String) : DeliverySheet
     data object More : DeliverySheet
+    data object ConfirmReceive : DeliverySheet
     data object ConfirmCheckAll : DeliverySheet
     data object Close : DeliverySheet
     data class ConfirmUnreceive(val action: DeliveryNoteAction) : DeliverySheet
@@ -233,7 +234,7 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
             delivery = delivery,
             view = view,
             working = state.working,
-            onReceive = viewModel::receive,
+            onReceive = { openSheet(DeliverySheet.ConfirmReceive) },
             onCheckAll = { openSheet(DeliverySheet.ConfirmCheckAll) },
             onPlace = openPlace,
             onClose = { openSheet(DeliverySheet.Close) },
@@ -344,6 +345,17 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
                 }
             }
         }
+        DeliverySheet.ConfirmReceive -> ConfirmDialog(
+            title = stringResource(R.string.goodsin_receive_title, delivery.reference),
+            body = stringResource(R.string.goodsin_receive_body),
+            confirmLabel = stringResource(R.string.goodsin_mark_received),
+            confirmLook = goodsInActionLook(GoodsInActionKey.RECEIVE).forConfirm(),
+            onConfirm = {
+                sheet = null
+                viewModel.receive()
+            },
+            onDismiss = closeSheet,
+        )
         DeliverySheet.ConfirmCheckAll -> ConfirmDialog(
             title = stringResource(R.string.goodsin_check_all_title),
             body = stringResource(R.string.goodsin_check_all_body),

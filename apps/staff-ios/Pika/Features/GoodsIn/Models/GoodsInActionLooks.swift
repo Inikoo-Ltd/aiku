@@ -12,6 +12,7 @@ enum GoodsInActionKey {
     static let checklist = "checklist"
     static let addItem = "add_item"
     static let cancel = "cancel"
+    static let close = "close"
 
     static let mainStep = AikuButtonLook(.primary, icon: .next)
     static let stepBack = AikuButtonLook(.caution, icon: .undo)
@@ -25,6 +26,7 @@ enum GoodsInActionKey {
         case Self.setAsReturned: AikuButtonLook(.finish, icon: .check)
         case Self.unreceive, Self.undo: Self.stepBack
         case Self.cancel: AikuButtonLook(.danger, icon: .xCircle)
+        case Self.close: AikuButtonLook(.finish, icon: .check)
         default: Self.neutral
         }
     }

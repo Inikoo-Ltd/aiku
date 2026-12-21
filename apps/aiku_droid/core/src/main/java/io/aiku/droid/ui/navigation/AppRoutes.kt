@@ -45,6 +45,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class DeliveryNoteToDoRoute(val id: Long, val reference: String)
 @Serializable data class DeliveryNotePickingRoute(val id: Long, val reference: String)
 @Serializable data class ScanToPickRoute(val reference: String, val id: Long? = null)
+@Serializable data class FastPickingRoute(val id: Long, val reference: String)
 @Serializable data class DeliveryNotePickedRoute(val id: Long, val reference: String)
 @Serializable data class DeliveryNotePackingRoute(val id: Long, val reference: String)
 @Serializable data class AddShipmentRoute(val id: Long, val reference: String)

@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Het is niet gedeeld. Probeer het opnieuw.</string>
     <string name="verba_record_ask_warehouse">Magazijn vragen</string>
     <string name="verba_record_ask_crm">CRM vragen</string>
+    <string name="verba_text_too_long">Te lang om te verzenden: %1$d van %2$d tekens. Maak het korter of verstuur het in delen.</string>
+    <string name="verba_text_length">%1$d van %2$d tekens. Langere berichten kunnen niet worden verzonden.</string>
 </resources>

@@ -94,6 +94,8 @@ data class VerbaChatUiState(
             return (fromServer + pinnedHere).filter { it.isPinned }
         }
 
+    val textLimit: VerbaTextLimit get() = if (slack?.sendsToSlack == true && replyTo == null) VerbaTextLimit.Slack else VerbaTextLimit.Verba
+
     val canSend: Boolean get() = !isSending && (draft.isNotBlank() || attachments.isNotEmpty())
 }
 
@@ -252,7 +254,7 @@ class VerbaChatViewModel(
     }
 
     fun onDraft(text: String) {
-        mutableState.update { it.copy(draft = text.take(MESSAGE_MAX_LENGTH), sendProblem = null) }
+        mutableState.update { it.copy(draft = text, sendProblem = null) }
         val moment = now()
         if (text.isNotBlank() && moment - lastTypingSentAt > TYPING_EVERY_MILLIS) {
             lastTypingSentAt = moment
@@ -292,7 +294,7 @@ class VerbaChatViewModel(
     fun send(text: String? = null) {
         val current = mutableState.value
         val body = (text ?: current.draft).trim()
-        if (current.isSending || (body.isEmpty() && current.attachments.isEmpty())) {
+        if (current.isSending || current.textLimit.isTooLong(body) || (body.isEmpty() && current.attachments.isEmpty())) {
             return
         }
         sendOutgoing(VerbaOutgoing(body = body.ifEmpty { null }, parentId = current.replyTo?.id, attachments = current.attachments.map { it.upload }), clearsDraft = text == null)
@@ -536,7 +538,7 @@ class VerbaChatViewModel(
             when (result) {
                 is GoodsOutResult.Loaded -> {
                     if (result.value.isPolished) {
-                        mutableState.update { it.copy(draft = result.value.text.take(MESSAGE_MAX_LENGTH)) }
+                        mutableState.update { it.copy(draft = result.value.text) }
                     }
                     onOutcome(if (result.value.isKept) VerbaPolishOutcome.Kept else VerbaPolishOutcome.Done)
                     if (isSendingAfter) {
@@ -659,7 +661,6 @@ class VerbaChatViewModel(
         const val PAGE_SIZE = 50
         const val MAX_ATTACHMENTS = 5
         const val HTTP_TOO_LARGE = 413
-        const val MESSAGE_MAX_LENGTH = 5000
         const val TYPING_EVERY_MILLIS = 4_000L
         const val TYPING_SHOWN_MILLIS = 6_000L
 

@@ -319,6 +319,7 @@
     <string name="dn_state_packing">Wird gepackt</string>
     <string name="dn_state_picked">Kommissioniert</string>
     <string name="dn_state_picking">Kommissionierung</string>
+    <string name="dn_state_queued">In Sitzung</string>
     <string name="dn_state_to_do">Zu tun</string>
     <string name="dn_state_waiting">Wartend</string>
     <string name="file_open_failed">Die Datei konnte nicht heruntergeladen werden. Versuchen Sie es gleich noch einmal.</string>
@@ -628,6 +629,8 @@
     <string name="goodsin_check_all_items">Alle Artikel prüfen</string>
     <string name="goodsin_check_all_title">Alle Artikel prüfen?</string>
     <string name="goodsin_check_as_zero">Als 0 prüfen · nicht erhalten</string>
+    <string name="goodsin_receive_body">Tun Sie das, wenn die Ware im Lager ist. Danach kann die Prüfung beginnen.</string>
+    <string name="goodsin_receive_title">%1$s als erhalten markieren?</string>
     <string name="goodsin_rest_not_received">Rest nicht erhalten</string>
     <string name="goodsin_stepper_this_count">Jetzt gezählt (SKOs)</string>
     <string name="goodsin_put_away_outstanding">%1$s eingelagert · %2$s offen von %3$s</string>
@@ -880,6 +883,7 @@
     <string name="goodsout_back">Zurück</string>
     <string name="goodsout_back_to_backlog">Zurück zum Rückstand</string>
     <string name="goodsout_back_to_picking_hint_no_bay">Der Kommissionierer kann die wartenden Positionen dann erneut kommissionieren.</string>
+    <string name="goodsout_backlog_channel_total">Gesamt %1$d</string>
     <string name="goodsout_backlog_delivery_notes">Lieferscheine</string>
     <string name="goodsout_backlog_empty_body">Sobald Bestellungen dieses Lager erreichen, erhält jeder Vertriebskanal hier eine Karte.</string>
     <string name="goodsout_backlog_empty_title">Keine Lieferscheine in diesem Lager</string>
@@ -1075,6 +1079,9 @@
     <string name="goodsout_extra_session_remove_title">Zu entfernende Lieferscheine auswählen</string>
     <string name="goodsout_extra_session_scan_off_body">Kommissionieren Sie jede Position manuell: Tippen Sie unter „Legen in“ auf einen Lieferschein.</string>
     <string name="goodsout_extra_session_scan_off_title">Scannen zum Kommissionieren ist für diese Sitzung ausgeschaltet</string>
+    <string name="goodsout_extra_session_status_by_hand">Öffnen Sie den nächsten Lagerplatz und kommissionieren Sie jede Position manuell.</string>
+    <string name="goodsout_extra_session_status_nothing">In dieser Sitzung gibt es gerade nichts zu tun.</string>
+    <string name="goodsout_extra_session_status_to_pack">Öffnen Sie jeden Lieferschein, der noch zu packen ist, und packen Sie ihn dort.</string>
     <string name="goodsout_extra_session_trolley_caption">Wagen für die gesamte Sitzung</string>
     <string name="goodsout_extra_session_trolley_free_only">Nur freie Wagen können hinzugefügt werden</string>
     <string name="goodsout_extra_session_trolley_title">Wagen hinzufügen</string>
@@ -1140,6 +1147,8 @@
     <string name="goodsout_flag_gift_message">Geschenknachricht</string>
     <string name="goodsout_flag_replacement">Ersatz</string>
     <string name="goodsout_flag_shipped_by_channel">Versand durch den Kanal</string>
+    <string name="goodsout_in_session">Dieser Lieferschein ist in einer Kommissioniersitzung und wird dort kommissioniert.</string>
+    <string name="goodsout_in_session_by">%1$s kommissioniert diesen Lieferschein in einer Kommissioniersitzung.</string>
     <string name="goodsout_incomplete_set_body">Legen Sie %1$s zurück ins Regal.</string>
     <string name="goodsout_incomplete_set_body_action">Legen Sie %1$s zurück ins Regal und tippen Sie dann auf %2$s.</string>
     <string name="goodsout_inserts">Beilagen</string>
@@ -1428,6 +1437,7 @@
     <string name="inventory_add_subtitle">Lagerplatz scannen oder suchen</string>
     <string name="inventory_add_title">Lagerplatz hinzufügen · %1$s</string>
     <string name="inventory_all">Alle</string>
+    <string name="inventory_audit_confirm_reason">Grund: %1$s</string>
     <string name="inventory_audit_help">Tippen Sie auf eine Zeile, um ihre Zählung zu ändern. Jede Abweichung braucht einen Grund: Abnahmen wie Zählfehlmenge oder beschädigter Bestand, Zunahmen wie Zählüberschuss (Bestand gefunden). Eine unveränderte Zählung wird als Nachzählung gespeichert. Eine Notiz ist optional.</string>
     <string name="inventory_audit_no_change">keine Änderung</string>
     <string name="inventory_audit_reason_decrease">Grund für %1$s (Abnahme)</string>
@@ -1446,6 +1456,8 @@
     <string name="inventory_chip_discontinued">Ausgelaufen</string>
     <string name="inventory_chip_with_count">%1$s %2$,d</string>
     <string name="inventory_consume_confirm">Verbrauch erfassen</string>
+    <string name="inventory_consume_confirm_body">%1$s von %2$s werden aus %3$s entnommen.</string>
+    <string name="inventory_consume_confirm_title">Diesen Verbrauch erfassen?</string>
     <string name="inventory_consume_nothing">Kein Lagerplatz dieses SKO hat Bestand zum Verbrauchen.</string>
     <string name="inventory_consume_subtitle">Im Unternehmen verwendeter Bestand (Showroom, Muster…)</string>
     <string name="inventory_consume_title">Interner Verbrauch · %1$s</string>
@@ -1826,6 +1838,7 @@
     <string name="reset_title">Passwort vergessen</string>
     <string name="scan_camera_off_body">Aktivieren Sie die Kamera in den Einstellungen Ihres Telefons. Ein Scanner funktioniert auch ohne sie.</string>
     <string name="scan_close">Scanner schließen</string>
+    <string name="scan_cut_short">Der Scan war unvollständig. Bitte erneut scannen.</string>
     <string name="scan_failed_forbidden">Sie können %1$s in diesem Lager nicht suchen</string>
     <string name="scan_failed_offline">%1$s konnte nicht gesucht werden · keine Verbindung</string>
     <string name="scan_failed_server">%1$s konnte nicht gesucht werden · aiku hat Probleme</string>
@@ -2601,4 +2614,18 @@
     <string name="clocking_timesheets_last_month">Letzter Monat</string>
     <string name="clocking_timesheets_previous_month">Vorheriger Monat</string>
     <string name="clocking_timesheets_next_month">Nächster Monat</string>
+    <string name="goodsout_fast_picking">Schnellkommissionierung</string>
+    <string name="goodsout_fast_picking_caption">Durch die Zeilen in der Reihenfolge der Kommissionierroute wischen</string>
+    <string name="goodsout_fast_picking_kicker">Schnellkommissionierung · Wischen</string>
+    <string name="goodsout_fast_picking_hint">Wischen zeigt die Aktionsschaltflächen · ganz durchwischen führt die Aktion sofort aus · rechts = Kommissioniert, links = Teilweise / Nicht kommissioniert</string>
+    <string name="goodsout_fast_picking_order">Nach Kommissionierroute sortiert</string>
+    <string name="goodsout_fast_picking_scanner">Scanner funktioniert weiterhin: Scan = +1</string>
+    <string name="goodsout_fast_picking_picked">Kommissioniert ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Teilweise</string>
+    <string name="goodsout_fast_picking_picked_of">Kommissioniert %1$s von %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Zu kommissionieren</string>
+    <string name="goodsout_fast_picking_more">Mehr für %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Alles erledigt · Zum Packen</string>
+    <string name="goodsout_fast_picking_not_picking">Schnellkommissionierung funktioniert, während ein Lieferschein kommissioniert wird.</string>
+    <string name="goodsout_open_delivery_note">Lieferschein öffnen</string>
 </resources>

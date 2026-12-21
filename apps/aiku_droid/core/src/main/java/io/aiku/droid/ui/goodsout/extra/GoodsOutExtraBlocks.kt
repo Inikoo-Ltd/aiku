@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.painterResource
@@ -169,6 +171,7 @@ internal fun PlainTextField(
     placeholder: String? = null,
     isMultiLine: Boolean = false,
     minHeight: Dp = 46.dp,
+    focusRequester: FocusRequester? = null,
 ) {
     val colors = LocalAikuColors.current
     val fieldInteraction = remember { MutableInteractionSource() }
@@ -183,7 +186,7 @@ internal fun PlainTextField(
         textStyle = TextStyle(fontFamily = Inter, fontSize = 15.sp, color = colors.text),
         cursorBrush = SolidColor(colors.primary),
         interactionSource = fieldInteraction,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier),
         decorationBox = { inner ->
             Box(
                 contentAlignment = if (isMultiLine) Alignment.TopStart else Alignment.CenterStart,

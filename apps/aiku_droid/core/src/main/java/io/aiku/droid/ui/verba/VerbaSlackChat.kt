@@ -463,7 +463,7 @@ fun VerbaSlackChatScreen(chat: VerbaSlackChatViewModel, fallbackTitle: String, f
                         }
                     } else {
                         VerbaSendButton(
-                            isEnabled = !state.isPolishing && !outbox.isBusy,
+                            isEnabled = !state.isPolishing && !outbox.isBusy && !VerbaTextLimit.Slack.isTooLong(state.draft),
                             onSend = { chat.send() },
                             onSendLater = if (outbox.attachments.isEmpty()) ({ isSendLaterOpen = true }) else null,
                         )

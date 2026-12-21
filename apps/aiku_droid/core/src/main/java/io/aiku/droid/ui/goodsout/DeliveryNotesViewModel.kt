@@ -329,6 +329,12 @@ class DeliveryNotesViewModel(
         mutableState.update { it.copy(scanOutcome = null) }
     }
 
+    fun beginSelection() {
+        if (!mutableState.value.isSelecting) {
+            mutableState.update { it.copy(selection = emptySet()) }
+        }
+    }
+
     fun startSelection(note: DeliveryNoteRow) {
         if (note.canAddToPickingSession && !mutableState.value.isSubmittingSelection) {
             mutableState.update { it.copy(selection = it.selection.orEmpty() + note.id) }

@@ -1314,5 +1314,6 @@
     "Automatic volume": "Automatyczna głośność",
     "Automatic volume: keeps your voice at an even level": "Automatyczna głośność: utrzymuje głos na równym poziomie",
     "Messages you send here go to Slack.": "Wiadomości, które tu wyślesz, trafiają do Slacka.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack nie mógł otworzyć tej rozmowy. Spróbuj ponownie za chwilę."
+    "Slack could not open this conversation. Try again in a moment.": "Slack nie mógł otworzyć tej rozmowy. Spróbuj ponownie za chwilę.",
+    "The file did not arrive complete. Try again.": "Plik nie dotarł w całości. Spróbuj ponownie."
 }

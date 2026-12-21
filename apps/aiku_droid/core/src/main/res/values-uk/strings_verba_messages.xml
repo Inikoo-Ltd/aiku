@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Не вдалося поділитися. Спробуйте ще раз.</string>
     <string name="verba_record_ask_warehouse">Запитати склад</string>
     <string name="verba_record_ask_crm">Запитати CRM</string>
+    <string name="verba_text_too_long">Задовге для надсилання: %1$d з %2$d символів. Скоротіть його або надішліть частинами.</string>
+    <string name="verba_text_length">%1$d з %2$d символів. Довші повідомлення надіслати не можна.</string>
 </resources>

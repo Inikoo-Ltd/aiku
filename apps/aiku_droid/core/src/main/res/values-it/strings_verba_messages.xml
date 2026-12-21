@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Non è stato condiviso. Riprova.</string>
     <string name="verba_record_ask_warehouse">Chiedi al magazzino</string>
     <string name="verba_record_ask_crm">Chiedi al CRM</string>
+    <string name="verba_text_too_long">Troppo lungo per l\'invio: %1$d di %2$d caratteri. Accorcialo o invialo in più parti.</string>
+    <string name="verba_text_length">%1$d di %2$d caratteri. I messaggi più lunghi non possono essere inviati.</string>
 </resources>

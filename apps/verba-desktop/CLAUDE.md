@@ -89,6 +89,10 @@ Wherever a person is shown (a message author, a mention, a list, a call tile, a 
 
 aiku sends steps 2 and 3 as one name (`User::chatName()`, and `SlackUser::shownNames()` for Slack people, which falls back to their Slack name before the login username). The app adds step 1: show every person through `personName(userId, name)` from `src/state/verba.ts`, never a bare `.name` or `.user_name`. Code that can't import the app state (Slack text in `mrkdwn.ts`, calls in `calls.ts`) uses `namedPerson` from `mrkdwn.ts`, which the app wires to the same rule. Match search and pickers on both the nickname and the name.
 
+## Verba is the same in every app
+
+Before changing anything in Verba, read `../../.ai/rules/verba-platforms.md` (shared by the web, Verba Desktop, Android and iOS). The same action must have the same result in all four, and an app never does something else silently. Make a change to what Verba does in all four at once, or list it there under "Known differences" with the reason. Write every decision about Verba in `../../.ai/rules` in the same change, not only in this file.
+
 ## A message goes where aiku says, the same in every app
 
 aiku decides whether a new message in a direct chat (or a V·Desk connected to Slack) goes to Slack or stays in Verba: `GetStaffDirectRoute`, read through `GET verba/conversations/{ulid}/slack-messages` (`sends_to`). The web, aiku_droid, staff-ios and Verba Desktop follow it with the same server actions; change one and you change all four.

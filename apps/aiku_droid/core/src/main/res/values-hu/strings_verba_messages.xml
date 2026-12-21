@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Nem lett megosztva. Próbáld újra.</string>
     <string name="verba_record_ask_warehouse">Kérdezze a raktárt</string>
     <string name="verba_record_ask_crm">Kérdezze a CRM-et</string>
+    <string name="verba_text_too_long">Túl hosszú az elküldéshez: %1$d / %2$d karakter. Rövidítse le, vagy küldje el részletekben.</string>
+    <string name="verba_text_length">%1$d / %2$d karakter. Hosszabb üzenet nem küldhető el.</string>
 </resources>

@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">Le partage a échoué. Réessayez.</string>
     <string name="verba_record_ask_warehouse">Demander à l\'entrepôt</string>
     <string name="verba_record_ask_crm">Demander au CRM</string>
+    <string name="verba_text_too_long">Trop long pour être envoyé : %1$d sur %2$d caractères. Raccourcissez-le ou envoyez-le en plusieurs parties.</string>
+    <string name="verba_text_length">%1$d sur %2$d caractères. Les messages plus longs ne peuvent pas être envoyés.</string>
 </resources>

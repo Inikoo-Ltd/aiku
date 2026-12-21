@@ -42,6 +42,8 @@ import {
     askToJoinSlackChannel,
     loadDirectRoutePage,
     openSlackDirect,
+    reportVoicePlayed,
+    reportSlackVoicePlayed,
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
 import { MENTION_MARK, notifiesEveryone } from "./slackMentions"
@@ -1502,6 +1504,23 @@ export function announceTyping() {
     }
     lastTypingSentAt = Date.now()
     void sendTyping(conversation.ulid).catch(() => undefined)
+}
+
+export async function markVoicePlayed(message: Message) {
+    const voice = message.voice
+    if (!voice || message.user_id === verba.myId || voice.listened_by?.includes(verba.myId)) {
+        return
+    }
+    voice.listened_by = [...(voice.listened_by ?? []), verba.myId]
+    await reportVoicePlayed(message.id).catch(() => (voice.listened_by = voice.listened_by?.filter((userId) => userId !== verba.myId)))
+}
+
+export async function markSlackVoicePlayed(message: SlackMessage) {
+    if (message.author?.user_id === verba.myId || message.voice_listened_by?.includes(verba.myId)) {
+        return
+    }
+    message.voice_listened_by = [...(message.voice_listened_by ?? []), verba.myId]
+    await reportSlackVoicePlayed(message.id).catch(() => (message.voice_listened_by = message.voice_listened_by?.filter((userId) => userId !== verba.myId)))
 }
 
 export async function react(message: Message, emoji: string) {

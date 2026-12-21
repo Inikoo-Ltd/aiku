@@ -83,4 +83,6 @@
     <string name="verba_aiku_share_failed">यो सेयर भएन। फेरि प्रयास गर्नुहोस्।</string>
     <string name="verba_record_ask_warehouse">गोदामलाई सोध्नुहोस्</string>
     <string name="verba_record_ask_crm">CRM लाई सोध्नुहोस्</string>
+    <string name="verba_text_too_long">पठाउन धेरै लामो: %2$d मध्ये %1$d अक्षर। यसलाई छोटो पार्नुहोस् वा भागमा पठाउनुहोस्।</string>
+    <string name="verba_text_length">%2$d मध्ये %1$d अक्षर। यसभन्दा लामा सन्देश पठाउन सकिँदैन।</string>
 </resources>

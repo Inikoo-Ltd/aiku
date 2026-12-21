@@ -1293,5 +1293,6 @@
     "Automatic volume": "Automātisks skaļums",
     "Automatic volume: keeps your voice at an even level": "Automātisks skaļums: uztur jūsu balsi vienmērīgā līmenī",
     "Messages you send here go to Slack.": "Šeit sūtītās ziņas nonāk Slack.",
-    "Slack could not open this conversation. Try again in a moment.": "Slack nevarēja atvērt šo sarunu. Pēc brīža mēģiniet vēlreiz."
+    "Slack could not open this conversation. Try again in a moment.": "Slack nevarēja atvērt šo sarunu. Pēc brīža mēģiniet vēlreiz.",
+    "The file did not arrive complete. Try again.": "Fails nepienāca pilnībā. Mēģiniet vēlreiz."
 }

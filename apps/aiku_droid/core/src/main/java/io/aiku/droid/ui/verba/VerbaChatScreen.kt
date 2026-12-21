@@ -1164,6 +1164,7 @@ private fun VerbaComposer(
             onDraft = onDraft,
             placeholder = placeholder,
             flavour = if (state.slack?.sendsToSlack == true && state.replyTo == null) VerbaFormatFlavour.Slack else VerbaFormatFlavour.Verba,
+            limit = state.textLimit,
             onAttach = { picker.launch(arrayOf("*/*")) },
             onGif = { url -> onDraft(url); onSend() },
         ) {
@@ -1173,7 +1174,7 @@ private fun VerbaComposer(
                 }
             }
             if (state.canSend) {
-                VerbaSendButton(isEnabled = !state.isPolishing, onSend = onSend, onSendLater = if (state.attachments.isEmpty()) onSendLater else null)
+                VerbaSendButton(isEnabled = !state.isPolishing && !state.textLimit.isTooLong(state.draft), onSend = onSend, onSendLater = if (state.attachments.isEmpty()) onSendLater else null)
             } else {
                 VerbaVoiceRecorderButton(onRecorded = onVoice)
             }

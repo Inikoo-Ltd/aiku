@@ -64,7 +64,8 @@ fun VerbaEditTextSheet(
     key: Any,
     onSave: (String, (VerbaChangeOutcome) -> Unit) -> Unit,
     onDismiss: () -> Unit,
-    maxLength: Int = VerbaChatViewModel.MESSAGE_MAX_LENGTH,
+    maxLength: Int? = null,
+    limit: VerbaTextLimit = VerbaTextLimit.Verba,
     title: String = stringResource(R.string.verba_action_edit),
     savedMessage: String? = null,
     allowsBlank: Boolean = false,
@@ -82,7 +83,7 @@ fun VerbaEditTextSheet(
         footer = {
             AikuButton(
                 text = stringResource(R.string.verba_edit_save),
-                enabled = (allowsBlank || draft.isNotBlank()) && draft.trim() != original.trim(),
+                enabled = (allowsBlank || draft.isNotBlank()) && !limit.isTooLong(draft) && draft.trim() != original.trim(),
                 isLoading = isSaving,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
@@ -106,12 +107,13 @@ fun VerbaEditTextSheet(
             PlainTextField(
                 value = draft,
                 onValueChange = {
-                    draft = it.take(maxLength)
+                    draft = if (maxLength == null) it else it.take(maxLength)
                     problem = null
                 },
                 isMultiLine = true,
                 minHeight = 120.dp,
             )
+            VerbaTextLimitLine(text = draft, limit = limit)
             problem?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
         }
     }

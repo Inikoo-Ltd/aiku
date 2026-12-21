@@ -6,6 +6,7 @@ paths:
   - 'resources/js/Components/Messaging/**'
   - 'apps/verba-desktop/**'
   - 'apps/aiku_droid/**'
+  - 'apps/staff-ios/**'
 ---
 
 # Verba text

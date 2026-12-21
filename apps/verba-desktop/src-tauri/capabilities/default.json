@@ -48,6 +48,7 @@
         { "url": "https://app.aiku.io/*" },
         { "url": "https://app.aiku.test/*" },
         { "url": "https://calls.aiku.io/*" },
+        { "url": "https://*.r2.cloudflarestorage.com/*" },
         { "url": "http://localhost:7880/*" }
       ]
     }

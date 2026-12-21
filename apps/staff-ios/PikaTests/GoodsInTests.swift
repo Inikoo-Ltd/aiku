@@ -193,4 +193,73 @@ struct GoodsInTests {
         #expect(write.body == ["rest_not_received": .bool(true)])
         #expect(GoodsInDeliveryWrite.check(itemID: 9, skoQuantity: 17).body == ["sko_quantity": .number(17)])
     }
+
+    @Test func aCountAboveWhatTheDeliverySentAsksFirst() {
+        let surplus = item(1, expected: 10).surplus(ifChecked: 12.5)
+
+        #expect(surplus?.itemID == 1)
+        #expect(surplus?.code == "SKO-1")
+        #expect(surplus?.total == 12.5)
+        #expect(surplus?.extra == 2.5)
+        #expect(item(1, expected: 10).surplus(ifChecked: 10) == nil)
+        #expect(item(1, expected: 10).surplus(ifChecked: 4) == nil)
+    }
+
+    @Test func aSurplusAlreadyCountedIsNotAskedAgain() {
+        #expect(item(1, expected: 10, checked: 12).surplus(ifChecked: 12) == nil)
+        #expect(item(1, expected: 10, checked: 12).surplus(ifChecked: 11) == nil)
+        #expect(item(1, expected: 10, checked: 12).surplus(ifChecked: 14)?.extra == 4)
+    }
+
+    @Test func stockAlreadyPutAwayCountsTowardsTheSurplus() {
+        let putAway = item(1, expected: 10, checked: 10, placed: 10)
+
+        #expect(putAway.surplus(ifChecked: putAway.checkedTotal(count: 6))?.total == 16)
+        #expect(putAway.surplus(ifChecked: putAway.checkedTotal(count: 6))?.extra == 6)
+        #expect(item(1, expected: 10, checked: 4, placed: 4).surplus(ifChecked: 10) == nil)
+    }
+
+    @Test func theSurplusMessageNamesTheLineAndTheExtra() {
+        let surplus = GoodsInSurplus(itemID: 1, code: "ABB-07a", skoQuantity: 12, total: 12, extra: 2)
+
+        #expect(surplus.message == "ABB-07a: that makes 12, 2 more than the delivery sent. Is it extra stock that arrived? To move stock to another location use Move stock, not put away again.")
+        #expect(GoodsInSurplus(itemID: 1, code: "ABB-07a", skoQuantity: 12, total: 12, extra: 2, serverMessage: "From Aiku").message == "From Aiku")
+    }
+
+    @Test func onlyAConfirmedSurplusSendsTheConfirmation() {
+        #expect(GoodsInDeliveryWrite.check(itemID: 9, skoQuantity: 12, confirmSurplus: true).body == ["sko_quantity": .number(12), "confirm_surplus": .bool(true)])
+        #expect(GoodsInDeliveryWrite.check(itemID: 9, skoQuantity: 12, confirmSurplus: true).path == "items/9/check")
+    }
+
+    @Test func closingSendsWhetherTheLinesWereChecked() {
+        #expect(GoodsInDeliveryWrite.close(acknowledgeExceptions: true).path == "close")
+        #expect(GoodsInDeliveryWrite.close(acknowledgeExceptions: true).body == ["acknowledge_exceptions": .bool(true)])
+        #expect(GoodsInDeliveryWrite.close(acknowledgeExceptions: false).body == ["acknowledge_exceptions": .bool(false)])
+    }
+
+    @Test func closeIsOfferedOnlyWhenAikuSendsIt() {
+        #expect(delivery("booking_in", items: [item(1, state: "placed", checked: 10, placed: 10)], actions: ["close"]).closeAction?.key == "close")
+        #expect(delivery("booking_in", items: [item(1, state: "placed", checked: 10, placed: 10)], actions: ["place"]).closeAction == nil)
+    }
+
+    @Test func closeExceptionsDecodeLeniently() throws {
+        let decoder = JSONDecoder()
+        decoder.keyDecodingStrategy = .convertFromSnakeCase
+        let json = #"{"id":1,"state":"booking_in","close_exceptions":[{"code":"ABB-07a","expected":33,"received":"35.5","issue":"Over delivered"},{"code":null,"expected":4,"received":0,"issue":"Not received"}]}"#
+        let decoded = try decoder.decode(MobileStockDelivery.self, from: Data(json.utf8))
+
+        #expect(decoded.closeExceptions == [
+            MobileStockDelivery.CloseException(code: "ABB-07a", expected: 33, received: 35.5, issue: "Over delivered"),
+            MobileStockDelivery.CloseException(code: nil, expected: 4, received: 0, issue: "Not received"),
+        ])
+        #expect(decoded.closeExceptions[0].isOver)
+        #expect(!decoded.closeExceptions[1].isOver)
+        #expect(try decoder.decode(MobileStockDelivery.self, from: Data(#"{"id":1,"state":"booking_in"}"#.utf8)).closeExceptions.isEmpty)
+    }
+
+    @Test func closeExceptionLinesShowExpectedAndReceived() {
+        let line = MobileStockDelivery.CloseException(code: "ABB-07a", expected: 33, received: 35.5, issue: "Over delivered")
+
+        #expect(GoodsInCloseDeliverySheet.quantities(line) == "Expected 33 · Received 35.5")
+    }
 }

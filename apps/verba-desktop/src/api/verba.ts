@@ -2,6 +2,7 @@ import { phrase, t } from "../i18n"
 import { slackNameOf } from "../state/emojiData"
 import { AikuUnreachable, ApiError, UserFacingError, apiRequest } from "./http"
 import { invoke } from "@tauri-apps/api/core"
+import { fetch as nativeFetch } from "@tauri-apps/plugin-http"
 import type {
     DirectRoutePage,
     StaffAlertSummary,
@@ -283,6 +284,10 @@ export const CATCH_UP_LIMIT = 100
 
 export const loadMessagesAfter = (ulid: string, afterId: number) =>
     apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages?after_id=${afterId}`).then((response) => response.data)
+
+export const reportVoicePlayed = (messageId: number) => apiRequest<unknown>("POST", `verba/messages/${messageId}/voice/listened`)
+
+export const reportSlackVoicePlayed = (messageId: number) => apiRequest<unknown>("POST", `verba/slack/messages/${messageId}/voice/listened`)
 
 export const loadDirectRoutePage = (ulid: string) => apiRequest<DirectRoutePage>("GET", `verba/conversations/${ulid}/slack-messages`)
 
@@ -621,9 +626,47 @@ export function searchVerba(filters: VerbaSearchFilters) {
     return apiRequest<{ items: VerbaSearchHit[], has_more: boolean }>("GET", `verba/search?${parameters}`)
 }
 
-export function uploadSlackFile(channelId: number, file: File | Blob, name?: string) {
+const LARGE_SLACK_FILE_BYTES = 25 * 1024 * 1024
+const LARGE_FILE_WAIT_MS = 35 * 60 * 1000
+const LARGE_FILE_POLL_MS = 2000
+
+interface LargeSlackFile {
+    state: "uploading" | "relaying" | "done" | "failed"
+    file_id: string | null
+    error: string | null
+}
+
+async function uploadLargeSlackFile(channelId: number, file: File | Blob, name: string): Promise<string> {
+    const plan = await apiRequest<{ upload: string, part_bytes: number, urls: string[] }>("POST", `verba/slack/${channelId}/large-files`, { name, size: file.size, mime_type: file.type || "application/octet-stream" })
+    const parts: { part: number, etag: string }[] = []
+    for (const [index, url] of plan.urls.entries()) {
+        const start = index * plan.part_bytes
+        const answer = await nativeFetch(url, { method: "PUT", body: await file.slice(start, start + plan.part_bytes).arrayBuffer() }).catch(() => null)
+        const etag = answer?.ok ? answer.headers.get("etag") : null
+        if (!etag) {
+            throw new UserFacingError(t("The file did not arrive complete. Try again."))
+        }
+        parts.push({ part: index + 1, etag })
+    }
+    let upload = await apiRequest<LargeSlackFile>("POST", `verba/slack/${channelId}/large-files/${plan.upload}/complete`, { parts })
+    const giveUpAt = Date.now() + LARGE_FILE_WAIT_MS
+    while (upload.state === "relaying" && Date.now() < giveUpAt) {
+        await new Promise((resolve) => setTimeout(resolve, LARGE_FILE_POLL_MS))
+        upload = await apiRequest<LargeSlackFile>("GET", `verba/slack/${channelId}/large-files/${plan.upload}`)
+    }
+    if (upload.state !== "done" || !upload.file_id) {
+        throw new UserFacingError(upload.error ?? t("The file did not arrive complete. Try again."))
+    }
+    return upload.file_id
+}
+
+export async function uploadSlackFile(channelId: number, file: File | Blob, name?: string): Promise<string> {
+    const fileName = name ?? (file instanceof File ? file.name : "file")
+    if (file.size > LARGE_SLACK_FILE_BYTES) {
+        return uploadLargeSlackFile(channelId, file, fileName)
+    }
     const fields = new FormData()
-    fields.append("file", file, name ?? (file instanceof File ? file.name : "file"))
+    fields.append("file", file, fileName)
     return apiRequest<{ file_id: string }>("POST", `verba/slack/${channelId}/files`, fields).then((response) => response.file_id)
 }
 
