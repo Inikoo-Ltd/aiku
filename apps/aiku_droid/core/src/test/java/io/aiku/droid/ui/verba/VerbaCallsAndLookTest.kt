@@ -29,6 +29,21 @@ class VerbaCallsAndLookTest {
         assertTrue(codes.canEnd(link))
         assertFalse(codes.canEnd("https://app.aiku.test/meet/ZZZZZZZZZZZZZZZZZZZZZZZZ"))
         assertFalse(codes.canEnd(null))
+        assertFalse(codes.canEnd(link, madeByUserId = 7, myId = 8))
+        assertTrue(VerbaMeetingCodes().canEnd(link, madeByUserId = 7, myId = 7))
+    }
+
+    @Test
+    fun `links made on this phone are kept until they are ended`() {
+        var saved = emptySet<String>()
+        val codes = VerbaMeetingCodes().apply { keepIn(emptySet()) { saved = it } }
+
+        codes.rememberLink(link)
+        assertEquals(setOf(code), saved)
+        assertTrue(VerbaMeetingCodes().apply { keepIn(saved) { } }.canEnd(link))
+
+        codes.forgetLink(link)
+        assertTrue(saved.isEmpty())
     }
 
     @Test

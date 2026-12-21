@@ -106,6 +106,18 @@ object VerbaPresenceRules {
         }
     }
 
+    fun isQuiet(presence: VerbaMyPresence?, now: Instant, zone: java.time.ZoneId): Boolean {
+        val from = timeOf(presence?.quietHours?.from)
+        val to = timeOf(presence?.quietHours?.to)
+        val time = now.atZone(zone).toLocalTime()
+        val isInQuietHours = when {
+            from == null || to == null || from == to -> false
+            from < to -> time >= from && time < to
+            else -> time >= from || time < to
+        }
+        return focusEnd(presence, now) != null || isInQuietHours
+    }
+
     fun clockOf(time: LocalTime): String = time.format(clock)
 
     fun timeOf(clockText: String?): LocalTime? = clockText?.let { runCatching { LocalTime.parse(it, clock) }.getOrNull() }

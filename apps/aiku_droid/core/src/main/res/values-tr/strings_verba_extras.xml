@@ -258,4 +258,8 @@
     <string name="verba_format_code">Kod</string>
     <string name="verba_format_code_block">Kod bloğu</string>
     <string name="verba_mention_someone">Birinden bahset</string>
+    <string name="verba_desk_change_description">Açıklamayı değiştir</string>
+    <string name="verba_desk_description_changed">Açıklama değiştirildi</string>
+    <string name="verba_ops_closed_title">V·Ops\'u kullanmak için Slack\'inizi Verba\'ya bağlayın</string>
+    <string name="verba_ops_closed_body">Bağlandığınız anda mesajlar ve görev düğmeleri yeniden açılır. Bir dakika sürer.</string>
 </resources>

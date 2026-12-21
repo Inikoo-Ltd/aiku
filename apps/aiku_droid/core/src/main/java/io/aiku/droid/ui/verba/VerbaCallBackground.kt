@@ -93,6 +93,18 @@ class VerbaCallBackgroundStore(context: Context) {
         get() = VerbaCallLayout.of(preferences.getString(LAYOUT_KEY, null))
         set(value) = preferences.edit { putString(LAYOUT_KEY, value.key) }
 
+    var microphoneCleaning: VerbaMicrophoneCleaning
+        get() = VerbaMicrophoneCleaning(
+            isNoiseRemoved = preferences.getBoolean(NOISE_KEY, true),
+            isEchoRemoved = preferences.getBoolean(ECHO_KEY, true),
+            isVolumeAutomatic = preferences.getBoolean(VOLUME_KEY, true),
+        )
+        set(value) = preferences.edit {
+            putBoolean(NOISE_KEY, value.isNoiseRemoved)
+            putBoolean(ECHO_KEY, value.isEchoRemoved)
+            putBoolean(VOLUME_KEY, value.isVolumeAutomatic)
+        }
+
     fun keepPicture(uri: Uri): Boolean = runCatching {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         appContext.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -134,6 +146,9 @@ class VerbaCallBackgroundStore(context: Context) {
         const val CHOICE_KEY = "background"
         const val DATA_MODE_KEY = "data_mode"
         const val LAYOUT_KEY = "layout"
+        const val NOISE_KEY = "noise_removal"
+        const val ECHO_KEY = "echo_removal"
+        const val VOLUME_KEY = "automatic_volume"
         const val PICTURE_FILE = "verba_call_background.jpg"
     }
 }

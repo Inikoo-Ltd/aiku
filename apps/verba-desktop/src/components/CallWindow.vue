@@ -3,10 +3,12 @@ import { emitTo } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { enterMiniWindow, isMini, leaveMiniWindow, listenForRestore } from "../desktop/miniWindow"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { callLink, decideGuest, inviteToCall, lockCall, startRecording, stopRecording } from "../api/calls"
+import { decideGuest, inviteToCall, lockCall, startRecording, stopRecording } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
-import { localeTag, t, tp } from "../i18n"
+import type { CallBackgroundChoice } from "../state/callBackground"
+import { localeTag, phrase, t } from "../i18n"
 import {
+    faBan,
     faCheck,
     faChevronDown,
     faChevronRight,
@@ -41,7 +43,13 @@ import {
     markColour,
     markOpacity,
     answerIncoming,
-    applyBlur,
+    changeCallBackground,
+    endMeetingLink,
+    mayEndLinkOf,
+    meetingLinkOf,
+    pointAt,
+    setOthersMayDraw,
+    stopPointing,
     calls,
     clearMarks,
     declineIncoming,
@@ -63,6 +71,8 @@ import {
 } from "../state/calls"
 import { avatarUrlOf, personName, verba } from "../state/verba"
 import { ringWindow, windowRole } from "../desktop/callWindows"
+import BackgroundPicker from "./BackgroundPicker.vue"
+import CameraCheck from "./CameraCheck.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 import SignalBars from "./SignalBars.vue"
 import CallTile from "./CallTile.vue"
@@ -76,7 +86,17 @@ const active = computed(() => calls.active)
 const panel = ref<"chat" | "people" | null>(null)
 const chatDraft = ref("")
 const inviteQuery = ref("")
-const keepAudioMonths = ref(1)
+const keepAudioMonths = ref(0)
+const KEEP_AUDIO_CHOICES = [
+    { months: 0, label: phrase("Delete the audio once the summary is written") },
+    { months: 1, label: phrase("Keep the audio for 1 month") },
+    { months: 3, label: phrase("Keep the audio for 3 months") },
+    { months: 6, label: phrase("Keep the audio for 6 months") },
+    { months: 12, label: phrase("Keep the audio for 12 months") },
+]
+const isRecordOpen = ref(false)
+const recordButton = ref<HTMLElement | null>(null)
+const isEndingLink = ref(false)
 const SIDE_WIDTH_KEY = "verba.call-side-width"
 const SIDE_DEFAULT_WIDTH = 300
 const SIDE_MIN_WIDTH = 240
@@ -145,6 +165,20 @@ const isCalling = computed(() => {
     const current = active.value
     return !!current && !current.isConnecting && !current.problem && current.people.filter((person) => !person.isLocal).length === 0 && current.call.started_by_user_id === calls.myId && !current.call.answered_at
 })
+const isLeftAlone = computed(() => {
+    const current = active.value
+    return !!current && !current.isConnecting && !current.isDropped && !current.problem && current.call.is_direct && !!current.call.answered_at && !current.people.some((person) => !person.isLocal)
+})
+const LEFT_ALONE_AFTER_MS = 3000
+const isWaitingForReturn = ref(false)
+let leftAloneTimer: ReturnType<typeof setTimeout> | undefined
+watch(isLeftAlone, (isAlone) => {
+    clearTimeout(leftAloneTimer)
+    isWaitingForReturn.value = false
+    if (isAlone) {
+        leftAloneTimer = setTimeout(() => (isWaitingForReturn.value = true), LEFT_ALONE_AFTER_MS)
+    }
+})
 const ringingNames = computed(() => (call.value?.invites ?? []).filter((invite) => invite.state === "ringing").map((invite) => personName(invite.user_id, invite.name)))
 
 async function minimise() {
@@ -168,6 +202,8 @@ interface StageTile {
     isScreen: boolean
     isRinging?: boolean
 }
+
+const partnerId = computed(() => (call.value?.started_by_user_id === calls.myId ? otherInvite.value?.user_id ?? calls.callingWho?.userId : call.value?.started_by_user_id) ?? null)
 
 const ringingTiles = computed<StageTile[]>(() => {
     const present = new Set(call.value?.present_user_ids ?? [])
@@ -202,11 +238,24 @@ const defaultTile = computed(() => {
 const stageTile = computed(() => tiles.value.find((tile) => tile.key === active.value?.focusKey) ?? defaultTile.value)
 const stripTiles = computed(() => tiles.value.filter((tile) => tile !== stageTile.value))
 const sharer = computed(() => (stageTile.value?.isScreen ? stageTile.value.person : null))
-watch(sharer, (person) => {
-    if (!person) {
+const isDrawingOffHere = computed(() => !!sharer.value && !!active.value?.drawingOffOn.includes(sharer.value.identity))
+const canDraw = computed(() => !!sharer.value && (sharer.value.isLocal || !isDrawingOffHere.value))
+watch(() => canDraw.value && sharer.value?.identity, (identity, previous) => {
+    if (identity !== previous) {
         isDrawing.value = false
+        strokeId = null
     }
 })
+const pointersFor = (identity: string) => (active.value?.pointers ?? []).filter((pointer) => pointer.sharer === identity)
+
+async function switchCamera() {
+    if (isMini.value && !active.value?.cameraOn && !call.value?.is_direct) {
+        await backToFullCall()
+    }
+    await toggleCamera()
+}
+
+const chooseBackground = (choice: CallBackgroundChoice) => run(() => changeCallBackground(choice))
 const tileLabel = (tile: StageTile) => (tile.isScreen ? (tile.person.isLocal ? t("Your screen") : t(":name's screen", { name: tile.person.name })) : tile.person.isLocal ? t("You") : tile.person.name)
 const SHORT_NAME_LENGTH = 18
 const shortNameOf = (name: string) => {
@@ -272,7 +321,15 @@ watch(isMoreOpen, async (isOpen) => {
 
 const labelOf = (options: { value: string, label: string }[], value: string) => options.find((option) => option.value === value)?.label ?? options[0]?.label ?? ""
 
-const settingGroups = computed(() => {
+interface SettingGroup {
+    key: string
+    icon: typeof faMicrophone
+    title: string
+    current: string
+    options: { value: string, label: string, isChosen: boolean, choose: () => void }[]
+}
+
+const settingGroups = computed<SettingGroup[]>(() => {
     const current = active.value
     if (!current) {
         return []
@@ -291,7 +348,7 @@ const settingGroups = computed(() => {
         { key: "echoCancellation", label: t("Echo cancellation") },
         { key: "autoGainControl", label: t("Automatic volume") },
     ] as const
-    const groups = [
+    return [
         {
             key: "microphone",
             icon: faMicrophone,
@@ -320,18 +377,8 @@ const settingGroups = computed(() => {
             current: dataUses.find((option) => option.value === current.dataUse)?.label ?? "",
             options: dataUses.map((option) => ({ value: option.value, label: option.label, isChosen: option.value === current.dataUse, choose: pick(() => setDataUse(option.value)) })),
         },
+        { key: "background", icon: faUser, title: t("Background"), current: "", options: [] },
     ]
-    if (call.value?.can_record && !call.value.recording_by) {
-        const keepLabel = (months: number) => (months === 0 ? t("Delete the audio once the summary is written") : tp("For 1 month", "For :count months", months))
-        groups.push({
-            key: "keep",
-            icon: faCircle,
-            title: t("Recording keeps the audio"),
-            current: keepLabel(keepAudioMonths.value),
-            options: [0, 1, 3, 6, 12].map((months) => ({ value: String(months), label: keepLabel(months), isChosen: keepAudioMonths.value === months, choose: pick(() => (keepAudioMonths.value = months)) })),
-        })
-    }
-    return groups
 })
 const speakerOptions = computed(() => deviceOptions("audiooutput"))
 
@@ -346,7 +393,7 @@ const markNames = (identity: string) => (active.value?.marks ?? [])
 const inviteMatches = computed(() => {
     const text = inviteQuery.value.trim().toLowerCase()
     const present = new Set(call.value?.present_user_ids ?? [])
-    return text ? verba.coworkers.filter((coworker) => !present.has(coworker.id) && coworker.name.toLowerCase().includes(text)).slice(0, 6) : []
+    return text ? verba.coworkers.filter((coworker) => !present.has(coworker.id) && [coworker.name, personName(coworker.id, coworker.name)].some((name) => name.toLowerCase().includes(text))).slice(0, 6) : []
 })
 
 const waitingInvites = computed(() => {
@@ -354,6 +401,11 @@ const waitingInvites = computed(() => {
     const inCall = new Set((active.value?.people ?? []).map((person) => person.identity))
     return (call.value?.invites ?? []).filter((invite) => invite.state !== "declined" && !present.has(invite.user_id) && !inCall.has(String(invite.user_id)))
 })
+
+const guestOf = (identity: string) => call.value?.guests_in.find((guest) => `guest-${guest.ulid}` === identity) ?? null
+const guestsConnecting = computed(() => (call.value?.guests_in ?? []).filter((guest) => !(active.value?.people ?? []).some((person) => person.identity === `guest-${guest.ulid}`)))
+const isGuest = (person: { identity: string }) => person.identity.startsWith("guest-")
+const removeGuest = (guestUlid: string) => run(() => updateCall(decideGuest(call.value!.ulid, guestUlid, "remove")))
 
 const userIdOf = (person: { identity: string }) => Number(person.identity) || null
 
@@ -384,16 +436,30 @@ const updateCall = (promise: Promise<typeof call.value>) => promise.then((update
 
 function toggleRecording() {
     const current = call.value
-    if (!current) {
-        return
+    if (current?.recording_by) {
+        void run(() => updateCall(stopRecording(current.ulid)))
+    } else {
+        isRecordOpen.value = !isRecordOpen.value
     }
-    void run(() => updateCall(current.recording_by ? stopRecording(current.ulid) : startRecording(current.ulid, keepAudioMonths.value)))
+}
+
+function beginRecording() {
+    const current = call.value
+    isRecordOpen.value = false
+    if (current) {
+        void run(() => updateCall(startRecording(current.ulid, keepAudioMonths.value)))
+    }
+}
+
+async function endLink() {
+    isEndingLink.value = false
+    await run(() => endMeetingLink())
 }
 
 async function copyLink() {
     const current = call.value
     if (current) {
-        await run(async () => navigator.clipboard.writeText(current.meeting_url || (await callLink(current.ulid))), t("Link copied."))
+        await run(async () => navigator.clipboard.writeText(await meetingLinkOf(current)), t("Link copied."))
     }
 }
 
@@ -502,8 +568,19 @@ function startStroke(event: PointerEvent) {
 }
 
 function moveStroke(event: PointerEvent) {
-    if (isDrawing.value && strokeId) {
+    if (!isDrawing.value || !sharer.value) {
+        return
+    }
+    if (strokeId) {
         extendMark(strokeId, relativePoint(event))
+    } else {
+        pointAt(sharer.value.identity, relativePoint(event))
+    }
+}
+
+function leaveStage() {
+    if (isDrawing.value && !strokeId && sharer.value) {
+        stopPointing(sharer.value.identity)
     }
 }
 
@@ -523,14 +600,17 @@ onMounted(() => {
         listenForRestore()
     }
     fadeTimer = setInterval(() => {
-        if (active.value?.marks.length) {
+        if (active.value?.marks.length || active.value?.pointers.length) {
             now.value = Date.now()
             dropFadedMarks(now.value)
         }
     }, 80)
 })
 
-onBeforeUnmount(() => clearInterval(fadeTimer))
+onBeforeUnmount(() => {
+    clearInterval(fadeTimer)
+    clearTimeout(leftAloneTimer)
+})
 
 const marksFor = (identity: string) => (active.value?.marks ?? []).filter((mark) => mark.sharer === identity)
 
@@ -579,7 +659,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         </div>
         <div class="mini-controls">
             <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="microphoneTitle" :title="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
-            <button type="button" :class="{ off: !active.cameraOn }" :aria-label="cameraTitle" :title="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
+            <button type="button" :class="{ off: !active.cameraOn }" :aria-label="cameraTitle" :title="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => switchCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button type="button" class="mini-back" :aria-label="t('Back to the call')" :title="t('Back to the call')" @click="backToFullCall"><Icon :icon="faExpandAlt" /></button>
             <button type="button" class="mini-hang-up" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><Icon :icon="faPhoneSlash" /></button>
         </div>
@@ -588,15 +668,14 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     <section v-if="active && !active.isMinimised && !isMini" class="call" :class="{ own: isOwnWindow }" :aria-label="t('Call')">
         <header :data-tauri-drag-region="isOwnWindow ? '' : undefined">
             <strong class="call-title" :title="title">{{ headerTitle }}</strong>
-            <span v-if="call?.recording_by" class="recording"><Icon :icon="faCircle" /> {{ t("Recording") }}</span>
             <span class="spacer" />
             <button v-if="stageTile && active.layout === 'focus'" ref="focusButton" type="button" class="head-button focus-picker" :aria-expanded="isFocusMenuOpen" @click="isFocusMenuOpen = true"><Icon :icon="stageTile.isScreen ? faDesktop : faUser" /> <strong class="focus-name" :title="t('Focused on :name', { name: tileLabel(stageTile) })">{{ shortTileLabel(stageTile) }}</strong> <Icon :icon="faChevronDown" /></button>
             <div class="layout-switch" role="group" :aria-label="t('Layout')">
                 <button type="button" :class="{ on: active.layout === 'focus' }" :aria-pressed="active.layout === 'focus'" @click="active.layout = 'focus'"><Icon :icon="faExpandAlt" /> {{ t("Focus") }}</button>
                 <button type="button" :class="{ on: active.layout === 'grid' }" :aria-pressed="active.layout === 'grid'" @click="active.layout = 'grid'"><Icon :icon="faThLarge" /> {{ t("Grid") }}</button>
             </div>
-            <button v-if="call?.meeting_url" type="button" class="head-button" :title="t('Copy meeting link')" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy") }}</button>
-            <button v-if="call?.meeting_url" type="button" class="head-button" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
+            <button type="button" class="head-button" :title="t('Copy meeting link')" @click="copyLink"><Icon :icon="faLink" /> {{ t("Copy") }}</button>
+            <button v-if="call?.meeting_url" type="button" class="head-button" :title="call?.meeting_locked ? t('Locked: nobody new can ask to join. Colleagues can still join.') : t('Lock the meeting: guests who are waiting are turned away and nobody new can ask to join. Colleagues can still join.')" @click="run(() => updateCall(lockCall(call!.ulid, !call!.meeting_locked)))"><Icon :icon="call?.meeting_locked ? faLock : faUnlock" /> {{ call?.meeting_locked ? t("Locked") : t("Lock") }}</button>
             <div class="window-buttons" :class="{ flush: isOwnWindow }">
                 <button type="button" class="window-button" :title="t('Keep the call in a small window on top while you work')" :aria-label="t('Minimise')" @click="minimise"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M0.5 5h9" /></svg></button>
                 <template v-if="isOwnWindow">
@@ -605,6 +684,12 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 </template>
             </div>
         </header>
+
+        <div v-if="call?.recording_by" class="recording" role="status">
+            <Icon :icon="faCircle" />
+            <span>{{ t("Recording, started by :name. Everyone in the call gets the transcript and a summary.", { name: call.recording_by }) }}</span>
+            <button v-if="call.can_record" type="button" @click="toggleRecording">{{ t("Stop") }}</button>
+        </div>
 
         <div v-if="call?.guests_waiting.length" class="guests">
             <div v-for="guest in call.guests_waiting" :key="guest.ulid" class="guest">
@@ -619,12 +704,16 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <div v-if="active.isDropped" class="dropped" role="alert">
                     <p class="problem">{{ active.problem }}</p>
                     <div class="dropped-actions">
-                        <button type="button" class="button primary" @click="run(() => rejoinDroppedCall())">{{ t("Rejoin") }}</button>
-                        <button type="button" class="button" @click="hangUp()">{{ t("Leave") }}</button>
+                        <button type="button" class="button" :class="{ primary: !active.isMoved }" @click="run(() => rejoinDroppedCall())">{{ t("Rejoin") }}</button>
+                        <button type="button" class="button" :class="{ primary: active.isMoved }" @click="hangUp()">{{ active.isMoved ? t("Close") : t("Leave") }}</button>
                     </div>
                 </div>
                 <p v-else-if="active.problem" class="problem stage-problem">{{ active.problem }}</p>
                 <button v-if="active.isSoundBlocked" type="button" class="sound-blocked" @click="allowCallSound"><Icon :icon="faVolume" /> {{ t("Click to hear the call") }}</button>
+                <div v-if="isWaitingForReturn" class="calling" role="status">
+                    <PersonAvatar :name="title" :url="avatarUrlOf(partnerId)" :colour-id="partnerId ?? 0" :size="96" :radius="999" />
+                    <strong>{{ t("Waiting for :name to come back…", { name: title }) }}</strong>
+                </div>
                 <div v-if="isCalling" class="calling" role="status">
                     <span class="calling-avatar"><PersonAvatar :name="title" :url="avatarUrlOf(otherInvite?.user_id ?? calls.callingWho?.userId)" :colour-id="otherInvite?.user_id ?? calls.callingWho?.userId ?? 0" :size="96" :radius="999" /></span>
                     <strong>{{ t("Calling :name…", { name: title }) }}</strong>
@@ -633,15 +722,22 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <template v-if="active.layout === 'focus' && stageTile">
                     <CallTile :key="stageTile.key" :person="stageTile.person" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">
                         <template v-if="stageTile.isScreen">
-                            <svg class="marks" :class="{ drawing: isDrawing }" viewBox="0 0 100 100" preserveAspectRatio="none" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="endStroke">
+                            <svg class="marks" :class="{ drawing: isDrawing }" viewBox="0 0 100 100" preserveAspectRatio="none" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="endStroke" @pointerleave="leaveStage">
                                 <polyline v-for="mark in marksFor(stageTile.person.identity)" :key="mark.key" :points="polyline(mark.points)" :style="{ stroke: mark.colour, opacity: markOpacity(mark, now) }" />
                             </svg>
+                            <div class="mark-names" aria-hidden="true">
+                                <template v-for="pointer in pointersFor(stageTile.person.identity)" :key="pointer.identity">
+                                    <span class="pointer" :style="{ left: `${pointer.x * 100}%`, top: `${pointer.y * 100}%`, background: pointer.colour }" />
+                                    <span class="pointer-name" :style="{ left: `${pointer.x * 100}%`, top: `${pointer.y * 100}%`, background: pointer.colour }">{{ pointer.name }}</span>
+                                </template>
+                            </div>
                             <div class="mark-names" aria-hidden="true">
                                 <span v-for="label in markNames(stageTile.person.identity)" :key="label.key" class="mark-name" :style="{ left: label.left, top: label.top, background: label.colour, opacity: label.opacity }">{{ label.name }}</span>
                             </div>
                             <div class="draw-tools" @click.stop>
-                                <button type="button" :class="{ on: isDrawing }" :aria-pressed="isDrawing" :title="isDrawing ? t('Stop drawing') : t('Draw and point on the shared screen. Everyone in the call sees it.')" :aria-label="t('Draw and point')" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /></button>
+                                <button type="button" :class="{ on: isDrawing }" :aria-pressed="isDrawing" :disabled="!canDraw" :title="!canDraw ? t(':name switched drawing off', { name: stageTile.person.name }) : isDrawing ? t('Stop drawing') : t('Draw and point on the shared screen. Everyone in the call sees it.')" :aria-label="t('Draw and point')" @click="isDrawing = !isDrawing"><Icon :icon="faPencilPaintbrush" /></button>
                                 <button type="button" :title="t('Clear my drawings')" :aria-label="t('Clear my drawings')" @click="clearMarks(stageTile.person.identity)"><Icon :icon="faEraser" /></button>
+                                <button v-if="stageTile.person.isLocal" type="button" :class="{ off: isDrawingOffHere }" :aria-pressed="isDrawingOffHere" :title="isDrawingOffHere ? t('Others cannot draw on your screen. Click to let them.') : t('Stop others drawing on your screen')" :aria-label="t('Drawing off for others')" @click="setOthersMayDraw(isDrawingOffHere)"><Icon :icon="faBan" /></button>
                             </div>
                         </template>
                     </CallTile>
@@ -684,9 +780,15 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <ul class="people-list">
                         <li v-for="person in active.people" :key="person.identity" class="person-row">
                             <PersonAvatar :name="person.name" :url="avatarUrlOf(userIdOf(person))" :colour-id="userIdOf(person) ?? 0" :size="30" :radius="15" />
-                            <span class="person-name" :title="person.isLocal ? undefined : person.name">{{ person.isLocal ? t("You") : shortNameOf(person.name) }}</span>
+                            <span class="person-name" :title="person.isLocal ? undefined : person.name">{{ person.isLocal ? t("You") : shortNameOf(person.name) }}<small v-if="isGuest(person)">{{ t("Guest") }}</small></span>
                             <Icon v-if="person.isMuted" class="person-muted" :icon="faMicrophoneSlash" :title="t('Muted')" />
+                            <button v-if="guestOf(person.identity)" type="button" class="secondary small" @click="removeGuest(guestOf(person.identity)!.ulid)">{{ t("Remove") }}</button>
                             <button v-if="!person.isLocal && userIdOf(person)" type="button" class="person-action" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click="messagePerson(userIdOf(person))"><Icon :icon="faCommentDots" /></button>
+                        </li>
+                        <li v-for="guest in guestsConnecting" :key="guest.ulid" class="person-row">
+                            <PersonAvatar :name="guest.name" :colour-id="0" :size="30" :radius="15" class="waiting-avatar" />
+                            <span class="person-name" :title="guest.name">{{ shortNameOf(guest.name) }}<small>{{ t("Guest, connecting…") }}</small></span>
+                            <button type="button" class="secondary small" @click="removeGuest(guest.ulid)">{{ t("Remove") }}</button>
                         </li>
                     </ul>
 
@@ -708,7 +810,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                         <li v-for="coworker in inviteMatches" :key="coworker.id" class="person-row">
                             <PersonAvatar :name="personName(coworker.id, coworker.name)" :url="avatarUrlOf(coworker.id)" :colour-id="coworker.id" :size="30" :radius="15" />
                             <span class="person-name" :title="personName(coworker.id, coworker.name)">{{ shortNameOf(personName(coworker.id, coworker.name)) }}</span>
-                            <button type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: coworker.name })); inviteQuery = ''"><Icon :icon="faPhone" /> {{ t("Ring") }}</button>
+                            <button type="button" class="secondary small" @click="run(() => updateCall(inviteToCall(call!.ulid, [coworker.id])), t('Ringing :name.', { name: personName(coworker.id, coworker.name) })); inviteQuery = ''"><Icon :icon="faPhone" /> {{ t("Ring") }}</button>
                         </li>
                     </ul>
                 </template>
@@ -720,11 +822,11 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
         <footer>
             <button ref="connectionButton" type="button" class="quality footer-quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /><span class="ping-now">{{ pingNow === null ? "…" : t(":ms ms", { ms: pingNow }) }}</span></button>
             <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
-            <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => toggleCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
+            <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => switchCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button ref="shareButton" type="button" class="control" :class="{ on: active.screenOn }" :title="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-label="active.screenOn ? t('Sharing: change or stop') : t('Share screen')" :aria-haspopup="active.screenOn ? 'menu' : undefined" :aria-expanded="active.screenOn ? isShareMenuOpen : undefined" @click="active.screenOn ? (isShareMenuOpen = true) : run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
-            <button v-if="call?.can_record" type="button" class="control" :class="{ recording: !!call?.recording_by }" :title="call?.recording_by ? t('Stop recording') : t('Record')" :aria-label="call?.recording_by ? t('Stop recording') : t('Record')" @click="toggleRecording"><Icon :icon="faCircle" /></button>
+            <button v-if="call?.can_record" ref="recordButton" type="button" class="control" :class="{ recording: !!call?.recording_by }" :title="call?.recording_by ? t('Stop recording') : t('Record')" :aria-label="call?.recording_by ? t('Stop recording') : t('Record')" @click="toggleRecording"><Icon :icon="faCircle" /></button>
             <button type="button" class="control" :class="{ on: panel === 'people' }" :title="t('People')" :aria-label="t('People')" @click="openPanel('people')"><Icon :icon="faUserPlus" /></button>
-            <button type="button" class="control" :class="{ on: panel === 'chat' }" :title="t('Chat')" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span></button>
+            <button v-if="!call?.is_direct" type="button" class="control" :class="{ on: panel === 'chat' }" :title="t('Chat')" :aria-label="active.unreadChat ? t('Chat, :count unread', { count: active.unreadChat }) : t('Chat')" @click="openPanel('chat')"><span class="control-icon"><Icon :icon="faCommentAlt" /><span v-if="active.unreadChat" class="control-badge">{{ active.unreadChat > 99 ? "99+" : active.unreadChat }}</span></span></button>
             <button ref="moreButton" type="button" class="control" :class="{ on: isMoreOpen }" :title="t('Settings')" :aria-label="t('Settings')" @click="openSettings"><Icon :icon="faEllipsisH" /></button>
             <button type="button" class="hang-up" :title="t('Hang up')" :aria-label="t('Hang up')" @click="hangUp()"><Icon :icon="faPhoneSlash" /></button>
         </footer>
@@ -737,7 +839,10 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                         <span class="setting-text"><span>{{ group.title }}</span><small>{{ group.current }}</small></span>
                         <Icon :icon="faChevronRight" class="chevron" />
                     </button>
-                    <div v-if="openSubmenu === group.key" class="menu submenu" role="menu">
+                    <div v-if="openSubmenu === group.key && group.key === 'background'" class="menu submenu background-menu">
+                        <BackgroundPicker @choose="chooseBackground" />
+                    </div>
+                    <div v-else-if="openSubmenu === group.key" class="menu submenu" role="menu">
                         <button v-for="option in group.options" :key="option.value" type="button" :role="group.key === 'noise' ? 'menuitemcheckbox' : 'menuitemradio'" :aria-checked="option.isChosen" class="choice" :class="{ chosen: option.isChosen }" @click="option.choose()">
                             <span>{{ option.label }}</span>
                             <Icon v-if="option.isChosen" :icon="faCheck" class="tick" />
@@ -749,7 +854,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     </div>
                 </div>
                 <hr>
-                <button type="button" @click="run(() => applyBlur(!active!.backgroundBlur)); isMoreOpen = false"><Icon :icon="faUser" /> {{ active.backgroundBlur ? t("No background effect") : t("Blur background") }}</button>
+                <button v-if="call && mayEndLinkOf(call)" type="button" class="danger" @click="isMoreOpen = false; isEndingLink = true"><Icon :icon="faTimes" /> {{ t("End meeting link") }}</button>
                 <p class="menu-hint">{{ t("Changes apply to this call straight away.") }}</p>
             </div>
         </FloatingLayer>
@@ -761,6 +866,26 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             </div>
         </FloatingLayer>
         <ScreenPicker v-if="active.isPickingScreen" @close="active.isPickingScreen = false" />
+        <CameraCheck v-if="active.isCheckingCamera" @close="calls.active && (calls.active.isCheckingCamera = false)" />
+        <FloatingLayer v-if="isRecordOpen && !call?.recording_by" :anchor="recordButton" @close="isRecordOpen = false">
+            <form class="menu record-card" @submit.prevent="beginRecording">
+                <p>{{ t("Everyone in the call sees that it is being recorded. The transcript and summary go to the people in the call.") }}</p>
+                <select v-model="keepAudioMonths" :aria-label="t('How long to keep the audio')">
+                    <option v-for="choice in KEEP_AUDIO_CHOICES" :key="choice.months" :value="choice.months">{{ t(choice.label) }}</option>
+                </select>
+                <button type="submit" class="start-recording"><Icon :icon="faCircle" /> {{ t("Start recording") }}</button>
+            </form>
+        </FloatingLayer>
+        <div v-if="isEndingLink" class="call-dialog-backdrop" @click.self="isEndingLink = false" @keydown.esc="isEndingLink = false">
+            <section class="dialog" role="alertdialog" :aria-label="t('End the meeting link?')">
+                <h2>{{ t("End the meeting link?") }}</h2>
+                <p>{{ t("The link stops working for everyone and this call ends.") }}</p>
+                <div class="dialog-actions">
+                    <button type="button" class="button" @click="isEndingLink = false">{{ t("Cancel") }}</button>
+                    <button type="button" class="button danger" @click="endLink">{{ t("End meeting link") }}</button>
+                </div>
+            </section>
+        </div>
 
         <FloatingLayer v-if="isFocusMenuOpen" :anchor="focusButton" @close="isFocusMenuOpen = false">
             <div class="menu call-menu">
@@ -1011,12 +1136,93 @@ header > .focus-picker {
 }
 
 .recording {
-    display: inline-flex;
-    gap: 6px;
+    display: flex;
+    flex: none;
+    gap: 8px;
     align-items: center;
-    color: var(--call-off-text);
+    padding: 6px 16px;
+    background: #c4183f;
+    color: #ffffff;
     font-size: 12px;
+}
+
+.recording button {
+    margin-left: auto;
+    border: 0;
+    background: transparent;
+    color: inherit;
     font-weight: 700;
+    text-decoration: underline;
+}
+
+.record-card {
+    width: 300px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 13px;
+}
+
+.record-card p {
+    margin: 0;
+}
+
+.record-card select {
+    padding: 8px 10px;
+    border: 1px solid var(--chat-line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: inherit;
+}
+
+.record-card .start-recording {
+    justify-content: center;
+    background: #c4183f;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+.background-menu {
+    width: 280px;
+    padding: 12px;
+}
+
+.call-dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 95;
+    display: grid;
+    place-items: center;
+    background: rgba(8, 6, 12, 0.6);
+}
+
+.call-dialog-backdrop p {
+    margin: 0;
+}
+
+.pointer,
+.pointer-name {
+    position: absolute;
+    pointer-events: none;
+}
+
+.pointer {
+    width: 12px;
+    height: 12px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+}
+
+.pointer-name {
+    padding: 1px 6px;
+    border-radius: 999px;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    transform: translate(10px, 2px);
 }
 
 .mini {
@@ -1477,6 +1683,15 @@ header > .focus-picker {
 .draw-tools button.on {
     background: var(--desk-accent, #4f7cff);
     color: #ffffff;
+}
+
+.draw-tools button.off {
+    background: #f59e0b;
+    color: #17131f;
+}
+
+.draw-tools button:disabled {
+    opacity: 0.4;
 }
 
 .marks.drawing {

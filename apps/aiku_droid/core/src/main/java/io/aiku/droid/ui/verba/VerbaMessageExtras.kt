@@ -25,6 +25,7 @@ import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaRecordSource
+import io.aiku.droid.data.api.VerbaTaskOption
 import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.api.VerbaVoice
 import io.aiku.droid.ui.components.AikuBottomSheet
@@ -54,6 +55,10 @@ data class VerbaTicketDraft(
     val author: String = "",
     @SerialName("is_private") val isPrivate: Boolean = false,
     @SerialName("has_thread") val hasThread: Boolean = false,
+    val priorities: List<VerbaTaskOption> = emptyList(),
+    val modules: List<VerbaTaskOption> = emptyList(),
+    val kinds: List<VerbaTaskOption> = emptyList(),
+    val types: List<VerbaTaskOption> = emptyList(),
 )
 
 object VerbaReminders {
@@ -71,15 +76,6 @@ suspend fun VerbaClient.remind(messageId: Long, moment: LocalDateTime): GoodsOut
     postAs("messages/$messageId/reminders", buildJsonObject { put("remind_at", VerbaReminders.wireOf(moment)) })
 
 suspend fun VerbaClient.ticketDraft(source: String, messageId: Long): GoodsOutResult<VerbaTicketDraft> = getAs("message-records/$source/$messageId/draft")
-
-suspend fun VerbaClient.raiseTicket(source: String, messageId: Long, subject: String, description: String, isPrivate: Boolean): GoodsOutResult<Unit> =
-    send("message-records/$source/$messageId/ticket", buildJsonObject {
-        put("subject", subject)
-        put("description", description)
-        if (isPrivate) {
-            put("confirm_copy", true)
-        }
-    })
 
 suspend fun VerbaClient.markVoiceListened(messageId: Long): GoodsOutResult<Unit> = send("messages/$messageId/voice/listened")
 
@@ -141,80 +137,6 @@ fun VerbaRemindActions(remind: suspend (LocalDateTime) -> GoodsOutResult<VerbaRe
         }
     }
 }
-
-@Composable
-fun VerbaTicketSheet(origin: VerbaMessageOrigin, onDismiss: () -> Unit, onDone: () -> Unit) {
-    val client = LocalVerbaClient.current
-    val toasts = LocalToasts.current
-    val resources = LocalResources.current
-    val colors = LocalAikuColors.current
-    val scope = rememberCoroutineScope()
-    var draft by remember { mutableStateOf<VerbaTicketDraft?>(null) }
-    var subject by remember { mutableStateOf("") }
-    var description by remember { mutableStateOf("") }
-    var isSaving by remember { mutableStateOf(false) }
-    var problem by remember { mutableStateOf<String?>(null) }
-
-    LaunchedEffect(origin) {
-        when (val result = client.ticketDraft(origin.source, origin.messageId)) {
-            is GoodsOutResult.Loaded -> {
-                draft = result.value
-                subject = result.value.subject
-                description = result.value.description
-            }
-            else -> {
-                draft = VerbaTicketDraft(subject = origin.text.lineSequence().firstOrNull().orEmpty().take(SUBJECT_MAX), description = origin.text)
-                subject = draft?.subject.orEmpty()
-                description = draft?.description.orEmpty()
-            }
-        }
-    }
-
-    AikuBottomSheet(
-        title = stringResource(R.string.verba_ticket_title),
-        onDismiss = onDismiss,
-        footer = {
-            AikuButton(
-                text = stringResource(R.string.verba_ticket_create),
-                enabled = draft != null && subject.isNotBlank(),
-                isLoading = isSaving,
-                modifier = Modifier.fillMaxWidth(),
-                onClick = {
-                    isSaving = true
-                    scope.launch {
-                        when (val result = client.raiseTicket(origin.source, origin.messageId, subject.trim(), description, draft?.isPrivate == true)) {
-                            is GoodsOutResult.Loaded -> {
-                                toasts.show(resources.getString(R.string.verba_ticket_created), ToastKind.Success)
-                                onDismiss()
-                                onDone()
-                            }
-                            is GoodsOutResult.Invalid -> problem = result.message.ifBlank { resources.getString(R.string.verba_ticket_failed) }
-                            else -> problem = resources.getString(R.string.verba_ticket_failed)
-                        }
-                        isSaving = false
-                    }
-                },
-            )
-        },
-    ) {
-        if (draft == null) {
-            Text(text = stringResource(R.string.verba_ticket_loading), color = colors.textSecondary, fontSize = 14.sp)
-            return@AikuBottomSheet
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(text = stringResource(R.string.verba_ticket_subject), fontSize = 13.sp, color = colors.textSecondary)
-            PlainTextField(value = subject, onValueChange = { subject = it.take(SUBJECT_MAX) })
-            Text(text = stringResource(R.string.verba_ticket_description), fontSize = 13.sp, color = colors.textSecondary)
-            PlainTextField(value = description, onValueChange = { description = it }, isMultiLine = true, minHeight = 120.dp)
-            if (draft?.isPrivate == true) {
-                Text(text = stringResource(R.string.verba_ticket_private_note), fontSize = 12.sp, color = colors.textSecondary)
-            }
-            problem?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
-        }
-    }
-}
-
-private const val SUBJECT_MAX = 250
 
 @Composable
 fun VerbaVoiceNote(message: VerbaMessage, voice: VerbaVoice, textColour: Color) {

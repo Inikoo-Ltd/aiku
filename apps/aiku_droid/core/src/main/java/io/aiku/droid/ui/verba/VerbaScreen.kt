@@ -40,6 +40,7 @@ import io.aiku.droid.ui.navigation.LocalAikuApp
 import io.aiku.droid.data.api.VerbaChatCategory
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaCoworker
+import io.aiku.droid.data.api.VerbaJoinState
 import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.ui.components.AppHeader
@@ -187,12 +188,33 @@ fun sectionLabelOf(section: String): Int = when (section) {
     else -> R.string.verba_section_home
 }
 
+object VerbaJoinRules {
+    private val closedContexts = setOf("StaffTask", "Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote", "Ticket")
+
+    fun isOpsClosed(contextType: String?, join: VerbaJoinState?): Boolean =
+        contextType in closedContexts && join?.ops != null && join.isDeadlinePassed
+}
+
 @Composable
 private fun VerbaJoinNotice(hub: VerbaHubState) {
     val join = hub.settings?.join ?: return
     if (!join.isPending) {
         return
     }
+    VerbaJoinCard(title = stringResource(R.string.verba_join_title), body = stringResource(R.string.verba_join_body), webUrl = join.webUrl) {
+        join.opsDeadline?.let { deadline ->
+            VerbaTime.dayOf(deadline)?.let { day -> Text(text = stringResource(R.string.verba_join_deadline, day.toString()), fontSize = 13.sp, color = LocalAikuColors.current.textSecondary) }
+        }
+    }
+}
+
+@Composable
+fun VerbaOpsClosedNotice(join: VerbaJoinState?) {
+    VerbaJoinCard(title = stringResource(R.string.verba_ops_closed_title), body = stringResource(R.string.verba_ops_closed_body), webUrl = join?.webUrl)
+}
+
+@Composable
+private fun VerbaJoinCard(title: String, body: String, webUrl: String?, extra: @Composable () -> Unit = {}) {
     val colors = LocalAikuColors.current
     val opener = rememberWebOpener()
     val shape = RoundedCornerShape(12.dp)
@@ -206,12 +228,10 @@ private fun VerbaJoinNotice(hub: VerbaHubState) {
             .border(1.dp, colors.cautionBorder, shape)
             .padding(14.dp),
     ) {
-        Text(text = stringResource(R.string.verba_join_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.text)
-        Text(text = stringResource(R.string.verba_join_body), fontSize = 13.sp, color = colors.textSecondary)
-        join.opsDeadline?.let { deadline ->
-            VerbaTime.dayOf(deadline)?.let { day -> Text(text = stringResource(R.string.verba_join_deadline, day.toString()), fontSize = 13.sp, color = colors.textSecondary) }
-        }
-        join.webUrl?.let { url ->
+        Text(text = title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.text)
+        Text(text = body, fontSize = 13.sp, color = colors.textSecondary)
+        extra()
+        webUrl?.let { url ->
             Text(
                 text = stringResource(R.string.verba_join_open),
                 fontSize = 14.sp,

@@ -162,6 +162,7 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var contextURL: URL?
     var task: VerbaChatTask?
     var otherPersonID: Int?
+    var isWorkChat = false
     var badge = 0
     var slackUnread = 0
     var lastMessageAt: Date?
@@ -371,9 +372,13 @@ struct VerbaTicketFields: Sendable {
     var module: String?
     var kind: String?
     var type: String?
+    var referenceURL: String?
+    var confirmsCopy = false
 
     var body: [String: Any] {
-        var fields: [String: Any] = ["subject": subject, "description": description, "confirm_copy": true]
+        var fields: [String: Any] = ["subject": subject, "description": description]
+        if confirmsCopy { fields["confirm_copy"] = true }
+        if let referenceURL { fields["reference_url"] = referenceURL }
         if let priority { fields["priority"] = priority }
         if let module { fields["module"] = module }
         if let kind { fields["kind"] = kind }

@@ -163,6 +163,7 @@ enum VerbaRemote {
                 }
             }
         )
+        chat.isWorkChat = conversation.contextType.map { VerbaOpsJoin.workContexts.contains($0) } ?? false
         chat.badge = conversation.badgeCount ?? (chat.countsEveryMessage ? chat.unread : chat.hasMention ? 1 : 0)
         chat.lastMessageAt = date(conversation.lastMessageAt)
         chat.isInList = conversation.team?.isArchived != true

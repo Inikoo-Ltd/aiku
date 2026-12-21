@@ -18,7 +18,9 @@ struct VerbaThreadView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            if let parent = store.message(messageID, in: chatID) {
+            if let join = store.closedUntilJoined(store.chat(chatID)) {
+                VerbaOpsJoinNotice(join: join)
+            } else if let parent = store.message(messageID, in: chatID) {
                 replyList(parent)
                 composer
             } else {

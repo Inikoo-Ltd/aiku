@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Lås upp mötet</string>
     <string name="verba_call_unpin">Lossa</string>
     <string name="verba_call_waiting_title">Väntar på att gå med</string>
+    <string name="verba_call_moved">Du gick med i samtalet någon annanstans, så det flyttade dit.</string>
+    <string name="verba_call_answering_leaves">Om du svarar lämnar du ditt pågående samtal.</string>
+    <string name="verba_call_waiting_for_person">Väntar på att %1$s ska komma tillbaka…</string>
+    <string name="verba_call_dropped">Samtalet bröts. Anslut igen för att fortsätta.</string>
+    <string name="verba_call_unreachable">Verba kunde inte nå samtalet. Kontrollera din anslutning och gå med igen.</string>
+    <string name="verba_call_rejoin">Gå med igen</string>
+    <string name="verba_call_back_to">Tillbaka till samtalet</string>
+    <string name="verba_call_dismiss">Avfärda</string>
+    <string name="verba_call_person_calling">%1$s ringer dig</string>
+    <string name="verba_call_person_calling_meeting">%1$s ringer in dig till ett möte</string>
+    <string name="verba_call_person_started">%1$s startade ett samtal</string>
+    <string name="verba_call_microphone">Mikrofon</string>
+    <string name="verba_call_noise_removal">Brusreducering</string>
+    <string name="verba_call_echo_removal">Ekosläckning</string>
+    <string name="verba_call_automatic_volume">Automatisk volym</string>
+    <string name="verba_call_lock_note">Väntande gäster avvisas och ingen ny kan be om att få delta. Kollegor kan fortfarande ansluta.</string>
+    <string name="verba_call_locked_note">Låst: ingen ny kan be om att få delta. Kollegor kan fortfarande ansluta.</string>
 </resources>

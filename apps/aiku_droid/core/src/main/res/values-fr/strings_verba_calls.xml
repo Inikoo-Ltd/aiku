@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Déverrouiller la réunion</string>
     <string name="verba_call_unpin">Détacher</string>
     <string name="verba_call_waiting_title">En attente d\'entrer</string>
+    <string name="verba_call_moved">Vous avez rejoint cet appel ailleurs, il s’y est donc déplacé.</string>
+    <string name="verba_call_answering_leaves">Répondre vous fait quitter votre appel en cours.</string>
+    <string name="verba_call_waiting_for_person">En attente du retour de %1$s…</string>
+    <string name="verba_call_dropped">L\'appel a été coupé. Rejoignez-le pour continuer.</string>
+    <string name="verba_call_unreachable">Verba n’a pas pu joindre l’appel. Vérifiez votre connexion, puis rejoignez-le.</string>
+    <string name="verba_call_rejoin">Revenir</string>
+    <string name="verba_call_back_to">Retour à l\'appel</string>
+    <string name="verba_call_dismiss">Ignorer</string>
+    <string name="verba_call_person_calling">%1$s vous appelle</string>
+    <string name="verba_call_person_calling_meeting">%1$s vous appelle pour une réunion</string>
+    <string name="verba_call_person_started">%1$s a démarré un appel</string>
+    <string name="verba_call_microphone">Microphone</string>
+    <string name="verba_call_noise_removal">Suppression du bruit</string>
+    <string name="verba_call_echo_removal">Annulation de l\'écho</string>
+    <string name="verba_call_automatic_volume">Volume automatique</string>
+    <string name="verba_call_lock_note">Les invités en attente sont refusés et personne de nouveau ne peut demander à rejoindre. Les collègues peuvent toujours rejoindre.</string>
+    <string name="verba_call_locked_note">Verrouillée : personne de nouveau ne peut demander à rejoindre. Les collègues peuvent toujours rejoindre.</string>
 </resources>

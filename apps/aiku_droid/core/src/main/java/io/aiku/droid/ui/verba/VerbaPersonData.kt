@@ -35,6 +35,8 @@ class VerbaPersonData(
 
     fun start() {
         val change = PersonChange()
+        val memory = VerbaPhoneMemory(appContext)
+        VerbaMeetingCodes.madeHere.keepIn(memory.meetingCodes) { memory.meetingCodes = it }
         scope.launch {
             sessions.session.map { it?.userId }.distinctUntilChanged().collect { personId ->
                 val hadSomeoneHere = change.hasSomeone
@@ -51,6 +53,7 @@ class VerbaPersonData(
     private suspend fun forgetOnDevice() {
         VerbaOngoingCall.active.value?.hangUp()
         VerbaCallHandoff.clear()
+        VerbaIncomingCalls.clear()
         VerbaMeetingCodes.madeHere.clear()
         VerbaWallpaperMemory.clear()
         VerbaPhoneMemory(appContext).forgetPerson()

@@ -410,6 +410,13 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var chatAutoTranslate: Bool?
     var verbaSendOnDrop: Bool?
     var timezone: String?
+    var join: VerbaAPIJoin?
+}
+
+struct VerbaAPIJoin: Decodable, Hashable, Sendable {
+    var ops: VerbaJSON?
+    var deadlinePassed: Bool?
+    var webUrl: String?
 }
 
 struct VerbaAPINicknames: Decodable, Sendable {
@@ -958,6 +965,7 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
     var isDirect: Bool?
     var meetingUrl: String?
     var meetingLocked: Bool?
+    var meetingMadeByUserId: Int?
     var guestsWaiting: [VerbaAPICallGuest]?
     var guestsIn: [VerbaAPICallGuest]?
     var startedByUserId: Int?
@@ -967,6 +975,7 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
     var endedAt: String?
     var outcome: String?
     var presentUserIds: [Int]?
+    var joinedUserIds: [Int]?
     var silencedUserIds: [Int]?
     var invites: [VerbaAPICallInvite]?
     var canRecord: Bool?
@@ -1172,8 +1181,8 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/leave"), method: .post, body: json(isRingTimeout ? ["reason": "ring_timeout"] : [:])))
     }
 
-    func pingCall(_ callUlid: String) async throws {
-        _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post))
+    func pingCall(_ callUlid: String) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post), as: VerbaAPICallEnvelope.self).call
     }
 
     func inviteToCall(_ callUlid: String, userIDs: [Int]) async throws -> VerbaAPICall {
@@ -1517,8 +1526,12 @@ struct VerbaAPI: Sendable {
         return answer?["data"]?["reference"]?.string ?? answer?["reference"]?.string ?? ""
     }
 
-    func addToTicket(source: String, messageID: Int, reference: String, wholeThread: Bool) async throws -> String {
-        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(["ticket": reference, "whole_thread": wholeThread, "confirm_copy": true])))
+    func addToTicket(source: String, messageID: Int, reference: String, wholeThread: Bool, confirmsCopy: Bool) async throws -> String {
+        var fields: [String: Any] = ["ticket": reference, "whole_thread": wholeThread]
+        if confirmsCopy {
+            fields["confirm_copy"] = true
+        }
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(fields)))
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? reference
     }
 

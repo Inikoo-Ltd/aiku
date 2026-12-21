@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Deblocați ședința</string>
     <string name="verba_call_unpin">Anulați fixarea</string>
     <string name="verba_call_waiting_title">Așteaptă să intre</string>
+    <string name="verba_call_moved">Te-ai alăturat acestui apel în altă parte, așa că s-a mutat acolo.</string>
+    <string name="verba_call_answering_leaves">Dacă răspundeți, părăsiți apelul curent.</string>
+    <string name="verba_call_waiting_for_person">Se așteaptă revenirea lui %1$s…</string>
+    <string name="verba_call_dropped">Apelul s-a întrerupt. Intră din nou ca să continui.</string>
+    <string name="verba_call_unreachable">Verba nu a putut ajunge la apel. Verifică conexiunea, apoi reintră.</string>
+    <string name="verba_call_rejoin">Reintrați</string>
+    <string name="verba_call_back_to">Înapoi la apel</string>
+    <string name="verba_call_dismiss">Închide</string>
+    <string name="verba_call_person_calling">%1$s vă apelează</string>
+    <string name="verba_call_person_calling_meeting">%1$s vă cheamă într-o ședință</string>
+    <string name="verba_call_person_started">%1$s a început un apel</string>
+    <string name="verba_call_microphone">Microfon</string>
+    <string name="verba_call_noise_removal">Reducerea zgomotului</string>
+    <string name="verba_call_echo_removal">Anularea ecoului</string>
+    <string name="verba_call_automatic_volume">Volum automat</string>
+    <string name="verba_call_lock_note">Oaspeții care așteaptă sunt refuzați și nimeni nou nu poate cere să se alăture. Colegii se pot alătura în continuare.</string>
+    <string name="verba_call_locked_note">Blocată: nimeni nou nu poate cere să intre. Colegii pot intra în continuare.</string>
 </resources>

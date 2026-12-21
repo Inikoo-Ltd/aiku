@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">根据此消息新建工单</string>
     <string name="verba_ticket_subject">主题</string>
     <string name="verba_ticket_description">描述</string>
-    <string name="verba_ticket_private_note">此消息为私密消息。其内容将复制到工单中。</string>
     <string name="verba_ticket_create">创建工单</string>
     <string name="verba_ticket_created">工单已创建</string>
     <string name="verba_ticket_failed">工单未创建</string>
@@ -90,4 +89,11 @@
     <string name="verba_unsent_voice">语音消息未发送</string>
     <string name="verba_unsent_gif">GIF 未发送</string>
     <string name="verba_scheduled_change_text">更改文本</string>
+    <string name="verba_copy_continue">复制并继续</string>
+    <string name="verba_ticket_page">发生问题的页面</string>
+    <string name="verba_ticket_type">类型</string>
+    <string name="verba_ticket_kind">类型</string>
+    <string name="verba_ticket_module">模块</string>
+    <string name="verba_ticket_module_hint">aiku 的哪个部分</string>
+    <string name="verba_ticket_mute">为我静音此工单</string>
 </resources>

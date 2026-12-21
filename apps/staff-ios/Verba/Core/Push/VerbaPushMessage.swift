@@ -10,6 +10,7 @@ struct VerbaPushMessage: Equatable, Sendable {
     let messageID: Int?
     let callULID: String?
     let slackChannelID: Int?
+    let isMeeting: Bool
 
     init(userInfo: [AnyHashable: Any]) {
         type = Self.text(userInfo["type"])
@@ -18,6 +19,7 @@ struct VerbaPushMessage: Equatable, Sendable {
         messageID = Self.text(userInfo["message_id"]).flatMap { Int($0) }
         callULID = Self.text(userInfo["call"])
         slackChannelID = Self.text(userInfo["slack_channel"]).flatMap { Int($0) }
+        isMeeting = Self.text(userInfo["is_meeting"]) == "1"
     }
 
     var isVerba: Bool {
@@ -26,6 +28,10 @@ struct VerbaPushMessage: Equatable, Sendable {
 
     var isCall: Bool {
         type == Self.callType
+    }
+
+    var joinsMeeting: Bool {
+        isCall && isMeeting && (kind == "call" || kind == "meeting_started")
     }
 
     private static func text(_ value: Any?) -> String? {

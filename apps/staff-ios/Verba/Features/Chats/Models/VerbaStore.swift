@@ -62,6 +62,7 @@ final class VerbaStore {
     private(set) var directGaps: [String: VerbaAPIDirectGaps] = [:]
     private var slackIDByUserID: [Int: String]?
     var callsEnabled = true
+    private(set) var opsJoin: VerbaOpsJoin?
     var wallpaperPatterns: [VerbaAPIWallpaperPattern] = []
     private var isWallpaperSeasonSeen = false
     var wallpaperColours: [VerbaAPIWallpaperColour] = []
@@ -283,6 +284,7 @@ final class VerbaStore {
         }
         slackLiveChannels = ([desks?.slackLiveChannel].compactMap { $0 } + (desks?.slackLiveTeamChannels ?? [])).map { "private-\($0)" }
         callsEnabled = settings.callsEnabled ?? true
+        opsJoin = VerbaOpsJoin(settings.join)
         wallpaperPatterns = settings.wallpaper?.patterns ?? wallpaperPatterns
         isWallpaperSeasonSeen = false
         wallpaperColours = settings.wallpaper?.colours ?? wallpaperColours
@@ -1439,6 +1441,11 @@ final class VerbaStore {
         message.conversationULID.flatMap(chatID(forULID:)) ?? message.slackChannelID.flatMap(chatID(forSlackChannel:))
     }
 
+    func closedUntilJoined(_ chat: VerbaChat?) -> VerbaOpsJoin? {
+        guard let chat, chat.isWorkChat, let opsJoin, opsJoin.isClosed else { return nil }
+        return opsJoin
+    }
+
     func section(of chat: VerbaChat) -> VerbaSection {
         switch chat.kind {
         case .ops: .ops
@@ -2572,10 +2579,16 @@ final class VerbaStore {
             "subject": draft.subject,
             "description": draft.description,
             "priority": draft.priority,
-            "due_at": draft.dueDay,
-            "assignee_id": identity.remote(draft.assigneeID),
-            "confirm_copy": true,
         ]
+        if let dueDay = draft.dueDay {
+            fields["due_at"] = dueDay
+        }
+        if let assigneeID = draft.assigneeID {
+            fields["assignee_id"] = identity.remote(assigneeID)
+        }
+        if draft.confirmsCopy {
+            fields["confirm_copy"] = true
+        }
         if let department = draft.department {
             fields["department"] = department
         }
@@ -2583,8 +2596,8 @@ final class VerbaStore {
         return try await api.createTask(fields)
     }
 
-    func addToTicket(_ reference: String, messageID: Int, in chatID: String, wholeThread: Bool) async throws -> String {
-        try await api.addToTicket(source: recordSource(of: chatID), messageID: messageID, reference: reference, wholeThread: wholeThread)
+    func addToTicket(_ reference: String, messageID: Int, in chatID: String, wholeThread: Bool, confirmsCopy: Bool) async throws -> String {
+        try await api.addToTicket(source: recordSource(of: chatID), messageID: messageID, reference: reference, wholeThread: wholeThread, confirmsCopy: confirmsCopy)
     }
 
     func searchTickets(_ search: String) async throws -> [VerbaTicket] {

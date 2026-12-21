@@ -40,7 +40,8 @@ async function decline() {
         <span class="avatar"><PersonAvatar :name="details.caller" :url="details.avatar" :size="48" /></span>
         <span class="text" data-tauri-drag-region>
             <strong>{{ details.caller }}</strong>
-            <span>{{ details.kind === "video" ? t("Video call") : t("Voice call") }}<template v-if="details.place"> · {{ details.place }}</template></span>
+            <span>{{ details.isMeeting ? t("Meeting") : details.kind === "video" ? t("Video call") : t("Voice call") }}<template v-if="details.place"> · {{ details.place }}</template></span>
+            <span v-if="details.leavesCall">{{ t("Answering leaves your current call.") }}</span>
         </span>
         <span class="actions">
             <button type="button" class="round decline" :disabled="isBusy" :aria-label="t('Decline')" :title="t('Decline')" @click="decline"><Icon :icon="faPhoneSlash" /></button>

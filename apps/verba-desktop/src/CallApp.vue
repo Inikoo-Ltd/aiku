@@ -8,6 +8,8 @@ import CallWindow from "./components/CallWindow.vue"
 import { decodeFromUrl, type CallIntent } from "./desktop/callWindows"
 import { leaveMiniWindow } from "./desktop/miniWindow"
 import { t } from "./i18n"
+import type { VerbaSettings } from "./api/types"
+import { readEncrypted } from "./session/localVault"
 import { session, resumeSession } from "./session/session"
 import { calls, hangUp, joinMeetingByCode, receiveCallEvent, rejoin, startCallIn } from "./state/calls"
 import { reloadCoworkers, verba } from "./state/verba"
@@ -106,6 +108,7 @@ onMounted(async () => {
     }
     calls.myId = session.user.id
     verba.myId = session.user.id
+    verba.settings = await readEncrypted<VerbaSettings>("settings").catch(() => null)
     void reloadCoworkers().catch(() => undefined)
     void listen<StaffCall>("call:event", (event) => receiveCallEvent(event.payload))
     void listen<CallIntent>("call:intent", (event) => void runIntent(event.payload))

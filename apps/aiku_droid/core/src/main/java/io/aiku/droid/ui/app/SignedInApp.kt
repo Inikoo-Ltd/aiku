@@ -5,10 +5,13 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -233,6 +236,7 @@ import io.aiku.droid.ui.navigation.GoodsInReturnsRoute
 import io.aiku.droid.ui.navigation.GoodsOutBacklogRoute
 import io.aiku.droid.ui.navigation.HomeRoute
 import io.aiku.droid.ui.navigation.InboxRoute
+import io.aiku.droid.ui.navigation.VerbaCallRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
 import io.aiku.droid.ui.verba.VerbaHubLiveEffects
 import io.aiku.droid.ui.verba.LocalVerbaHub
@@ -240,7 +244,10 @@ import io.aiku.droid.ui.verba.LocalVerbaClient
 import io.aiku.droid.ui.verba.LocalVerbaDrafts
 import io.aiku.droid.ui.verba.LocalVerbaPhonePush
 import io.aiku.droid.ui.verba.VerbaPhonePush
+import io.aiku.droid.ui.verba.VerbaCallBar
 import io.aiku.droid.ui.verba.VerbaCallRules
+import io.aiku.droid.ui.verba.VerbaIncomingCallsHost
+import io.aiku.droid.ui.verba.isVerbaCallBarShown
 import io.aiku.droid.ui.verba.VerbaOngoingCall
 import io.aiku.droid.ui.verba.VerbaHubViewModel
 import io.aiku.droid.ui.verba.verbaDestinations
@@ -491,8 +498,12 @@ private fun WarehouseApp(
     LaunchedEffect(pendingLink) {
         container.appLinks.take()?.let(navigator::open)
     }
+    var hasReturnedToCall by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        VerbaOngoingCall.active.value?.takeIf { VerbaCallRules.isLive(it.state.value.phase) }?.let { navigator.open(it.route) }
+        if (!hasReturnedToCall) {
+            hasReturnedToCall = true
+            VerbaOngoingCall.active.value?.takeIf { VerbaCallRules.staysOpen(it.state.value.phase) }?.let { navigator.open(it.route) }
+        }
     }
     val pendingPush by container.pushInbox.pending.collectAsStateWithLifecycle()
     LaunchedEffect(pendingPush) {
@@ -595,14 +606,25 @@ private fun WarehouseApp(
         LocalLiveChannels provides container.liveUpdates,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            AppNavHost(
-                navController = navController,
-                container = container,
-                app = app,
-                warehouseId = selected?.id,
-                today = { clockingViewModel.state.value.today },
-                zone = { clockingViewModel.state.value.zone },
-            )
+            val hasCallBar = app.hasVerba && isVerbaCallBarShown()
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (hasCallBar) {
+                    VerbaCallBar()
+                }
+                Box(modifier = Modifier.weight(1f).then(if (hasCallBar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+                    AppNavHost(
+                        navController = navController,
+                        container = container,
+                        app = app,
+                        warehouseId = selected?.id,
+                        today = { clockingViewModel.state.value.today },
+                        zone = { clockingViewModel.state.value.zone },
+                    )
+                }
+            }
+            if (app.hasVerba) {
+                VerbaIncomingCallsHost(myId = session.userId, live = container.liveUpdates, front = container.verbaFront, modifier = Modifier.align(Alignment.TopCenter))
+            }
             ToastHost(
                 state = toasts,
                 modifier = Modifier
@@ -1170,7 +1192,12 @@ private class NavControllerNavigator(
             siblingApps.open(owner, route)
             return
         }
-        navController.navigate(route) { launchSingleTop = !(app == AikuApp.Verba && route is VerbaRoute) }
+        navController.navigate(route) {
+            launchSingleTop = !(app == AikuApp.Verba && route is VerbaRoute)
+            if (route is VerbaCallRoute) {
+                popUpTo<VerbaCallRoute> { inclusive = true }
+            }
+        }
     }
 
     override fun switchSection(route: Any) {

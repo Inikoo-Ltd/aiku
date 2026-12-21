@@ -1,47 +1,100 @@
 <script setup lang="ts">
-import { onMounted, ref } from "vue"
-import type { TeamReferendum, TeamRoom } from "../api/types"
-import { addTeamVoteOption, castTeamVote, firstProblemOf, loadTeamRoom, proposeTeamVote } from "../api/verba"
-import { dayOf } from "../state/messageText"
-import { phrase, t, tp } from "../i18n"
+import { computed, onMounted, ref, watch } from "vue"
+import type { Team, TeamOption, TeamReferendum, TeamRoom } from "../api/types"
+import { castTeamVote, firstProblemOf, loadTeamRoom, type TeamVoteKind } from "../api/verba"
+import { t } from "../i18n"
+import { faPlus } from "../icons"
+import { localeTag } from "../i18n"
+import Icon from "./Icon.vue"
+import TeamCrest from "./TeamCrest.vue"
+import TeamVoteDialog from "./TeamVoteDialog.vue"
 
-const props = defineProps<{ ulid: string }>()
+const props = defineProps<{ ulid: string, name: string, team?: Team | null }>()
 
 const room = ref<TeamRoom | null>(null)
-const newOption = ref<Record<number, string>>({})
 const problem = ref<string | null>(null)
+const votingOn = ref<number | null>(null)
+const proposal = ref<{ kind: TeamVoteKind, referendumId: number | null, organisation: { id: number, name: string } | null } | null>(null)
 
-const PHASES: Record<TeamReferendum["phase"], string> = { options: phrase("Collecting options"), voting: phrase("Voting"), counting: phrase("Counting"), decided: phrase("Decided") }
-const KINDS: Record<TeamReferendum["kind"], string> = { name: phrase("Team name"), crest: phrase("Team crest"), independence: phrase("Independence") }
+const shopsThatMayLeave = computed(() => (room.value?.organisations ?? []).filter((organisation) => organisation.can_propose_independence))
 
 async function load() {
+    const ulid = props.ulid
     try {
-        room.value = await loadTeamRoom(props.ulid)
+        const loaded = await loadTeamRoom(ulid)
+        if (ulid === props.ulid) {
+            room.value = loaded
+        }
     } catch (error) {
         problem.value = firstProblemOf(error)
     }
 }
 
-async function run(action: () => Promise<unknown>) {
+const canVote = (referendum: TeamReferendum) => referendum.phase === "voting" && referendum.may_vote
+
+async function vote(referendum: TeamReferendum, option: TeamOption) {
+    if (!canVote(referendum) || votingOn.value) {
+        return
+    }
     problem.value = null
+    votingOn.value = referendum.id
     try {
-        await action()
+        await castTeamVote(referendum.id, option.id)
         await load()
     } catch (error) {
         problem.value = firstProblemOf(error)
+    } finally {
+        votingOn.value = null
     }
 }
 
-function addOption(referendum: TeamReferendum) {
-    const value = (newOption.value[referendum.id] ?? "").trim()
-    if (!value) {
-        return
+const momentOf = (date: string | null | undefined) => (date ? new Date(date).toLocaleString(localeTag(), { weekday: "short", hour: "2-digit", minute: "2-digit" }) : "")
+
+const voteTitle = (referendum: TeamReferendum) => (referendum.kind === "name" ? t("New name") : referendum.kind === "crest" ? t("New crest") : t("Independence of :organisation", { organisation: referendum.organisation ?? "" }))
+
+function phaseLine(referendum: TeamReferendum): string {
+    if (referendum.phase === "options") {
+        return t("Adding options, voting starts :time", { time: momentOf(referendum.proposals_close_at) })
     }
-    newOption.value[referendum.id] = ""
-    void run(() => addTeamVoteOption(referendum.id, referendum.kind === "independence" ? { region: value } : { name: value }))
+    if (referendum.phase === "voting") {
+        return t("Voting, closes :time", { time: momentOf(referendum.votes_close_at) })
+    }
+    if (referendum.phase === "counting") {
+        return t("Counting the votes")
+    }
+    return {
+        won: t("Decided"),
+        tie: t("A tie: nothing changes"),
+        kept: t("Kept as it is"),
+        no_votes: t("Nobody voted: nothing changes"),
+        refused: t("Won, but could not be applied"),
+    }[referendum.outcome ?? "no_votes"]
+}
+
+function optionLabel(referendum: TeamReferendum, option: TeamOption): string {
+    if (option.is_keep) {
+        return referendum.kind === "independence" ? t("Stay together") : t("Keep as it is")
+    }
+    if (referendum.kind === "crest") {
+        return t("This crest")
+    }
+    if (referendum.kind === "independence") {
+        return t("Go independent as :name", { name: `${props.name} ${option.region ?? ""}`.trim() })
+    }
+    return option.name ?? ""
+}
+
+function saved() {
+    proposal.value = null
+    void load()
 }
 
 onMounted(load)
+watch(() => props.ulid, () => {
+    room.value = null
+    problem.value = null
+    void load()
+})
 </script>
 
 <template>
@@ -50,22 +103,27 @@ onMounted(load)
         <p v-if="!room && !problem" class="muted-text">{{ t("Loading…") }}</p>
         <template v-if="room">
             <strong>{{ t("Team votes") }}</strong>
-            <p class="muted-text">{{ t("Options are added for a day, then voting runs for a day. Most votes wins; a tie changes nothing.") }}</p>
-            <button v-if="room.can_propose.name" type="button" class="button" @click="run(() => proposeTeamVote(ulid, 'name'))">{{ t("Propose a new name") }}</button>
+            <p class="muted-text">{{ t("The team chooses its own name, crest and independence. Anyone proposes; for a day everyone adds options, then for a day everyone votes. Most votes wins, even with one vote; a tie changes nothing. Independence: only the people of that shop vote, and if it wins they get their own V·Team (e.g. :name UK), while this team stays for everyone.", { name }) }}</p>
             <article v-for="referendum in room.referendums" :key="referendum.id" class="referendum">
-                <span class="muted-text">{{ t(KINDS[referendum.kind]) }}{{ referendum.organisation ? ` · ${referendum.organisation.name}` : "" }} · {{ referendum.votes_close_at ? t(":phase until :day", { phase: t(PHASES[referendum.phase]), day: dayOf(referendum.votes_close_at) }) : t(PHASES[referendum.phase]) }}</span>
-                <div v-for="option in referendum.options" :key="option.id" class="option">
-                    <span>{{ option.is_keep ? t("Keep as it is") : option.name || option.region || t("Crest") }}</span>
-                    <span class="muted-text">{{ tp(":count vote", ":count votes", option.votes) }}</span>
-                    <button v-if="referendum.may_vote" type="button" class="button" :class="{ primary: referendum.my_option_id === option.id }" @click="run(() => castTeamVote(referendum.id, option.id))">{{ referendum.my_option_id === option.id ? t("Your vote") : t("Vote") }}</button>
-                </div>
-                <form v-if="referendum.can_add_option && referendum.kind !== 'crest'" class="add" @submit.prevent="addOption(referendum)">
-                    <input v-model="newOption[referendum.id]" :placeholder="referendum.kind === 'independence' ? t('Region') : t('Suggest a name')" maxlength="64">
-                    <button type="submit" class="button">{{ t("Add") }}</button>
-                </form>
+                <strong>{{ voteTitle(referendum) }}</strong>
+                <span class="muted-text">{{ phaseLine(referendum) }}<template v-if="referendum.proposer"> · {{ t("proposed by :name", { name: referendum.proposer }) }}</template></span>
+                <button v-for="option in referendum.options" :key="option.id" type="button" class="option" :class="{ chosen: referendum.my_option_id === option.id || referendum.winning_option_id === option.id }" :disabled="!canVote(referendum) || votingOn === referendum.id" :aria-pressed="referendum.my_option_id === option.id" @click="vote(referendum, option)">
+                    <TeamCrest v-if="referendum.kind === 'crest' && !option.is_keep" :name="name" :crest="option.crest" :logo="option.logo" :size="24" />
+                    <span class="label">{{ optionLabel(referendum, option) }}</span>
+                    <span v-if="referendum.my_option_id === option.id" class="mine">{{ t("Your vote") }}</span>
+                    <span v-if="referendum.phase !== 'options'" class="muted-text">{{ option.votes }}</span>
+                </button>
+                <button v-if="referendum.can_add_option" type="button" class="button add" @click="proposal = { kind: referendum.kind, referendumId: referendum.id, organisation: null }"><Icon :icon="faPlus" /> {{ t("Add an option") }}</button>
+                <p v-if="!referendum.may_vote && referendum.kind === 'independence' && referendum.phase !== 'decided'" class="muted-text">{{ t("Only people working at :organisation vote on this", { organisation: referendum.organisation ?? "" }) }}</p>
             </article>
             <p v-if="!room.referendums.length" class="muted-text">{{ t("No votes right now.") }}</p>
+            <div class="proposals">
+                <button v-if="room.can_propose.name" type="button" class="button" @click="proposal = { kind: 'name', referendumId: null, organisation: null }"><Icon :icon="faPlus" /> {{ t("Propose a name") }}</button>
+                <button v-if="room.can_propose.crest" type="button" class="button" @click="proposal = { kind: 'crest', referendumId: null, organisation: null }"><Icon :icon="faPlus" /> {{ t("Propose a crest") }}</button>
+                <button v-for="organisation in shopsThatMayLeave" :key="organisation.id" type="button" class="button" @click="proposal = { kind: 'independence', referendumId: null, organisation }"><Icon :icon="faPlus" /> {{ t("Propose independence for :organisation", { organisation: organisation.name }) }}</button>
+            </div>
         </template>
+        <TeamVoteDialog v-if="proposal" :kind="proposal.kind" :ulid="ulid" :team-name="name" :team-crest="team?.crest" :crest-icons="room?.crest_icons ?? []" :referendum-id="proposal.referendumId" :organisation="proposal.organisation" @close="proposal = null" @saved="saved" />
     </div>
 </template>
 
@@ -76,10 +134,14 @@ onMounted(load)
     gap: 8px;
 }
 
+.team-room p {
+    margin: 0;
+}
+
 .referendum {
     border: 1px solid var(--chat-line);
     border-radius: 8px;
-    padding: 8px 10px;
+    padding: 10px;
     display: flex;
     flex-direction: column;
     gap: 6px;
@@ -89,22 +151,42 @@ onMounted(load)
     display: flex;
     gap: 8px;
     align-items: center;
+    padding: 7px 10px;
+    border: 1px solid var(--chat-line);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
     font-size: 14px;
+    text-align: left;
 }
 
-.option span:first-child {
+.option:not(:disabled):hover {
+    border-color: var(--desk-accent);
+}
+
+.option.chosen {
+    border-color: var(--desk-accent);
+    background: color-mix(in srgb, var(--desk-accent) 10%, var(--surface));
+}
+
+.label {
     flex: 1;
+    min-width: 0;
+}
+
+.mine {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--desk-accent);
 }
 
 .add {
-    display: flex;
-    gap: 6px;
+    align-self: flex-start;
 }
 
-.add input {
-    flex: 1;
-    border: 1px solid var(--chat-line-strong);
-    border-radius: 8px;
-    padding: 5px 8px;
+.proposals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 </style>

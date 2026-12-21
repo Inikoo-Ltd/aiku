@@ -314,6 +314,13 @@ fun VerbaContextChatScreen(container: AppContainer, contextType: String, context
     var problem by remember { mutableStateOf<io.aiku.droid.ui.goodsout.GoodsOutProblem?>(null) }
     var attempt by remember { mutableStateOf(0) }
     val opened = ulid
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    if (VerbaJoinRules.isOpsClosed(contextType, hub.settings?.join)) {
+        AppScreen(header = { AppHeader(title = reference) }, activeTab = MainTab.Verba, contentPadding = PaddingValues(vertical = 16.dp)) {
+            VerbaOpsClosedNotice(join = hub.settings?.join)
+        }
+        return
+    }
     if (opened == null) {
         androidx.compose.runtime.LaunchedEffect(contextType, contextId, attempt) {
             when (val result = container.verbaClient.openContext(contextType, contextId)) {

@@ -42,9 +42,68 @@ enum VerbaCallDataMode: String, CaseIterable, Sendable {
     }
 }
 
+struct VerbaMicrophoneCleaning: Codable, Hashable, Sendable {
+    var removesNoise = true
+    var removesEcho = true
+    var evensVolume = true
+
+    enum Part: CaseIterable, Sendable {
+        case noise, echo, volume
+
+        var title: String {
+            switch self {
+            case .noise: "Noise suppression"
+            case .echo: "Echo cancellation"
+            case .volume: "Automatic volume"
+            }
+        }
+    }
+
+    private static let key = "verba.call.microphoneCleaning"
+
+    subscript(part: Part) -> Bool {
+        get {
+            switch part {
+            case .noise: removesNoise
+            case .echo: removesEcho
+            case .volume: evensVolume
+            }
+        }
+        set {
+            switch part {
+            case .noise: removesNoise = newValue
+            case .echo: removesEcho = newValue
+            case .volume: evensVolume = newValue
+            }
+        }
+    }
+
+    static var remembered: VerbaMicrophoneCleaning {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(VerbaMicrophoneCleaning.self, from: $0) } ?? VerbaMicrophoneCleaning()
+    }
+
+    func remember() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: Self.key)
+    }
+
+    var captureOptions: AudioCaptureOptions {
+        AudioCaptureOptions(echoCancellation: removesEcho, autoGainControl: evensVolume, noiseSuppression: removesNoise)
+    }
+
+    var processingOptions: AudioProcessingOptions {
+        AudioProcessingOptions(echoCancellation: removesEcho, autoGainControl: evensVolume, noiseSuppression: removesNoise)
+    }
+}
+
+enum VerbaCallLoss: Hashable, Sendable {
+    case movedElsewhere
+    case takenOut
+    case connection
+}
+
 struct VerbaCallRoomEvents: Sendable {
     let changed: @MainActor @Sendable () -> Void
-    let disconnected: @MainActor @Sendable () -> Void
+    let disconnected: @MainActor @Sendable (VerbaCallLoss) -> Void
     let chat: @MainActor @Sendable (_ identity: String, _ name: String, _ text: String) -> Void
     let mark: @MainActor @Sendable (_ identity: String, _ name: String, _ mark: VerbaCallMark) -> Void
     let backgroundFailed: @MainActor @Sendable () -> Void
@@ -60,7 +119,7 @@ final class VerbaCallRoom {
     private let events: VerbaCallRoomEvents
     private var appliedQuality: [String: VideoQuality] = [:]
     private var backgroundProcessor: VerbaCallBackgroundProcessor?
-    private var cameraWork: Task<Void, Never>?
+    private var cameraWork: Task<Bool, Never>?
 
     init(events: VerbaCallRoomEvents) {
         self.events = events
@@ -80,29 +139,56 @@ final class VerbaCallRoom {
         !room.remoteParticipants.isEmpty
     }
 
-    func setMicrophone(isOn: Bool) async {
-        _ = try? await room.localParticipant.setMicrophone(enabled: isOn)
+    var isReconnecting: Bool {
+        room.connectionState == .reconnecting
     }
 
-    func setCamera(isOn: Bool, dataMode: VerbaCallDataMode = .auto) async {
+    func setMicrophone(isOn: Bool) async {
+        let wasPublished = room.localParticipant.firstAudioPublication != nil
+        let cleaning = VerbaMicrophoneCleaning.remembered
+        _ = try? await room.localParticipant.setMicrophone(enabled: isOn, captureOptions: cleaning.captureOptions)
+        if isOn, wasPublished {
+            await apply(cleaning)
+        }
+    }
+
+    func apply(_ cleaning: VerbaMicrophoneCleaning) async {
+        guard let track = room.localParticipant.firstAudioPublication?.track as? LocalAudioTrack else { return }
+        let options = cleaning.processingOptions
+        await Task.detached {
+            _ = try? track.setAudioProcessingOptions(options)
+        }.value
+    }
+
+    @discardableResult
+    func setCamera(isOn: Bool, dataMode: VerbaCallDataMode = .auto) async -> Bool {
         let previous = cameraWork
         let work = Task {
-            await previous?.value
-            await applyCamera(isOn: isOn, dataMode: dataMode)
+            _ = await previous?.value
+            return await applyCamera(isOn: isOn, dataMode: dataMode)
         }
         cameraWork = work
-        await work.value
+        return await work.value
     }
 
-    private func applyCamera(isOn: Bool, dataMode: VerbaCallDataMode) async {
+    private func applyCamera(isOn: Bool, dataMode: VerbaCallDataMode) async -> Bool {
         let participant = room.localParticipant
         guard isOn, dataMode != .audio, participant.firstCameraPublication == nil else {
-            _ = try? await participant.setCamera(enabled: isOn && dataMode != .audio)
-            return
+            do {
+                _ = try await participant.setCamera(enabled: isOn && dataMode != .audio)
+                return true
+            } catch {
+                return false
+            }
         }
         let options = dataMode == .low ? CameraCaptureOptions(dimensions: .h360_169, fps: 15) : nil
         let track = await LocalVideoTrack.createCameraTrack(options: options, processor: backgroundProcessor)
-        _ = try? await participant.publish(videoTrack: track)
+        do {
+            _ = try await participant.publish(videoTrack: track)
+            return true
+        } catch {
+            return false
+        }
     }
 
     func setBackground(_ effect: VerbaCallBackgroundEffect?) {
@@ -219,7 +305,13 @@ private final class VerbaCallRoomListener: NSObject, RoomDelegate, @unchecked Se
 
     func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
         let disconnected = events.disconnected
-        Task { @MainActor in disconnected() }
+        let loss: VerbaCallLoss
+        switch error?.type {
+        case .some(.duplicateIdentity): loss = .movedElsewhere
+        case .some(.participantRemoved), .some(.roomDeleted): loss = .takenOut
+        default: loss = .connection
+        }
+        Task { @MainActor in disconnected(loss) }
     }
 
     func room(_ room: Room, participantDidConnect participant: RemoteParticipant) {

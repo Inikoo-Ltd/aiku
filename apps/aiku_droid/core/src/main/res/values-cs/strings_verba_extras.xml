@@ -270,4 +270,8 @@
     <string name="verba_format_code">Kód</string>
     <string name="verba_format_code_block">Blok kódu</string>
     <string name="verba_mention_someone">Zmínit někoho</string>
+    <string name="verba_desk_change_description">Změnit popis</string>
+    <string name="verba_desk_description_changed">Popis změněn</string>
+    <string name="verba_ops_closed_title">Připojte svůj Slack k Verbě a používejte V·Ops</string>
+    <string name="verba_ops_closed_body">Zprávy a tlačítka úkolů se znovu otevřou, jakmile se připojíte. Trvá to minutu.</string>
 </resources>

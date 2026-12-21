@@ -150,4 +150,21 @@
     <string name="verba_call_unlock">Odemknout schůzku</string>
     <string name="verba_call_unpin">Odepnout</string>
     <string name="verba_call_waiting_title">Čekají na připojení</string>
+    <string name="verba_call_moved">Připojili jste se k tomuto hovoru jinde, takže se přesunul tam.</string>
+    <string name="verba_call_answering_leaves">Přijetím opustíte svůj současný hovor.</string>
+    <string name="verba_call_waiting_for_person">Čeká se, až se %1$s vrátí…</string>
+    <string name="verba_call_dropped">Hovor se přerušil. Připojte se znovu a pokračujte.</string>
+    <string name="verba_call_unreachable">Verba se nemohla k hovoru připojit. Zkontrolujte připojení a připojte se znovu.</string>
+    <string name="verba_call_rejoin">Připojit se znovu</string>
+    <string name="verba_call_back_to">Zpět k hovoru</string>
+    <string name="verba_call_dismiss">Propustit</string>
+    <string name="verba_call_person_calling">%1$s vám volá</string>
+    <string name="verba_call_person_calling_meeting">%1$s vás volá na schůzku</string>
+    <string name="verba_call_person_started">%1$s zahájil(a) hovor</string>
+    <string name="verba_call_microphone">Mikrofon</string>
+    <string name="verba_call_noise_removal">Potlačení hluku</string>
+    <string name="verba_call_echo_removal">Potlačení ozvěny</string>
+    <string name="verba_call_automatic_volume">Automatická hlasitost</string>
+    <string name="verba_call_lock_note">Čekající hosté budou odmítnuti a nikdo nový nemůže požádat o připojení. Kolegové se stále mohou připojit.</string>
+    <string name="verba_call_locked_note">Uzamčeno: nikdo nový nemůže požádat o připojení. Kolegové se stále mohou připojit.</string>
 </resources>

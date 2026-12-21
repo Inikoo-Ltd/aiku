@@ -439,18 +439,35 @@ export const remindAboutSlack = (channelId: number, ts: string, remindAt: string
 
 export const loadMessageDraft = (source: MessageSource, messageId: number) => apiRequest<MessageDraft>("GET", `verba/message-records/${source}/${messageId}/draft`)
 
-export const raiseTicketFromMessage = (source: MessageSource, messageId: number, fields: { subject: string, description: string, priority?: string, module?: string }) =>
-    apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket`, { ...fields, confirm_copy: 1 })
+export interface TicketFields {
+    subject: string
+    description: string
+    priority: string
+    type: string
+    kind: string
+    module: string
+    referenceUrl: string
+    isMutedForMe: boolean
+    pictures: File[]
+}
 
-export const addMessageToTicket = (source: MessageSource, messageId: number, ticketReference: string) =>
-    apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket-comment`, { ticket: ticketReference, confirm_copy: 1 })
+export function raiseTicketFromMessage(source: MessageSource, messageId: number, fields: TicketFields, isCopyConfirmed: boolean) {
+    const form = new FormData()
+    const values = { subject: fields.subject, description: fields.description, priority: fields.priority, type: fields.type, kind: fields.kind, module: fields.module, reference_url: fields.referenceUrl, reporter_muted: fields.isMutedForMe ? "1" : "", confirm_copy: isCopyConfirmed ? "1" : "" }
+    Object.entries(values).forEach(([key, value]) => value && form.append(key, value))
+    fields.pictures.forEach((picture) => form.append("images[]", picture, picture.name))
+    return apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket`, form)
+}
+
+export const addMessageToTicket = (source: MessageSource, messageId: number, ticketReference: string, isWholeThread: boolean, isCopyConfirmed: boolean) =>
+    apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket-comment`, { ticket: ticketReference, whole_thread: isWholeThread || undefined, confirm_copy: isCopyConfirmed || undefined })
 
 export const searchTickets = (query: string) => apiRequest<TicketMatch[]>("GET", `verba/tickets/search?search=${encodeURIComponent(query)}`)
 
 export const loadTaskOptions = () => apiRequest<TaskOptions>("GET", "verba/tasks/options")
 
-export const createTaskFromMessage = (source: MessageSource, messageId: number, fields: { subject: string, description: string, assignee_id?: number | null, department?: string | null, priority?: string, due_at?: string | null }) =>
-    apiRequest<{ data: { reference: string } }>("POST", "verba/tasks", { ...fields, [source === "slack" ? "source_slack_message_id" : "source_message_id"]: messageId, confirm_copy: 1 }).then((response) => response.data)
+export const createTaskFromMessage = (source: MessageSource, messageId: number, fields: { subject: string, description: string, assignee_id?: number | null, department?: string | null, priority?: string, due_at?: string | null }, isCopyConfirmed: boolean) =>
+    apiRequest<{ data: { reference: string } }>("POST", "verba/tasks", { ...fields, [source === "slack" ? "source_slack_message_id" : "source_message_id"]: messageId, confirm_copy: isCopyConfirmed || undefined }).then((response) => response.data)
 
 export const loadSlackDesks = () => apiRequest<{ data: SlackDesks }>("GET", "verba/slack-desks").then((response) => response.data)
 
@@ -494,10 +511,25 @@ export const setChatWallpaper = (target: { conversation_ulid?: string, slack_cha
 
 export const loadTeamRoom = (ulid: string) => apiRequest<TeamRoom>("GET", `verba/conversations/${ulid}/team-room`)
 
-export const proposeTeamVote = (ulid: string, kind: "name" | "crest" | "independence", organisationId?: number) =>
-    apiRequest<unknown>("POST", `verba/conversations/${ulid}/team-votes`, { kind, organisation_id: organisationId })
+export type TeamVoteKind = "name" | "crest" | "independence"
 
-export const addTeamVoteOption = (referendumId: number, fields: Record<string, unknown>) => apiRequest<unknown>("POST", `verba/team-votes/${referendumId}/options`, fields)
+export type TeamVoteOption = { name: string } | { region: string } | { crest: { colour: string, icon: string | null, initials: string | null }, logo: File | null }
+
+function teamVoteBody(option: TeamVoteOption, extra: Record<string, string | number | undefined> = {}) {
+    if (!("crest" in option) || !option.logo) {
+        return { ...extra, ...("crest" in option ? { crest: option.crest } : option) }
+    }
+    const form = new FormData()
+    const values = { ...extra, "crest[colour]": option.crest.colour, "crest[icon]": option.crest.icon, "crest[initials]": option.crest.initials }
+    Object.entries(values).forEach(([key, value]) => value && form.append(key, String(value)))
+    form.append("logo", option.logo, option.logo.name)
+    return form
+}
+
+export const proposeTeamVote = (ulid: string, kind: TeamVoteKind, option: TeamVoteOption, organisationId?: number) =>
+    apiRequest<unknown>("POST", `verba/conversations/${ulid}/team-votes`, teamVoteBody(option, { kind, organisation_id: organisationId }))
+
+export const addTeamVoteOption = (referendumId: number, option: TeamVoteOption) => apiRequest<unknown>("POST", `verba/team-votes/${referendumId}/options`, teamVoteBody(option))
 
 export const castTeamVote = (referendumId: number, optionId: number) => apiRequest<unknown>("POST", `verba/team-votes/${referendumId}/vote`, { option_id: optionId })
 
@@ -580,6 +612,9 @@ export const createPublicDesk = (name: string, description?: string) => apiReque
 
 export const changeDesk = (channelId: number, operation: "join" | "leave" | "rename" | "topic" | "purpose" | "archive", value?: string) =>
     apiRequest<{ ok: boolean, member_count?: number }>("PATCH", `verba/slack/${channelId}/channel`, { operation, name: operation === "rename" ? value : undefined, text: operation === "topic" || operation === "purpose" ? value : undefined })
+
+export const addPeopleToDesk = (channelId: number, slackUserIds: string[]) =>
+    apiRequest<{ ok: boolean, member_count?: number }>("PATCH", `verba/slack/${channelId}/channel`, { operation: "invite", slack_user_ids: slackUserIds })
 
 export const markSlackRead = (channelId: number) => apiRequest<unknown>("POST", `verba/slack/${channelId}/read`, {})
 

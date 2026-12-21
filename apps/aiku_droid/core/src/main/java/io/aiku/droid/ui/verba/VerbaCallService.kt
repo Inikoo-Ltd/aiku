@@ -113,6 +113,7 @@ class VerbaCallService : Service() {
             putExtra(PushData.CONVERSATION, engine.conversationUlid)
             putExtra(PushData.TITLE, engine.title)
             putExtra(PushData.IS_VIDEO, if (engine.state.value.isVideo) "1" else "0")
+            putExtra(PushData.IS_MEETING, if (engine.isMeeting) "1" else "0")
             putExtra(PushData.VERBA_ACTION, PushData.ACTION_RETURN)
         }
         return PendingIntent.getActivity(this, engine.callUlid.hashCode(), intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

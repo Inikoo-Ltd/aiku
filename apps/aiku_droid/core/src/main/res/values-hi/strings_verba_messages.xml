@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">इस संदेश से नया टिकट</string>
     <string name="verba_ticket_subject">विषय</string>
     <string name="verba_ticket_description">विवरण</string>
-    <string name="verba_ticket_private_note">यह संदेश निजी है। इसका टेक्स्ट टिकट में कॉपी किया जाएगा।</string>
     <string name="verba_ticket_create">टिकट बनाएँ</string>
     <string name="verba_ticket_created">टिकट बनाया गया</string>
     <string name="verba_ticket_failed">टिकट नहीं बना</string>
@@ -90,4 +89,11 @@
     <string name="verba_unsent_voice">वॉइस नोट नहीं भेजा गया</string>
     <string name="verba_unsent_gif">GIF नहीं भेजा गया</string>
     <string name="verba_scheduled_change_text">टेक्स्ट बदलें</string>
+    <string name="verba_copy_continue">कॉपी करें और जारी रखें</string>
+    <string name="verba_ticket_page">वह पेज जहाँ यह होता है</string>
+    <string name="verba_ticket_type">प्रकार</string>
+    <string name="verba_ticket_kind">प्रकार</string>
+    <string name="verba_ticket_module">मॉड्यूल</string>
+    <string name="verba_ticket_module_hint">aiku का कौन सा भाग</string>
+    <string name="verba_ticket_mute">मेरे लिए यह टिकट म्यूट करें</string>
 </resources>

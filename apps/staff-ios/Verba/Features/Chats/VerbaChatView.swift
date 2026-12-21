@@ -45,72 +45,10 @@ struct VerbaChatView: View {
             tabs(chat)
             switch tab {
             case .messages:
-                messageList(chat)
-                if let typing = store.typingLine(in: chatID) {
-                    Text(verbatim: typing)
-                        .font(.system(size: 12).italic())
-                        .foregroundStyle(VerbaColor.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 2)
-                        .accessibilityAddTraits(.updatesFrequently)
-                }
-                if let note = store.directSlackNote(of: chatID) {
-                    Label(note, systemImage: "number")
-                        .font(.system(size: 12))
-                        .foregroundStyle(VerbaColor.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 2)
-                }
-                if let gaps = store.directGaps[chatID] {
-                    VerbaDirectGapsNotice(chatID: chatID, gaps: gaps)
-                }
-                if let chat, chat.kind == .slackDirect, chat.isArchived == false, let personID = chat.otherPersonID {
-                    VerbaOutsideHoursNotice(personID: personID, name: store.title(of: chat))
-                } else if let chat, let personID = chat.directPersonID {
-                    VerbaOutsideHoursNotice(personID: personID, name: store.title(of: chat), showsLeave: false)
-                }
-                if chat?.kind == .alerts {
-                    alertsFooter
-                } else if chat?.isArchived == true, chat?.isSlack == true {
-                    HStack(spacing: 8) {
-                        Image(systemName: "archivebox")
-                        Text("Archived")
-                    }
-                    .font(.system(size: 14))
-                    .foregroundStyle(VerbaColor.muted)
-                    .frame(maxWidth: .infinity, minHeight: 44)
+                if let join = store.closedUntilJoined(chat) {
+                    VerbaOpsJoinNotice(join: join)
                 } else {
-                    VerbaComposer(
-                        placeholder: L10n.format("Message %@", composerName(chat)),
-                        draft: $work.text,
-                        replyingTo: $work.quote,
-                        onPolish: polishAction,
-                        isPolishing: isPolishing,
-                        polishTitle: settings.composerMode.title,
-                        isFocused: $isComposing,
-                        onSendLater: {
-                            openSendLater()
-                        },
-                        onAttach: { sheet = .attach },
-                        onEmoji: { sheet = .emoji },
-                        onGif: { sheet = .gif },
-                        mentionCandidates: mentionCandidates(chat),
-                        pendingFiles: $work.files,
-                        quickReplies: chat?.isDesk == true ? [] : VerbaQuickReplies.replies(to: lastMessageFromOthers()),
-                        onQuickReply: { reply in
-                            work.text += (work.text.isEmpty ? "" : " ") + L10n.text(reply)
-                            isComposing = true
-                        },
-                        onSendVoice: voiceAction,
-                        slackPeople: store.mentionables(in: chatID, parentID: parentID),
-                        chosenMentions: $work.mentions,
-                        textLimit: store.textLimit(in: chatID, parentID: parentID),
-                        fileLimit: store.fileCountLimit(in: chatID, parentID: parentID)
-                    ) {
-                        sendDraft()
-                    }
+                    messagesTab(chat)
                 }
             case .files:
                 VerbaChatFilesView(chatID: chatID)
@@ -208,6 +146,77 @@ struct VerbaChatView: View {
             }
             store.closedChat(chatID)
             store.releaseKeptUnread(chatID)
+        }
+    }
+
+    @ViewBuilder
+    private func messagesTab(_ chat: VerbaChat?) -> some View {
+        messageList(chat)
+        if let typing = store.typingLine(in: chatID) {
+            Text(verbatim: typing)
+                .font(.system(size: 12).italic())
+                .foregroundStyle(VerbaColor.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 2)
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+        if let note = store.directSlackNote(of: chatID) {
+            Label(note, systemImage: "number")
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.muted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 2)
+        }
+        if let gaps = store.directGaps[chatID] {
+            VerbaDirectGapsNotice(chatID: chatID, gaps: gaps)
+        }
+        if let chat, chat.kind == .slackDirect, chat.isArchived == false, let personID = chat.otherPersonID {
+            VerbaOutsideHoursNotice(personID: personID, name: store.title(of: chat))
+        } else if let chat, let personID = chat.directPersonID {
+            VerbaOutsideHoursNotice(personID: personID, name: store.title(of: chat), showsLeave: false)
+        }
+        if chat?.kind == .alerts {
+            alertsFooter
+        } else if chat?.isArchived == true, chat?.isSlack == true {
+            HStack(spacing: 8) {
+                Image(systemName: "archivebox")
+                Text("Archived")
+            }
+            .font(.system(size: 14))
+            .foregroundStyle(VerbaColor.muted)
+            .frame(maxWidth: .infinity, minHeight: 44)
+        } else {
+            VerbaComposer(
+                placeholder: L10n.format("Message %@", composerName(chat)),
+                draft: $work.text,
+                replyingTo: $work.quote,
+                onPolish: polishAction,
+                isPolishing: isPolishing,
+                polishTitle: settings.composerMode.title,
+                isFocused: $isComposing,
+                onSendLater: {
+                    openSendLater()
+                },
+                onAttach: { sheet = .attach },
+                onEmoji: { sheet = .emoji },
+                onGif: { sheet = .gif },
+                mentionCandidates: mentionCandidates(chat),
+                pendingFiles: $work.files,
+                quickReplies: chat?.isDesk == true ? [] : VerbaQuickReplies.replies(to: lastMessageFromOthers()),
+                onQuickReply: { reply in
+                    work.text += (work.text.isEmpty ? "" : " ") + L10n.text(reply)
+                    isComposing = true
+                },
+                onSendVoice: voiceAction,
+                slackPeople: store.mentionables(in: chatID, parentID: parentID),
+                chosenMentions: $work.mentions,
+                textLimit: store.textLimit(in: chatID, parentID: parentID),
+                fileLimit: store.fileCountLimit(in: chatID, parentID: parentID)
+            ) {
+                sendDraft()
+            }
         }
     }
 

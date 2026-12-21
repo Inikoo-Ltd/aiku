@@ -9,6 +9,50 @@ struct VerbaChatTask: Hashable, Sendable {
     var recordURL: URL?
 }
 
+struct VerbaOpsJoin: Hashable, Sendable {
+    static let workContexts: Set<String> = ["StaffTask", "Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote", "Ticket"]
+
+    let isClosed: Bool
+    let webURL: URL?
+
+    init?(_ join: VerbaAPIJoin?) {
+        guard let join, let ops = join.ops, ops != .null else { return nil }
+        isClosed = join.deadlinePassed ?? false
+        webURL = join.webUrl.flatMap(URL.init(string:))
+    }
+}
+
+struct VerbaOpsJoinNotice: View {
+    let join: VerbaOpsJoin
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        VStack(spacing: 12) {
+            Spacer()
+            Image(systemName: "lock")
+                .font(.system(size: 30))
+                .foregroundStyle(VerbaColor.badge)
+                .accessibilityHidden(true)
+            Text(L10n.text("Connect your Slack to Verba to use V·Ops"))
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(VerbaColor.text)
+            Text(L10n.text("Messages and task buttons open again as soon as you connect. It takes a minute."))
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.muted)
+            if let webURL = join.webURL {
+                VerbaPrimaryButton(title: "Join on the web", systemImage: "arrow.up.right.square", isCompact: true) {
+                    openURL(webURL)
+                }
+                .accessibilityIdentifier("verba.ops.join")
+            }
+            Spacer()
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
 struct VerbaOpsContextStrip: View {
     let label: String
     let url: URL?

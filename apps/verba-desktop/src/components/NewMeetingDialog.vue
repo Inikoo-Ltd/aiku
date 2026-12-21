@@ -4,7 +4,7 @@ import { createMeeting } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import { t, tp } from "../i18n"
 import { faCheck, faLink, faTimes, faVideo } from "../icons"
-import { joinMeetingByCode } from "../state/calls"
+import { joinMeetingByCode, rememberMadeMeeting } from "../state/calls"
 import { isOnline, isQuiet, verba, personName } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -46,7 +46,10 @@ function add(id: number) {
 const remove = (id: number) => (pickedIds.value = pickedIds.value.filter((pickedId) => pickedId !== id))
 
 async function ensureMeeting() {
-    meeting.value ??= await createMeeting(title.value.trim() || undefined)
+    if (!meeting.value) {
+        meeting.value = await createMeeting(title.value.trim() || undefined)
+        rememberMadeMeeting(meeting.value.code)
+    }
     return meeting.value
 }
 
