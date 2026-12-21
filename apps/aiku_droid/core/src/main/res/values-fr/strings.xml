@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Marquer %1$s comme retourné ?</string>
     <string name="goodsin_sheet_checked_note">Comptez en SKO (cartons). Les achats traitent les écarts : recomptage, erreur d\'unité, réclamation fournisseur ou excédent accepté.</string>
     <string name="goodsin_sheet_checked_title">%1$s · quantité vérifiée</string>
+    <string name="goodsin_surplus_title">Plus que ce que la livraison a envoyé</string>
+    <string name="goodsin_surplus_body">%1$s : cela fait %2$s, soit %3$s de plus que ce que la livraison a envoyé. Est-ce du stock supplémentaire arrivé ? Pour déplacer du stock vers un autre emplacement, utilisez Déplacer le stock, ne le rangez pas à nouveau.</string>
+    <string name="goodsin_surplus_confirm">Oui, stock supplémentaire</string>
+    <string name="goodsin_close_delivery">Clôturer le bon de livraison</string>
+    <string name="goodsin_close_differences">Ces lignes diffèrent de ce qui a été envoyé. Vérifiez-les avant de clôturer.</string>
+    <string name="goodsin_close_acknowledge">J’ai vérifié ces lignes</string>
+    <string name="goodsin_close_no_differences">Chaque ligne a été reçue comme envoyée.</string>
+    <string name="goodsin_close_note">La clôture réceptionne la livraison et lance son calcul des coûts.</string>
     <string name="goodsin_sort_dispatched_date">Date d\'expédition</string>
     <string name="goodsin_sort_items">Articles</string>
     <string name="goodsin_sort_newest">Plus récents d\'abord</string>

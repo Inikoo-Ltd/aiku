@@ -33,6 +33,7 @@ import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AlertTone
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.AppScreen
+import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.DetailCard
@@ -84,6 +85,7 @@ private sealed interface DeliverySheet {
     data class ChecklistResult(val key: String) : DeliverySheet
     data object More : DeliverySheet
     data object ConfirmCheckAll : DeliverySheet
+    data object Close : DeliverySheet
     data class ConfirmUnreceive(val action: DeliveryNoteAction) : DeliverySheet
     data class ConfirmCancel(val action: DeliveryNoteAction) : DeliverySheet
     data class AddExtra(val scanned: ScannedExtra?) : DeliverySheet
@@ -141,6 +143,7 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
     val unreceive = delivery.action(GoodsInActionKey.UNRECEIVE)
     val cancel = delivery.action(GoodsInActionKey.CANCEL)
     val addItem = delivery.action(GoodsInActionKey.ADD_ITEM)
+    val close = delivery.action(GoodsInActionKey.CLOSE)
     val closeSheet: () -> Unit = {
         sheet = null
         sheetProblem = null
@@ -194,6 +197,19 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
         viewModel.scanOutcomeHandled()
     }
 
+    LaunchedEffect(state.shouldOfferClose, sheet) {
+        if (state.shouldOfferClose && sheet == null) {
+            viewModel.closeOffered()
+            openSheet(DeliverySheet.Close)
+        }
+    }
+    LaunchedEffect(close == null, sheet) {
+        if (close == null && sheet == DeliverySheet.Close) {
+            sheetProblem?.let { toasts.show(it, ToastKind.Info) }
+            closeSheet()
+        }
+    }
+
     AppScreen(
         header = {
             AppHeader(
@@ -220,6 +236,7 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
             onReceive = viewModel::receive,
             onCheckAll = { openSheet(DeliverySheet.ConfirmCheckAll) },
             onPlace = openPlace,
+            onClose = { openSheet(DeliverySheet.Close) },
             onNextDelivery = { navigator.switchSection(StockDeliveriesRoute()) },
         ),
         refresh = PullRefresh(isRefreshing = state.isRefreshing, onRefresh = viewModel::refresh, isEnabled = !state.isWorking),
@@ -259,7 +276,7 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
                 item = item,
                 isWorking = state.isWorking,
                 problem = sheetProblem ?: state.writeErrors.values.flatten().firstOrNull(),
-                onSave = { quantity -> viewModel.check(item.id, quantity) },
+                onSave = { quantity, confirmSurplus -> viewModel.check(item.id, quantity, confirmSurplus) },
                 onNotReceived = { viewModel.notReceived(item.id) },
                 onRestNotReceived = { viewModel.restNotReceived(item.id) },
                 onDismiss = closeSheet,
@@ -338,6 +355,16 @@ private fun StockDeliveryContent(viewModel: StockDeliveryViewModel, state: Stock
             },
             onDismiss = closeSheet,
         )
+        DeliverySheet.Close -> close?.let { action ->
+            CloseDeliverySheet(
+                delivery = delivery,
+                action = action,
+                isWorking = state.isWorking,
+                problem = sheetProblem,
+                onClose = viewModel::close,
+                onDismiss = closeSheet,
+            )
+        }
         is DeliverySheet.ConfirmUnreceive -> ConfirmDialog(
             title = stringResource(R.string.goodsin_unmark_received_title, delivery.reference),
             body = stringResource(R.string.goodsin_unmark_received_body),
@@ -424,8 +451,30 @@ private fun deliveryFooter(
     onReceive: () -> Unit,
     onCheckAll: () -> Unit,
     onPlace: (StockDeliveryItem) -> Unit,
+    onClose: () -> Unit,
     onNextDelivery: () -> Unit,
 ): (@Composable ColumnScope.() -> Unit)? {
+    val close = delivery.closeActionIn(view)
+    if (close != null) {
+        return {
+            if (close.isDisabled) {
+                DisabledActionNotice(action = close)
+            } else {
+                AikuButton(
+                    text = close.label.ifBlank { stringResource(R.string.goodsin_close_delivery) },
+                    onClick = onClose,
+                    style = goodsInActionLook(close.key).style,
+                    icon = goodsInActionLook(close.key).icon,
+                    isLoading = working is StockDeliveryWrite.Close,
+                    height = 52.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (view == DeliveryView.Done) {
+                NextDeliveryButton(onClick = onNextDelivery, style = ButtonStyle.Soft)
+            }
+        }
+    }
     when (view) {
         DeliveryView.Items -> {
             val receive = delivery.action(GoodsInActionKey.RECEIVE) ?: return null
@@ -484,17 +533,21 @@ private fun deliveryFooter(
                 }
             }
         }
-        DeliveryView.Done -> return {
-            AikuButton(
-                text = stringResource(R.string.goodsin_next_stock_delivery),
-                onClick = onNextDelivery,
-                icon = R.drawable.ic_ui_next,
-                height = 52.dp,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
+        DeliveryView.Done -> return { NextDeliveryButton(onClick = onNextDelivery) }
         else -> return null
     }
+}
+
+@Composable
+private fun NextDeliveryButton(onClick: () -> Unit, style: ButtonStyle = ButtonStyle.Primary) {
+    AikuButton(
+        text = stringResource(R.string.goodsin_next_stock_delivery),
+        onClick = onClick,
+        style = style,
+        icon = R.drawable.ic_ui_next,
+        height = 52.dp,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

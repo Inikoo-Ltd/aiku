@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Tandai %1$s sebagai dikembalikan?</string>
     <string name="goodsin_sheet_checked_note">Hitung dalam SKO (kemasan luar). Bagian pembelian menyelesaikan selisih: hitung ulang, kesalahan satuan, klaim ke pemasok, atau kelebihan diterima.</string>
     <string name="goodsin_sheet_checked_title">%1$s · kuantitas diperiksa</string>
+    <string name="goodsin_surplus_title">Lebih banyak dari yang dikirim</string>
+    <string name="goodsin_surplus_body">%1$s: jadi totalnya %2$s, %3$s lebih banyak dari yang dikirim. Apakah ini stok tambahan yang datang? Untuk memindahkan stok ke lokasi lain gunakan Pindahkan stok, jangan disimpan lagi.</string>
+    <string name="goodsin_surplus_confirm">Ya, stok tambahan</string>
+    <string name="goodsin_close_delivery">Tutup surat jalan</string>
+    <string name="goodsin_close_differences">Baris-baris ini berbeda dari yang dikirim. Periksa sebelum menutup.</string>
+    <string name="goodsin_close_acknowledge">Saya sudah memeriksa baris-baris ini</string>
+    <string name="goodsin_close_no_differences">Setiap baris diterima sesuai yang dikirim.</string>
+    <string name="goodsin_close_note">Menutup akan mencatat masuk pengiriman dan memulai perhitungan biayanya.</string>
     <string name="goodsin_sort_dispatched_date">Tanggal pengiriman</string>
     <string name="goodsin_sort_items">Item</string>
     <string name="goodsin_sort_newest">Terbaru lebih dulu</string>

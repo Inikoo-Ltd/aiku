@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Atzīmēt %1$s kā atgrieztu?</string>
     <string name="goodsin_sheet_checked_note">Skaitiet SKO (ārējos iepakojumos). Iepirkumu nodaļa risina atšķirības: pārskaitīšana, vienību kļūda, pretenzija piegādātājam vai pieņemts pārpalikums.</string>
     <string name="goodsin_sheet_checked_title">%1$s · pārbaudītais daudzums</string>
+    <string name="goodsin_surplus_title">Vairāk nekā piegādē nosūtīts</string>
+    <string name="goodsin_surplus_body">%1$s: tas kopā ir %2$s, par %3$s vairāk nekā piegādē nosūtīts. Vai tie ir papildu krājumi, kas ir pienākuši? Lai pārvietotu krājumus uz citu vietu, izmantojiet Pārvietot krājumus, nevis novietojiet tos vēlreiz.</string>
+    <string name="goodsin_surplus_confirm">Jā, papildu krājumi</string>
+    <string name="goodsin_close_delivery">Slēgt pavadzīmi</string>
+    <string name="goodsin_close_differences">Šīs rindas atšķiras no nosūtītā. Pārbaudiet tās pirms slēgšanas.</string>
+    <string name="goodsin_close_acknowledge">Esmu pārbaudījis šīs rindas</string>
+    <string name="goodsin_close_no_differences">Katra rinda saņemta tā, kā nosūtīta.</string>
+    <string name="goodsin_close_note">Slēdzot piegāde tiek pieņemta un sākas tās izmaksu aprēķins.</string>
     <string name="goodsin_sort_dispatched_date">Nosūtīšanas datums</string>
     <string name="goodsin_sort_items">Pozīcijas</string>
     <string name="goodsin_sort_newest">Jaunākās vispirms</string>

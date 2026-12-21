@@ -167,6 +167,9 @@
     <string name="goodsin_chip_not_received_by">Not received −%1$s</string>
     <string name="goodsin_chip_matches">Matches</string>
     <string name="goodsin_sheet_checked_note">Count in SKOs (outers). Purchasing resolves differences: recount, unit error, supplier claim or surplus accepted.</string>
+    <string name="goodsin_surplus_title">More than the delivery sent</string>
+    <string name="goodsin_surplus_body">%1$s: that makes %2$s, %3$s more than the delivery sent. Is it extra stock that arrived? To move stock to another location use Move stock, not put away again.</string>
+    <string name="goodsin_surplus_confirm">Yes, extra stock</string>
     <plurals name="goodsin_save_checked">
         <item quantity="one">Save %1$s checked</item>
         <item quantity="other">Save %1$s checked</item>
@@ -315,6 +318,11 @@
     <string name="goodsin_returns_date_received">Date received</string>
     <string name="goodsin_returns_sort_newest">Newest received</string>
     <string name="goodsin_returns_sort_oldest">Oldest received</string>
+    <string name="goodsin_close_delivery">Close delivery note</string>
+    <string name="goodsin_close_differences">These lines differ from what was sent. Check them before closing.</string>
+    <string name="goodsin_close_acknowledge">I have checked these lines</string>
+    <string name="goodsin_close_no_differences">Every line was received as sent.</string>
+    <string name="goodsin_close_note">Closing books the delivery in and starts its costing.</string>
     <string name="goodsin_next_stock_delivery">Next stock delivery</string>
     <string name="goodsin_cancel_delivery">Cancel stock delivery</string>
     <string name="goodsin_cancel_delivery_title">Cancel %1$s?</string>

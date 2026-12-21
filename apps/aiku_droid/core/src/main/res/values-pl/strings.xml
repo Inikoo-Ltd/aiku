@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Oznaczyć %1$s jako zwrócone?</string>
     <string name="goodsin_sheet_checked_note">Licz w SKO (kartonach zbiorczych). Dział zakupów wyjaśnia różnice: ponowne liczenie, błąd jednostki, reklamacja u dostawcy lub przyjęcie nadwyżki.</string>
     <string name="goodsin_sheet_checked_title">%1$s · sprawdzona ilość</string>
+    <string name="goodsin_surplus_title">Więcej, niż wysłano w dostawie</string>
+    <string name="goodsin_surplus_body">%1$s: to daje %2$s, o %3$s więcej, niż wysłano w dostawie. Czy to dodatkowy towar, który dotarł? Aby przenieść zapasy w inne miejsce, użyj Przenieś zapasy, a nie odkładaj ich ponownie.</string>
+    <string name="goodsin_surplus_confirm">Tak, dodatkowy towar</string>
+    <string name="goodsin_close_delivery">Zamknij dokument dostawy</string>
+    <string name="goodsin_close_differences">Te pozycje różnią się od wysłanych. Sprawdź je przed zamknięciem.</string>
+    <string name="goodsin_close_acknowledge">Sprawdziłem te pozycje</string>
+    <string name="goodsin_close_no_differences">Każda pozycja dotarła zgodnie z wysyłką.</string>
+    <string name="goodsin_close_note">Zamknięcie przyjmuje dostawę i rozpoczyna kalkulację kosztów.</string>
     <string name="goodsin_sort_dispatched_date">Data wysyłki</string>
     <string name="goodsin_sort_items">Przedmioty</string>
     <string name="goodsin_sort_newest">Najnowsze na górze</string>

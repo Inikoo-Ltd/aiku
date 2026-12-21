@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -23,7 +24,9 @@ import io.aiku.droid.R
 import io.aiku.droid.data.api.StockDeliveryItem
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.ButtonLook
 import io.aiku.droid.ui.components.ButtonStyle
+import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.ListGroup
 import io.aiku.droid.ui.components.QuantityStepper
 import io.aiku.droid.ui.components.StatusBadge
@@ -33,6 +36,8 @@ import io.aiku.droid.ui.goodsout.pluralQuantity
 import io.aiku.droid.ui.goodsout.quantityText
 import io.aiku.droid.ui.inventory.SheetGroupLabel
 import io.aiku.droid.ui.theme.LocalAikuColors
+
+private const val SURPLUS_TOLERANCE = 0.00005
 
 internal data class CheckLook(val chip: String?, val tone: Tone?, val subtitle: String)
 
@@ -64,6 +69,12 @@ internal fun checkSheetStart(item: StockDeliveryItem): Double = when {
 }
 
 internal fun checkSheetTotal(item: StockDeliveryItem, counted: Double): Double = item.skoPlaced + counted
+
+internal fun surplusToConfirm(item: StockDeliveryItem, total: Double): Double? {
+    val surplus = total - item.skoExpected
+    val isAboveCurrentCount = total - (item.skoChecked ?: 0.0) >= SURPLUS_TOLERANCE
+    return surplus.takeIf { it >= SURPLUS_TOLERANCE && isAboveCurrentCount }
+}
 
 @Composable
 internal fun putAwayProgress(item: StockDeliveryItem): String = stringResource(
@@ -105,14 +116,16 @@ internal fun CheckedQuantitySheet(
     item: StockDeliveryItem,
     isWorking: Boolean,
     problem: String?,
-    onSave: (Double) -> Unit,
+    onSave: (quantity: Double, confirmSurplus: Boolean) -> Unit,
     onNotReceived: () -> Unit,
     onRestNotReceived: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = LocalAikuColors.current
     var checked by remember(item.id) { mutableDoubleStateOf(checkSheetStart(item)) }
+    var isConfirmingSurplus by remember(item.id) { mutableStateOf(false) }
     val total = checkSheetTotal(item, checked)
+    val surplus = surplusToConfirm(item, total)
     val difference = differenceOf(checked = total, expected = item.skoExpected)
     val expectedText = quantityText(item.skoExpected, item.skoExpectedLabel)
 
@@ -124,7 +137,7 @@ internal fun CheckedQuantitySheet(
             ActionProblem(problem)
             AikuButton(
                 text = pluralStringResource(R.plurals.goodsin_save_checked, pluralQuantity(total), quantityText(total)),
-                onClick = { onSave(total) },
+                onClick = { if (surplus == null) onSave(total, false) else isConfirmingSurplus = true },
                 icon = R.drawable.ic_ui_check,
                 isLoading = isWorking,
                 height = 52.dp,
@@ -132,7 +145,7 @@ internal fun CheckedQuantitySheet(
             )
             AikuButton(
                 text = stringResource(R.string.goodsin_check_all, expectedText),
-                onClick = { onSave(item.skoExpected) },
+                onClick = { onSave(item.skoExpected, false) },
                 style = ButtonStyle.Soft,
                 icon = R.drawable.ic_ui_check_double,
                 height = 52.dp,
@@ -184,5 +197,19 @@ internal fun CheckedQuantitySheet(
             }
         }
         HelperNote(text = stringResource(R.string.goodsin_sheet_checked_note))
+    }
+
+    if (isConfirmingSurplus && surplus != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.goodsin_surplus_title),
+            body = stringResource(R.string.goodsin_surplus_body, item.code, quantityText(total), quantityText(surplus)),
+            confirmLabel = stringResource(R.string.goodsin_surplus_confirm),
+            confirmLook = ButtonLook(ButtonStyle.Caution, R.drawable.ic_ui_check),
+            onConfirm = {
+                isConfirmingSurplus = false
+                onSave(total, true)
+            },
+            onDismiss = { isConfirmingSurplus = false },
+        )
     }
 }
