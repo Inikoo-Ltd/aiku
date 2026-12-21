@@ -245,7 +245,8 @@ class CopyDetachedSlackChannel
      */
     public function refreshFiles(SlackMessage $message): void
     {
-        $conversation = $message->channel?->staffConversation;
+        $message      = $message->fresh();
+        $conversation = $message?->channel?->staffConversation;
         if (!$conversation) {
             return;
         }
