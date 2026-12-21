@@ -2716,4 +2716,18 @@
     <string name="clocking_timesheets_last_month">Mês passado</string>
     <string name="clocking_timesheets_previous_month">Mês anterior</string>
     <string name="clocking_timesheets_next_month">Mês seguinte</string>
+    <string name="goodsout_fast_picking">Preparação rápida</string>
+    <string name="goodsout_fast_picking_caption">Deslize pelas linhas na ordem da rota de preparação</string>
+    <string name="goodsout_fast_picking_kicker">Preparação rápida · deslizar</string>
+    <string name="goodsout_fast_picking_hint">Deslize para mostrar os botões de ação · deslize até ao fim para o fazer de uma vez · direita = Preparado, esquerda = Parcial / Não preparado</string>
+    <string name="goodsout_fast_picking_order">Ordenado pela rota de preparação</string>
+    <string name="goodsout_fast_picking_scanner">o leitor continua a funcionar: leitura = +1</string>
+    <string name="goodsout_fast_picking_picked">Preparado ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Parcial</string>
+    <string name="goodsout_fast_picking_picked_of">Preparado: %1$s de %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Por preparar</string>
+    <string name="goodsout_fast_picking_more">Mais ações para %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Tudo tratado · Ir para embalagem</string>
+    <string name="goodsout_fast_picking_not_picking">A preparação rápida funciona enquanto uma guia de remessa está a ser preparada.</string>
+    <string name="goodsout_open_delivery_note">Abrir guia de remessa</string>
 </resources>

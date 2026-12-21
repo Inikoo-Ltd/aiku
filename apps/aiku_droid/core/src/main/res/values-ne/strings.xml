@@ -2601,4 +2601,18 @@
     <string name="clocking_timesheets_last_month">गत महिना</string>
     <string name="clocking_timesheets_previous_month">अघिल्लो महिना</string>
     <string name="clocking_timesheets_next_month">अर्को महिना</string>
+    <string name="goodsout_fast_picking">छिटो पिकिङ</string>
+    <string name="goodsout_fast_picking_caption">पिक रुटको क्रममा लाइनहरूमा स्वाइप गर्नुहोस्</string>
+    <string name="goodsout_fast_picking_kicker">छिटो पिकिङ · स्वाइप</string>
+    <string name="goodsout_fast_picking_hint">कार्य बटनहरू देखाउन स्वाइप गर्नुहोस् · एकैपटक गर्न पूरै स्वाइप गर्नुहोस् · दायाँ = पिक गरिएको, बायाँ = आंशिक / पिक नगरिएको</string>
+    <string name="goodsout_fast_picking_order">पिक रुटको क्रममा</string>
+    <string name="goodsout_fast_picking_scanner">स्क्यानर अझै चल्छ: स्क्यान = +1</string>
+    <string name="goodsout_fast_picking_picked">पिक गरियो ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">आंशिक</string>
+    <string name="goodsout_fast_picking_picked_of">%2$s मध्ये %1$s पिक गरियो</string>
+    <string name="goodsout_fast_picking_to_pick">पिक गर्न बाँकी</string>
+    <string name="goodsout_fast_picking_more">%1$s का लागि थप</string>
+    <string name="goodsout_fast_picking_go_to_packing">सबै सम्हालियो · प्याकिङमा जानुहोस्</string>
+    <string name="goodsout_fast_picking_not_picking">छिटो पिकिङ डेलिभरी नोट पिक भइरहेको बेला मात्र काम गर्छ।</string>
+    <string name="goodsout_open_delivery_note">डेलिभरी नोट खोल्नुहोस्</string>
 </resources>

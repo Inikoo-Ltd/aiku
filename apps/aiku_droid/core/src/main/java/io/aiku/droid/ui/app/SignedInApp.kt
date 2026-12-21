@@ -41,6 +41,7 @@ import androidx.navigation.toRoute
 import io.aiku.droid.AikuApp
 import io.aiku.droid.AppContainer
 import io.aiku.droid.data.api.VerbaSections
+import io.aiku.droid.ui.navigation.FastPickingRoute
 import io.aiku.droid.ui.navigation.LocalAikuApp
 import io.aiku.droid.ui.navigation.RouteOwners
 import io.aiku.droid.ui.navigation.SiblingApps
@@ -138,6 +139,7 @@ import io.aiku.droid.ui.goodsout.DeliveryNoteToDoScreen
 import io.aiku.droid.ui.goodsout.DeliveryNoteViewModel
 import io.aiku.droid.ui.goodsout.DeliveryNotesScreen
 import io.aiku.droid.ui.goodsout.DeliveryNotesViewModel
+import io.aiku.droid.ui.goodsout.FastPickingScreen
 import io.aiku.droid.ui.goodsout.GoodsOutBacklogScreen
 import io.aiku.droid.ui.goodsout.GoodsOutBacklogViewModel
 import io.aiku.droid.ui.goodsout.ScanToPickScreen
@@ -979,6 +981,9 @@ private fun AppNavHost(navController: NavHostController, container: AppContainer
             }
             composable<ScanToPickRoute> { entry ->
                 entry.toRoute<ScanToPickRoute>().let { route -> ScanToPickScreen(route.reference, route.id?.let { rememberDeliveryNote(container, it) }) }
+            }
+            composable<FastPickingRoute> { entry ->
+                entry.toRoute<FastPickingRoute>().let { route -> FastPickingScreen(rememberDeliveryNote(container, route.id), route.reference) }
             }
             composable<DeliveryNotePickedRoute> { entry ->
                 entry.toRoute<DeliveryNotePickedRoute>().let { route -> DeliveryNotePickedScreen(rememberDeliveryNote(container, route.id), route.reference) }

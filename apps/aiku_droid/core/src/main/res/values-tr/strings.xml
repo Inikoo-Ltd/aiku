@@ -2601,4 +2601,18 @@
     <string name="clocking_timesheets_last_month">Geçen ay</string>
     <string name="clocking_timesheets_previous_month">Önceki ay</string>
     <string name="clocking_timesheets_next_month">Sonraki ay</string>
+    <string name="goodsout_fast_picking">Hızlı toplama</string>
+    <string name="goodsout_fast_picking_caption">Satırlar arasında toplama rotası sırasıyla kaydırın</string>
+    <string name="goodsout_fast_picking_kicker">Hızlı toplama · kaydırma</string>
+    <string name="goodsout_fast_picking_hint">Eylem düğmelerini göstermek için kaydırın · tek seferde yapmak için sonuna kadar kaydırın · sağ = Toplandı, sol = Kısmi / Toplanmadı</string>
+    <string name="goodsout_fast_picking_order">Toplama rotasına göre sıralı</string>
+    <string name="goodsout_fast_picking_scanner">tarayıcı yine çalışır: tarama = +1</string>
+    <string name="goodsout_fast_picking_picked">Toplandı ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Kısmi</string>
+    <string name="goodsout_fast_picking_picked_of">%1$s / %2$s toplandı</string>
+    <string name="goodsout_fast_picking_to_pick">Toplanacak</string>
+    <string name="goodsout_fast_picking_more">%1$s için daha fazla</string>
+    <string name="goodsout_fast_picking_go_to_packing">Hepsi tamamlandı · Paketlemeye geç</string>
+    <string name="goodsout_fast_picking_not_picking">Hızlı toplama, bir irsaliye toplanırken çalışır.</string>
+    <string name="goodsout_open_delivery_note">İrsaliyeyi aç</string>
 </resources>

@@ -2486,4 +2486,18 @@
     <string name="clocking_timesheets_last_month">Bulan lalu</string>
     <string name="clocking_timesheets_previous_month">Bulan sebelumnya</string>
     <string name="clocking_timesheets_next_month">Bulan berikutnya</string>
+    <string name="goodsout_fast_picking">Picking cepat</string>
+    <string name="goodsout_fast_picking_caption">Geser baris-baris sesuai urutan rute picking</string>
+    <string name="goodsout_fast_picking_kicker">Picking cepat · geser</string>
+    <string name="goodsout_fast_picking_hint">Geser untuk menampilkan tombol aksi · geser sampai ujung untuk langsung menjalankannya · kanan = Sudah diambil, kiri = Sebagian / Tidak diambil</string>
+    <string name="goodsout_fast_picking_order">Diurutkan menurut rute picking</string>
+    <string name="goodsout_fast_picking_scanner">pemindai tetap berfungsi: pindai = +1</string>
+    <string name="goodsout_fast_picking_picked">Diambil ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Sebagian</string>
+    <string name="goodsout_fast_picking_picked_of">Diambil %1$s dari %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Perlu diambil</string>
+    <string name="goodsout_fast_picking_more">Lainnya untuk %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Semua sudah ditangani · Ke pengemasan</string>
+    <string name="goodsout_fast_picking_not_picking">Picking cepat berfungsi saat surat jalan sedang di-picking.</string>
+    <string name="goodsout_open_delivery_note">Buka surat jalan</string>
 </resources>

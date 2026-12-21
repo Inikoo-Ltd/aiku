@@ -2601,4 +2601,18 @@
     <string name="clocking_timesheets_last_month">पिछले महीने</string>
     <string name="clocking_timesheets_previous_month">पिछला महीना</string>
     <string name="clocking_timesheets_next_month">अगला महीना</string>
+    <string name="goodsout_fast_picking">फ़ास्ट पिकिंग</string>
+    <string name="goodsout_fast_picking_caption">पिक रूट के क्रम में लाइनों पर स्वाइप करें</string>
+    <string name="goodsout_fast_picking_kicker">फ़ास्ट पिकिंग · स्वाइप</string>
+    <string name="goodsout_fast_picking_hint">एक्शन बटन दिखाने के लिए स्वाइप करें · एक बार में करने के लिए पूरा स्वाइप करें · दायाँ = पिक किया गया, बायाँ = आंशिक / पिक नहीं किया गया</string>
+    <string name="goodsout_fast_picking_order">पिक रूट के क्रम में</string>
+    <string name="goodsout_fast_picking_scanner">स्कैनर अब भी काम करता है: स्कैन = +1</string>
+    <string name="goodsout_fast_picking_picked">पिक किया गया ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">आंशिक</string>
+    <string name="goodsout_fast_picking_picked_of">%2$s में से %1$s पिक किए गए</string>
+    <string name="goodsout_fast_picking_to_pick">पिक करना है</string>
+    <string name="goodsout_fast_picking_more">%1$s के लिए और</string>
+    <string name="goodsout_fast_picking_go_to_packing">सब संभाला गया · पैकिंग पर जाएँ</string>
+    <string name="goodsout_fast_picking_not_picking">फ़ास्ट पिकिंग तभी काम करती है जब डिलीवरी नोट पिक हो रहा हो।</string>
+    <string name="goodsout_open_delivery_note">डिलीवरी नोट खोलें</string>
 </resources>

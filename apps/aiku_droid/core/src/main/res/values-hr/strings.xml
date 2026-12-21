@@ -2716,4 +2716,18 @@
     <string name="clocking_timesheets_last_month">Prošli mjesec</string>
     <string name="clocking_timesheets_previous_month">Prethodni mjesec</string>
     <string name="clocking_timesheets_next_month">Sljedeći mjesec</string>
+    <string name="goodsout_fast_picking">Brzo branje</string>
+    <string name="goodsout_fast_picking_caption">Listajte retke redoslijedom rute branja</string>
+    <string name="goodsout_fast_picking_kicker">Brzo branje · povlačenje</string>
+    <string name="goodsout_fast_picking_hint">Povucite za prikaz gumba radnji · povucite do kraja za trenutačno izvršenje · desno = Ubrano, lijevo = Djelomično / Nije ubrano</string>
+    <string name="goodsout_fast_picking_order">Poredano po ruti branja</string>
+    <string name="goodsout_fast_picking_scanner">skener i dalje radi: skeniranje = +1</string>
+    <string name="goodsout_fast_picking_picked">Ubrano ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Djelomično</string>
+    <string name="goodsout_fast_picking_picked_of">Ubrano %1$s od %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Za branje</string>
+    <string name="goodsout_fast_picking_more">Više za %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Sve obrađeno · Idi na pakiranje</string>
+    <string name="goodsout_fast_picking_not_picking">Brzo branje radi dok je otpremnica u branju.</string>
+    <string name="goodsout_open_delivery_note">Otvori otpremnicu</string>
 </resources>

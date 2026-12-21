@@ -2601,4 +2601,18 @@
     <string name="clocking_timesheets_last_month">Vorige maand</string>
     <string name="clocking_timesheets_previous_month">Vorige maand</string>
     <string name="clocking_timesheets_next_month">Volgende maand</string>
+    <string name="goodsout_fast_picking">Snel picken</string>
+    <string name="goodsout_fast_picking_caption">Veeg door de regels in de volgorde van de pickroute</string>
+    <string name="goodsout_fast_picking_kicker">Snel picken · vegen</string>
+    <string name="goodsout_fast_picking_hint">Veeg om de actieknoppen te tonen · veeg helemaal door om het meteen te doen · rechts = Gepickt, links = Gedeeltelijk / Niet gepickt</string>
+    <string name="goodsout_fast_picking_order">Gesorteerd op pickroute</string>
+    <string name="goodsout_fast_picking_scanner">de scanner werkt nog: scan = +1</string>
+    <string name="goodsout_fast_picking_picked">Gepickt ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Gedeeltelijk</string>
+    <string name="goodsout_fast_picking_picked_of">Gepickt %1$s van %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Te picken</string>
+    <string name="goodsout_fast_picking_more">Meer voor %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Alles afgehandeld · Naar inpakken</string>
+    <string name="goodsout_fast_picking_not_picking">Snel picken werkt terwijl een pakbon wordt gepickt.</string>
+    <string name="goodsout_open_delivery_note">Pakbon openen</string>
 </resources>

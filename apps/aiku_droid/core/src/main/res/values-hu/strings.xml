@@ -2601,4 +2601,18 @@
     <string name="clocking_timesheets_last_month">Múlt hónap</string>
     <string name="clocking_timesheets_previous_month">Előző hónap</string>
     <string name="clocking_timesheets_next_month">Következő hónap</string>
+    <string name="goodsout_fast_picking">Gyors komissiózás</string>
+    <string name="goodsout_fast_picking_caption">Lapozzon végig a sorokon a komissiózási útvonal sorrendjében</string>
+    <string name="goodsout_fast_picking_kicker">Gyors komissiózás · húzás</string>
+    <string name="goodsout_fast_picking_hint">Húzza el a műveletgombok megjelenítéséhez · húzza végig az azonnali végrehajtáshoz · jobbra = Komissiózva, balra = Részleges / Nincs komissiózva</string>
+    <string name="goodsout_fast_picking_order">Komissiózási útvonal szerint rendezve</string>
+    <string name="goodsout_fast_picking_scanner">a szkenner továbbra is működik: szkennelés = +1</string>
+    <string name="goodsout_fast_picking_picked">Komissiózva ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Részleges</string>
+    <string name="goodsout_fast_picking_picked_of">Komissiózva: %1$s / %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Komissiózandó</string>
+    <string name="goodsout_fast_picking_more">Továbbiak: %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Minden kezelve · Tovább a csomagoláshoz</string>
+    <string name="goodsout_fast_picking_not_picking">A gyors komissiózás akkor működik, amikor egy szállítólevél komissiózása folyamatban van.</string>
+    <string name="goodsout_open_delivery_note">Szállítólevél megnyitása</string>
 </resources>

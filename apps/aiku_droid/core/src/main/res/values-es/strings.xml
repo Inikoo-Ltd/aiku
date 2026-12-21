@@ -2716,4 +2716,18 @@
     <string name="clocking_timesheets_last_month">Mes pasado</string>
     <string name="clocking_timesheets_previous_month">Mes anterior</string>
     <string name="clocking_timesheets_next_month">Mes siguiente</string>
+    <string name="goodsout_fast_picking">Preparación rápida</string>
+    <string name="goodsout_fast_picking_caption">Recorra las líneas deslizando en el orden de la ruta de preparación</string>
+    <string name="goodsout_fast_picking_kicker">Preparación rápida · deslizar</string>
+    <string name="goodsout_fast_picking_hint">Deslice para mostrar los botones de acción · deslice hasta el final para hacerlo de una vez · derecha = Preparado, izquierda = Parcial / No preparado</string>
+    <string name="goodsout_fast_picking_order">Ordenado por ruta de preparación</string>
+    <string name="goodsout_fast_picking_scanner">el escáner sigue funcionando: escanear = +1</string>
+    <string name="goodsout_fast_picking_picked">Preparado ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Parcial</string>
+    <string name="goodsout_fast_picking_picked_of">Preparado: %1$s de %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Por preparar</string>
+    <string name="goodsout_fast_picking_more">Más acciones para %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Todo gestionado · Ir a embalaje</string>
+    <string name="goodsout_fast_picking_not_picking">La preparación rápida funciona mientras se prepara un albarán.</string>
+    <string name="goodsout_open_delivery_note">Abrir albarán</string>
 </resources>

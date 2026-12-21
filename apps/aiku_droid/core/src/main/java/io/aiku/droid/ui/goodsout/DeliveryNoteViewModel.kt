@@ -27,6 +27,7 @@ import io.aiku.droid.data.api.Trolley
 import io.aiku.droid.data.api.WriteErrorKey
 import io.aiku.droid.data.api.clientRequestId
 import io.aiku.droid.data.api.isOfflineLineWork
+import io.aiku.droid.data.api.lineId
 import io.aiku.droid.data.api.waitsForPlatform
 import io.aiku.droid.data.api.retryOnceIfUnreachable
 import io.aiku.droid.data.api.withClientRequestId
@@ -42,6 +43,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import java.io.File
 import java.time.Instant
@@ -80,6 +83,9 @@ sealed interface DeliveryNoteEvent {
     data class LineDone(val code: String, val isEverythingPicked: Boolean) : DeliveryNoteEvent
     data class LinePacked(val code: String) : DeliveryNoteEvent
     data object Queued : DeliveryNoteEvent
+    data class LineSent(val message: String, val isWarning: Boolean) : DeliveryNoteEvent
+    data class LineRefused(val code: String, val message: String, val problem: GoodsOutProblem) : DeliveryNoteEvent
+    data object LineQueued : DeliveryNoteEvent
     data class NeedsConnection(val reference: String) : DeliveryNoteEvent
     data class QueuedWorkLeft(val needsYou: Int, val waiting: Int) : DeliveryNoteEvent
 }
@@ -125,12 +131,15 @@ data class DeliveryNoteUiState(
     val isQueueing: Boolean = false,
     val offlineCopy: OfflineCopy? = null,
     val queued: List<QueuedLineWork> = emptyList(),
+    val sendingLines: Set<Long> = emptySet(),
 ) {
     val isWorking: Boolean get() = working != null
 
+    val isSendingLines: Boolean get() = sendingLines.isNotEmpty()
+
     fun queuedFor(lineId: Long): List<QueuedLineWork> = queued.filter { it.lineId == lineId }
 
-    val canRefresh: Boolean get() = !isWorking && queuedScans == 0
+    val canRefresh: Boolean get() = !isWorking && !isSendingLines && queuedScans == 0
 }
 
 data class HandedNote(val note: DeliveryNote, val copy: OfflineCopy?)
@@ -192,6 +201,7 @@ class DeliveryNoteViewModel(
     private var baseAt: Instant? = handed?.let { it.copy?.seenAt ?: clock() }
     private var pending: List<QueuedAction> = offline.pendingFor(record).value
     private val flushedIds = mutableSetOf<Long>()
+    private val linesToSend = ArrayDeque<DeliveryNoteWrite>()
 
     private val mutableState = MutableStateFlow(
         DeliveryNoteUiState(isOnline = offline.isOnline.value, offlineCopy = handed?.copy).withOverlay(),
@@ -201,6 +211,8 @@ class DeliveryNoteViewModel(
     private var loadJob: Job? = null
     private val pendingScans = ArrayDeque<QueuedScan>()
     private var scanJob: Job? = null
+    private var lineJob: Job? = null
+    private val writeTurn = Mutex()
 
     init {
         viewModelScope.launch {
@@ -208,7 +220,7 @@ class DeliveryNoteViewModel(
                 val settled = pending.any { earlier -> earlier.localId !in flushedIds && actions.none { it.localId == earlier.localId } }
                 pending = actions
                 mutableState.update { it.withOverlay() }
-                if (settled && offline.isOnline.value && loadJob?.isActive != true && !mutableState.value.isWorking) {
+                if (settled && offline.isOnline.value && loadJob?.isActive != true && !isWriting) {
                     load()
                 }
             }
@@ -217,7 +229,7 @@ class DeliveryNoteViewModel(
             offline.isOnline.collect { isOnline ->
                 val cameBack = isOnline && !mutableState.value.isOnline
                 mutableState.update { it.copy(isOnline = isOnline).withOverlay() }
-                if (cameBack && mutableState.value.offlineCopy != null && !mutableState.value.isWorking) {
+                if (cameBack && mutableState.value.offlineCopy != null && !isWriting) {
                     load()
                 }
             }
@@ -225,10 +237,15 @@ class DeliveryNoteViewModel(
     }
 
     private fun DeliveryNoteUiState.withOverlay(): DeliveryNoteUiState = copy(
-        note = base?.withQueued(pending, copySeenAt),
+        note = savedNote()?.withSending(linesToSend),
+        sendingLines = linesToSend.mapNotNull { it.lineId }.toSet(),
         queued = queuedLineWork(pending),
         isQueueing = offline.shouldQueue(record),
     )
+
+    private val isWriting: Boolean get() = mutableState.value.isWorking || linesToSend.isNotEmpty()
+
+    private fun savedNote(): DeliveryNote? = base?.withQueued(pending, copySeenAt)
 
     private fun showLive(note: DeliveryNote) {
         base = note
@@ -237,7 +254,7 @@ class DeliveryNoteViewModel(
     }
 
     fun onStart() {
-        if (loadJob?.isActive != true && !mutableState.value.isWorking) {
+        if (loadJob?.isActive != true && !isWriting) {
             load()
         }
     }
@@ -290,12 +307,14 @@ class DeliveryNoteViewModel(
             if (sent.changesStatus && !flushQueuedWork()) {
                 return@launch
             }
-            val result = if (sent.clientRequestId != null) {
-                retryOnceIfUnreachable { api.write(token, deliveryNoteId, sent) }
-            } else {
-                api.write(token, deliveryNoteId, sent)
+            writeTurn.withLock {
+                val result = if (sent.clientRequestId != null) {
+                    retryOnceIfUnreachable { api.write(token, deliveryNoteId, sent) }
+                } else {
+                    api.write(token, deliveryNoteId, sent)
+                }
+                handleWrite(before, sent, result)
             }
-            handleWrite(before, sent, result)
         }
     }
 
@@ -308,13 +327,75 @@ class DeliveryNoteViewModel(
         mutableState.update { it.copy(working = write, event = null, isLoading = false, isRefreshing = false, writeErrors = emptyMap()) }
 
         viewModelScope.launch {
-            val result = api.write(token, deliveryNoteId, write)
-            if (result == GoodsOutResult.Unreachable && queueLine(before, write, isFallback = true)) {
-                mutableState.update { it.copy(working = null) }
-                return@launch
+            writeTurn.withLock {
+                val result = api.write(token, deliveryNoteId, write)
+                if (result == GoodsOutResult.Unreachable && queueLine(before, write, isFallback = true)) {
+                    mutableState.update { it.copy(working = null) }
+                } else {
+                    handleWrite(before, write, result)
+                }
             }
-            handleWrite(before, write, result)
         }
+    }
+
+    fun sendLine(write: DeliveryNoteWrite) {
+        val lineId = write.lineId ?: return
+        if (sessions.session.value == null || linesToSend.any { it.lineId == lineId }) {
+            return
+        }
+        linesToSend.addLast(write.withClientRequestId(offline.newClientRequestId()))
+        mutableState.update { it.withOverlay() }
+        if (lineJob?.isActive == true) {
+            return
+        }
+        lineJob = viewModelScope.launch {
+            while (linesToSend.isNotEmpty()) {
+                writeTurn.withLock { sendNextLine() }
+            }
+        }
+    }
+
+    private suspend fun sendNextLine() {
+        val write = linesToSend.first()
+        val token = sessions.session.value?.token
+        if (token == null) {
+            linesToSend.clear()
+            mutableState.update { it.withOverlay() }
+            return
+        }
+        loadJob?.cancel()
+        mutableState.update { it.copy(isLoading = false, isRefreshing = false) }
+
+        val isQueueing = offline.shouldQueue(record)
+        val result = if (isQueueing) GoodsOutResult.Unreachable else api.write(token, deliveryNoteId, write)
+        val before = savedNote()
+        if (result == GoodsOutResult.Unreachable && before != null && queueLine(before, write, isFallback = !isQueueing, queuedEvent = DeliveryNoteEvent.LineQueued)) {
+            finishLine(write)
+            return
+        }
+        when (result) {
+            is GoodsOutResult.Loaded -> {
+                val outcome = result.value
+                val text = outcome.warning ?: outcome.message?.takeIf { outcome.status == NoteActionStatus.NOTHING_CHANGED }
+                showLive(outcome.note)
+                mutableState.update { it.copy(offlineCopy = null, problem = null) }
+                finishLine(write, text?.let { DeliveryNoteEvent.LineSent(message = it, isWarning = outcome.warning != null) })
+            }
+            GoodsOutResult.SessionExpired -> {
+                linesToSend.clear()
+                mutableState.update { it.copy(isSessionExpired = true).withOverlay() }
+            }
+            else -> {
+                val refusal = result.refusal()
+                val code = before?.lines?.firstOrNull { it.id == write.lineId }?.orgStock?.code.orEmpty()
+                finishLine(write, DeliveryNoteEvent.LineRefused(code = code, message = refusal.message, problem = refusal.problem))
+            }
+        }
+    }
+
+    private fun finishLine(write: DeliveryNoteWrite, event: DeliveryNoteEvent? = null) {
+        linesToSend.remove(write)
+        mutableState.update { it.copy(event = event ?: it.event).withOverlay() }
     }
 
     private suspend fun flushQueuedWork(): Boolean {
@@ -338,7 +419,12 @@ class DeliveryNoteViewModel(
         return false
     }
 
-    private suspend fun queueLine(note: DeliveryNote, write: DeliveryNoteWrite, isFallback: Boolean): Boolean {
+    private suspend fun queueLine(
+        note: DeliveryNote,
+        write: DeliveryNoteWrite,
+        isFallback: Boolean,
+        queuedEvent: DeliveryNoteEvent = DeliveryNoteEvent.Queued,
+    ): Boolean {
         val clientRequestId = write.clientRequestId ?: offline.newClientRequestId()
         val event = when (val plan = offlinePlan(note, write, clientRequestId, pending)) {
             is OfflineLinePlan.Queue -> {
@@ -346,11 +432,11 @@ class DeliveryNoteViewModel(
                 if (!enqueue(note, plan.operation, plan.payload, clientRequestId)) {
                     return false
                 }
-                DeliveryNoteEvent.Queued
+                queuedEvent
             }
             is OfflineLinePlan.Undo -> {
                 offline.undo(plan.localId)
-                DeliveryNoteEvent.Queued
+                queuedEvent
             }
             OfflineLinePlan.NothingToDo -> if (isFallback) return false else DeliveryNoteEvent.Acted(message = null, isNothingChanged = true, route = null)
             OfflineLinePlan.OnlineOnly -> if (isFallback) return false else DeliveryNoteEvent.NeedsConnection(note.reference)
@@ -666,7 +752,7 @@ class DeliveryNoteViewModel(
             val token = sessions.session.value?.token ?: return
             val before = mutableState.value.note
             val failure = when (queued) {
-                is QueuedScan.Pick -> when (val result = retryOnceIfUnreachable { api.scanPick(token, deliveryNoteId, queued.request) }) {
+                is QueuedScan.Pick -> when (val result = writeTurn.withLock { retryOnceIfUnreachable { api.scanPick(token, deliveryNoteId, queued.request) } }) {
                     is GoodsOutResult.Loaded -> {
                         onScanPicked(queued.request, before, result.value.note, result.value.status, result.value.message, result.value.item)
                         null

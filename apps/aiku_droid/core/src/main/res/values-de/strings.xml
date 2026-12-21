@@ -2601,4 +2601,18 @@
     <string name="clocking_timesheets_last_month">Letzter Monat</string>
     <string name="clocking_timesheets_previous_month">Vorheriger Monat</string>
     <string name="clocking_timesheets_next_month">Nächster Monat</string>
+    <string name="goodsout_fast_picking">Schnellkommissionierung</string>
+    <string name="goodsout_fast_picking_caption">Durch die Zeilen in der Reihenfolge der Kommissionierroute wischen</string>
+    <string name="goodsout_fast_picking_kicker">Schnellkommissionierung · Wischen</string>
+    <string name="goodsout_fast_picking_hint">Wischen zeigt die Aktionsschaltflächen · ganz durchwischen führt die Aktion sofort aus · rechts = Kommissioniert, links = Teilweise / Nicht kommissioniert</string>
+    <string name="goodsout_fast_picking_order">Nach Kommissionierroute sortiert</string>
+    <string name="goodsout_fast_picking_scanner">Scanner funktioniert weiterhin: Scan = +1</string>
+    <string name="goodsout_fast_picking_picked">Kommissioniert ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Teilweise</string>
+    <string name="goodsout_fast_picking_picked_of">Kommissioniert %1$s von %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Zu kommissionieren</string>
+    <string name="goodsout_fast_picking_more">Mehr für %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Alles erledigt · Zum Packen</string>
+    <string name="goodsout_fast_picking_not_picking">Schnellkommissionierung funktioniert, während ein Lieferschein kommissioniert wird.</string>
+    <string name="goodsout_open_delivery_note">Lieferschein öffnen</string>
 </resources>

@@ -2831,4 +2831,18 @@
     <string name="clocking_timesheets_last_month">Минулий місяць</string>
     <string name="clocking_timesheets_previous_month">Попередній місяць</string>
     <string name="clocking_timesheets_next_month">Наступний місяць</string>
+    <string name="goodsout_fast_picking">Швидке комплектування</string>
+    <string name="goodsout_fast_picking_caption">Гортайте рядки в порядку маршруту комплектування</string>
+    <string name="goodsout_fast_picking_kicker">Швидке комплектування · свайп</string>
+    <string name="goodsout_fast_picking_hint">Проведіть, щоб показати кнопки дій · проведіть до кінця, щоб виконати одразу · праворуч = Зібрано, ліворуч = Частково / Не зібрано</string>
+    <string name="goodsout_fast_picking_order">Відсортовано за маршрутом комплектування</string>
+    <string name="goodsout_fast_picking_scanner">сканер і далі працює: сканування = +1</string>
+    <string name="goodsout_fast_picking_picked">Зібрано ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Частково</string>
+    <string name="goodsout_fast_picking_picked_of">Зібрано %1$s з %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Для комплектування</string>
+    <string name="goodsout_fast_picking_more">Більше для %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Усе оброблено · До пакування</string>
+    <string name="goodsout_fast_picking_not_picking">Швидке комплектування працює, поки накладна комплектується.</string>
+    <string name="goodsout_open_delivery_note">Відкрити накладну</string>
 </resources>

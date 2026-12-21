@@ -2716,4 +2716,18 @@
     <string name="clocking_timesheets_last_month">Pagājušais mēnesis</string>
     <string name="clocking_timesheets_previous_month">Iepriekšējais mēnesis</string>
     <string name="clocking_timesheets_next_month">Nākamais mēnesis</string>
+    <string name="goodsout_fast_picking">Ātrā komplektēšana</string>
+    <string name="goodsout_fast_picking_caption">Pārvelciet rindas komplektēšanas maršruta secībā</string>
+    <string name="goodsout_fast_picking_kicker">Ātrā komplektēšana · vilkšana</string>
+    <string name="goodsout_fast_picking_hint">Pavelciet, lai parādītu darbību pogas · pavelciet līdz galam, lai to izdarītu uzreiz · pa labi = Nokomplektēts, pa kreisi = Daļēji / Nav nokomplektēts</string>
+    <string name="goodsout_fast_picking_order">Sakārtots pēc komplektēšanas maršruta</string>
+    <string name="goodsout_fast_picking_scanner">skeneris joprojām darbojas: skenēšana = +1</string>
+    <string name="goodsout_fast_picking_picked">Nokomplektēts ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Daļēji</string>
+    <string name="goodsout_fast_picking_picked_of">Nokomplektēts %1$s no %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Jākomplektē</string>
+    <string name="goodsout_fast_picking_more">Vairāk: %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Viss apstrādāts · Uz iepakošanu</string>
+    <string name="goodsout_fast_picking_not_picking">Ātrā komplektēšana darbojas, kamēr piegādes pavadzīme tiek komplektēta.</string>
+    <string name="goodsout_open_delivery_note">Atvērt piegādes pavadzīmi</string>
 </resources>

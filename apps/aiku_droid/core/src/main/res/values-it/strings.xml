@@ -2716,4 +2716,18 @@
     <string name="clocking_timesheets_last_month">Mese scorso</string>
     <string name="clocking_timesheets_previous_month">Mese precedente</string>
     <string name="clocking_timesheets_next_month">Mese successivo</string>
+    <string name="goodsout_fast_picking">Prelievo rapido</string>
+    <string name="goodsout_fast_picking_caption">Scorri le righe nell’ordine del percorso di prelievo</string>
+    <string name="goodsout_fast_picking_kicker">Prelievo rapido · scorri</string>
+    <string name="goodsout_fast_picking_hint">Scorra per mostrare i pulsanti di azione · scorra fino in fondo per farlo subito · destra = Prelevato, sinistra = Parziale / Non prelevato</string>
+    <string name="goodsout_fast_picking_order">Ordinate per percorso di prelievo</string>
+    <string name="goodsout_fast_picking_scanner">lo scanner funziona ancora: scansione = +1</string>
+    <string name="goodsout_fast_picking_picked">Prelevato ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Parziale</string>
+    <string name="goodsout_fast_picking_picked_of">Prelevato: %1$s di %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Da prelevare</string>
+    <string name="goodsout_fast_picking_more">Altre azioni per %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Tutto gestito · Vai all’imballaggio</string>
+    <string name="goodsout_fast_picking_not_picking">Il prelievo rapido funziona mentre una bolla di consegna è in prelievo.</string>
+    <string name="goodsout_open_delivery_note">Apri bolla di consegna</string>
 </resources>

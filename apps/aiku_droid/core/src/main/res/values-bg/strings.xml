@@ -2601,4 +2601,18 @@
     <string name="clocking_timesheets_last_month">Миналия месец</string>
     <string name="clocking_timesheets_previous_month">Предишен месец</string>
     <string name="clocking_timesheets_next_month">Следващ месец</string>
+    <string name="goodsout_fast_picking">Бързо комплектоване</string>
+    <string name="goodsout_fast_picking_caption">Превъртайте редовете по реда на маршрута за комплектоване</string>
+    <string name="goodsout_fast_picking_kicker">Бързо комплектоване · плъзгане</string>
+    <string name="goodsout_fast_picking_hint">Плъзнете, за да покажете бутоните за действие · плъзнете докрай, за да го направите веднага · надясно = Комплектовано, наляво = Частично / Некомплектовано</string>
+    <string name="goodsout_fast_picking_order">Подредено по маршрут на комплектоване</string>
+    <string name="goodsout_fast_picking_scanner">скенерът продължава да работи: сканиране = +1</string>
+    <string name="goodsout_fast_picking_picked">Комплектовано ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Частично</string>
+    <string name="goodsout_fast_picking_picked_of">Комплектовани %1$s от %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">За комплектоване</string>
+    <string name="goodsout_fast_picking_more">Още за %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Всичко е обработено · Към опаковане</string>
+    <string name="goodsout_fast_picking_not_picking">Бързото комплектоване работи, докато стоковата разписка се комплектова.</string>
+    <string name="goodsout_open_delivery_note">Отвори стоковата разписка</string>
 </resources>

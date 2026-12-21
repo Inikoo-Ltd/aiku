@@ -2486,4 +2486,18 @@
     <string name="clocking_timesheets_last_month">先月</string>
     <string name="clocking_timesheets_previous_month">前の月</string>
     <string name="clocking_timesheets_next_month">次の月</string>
+    <string name="goodsout_fast_picking">高速ピッキング</string>
+    <string name="goodsout_fast_picking_caption">ピッキングルート順に行をスワイプ</string>
+    <string name="goodsout_fast_picking_kicker">高速ピッキング · スワイプ</string>
+    <string name="goodsout_fast_picking_hint">スワイプで操作ボタンを表示 · 最後までスワイプで一度に実行 · 右 = ピッキング済み、左 = 一部 / 未ピッキング</string>
+    <string name="goodsout_fast_picking_order">ピッキングルート順</string>
+    <string name="goodsout_fast_picking_scanner">スキャナーも使用可能：スキャン = +1</string>
+    <string name="goodsout_fast_picking_picked">ピッキング済み ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">一部</string>
+    <string name="goodsout_fast_picking_picked_of">%1$s/%2$s ピッキング済み</string>
+    <string name="goodsout_fast_picking_to_pick">ピッキング待ち</string>
+    <string name="goodsout_fast_picking_more">%1$sのその他の操作</string>
+    <string name="goodsout_fast_picking_go_to_packing">すべて対応済み · 梱包へ進む</string>
+    <string name="goodsout_fast_picking_not_picking">高速ピッキングは納品書のピッキング中に使用できます。</string>
+    <string name="goodsout_open_delivery_note">納品書を開く</string>
 </resources>

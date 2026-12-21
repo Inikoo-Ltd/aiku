@@ -2601,4 +2601,18 @@
     <string name="clocking_timesheets_last_month">Förra månaden</string>
     <string name="clocking_timesheets_previous_month">Föregående månad</string>
     <string name="clocking_timesheets_next_month">Nästa månad</string>
+    <string name="goodsout_fast_picking">Snabbplockning</string>
+    <string name="goodsout_fast_picking_caption">Svep genom raderna i plockrundans ordning</string>
+    <string name="goodsout_fast_picking_kicker">Snabbplockning · svep</string>
+    <string name="goodsout_fast_picking_hint">Svep för att visa åtgärdsknapparna · svep hela vägen för att göra det direkt · höger = Plockad, vänster = Delvis / Inte plockad</string>
+    <string name="goodsout_fast_picking_order">Sorterat efter plockrunda</string>
+    <string name="goodsout_fast_picking_scanner">skannern fungerar fortfarande: skanning = +1</string>
+    <string name="goodsout_fast_picking_picked">Plockad ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Delvis</string>
+    <string name="goodsout_fast_picking_picked_of">Plockat %1$s av %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Att plocka</string>
+    <string name="goodsout_fast_picking_more">Mer för %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Allt hanterat · Gå till packning</string>
+    <string name="goodsout_fast_picking_not_picking">Snabbplockning fungerar medan en följesedel plockas.</string>
+    <string name="goodsout_open_delivery_note">Öppna följesedel</string>
 </resources>

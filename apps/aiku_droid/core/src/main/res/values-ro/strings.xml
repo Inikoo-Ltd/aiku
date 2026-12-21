@@ -2716,4 +2716,18 @@
     <string name="clocking_timesheets_last_month">Luna trecută</string>
     <string name="clocking_timesheets_previous_month">Luna precedentă</string>
     <string name="clocking_timesheets_next_month">Luna următoare</string>
+    <string name="goodsout_fast_picking">Cules rapid</string>
+    <string name="goodsout_fast_picking_caption">Glisează prin linii în ordinea traseului de cules</string>
+    <string name="goodsout_fast_picking_kicker">Cules rapid · glisare</string>
+    <string name="goodsout_fast_picking_hint">Glisează pentru a afișa butoanele de acțiune · glisează până la capăt pentru a o face imediat · dreapta = Cules, stânga = Parțial / Necules</string>
+    <string name="goodsout_fast_picking_order">Sortate după traseul de cules</string>
+    <string name="goodsout_fast_picking_scanner">scanerul funcționează în continuare: scanare = +1</string>
+    <string name="goodsout_fast_picking_picked">Cules ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Parțial</string>
+    <string name="goodsout_fast_picking_picked_of">Culese %1$s din %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">De cules</string>
+    <string name="goodsout_fast_picking_more">Mai multe pentru %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Totul procesat · Mergi la ambalare</string>
+    <string name="goodsout_fast_picking_not_picking">Culesul rapid funcționează cât timp o notă de livrare este în curs de cules.</string>
+    <string name="goodsout_open_delivery_note">Deschide nota de livrare</string>
 </resources>

@@ -73,6 +73,7 @@ import io.aiku.droid.ui.live.LIVE_RECORD_DELIVERY_NOTE
 import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
 import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.navigation.AskCrmRoute
+import io.aiku.droid.ui.navigation.FastPickingRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.ui.navigation.MainTab
@@ -193,6 +194,12 @@ internal fun DeliveryNoteEvents(
                 onActed()
                 toasts.show(savedText, ToastKind.Info)
             }
+            is DeliveryNoteEvent.LineSent -> toasts.show(event.message, if (event.isWarning) ToastKind.Warning else ToastKind.Info)
+            is DeliveryNoteEvent.LineRefused -> {
+                val text = event.message.ifBlank { problemTexts.getValue(event.problem) }
+                toasts.show(listOf(event.code, text).filter { it.isNotBlank() }.joinToString(": "), ToastKind.Error)
+            }
+            DeliveryNoteEvent.LineQueued -> toasts.show(savedText, ToastKind.Info)
             is DeliveryNoteEvent.NeedsConnection -> {
                 onActed()
                 navigator.open(OnlineOnlyRoute(reference = event.reference))
@@ -341,6 +348,14 @@ private fun DeliveryNoteContent(viewModel: DeliveryNoteViewModel, state: Deliver
             note.canScanToPack -> PackingScanCard(note = note, queuedScans = state.queuedScans)
             else -> Unit
         }
+        if (note.canFastPick) {
+            FastPickingCard(
+                onClick = {
+                    viewModel.handOver()
+                    navigator.open(FastPickingRoute(id = note.id, reference = note.reference))
+                },
+            )
+        }
         DeliveryNoteLineList(note = note, queued = state.queued, onLineClick = { line -> openSheet(NoteSheet.Line(line.id)) })
         DeliveryNoteParcels(
             note = note,
@@ -384,10 +399,10 @@ private fun DeliveryNoteContent(viewModel: DeliveryNoteViewModel, state: Deliver
 private const val INSERT_KEY_PREFIX = "insert-"
 private const val PACKING_LIST_KEY = DocumentKey.PACKING_LIST
 
-private fun directActionKey(note: DeliveryNote): String? = note.footerActions.firstOrNull { note.stepFor(it) is ActionStep.Run }?.key
+internal fun directActionKey(note: DeliveryNote): String? = note.footerActions.firstOrNull { note.stepFor(it) is ActionStep.Run }?.key
 
 @Composable
-private fun NoteSheets(
+internal fun NoteSheets(
     sheet: NoteSheet?,
     note: DeliveryNote,
     state: DeliveryNoteUiState,
@@ -648,7 +663,7 @@ private fun deliveryNoteFootNote(note: DeliveryNote): Int? {
 }
 
 @Composable
-private fun deliveryNoteFooter(
+internal fun deliveryNoteFooter(
     note: DeliveryNote,
     loadingKey: String?,
     onAction: (DeliveryNoteAction) -> Unit,
@@ -992,7 +1007,7 @@ internal fun lineStatusOf(line: DeliveryNoteLine, stage: DeliveryNoteStage?): Li
 }
 
 @Composable
-private fun lineStatusChip(line: DeliveryNoteLine, status: LineStatus, stage: DeliveryNoteStage?): String? = when (status) {
+internal fun lineStatusChip(line: DeliveryNoteLine, status: LineStatus, stage: DeliveryNoteStage?): String? = when (status) {
     LineStatus.Picked -> stringResource(R.string.goodsout_line_picked)
     LineStatus.Packed -> stringResource(R.string.goodsout_line_packed)
     LineStatus.Waiting -> if (line.quantityWaitingWarehouse > 0) {

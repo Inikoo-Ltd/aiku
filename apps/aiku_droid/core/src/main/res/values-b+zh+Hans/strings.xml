@@ -2486,4 +2486,18 @@
     <string name="clocking_timesheets_last_month">上月</string>
     <string name="clocking_timesheets_previous_month">上一月</string>
     <string name="clocking_timesheets_next_month">下一月</string>
+    <string name="goodsout_fast_picking">快速拣货</string>
+    <string name="goodsout_fast_picking_caption">按拣货路线顺序滑动浏览各行</string>
+    <string name="goodsout_fast_picking_kicker">快速拣货 · 滑动</string>
+    <string name="goodsout_fast_picking_hint">滑动显示操作按钮 · 完全滑到底可一次完成 · 右滑 = 已拣货，左滑 = 部分 / 未拣货</string>
+    <string name="goodsout_fast_picking_order">按拣货路线排序</string>
+    <string name="goodsout_fast_picking_scanner">扫描器仍可使用：扫描 = +1</string>
+    <string name="goodsout_fast_picking_picked">已拣货 ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">部分</string>
+    <string name="goodsout_fast_picking_picked_of">已拣货 %1$s/%2$s</string>
+    <string name="goodsout_fast_picking_to_pick">待拣货</string>
+    <string name="goodsout_fast_picking_more">%1$s 的更多操作</string>
+    <string name="goodsout_fast_picking_go_to_packing">全部已处理 · 前往打包</string>
+    <string name="goodsout_fast_picking_not_picking">快速拣货在发货单拣货期间可用。</string>
+    <string name="goodsout_open_delivery_note">打开发货单</string>
 </resources>

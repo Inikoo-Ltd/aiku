@@ -2716,4 +2716,18 @@
     <string name="clocking_timesheets_last_month">Le mois dernier</string>
     <string name="clocking_timesheets_previous_month">Mois précédent</string>
     <string name="clocking_timesheets_next_month">Mois suivant</string>
+    <string name="goodsout_fast_picking">Préparation rapide</string>
+    <string name="goodsout_fast_picking_caption">Parcourez les lignes dans l’ordre du parcours de préparation</string>
+    <string name="goodsout_fast_picking_kicker">Préparation rapide · balayer</string>
+    <string name="goodsout_fast_picking_hint">Balayez pour afficher les boutons d’action · balayez jusqu’au bout pour le faire d’un coup · droite = Préparé, gauche = Partiel / Non préparé</string>
+    <string name="goodsout_fast_picking_order">Trié selon le parcours de préparation</string>
+    <string name="goodsout_fast_picking_scanner">le scanner fonctionne toujours : scan = +1</string>
+    <string name="goodsout_fast_picking_picked">Préparé ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Partiel</string>
+    <string name="goodsout_fast_picking_picked_of">Préparé : %1$s sur %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">À préparer</string>
+    <string name="goodsout_fast_picking_more">Plus d’actions pour %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Tout est traité · Aller à l’emballage</string>
+    <string name="goodsout_fast_picking_not_picking">La préparation rapide fonctionne pendant la préparation d’un bon de livraison.</string>
+    <string name="goodsout_open_delivery_note">Ouvrir le bon de livraison</string>
 </resources>
