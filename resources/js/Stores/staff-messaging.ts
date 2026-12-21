@@ -814,8 +814,9 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             return this.sendOptimistically(ulid, body, parentId ?? null, undefined, files)
         },
 
-        async sendVoice(ulid: string, voice: File, durationSeconds: number, parentId: number | null) {
+        async sendVoice(ulid: string, voice: File, durationSeconds: number, parentId: number | null, idempotencyKey: string) {
             const form = new FormData()
+            form.append("idempotency_key", idempotencyKey)
             form.append("voice", voice)
             form.append("voice_duration", String(durationSeconds))
             if (parentId) form.append("parent_id", String(parentId))
@@ -878,6 +879,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 let message: StaffMessage
                 if (files.length) {
                     const form = new FormData()
+                    form.append("idempotency_key", clientKey)
                     if (body) form.append("body", body)
                     if (parentId) form.append("parent_id", String(parentId))
                     let videoIndex = 0
@@ -893,7 +895,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), form, { headers: { "Content-Type": "multipart/form-data" } })
                     message = data.data
                 } else {
-                    const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), { body, parent_id: parentId ?? undefined })
+                    const { data } = await axios.post(route("grp.chat.staff.conversations.messages.store", ulid), { body, parent_id: parentId ?? undefined, idempotency_key: clientKey })
                     message = data.data
                 }
                 const current = this.messageListOf(ulid)

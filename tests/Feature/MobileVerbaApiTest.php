@@ -253,6 +253,7 @@ test('the staff app shows and saves only the Verba choices, which follow the acc
     getJson(route('grp.api.mobile.verba.settings.show'), $this->headers)
         ->assertOk()
         ->assertJsonPath('data.user_id', $this->me->id)
+        ->assertJsonPath('data.timezone', $this->me->fresh()->timezone_name)
         ->assertJsonPath('data.wallpaper.stored.style', 'rows')
         ->assertJsonPath('data.starred', []);
 

@@ -223,6 +223,7 @@ class SendStaffMessage
     public function rules(ActionRequest $request): array
     {
         return [
+            'idempotency_key' => StaffWriteOnce::RULES,
             'body'           => ['required_without_all:image,voice,file,attachments,uploaded_videos', 'nullable', 'string', 'max:5000'],
             'image'          => ['required_without_all:body,voice,file,attachments,uploaded_videos', 'nullable', 'prohibits:file,attachments,uploaded_videos', 'image', 'max:10240'],
             'attachments'    => ['required_without_all:body,voice,image,file,uploaded_videos', 'nullable', 'array', 'max:'.StaffMessage::MAX_ATTACHMENTS, 'prohibits:file'],
@@ -270,14 +271,23 @@ class SendStaffMessage
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
         $uploadedVideos = $this->uploadedVideosOf($request);
-        $message        = $this->handle($staffConversation, $request->user(), Arr::except($request->validated(), 'uploaded_videos') + ['image' => $request->file('image'), 'file' => $request->file('file'), 'attachments' => [...$request->file('attachments', []), ...$uploadedVideos], 'voice' => $request->file('voice')]);
+        $message        = StaffWriteOnce::run(
+            $request->user(),
+            $staffConversation,
+            'message',
+            $request->validated('idempotency_key'),
+            fn () => $this->handle($staffConversation, $request->user(), Arr::except($request->validated(), ['uploaded_videos', 'idempotency_key']) + ['image' => $request->file('image'), 'file' => $request->file('file'), 'attachments' => [...$request->file('attachments', []), ...$uploadedVideos], 'voice' => $request->file('voice')]),
+            fn (int $messageId) => StaffMessage::withTrashed()->find($messageId)
+        );
         foreach ($uploadedVideos as $video) {
             @unlink($video->getPathname());
         }
         if ($staffConversation->context_type && $staffConversation->isActiveParticipant($request->user())) {
             $staffConversation->participants()->updateExistingPivot($request->user()->id, ['is_watching' => true]);
         }
-        StoreVerbaQuestion::run($message, $request->user());
+        if ($message->wasRecentlyCreated) {
+            StoreVerbaQuestion::run($message, $request->user());
+        }
         $message->load(StaffMessageResource::RELATIONS);
 
         return new StaffMessageResource($message);

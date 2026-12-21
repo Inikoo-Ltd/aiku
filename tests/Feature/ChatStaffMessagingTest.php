@@ -708,6 +708,50 @@ describe('staff messaging', function () {
         expect($conversation->messages()->count())->toBe($before + 2);
     });
 
+    test('a message tried again with its key is saved once; without a key, with another key, from someone else or in another chat it is another message', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        Storage::fake('local');
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $group        = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id, User::factory()->create(['group_id' => $this->user->group_id])->id]]);
+        $send         = fn (array $fields, ?User $as = null, $to = null) => actingAs($as ?? $this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $to ?? $conversation), $fields);
+        $before       = $conversation->messages()->count();
+
+        $first = $send(['body' => 'Only once', 'idempotency_key' => 'pending-1'])->assertCreated()->json('data.id');
+        expect($send(['body' => 'Only once', 'idempotency_key' => 'pending-1'])->assertOk()->json('data.id'))->toBe($first)
+            ->and($conversation->messages()->count())->toBe($before + 1);
+        Event::assertDispatchedTimes(\App\Events\StaffMessageSent::class, 1);
+
+        $send(['body' => 'Only once', 'idempotency_key' => 'pending-2'])->assertCreated();
+        $send(['body' => 'Only once', 'idempotency_key' => 'pending-1'], $this->otherUser)->assertCreated();
+        $send(['body' => 'Only once'])->assertCreated();
+        $send(['body' => 'Only once'])->assertCreated();
+        expect($conversation->messages()->count())->toBe($before + 5);
+        $send(['body' => 'Only once', 'idempotency_key' => 'pending-1'], to: $group)->assertCreated();
+
+        $send(['body' => str_repeat('a', 5001), 'idempotency_key' => 'pending-3'])->assertUnprocessable();
+        $send(['body' => 'Shorter now', 'idempotency_key' => 'pending-3'])->assertCreated();
+        $send(['body' => 'x', 'idempotency_key' => 'not a key'])->assertUnprocessable()->assertJsonValidationErrors('idempotency_key');
+
+        $withFile = fn () => actingAs($this->user)->post(route('grp.chat.staff.conversations.messages.store', $conversation), ['idempotency_key' => 'pending-4', 'attachments' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('notes.txt', 'Hello')]], ['Accept' => 'application/json']);
+        $file     = $withFile()->assertCreated()->json('data.id');
+        expect($withFile()->assertOk()->json('data.id'))->toBe($file)
+            ->and($conversation->messages()->count())->toBe($before + 7);
+    });
+
+    test('a message still being saved is not saved a second time by the try that comes meanwhile', function () {
+        $target = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $before = $target->messages()->count();
+        $key    = implode(':', ['staff-write-once', 'message', $this->user->id, 'staff_conversations', $target->id, 'busy']);
+        \Illuminate\Support\Sleep::fake(syncWithCarbon: true);
+        $first = Cache::lock($key.':lock', 300);
+        expect($first->get())->toBeTrue();
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $target), ['body' => 'Busy', 'idempotency_key' => 'busy'])->assertStatus(409);
+        expect($target->messages()->count())->toBe($before);
+        $first->release();
+    });
+
     test('empty conversation is listed only for its creator until a message is sent', function () {
         Event::fake([\App\Events\StaffMessageSent::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);

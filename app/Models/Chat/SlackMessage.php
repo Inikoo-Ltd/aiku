@@ -86,7 +86,16 @@ class SlackMessage extends Model
 
     public function isVoice(): bool
     {
-        return collect($this->data['files'] ?? [])->contains(fn ($file) => is_array($file) && str_starts_with((string) ($file['name'] ?? ''), 'voice-message-'));
+        return collect($this->data['files'] ?? [])->contains(fn ($file) => is_array($file) && self::isVoiceFileName((string) ($file['name'] ?? '')));
+    }
+
+    /**
+     * Every app names a voice note voice-message-{date}; until 21 Dec 2026 Verba Desktop sent voice-message.webm and
+     * Android voice-note-{date}, and those are voice notes too.
+     */
+    public static function isVoiceFileName(string $name): bool
+    {
+        return preg_match('/^voice-(?:message[-.]|note-)/', $name) === 1;
     }
 
     public function user(): BelongsTo

@@ -85,7 +85,8 @@ import { useTypeToFocus } from "@/Composables/useTypeToFocus"
 import { nameFor, nameWithOriginal, nicknameOf, saveNickname } from "@/Composables/useStaffNicknames"
 import ForwardMessageDialog from "@/Components/Messaging/ForwardMessageDialog.vue"
 import PolishMessageButton from "@/Components/Chat/PolishMessageButton.vue"
-import { loadDraft, saveDraft } from "@/Components/Messaging/deskDrafts"
+import { useMessageKey } from "@/Components/Messaging/messageKeys"
+import { loadDraft, saveDraft, loadChatDraft, saveChatDraft } from "@/Components/Messaging/deskDrafts"
 import { quickReplyKind, textOfSlackNodes } from "@/Components/Messaging/quickReplySuggestions"
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import { directChatHorizon, slackMessagesBetween, useDirectSlackMessages } from "@/Composables/useDirectSlackMessages"
@@ -515,7 +516,7 @@ const outsiders = computed<StaffParticipant[]>(() => {
 })
 const NOT_TOLD = () => ctrans("Not a member of this channel: won't be notified.")
 const nodesOf = (message: StaffMessage): SlackNode[] | null => {
-    if (!showOriginal.value[message.id] && myLanguageId.value && message.translations?.[myLanguageId.value]) {
+    if (isShowingTranslation(message)) {
         return message.translation_nodes?.[myLanguageId.value] ?? null
     }
     return message.client_status ? null : message.nodes ?? null
@@ -670,7 +671,10 @@ const pendingImage = computed(() => pendingFiles.value[0]?.file ?? null)
 const attachError = ref<string | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const parentMessage = ref<StaffMessage | null>(null)
-const showOriginal = ref<Record<number, boolean>>({})
+const flippedTranslations = ref<Record<number, boolean>>({})
+const translatesForMe = computed(() => (usePage().props?.auth?.user as any)?.settings?.chat_auto_translate ?? true)
+const isShowingTranslation = (message: StaffMessage) =>
+    message.user_id !== myId.value && !!(myLanguageId.value && message.translations?.[myLanguageId.value]) && translatesForMe.value !== !!flippedTranslations.value[message.id]
 
 const showTranscript = ref<Record<number, boolean>>({})
 
@@ -792,14 +796,14 @@ const onChatDrop = (event: DragEvent) => {
 }
 
 const messageText = (message: StaffMessage) => {
-    if (!showOriginal.value[message.id] && myLanguageId.value && message.translations?.[myLanguageId.value]) {
-        return message.translations[myLanguageId.value]
+    if (isShowingTranslation(message)) {
+        return message.translations![myLanguageId.value]
     }
     return message.body
 }
 
 const hasTranslation = (message: StaffMessage) =>
-    !!(myLanguageId.value && message.translations?.[myLanguageId.value] && message.translations[myLanguageId.value] !== message.body)
+    message.user_id !== myId.value && !!(myLanguageId.value && message.translations?.[myLanguageId.value] && message.translations[myLanguageId.value] !== message.body)
 
 const onScroll = () => {
     const el = messagesContainer.value
@@ -987,8 +991,8 @@ watch(newMessage, (text) => {
 const typingText = computed(() => store.typingText(props.conversation.ulid))
 
 const directRoute = computed<"slack" | "aiku" | null>(() => (!showsSlack.value || parentMessage.value ? "aiku" : slack.sendsTo.value))
-const draft = store.draftByUlid[props.conversation.ulid]
-if (draft) {
+const draft = store.draftByUlid[props.conversation.ulid] ?? { text: loadChatDraft(props.conversation.ulid), files: [], parent: null }
+if (draft.text || draft.files.length || draft.parent) {
     newMessage.value = draft.text
     parentMessage.value = draft.parent
     if (draft.files?.length) setPendingImage(draft.files)
@@ -996,9 +1000,10 @@ if (draft) {
 watch([newMessage, () => pendingFiles.value.length, parentMessage], ([text, count, parent]) => {
     if (text.trim() || count || parent) store.draftByUlid[props.conversation.ulid] = { text, files: pendingFiles.value.map((pending) => pending.file), parent }
     else delete store.draftByUlid[props.conversation.ulid]
+    saveChatDraft(props.conversation.ulid, text)
 }, { flush: "sync" })
 watch(() => props.conversation.ulid, (ulid) => {
-    const next = store.draftByUlid[ulid]
+    const next = store.draftByUlid[ulid] ?? { text: loadChatDraft(ulid) }
     const { text = "", files = [], parent = null } = next ?? {}
     newMessage.value = text
     setPendingImage(files)
@@ -1082,6 +1087,7 @@ const clearReply = () => {
     parentMessage.value = null
 }
 
+const scheduleKey = useMessageKey()
 const scheduling = ref(false)
 const scheduleError = ref<string | null>(null)
 const scheduledNotice = ref<string | null>(null)
@@ -1104,7 +1110,9 @@ const scheduleCurrent = async (local: string) => {
             text: body,
             send_at: local,
             parent_id: parentMessage.value?.id ?? null,
+            idempotency_key: scheduleKey.keyFor(props.conversation.ulid, body, parentMessage.value?.id ?? null),
         })
+        scheduleKey.clear()
         newMessage.value = ""
         parentMessage.value = null
         sendLater.value?.close()
@@ -1158,14 +1166,23 @@ const sendCurrent = async () => {
 
 const voiceError = ref<string | null>(null)
 
-const sendVoice = async (file: File, durationSeconds: number) => {
-    voiceError.value = null
+type UnsentVoice = { ulid: string; file: File; durationSeconds: number; parentId: number | null; key: string }
+const unsentVoice = ref<UnsentVoice | null>(null)
+
+const sendVoice = (file: File, durationSeconds: number) => {
     const parentId = parentMessage.value?.id ?? null
     parentMessage.value = null
+    return deliverVoice({ ulid: props.conversation.ulid, file, durationSeconds, parentId, key: crypto.randomUUID() })
+}
+
+const deliverVoice = async (voice: UnsentVoice) => {
+    voiceError.value = null
+    unsentVoice.value = null
     try {
-        await store.sendVoice(props.conversation.ulid, file, durationSeconds, parentId)
-        scrollBottom()
+        await store.sendVoice(voice.ulid, voice.file, voice.durationSeconds, voice.parentId, voice.key)
+        if (voice.ulid === props.conversation.ulid) scrollBottom()
     } catch (exception: any) {
+        unsentVoice.value = voice
         voiceError.value = exception?.response?.data?.errors?.voice?.[0] ?? ctrans("The voice message was not sent. Try again.")
     }
 }
@@ -1905,9 +1922,9 @@ const onReactionPick = (emoji: string) => {
                             v-if="!message.gif_url && hasTranslation(message) && (!message.voice || showTranscript[message.id])"
                             class="text-xxs underline opacity-70 mt-1"
                             :class="isDesk ? 'text-[#616061]' : message.user_id === myId ? 'opacity-70' : 'text-gray-500'"
-                            @click="showOriginal[message.id] = !showOriginal[message.id]"
+                            @click="flippedTranslations[message.id] = !flippedTranslations[message.id]"
                         >
-                            {{ showOriginal[message.id] ? ctrans('translated') : ctrans('original') }}
+                            {{ isShowingTranslation(message) ? ctrans('original') : ctrans('translated') }}
                         </button>
                         <SlackMessageFiles v-if="message.file || message.attachments?.length" :files="message.file ? [message.file] : message.attachments!" :class="messageText(message) || message.voice || message.gif_url ? 'mt-1' : '!mt-0'" />
                         <MessageAlertCard v-if="message.alert" :key="`alert-${message.id}`" :alert="message.alert" :flat="isDesk" :note-html="message.alert.resolution_note ? renderBody(message, message.alert.resolution_note) : ''" />
@@ -2181,7 +2198,10 @@ const onReactionPick = (emoji: string) => {
             </div>
             <p v-if="attachError" class="pb-1 text-xs text-red-600" role="alert">{{ attachError }}</p>
 
-            <p v-if="voiceError" class="pb-1 text-xs text-red-600" role="alert">{{ voiceError }}</p>
+            <p v-if="voiceError && unsentVoice?.ulid === conversation.ulid" class="pb-1 text-xs text-red-600" role="alert">
+                {{ voiceError }}
+                <button type="button" class="font-semibold underline" @click="deliverVoice(unsentVoice)">{{ ctrans("Try again") }}</button>
+            </p>
             <div class="relative flex items-end gap-x-2 pb-2" @keydown.capture="polishAndSendOnShortcut">
                 <div v-if="showGifPicker" ref="gifPickerContainer" class="absolute bottom-full left-0 mb-1 z-20" :class="fullScreen ? 'w-full max-w-md' : ''">
                     <GifPicker class="w-full" @pick="pickGif" @close="showGifPicker = false" />

@@ -1833,6 +1833,36 @@ describe('scheduled messages and reminders, INI-471', function () {
             ->and(App\Models\Chat\StaffMessageSchedule::find($later)->state)->toBe('pending');
     });
 
+    test('a later message may be as long as one sent now: Slack limit in Slack, Verba limit in Verba, also when its text is changed', function () {
+        ($this->slack)();
+        $id = ($this->schedule)($this->general, str_repeat('a', 12000), now()->addHour())->assertCreated()->json('data.id');
+        ($this->schedule)($this->general, str_repeat('a', SendSlackMessage::MAX_LENGTH + 1), now()->addHour())->assertUnprocessable()->assertJsonValidationErrors('text');
+        actingAs($this->writer)->patchJson(route('grp.chat.staff.scheduled.update', ['staffMessageSchedule' => $id]), ['text' => str_repeat('b', 13000), 'send_at' => ($this->local)(now()->addHours(2))])->assertOk();
+        expect(App\Models\Chat\StaffMessageSchedule::find($id)->text)->toBe(str_repeat('b', 13000));
+
+        $chat = App\Actions\Chat\Staff\StoreStaffConversation::run($this->writer, ['user_ids' => [$this->reader->id]]);
+        ($this->schedule)($chat, str_repeat('a', App\Actions\Chat\Staff\Scheduled\ScheduleStaffMessage::MAX_STAFF_LENGTH + 1), now()->addHour())->assertUnprocessable()->assertJsonValidationErrors('text');
+    });
+
+    test('a later message tried again with its key is kept once, moved to the time picked now, and scheduled anew when the first was cancelled', function () {
+        ($this->slack)();
+        $chat    = App\Actions\Chat\Staff\StoreStaffConversation::run($this->writer, ['user_ids' => [$this->reader->id]]);
+        $waiting = fn (string $text) => App\Models\Chat\StaffMessageSchedule::where('user_id', $this->writer->id)->where('text', $text)->where('state', 'pending')->count();
+
+        foreach ([$this->general, $chat] as $target) {
+            $text  = 'Once only '.class_basename($target).$this->s;
+            $first = ($this->schedule)($target, $text, now()->addHour(), ['idempotency_key' => 'later-1'])->assertCreated()->json('data');
+            $again = ($this->schedule)($target, $text, now()->addHours(3), ['idempotency_key' => 'later-1'])->assertOk()->json('data');
+            expect($again['id'])->toBe($first['id'])
+                ->and($again['send_at_local'])->toBe(($this->local)(now()->addHours(3)))
+                ->and($waiting($text))->toBe(1);
+
+            actingAs($this->writer)->deleteJson(route('grp.chat.staff.scheduled.cancel', ['staffMessageSchedule' => $first['id']]))->assertSuccessful();
+            expect(($this->schedule)($target, $text, now()->addHour(), ['idempotency_key' => 'later-1'])->assertCreated()->json('data.id'))->not->toBe($first['id'])
+                ->and($waiting($text))->toBe(1);
+        }
+    });
+
     test('a Slack DM can be scheduled to by an opted-in member, is listed under the other person\'s name, is sent as them at its minute, and switching private conversations off drops what is still waiting', function () {
         ($this->slack)();
         optInPrivately($this);

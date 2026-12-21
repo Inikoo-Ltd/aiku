@@ -46,11 +46,37 @@ In code: `directRoute` (web, `MessagingConversation.vue`), `slackChannelForSendi
 ## Long text, and voice notes that were played
 Louis, 21 Dec 2026.
 
-- **Never cut what someone wrote.** A message may have 5,000 characters in Verba and 40,000 when it goes to Slack, counted by code points after trimming. The box shows the count near the limit and refuses to send above it (`staffMessageLimit.ts` on the web, `Composer.vue` on Desktop, `VerbaTextLimit` on Android). iOS sends it and shows aiku's refusal.
+- **Never cut what someone wrote.** A message may have 5,000 characters in Verba and 40,000 when it goes to Slack, counted by code points after trimming. The box shows the count near the limit and refuses to send above it (`staffMessageLimit.ts` on the web, `Composer.vue` on Desktop, `VerbaTextLimit` on Android and iOS). Send later has the same two limits (`ScheduleStaffMessage`; until 21 Dec 2026 it refused more than 5,000 in Slack too).
 - **Playing a voice note reports it** (`messages/{id}/voice/listened`, `slack/messages/{id}/voice/listened`), once, never for your own. The time turns blue: for the listener once played, for the author once everyone else in a Verba chat, or anyone in Slack, has played it.
 
 ## Who is marked Assistant
 Louis, 21 Dec 2026. Only messages of the `aiku-assistant` account carry the Assistant line (`StaffMessageResource::assistant()`). The shared tool accounts `aiku` and `wayan`, and people's own accounts used by an assistant, are left unmarked on purpose.
+
+## Messages and writing: what every app does
+Louis, 21 Dec 2026, after the review of that day (its section 1; the numbers are the review's). The web was the model except where said. Every app does exactly this:
+
+| No. | Subject | Decided |
+| --- | --- | --- |
+| M1 | Edit and delete | Offered only where aiku allows it (`StaffMessage::isChangeableBy`: your own, not a voice note, call, question to Aiku or alert note, never in a V·Ops or task chat; a forwarded message can be deleted, not edited). The screen changes only after aiku agreed, or goes back with the reason |
+| M2 | @mentions in Slack | A person chosen from the list is sent as `U+E000 @U… U+E000` in every box that writes to Slack: V·Desks, V·Desks connected to Slack, direct chats, threads, Send later and edits. Text typed by hand stays text |
+| M3 | @here and @channel | Only when chosen from the list. The box asks "Notify everyone?" above 6 members or when the number is unknown, also when aiku answers 422 on `notify_everyone`. Never sent with `notify_everyone` without that yes (INI-461) |
+| M4 | Try again | Sends the same thing again: text, files, voice note, reply and "Also send to channel" |
+| M5 | GIF | Sent by itself. What is typed stays, and a reply stays a reply |
+| M6 | Voice notes in Slack | The file is named `voice-message-YYYY-MM-DD-HHmmss.<ext>`. aiku also accepts the names older apps used (`voice-message.webm`, `voice-note-…`), so notes sent before play too. The text beside it is "🎤 " and the transcript, or "Voice message" without one |
+| M7 | Editing a Slack message | The box is filled from `slack/{id}/messages/own-text`, so mentions, formatting and links survive |
+| M8 | Times | Every time picked or shown for Send later and reminders is in the account's time zone (INI-471): `timezone` in `GET verba/settings`. The device's own zone only while that is unknown |
+| M9 | No double posts | One `idempotency_key` belongs to one message, in Slack, in Verba, for Send later and for Pika's Ask CRM. Trying that message again reuses it; another message never does. aiku saves it once (`StaffWriteOnce` for Verba and Send later, a day long) and answers a repeat with what the first try saved, or 409 while that is still being saved. A Send later tried again with another time moves the waiting message to that time; one cancelled or failed meanwhile is scheduled anew. A request without a key, from an older app, is saved as before |
+| M10 | Unsent work | Kept per chat when you switch: text, files and the reply. The text also survives closing the app, on that device only, and is wiped at sign-out |
+| M11 | Forwarding | "Forwarded to …" only after aiku agreed; otherwise aiku's reason |
+| M12 | Ticks | One tick until everyone has received it (`last_delivered_at`), two when they have, blue when everyone has read it |
+| M13 | Slack messages not brought over (`is_gap`) | A line says some messages could not be brought over, never an empty row |
+| M14 | Too many files | The box takes as many as allowed (5 in Verba, 10 in Slack) and says how many were left out |
+| M15 | A GIF in Slack | A message that is only a GIF address shows the picture |
+| M16 | File size | A chat that goes to Slack takes what aiku says for that channel (`write.max_large_file_bytes`, else `max_file_bytes`), any type. A chat kept in Verba: 25 MB, videos as before |
+| M17 | Slack thread box | Text, files, voice, mentions and Send later (text only: files cannot be scheduled anywhere). "Also send to channel" is hidden while there are files |
+| M18 | Scheduled messages | Text and time can both be changed; only the time when `has_mentions` |
+| M19 | Suggested replies | A tap puts the words in the box. The person sends |
+| M20 | "Translate messages into my language" (`chat_auto_translate`) | On: other people's messages show translated, "Show original" turns one back. Off: the original shows, "Show translation" turns one. Your own messages are never translated |
 
 ## Known differences
 Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason says "none recorded", nobody decided it: the four apps are separate code and the feature reached one without the others. Take a row out in the change that fixes it.
@@ -82,4 +108,6 @@ Checked in the code on 21 Dec 2026 (Louis asked for the list). Where the reason 
 | Difference | Where | Reason |
 | --- | --- | --- |
 | Suggested quick replies: Desktop has its own lists in four languages and always offers some; the web and the phones only answer a question or a thank you | Each app has its own rules | None recorded; the rule should move to aiku |
+| Ticks: iPhone draws one tick, a circled tick and a blue circled tick instead of one, two and two blue. The three states mean the same (M12) | iOS | Its own icons, since before the rule |
+| A message that failed: the web, Desktop and iPhone show it in the chat with Try again; Android keeps it in the box with the reason (voice notes and GIFs as a line above the box with Try again). Nothing is lost in either (M4) | Android | Layout |
 | A forwarded file over 25 MB is refused when the chat goes to Slack, with the reason shown | aiku, so all four | `ForwardStaffMessage` sends inside the request; larger files need the queued upload (`UploadSlackLargeFile`) |
