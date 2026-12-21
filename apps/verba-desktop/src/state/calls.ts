@@ -306,7 +306,7 @@ function onData(payload: Uint8Array, participant?: RemoteParticipant, _kind?: un
     }
 }
 
-const settledCalls = new Set<string>()
+const settledRings = new Set<string>()
 const dismissedCalls = new Set<string>()
 const announcedCalls = new Set<string>()
 const MADE_MEETINGS_KEY = "verba.made-meetings"
@@ -576,7 +576,7 @@ export async function answerIncoming(withCamera: boolean) {
         return
     }
     if (windowRole === "main") {
-        settledCalls.add(call.ulid)
+        settledRings.add(ringKeyOf(call))
         calls.incoming = null
         stopRinging()
         void closeRingWindow()
@@ -623,7 +623,7 @@ export async function joinMeetingByCode(code: string, inviteUserIds: number[] = 
 export async function declineIncoming() {
     const call = calls.incoming
     if (call) {
-        settledCalls.add(call.ulid)
+        settledRings.add(ringKeyOf(call))
     }
     calls.incoming = null
     stopRinging()
@@ -1187,26 +1187,27 @@ export function callerOf(call: StaffCall): string {
     return invite?.invited_by_id && invite.invited_by_name ? namedPerson(String(invite.invited_by_id), invite.invited_by_name) : namedPerson(String(call.started_by_user_id), call.started_by_name)
 }
 
+const ringKeyOf = (call: StaffCall) => `${call.ulid}@${call.invites.find((invite) => invite.user_id === calls.myId)?.rung_at ?? ""}`
+
 function isRingingForMe(call: StaffCall): boolean {
     if (call.ended_at) {
-        settledCalls.delete(call.ulid)
+        return false
+    }
+    if (call.present_user_ids.includes(calls.myId)) {
+        settledRings.add(ringKeyOf(call))
+        return false
+    }
+    if (settledRings.has(ringKeyOf(call))) {
         return false
     }
     if (call.silenced_user_ids?.includes(calls.myId)) {
         return false
     }
     const myInvite = call.invites.find((invite) => invite.user_id === calls.myId)
-    if (settledCalls.has(call.ulid)) {
-        const ringingIsOver = (myInvite && myInvite.state !== "ringing") || call.present_user_ids.includes(calls.myId)
-        if (ringingIsOver) {
-            settledCalls.delete(call.ulid)
-        }
-        return false
-    }
     if (myInvite) {
         return myInvite.state === "ringing"
     }
-    return call.started_by_user_id !== calls.myId && !call.present_user_ids.includes(calls.myId) && call.conversation_type === "dm" && !call.answered_at
+    return call.started_by_user_id !== calls.myId && call.conversation_type === "dm" && !call.answered_at
 }
 
 const isStartedByOthers = (call: StaffCall) => call.conversation_type !== "dm"
@@ -1272,6 +1273,7 @@ export function receiveCallEvent(call: StaffCall) {
         ringtone.start()
         clearTimeout(ringTimer)
         ringTimer = setTimeout(() => {
+            settledRings.add(ringKeyOf(call))
             if (calls.incoming?.ulid === call.ulid) {
                 calls.incoming = null
                 ringtone.stop()
@@ -1296,7 +1298,7 @@ export function receiveCallEvent(call: StaffCall) {
 }
 
 export function resetCalls(myId: number) {
-    settledCalls.clear()
+    settledRings.clear()
     dismissedCalls.clear()
     announcedCalls.clear()
     calls.started = []

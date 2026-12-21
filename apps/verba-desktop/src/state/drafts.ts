@@ -6,6 +6,7 @@ export interface HeldVoice {
     blob: Blob
     seconds: number
     url: string
+    key: string
 }
 
 const SAVED_DRAFTS = "drafts"
@@ -52,9 +53,9 @@ export function holdFiles(chatKey: string, files: File[]) {
     }
 }
 
-export function holdVoice(chatKey: string, blob: Blob, seconds: number) {
+export function holdVoice(chatKey: string, blob: Blob, seconds: number, key: string = crypto.randomUUID()) {
     dropHeldVoice(chatKey)
-    heldVoices.set(chatKey, { blob, seconds, url: URL.createObjectURL(blob) })
+    heldVoices.set(chatKey, { blob, seconds, url: URL.createObjectURL(blob), key })
 }
 
 export function dropHeldVoice(chatKey: string) {

@@ -7,6 +7,7 @@ export interface CallInvite {
     name: string
     invited_by_id?: number | null
     invited_by_name?: string | null
+    rung_at?: string | null
     state: "ringing" | "missed" | "declined"
 }
 

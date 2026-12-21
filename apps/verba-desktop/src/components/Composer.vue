@@ -470,13 +470,13 @@ async function send(body = draft.value, notifyEveryone = false) {
 const threadKey = createMessageKey()
 const scheduleKey = createMessageKey()
 
-async function sendInThread(channelId: number, outgoing: { body?: string, files?: File[], voice?: { file: Blob, seconds: number }, notifyEveryone?: boolean }) {
+async function sendInThread(channelId: number, outgoing: { body?: string, files?: File[], voice?: { file: Blob, seconds: number, key: string }, notifyEveryone?: boolean }) {
     isSending.value = true
     problem.value = null
     const isDraft = outgoing.body === draft.value
     const sentFrom = targetKey.value
     try {
-        const key = outgoing.voice ? crypto.randomUUID() : threadKey.keyFor(targetKey.value, alsoToChannel.value, outgoing.body, outgoing.files?.map((file) => [file.name, file.size, file.lastModified]))
+        const key = outgoing.voice?.key ?? threadKey.keyFor(targetKey.value, alsoToChannel.value, outgoing.body, outgoing.files?.map((file) => [file.name, file.size, file.lastModified]))
         await postToSlackChannel(channelId, { ...outgoing, threadTs: props.threadTs, alsoToChannel: alsoToChannel.value && !outgoing.files?.length && !outgoing.voice, key })
         threadKey.clear()
         if (isDraft && sentFrom === targetKey.value) {
@@ -664,17 +664,22 @@ function stopRecording(shouldSend: boolean) {
     recorder.value?.stop()
 }
 
-async function sendVoice(voice: Blob, seconds: number): Promise<boolean> {
+async function sendVoice(voice: Blob, seconds: number, key: string = crypto.randomUUID()): Promise<boolean> {
     isSending.value = true
     problem.value = null
+    const sentFrom = targetKey.value
+    const isInThread = threadChannelId.value !== null
     try {
         if (threadChannelId.value !== null) {
-            await sendInThread(threadChannelId.value, { voice: { file: voice, seconds } })
+            await sendInThread(threadChannelId.value, { voice: { file: voice, seconds, key } })
         } else {
             await sendToActiveChat({ voice: { file: voice, seconds } })
         }
         return true
     } catch (error) {
+        if (isInThread && !heldVoices.has(sentFrom)) {
+            holdVoice(sentFrom, voice, seconds, key)
+        }
         problem.value = t("Voice note not sent: :problem", { problem: firstProblemOf(error) })
         return false
     } finally {
@@ -697,7 +702,7 @@ async function sendHeldVoice() {
     if (!held || isSending.value) {
         return
     }
-    if (await sendVoice(held.blob, held.seconds)) {
+    if (await sendVoice(held.blob, held.seconds, held.key)) {
         dropHeldVoice(key)
     }
 }

@@ -347,6 +347,7 @@ class VerbaCallEngine(
     private var roomJob: Job? = null
     private var pingJob: Job? = null
     private var aloneJob: Job? = null
+    private var ringJob: Job? = null
     private var hasStarted = false
     private var isRoomConnected = false
     private val microphoneChanges = Mutex()
@@ -428,7 +429,7 @@ class VerbaCallEngine(
         VerbaCallService.start(appContext)
         scope.launch {
             when (val result = client.joinCall(callUlid)) {
-                is GoodsOutResult.Loaded -> enter(result.value, isRejoining = true)
+                is GoodsOutResult.Loaded -> enter(result.value)
                 is GoodsOutResult.Forbidden, is GoodsOutResult.NotFound -> lose(VerbaCallProblem.Refused)
                 else -> lose(VerbaCallProblem.Unreachable)
             }
@@ -839,6 +840,10 @@ class VerbaCallEngine(
         when {
             call.endedAt != null -> finish(wasUnanswered = call.answeredAt == null)
             phase == VerbaCallPhase.Incoming && !VerbaRingRules.isStillRinging(call, myId) -> finish(wasUnanswered = false)
+            VerbaCallRules.isAnsweredWhileRinging(phase, call) -> {
+                ringJob?.cancel()
+                mutableState.update { it.copy(phase = VerbaCallPhase.InCall, connectedAtMillis = it.connectedAtMillis ?: System.currentTimeMillis()) }
+            }
             phase == VerbaCallPhase.InCall && !mutableState.value.isReconnecting && myId !in call.presentUserIds -> finish(wasUnanswered = false)
         }
     }
@@ -856,11 +861,11 @@ class VerbaCallEngine(
                     return@launch
                 }
             }
-            enter(join, isRejoining = false)
+            enter(join)
         }
     }
 
-    private suspend fun enter(join: VerbaCallJoin, isRejoining: Boolean) {
+    private suspend fun enter(join: VerbaCallJoin) {
         if (isOver) {
             sendLeave(isRingTimeout = false)
             return
@@ -885,7 +890,7 @@ class VerbaCallEngine(
             return
         }
         if (!isConnected) {
-            if (isRejoining) lose(VerbaCallProblem.Unreachable) else failAndLeave()
+            lose(VerbaCallProblem.Unreachable)
             return
         }
         isRoomConnected = true
@@ -916,7 +921,8 @@ class VerbaCallEngine(
         applyRemoteVideo()
         startPinging()
         if (!isUnderWay) {
-            scope.launch {
+            ringJob?.cancel()
+            ringJob = scope.launch {
                 delay(RING_TIMEOUT_MILLIS)
                 if (mutableState.value.phase == VerbaCallPhase.Ringing) {
                     leave(isRingTimeout = true)
@@ -1183,11 +1189,6 @@ class VerbaCallEngine(
         CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { client.leaveCall(callUlid, isRingTimeout) }
     }
 
-    private fun failAndLeave() {
-        postLeave(isRingTimeout = false)
-        fail()
-    }
-
     private fun fail() {
         mutableState.update { it.copy(phase = VerbaCallPhase.Failed, cameraPreview = null) }
         release()
@@ -1217,6 +1218,7 @@ class VerbaCallEngine(
         roomJob?.cancel()
         pingJob?.cancel()
         aloneJob?.cancel()
+        ringJob?.cancel()
         strokeJob?.cancel()
         strokeJob = null
         wasCameraOnBeforeBackground = false

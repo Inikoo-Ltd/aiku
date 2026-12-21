@@ -824,12 +824,9 @@ final class VerbaCallCenter {
             try await room.connect(url: join.url, token: join.token)
         } catch {
             guard roomKey == key else { return }
-            self.room = nil
-            roomKey = nil
-            if active?.isLost != true {
-                try? await api.leaveCall(join.call.ulid, isRingTimeout: false)
-            }
-            connectionFailed(callID, text: active?.isLost == true ? Self.droppedText : "Couldn't connect the call")
+            let wasLost = active?.isLost == true
+            loseConnection()
+            active?.lostReason = wasLost ? Self.droppedText : "Couldn't connect the call"
             return
         }
         guard roomKey == key, let call = active, call.id == callID else {

@@ -1447,7 +1447,7 @@ export async function postToSlackChannel(channelId: number, outgoing: OutgoingMe
             uploadSlackFile(channelId, outgoing.voice.file, voiceFileName()),
             transcribeVoice(outgoing.voice.file).catch(() => ""),
         ])
-        await sendSlackFiles(channelId, { fileIds: [fileId], text: `🎤 ${transcript.trim() || t("Voice message")}`, threadTs, key })
+        await sendSlackFiles(channelId, { fileIds: [fileId], text: `🎤 ${transcript?.trim() || t("Voice message")}`, threadTs, key })
     } else if (outgoing.files?.length) {
         const fileIds = await Promise.all(outgoing.files.map((file) => uploadSlackFile(channelId, file)))
         await sendSlackFiles(channelId, { fileIds, text, notifyEveryone, threadTs, key })

@@ -86,6 +86,8 @@ object VerbaCallRules {
         else -> VerbaCallEnding.Dropped
     }
 
+    fun isAnsweredWhileRinging(phase: VerbaCallPhase, call: VerbaCall): Boolean = phase == VerbaCallPhase.Ringing && call.answeredAt != null
+
     fun staysOpen(phase: VerbaCallPhase): Boolean = isLive(phase) || phase == VerbaCallPhase.Lost
 
     fun titleOf(call: VerbaCall?, myId: Long, opened: String, meeting: String, nameOf: (Long?, String) -> String): String = when {
