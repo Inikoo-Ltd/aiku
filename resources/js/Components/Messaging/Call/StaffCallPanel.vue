@@ -1030,7 +1030,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
             <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center" :disabled="connection !== 'connected'" :aria-label="ctrans('Microphone')" :aria-pressed="local.microphone" :aria-busy="mediaBusy.microphone" @click="toggleMicrophone">
                 <FontAwesomeIcon :icon="local.microphone ? 'fal fa-microphone' : 'fal fa-microphone-slash'" fixed-width aria-hidden="true" />
             </button>
-            <button type="button" class="flex h-11 w-12 shrink-0 items-center justify-center bg-red-600" :aria-label="isDirect ? ctrans('Hang up') : ctrans('Leave')" @click="hangUp()">
+            <button type="button" class="flex h-11 w-12 shrink-0 items-center justify-center bg-red-600" :aria-label="isDirect ? ctrans('Hang up') : ctrans('Leave the call')" @click="hangUp()">
                 <FontAwesomeIcon icon="fal fa-phone-slash" fixed-width aria-hidden="true" />
             </button>
         </div>
@@ -1414,12 +1414,12 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
             </button>
             <button
                 type="button"
-                :aria-label="isLeaveLabelShown ? undefined : (isDirect ? ctrans('Hang up') : ctrans('Leave'))"
+                :aria-label="isLeaveLabelShown ? undefined : (isDirect ? ctrans('Hang up') : ctrans('Leave the call'))"
                 class="flex flex-none appearance-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-red-600 text-sm font-medium text-white transition duration-200 hover:bg-red-700"
                 :class="isPhone ? 'h-12 min-w-14 px-4 max-[359px]:h-11' : 'h-10 px-4'"
                 @click="hangUp()">
                 <FontAwesomeIcon icon="fal fa-phone-slash" fixed-width aria-hidden="true" />
-                <span v-if="isLeaveLabelShown" class="max-[379px]:sr-only">{{ isDirect ? ctrans("Hang up") : ctrans("Leave") }}</span>
+                <span v-if="isLeaveLabelShown" class="max-[379px]:sr-only">{{ isDirect ? ctrans("Hang up") : ctrans("Leave the call") }}</span>
             </button>
         </div>
 
