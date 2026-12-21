@@ -17,6 +17,7 @@ library.add(faPhone, faPhoneSlash, faTimes)
 
 defineOptions({ layout: (_h: unknown, page: unknown) => page })
 
+const StaffCallCameraCheck = defineAsyncComponent(() => import("@/Components/Messaging/Call/StaffCallCameraCheck.vue"))
 const StaffCallPanel = defineAsyncComponent(() => import("@/Components/Messaging/Call/StaffCallPanel.vue"))
 
 const props = defineProps<{
@@ -64,7 +65,8 @@ onMounted(() => {
     <Head :title="title" />
 
     <div class="min-h-screen bg-gray-950 font-desk text-white">
-        <StaffCallPanel v-if="store.active && stage === 'in_call'" :key="store.active.call.ulid" :join="store.active" start-expanded standalone :title="title" />
+        <StaffCallCameraCheck />
+        <StaffCallPanel v-if="store.active && stage === 'in_call'" :key="store.active.token" :join="store.active" start-expanded standalone :title="title" />
 
         <div v-else class="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
             <template v-if="stage === 'joining'">
@@ -74,7 +76,7 @@ onMounted(() => {
             <template v-else>
                 <FontAwesomeIcon icon="fal fa-phone-slash" class="text-3xl text-gray-500" fixed-width aria-hidden="true" />
                 <p class="text-base font-semibold">{{ title }}</p>
-                <p class="max-w-sm text-sm text-gray-300">{{ error ?? ctrans("The call is over in this tab.") }}</p>
+                <p class="max-w-sm text-sm text-gray-300">{{ error ?? (store.hasMoved ? ctrans("You joined this call somewhere else, so it moved there.") : ctrans("The call is over in this tab.")) }}</p>
                 <div class="flex gap-2">
                     <Button v-if="error && is_live" type="tertiary" class="bg-white" :label="ctrans('Try again')" @click="join">
                         <template #icon><FontAwesomeIcon icon="fal fa-phone" class="text-green-600" fixed-width aria-hidden="true" /></template>

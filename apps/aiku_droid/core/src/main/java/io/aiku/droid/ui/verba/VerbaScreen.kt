@@ -40,6 +40,7 @@ import io.aiku.droid.ui.navigation.LocalAikuApp
 import io.aiku.droid.data.api.VerbaChatCategory
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaCoworker
+import io.aiku.droid.data.api.VerbaJoinState
 import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.VerbaSlackChannel
 import io.aiku.droid.ui.components.AppHeader
@@ -87,7 +88,7 @@ fun VerbaScreen(section: String) {
             VerbaSections.OPS -> hub.unreadOps
             VerbaSections.VERBS -> hub.unreadVerbs
             VerbaSections.DESKS -> hub.unreadDesks
-            VerbaSections.ALERTS -> hub.alertsFeed?.unreadCount ?: 0
+            VerbaSections.ALERTS -> hub.alertsFeed?.let { hub.badgeOf(it) } ?: 0
             VerbaSections.ACTIVITY -> hub.unreadActivity
             VerbaSections.CALLS -> hub.unreadCalls
             else -> 0
@@ -187,12 +188,33 @@ fun sectionLabelOf(section: String): Int = when (section) {
     else -> R.string.verba_section_home
 }
 
+object VerbaJoinRules {
+    private val closedContexts = setOf("StaffTask", "Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote", "Ticket")
+
+    fun isOpsClosed(contextType: String?, join: VerbaJoinState?): Boolean =
+        contextType in closedContexts && join?.ops != null && join.isDeadlinePassed
+}
+
 @Composable
 private fun VerbaJoinNotice(hub: VerbaHubState) {
     val join = hub.settings?.join ?: return
     if (!join.isPending) {
         return
     }
+    VerbaJoinCard(title = stringResource(R.string.verba_join_title), body = stringResource(R.string.verba_join_body), webUrl = join.webUrl) {
+        join.opsDeadline?.let { deadline ->
+            VerbaTime.dayOf(deadline)?.let { day -> Text(text = stringResource(R.string.verba_join_deadline, day.toString()), fontSize = 13.sp, color = LocalAikuColors.current.textSecondary) }
+        }
+    }
+}
+
+@Composable
+fun VerbaOpsClosedNotice(join: VerbaJoinState?) {
+    VerbaJoinCard(title = stringResource(R.string.verba_ops_closed_title), body = stringResource(R.string.verba_ops_closed_body), webUrl = join?.webUrl)
+}
+
+@Composable
+private fun VerbaJoinCard(title: String, body: String, webUrl: String?, extra: @Composable () -> Unit = {}) {
     val colors = LocalAikuColors.current
     val opener = rememberWebOpener()
     val shape = RoundedCornerShape(12.dp)
@@ -206,12 +228,10 @@ private fun VerbaJoinNotice(hub: VerbaHubState) {
             .border(1.dp, colors.cautionBorder, shape)
             .padding(14.dp),
     ) {
-        Text(text = stringResource(R.string.verba_join_title), fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.text)
-        Text(text = stringResource(R.string.verba_join_body), fontSize = 13.sp, color = colors.textSecondary)
-        join.opsDeadline?.let { deadline ->
-            VerbaTime.dayOf(deadline)?.let { day -> Text(text = stringResource(R.string.verba_join_deadline, day.toString()), fontSize = 13.sp, color = colors.textSecondary) }
-        }
-        join.webUrl?.let { url ->
+        Text(text = title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = colors.text)
+        Text(text = body, fontSize = 13.sp, color = colors.textSecondary)
+        extra()
+        webUrl?.let { url ->
             Text(
                 text = stringResource(R.string.verba_join_open),
                 fontSize = 14.sp,
@@ -242,7 +262,7 @@ private fun OpsSection(hub: VerbaHubState) {
         .filter { conversation ->
             when (chosen) {
                 OpsFilter.All -> true
-                OpsFilter.Unread -> conversation.unreadCount > 0
+                OpsFilter.Unread -> hub.isUnread(conversation)
                 else -> conversation.contextType in chosen.contexts.orEmpty()
             }
         }
@@ -320,16 +340,15 @@ private fun VerbsSection(hub: VerbaHubState) {
     val navigator = LocalAppNavigator.current
     var query by rememberSaveable { mutableStateOf("") }
     val now = remember { Instant.now().epochSecond }
-    val online = hub.coworkers.filter { it.isOnline(now) }
-    val teams = hub.verbConversations.filter { it.team != null }.filterByQuery(query, hub)
-    val directs = hub.verbConversations.filter { it.team == null }.filterByQuery(query, hub)
-    val directSlack = hub.desks.directsWithoutNotes.filter { query.isBlank() || it.displayName().contains(query, ignoreCase = true) }
+    val online = hub.coworkers.filter { it.presence(now) == VerbaPresence.Active }
+    val directs = hub.verbConversations.filterByQuery(query, hub)
+    val directSlack = hub.separateDirects.filter { hub.isCalled(it.otherUserId, it.name.orEmpty(), query) }
     val notesTitle = stringResource(R.string.verba_personal_notes)
     val personalNotes = hub.desks.personalNotes?.takeIf { query.isBlank() || notesTitle.contains(query, ignoreCase = true) }
 
     SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_find_coworker), modifier = Modifier.padding(horizontal = 16.dp))
     if (query.isNotBlank()) {
-        val people = hub.coworkers.filter { it.name.contains(query, ignoreCase = true) }.take(MAX_PEOPLE_RESULTS)
+        val people = VerbaListing.peopleFound(hub, query, directs, directSlack).take(MAX_PEOPLE_RESULTS)
         if (people.isNotEmpty()) {
             PeopleRow(people = people, hub = hub, now = now)
         }
@@ -340,10 +359,6 @@ private fun VerbsSection(hub: VerbaHubState) {
     }
     personalNotes?.let { notes ->
         SlackChannelList(channels = listOf(notes), hub = hub)
-    }
-    if (teams.isNotEmpty()) {
-        GroupLabel(text = stringResource(R.string.verba_teams), modifier = Modifier.padding(horizontal = 16.dp))
-        ConversationList(conversations = teams.sortedForList(hub), hub = hub)
     }
     val categories = hub.categoriesIn(VerbaSections.VERBS)
     val directSplit = VerbaChatCategoryRules.split(directs.sortedForList(hub), categories) { VerbaCategoryKeys.of(it, hub.starred) }
@@ -389,28 +404,35 @@ private fun PeopleRow(people: List<VerbaCoworker>, hub: VerbaHubState, now: Long
                     .clickable(role = Role.Button, onClickLabel = name) { opener(person.id, name) }
                     .padding(vertical = 4.dp),
             ) {
-                VerbaAvatar(name = name, url = person.avatar?.url, size = 48.dp, isOnline = person.isOnline(now))
+                VerbaAvatar(name = name, url = person.avatar?.url, size = 48.dp, presence = person.presence(now))
                 Text(text = name.substringBefore(' '), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = LocalAikuColors.current.textSecondary)
             }
         }
     }
 }
 
-private enum class DeskFilter(val label: Int) { All(R.string.verba_desks_filter_all), Public(R.string.verba_desks_filter_public), Private(R.string.verba_desks_filter_private) }
+enum class DeskFilter(val label: Int) {
+    All(R.string.verba_desks_filter_all),
+    Public(R.string.verba_desks_filter_public),
+    Private(R.string.verba_desks_filter_private),
+    ;
+
+    fun shows(isPrivate: Boolean): Boolean = this == All || (this == Private) == isPrivate
+}
 
 @Composable
 private fun DesksSection(hub: VerbaHubState) {
     var filter by rememberSaveable { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     val chosen = DeskFilter.entries[filter]
-    val everyChannel = hub.desks.everyChannel
-    val channels = (if (query.isBlank()) hub.deskChannels else everyChannel.filter { it.displayName().contains(query, ignoreCase = true) })
-        .filter { chosen == DeskFilter.All || (chosen == DeskFilter.Private) == it.isPrivate }
+    val channels = hub.deskChannels
+        .filter { it.displayName().contains(query.trim(), ignoreCase = true) && chosen.shows(isPrivate = it.isPrivate) }
         .sortedWith(compareByDescending<VerbaSlackChannel> { it.starKey in hub.starred }.thenByDescending { it.mentions }.thenByDescending { it.unread }.thenBy { it.name.orEmpty() })
-    val conversations = hub.deskConversations
-        .filter { chosen != DeskFilter.Private }
+    val (teams, conversations) = hub.deskConversations
+        .filter { it.team != null || chosen.shows(isPrivate = !it.isOpen) }
         .filterByQuery(query, hub)
         .sortedForList(hub)
+        .partition { it.team != null }
 
     FilterChips(
         options = DeskFilter.entries.map { FilterOption(stringResource(it.label)) },
@@ -429,12 +451,19 @@ private fun DesksSection(hub: VerbaHubState) {
     if (isBrowsing) {
         VerbaBrowseDesksSheet(onDismiss = { isBrowsing = false })
     }
+    if (teams.isNotEmpty()) {
+        GroupLabel(text = stringResource(R.string.verba_teams), modifier = Modifier.padding(horizontal = 16.dp))
+        ConversationList(conversations = teams, hub = hub)
+    }
     val categories = hub.categoriesIn(VerbaSections.DESKS)
     val conversationSplit = VerbaChatCategoryRules.split(conversations, categories) { VerbaCategoryKeys.of(it, hub.starred) }
     val channelSplit = VerbaChatCategoryRules.split(channels, categories) { VerbaCategoryKeys.of(it, hub.starred) }
     val isFiltering = query.isNotBlank() || chosen != DeskFilter.All
     val shownCategories = VerbaChatCategoryRules.shown(categories, isFiltering) { conversationSplit.inCategory(it.id).isNotEmpty() || channelSplit.inCategory(it.id).isNotEmpty() }
     if (channels.isEmpty() && conversations.isEmpty() && shownCategories.isEmpty()) {
+        if (teams.isNotEmpty()) {
+            return
+        }
         EmptyState(icon = R.drawable.ic_verba_hashtag, title = stringResource(R.string.verba_desks_empty_title), body = stringResource(R.string.verba_desks_empty_body), modifier = Modifier.padding(horizontal = 16.dp))
         return
     }
@@ -461,10 +490,11 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
             VerbaChatRow(
                 title = title,
                 preview = conversationPreview(conversation, myId, hub),
-                time = VerbaTime.listLabel(conversation.lastMessageAt, today, yesterday),
-                unread = conversation.unreadCount,
+                time = VerbaTime.listLabel(hub.lastActivityOf(conversation), today, yesterday),
+                unread = hub.badgeOf(conversation),
+                isUnread = hub.isUnread(conversation) && !conversation.isMuted,
                 isStarred = conversation.starKey in hub.starred,
-                hasMention = conversation.hasMention,
+                hasMention = hub.hasMention(conversation),
                 tag = if (conversation.isOps) stringResource(contextLabelOf(conversation.contextType)) else null,
                 onClick = { navigator.open(VerbaChatRoute(ulid = conversation.ulid, title = title)) },
                 onToggleStar = { starToggle(conversation.starKey) },
@@ -480,6 +510,7 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
             title = title,
             controls = controls,
             onDismiss = { optionsFor = null },
+            isUnread = hub.isUnread(conversation),
             onMoveToCategory = section?.takeIf { VerbaCategoryKeys.canCategorise(conversation) }?.let { categorySection -> { categoryChoice = VerbaCategoryChoice(categorySection, conversation.starKey) } },
         )
     }
@@ -489,6 +520,8 @@ private fun ConversationList(conversations: List<VerbaConversation>, hub: VerbaH
 @Composable
 private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubState, section: String? = null) {
     val navigator = LocalAppNavigator.current
+    val directOpener = rememberDirectOpener()
+    val now = remember { Instant.now().epochSecond }
     val today = remember { LocalDate.now() }
     val yesterday = stringResource(R.string.verba_yesterday)
     val starToggle = rememberStarToggle()
@@ -503,13 +536,14 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
             if (index > 0) {
                 RowDivider()
             }
-            val title = channel.listTitle()
+            val title = if (channel.isNotes) stringResource(R.string.verba_personal_notes) else hub.nameOf(channel)
+            val otherId = channel.otherUserId
             VerbaChatRow(
                 title = title,
                 preview = channel.lastMessage.orEmpty(),
                 time = VerbaTime.listLabel(channel.lastMessageAt, today, yesterday),
-                unread = channel.mentions,
-                isUnread = channel.unread > 0 || channel.mentions > 0,
+                unread = channel.badge,
+                isUnread = channel.isUnread,
                 isStarred = channel.starKey in hub.starred,
                 hasMention = channel.mentions > 0,
                 tag = when {
@@ -517,9 +551,15 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
                     channel.isPrivate && channel.directType == null -> privateTag
                     else -> slackTag
                 },
-                onClick = { navigator.open(VerbaSlackChatRoute(channelId = channel.id, title = title)) },
+                onClick = { if (otherId != null) directOpener(otherId, title) else navigator.open(VerbaSlackChatRoute(channelId = channel.id, title = title)) },
                 onToggleStar = if (channel.directType == null) ({ starToggle(channel.starKey) }) else null,
-                leading = { VerbaChannelBadge(isPrivate = channel.isPrivate, isNotes = channel.isNotes) },
+                leading = {
+                    if (otherId != null) {
+                        VerbaAvatar(name = title, url = hub.avatarOf(otherId), presence = hub.presenceOf(otherId, now))
+                    } else {
+                        VerbaChannelBadge(isPrivate = channel.isPrivate, isNotes = channel.isNotes)
+                    }
+                },
                 onLongPress = { optionsFor = channel to title },
             )
         }
@@ -556,19 +596,10 @@ fun rememberStarToggle(): (String) -> Unit {
 }
 
 private fun List<VerbaConversation>.sortedForList(hub: VerbaHubState): List<VerbaConversation> =
-    sortedWith(compareByDescending<VerbaConversation> { it.starKey in hub.starred }.thenByDescending { VerbaTime.instantOf(it.lastMessageAt) ?: Instant.EPOCH })
+    sortedWith(compareByDescending<VerbaConversation> { it.starKey in hub.starred }.thenByDescending { VerbaTime.instantOf(hub.lastActivityOf(it)) ?: Instant.EPOCH })
 
-@Composable
-private fun List<VerbaConversation>.filterByQuery(query: String, hub: VerbaHubState): List<VerbaConversation> {
-    if (query.isBlank()) {
-        return this
-    }
-    val myId = hub.settings?.userId ?: LocalStaff.current.userId
-    return filter { conversation ->
-        val title = conversation.name ?: conversation.participants.filter { it.id != myId }.joinToString { hub.nameOf(it.id, it.name) }
-        title.contains(query, ignoreCase = true)
-    }
-}
+private fun List<VerbaConversation>.filterByQuery(query: String, hub: VerbaHubState): List<VerbaConversation> =
+    if (query.isBlank()) this else filter { VerbaListing.matches(it, query, hub) }
 
 private const val MAX_ONLINE_SHOWN = 12
 private const val MAX_PEOPLE_RESULTS = 20

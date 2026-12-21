@@ -202,6 +202,7 @@
     <string name="verba_dnd_8h">8 घंटे</string>
     <string name="verba_dnd_off">बंद</string>
     <string name="verba_dnd_off_note">सूचनाएँ चालू हैं</string>
+    <string name="verba_dnd_person_until">%1$s तक परेशान न करें</string>
     <string name="verba_dnd_turned_off">सूचनाएँ चालू हैं</string>
     <string name="verba_dnd_turned_on">सूचनाएँ रोकी गईं</string>
     <string name="verba_dnd_until">सूचनाएँ %1$s तक रोकी गई हैं</string>

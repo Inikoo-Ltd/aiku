@@ -17,7 +17,7 @@ class VerbaAlertsTest {
         val hub = VerbaHubState(
             conversations = listOf(
                 VerbaConversation(ulid = "feed", type = "group", isAlertsFeed = true, unreadCount = 2),
-                VerbaConversation(ulid = "desk", type = "group"),
+                VerbaConversation(ulid = "desk", type = "group", name = "Packing"),
             ),
             hasLoaded = true,
         )

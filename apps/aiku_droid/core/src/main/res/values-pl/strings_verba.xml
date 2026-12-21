@@ -206,6 +206,7 @@
     <string name="verba_dnd_8h">8 godzin</string>
     <string name="verba_dnd_off">Wyłączone</string>
     <string name="verba_dnd_off_note">Powiadomienia są włączone</string>
+    <string name="verba_dnd_person_until">Nie przeszkadzać do %1$s</string>
     <string name="verba_dnd_turned_off">Powiadomienia są włączone</string>
     <string name="verba_dnd_turned_on">Powiadomienia wstrzymane</string>
     <string name="verba_dnd_until">Powiadomienia wstrzymane do %1$s</string>

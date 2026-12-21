@@ -1,11 +1,15 @@
 package io.aiku.droid.push
 
 import io.aiku.droid.data.api.MyWorkKind
+import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.WorkRecord
 import io.aiku.droid.ui.inbox.RecordOpening
 import io.aiku.droid.ui.inbox.openingIn
 import io.aiku.droid.ui.navigation.VerbaCallRoute
 import io.aiku.droid.ui.navigation.VerbaChatRoute
+import io.aiku.droid.ui.navigation.VerbaRoute
+import io.aiku.droid.ui.navigation.VerbaSlackChatRoute
+import io.aiku.droid.ui.verba.VerbaChatKeys
 
 data class PushOpen(val notificationId: String, val record: WorkRecord?, val verba: VerbaPushOpen? = null)
 
@@ -16,6 +20,10 @@ sealed interface VerbaPushOpen {
         override val route: Any get() = VerbaChatRoute(ulid = conversationUlid, title = title, messageId = messageId)
     }
 
+    data class SlackChat(val channelId: Long, val title: String) : VerbaPushOpen {
+        override val route: Any get() = VerbaSlackChatRoute(channelId = channelId, title = title)
+    }
+
     data class Call(
         val callId: Long,
         val callUlid: String,
@@ -24,6 +32,7 @@ sealed interface VerbaPushOpen {
         val isVideo: Boolean,
         val isIncoming: Boolean = true,
         val isAnswering: Boolean = false,
+        val isMeeting: Boolean = false,
     ) : VerbaPushOpen {
         override val route: Any
             get() = VerbaCallRoute(
@@ -34,7 +43,12 @@ sealed interface VerbaPushOpen {
                 isIncoming = isIncoming,
                 callUlid = callUlid,
                 isAnswering = isAnswering,
+                isMeeting = isMeeting,
             )
+    }
+
+    data object CallList : VerbaPushOpen {
+        override val route: Any get() = VerbaRoute(VerbaSections.CALLS)
     }
 }
 
@@ -65,9 +79,13 @@ object PushData {
     const val TAG = "tag"
     const val CONVERSATION = "conversation"
     const val MESSAGE_ID = "message_id"
+    const val SLACK_CHANNEL = "slack_channel"
+    const val IN_THREAD = "in_thread"
+    const val THREAD_TS = "thread_ts"
     const val CALL = "call"
     const val CALL_ID = "call_id"
     const val IS_VIDEO = "is_video"
+    const val IS_MEETING = "is_meeting"
     const val CALLER_ID = "caller_id"
     const val VERBA_ACTION = "verba_action"
 
@@ -76,14 +94,16 @@ object PushData {
     const val CALL_RING = "call"
     const val CALL_MISSED = "missed_call"
     const val CALL_OVER = "call_over"
+    const val MEETING_STARTED = "meeting_started"
     const val ACTION_ANSWER = "answer"
     const val ACTION_RING = "ring"
+    const val ACTION_JOIN = "join"
     const val ACTION_RETURN = "return"
     const val ACTION_OPEN = "open"
 
     val keys = listOf(
         NOTIFICATION_ID, KIND, EVENT, RECORD_TYPE, RECORD_ID, REFERENCE, WAREHOUSE_ID, STATE, TYPE_GROUP,
-        TYPE, TITLE, CONVERSATION, MESSAGE_ID, CALL, CALL_ID, IS_VIDEO, VERBA_ACTION,
+        TYPE, TITLE, CONVERSATION, MESSAGE_ID, SLACK_CHANNEL, CALL, CALL_ID, IS_VIDEO, IS_MEETING, VERBA_ACTION,
     )
 
     fun openOf(data: Map<String, String?>): PushOpen? {
@@ -103,25 +123,46 @@ object PushData {
 
     fun isVerba(data: Map<String, String?>): Boolean = data[TYPE].trimmedOrNull() in setOf(TYPE_VERBA, TYPE_VERBA_CALL)
 
-    fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean): Boolean = isPhonePushOn || data[TYPE].trimmedOrNull() == TYPE_VERBA_CALL
+    fun showsVerba(data: Map<String, String?>, isPhonePushOn: Boolean, openChat: String? = null, openThread: String? = null): Boolean = when {
+        data[TYPE].trimmedOrNull() == TYPE_VERBA_CALL -> true
+        isInThread(data) -> isPhonePushOn && (openThread == null || openThread != threadKeyOf(data))
+        openChat != null && openChat in chatKeysOf(data) -> false
+        else -> isPhonePushOn
+    }
+
+    fun isInThread(data: Map<String, String?>): Boolean = data[IN_THREAD].trimmedOrNull() == "1"
+
+    private fun threadKeyOf(data: Map<String, String?>): String? =
+        slackChannelOf(data)?.let { channel -> data[THREAD_TS].trimmedOrNull()?.let { VerbaChatKeys.slackThread(channel, it) } }
+
+    private fun chatKeysOf(data: Map<String, String?>): List<String> = listOfNotNull(
+        data[CONVERSATION].trimmedOrNull()?.let(VerbaChatKeys::conversation),
+        slackChannelOf(data)?.let(VerbaChatKeys::slack),
+    )
+
+    private fun slackChannelOf(data: Map<String, String?>): Long? = data[SLACK_CHANNEL].trimmedOrNull()?.toLongOrNull()
 
     private fun verbaOf(data: Map<String, String?>): VerbaPushOpen? {
         val conversation = data[CONVERSATION].trimmedOrNull()
         val title = data[TITLE].trimmedOrNull().orEmpty()
         return when (data[TYPE].trimmedOrNull()) {
             TYPE_VERBA -> conversation?.let { VerbaPushOpen.Chat(conversationUlid = it, title = title, messageId = data[MESSAGE_ID].trimmedOrNull()?.toLongOrNull()) }
+                ?: slackChannelOf(data)?.let { VerbaPushOpen.SlackChat(channelId = it, title = title) }
             TYPE_VERBA_CALL -> {
                 val callUlid = data[CALL].trimmedOrNull()
-                val callId = data[CALL_ID].trimmedOrNull()?.toLongOrNull()
+                val callId = data[CALL_ID].trimmedOrNull()?.toLongOrNull() ?: 0L
                 val action = data[VERBA_ACTION].trimmedOrNull()
                 val isVideo = data[IS_VIDEO].trimmedOrNull() == "1"
+                val isMeeting = data[IS_MEETING].trimmedOrNull() == "1"
+                val call = callUlid?.takeIf { isMeeting || conversation != null }?.let {
+                    VerbaPushOpen.Call(callId = callId, callUlid = it, conversationUlid = conversation.orEmpty(), title = title, isVideo = isVideo, isMeeting = isMeeting)
+                }
                 when {
-                    conversation == null -> null
-                    action == ACTION_RETURN && callUlid != null ->
-                        VerbaPushOpen.Call(callId = 0, callUlid = callUlid, conversationUlid = conversation, title = title, isVideo = isVideo, isIncoming = false)
-                    action in setOf(ACTION_ANSWER, ACTION_RING) && callUlid != null && callId != null ->
-                        VerbaPushOpen.Call(callId = callId, callUlid = callUlid, conversationUlid = conversation, title = title, isVideo = isVideo, isAnswering = action == ACTION_ANSWER)
-                    else -> VerbaPushOpen.Chat(conversationUlid = conversation, title = title, messageId = null)
+                    call != null && action == ACTION_RETURN -> call.copy(callId = 0, isIncoming = false)
+                    call != null && action == ACTION_JOIN -> call.copy(isIncoming = false)
+                    call != null && action in setOf(ACTION_ANSWER, ACTION_RING) -> call.copy(isAnswering = action == ACTION_ANSWER)
+                    isMeeting -> VerbaPushOpen.CallList
+                    else -> conversation?.let { VerbaPushOpen.Chat(conversationUlid = it, title = title, messageId = null) }
                 }
             }
             else -> null

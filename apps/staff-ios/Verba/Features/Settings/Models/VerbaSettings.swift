@@ -397,6 +397,44 @@ final class VerbaSettings {
         }
     }
 
+    func quietUntil(in timeZone: TimeZone, now: Date = Date()) -> Date? {
+        if isDoNotDisturbOn {
+            return doNotDisturb == .untilTurnedOff ? Date.distantFuture : doNotDisturbUntil
+        }
+        guard hasQuietHours, quietFromMinutes != quietToMinutes else { return nil }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let parts = calendar.dateComponents([.hour, .minute, .second], from: now)
+        let minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        let isQuiet = quietFromMinutes < quietToMinutes
+            ? minutes >= quietFromMinutes && minutes < quietToMinutes
+            : minutes >= quietFromMinutes || minutes < quietToMinutes
+        guard isQuiet else { return nil }
+        let minutesLeft = (quietToMinutes - minutes + 24 * 60) % (24 * 60)
+        return now.addingTimeInterval(TimeInterval(minutesLeft * 60 - (parts.second ?? 0)))
+    }
+
+    func forgetAccount() {
+        sidebarTheme = .classic
+        wallpaperPattern = .plain
+        wallpaperHex = Self.plainWallpaperHex
+        messageStyle = .rows
+        ownSide = .left
+        bubbleHex = nil
+        composerMode = .polishAndSend
+        sendsFilesOnDrop = false
+        translatesMessages = true
+        pushForVerbs = true
+        pushForGroups = true
+        pushForMentions = true
+        doNotDisturb = .off
+        doNotDisturbUntil = nil
+        hasQuietHours = false
+        quietFromMinutes = 22 * 60
+        quietToMinutes = 7 * 60
+        statusClearAfter = .today
+    }
+
     func applyFocus(until: Date?, now: Date = Date()) {
         guard let until, until > now else {
             doNotDisturb = .off

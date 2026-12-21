@@ -204,6 +204,7 @@
     <string name="verba_dnd_8h">8 sati</string>
     <string name="verba_dnd_off">Isključeno</string>
     <string name="verba_dnd_off_note">Obavijesti su uključene</string>
+    <string name="verba_dnd_person_until">Ne ometaj do %1$s</string>
     <string name="verba_dnd_turned_off">Obavijesti su uključene</string>
     <string name="verba_dnd_turned_on">Obavijesti pauzirane</string>
     <string name="verba_dnd_until">Obavijesti pauzirane do %1$s</string>

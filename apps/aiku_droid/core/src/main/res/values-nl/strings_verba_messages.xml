@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Nieuw ticket van dit bericht</string>
     <string name="verba_ticket_subject">Onderwerp</string>
     <string name="verba_ticket_description">Beschrijving</string>
-    <string name="verba_ticket_private_note">Dit bericht is privé. De tekst wordt naar het ticket gekopieerd.</string>
     <string name="verba_ticket_create">Ticket aanmaken</string>
     <string name="verba_ticket_created">Ticket aangemaakt</string>
     <string name="verba_ticket_failed">Het ticket is niet aangemaakt</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">CRM vragen</string>
     <string name="verba_text_too_long">Te lang om te verzenden: %1$d van %2$d tekens. Maak het korter of verstuur het in delen.</string>
     <string name="verba_text_length">%1$d van %2$d tekens. Langere berichten kunnen niet worden verzonden.</string>
+    <string name="verba_slack_gap">Sommige berichten konden niet uit Slack worden overgenomen.</string>
+    <string name="verba_files_left_out">Maximaal %1$d bestanden per bericht. Weggelaten: %2$d.</string>
+    <string name="verba_unsent_voice">Spraakbericht niet verstuurd</string>
+    <string name="verba_unsent_gif">Gif niet verstuurd</string>
+    <string name="verba_scheduled_change_text">Tekst wijzigen</string>
+    <string name="verba_copy_continue">Kopiëren en doorgaan</string>
+    <string name="verba_ticket_page">Pagina waar het gebeurt</string>
+    <string name="verba_ticket_type">Type</string>
+    <string name="verba_ticket_kind">Soort</string>
+    <string name="verba_ticket_module">Module</string>
+    <string name="verba_ticket_module_hint">Welk deel van aiku</string>
+    <string name="verba_ticket_mute">Dit ticket voor mij dempen</string>
 </resources>

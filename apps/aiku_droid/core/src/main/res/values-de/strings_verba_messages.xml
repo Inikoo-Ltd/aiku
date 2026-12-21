@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Neues Ticket aus dieser Nachricht</string>
     <string name="verba_ticket_subject">Betreff</string>
     <string name="verba_ticket_description">Beschreibung</string>
-    <string name="verba_ticket_private_note">Diese Nachricht ist privat. Ihr Text wird in das Ticket kopiert.</string>
     <string name="verba_ticket_create">Ticket erstellen</string>
     <string name="verba_ticket_created">Ticket erstellt</string>
     <string name="verba_ticket_failed">Das Ticket wurde nicht erstellt</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">CRM fragen</string>
     <string name="verba_text_too_long">Zu lang zum Senden: %1$d von %2$d Zeichen. Kürzen Sie sie oder senden Sie sie in Teilen.</string>
     <string name="verba_text_length">%1$d von %2$d Zeichen. Längere Nachrichten können nicht gesendet werden.</string>
+    <string name="verba_slack_gap">Einige Nachrichten konnten nicht aus Slack übernommen werden.</string>
+    <string name="verba_files_left_out">Bis zu %1$d Dateien pro Nachricht. Weggelassen: %2$d.</string>
+    <string name="verba_unsent_voice">Sprachnachricht nicht gesendet</string>
+    <string name="verba_unsent_gif">GIF nicht gesendet</string>
+    <string name="verba_scheduled_change_text">Text ändern</string>
+    <string name="verba_copy_continue">Kopieren und fortfahren</string>
+    <string name="verba_ticket_page">Seite, auf der es passiert</string>
+    <string name="verba_ticket_type">Typ</string>
+    <string name="verba_ticket_kind">Art</string>
+    <string name="verba_ticket_module">Modul</string>
+    <string name="verba_ticket_module_hint">Welcher Teil von aiku</string>
+    <string name="verba_ticket_mute">Bitte stummschalten Sie dieses Ticket für mich.</string>
 </resources>

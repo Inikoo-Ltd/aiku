@@ -8,6 +8,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useWhatsappCall, type WhatsappCall } from "@/Composables/useWhatsappCall"
 import { ALERT_EVENT_WAYS, alertWayAllowed, type AlertEvent, type AlertWay } from "@/Composables/alertEvents"
 import { isFocusOn } from "@/Composables/useFocusMode"
+import { openSlackPlaces } from "@/Components/Messaging/Slack/slackLive"
 import { checkDeviceOnce, isDeviceSilenced, isPhoneOrTablet, notificationPermission, pushEndpoint, showDeviceNotification } from "@/Composables/useWebPushDevice"
 
 export type NotificationSoundOptions = {
@@ -477,6 +478,7 @@ export const startWorkAlerts = (staff: StaffAlertSource) => {
 	const openUlids = () => [
 		...staff.openWindows.filter((openWindow) => !openWindow.minimised).map((openWindow) => openWindow.ulid),
 		...(staff.fullViewUlid ? [staff.fullViewUlid] : []),
+		...openSlackPlaces.value,
 	]
 	const markFront = () => {
 		if (document.hasFocus()) writeStorage(FRONT_KEY, { at: Date.now(), tab: tabId, open: openUlids() })
@@ -738,6 +740,16 @@ export const showTicketPopup = (title: string, body: string, url: string | null)
 	})
 }
 
+export const showVerbaPopup = (title: string, body: string, url: string) => {
+	if (isFocusOn()) return
+	notify({
+		group: "alert-popups",
+		title,
+		text: body,
+		duration: popupDurationMs(),
+		data: { kind: "verba", url },
+	})
+}
 export const showAssignedPopup = (title: string, body: string, url: string | null) => {
 	if (isFocusOn()) return
 	notify({

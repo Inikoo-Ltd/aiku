@@ -58,9 +58,9 @@ class VerbaExtrasTest {
     fun aProfileIsOnlineWithinFifteenMinutesOrWhenActiveInSlack() {
         val now = Instant.parse("2026-12-04T10:00:00Z").epochSecond
 
-        assertTrue(VerbaProfileCard(lastActiveAt = now - 60).isOnline(now))
-        assertFalse(VerbaProfileCard(lastActiveAt = now - 16 * 60).isOnline(now))
-        assertTrue(VerbaProfileCard(isSlackActive = true).isOnline(now))
+        assertEquals(VerbaPresence.Active, VerbaProfileCard(lastActiveAt = now - 60).presence(now))
+        assertEquals(VerbaPresence.Offline, VerbaProfileCard(lastActiveAt = now - 16 * 60).presence(now))
+        assertEquals(VerbaPresence.Active, VerbaProfileCard(isSlackActive = true).presence(now))
     }
 
     @Test

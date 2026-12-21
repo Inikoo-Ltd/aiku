@@ -206,6 +206,7 @@
     <string name="verba_dnd_8h">8 hodín</string>
     <string name="verba_dnd_off">Vypnuté</string>
     <string name="verba_dnd_off_note">Upozornenia sú zapnuté</string>
+    <string name="verba_dnd_person_until">Nerušiť do %1$s</string>
     <string name="verba_dnd_turned_off">Upozornenia sú zapnuté</string>
     <string name="verba_dnd_turned_on">Upozornenia pozastavené</string>
     <string name="verba_dnd_until">Upozornenia pozastavené do %1$s</string>

@@ -37,7 +37,7 @@ import SlackDirectGapsNotice, { type SlackDirectGaps } from "@/Components/Messag
 import SlackThreadPanel from "@/Components/Messaging/Slack/SlackThreadPanel.vue"
 import FilesAndLinksPanel, { type SharedItem } from "@/Components/Messaging/FilesAndLinksPanel.vue"
 import SlackMessageComposer, { type SlackSentMessage, type SlackWriteState } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
-import { isInSlackStream, myReactions, slackReloads, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import { isInSlackStream, myReactions, slackPlace, slackReloads, useOpenSlackPlace, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import ChatWallpaperButton from "@/Components/Messaging/ChatWallpaperButton.vue"
 import ChatStatsButton from "@/Components/Messaging/ChatStatsButton.vue"
 import ChatSearchButton from "@/Components/Messaging/ChatSearchButton.vue"
@@ -168,6 +168,7 @@ const rows = computed(() => {
     })
 })
 
+useOpenSlackPlace(() => slackPlace(props.channel.id))
 const openThreadTs = ref<string | null>(props.threadTs ?? null)
 const focusReplyTs = ref<string | null>(props.threadTs ? props.replyTs ?? null : null)
 watch(() => [props.threadTs, props.replyTs], () => {

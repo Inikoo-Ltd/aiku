@@ -119,6 +119,7 @@ class SearchSlackMessages
                     'name'   => $user?->chatName() ?? $this->slackName($message),
                     'avatar' => $user?->image_id ? User::chatAvatarOf($user->imageSources(0, 48)) : null,
                     'is_bot' => $this->isBot($message),
+                    'user_id' => $user?->id,
                 ],
                 'sent_at'  => $message->sent_at?->toIso8601String(),
                 'is_reply' => $isReply,

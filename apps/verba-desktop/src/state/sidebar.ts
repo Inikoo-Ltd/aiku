@@ -4,7 +4,12 @@ import type { ChatCategorySection, Conversation, SlackDesk } from "../api/types"
 import { avatarColourFor, initialsOf } from "./messageText"
 import {
     allDesks,
+    badgeOf,
+    badgeOfDesk,
     categoriesIn,
+    isNamedDesk,
+    isQuiet,
+    isSameTarget,
     listedDesks,
     conversationTitle,
     coworkerById,
@@ -32,6 +37,7 @@ export interface SidebarRow {
     hasMention: boolean
     isMuted: boolean
     isOnline: boolean | null
+    isQuiet?: boolean
     lastAt: string
     conversation: Conversation | null
     listedDesk?: SlackDesk | null
@@ -58,14 +64,18 @@ export function conversationRow(conversation: Conversation): SidebarRow {
         markColour: other ? avatarColourFor(other.id) : conversation.image?.original ? avatarColourFor(0) : null,
         colourId: other?.id ?? 0,
         avatarUrl: other?.avatar?.original ?? (other ? verba.avatars[String(other.id)]?.original ?? null : conversation.image?.original ?? null),
-        unread: conversation.unread_count + (pairedDesk?.unread_count ?? 0),
+        unread: conversation.is_muted ? 0 : badgeOf(conversation) + (pairedDesk?.unread_count ?? 0),
+        hasNew: conversation.unread_count + (pairedDesk?.unread_count ?? 0) > 0,
         hasMention: conversation.has_mention,
         isMuted: conversation.is_muted,
         isOnline: other ? isOnline(other.id) : null,
+        isQuiet: !!other && isQuiet(other.id),
         lastAt: [conversation.last_message_at ?? "", pairedDesk?.last_message_at ?? ""].sort().at(-1) ?? "",
         conversation,
     }
 }
+
+const isListed = (desk: SlackDesk) => (desk.in_list !== false && !desk.is_closed) || desk.unread_count > 0 || isStarred({ kind: "slack", id: desk.id }) || isSameTarget(verba.active, { kind: "slack", id: desk.id })
 
 function deskRow(desk: SlackDesk): SidebarRow {
     const isDirect = directDeskIds.value.has(desk.id)
@@ -79,11 +89,12 @@ function deskRow(desk: SlackDesk): SidebarRow {
         markColour: isDirect && !desk.is_notes ? avatarColourFor(desk.other_user_id ?? desk.id) : null,
         colourId: desk.other_user_id ?? desk.id,
         avatarUrl: coworker?.avatar?.original ?? null,
-        unread: isDirect ? desk.unread_count : desk.unread_mentions || 0,
+        unread: badgeOfDesk(desk),
         hasMention: desk.unread_mentions > 0,
         hasNew: desk.unread_count > 0,
         isMuted: false,
         isOnline: isDirect && !desk.is_notes ? isOnline(desk.other_user_id) : null,
+        isQuiet: isDirect && isQuiet(desk.other_user_id),
         lastAt: desk.last_message_at ?? "",
         conversation: null,
     }
@@ -149,36 +160,38 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
     }
 
     if (verba.section === "desks") {
-        const deskRows = allDesks.value.filter((desk) => !directDeskIds.value.has(desk.id)).map(deskRow)
+        const deskRows = allDesks.value.filter((desk) => !directDeskIds.value.has(desk.id)).filter(isListed).map(deskRow)
         const open = deskRows.filter((row) => !allDesks.value.find((desk) => desk.id === (row.target as { id: number }).id)?.is_archived)
         const archived = deskRows.filter((row) => !open.includes(row))
         const privateIds = new Set((verba.desks?.slack_private_channels ?? []).map((desk) => desk.id))
         const teamRows = verbaRows.filter((row) => row.conversation?.team && !row.conversation.team.is_archived && !row.conversation.is_alerts_feed)
-        const openUnstarred = open.filter((row) => !isStarred(row.target))
+        const ownRows = verbaRows.filter((row) => row.conversation && !row.conversation.team && isNamedDesk(row.conversation))
+        const openAndOwn = [...open, ...ownRows]
+        const isPrivate = (row: SidebarRow) => (row.target.kind === "slack" ? privateIds.has(row.target.id) : !row.conversation?.is_open)
+        const openUnstarred = openAndOwn.filter((row) => !isStarred(row.target))
         const deskCategories = inCategories("desks", openUnstarred, byTitle)
         const uncategorised = openUnstarred.filter((row) => !deskCategories.isPlaced(row))
         return [
             { key: "desks-teams", title: t("V·Teams"), rows: keep(teamRows.sort(byTitle)) },
-            { key: "desks-starred", title: t("Starred"), rows: keep(open.filter((row) => isStarred(row.target)).sort(byTitle)) },
+            { key: "desks-starred", title: t("Starred"), rows: keep(openAndOwn.filter((row) => isStarred(row.target)).sort(byTitle)) },
             ...deskCategories.sections,
-            { key: "desks-general", title: t("General"), rows: keep(uncategorised.filter((row) => !privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
-            { key: "desks-private", title: t("Private channels"), rows: keep(uncategorised.filter((row) => privateIds.has((row.target as { id: number }).id)).sort(byTitle)) },
+            { key: "desks-general", title: t("General"), rows: keep(uncategorised.filter((row) => !isPrivate(row)).sort(byTitle)) },
+            { key: "desks-private", title: t("Private channels"), rows: keep(uncategorised.filter(isPrivate).sort(byTitle)) },
             { key: "desks-listed", title: t("Other private channels"), rows: keep(listedDesks.value.map(listedRow).sort(byTitle)) },
             { key: "desks-archived", title: t("Archived (:count)", { count: archived.length }), rows: keep(archived.sort(byTitle)), startsClosed: true },
         ].filter(isShown)
     }
 
-    const chatRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && !isOpsConversation(row.conversation))
+    const chatRows = verbaRows.filter((row) => row.conversation && !row.conversation.is_alerts_feed && !isOpsConversation(row.conversation) && !isNamedDesk(row.conversation))
     const pairedDeskIds = new Set(verba.conversations.map((conversation) => directDeskOf(conversation)?.id).filter((id): id is number => id !== undefined))
-    const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) && !pairedDeskIds.has(desk.id)).map(deskRow)
+    const directDeskRows = allDesks.value.filter((desk) => directDeskIds.value.has(desk.id) && !pairedDeskIds.has(desk.id)).filter(isListed).map(deskRow)
     const notesRows = directDeskRows.filter((row) => row.mark === "notes")
     const everyRow = [...chatRows, ...directDeskRows.filter((row) => row.mark !== "notes")]
-    const unstarredAll = everyRow.filter((row) => !isStarred(row.target) && !row.conversation?.team)
+    const unstarredAll = everyRow.filter((row) => !isStarred(row.target))
     const verbCategories = inCategories("verbs", unstarredAll, byNewest)
     const unstarred = unstarredAll.filter((row) => !verbCategories.isPlaced(row))
     return [
         { key: "notes", title: "", rows: keep(notesRows) },
-        { key: "teams", title: t("V·Teams"), rows: keep(chatRows.filter((row) => !!row.conversation?.team)) },
         { key: "starred", title: t("Starred"), rows: keep(everyRow.filter((row) => isStarred(row.target)).sort(byNewest)) },
         ...verbCategories.sections,
         { key: "groups", title: t("Group chats"), rows: keep(unstarred.filter((row) => !!row.conversation && row.conversation.type !== "dm").sort(byNewest)) },
@@ -188,21 +201,17 @@ export const sidebarSections = computed<SidebarSection[]>(() => {
 
 export const orderedRows = computed(() => sidebarSections.value.filter((section) => !section.startsClosed).flatMap((section) => section.rows))
 
-export const hasUnreadDesks = computed(() => allDesks.value.some((desk) => !directDeskIds.value.has(desk.id) && !desk.is_archived && desk.unread_count > 0))
+export const hasUnreadDesks = computed(() => allDesks.value.some((desk) => !directDeskIds.value.has(desk.id) && !desk.is_archived && desk.unread_count > 0) || verba.conversations.some((conversation) => isNamedDesk(conversation) && !conversation.is_muted && conversation.unread_count > 0))
 
 export const unreadBySection = computed(() => {
     const counts: Record<"verbs" | "ops" | "desks", number> = { verbs: 0, ops: 0, desks: 0 }
     verba.conversations.forEach((conversation) => {
-        if (!conversation.is_muted && !conversation.is_alerts_feed) {
-            counts[isOpsConversation(conversation) ? "ops" : "verbs"] += conversation.unread_count
+        if (!conversation.is_alerts_feed) {
+            counts[isOpsConversation(conversation) ? "ops" : isNamedDesk(conversation) ? "desks" : "verbs"] += badgeOf(conversation)
         }
     })
     allDesks.value.forEach((desk) => {
-        if (directDeskIds.value.has(desk.id)) {
-            counts.verbs += desk.unread_count
-        } else {
-            counts.desks += desk.unread_mentions
-        }
+        counts[directDeskIds.value.has(desk.id) ? "verbs" : "desks"] += badgeOfDesk(desk)
     })
     return counts
 })

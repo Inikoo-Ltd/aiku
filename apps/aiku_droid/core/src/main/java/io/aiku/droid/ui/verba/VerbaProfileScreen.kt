@@ -203,16 +203,17 @@ private fun wallpaperName(pattern: String?, isSet: Boolean): String = when {
 private fun ProfileHead(card: io.aiku.droid.ui.verba.VerbaProfileCard, nickname: String?) {
     val colors = LocalAikuColors.current
     val now = remember { Instant.now() }
-    val isOnline = card.isOnline(now.epochSecond)
-    val presence = when {
-        isOnline -> stringResource(R.string.verba_profile_online)
+    val presence = card.presence(now.epochSecond)
+    val presenceText = when (presence) {
+        VerbaPresence.Active -> stringResource(R.string.verba_profile_online)
+        VerbaPresence.Quiet -> quietLabel(card.quietUntil, ZonedDateTime.now())
         else -> VerbaShared.lastSeenSeconds(card, now)?.let { seconds -> stringResource(R.string.verba_profile_last_seen, lastSeenText(seconds)) }
     }
     val status = card.status?.let { listOfNotNull(it.emoji, it.text).joinToString(" ") }?.takeIf { it.isNotBlank() }
     val localTime = card.zone()?.let { zone -> ZonedDateTime.now(zone).format(DateTimeFormatter.ofPattern("HH:mm")) }
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth()) {
-        LargeAvatar(name = nickname ?: card.name, url = card.avatar?.url, isOnline = isOnline)
+        LargeAvatar(name = nickname ?: card.name, url = card.avatar?.url, presence = presence)
         Text(text = nickname ?: card.name, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = colors.text, textAlign = TextAlign.Center)
         if (nickname != null) {
             Text(text = stringResource(R.string.verba_profile_real_name, card.name), fontSize = 13.sp, color = colors.textSecondary, textAlign = TextAlign.Center)
@@ -220,9 +221,9 @@ private fun ProfileHead(card: io.aiku.droid.ui.verba.VerbaProfileCard, nickname:
         card.organisations.takeIf { it.isNotEmpty() }?.let { organisations ->
             Text(text = organisations.joinToString(" · ") { it.code.ifBlank { it.name } }, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = colors.textSecondary)
         }
-        val line = listOfNotNull(presence, status).joinToString(" · ")
+        val line = listOfNotNull(presenceText, status).joinToString(" · ")
         if (line.isNotBlank()) {
-            Text(text = line, fontSize = 13.sp, color = if (isOnline) colors.success else colors.textSecondary, textAlign = TextAlign.Center)
+            Text(text = line, fontSize = 13.sp, color = if (presence == VerbaPresence.Active) colors.success else colors.textSecondary, textAlign = TextAlign.Center)
         }
         localTime?.let { Text(text = stringResource(R.string.verba_profile_local_time, it), fontSize = 12.sp, color = colors.textTertiary) }
     }
@@ -240,8 +241,8 @@ private const val SECONDS_IN_HOUR = 3_600L
 private const val SECONDS_IN_DAY = 86_400L
 
 @Composable
-private fun LargeAvatar(name: String, url: String?, isOnline: Boolean) {
-    VerbaAvatar(name = name, url = url, size = 96.dp, isOnline = isOnline)
+private fun LargeAvatar(name: String, url: String?, presence: VerbaPresence) {
+    VerbaAvatar(name = name, url = url, size = 96.dp, presence = presence)
 }
 
 @Composable

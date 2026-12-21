@@ -7,7 +7,7 @@ import { faArrowRight, faBox, faBullhorn, faCake, faChartLine, faChevronDown, fa
 import { session } from "../session/session"
 import { startCallIn } from "../state/calls"
 import { openVerbaLink } from "../state/links"
-import { isOnline, startChatWith, openTarget, verba, personName } from "../state/verba"
+import { presenceClass, startChatWith, openTarget, verba, personName } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import NewChatDialog from "./NewChatDialog.vue"
@@ -242,7 +242,7 @@ onMounted(async () => {
                             <p v-if="!foundPeople.length" class="quiet">{{ t("Nobody found") }}</p>
                             <div v-for="person in foundPeople" :key="`f${person.id}`" class="person">
                                 <button type="button" class="person-main" :title="t('Message :name', { name: personName(person.id, person.name) })" @click="messagePerson(person.id)">
-                                    <span class="avatar"><PersonAvatar :name="personName(person.id, person.name)" :url="person.avatar?.original" :colour-id="person.id" :size="32" /><span class="presence" :class="{ online: isOnline(person.id) }" /></span>
+                                    <span class="avatar"><PersonAvatar :name="personName(person.id, person.name)" :url="person.avatar?.original" :colour-id="person.id" :size="32" /><span class="presence" :class="presenceClass(person.id)" /></span>
                                     <span class="name">{{ personName(person.id, person.name) }}</span>
                                 </button>
                                 <button type="button" class="tool" :title="t('Message :name', { name: personName(person.id, person.name) })" :aria-label="t('Message :name', { name: personName(person.id, person.name) })" @click="messagePerson(person.id)"><Icon :icon="faCommentDots" /></button>
@@ -257,7 +257,7 @@ onMounted(async () => {
                                     <h3>{{ group.title }}</h3>
                                     <div v-for="person in group.list" :key="group.key + person.conversation_ulid" class="person">
                                         <button type="button" class="person-main" @click="openTarget({ kind: 'verba', ulid: person.conversation_ulid })">
-                                            <span class="avatar"><PersonAvatar :name="personName(person.user_id, person.name)" :url="avatarUrl(person.avatar)" :colour-id="person.user_id" :size="32" /><span class="presence" :class="{ online: isOnline(person.user_id) }" /></span>
+                                            <span class="avatar"><PersonAvatar :name="personName(person.user_id, person.name)" :url="avatarUrl(person.avatar)" :colour-id="person.user_id" :size="32" /><span class="presence" :class="presenceClass(person.user_id)" /></span>
                                             <span class="name">{{ personName(person.user_id, person.name) }}</span>
                                         </button>
                                         <button v-if="canCall" type="button" class="tool" :title="t('Call :name', { name: personName(person.user_id, person.name) })" :aria-label="t('Call :name', { name: personName(person.user_id, person.name) })" @click="callKnown(person, 'voice')"><Icon :icon="faPhone" /></button>
@@ -280,7 +280,7 @@ onMounted(async () => {
                 <input v-model="pickQuery" class="picker-input" :placeholder="t('Type a name')" :aria-label="t('Type a name')" autofocus>
                 <p v-if="!pickPeople.length" class="quiet">{{ t("Nobody found") }}</p>
                 <button v-for="person in pickPeople" :key="person.id" type="button" class="picker-row" @click="callPerson(person.id, pickKind!)">
-                    <span class="avatar"><PersonAvatar :name="person.name" :url="person.avatar" :colour-id="person.id" :size="28" /><span class="presence" :class="{ online: isOnline(person.id) }" /></span>
+                    <span class="avatar"><PersonAvatar :name="person.name" :url="person.avatar" :colour-id="person.id" :size="28" /><span class="presence" :class="presenceClass(person.id)" /></span>
                     <span class="name">{{ person.name }}</span>
                     <Icon :icon="pickKind === 'video' ? faVideo : faPhone" class="quiet-icon" />
                 </button>
@@ -866,6 +866,10 @@ h2 {
 
 .presence.online {
     background: #22c55e;
+}
+
+.presence.quiet {
+    background: #e01e5a;
 }
 
 .name {

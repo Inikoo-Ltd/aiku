@@ -1,7 +1,7 @@
 import { localeTag, t } from "../i18n"
 import type { SlackSearchHit } from "../api/types"
 import type { VerbaSearchHit } from "../api/verba"
-import { allDesks, directDeskIds, verba } from "./verba"
+import { allDesks, directDeskIds, personName, verba } from "./verba"
 
 export interface HitPlace {
     text: string
@@ -10,12 +10,17 @@ export interface HitPlace {
 
 const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" })[character] ?? character)
 
+function nameOfOther(hit: VerbaSearchHit): string {
+    const other = verba.conversations.find((conversation) => conversation.ulid === hit.conversation_ulid)?.participants.find((participant) => participant.id !== verba.myId)
+    return other ? personName(other.id, hit.where) : hit.where
+}
+
 export function verbaHitPlace(hit: VerbaSearchHit): HitPlace {
     if (hit.is_ops) {
         return { text: hit.where, mark: "ops" }
     }
     if (hit.is_direct) {
-        return { text: hit.user_id === verba.myId ? t("Verbs with :name", { name: hit.where }) : t("Verbs with you"), mark: "verbs" }
+        return { text: hit.user_id === verba.myId ? t("Verbs with :name", { name: nameOfOther(hit) }) : t("Verbs with you"), mark: "verbs" }
     }
     return { text: hit.where, mark: "group" }
 }

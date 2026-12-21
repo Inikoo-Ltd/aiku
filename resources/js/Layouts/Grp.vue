@@ -51,9 +51,9 @@ import MaintenanceNotice from "@/Components/Utils/MaintenanceNotice.vue"
 import { useMediaQuery, useWindowSize } from "@vueuse/core"
 import axios from "axios"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset } from "@fal"
+import { faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag } from "@fal"
 
-library.add(faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset)
+library.add(faBellSlash, faShoppingCart, faLifeRing, faCalendarAlt, faUserHeadset, faHashtag)
 
 
 import "@/Composables/Icon/ImportGrpFalIcon"
@@ -587,6 +587,16 @@ const safeTheme = computed(() => {
                 icon="fal fa-user-headset"
                 icon-class="bg-sky-100 text-sky-600"
                 :eyebrow="ctrans('Conversation')"
+                :heading="item.title"
+                :url="item.data.url"
+                @close="close">
+                <div class="line-clamp-2 text-xs text-gray-500">{{ item.text }}</div>
+            </AlertToast>
+            <AlertToast
+                v-else-if="item.data.kind === 'verba'"
+                icon="fal fa-hashtag"
+                icon-class="bg-[var(--app-accent-soft)] text-[var(--app-accent-strong)]"
+                eyebrow="Verba"
                 :heading="item.title"
                 :url="item.data.url"
                 @close="close">

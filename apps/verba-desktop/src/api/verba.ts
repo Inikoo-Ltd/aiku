@@ -277,8 +277,8 @@ export const updateVerbaSettings = (changes: Record<string, unknown>) =>
 
 export const loadConversations = () => apiRequest<ConversationList>("GET", "verba/conversations")
 
-export const loadMessages = (ulid: string, beforeId?: number) =>
-    apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages${beforeId ? `?before_id=${beforeId}` : ""}`).then((response) => response.data)
+export const loadMessages = (ulid: string, options: { beforeId?: number, marksRead: boolean }) =>
+    apiRequest<{ data: Message[] }>("GET", `verba/conversations/${ulid}/messages?mark_read=${options.marksRead ? 1 : 0}${options.beforeId ? `&before_id=${options.beforeId}` : ""}`).then((response) => response.data)
 
 export const CATCH_UP_LIMIT = 100
 
@@ -298,10 +298,17 @@ export interface OutgoingMessage {
     parentId?: number | null
     files?: File[]
     voice?: { file: Blob, seconds: number } | null
+    threadTs?: string | null
+    alsoToChannel?: boolean
+    notifyEveryone?: boolean
+    key?: string
 }
 
 export function sendMessage(ulid: string, outgoing: OutgoingMessage) {
     const fields = new FormData()
+    if (outgoing.key) {
+        fields.append("idempotency_key", outgoing.key)
+    }
     if (outgoing.body?.trim()) {
         fields.append("body", outgoing.body.trim())
     }
@@ -372,7 +379,7 @@ export const editStaffMessage = (messageId: number, body: string) =>
 export const deleteStaffMessage = (messageId: number) => apiRequest<unknown>("DELETE", `verba/messages/${messageId}`)
 
 export const forwardMessage = (messageId: number, conversationUlid: string) =>
-    apiRequest<{ data: Message }>("POST", `verba/messages/${messageId}/forward`, { conversation: conversationUlid }).then((response) => response.data)
+    apiRequest<{ data: Message, sends_to?: "slack" | "aiku" }>("POST", `verba/messages/${messageId}/forward`, { conversation: conversationUlid })
 
 export const remindAbout = (messageId: number, remindAt: string) => apiRequest<{ remind_at: string }>("POST", `verba/messages/${messageId}/reminders`, { remind_at: remindAt })
 
@@ -404,13 +411,13 @@ export const loadChatStats = (place: ChatPlace, range: string) => apiRequest<Cha
 
 export const loadScheduled = () => apiRequest<{ data: ScheduledMessage[] }>("GET", "verba/scheduled").then((response) => response.data)
 
-export const scheduleMessage = (ulid: string, text: string, sendAt: string, parentId?: number | null) =>
-    apiRequest<{ data: ScheduledMessage }>("POST", `verba/conversations/${ulid}/scheduled`, { text, send_at: sendAt, parent_id: parentId || undefined }).then((response) => response.data)
+export const scheduleMessage = (ulid: string, text: string, sendAt: string, parentId: number | null | undefined, key: string) =>
+    apiRequest<{ data: ScheduledMessage }>("POST", `verba/conversations/${ulid}/scheduled`, { text, send_at: sendAt, parent_id: parentId || undefined, idempotency_key: key }).then((response) => response.data)
 
 export const loadSlackMembers = (channelId: number) => apiRequest<SlackDeskMember[]>("GET", `verba/slack/${channelId}/members`)
 
-export const scheduleSlackMessage = (channelId: number, text: string, sendAt: string, notifyEveryone = false) =>
-    apiRequest<{ data: ScheduledMessage }>("POST", `verba/slack/${channelId}/scheduled`, { text, send_at: sendAt, notify_everyone: notifyEveryone || undefined }).then((response) => response.data)
+export const scheduleSlackMessage = (channelId: number, text: string, sendAt: string, options: { notifyEveryone?: boolean, threadTs?: string | null, alsoToChannel?: boolean, key: string }) =>
+    apiRequest<{ data: ScheduledMessage }>("POST", `verba/slack/${channelId}/scheduled`, { text, send_at: sendAt, notify_everyone: options.notifyEveryone || undefined, thread_ts: options.threadTs || undefined, also_to_channel: options.alsoToChannel || undefined, idempotency_key: options.key }).then((response) => response.data)
 
 export const rescheduleMessage = (id: number, sendAt: string, text?: string) =>
     apiRequest<{ data: ScheduledMessage }>("PATCH", `verba/scheduled/${id}`, { send_at: sendAt, text }).then((response) => response.data)
@@ -432,26 +439,40 @@ export const remindAboutSlack = (channelId: number, ts: string, remindAt: string
 
 export const loadMessageDraft = (source: MessageSource, messageId: number) => apiRequest<MessageDraft>("GET", `verba/message-records/${source}/${messageId}/draft`)
 
-export const raiseTicketFromMessage = (source: MessageSource, messageId: number, fields: { subject: string, description: string, priority?: string, module?: string }) =>
-    apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket`, { ...fields, confirm_copy: 1 })
+export interface TicketFields {
+    subject: string
+    description: string
+    priority: string
+    type: string
+    kind: string
+    module: string
+    referenceUrl: string
+    isMutedForMe: boolean
+    pictures: File[]
+}
 
-export const addMessageToTicket = (source: MessageSource, messageId: number, ticketReference: string) =>
-    apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket-comment`, { ticket: ticketReference, confirm_copy: 1 })
+export function raiseTicketFromMessage(source: MessageSource, messageId: number, fields: TicketFields, isCopyConfirmed: boolean) {
+    const form = new FormData()
+    const values = { subject: fields.subject, description: fields.description, priority: fields.priority, type: fields.type, kind: fields.kind, module: fields.module, reference_url: fields.referenceUrl, reporter_muted: fields.isMutedForMe ? "1" : "", confirm_copy: isCopyConfirmed ? "1" : "" }
+    Object.entries(values).forEach(([key, value]) => value && form.append(key, value))
+    fields.pictures.forEach((picture) => form.append("images[]", picture, picture.name))
+    return apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket`, form)
+}
+
+export const addMessageToTicket = (source: MessageSource, messageId: number, ticketReference: string, isWholeThread: boolean, isCopyConfirmed: boolean) =>
+    apiRequest<{ reference: string }>("POST", `verba/message-records/${source}/${messageId}/ticket-comment`, { ticket: ticketReference, whole_thread: isWholeThread || undefined, confirm_copy: isCopyConfirmed || undefined })
 
 export const searchTickets = (query: string) => apiRequest<TicketMatch[]>("GET", `verba/tickets/search?search=${encodeURIComponent(query)}`)
 
 export const loadTaskOptions = () => apiRequest<TaskOptions>("GET", "verba/tasks/options")
 
-export const createTaskFromMessage = (source: MessageSource, messageId: number, fields: { subject: string, description: string, assignee_id?: number | null, department?: string | null, priority?: string, due_at?: string | null }) =>
-    apiRequest<{ data: { reference: string } }>("POST", "verba/tasks", { ...fields, [source === "slack" ? "source_slack_message_id" : "source_message_id"]: messageId, confirm_copy: 1 }).then((response) => response.data)
+export const createTaskFromMessage = (source: MessageSource, messageId: number, fields: { subject: string, description: string, assignee_id?: number | null, department?: string | null, priority?: string, due_at?: string | null }, isCopyConfirmed: boolean) =>
+    apiRequest<{ data: { reference: string } }>("POST", "verba/tasks", { ...fields, [source === "slack" ? "source_slack_message_id" : "source_message_id"]: messageId, confirm_copy: isCopyConfirmed || undefined }).then((response) => response.data)
 
 export const loadSlackDesks = () => apiRequest<{ data: SlackDesks }>("GET", "verba/slack-desks").then((response) => response.data)
 
 export const loadSlackMessages = (channelId: number, cursor?: string | null) =>
     apiRequest<SlackMessagePage>("GET", `verba/slack/${channelId}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`)
-
-export const sendSlackMessage = (channelId: number, text: string) =>
-    apiRequest<{ ts: string, message: SlackMessage | null }>("POST", `verba/slack/${channelId}/messages`, { text, idempotency_key: crypto.randomUUID() })
 
 export interface MyPresence {
     focus_until?: string | null
@@ -490,10 +511,25 @@ export const setChatWallpaper = (target: { conversation_ulid?: string, slack_cha
 
 export const loadTeamRoom = (ulid: string) => apiRequest<TeamRoom>("GET", `verba/conversations/${ulid}/team-room`)
 
-export const proposeTeamVote = (ulid: string, kind: "name" | "crest" | "independence", organisationId?: number) =>
-    apiRequest<unknown>("POST", `verba/conversations/${ulid}/team-votes`, { kind, organisation_id: organisationId })
+export type TeamVoteKind = "name" | "crest" | "independence"
 
-export const addTeamVoteOption = (referendumId: number, fields: Record<string, unknown>) => apiRequest<unknown>("POST", `verba/team-votes/${referendumId}/options`, fields)
+export type TeamVoteOption = { name: string } | { region: string } | { crest: { colour: string, icon: string | null, initials: string | null }, logo: File | null }
+
+function teamVoteBody(option: TeamVoteOption, extra: Record<string, string | number | undefined> = {}) {
+    if (!("crest" in option) || !option.logo) {
+        return { ...extra, ...("crest" in option ? { crest: option.crest } : option) }
+    }
+    const form = new FormData()
+    const values = { ...extra, "crest[colour]": option.crest.colour, "crest[icon]": option.crest.icon, "crest[initials]": option.crest.initials }
+    Object.entries(values).forEach(([key, value]) => value && form.append(key, String(value)))
+    form.append("logo", option.logo, option.logo.name)
+    return form
+}
+
+export const proposeTeamVote = (ulid: string, kind: TeamVoteKind, option: TeamVoteOption, organisationId?: number) =>
+    apiRequest<unknown>("POST", `verba/conversations/${ulid}/team-votes`, teamVoteBody(option, { kind, organisation_id: organisationId }))
+
+export const addTeamVoteOption = (referendumId: number, option: TeamVoteOption) => apiRequest<unknown>("POST", `verba/team-votes/${referendumId}/options`, teamVoteBody(option))
 
 export const castTeamVote = (referendumId: number, optionId: number) => apiRequest<unknown>("POST", `verba/team-votes/${referendumId}/vote`, { option_id: optionId })
 
@@ -531,10 +567,10 @@ export const loadSlackVersions = (channelId: number, ts: string) => apiRequest<{
 
 export const loadOwnSlackText = (channelId: number, ts: string) => apiRequest<{ text: string }>("GET", `verba/slack/${channelId}/messages/own-text?ts=${ts}`).then((response) => response.text)
 
-export const postSlackMessage = (channelId: number, text: string, options: { threadTs?: string | null, alsoToChannel?: boolean, notifyEveryone?: boolean } = {}) =>
+export const postSlackMessage = (channelId: number, text: string, options: { threadTs?: string | null, alsoToChannel?: boolean, notifyEveryone?: boolean, key?: string } = {}) =>
     apiRequest<{ ts: string, message: SlackMessage | null }>("POST", `verba/slack/${channelId}/messages`, {
         text,
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: options.key ?? crypto.randomUUID(),
         thread_ts: options.threadTs || undefined,
         also_to_channel: options.alsoToChannel || undefined,
         notify_everyone: options.notifyEveryone || undefined,
@@ -576,6 +612,9 @@ export const createPublicDesk = (name: string, description?: string) => apiReque
 
 export const changeDesk = (channelId: number, operation: "join" | "leave" | "rename" | "topic" | "purpose" | "archive", value?: string) =>
     apiRequest<{ ok: boolean, member_count?: number }>("PATCH", `verba/slack/${channelId}/channel`, { operation, name: operation === "rename" ? value : undefined, text: operation === "topic" || operation === "purpose" ? value : undefined })
+
+export const addPeopleToDesk = (channelId: number, slackUserIds: string[]) =>
+    apiRequest<{ ok: boolean, member_count?: number }>("PATCH", `verba/slack/${channelId}/channel`, { operation: "invite", slack_user_ids: slackUserIds })
 
 export const markSlackRead = (channelId: number) => apiRequest<unknown>("POST", `verba/slack/${channelId}/read`, {})
 
@@ -670,11 +709,13 @@ export async function uploadSlackFile(channelId: number, file: File | Blob, name
     return apiRequest<{ file_id: string }>("POST", `verba/slack/${channelId}/files`, fields).then((response) => response.file_id)
 }
 
-export const sendSlackFiles = (channelId: number, fields: { fileIds: string[], text: string, notifyEveryone?: boolean, threadTs?: string | null }) =>
+export const asksAboutEveryone = (error: unknown) => error instanceof ApiError && error.status === 422 && !!(error.body.errors as Record<string, unknown> | undefined)?.notify_everyone
+
+export const sendSlackFiles = (channelId: number, fields: { fileIds: string[], text: string, notifyEveryone?: boolean, threadTs?: string | null, key?: string }) =>
     apiRequest<{ file_ids: string[] }>("POST", `verba/slack/${channelId}/files/send`, {
         file_ids: fields.fileIds,
         text: fields.text,
         thread_ts: fields.threadTs ?? null,
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: fields.key ?? crypto.randomUUID(),
         notify_everyone: !!fields.notifyEveryone,
     })

@@ -202,6 +202,7 @@
     <string name="verba_dnd_8h">8 часа</string>
     <string name="verba_dnd_off">Изкл.</string>
     <string name="verba_dnd_off_note">Известията са включени</string>
+    <string name="verba_dnd_person_until">Не безпокойте до %1$s</string>
     <string name="verba_dnd_turned_off">Известията са включени</string>
     <string name="verba_dnd_turned_on">Известията са на пауза</string>
     <string name="verba_dnd_until">Известията са на пауза до %1$s</string>

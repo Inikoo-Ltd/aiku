@@ -28,7 +28,9 @@ import io.aiku.droid.ui.goodsout.GoodsOutProblem
 import io.aiku.droid.ui.goodsout.problem
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.VerbaChatRoute
+import io.aiku.droid.ui.verba.VerbaAttempt
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 @Composable
 fun AskCrmSendScreen(client: VerbaClient, kind: ChatContextKind, contextId: Long, reference: String) {
@@ -36,6 +38,7 @@ fun AskCrmSendScreen(client: VerbaClient, kind: ChatContextKind, contextId: Long
     val scope = rememberCoroutineScope()
     var message by rememberSaveable(kind, contextId) { mutableStateOf("") }
     var sentConversation by rememberSaveable(kind, contextId) { mutableStateOf<String?>(null) }
+    var attempt by remember(kind, contextId) { mutableStateOf<VerbaAttempt?>(null) }
     var isSending by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<GoodsOutProblem?>(null) }
     val contextType = if (kind == ChatContextKind.PickingSession) "PickingSession" else "DeliveryNote"
@@ -45,11 +48,13 @@ fun AskCrmSendScreen(client: VerbaClient, kind: ChatContextKind, contextId: Long
         if (body.isEmpty() || isSending) {
             return
         }
+        val current = attempt?.takeIf { it.signature == listOf(body) } ?: VerbaAttempt(listOf(body), UUID.randomUUID().toString())
+        attempt = current
         isSending = true
         problem = null
         scope.launch {
             val sent = when (val opened = client.openContext(contextType, contextId)) {
-                is GoodsOutResult.Loaded -> client.sendMessage(opened.value.ulid, VerbaOutgoing(body = body)).let { result ->
+                is GoodsOutResult.Loaded -> client.sendMessage(opened.value.ulid, VerbaOutgoing(idempotencyKey = current.key, body = body)).let { result ->
                     if (result is GoodsOutResult.Loaded) opened.value.ulid else null.also { problem = result.problem() }
                 }
                 else -> null.also { problem = opened.problem() }
@@ -57,6 +62,7 @@ fun AskCrmSendScreen(client: VerbaClient, kind: ChatContextKind, contextId: Long
             if (sent != null) {
                 sentConversation = sent
                 message = ""
+                attempt = null
             }
             isSending = false
         }

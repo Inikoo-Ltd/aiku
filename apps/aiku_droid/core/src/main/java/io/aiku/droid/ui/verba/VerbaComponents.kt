@@ -64,6 +64,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
@@ -71,7 +72,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
-fun VerbaAvatar(name: String, url: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, isOnline: Boolean = false) {
+fun VerbaAvatar(name: String, url: String?, modifier: Modifier = Modifier, size: Dp = 40.dp, presence: VerbaPresence = VerbaPresence.Offline) {
     val colors = LocalAikuColors.current
     val image = rememberRemoteImage(url)
     Box(modifier = modifier.size(size)) {
@@ -88,7 +89,8 @@ fun VerbaAvatar(name: String, url: String?, modifier: Modifier = Modifier, size:
                 Text(text = initialsOf(name), color = colors.softInk, fontWeight = FontWeight.Bold, fontSize = (size.value * 0.36f).sp)
             }
         }
-        if (isOnline) {
+        if (presence != VerbaPresence.Offline) {
+            val description = stringResource(if (presence == VerbaPresence.Quiet) R.string.verba_dnd else R.string.verba_chat_online)
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -97,10 +99,27 @@ fun VerbaAvatar(name: String, url: String?, modifier: Modifier = Modifier, size:
                     .background(colors.background)
                     .padding(2.dp)
                     .clip(CircleShape)
-                    .background(colors.success),
+                    .background(presenceColour(presence))
+                    .semantics { contentDescription = description },
             )
         }
     }
+}
+
+@Composable
+fun presenceColour(presence: VerbaPresence): Color {
+    val colors = LocalAikuColors.current
+    return when (presence) {
+        VerbaPresence.Active -> colors.success
+        VerbaPresence.Quiet -> colors.quiet
+        VerbaPresence.Offline -> colors.faint
+    }
+}
+
+@Composable
+fun quietLabel(quietUntil: String?, now: ZonedDateTime): String? {
+    val end = VerbaPresenceOf.quietEnd(quietUntil, now.toEpochSecond()) ?: return null
+    return VerbaMeRules.momentOf(end, now)?.let { stringResource(R.string.verba_dnd_person_until, it) } ?: stringResource(R.string.verba_dnd)
 }
 
 data class VerbaSwipeAction(@DrawableRes val icon: Int, val label: String, val onTrigger: () -> Unit)
@@ -238,6 +257,7 @@ fun conversationTitle(conversation: VerbaConversation, myId: Long, hub: VerbaHub
 
 @Composable
 fun conversationPreview(conversation: VerbaConversation, myId: Long, hub: VerbaHubState): String {
+    VerbaReading.newestHalfOf(conversation, hub.slackDirectOf(conversation))?.lastMessage?.takeIf { it.isNotBlank() }?.let { return it }
     val text = when {
         conversation.isLastMessageVoice -> stringResource(R.string.verba_voice_message)
         conversation.lastMessageAt == null && conversation.lastMessage.isNullOrBlank() -> return ""
@@ -384,8 +404,6 @@ fun VerbaContextBadge(contextType: String?, modifier: Modifier = Modifier, size:
 
 fun VerbaSlackChannel.displayName(): String = name?.let { if (isPrivate) it else "#$it" }.orEmpty()
 
-@Composable
-fun VerbaSlackChannel.listTitle(): String = if (isNotes) stringResource(R.string.verba_personal_notes) else displayName()
 
 fun Modifier.verbaDescription(description: String): Modifier = semantics { contentDescription = description }
 
@@ -400,7 +418,7 @@ fun VerbaConversationAvatar(conversation: VerbaConversation, myId: Long, hub: Ve
             url = hub.avatarOf(other.id) ?: other.avatar?.url,
             modifier = modifier,
             size = size,
-            isOnline = hub.coworker(other.id)?.isOnline(java.time.Instant.now().epochSecond) == true,
+            presence = hub.presenceOf(other.id, java.time.Instant.now().epochSecond),
         )
         team != null -> VerbaTeamCrest(name = conversation.name.orEmpty(), team = team, modifier = modifier, size = size)
         else -> VerbaGroupBadge(isOpen = conversation.isOpen, modifier = modifier, size = size)

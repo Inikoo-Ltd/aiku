@@ -202,6 +202,7 @@
     <string name="verba_dnd_8h">8 óra</string>
     <string name="verba_dnd_off">Ki</string>
     <string name="verba_dnd_off_note">Az értesítések be vannak kapcsolva</string>
+    <string name="verba_dnd_person_until">Ne zavarjanak eddig: %1$s</string>
     <string name="verba_dnd_turned_off">Az értesítések be vannak kapcsolva</string>
     <string name="verba_dnd_turned_on">Értesítések szüneteltetve</string>
     <string name="verba_dnd_until">Értesítések szüneteltetve eddig: %1$s</string>

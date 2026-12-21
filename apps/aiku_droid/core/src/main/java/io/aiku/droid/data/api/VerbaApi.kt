@@ -211,8 +211,13 @@ suspend fun VerbaClient.slackDesks(): GoodsOutResult<VerbaSlackDesks> =
 suspend fun VerbaClient.coworkers(query: String? = null): GoodsOutResult<List<VerbaCoworker>> =
     getAs<VerbaCoworkers>("coworkers", listOfNotNull(query?.takeIf { it.isNotBlank() }?.let { "q" to it })).map { it.data }
 
-suspend fun VerbaClient.messages(ulid: String, beforeId: Long? = null): GoodsOutResult<List<VerbaMessage>> =
-    getAs<VerbaMessages>("conversations/$ulid/messages", listOfNotNull(beforeId?.let { "before_id" to it.toString() })).map { it.data }
+suspend fun VerbaClient.messages(ulid: String, isMarkingRead: Boolean, beforeId: Long? = null): GoodsOutResult<List<VerbaMessage>> =
+    getAs<VerbaMessages>("conversations/$ulid/messages", VerbaMessageQuery.of(beforeId, isMarkingRead)).map { it.data }
+
+object VerbaMessageQuery {
+    fun of(beforeId: Long?, isMarkingRead: Boolean): List<Pair<String, String>> =
+        listOfNotNull(beforeId?.let { "before_id" to it.toString() }, if (isMarkingRead) null else "mark_read" to "0")
+}
 
 suspend fun VerbaClient.sendMessage(ulid: String, outgoing: VerbaOutgoing, onProgress: (Float) -> Unit = {}): GoodsOutResult<VerbaMessage> {
     val (chunked, direct) = outgoing.attachments.partition { it.isChunkedVideo }
@@ -227,6 +232,7 @@ suspend fun VerbaClient.sendMessage(ulid: String, outgoing: VerbaOutgoing, onPro
         sentBefore += video.sizeBytes ?: 0L
     }
     val fields = buildList {
+        add("idempotency_key" to outgoing.idempotencyKey)
         outgoing.body?.takeIf { it.isNotBlank() }?.let { add("body" to it) }
         outgoing.parentId?.let { add("parent_id" to it.toString()) }
         outgoing.voiceSeconds?.let { add("voice_duration" to it.toString()) }
@@ -277,10 +283,17 @@ suspend fun VerbaClient.openContext(contextType: String, contextId: Long, audien
 suspend fun VerbaClient.slackMessages(channelId: Long, cursor: String? = null): GoodsOutResult<VerbaSlackMessages> =
     getAs("slack/$channelId/messages", listOfNotNull(cursor?.let { "cursor" to it }))
 
-suspend fun VerbaClient.sendSlackMessage(channelId: Long, text: String, threadTs: String? = null, isAlsoToChannel: Boolean = false, isNotifyingEveryone: Boolean = false): GoodsOutResult<Unit> =
+suspend fun VerbaClient.sendSlackMessage(
+    channelId: Long,
+    text: String,
+    idempotencyKey: String,
+    threadTs: String? = null,
+    isAlsoToChannel: Boolean = false,
+    isNotifyingEveryone: Boolean = false,
+): GoodsOutResult<Unit> =
     send("slack/$channelId/messages", buildJsonObject {
         put("text", text)
-        put("idempotency_key", java.util.UUID.randomUUID().toString())
+        put("idempotency_key", idempotencyKey)
         if (isNotifyingEveryone) {
             put("notify_everyone", true)
         }

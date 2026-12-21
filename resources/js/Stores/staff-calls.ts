@@ -35,6 +35,7 @@ export interface StaffCall {
     answered_at: string | null
     ended_at: string | null
     silenced_user_ids?: number[]
+    meeting_made_by_user_id?: number | null
     outcome: "answered" | "declined" | "missed" | "cancelled" | null
     present_user_ids: number[]
     invites?: StaffCallInvite[]
@@ -95,6 +96,7 @@ export const pickScreen = (): Promise<MediaStream> =>
     })
 
 export interface StaffCallCameraCheck {
+    isInCall?: boolean
     title: string
     choose: (withCamera: boolean | null) => void
 }
@@ -133,6 +135,7 @@ export const useStaffCalls = defineStore("staff-calls", {
         calls: {} as Record<string, StaffCall>,
         dismissed: {} as Record<string, boolean>,
         dismissedInvites: {} as Record<string, string>,
+        invitesSeenAt: {} as Record<string, number>,
         joining: null as string | null,
         active: null as StaffCallJoin | null,
         error: null as { conversationUlid: string | null; text: string } | null,
@@ -143,6 +146,7 @@ export const useStaffCalls = defineStore("staff-calls", {
         quickPeople: [] as StaffQuickPerson[],
         cameraCheck: null as StaffCallCameraCheck | null,
         cameraCheckViews: 0,
+        hasMoved: false,
     }),
     getters: {
         myId: () => usePage().props?.auth?.user?.id as number | undefined,
@@ -163,6 +167,18 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
         },
 
+        /** After a lost connection: a call that ended meanwhile sends nothing, so one aiku no longer lists goes. */
+        async catchUp() {
+            if (!this.enabled || this.guest) return
+            const known = Object.values(this.calls).filter((call) => !call.ended_at).map((call) => call.ulid)
+            try {
+                const { data } = await axios.get(route("grp.chat.staff.calls.live"), { headers: { "X-Background-Request": "1" } })
+                const live = data.data as StaffCall[]
+                known.filter((ulid) => ulid !== this.active?.call.ulid && !live.some((call) => call.ulid === ulid)).forEach((ulid) => delete this.calls[ulid])
+                live.forEach((call) => this.handleBroadcast(call))
+            } catch { }
+        },
+
         handleBroadcast(call: StaffCall) {
             const before = this.calls[call.ulid]
             if (call.ended_at && !before?.ended_at && ["missed", "cancelled"].includes(call.outcome ?? "") && call.started_by_user_id !== this.myId && !call.present_user_ids.includes(this.myId as number)) {
@@ -170,6 +186,8 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
             call.local_started_at = this.calls[call.ulid]?.local_started_at ?? Date.now() - (call.elapsed_seconds ?? 0) * 1000
             this.calls[call.ulid] = call
+            const invite = this.myInvite(call)
+            if (invite) this.invitesSeenAt[`${call.ulid}:${invite.rung_at}`] ??= Date.now()
             if (this.active?.call.ulid === call.ulid) {
                 this.active.call = call
             }
@@ -191,16 +209,28 @@ export const useStaffCalls = defineStore("staff-calls", {
                 && call.started_by_user_id !== this.myId
                 && !call.present_user_ids.includes(this.myId as number)
                 && !this.dismissed[call.ulid]
-                && !(call.conversation_type !== "dm" && this.left[call.ulid])
+                && !(call.conversation_type !== "dm" && (this.left[call.ulid] || call.joined_user_ids.includes(this.myId as number)))
                 && (call.conversation_type !== "dm" || !call.answered_at)
         },
 
-        async checkCamera(title: string): Promise<boolean | null> {
+        async endMeetingLink(call: StaffCall): Promise<boolean> {
+            const code = call.meeting_url?.split(/[?#]/)[0].split("/").filter(Boolean).pop()
+            if (!code) return false
+            try {
+                await axios.delete(route("grp.chat.staff.meetings.destroy", code))
+                return true
+            } catch {
+                return false
+            }
+        },
+
+        async checkCamera(title: string, isInCall = false): Promise<boolean | null> {
             if (this.cameraCheck) return null
             if (!this.cameraCheckViews || rememberedDataMode() === "audio") return true
             return new Promise((resolve) => {
                 this.cameraCheck = {
                     title,
+                    isInCall,
                     choose: (withCamera) => {
                         this.cameraCheck = null
                         resolve(withCamera)
@@ -339,6 +369,20 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
         },
 
+        /** After a lost connection (C12): the new token mounts a fresh panel; the old one stays with the reason when that fails. */
+        async rejoinLost(): Promise<string | null> {
+            const lost = this.active
+            if (!lost) return null
+            try {
+                const { data } = await axios.post(route("grp.chat.staff.calls.join", lost.call.ulid))
+                this.handleBroadcast(data.call)
+                this.active = { ...data, withCamera: false }
+                return null
+            } catch (error) {
+                return errorText(error)
+            }
+        },
+
         async invite(callUlid: string, userIds: number[]): Promise<string | null> {
             try {
                 const { data } = await axios.post(route("grp.chat.staff.calls.invite", callUlid), { user_ids: userIds })
@@ -415,7 +459,7 @@ export const useStaffCalls = defineStore("staff-calls", {
                 const { data } = await axios.post(route("grp.chat.staff.calls.ping", active.call.ulid), quality ? { quality } : {}, { headers: { "X-Background-Request": "1" } })
                 this.handleBroadcast(data.call)
             } catch (error: any) {
-                if (error?.response?.status === 403 || error?.response?.status === 404) {
+                if ([401, 403, 404, 419].includes(error?.response?.status)) {
                     this.active = null
                 }
             }

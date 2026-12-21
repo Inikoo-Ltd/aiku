@@ -270,4 +270,9 @@
     <string name="verba_format_code">Kód</string>
     <string name="verba_format_code_block">Blok kódu</string>
     <string name="verba_mention_someone">Spomenúť niekoho</string>
+    <string name="verba_desk_change_description">Zmeniť popis</string>
+    <string name="verba_desk_description_changed">Popis zmenený</string>
+    <string name="verba_ops_closed_title">Prepojte svoj Slack s Verbou, aby ste mohli používať V·Ops</string>
+    <string name="verba_ops_closed_body">Správy a tlačidlá úloh sa znova otvoria, hneď ako sa pripojíte. Trvá to minútu.</string>
+    <string name="verba_team_votes_refused">Vyhralo, ale nepodarilo sa použiť</string>
 </resources>

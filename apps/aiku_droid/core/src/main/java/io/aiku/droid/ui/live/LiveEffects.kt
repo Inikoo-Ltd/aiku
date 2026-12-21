@@ -9,10 +9,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import io.aiku.droid.data.live.LiveChannels
+import io.aiku.droid.data.live.LiveEvent
 import io.aiku.droid.data.live.LiveEventNames
 import io.aiku.droid.data.live.NoLiveChannels
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 
 private const val SETTLE_MILLIS = 600L
@@ -24,9 +26,16 @@ val LocalLiveChannels = staticCompositionLocalOf<LiveChannels> { NoLiveChannels 
  * settles: the screen's normal reload, never data from the event itself.
  */
 @Composable
-fun LiveEffect(channel: String?, events: Set<String>, live: LiveChannels = LocalLiveChannels.current, onEvent: () -> Unit) {
+fun LiveEffect(
+    channel: String?,
+    events: Set<String>,
+    live: LiveChannels = LocalLiveChannels.current,
+    isWanted: (LiveEvent) -> Boolean = { true },
+    onEvent: () -> Unit,
+) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val latest by rememberUpdatedState(onEvent)
+    val latestIsWanted by rememberUpdatedState(isWanted)
 
     LaunchedEffect(live, channel, events, lifecycleOwner) {
         if (channel == null) {
@@ -34,11 +43,35 @@ fun LiveEffect(channel: String?, events: Set<String>, live: LiveChannels = Local
         }
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             live.events(channel)
-                .filter { it.event in events }
+                .filter { it.event in events && latestIsWanted(it) }
                 .collectLatest {
                     delay(SETTLE_MILLIS)
                     latest()
                 }
+        }
+    }
+}
+
+@Composable
+fun LiveEventEffect(channel: String, event: String, live: LiveChannels = LocalLiveChannels.current, onEvent: (LiveEvent) -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latest by rememberUpdatedState(onEvent)
+
+    LaunchedEffect(live, channel, event, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            live.events(channel).filter { it.event == event }.collect { latest(it) }
+        }
+    }
+}
+
+@Composable
+fun LiveReconnectEffect(live: LiveChannels = LocalLiveChannels.current, onReconnected: () -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latest by rememberUpdatedState(onReconnected)
+
+    LaunchedEffect(live, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            live.isConnected.drop(1).filter { it }.collect { latest() }
         }
     }
 }

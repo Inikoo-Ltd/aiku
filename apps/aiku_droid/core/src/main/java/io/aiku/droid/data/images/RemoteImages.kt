@@ -31,6 +31,8 @@ class RemoteImages(
 
     override fun cached(url: String): Bitmap? = cache.get(url)
 
+    fun clear() = cache.evictAll()
+
     override suspend fun load(url: String): Bitmap? {
         cache.get(url)?.let { return it }
         val imageUrl = url.toHttpUrlOrNull() ?: return null

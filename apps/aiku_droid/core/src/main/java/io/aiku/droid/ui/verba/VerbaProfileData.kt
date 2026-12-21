@@ -32,15 +32,9 @@ data class VerbaProfileCard(
     @SerialName("slack_active") val isSlackActive: Boolean = false,
     val status: VerbaPresenceStatus? = null,
     @SerialName("leave_until") val leaveUntil: String? = null,
+    @SerialName("quiet_until") val quietUntil: String? = null,
 ) {
-    fun isOnline(nowEpochSeconds: Long): Boolean =
-        isSlackActive || (lastActiveAt != null && nowEpochSeconds - lastActiveAt < ACTIVE_WINDOW_SECONDS)
-
     fun zone(): ZoneId? = timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() }
-
-    companion object {
-        const val ACTIVE_WINDOW_SECONDS = 15 * 60L
-    }
 }
 
 @Serializable

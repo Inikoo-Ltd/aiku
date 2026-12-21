@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.pm.ServiceInfo
 import android.os.Build
 import com.twilio.audioswitch.AudioDevice
+import io.livekit.android.events.DisconnectReason
 import io.livekit.android.room.track.VideoPreset169
 import io.livekit.android.room.track.VideoQuality
 
@@ -14,6 +15,8 @@ data class VerbaAudioOption(val route: VerbaAudioRoute, val deviceName: String)
 data class VerbaZoom(val scale: Float = 1f, val offsetX: Float = 0f, val offsetY: Float = 0f) {
     val isZoomed: Boolean get() = scale > 1f
 }
+
+enum class VerbaCallEnding { Moved, Over, Dropped }
 
 object VerbaCallRules {
     const val MAX_ZOOM = 5f
@@ -76,6 +79,23 @@ object VerbaCallRules {
 
     fun nearbyDevicesPermission(sdk: Int = Build.VERSION.SDK_INT): String? =
         Manifest.permission.BLUETOOTH_CONNECT.takeIf { sdk >= Build.VERSION_CODES.S }
+
+    fun endingOf(reason: DisconnectReason?): VerbaCallEnding = when (reason) {
+        DisconnectReason.DUPLICATE_IDENTITY -> VerbaCallEnding.Moved
+        DisconnectReason.PARTICIPANT_REMOVED, DisconnectReason.ROOM_DELETED, DisconnectReason.CLIENT_INITIATED -> VerbaCallEnding.Over
+        else -> VerbaCallEnding.Dropped
+    }
+
+    fun isAnsweredWhileRinging(phase: VerbaCallPhase, call: VerbaCall): Boolean = phase == VerbaCallPhase.Ringing && call.answeredAt != null
+
+    fun staysOpen(phase: VerbaCallPhase): Boolean = isLive(phase) || phase == VerbaCallPhase.Lost
+
+    fun titleOf(call: VerbaCall?, myId: Long, opened: String, meeting: String, nameOf: (Long?, String) -> String): String = when {
+        call == null -> opened
+        call.conversationType == VerbaCall.TYPE_MEETING -> call.conversationName?.takeIf { it.isNotBlank() } ?: meeting
+        call.isDirect && call.startedByUserId != null && call.startedByUserId != myId && !call.startedByName.isNullOrBlank() -> nameOf(call.startedByUserId, call.startedByName)
+        else -> opened
+    }
 
     fun isLive(phase: VerbaCallPhase): Boolean = phase in setOf(VerbaCallPhase.Connecting, VerbaCallPhase.Ringing, VerbaCallPhase.InCall)
 }

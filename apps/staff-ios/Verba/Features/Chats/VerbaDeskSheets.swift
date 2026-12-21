@@ -665,6 +665,7 @@ struct VerbaTextEditSheet: View {
     var isMultiline = false
     var problem: String? = nil
     var isSaving = false
+    var textLimit: VerbaTextLimit?
     let onSave: (String) -> Void
     let onClose: () -> Void
     @State private var text = ""
@@ -683,6 +684,11 @@ struct VerbaTextEditSheet: View {
                 .padding(.vertical, 10)
                 .frame(minHeight: 42)
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(problem == nil ? VerbaColor.accent : VerbaColor.badge, lineWidth: 1.5))
+            if let textLimit, let note = textLimit.note(for: text) {
+                Text(verbatim: note)
+                    .font(.system(size: 12))
+                    .foregroundStyle(textLimit.isTooLong(text) ? VerbaColor.badge : VerbaColor.muted)
+            }
             if let problem {
                 Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
             }
@@ -703,7 +709,7 @@ struct VerbaTextEditSheet: View {
 
     private var canSave: Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed != initial && (allowsEmpty || !trimmed.isEmpty)
+        return trimmed != initial && (allowsEmpty || !trimmed.isEmpty) && textLimit?.isTooLong(text) != true
     }
 }
 

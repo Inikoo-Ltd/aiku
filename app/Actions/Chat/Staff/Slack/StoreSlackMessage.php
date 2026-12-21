@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\Chat\Staff\Home\QuickEditStaffMessageStory;
 use App\Models\Chat\StaffMessageStory;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackFiles;
@@ -67,6 +68,9 @@ class StoreSlackMessage
         }
         rescue(fn () => SlackChannelMessageChanged::dispatch($channel, $message, $message->trashed() ? 'deleted' : ($isNew ? 'new' : 'changed')));
 
+        if ($message->trashed()) {
+            StaffUnreadNumber::forgetSlackFor($message);
+        }
         if (!$message->trashed()) {
             CopySlackMessageFile::dispatchFor($message);
             if ($isNew || !$message->wasRecentlyCreated) {

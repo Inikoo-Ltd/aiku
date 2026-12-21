@@ -1,17 +1,75 @@
-import { reactive } from "vue"
+import { reactive, ref } from "vue"
+import { keepEncrypted, readEncrypted } from "../session/localVault"
+import type { Message } from "../api/types"
+import { clearMessageKeys } from "./messageKeys"
 
 export interface HeldVoice {
     blob: Blob
     seconds: number
     url: string
+    key: string
 }
 
-export const drafts = new Map<string, string>()
-export const heldVoices = reactive(new Map<string, HeldVoice>())
+const SAVED_DRAFTS = "drafts"
+const SAVE_AFTER_MS = 500
 
-export function holdVoice(chatKey: string, blob: Blob, seconds: number) {
+const texts = new Map<string, string>()
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+let isSignedOut = false
+
+export const areDraftsLoaded = ref(false)
+export const heldVoices = reactive(new Map<string, HeldVoice>())
+export const heldFiles = new Map<string, File[]>()
+export const heldReplies = new Map<string, Message>()
+
+export const draftTextOf = (chatKey: string) => texts.get(chatKey) ?? ""
+
+export function keepDraftText(chatKey: string, text: string) {
+    if (isSignedOut || !chatKey || text === draftTextOf(chatKey)) {
+        return
+    }
+    if (text.trim()) {
+        texts.set(chatKey, text)
+    } else {
+        texts.delete(chatKey)
+    }
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => void keepEncrypted(SAVED_DRAFTS, Object.fromEntries(texts)).catch(() => undefined), SAVE_AFTER_MS)
+}
+
+export async function loadDrafts() {
+    isSignedOut = false
+    const saved = await readEncrypted<Record<string, string>>(SAVED_DRAFTS).catch(() => null)
+    Object.entries(saved ?? {}).forEach(([chatKey, text]) => {
+        if (typeof text === "string" && !texts.has(chatKey)) {
+            texts.set(chatKey, text)
+        }
+    })
+    areDraftsLoaded.value = true
+}
+
+export function withoutSent(typed: string, sent: string): string {
+    const words = sent.trim()
+    return typed.trimStart().startsWith(words) ? typed.trimStart().slice(words.length).trimStart() : typed
+}
+
+export function holdFiles(chatKey: string, files: File[]) {
+    if (isSignedOut) {
+        return
+    }
+    if (files.length) {
+        heldFiles.set(chatKey, [...files])
+    } else {
+        heldFiles.delete(chatKey)
+    }
+}
+
+export function holdVoice(chatKey: string, blob: Blob, seconds: number, key: string = crypto.randomUUID()) {
+    if (isSignedOut) {
+        return
+    }
     dropHeldVoice(chatKey)
-    heldVoices.set(chatKey, { blob, seconds, url: URL.createObjectURL(blob) })
+    heldVoices.set(chatKey, { blob, seconds, url: URL.createObjectURL(blob), key })
 }
 
 export function dropHeldVoice(chatKey: string) {
@@ -23,6 +81,12 @@ export function dropHeldVoice(chatKey: string) {
 }
 
 export function clearDrafts() {
-    drafts.clear()
+    isSignedOut = true
+    clearTimeout(saveTimer)
+    clearMessageKeys()
+    texts.clear()
+    heldFiles.clear()
+    heldReplies.clear()
+    areDraftsLoaded.value = false
     ;[...heldVoices.keys()].forEach(dropHeldVoice)
 }

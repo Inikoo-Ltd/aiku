@@ -9,8 +9,7 @@ object VerbaPeopleRules {
     fun withTeamMember(coworkers: List<VerbaCoworker>, userId: Long, isInTeam: Boolean): List<VerbaCoworker> =
         coworkers.map { if (it.id == userId) it.copy(isInTeam = isInTeam) else it }
 
-    fun isUnnamedGroup(conversation: VerbaConversation): Boolean =
-        !conversation.isDirect && !conversation.isOps && conversation.team == null && !conversation.isAlertsFeed && conversation.name.isNullOrBlank()
+    fun isUnnamedGroup(conversation: VerbaConversation): Boolean = conversation.isUnnamedGroup
 
     fun existingDirect(conversations: List<VerbaConversation>, userId: Long, myId: Long?): VerbaConversation? =
         conversations.firstOrNull { conversation ->

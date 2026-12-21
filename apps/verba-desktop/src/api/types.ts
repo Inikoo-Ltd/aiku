@@ -47,6 +47,7 @@ export interface Conversation {
     last_message_user_id?: number | null
     unread_count: number
     has_mention: boolean
+    badge_count?: number | null
     is_muted: boolean
     is_watching?: boolean
     slack_attached?: boolean
@@ -145,6 +146,7 @@ export interface Message {
     assistant?: { of?: string | null, share?: string | null } | null
     approval?: { ulid: string, status: "pending" | "approved" | "declined" | "expired", tool?: string | null, details?: string | null } | null
     alert?: StaffAlertSummary | null
+    is_alert_note?: boolean
     created_at?: string | null
     local_state?: "sending" | "failed"
     local_error?: string | null
@@ -160,6 +162,13 @@ export interface LookStored {
     bubble_colour: string
 }
 
+export interface VerbaJoin {
+    ops?: unknown
+    ops_deadline?: string | null
+    deadline_passed?: boolean
+    web_url?: string | null
+}
+
 export interface VerbaSettings {
     user_id: number
     chat_name: string
@@ -171,10 +180,12 @@ export interface VerbaSettings {
     chat_push: Record<string, boolean>
     polish_button: "polish_and_send" | "polish"
     chat_auto_translate: boolean
+    timezone?: string | null
     starred: string[]
     categories?: ChatCategory[]
     nicknames: Record<string, string>
     calls_enabled: boolean
+    join?: VerbaJoin | null
     is_verba_admin?: boolean
     colleague_alert_sound?: string
     alert_sounds?: { key: string, label: string }[]
@@ -188,18 +199,21 @@ export interface TeamOption {
     is_keep?: boolean
     name?: string | null
     region?: string | null
+    crest?: TeamCrestData | null
+    logo?: Avatar | null
     votes: number
 }
 
 export interface TeamReferendum {
     id: number
     kind: "name" | "crest" | "independence"
-    organisation?: { id: number, name: string } | null
+    organisation?: string | null
     proposer?: string | null
     phase: "options" | "voting" | "counting" | "decided"
     proposals_close_at?: string | null
     votes_close_at?: string | null
-    outcome?: string | null
+    outcome?: "won" | "tie" | "kept" | "no_votes" | "refused" | null
+    winning_option_id?: number | null
     may_vote: boolean
     can_add_option: boolean
     my_option_id?: number | null
@@ -209,6 +223,7 @@ export interface TeamReferendum {
 export interface TeamRoom {
     positions?: unknown
     organisations: { id: number, name: string, member_ids: number[], is_independent?: boolean, can_propose_independence?: boolean }[]
+    crest_icons?: string[]
     can_propose: { name?: boolean, crest?: boolean }
     referendums: TeamReferendum[]
 }
@@ -242,6 +257,9 @@ export interface SlackDesk {
     other_user_id?: number | null
     is_notes?: boolean
     in_list?: boolean
+    is_closed?: boolean
+    is_muted?: boolean
+    counts_mentions?: boolean
     member_count?: number | null
     requested?: boolean
     last_message_at?: string | null
@@ -322,7 +340,7 @@ export interface SlackSearchHit {
     ts: string
     thread_ts?: string | null
     channel: { id: number, name: string }
-    author?: { name: string, avatar?: string | Avatar | null, is_bot?: boolean } | null
+    author?: { name: string, avatar?: string | Avatar | null, is_bot?: boolean, user_id?: number | null } | null
     sent_at: string
     is_reply?: boolean
     segments?: unknown[]
@@ -376,6 +394,7 @@ export interface SlackChannelHeader {
     name?: string | null
     is_direct?: boolean
     topic?: string | null
+    purpose?: string | null
     is_archived?: boolean
     is_private?: boolean
     live_channel?: string | null
@@ -400,6 +419,9 @@ export interface SlackWrite {
     allowed: boolean
     reason?: string | null
     stand_in?: boolean
+    member_count?: number
+    max_file_bytes?: number | null
+    max_large_file_bytes?: number | null
     people?: { id: string, label: string, user_id?: number | null }[]
 }
 
@@ -495,8 +517,11 @@ export interface MessageDraft {
     description: string
     author: string
     is_private: boolean
+    has_thread?: boolean
     priorities: { label: string, value: string }[]
     modules: { label: string, value: string }[]
+    kinds?: { label: string, value: string }[]
+    types?: { label: string, value: string }[]
 }
 
 export interface TaskOptions {

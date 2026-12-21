@@ -64,6 +64,7 @@ data class VerbaConversation(
     @SerialName("last_message_user_id") val lastMessageUserId: Long? = null,
     @SerialName("unread_count") val unreadCount: Int = 0,
     @SerialName("has_mention") val hasMention: Boolean = false,
+    @SerialName("badge_count") val badgeCount: Int? = null,
     @SerialName("is_muted") val isMuted: Boolean = false,
     @SerialName("is_watching") val isWatching: Boolean = false,
     @SerialName("can_invite") val canInvite: Boolean = false,
@@ -76,6 +77,25 @@ data class VerbaConversation(
     val isOps: Boolean get() = contextType != null
     val isDirect: Boolean get() = type == "dm"
     val starKey: String get() = "dm-$ulid"
+
+    val isUnnamedGroup: Boolean get() = !isDirect && !isOps && team == null && !isAlertsFeed && name.isNullOrBlank()
+
+    val isUnread: Boolean get() = unreadCount > 0 || hasMention
+
+    val badge: Int
+        get() = when {
+            isMuted -> 0
+            badgeCount != null -> badgeCount
+            (isDirect && !isOps) || isUnnamedGroup -> unreadCount
+            hasMention -> 1
+            else -> 0
+        }
+
+    fun asRead(): VerbaConversation = copy(unreadCount = 0, hasMention = false, badgeCount = 0)
+
+    fun asUnread(count: Int, isMentioned: Boolean): VerbaConversation = copy(unreadCount = count, hasMention = isMentioned, badgeCount = null)
+
+    fun asMuted(isMuted: Boolean): VerbaConversation = copy(isMuted = isMuted, badgeCount = null)
 }
 
 @Serializable
@@ -139,6 +159,7 @@ data class VerbaMessage(
     val attachments: List<VerbaFile> = emptyList(),
     val voice: VerbaVoice? = null,
     @SerialName("gif_url") val gifUrl: String? = null,
+    @SerialName("is_gap") val isGap: Boolean = false,
     val call: JsonObject? = null,
     val question: JsonElement? = null,
     @SerialName("is_alert_note") val isAlertNote: Boolean = false,
@@ -271,6 +292,7 @@ data class VerbaSettings(
     val categories: List<VerbaChatCategory> = emptyList(),
     val nicknames: Map<String, String> = emptyMap(),
     @SerialName("calls_enabled") val isCallsEnabled: Boolean = false,
+    val timezone: String? = null,
     val join: VerbaJoinState = VerbaJoinState(),
 ) {
     val isBubbles: Boolean get() = wallpaper.stored.style == "bubbles"
@@ -303,15 +325,9 @@ data class VerbaCoworker(
     @SerialName("last_active_at") val lastActiveAt: Long? = null,
     @SerialName("slack_active") val isSlackActive: Boolean = false,
     val status: VerbaPresenceStatus? = null,
+    @SerialName("quiet_until") val quietUntil: String? = null,
     @SerialName("on_call") val isOnCall: Boolean = false,
-) {
-    fun isOnline(nowEpochSeconds: Long): Boolean =
-        isSlackActive || (lastActiveAt != null && nowEpochSeconds - lastActiveAt < ACTIVE_WINDOW_SECONDS)
-
-    companion object {
-        const val ACTIVE_WINDOW_SECONDS = 15 * 60L
-    }
-}
+)
 
 @Serializable
 data class VerbaCoworkers(val data: List<VerbaCoworker> = emptyList())
@@ -332,8 +348,17 @@ data class VerbaSlackChannel(
     @SerialName("last_message") val lastMessage: String? = null,
     @SerialName("direct_type") val directType: String? = null,
     @SerialName("is_notes") val isNotes: Boolean = false,
+    @SerialName("is_closed") val isClosed: Boolean = false,
+    @SerialName("is_muted") val isMuted: Boolean = false,
+    @SerialName("counts_mentions") val countsMentions: Boolean = true,
 ) {
     val starKey: String get() = "slack-$id"
+
+    val isUnread: Boolean get() = unread > 0 || mentions > 0
+
+    val badge: Int get() = if (directType != null) unread else mentions
+
+    fun asRead(): VerbaSlackChannel = copy(unread = 0, mentions = 0)
 }
 
 @Serializable
@@ -366,6 +391,7 @@ data class VerbaSlackWrite(
     @SerialName("stand_in") val isStandIn: Boolean = false,
     @SerialName("max_file_bytes") val maxFileBytes: Long? = null,
     @SerialName("max_large_file_bytes") val maxLargeFileBytes: Long? = null,
+    @SerialName("member_count") val memberCount: Int? = null,
     val people: List<VerbaSlackMentionable> = emptyList(),
 ) {
     val canSend: Boolean get() = allowed && (reason == null || isStandIn)
@@ -425,6 +451,7 @@ data class VerbaSlackMessage(
     @SerialName("thread_ts") val threadTs: String? = null,
     @SerialName("is_deleted") val isDeleted: Boolean = false,
     @SerialName("is_system") val isSystem: Boolean = false,
+    @SerialName("is_gap") val isGap: Boolean = false,
     @SerialName("sent_at") val sentAt: String? = null,
     @SerialName("reply_count") val replyCount: Int = 0,
     @SerialName("is_broadcast") val isBroadcast: Boolean = false,
@@ -454,6 +481,8 @@ data class VerbaSlackMessages(
 )
 
 data class VerbaUpload(val name: String, val mimeType: String, val sizeBytes: Long?, val open: () -> java.io.InputStream?) {
+    val uploadId: String by lazy { java.util.UUID.randomUUID().toString() }
+
     val isVideo: Boolean get() = mimeType.startsWith("video/") || name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
 
     val isChunkedVideo: Boolean get() = sizeBytes != null && name.length <= MAX_NAME_LENGTH && name.substringAfterLast('.', "").lowercase() in VIDEO_EXTENSIONS
@@ -475,6 +504,7 @@ data class VerbaUpload(val name: String, val mimeType: String, val sizeBytes: Lo
 }
 
 data class VerbaOutgoing(
+    val idempotencyKey: String,
     val body: String? = null,
     val parentId: Long? = null,
     val attachments: List<VerbaUpload> = emptyList(),

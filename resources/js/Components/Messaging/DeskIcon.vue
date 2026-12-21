@@ -7,7 +7,7 @@ const props = withDefaults(defineProps<{ mono?: boolean, unread?: boolean, waiti
 
 const calls = useStaffCalls()
 const messaging = useStaffMessaging()
-const hasSomethingToRead = computed(() => props.unread ?? (messaging.totalUnread > 0 || messaging.slackDesks.some((desk) => desk.mentions > 0)))
+const hasSomethingToRead = computed(() => props.unread ?? messaging.totalUnread > 0)
 const palette = ["#7c5cff", "#ff5a7a"]
 const soundWaves = [
     { d: "M61 31.4A29 29 0 0 1 84.6 55", colour: palette[1] },

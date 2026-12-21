@@ -25,6 +25,7 @@ struct VerbaMessageRow: View {
     var recordCards: [VerbaRecordCard] = []
     var onAsk: ((VerbaRecordAsk) -> Void)?
     var onShareAnswer: (() -> Void)?
+    var repeatsGap = false
     @Environment(\.openURL) private var openURL
     private let settings = VerbaSettings.shared
 
@@ -39,6 +40,20 @@ struct VerbaMessageRow: View {
     }
 
     var body: some View {
+        if !message.isGap {
+            row
+        } else if !repeatsGap {
+            Text("Some messages here could not be brought over from Slack.")
+                .font(.system(size: 12))
+                .foregroundStyle(VerbaColor.muted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, 24)
+                .padding(.vertical, 8)
+        }
+    }
+
+    private var row: some View {
         Group {
             if isOnRight {
                 rightRow
@@ -731,8 +746,8 @@ struct VerbaMessageRow: View {
 
     private func alertStateText(_ alert: VerbaAlertCard) -> String {
         switch alert.status {
-        case .resolved: L10n.format("Resolved by %@, %@", alert.resolvedBy ?? "", VerbaRemote.time(alert.resolvedAt))
-        case .acknowledged: L10n.format("%@ is on it, since %@", alert.acknowledgedBy ?? "", VerbaRemote.time(alert.acknowledgedAt))
+        case .resolved: L10n.format("Resolved by %@, %@", VerbaStore.shared.shownName(for: alert.resolvedBy ?? ""), VerbaRemote.time(alert.resolvedAt))
+        case .acknowledged: L10n.format("%@ is on it, since %@", VerbaStore.shared.shownName(for: alert.acknowledgedBy ?? ""), VerbaRemote.time(alert.acknowledgedAt))
         case .open: L10n.text("Open, nobody is on it yet")
         }
     }

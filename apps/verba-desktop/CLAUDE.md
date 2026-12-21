@@ -101,6 +101,36 @@ aiku decides whether a new message in a direct chat (or a V·Desk connected to S
 - While the route is unknown, or when Slack refuses, the message stays unsent with the reason. Never send it to Verba instead.
 - A reply to a Verba message stays in Verba.
 
+## Writing a message
+
+The decisions are M1 to M20 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+
+- Dates sent to or picked for aiku go through `src/state/localTime.ts`, which works in the account's time zone. Never use `getHours()` or a plain `new Date(input)` for Send later or reminders.
+- Unsent text, files, replies and voice notes are kept per chat in `src/state/drafts.ts`. The text is also saved encrypted on the device and goes at sign-out with the rest of the vault.
+- `postToSlackChannel` is the only place that writes a message to Slack, threads included. The caller gives it the message's `key` and keeps it for a retry. Messages kept in Verba and Send later send a key too (`src/state/messageKeys.ts`).
+- @here and @channel count only as tokens chosen from the list (`src/state/slackMentions.ts`); `EveryoneConfirmDialog` asks before `notify_everyone` is sent.
+
+## Lists, counts and pop-ups
+
+The decisions are L1 to L19 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+
+- The unread number comes from `badgeOf` (Verba chats, aiku's `badge_count`) and `badgeOfDesk` (Slack) in `src/state/verba.ts`; never add up `unread_count` for a badge.
+- `sectionOfConversation` says where a chat is listed; every named chat is a V·Desk (`isNamedDesk`).
+- A pop-up goes through `wantsPopup`, which asks the account's choices, Do not disturb and quiet hours in the account's time zone.
+- `loadMessages` always says whether it marks the chat read (`marksRead`): only when `isReading` is true.
+- `presenceClass` gives a person's dot (online, quiet).
+
+## Calls, V·Desks and work
+
+The decisions are C1 to C20 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+
+- `finishCall(true)` in `src/state/calls.ts` is the only place that posts `leave`, and never for a call that moved to another device (`isMoved`). A lost connection keeps the call window with Rejoin and stops pinging.
+- The camera is always turned on through `startCamera` or `publishCamera`: the background (`src/state/callBackground.ts`) is on the track before anyone gets the picture, and a failure keeps the camera off. In a meeting `CameraCheck.vue` shows it to you first.
+- `isRingingForMe` decides what rings; `calls.started` holds the calls others started that show as a card (`StartedCalls.vue`).
+- "End meeting link" shows when `mayEndLinkOf` says the link is yours.
+- `confirm_copy` is sent only after "Copy and continue" in `RecordDialog.vue`.
+- The background picture and the links made here are forgotten at sign-out.
+
 ## Conventions
 
 - No code comments; clear code instead.

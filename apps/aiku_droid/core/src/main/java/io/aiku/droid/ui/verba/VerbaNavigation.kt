@@ -86,9 +86,13 @@ const val LIVE_STAFF_ARCHIVED = "staff-conversation-archived"
 const val LIVE_SLACK_MESSAGE = "slack-message"
 const val LIVE_SLACK_READ = "slack-channel-read"
 const val LIVE_STAFF_CALL = "staff-call"
+const val LIVE_CHAT_LISTS = "my-chat-lists"
+const val LIVE_CHAT_MEMBERS = "staff-conversation-members"
+const val LIVE_MY_PRESENCE = "my-presence"
 const val LIVE_CALL_SUMMARIES = "call-summaries-update"
 
-val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_READ, LIVE_STAFF_ARCHIVED, LIVE_STAFF_DELETED, LIVE_SLACK_READ)
+val LIVE_VERBA_LIST_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_ARCHIVED, LIVE_STAFF_DELETED, LIVE_SLACK_READ, LIVE_CHAT_MEMBERS, LIVE_MY_PRESENCE)
+val LIVE_VERBA_SLACK_EVENTS = setOf(LIVE_SLACK_MESSAGE)
 val LIVE_VERBA_COUNT_EVENTS = setOf(LIVE_STAFF_CALL, LIVE_CALL_SUMMARIES)
 val LIVE_VERBA_CHAT_EVENTS = setOf(LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED, LIVE_STAFF_DELETED, LIVE_STAFF_READ, LIVE_STAFF_DELIVERED)
 
@@ -98,7 +102,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaChatRoute>()
         val chat: VerbaChatViewModel = viewModel(
             key = "verba-chat-${route.ulid}",
-            factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, route.ulid) } },
+            factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, container.verbaDrafts, route.ulid) } },
         )
         WithVerbaLinks { VerbaChatScreen(chat = chat, fallbackTitle = route.title, focusMessageId = route.messageId) }
     }
@@ -106,7 +110,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaSlackChatRoute>()
         val chat: VerbaSlackChatViewModel = viewModel(
             key = "verba-slack-${route.channelId}",
-            factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, route.channelId) } },
+            factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, container.verbaDrafts, route.channelId) } },
         )
         WithVerbaLinks { VerbaSlackChatScreen(chat = chat, fallbackTitle = route.title, focusTs = route.focusTs) }
     }
@@ -114,7 +118,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaSlackThreadRoute>()
         val thread: VerbaSlackThreadViewModel = viewModel(
             key = "verba-slack-thread-${route.channelId}-${route.ts}",
-            factory = viewModelFactory { initializer { VerbaSlackThreadViewModel(container.verbaClient, route.channelId, route.ts) } },
+            factory = viewModelFactory { initializer { VerbaSlackThreadViewModel(container.verbaClient, container.verbaDrafts, route.channelId, route.ts) } },
         )
         WithVerbaLinks { VerbaSlackThreadScreen(thread = thread, channelTitle = route.title) }
     }
@@ -183,7 +187,7 @@ fun VerbaNewChatScreen() {
     var problem by remember { mutableStateOf<String?>(null) }
     val now = remember { Instant.now().epochSecond }
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: staff.userId
-    val people = hub.coworkers.filter { it.id != myId && (query.isBlank() || hub.nameOf(it.id, it.name).contains(query, ignoreCase = true)) }
+    val people = hub.coworkers.filter { it.id != myId && hub.isCalled(it.id, it.name, query) }
     val nameOf = { userId: Long -> hub.coworker(userId)?.let { hub.nameOf(it.id, it.name) }.orEmpty() }
     val start: () -> Unit = {
         problem = null
@@ -268,7 +272,7 @@ fun VerbaNewChatScreen() {
                     modifier = Modifier.semantics { selected = isPicked },
                     leading = {
                         Box {
-                            VerbaAvatar(name = name, url = person.avatar?.url, isOnline = person.isOnline(now))
+                            VerbaAvatar(name = name, url = person.avatar?.url, presence = person.presence(now))
                             if (isPicked) {
                                 Box(
                                     contentAlignment = Alignment.Center,
@@ -313,6 +317,13 @@ fun VerbaContextChatScreen(container: AppContainer, contextType: String, context
     var problem by remember { mutableStateOf<io.aiku.droid.ui.goodsout.GoodsOutProblem?>(null) }
     var attempt by remember { mutableStateOf(0) }
     val opened = ulid
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
+    if (VerbaJoinRules.isOpsClosed(contextType, hub.settings?.join)) {
+        AppScreen(header = { AppHeader(title = reference) }, activeTab = MainTab.Verba, contentPadding = PaddingValues(vertical = 16.dp)) {
+            VerbaOpsClosedNotice(join = hub.settings?.join)
+        }
+        return
+    }
     if (opened == null) {
         androidx.compose.runtime.LaunchedEffect(contextType, contextId, attempt) {
             when (val result = container.verbaClient.openContext(contextType, contextId)) {
@@ -332,7 +343,7 @@ fun VerbaContextChatScreen(container: AppContainer, contextType: String, context
     }
     val chat: VerbaChatViewModel = viewModel(
         key = "verba-chat-$opened",
-        factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, opened) } },
+        factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, container.verbaDrafts, opened) } },
     )
     VerbaChatScreen(chat = chat, fallbackTitle = reference)
 }

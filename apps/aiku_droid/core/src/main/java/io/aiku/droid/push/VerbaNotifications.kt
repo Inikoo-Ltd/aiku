@@ -1,6 +1,7 @@
 package io.aiku.droid.push
 
 import android.Manifest
+import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -9,6 +10,7 @@ import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -70,6 +72,7 @@ class VerbaNotifications(private val context: Context) {
             !message.isCall -> showMessage(message)
             message.kind == PushData.CALL_RING -> showRing(message)
             message.kind == PushData.CALL_OVER -> cancel(message.tag)
+            message.kind == PushData.MEETING_STARTED -> showMessage(message, joinLabel = context.getString(R.string.verba_join))
             else -> {
                 cancel(message.tag)
                 showMessage(message)
@@ -81,11 +84,20 @@ class VerbaNotifications(private val context: Context) {
         NotificationManagerCompat.from(context).cancel(tag, VERBA_NOTIFICATION_ID)
     }
 
+    fun cancelRead(shownBefore: Long, isRead: (tag: String) -> Boolean) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        runCatching { manager.activeNotifications }.getOrNull().orEmpty()
+            .filter { it.id == VERBA_NOTIFICATION_ID && it.postTime < shownBefore && !it.notification.extras.getBoolean(PushData.IN_THREAD) }
+            .mapNotNull { it.tag }
+            .filter(isRead)
+            .forEach(::cancel)
+    }
+
     private fun canNotify(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    private fun showMessage(message: VerbaPushMessage) {
+    private fun showMessage(message: VerbaPushMessage, joinLabel: String? = null) {
         if (!canNotify()) {
             return
         }
@@ -94,9 +106,11 @@ class VerbaNotifications(private val context: Context) {
             .setContentTitle(message.title)
             .setContentText(message.body)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setCategory(if (message.isCall) NotificationCompat.CATEGORY_MISSED_CALL else NotificationCompat.CATEGORY_MESSAGE)
+            .setCategory(if (message.isCall && joinLabel == null) NotificationCompat.CATEGORY_MISSED_CALL else NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(openIntent(message, PushData.ACTION_OPEN))
+            .addExtras(Bundle().apply { putBoolean(PushData.IN_THREAD, PushData.isInThread(message.data)) })
+            .apply { joinLabel?.let { addAction(R.drawable.ic_ui_phone, it, openIntent(message, PushData.ACTION_JOIN)) } }
             .build()
         post(message.tag, notification)
     }

@@ -6,6 +6,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
 use App\Models\Chat\SlackUser;
@@ -44,6 +45,7 @@ class MarkSlackChannelUnread
                 ['user_id', 'slack_channel_id'],
                 ['last_read_ts', 'updated_at']
             );
+            StaffUnreadNumber::forgetSlack($user->id);
         }
 
         $counts = GetSlackChannelUnreadCounts::make()->handle($user, [$slackChannel->id])[$slackChannel->id] ?? null;

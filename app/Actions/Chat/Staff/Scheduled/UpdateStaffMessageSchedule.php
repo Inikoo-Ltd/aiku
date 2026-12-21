@@ -68,7 +68,7 @@ class UpdateStaffMessageSchedule
     {
         abort_unless($staffMessageSchedule->user_id === $request->user()->id, 404);
         $modelData = $request->validate([
-            'text'    => ['sometimes', 'nullable', 'string', 'max:'.ScheduleStaffMessage::MAX_STAFF_LENGTH],
+            'text'    => ['sometimes', 'nullable', 'string', 'max:'.SendSlackMessage::MAX_LENGTH],
             'send_at' => ['required', 'string', 'max:16'],
         ]);
 

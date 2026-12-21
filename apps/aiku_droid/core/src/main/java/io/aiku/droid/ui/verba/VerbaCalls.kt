@@ -9,10 +9,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
@@ -51,10 +53,16 @@ fun NavGraphBuilder.verbaCallDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaCallRoute>()
         val context = LocalContext.current
         val myId = LocalStaff.current.userId
+        val navigator = LocalAppNavigator.current
+        var wasOpened by rememberSaveable { mutableStateOf(false) }
         val call = remember(route.callUlid) {
+            if (wasOpened) {
+                return@remember VerbaOngoingCall.find(route.callUlid)
+            }
             VerbaOngoingCall.engineFor(route.callUlid) {
                 VerbaCallEngine(
                     client = container.verbaClient,
+                    myId = myId,
                     appContext = context.applicationContext,
                     callEvents = container.liveUpdates.events(LiveChannelNames.personal(myId))
                         .filter { it.event == LIVE_STAFF_CALL }
@@ -68,7 +76,13 @@ fun NavGraphBuilder.verbaCallDestinations(container: AppContainer) {
                 )
             }
         }
-        VerbaCallScreen(call = call, title = route.title, isAnswering = route.isAnswering)
+        LaunchedEffect(call) {
+            wasOpened = true
+            if (call == null) {
+                navigator.back()
+            }
+        }
+        call?.let { VerbaCallScreen(call = it, isAnswering = route.isAnswering, isAnsweringWithCamera = route.isAnsweringWithCamera) }
     }
 }
 

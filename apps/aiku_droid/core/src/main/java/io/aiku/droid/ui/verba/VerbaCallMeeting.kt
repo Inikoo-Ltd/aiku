@@ -106,16 +106,38 @@ class VerbaRateLimiter(private val perSecond: Double, private val burst: Double 
 
 class VerbaMeetingCodes {
     private val codes = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    private var save: (Set<String>) -> Unit = {}
+
+    fun keepIn(saved: Set<String>, save: (Set<String>) -> Unit) {
+        codes.addAll(saved)
+        this.save = save
+    }
 
     fun rememberCode(code: String) {
-        code.takeIf { it.isNotBlank() }?.let(codes::add)
+        if (code.isNotBlank() && codes.add(code)) {
+            save(codes.toSet())
+        }
+    }
+
+    fun forgetLink(link: String?) {
+        if (codeOf(link)?.let(codes::remove) == true) {
+            save(codes.toSet())
+        }
     }
 
     fun rememberLink(link: String?) {
         codeOf(link)?.let(::rememberCode)
     }
 
-    fun canEnd(meetingUrl: String?): Boolean = codeOf(meetingUrl)?.let { it in codes } == true
+    fun clear() {
+        codes.clear()
+        save(emptySet())
+    }
+
+    fun canEnd(meetingUrl: String?, madeByUserId: Long? = null, myId: Long? = null): Boolean {
+        val code = codeOf(meetingUrl) ?: return false
+        return if (madeByUserId != null) madeByUserId == myId else code in codes
+    }
 
     companion object {
         val madeHere = VerbaMeetingCodes()

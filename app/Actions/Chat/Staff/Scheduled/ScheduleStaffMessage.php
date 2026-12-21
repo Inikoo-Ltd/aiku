@@ -10,6 +10,7 @@ namespace App\Actions\Chat\Staff\Scheduled;
 
 use App\Actions\Chat\Staff\SendStaffMessage;
 use App\Actions\Chat\Staff\Slack\Write\SendSlackMessage;
+use App\Actions\Chat\Staff\StaffWriteOnce;
 use App\Http\Resources\Chat\StaffMessageScheduleResource;
 use App\Models\Chat\SlackChannel;
 use App\Models\Chat\SlackMessage;
@@ -137,27 +138,64 @@ class ScheduleStaffMessage
     }
 
     /**
+     * The text is let through up to Slack's limit; ensureSendable refuses it above the limit of where it goes.
+     *
      * @return array<string, mixed>
      */
     public static function rules(): array
     {
         return [
-            'text'            => ['required', 'string', 'max:'.self::MAX_STAFF_LENGTH],
+            'text'            => ['required', 'string', 'max:'.SendSlackMessage::MAX_LENGTH],
             'send_at'         => ['required', 'string', 'max:16'],
             'thread_ts'       => ['sometimes', 'nullable', 'string', 'regex:/^\d{1,12}\.\d{1,8}$/'],
             'parent_id'       => ['sometimes', 'nullable', 'integer'],
             'also_to_channel' => ['sometimes', 'boolean'],
             'notify_everyone' => ['sometimes', 'boolean'],
+            'idempotency_key' => StaffWriteOnce::RULES,
         ];
+    }
+
+    /**
+     * Trying again usually comes with a later time ("in an hour"), so a repeat moves the message still waiting to the
+     * time picked now. One that was cancelled or failed meanwhile no longer counts, and is scheduled anew.
+     *
+     * @param array{text: string, send_at: string, thread_ts?: string|null, parent_id?: int|null, also_to_channel?: bool, notify_everyone?: bool, idempotency_key?: string|null} $modelData
+     */
+    private function once(User $user, SlackChannel|StaffConversation $target, array $modelData): StaffMessageSchedule
+    {
+        $schedule = StaffWriteOnce::run(
+            $user,
+            $target,
+            'schedule',
+            $modelData['idempotency_key'] ?? null,
+            fn () => $this->handle($user, $target, $modelData),
+            function (int $scheduleId) use ($user, $modelData): ?StaffMessageSchedule {
+                $saved = StaffMessageSchedule::whereKey($scheduleId)->whereNotIn('state', [StaffMessageSchedule::CANCELLED, StaffMessageSchedule::FAILED])->first();
+
+                return $saved && $saved->state === StaffMessageSchedule::SENT && !self::isAt($saved, $user, $modelData['send_at']) ? null : $saved;
+            }
+        );
+
+        $isWaiting = !$schedule->wasRecentlyCreated && $schedule->state === StaffMessageSchedule::PENDING;
+        if ($isWaiting && !self::isAt($schedule, $user, $modelData['send_at'])) {
+            return UpdateStaffMessageSchedule::make()->handle($schedule, ['send_at' => $modelData['send_at']]);
+        }
+
+        return $schedule;
+    }
+
+    private static function isAt(StaffMessageSchedule $schedule, User $user, string $local): bool
+    {
+        return $schedule->send_at->copy()->setTimezone($user->timezone_name)->format('Y-m-d H:i') === $local;
     }
 
     public function inSlackChannel(SlackChannel $slackChannel, Request $request): StaffMessageScheduleResource
     {
-        return new StaffMessageScheduleResource($this->handle($request->user(), $slackChannel, $request->validate(self::rules())));
+        return new StaffMessageScheduleResource($this->once($request->user(), $slackChannel, $request->validate(self::rules())));
     }
 
     public function inConversation(StaffConversation $staffConversation, Request $request): StaffMessageScheduleResource
     {
-        return new StaffMessageScheduleResource($this->handle($request->user(), $staffConversation, $request->validate(self::rules())));
+        return new StaffMessageScheduleResource($this->once($request->user(), $staffConversation, $request->validate(self::rules())));
     }
 }

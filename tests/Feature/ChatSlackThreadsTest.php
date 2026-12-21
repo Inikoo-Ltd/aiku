@@ -279,7 +279,8 @@ test('a Verba voice message in Slack is ticked once per listener who may read th
     expect($rows[0]['voice_listened_by'])->toBe([$this->viewer->id])
         ->and($rows[0]['files'][0]['audio_type'])->toBe('audio/webm')
         ->and($rows[1]['voice_listened_by'])->toBe([])
-        ->and($rows[1]['files'][0]['audio_type'])->toBeNull();
+        ->and($rows[1]['files'][0]['audio_type'])->toBeNull()
+        ->and(array_map(SlackMessage::isVoiceFileName(...), ['voice-message.webm', 'voice-note-20261221-0900.m4a', 'voice-message-2026-12-21-090000.webm', 'voice-messages.webm', 'my-voice-message-1.webm', 'voice-note.pdf']))->toBe([true, true, true, false, false, false]);
 });
 
 test('a conversation links one Slack channel and its messages keep their Slack ts and an author who is not an aiku user, INI-479', function () {

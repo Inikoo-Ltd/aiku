@@ -130,7 +130,7 @@ enum VerbaRemote {
         } else {
             kind = .group
         }
-        return VerbaChat(
+        var chat = VerbaChat(
             id: id,
             title: conversation.contextLabel ?? conversation.name ?? "",
             kind: kind,
@@ -163,6 +163,11 @@ enum VerbaRemote {
                 }
             }
         )
+        chat.isWorkChat = conversation.contextType.map { VerbaOpsJoin.workContexts.contains($0) } ?? false
+        chat.badge = conversation.badgeCount ?? (chat.countsEveryMessage ? chat.unread : chat.hasMention ? 1 : 0)
+        chat.lastMessageAt = date(conversation.lastMessageAt)
+        chat.isInList = conversation.team?.isArchived != true
+        return chat
     }
 
     static func chat(_ channel: VerbaAPISlackChannel, isPrivate: Bool, starred: Set<String>) -> VerbaChat {
@@ -175,7 +180,9 @@ enum VerbaRemote {
             isStarred: starred.contains("slack-\(channel.id)"),
             isMember: channel.isMember ?? true,
             isArchived: channel.isArchived ?? false,
-            slackChannelID: channel.id
+            slackChannelID: channel.id,
+            badge: channel.unreadMentions ?? 0,
+            isInList: channel.inList != false
         )
     }
 
@@ -189,7 +196,9 @@ enum VerbaRemote {
             isStarred: starred.contains("slack-\(channel.id)"),
             topic: channel.workspace,
             slackChannelID: channel.id,
-            otherPersonID: channel.otherUserId.map(identity.local)
+            otherPersonID: channel.otherUserId.map(identity.local),
+            badge: channel.unreadCount ?? 0,
+            isInList: channel.isClosed != true
         )
     }
 
@@ -246,7 +255,8 @@ enum VerbaRemote {
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)
         mapped.assistant = assistantNote(of: message)
-        mapped.translation = message.translation(into: identity.languageID)
+        mapped.translation = mine ? nil : message.translation(into: identity.languageID)
+        mapped.isChangeable = message.call == nil && message.voice == nil && message.question == nil && message.isAlertNote != true
         return mapped
     }
 
@@ -334,8 +344,8 @@ enum VerbaRemote {
         )
     }
 
-    static func call(_ row: VerbaAPICallRow, index: Int, identity: VerbaRemoteIdentity) -> VerbaCallEntry {
-        let title = row.who ?? ""
+    static func call(_ row: VerbaAPICallRow, index: Int, identity: VerbaRemoteIdentity, nicknames: [Int: String]) -> VerbaCallEntry {
+        let title = row.otherUserId.flatMap { nicknames[$0] } ?? row.who ?? ""
         let outcome: VerbaCallOutcome = switch row.status {
         case "live": .live
         case "missed": .missed
@@ -344,7 +354,7 @@ enum VerbaRemote {
         case "cancelled": .cancelled
         default: .answered(minutes: max(1, ((row.durationSeconds ?? 0) + 59) / 60))
         }
-        let others = (row.participants ?? []).filter { identity.local($0.id) != VerbaStore.meID }.compactMap(\.name)
+        let others = (row.participants ?? []).filter { identity.local($0.id) != VerbaStore.meID }.compactMap { person in person.id.flatMap { nicknames[$0] } ?? person.name }
         let started = date(row.startedAt)
         return VerbaCallEntry(
             id: index,
@@ -417,7 +427,8 @@ enum VerbaRemote {
             place: item["target"]?["name"]?.string ?? "",
             body: item["text"]?.string ?? "",
             sendAt: sendAt,
-            failure: failed ? (item["failure_reason"]?.string ?? "The message was not sent.") : nil
+            failure: failed ? (item["failure_reason"]?.string ?? L10n.formatInSavedLanguage("The message was not sent.")) : nil,
+            hasMentions: item["has_mentions"]?.bool ?? false
         )
     }
 
@@ -450,10 +461,9 @@ enum VerbaRemote {
         )
     }
 
-    static func shared(_ item: VerbaJSON) -> VerbaSharedItem? {
+    static func shared(_ item: VerbaJSON, sharedBy by: String) -> VerbaSharedItem? {
         guard let key = item["key"]?.string, let kind = item["kind"]?.string else { return nil }
         let sent = date(item["sent_at"]?.string)
-        let by = item["shared_by"]?.string ?? ""
         let when = dayText(sent)
         switch kind {
         case "link":
@@ -499,6 +509,10 @@ enum VerbaRemote {
         part.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&amp;", with: "&")
     }
 
+    static func gifAddress(_ text: String) -> String? {
+        text.range(of: #"^https://static\.klipy\.com/\S+\.(gif|webp)$"#, options: [.regularExpression, .caseInsensitive]) == nil ? nil : text
+    }
+
     static func slackMessage(_ message: VerbaAPISlackMessage, identity: VerbaRemoteIdentity, people: inout [Int: VerbaPerson]) -> VerbaMessage? {
         guard message.isDeleted != true else { return nil }
         let sent = date(message.sentAt)
@@ -506,6 +520,9 @@ enum VerbaRemote {
         let authorID: Int
         if let userID = author?.userId {
             authorID = identity.local(userID)
+            if people[authorID] == nil, let name = author?.name, !name.isEmpty {
+                people[authorID] = VerbaPerson(id: authorID, name: name, handle: handle(of: name), isOnline: false, isApp: author?.isBot == true)
+            }
         } else {
             authorID = VerbaStore.slackGuestID(for: author?.name ?? "")
             if people[authorID] == nil {
@@ -532,6 +549,14 @@ enum VerbaRemote {
         mapped.isSlack = true
         mapped.slackText = message.text
         mapped.slackNodes = message.nodes
+        mapped.isGap = message.isGap ?? false
+        mapped.isChangeable = message.isGap != true && message.isSystem != true && author?.isBot != true
+        if let gif = gifAddress(mapped.body), file == nil {
+            mapped.body = ""
+            mapped.slackNodes = nil
+            mapped.attachment = .gif(name: URL(string: gif)?.lastPathComponent ?? "GIF")
+            mapped.imageURL = gif
+        }
         mapped.moreFiles = (message.files ?? []).dropFirst().filter { $0.audioType == nil }.map { file in
             VerbaExtraFile(name: file.name ?? "", kind: file.type ?? "", size: size(file.size), isImage: file.isImage == true && file.url != nil, imageURL: file.isImage == true ? file.thumbnailUrl ?? file.url : nil, fileURL: file.url)
         }

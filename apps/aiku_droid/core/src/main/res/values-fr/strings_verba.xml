@@ -204,6 +204,7 @@
     <string name="verba_dnd_8h">8 heures</string>
     <string name="verba_dnd_off">Désactivé</string>
     <string name="verba_dnd_off_note">Les notifications sont activées</string>
+    <string name="verba_dnd_person_until">Ne pas déranger jusqu\'à %1$s</string>
     <string name="verba_dnd_turned_off">Les notifications sont activées</string>
     <string name="verba_dnd_turned_on">Notifications en pause</string>
     <string name="verba_dnd_until">Notifications en pause jusqu\'à %1$s</string>

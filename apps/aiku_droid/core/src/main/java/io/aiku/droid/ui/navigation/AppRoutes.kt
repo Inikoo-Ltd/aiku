@@ -94,5 +94,5 @@ import kotlinx.serialization.Serializable
 @Serializable data class VerbaSettingsRoute(val tab: String = "look")
 @Serializable data class VerbaSearchRoute(val conversationUlid: String? = null, val slackChannelId: Long? = null, val title: String? = null)
 @Serializable data object VerbaNewChatRoute
-@Serializable data class VerbaCallRoute(val callId: Long, val conversationUlid: String, val title: String, val isVideo: Boolean = false, val isIncoming: Boolean = false, val callUlid: String = "", val isAnswering: Boolean = false, val isMeeting: Boolean = false)
+@Serializable data class VerbaCallRoute(val callId: Long, val conversationUlid: String, val title: String, val isVideo: Boolean = false, val isIncoming: Boolean = false, val callUlid: String = "", val isAnswering: Boolean = false, val isMeeting: Boolean = false, val isAnsweringWithCamera: Boolean = false)
 @Serializable data class VerbaCallSummaryRoute(val callId: Long, val title: String)

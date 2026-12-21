@@ -2,6 +2,7 @@
 export interface SearchResult<T = unknown> {
     key: string | number
     author: string | null
+    user_id?: number | null
     sent_at: string | null
     segments: { text: string; hit: boolean }[]
     target: T
@@ -22,6 +23,7 @@ import { library } from "@fortawesome/fontawesome-svg-core"
 import { faChevronDown, faChevronUp, faSearch, faTimes } from "@fal"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { ctrans } from "@/Composables/useTrans"
+import { nameFor } from "@/Composables/useStaffNicknames"
 import { useFormatTime } from "@/Composables/useFormatTime"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 
@@ -149,7 +151,7 @@ const buttonClass = "flex h-8 w-8 shrink-0 items-center justify-center rounded-m
                 <li v-for="(result, position) in results" :key="result.key">
                     <button type="button" class="block w-full px-4 py-2 text-left hover:bg-gray-50" :class="position === index && 'bg-[var(--app-accent-soft)]'" @click="show(position)">
                         <span class="flex items-baseline gap-x-2">
-                            <span class="truncate text-sm font-semibold text-gray-900">{{ result.author ?? ctrans("Unknown person") }}</span>
+                            <span class="truncate text-sm font-semibold text-gray-900">{{ result.author ? nameFor(result.user_id, result.author) : ctrans("Unknown person") }}</span>
                             <span v-if="result.sent_at" class="shrink-0 text-xs text-gray-500">{{ useFormatTime(result.sent_at, { formatTime: "hm" }) }}</span>
                         </span>
                         <span class="line-clamp-2 break-words text-sm text-gray-600"><template v-for="(segment, part) in result.segments" :key="part"><mark v-if="segment.hit" class="rounded bg-amber-200 text-gray-900">{{ segment.text }}</mark><template v-else>{{ segment.text }}</template></template></span>

@@ -5,10 +5,13 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -17,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -236,14 +240,18 @@ import io.aiku.droid.ui.navigation.GoodsInReturnsRoute
 import io.aiku.droid.ui.navigation.GoodsOutBacklogRoute
 import io.aiku.droid.ui.navigation.HomeRoute
 import io.aiku.droid.ui.navigation.InboxRoute
+import io.aiku.droid.ui.navigation.VerbaCallRoute
 import io.aiku.droid.ui.navigation.VerbaRoute
-import io.aiku.droid.ui.verba.LIVE_VERBA_LIST_EVENTS
-import io.aiku.droid.ui.verba.LIVE_VERBA_COUNT_EVENTS
+import io.aiku.droid.ui.verba.VerbaHubLiveEffects
 import io.aiku.droid.ui.verba.LocalVerbaHub
 import io.aiku.droid.ui.verba.LocalVerbaClient
+import io.aiku.droid.ui.verba.LocalVerbaDrafts
 import io.aiku.droid.ui.verba.LocalVerbaPhonePush
 import io.aiku.droid.ui.verba.VerbaPhonePush
+import io.aiku.droid.ui.verba.VerbaCallBar
 import io.aiku.droid.ui.verba.VerbaCallRules
+import io.aiku.droid.ui.verba.VerbaIncomingCallsHost
+import io.aiku.droid.ui.verba.isVerbaCallBarShown
 import io.aiku.droid.ui.verba.VerbaOngoingCall
 import io.aiku.droid.ui.verba.VerbaHubViewModel
 import io.aiku.droid.ui.verba.verbaDestinations
@@ -341,6 +349,7 @@ import io.aiku.droid.ui.sync.SyncQueueViewModel
 import io.aiku.droid.ui.theme.Appearance
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.launch
 
 fun warehousesViewModelFactory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
     initializer {
@@ -372,15 +381,17 @@ fun SignedInApp(container: AppContainer, session: StaffSession) {
         }
         WarehousesUiState.NoWarehouses, is WarehousesUiState.Ready -> {
             val ready = current as? WarehousesUiState.Ready
-            WarehouseApp(
-                container = container,
-                session = session,
-                warehouses = ready?.warehouses.orEmpty(),
-                selected = ready?.selected,
-                onSelectWarehouse = warehousesViewModel::select,
-                onSignOut = warehousesViewModel::signOut,
-                onSignInAgain = warehousesViewModel::signInAgain,
-            )
+            PersonScope(userId = session.userId) {
+                WarehouseApp(
+                    container = container,
+                    session = session,
+                    warehouses = ready?.warehouses.orEmpty(),
+                    selected = ready?.selected,
+                    onSelectWarehouse = warehousesViewModel::select,
+                    onSignOut = warehousesViewModel::signOut,
+                    onSignInAgain = warehousesViewModel::signInAgain,
+                )
+            }
         }
     }
 }
@@ -433,15 +444,14 @@ private fun WarehouseApp(
     LaunchedEffect(badgesViewModel) { container.pushInbox.arrivals.collect { badgesViewModel.refresh() } }
     LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_BADGE_EVENTS, live = container.liveUpdates) { badgesViewModel.refresh() }
     val verbaHub: VerbaHubViewModel? = if (app.hasVerba) {
-        viewModel(factory = viewModelFactory { initializer { VerbaHubViewModel(container.verbaClient) } })
+        viewModel(factory = viewModelFactory { initializer { VerbaHubViewModel(container.verbaClient, session.userId, container.verbaFront) } })
     } else {
         null
     }
     if (verbaHub != null) {
         LifecycleEventEffect(Lifecycle.Event.ON_START) { verbaHub.refresh() }
         LaunchedEffect(verbaHub) { container.pushInbox.arrivals.collect { verbaHub.refresh() } }
-        LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_VERBA_LIST_EVENTS, live = container.liveUpdates) { verbaHub.refresh() }
-        LiveEffect(channel = LiveChannelNames.personal(session.userId), events = LIVE_VERBA_COUNT_EVENTS, live = container.liveUpdates) { verbaHub.refreshCounts() }
+        VerbaHubLiveEffects(hub = verbaHub, userId = session.userId, live = container.liveUpdates)
     }
     val isClockingSessionExpired by clockingViewModel.isSessionExpired.collectAsStateWithLifecycle()
     val isHrSessionExpired = listOfNotNull(
@@ -459,6 +469,18 @@ private fun WarehouseApp(
     var isSwitcherOpen by remember { mutableStateOf(false) }
     var isReportOpen by remember { mutableStateOf(false) }
     var signOutWaiting by remember { mutableIntStateOf(0) }
+    val signOutScope = rememberCoroutineScope()
+    val leaveCallAndSignOut: () -> Unit = {
+        val call = VerbaOngoingCall.active.value
+        if (call == null) {
+            onSignOut()
+        } else {
+            signOutScope.launch {
+                call.hangUpAndWait()
+                onSignOut()
+            }
+        }
+    }
     val navigator = remember(navController) {
         NavControllerNavigator(
             navController = navController,
@@ -468,7 +490,7 @@ private fun WarehouseApp(
             onShowReport = { isReportOpen = true },
             onSignOut = {
                 val waiting = container.offlineWork.waitingCount.value
-                if (!container.offlineWork.isOnline.value && waiting > 0) signOutWaiting = waiting else onSignOut()
+                if (!container.offlineWork.isOnline.value && waiting > 0) signOutWaiting = waiting else leaveCallAndSignOut()
             },
         )
     }
@@ -505,8 +527,12 @@ private fun WarehouseApp(
     LaunchedEffect(pendingLink) {
         container.appLinks.take()?.let(navigator::open)
     }
+    var hasReturnedToCall by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        VerbaOngoingCall.active.value?.takeIf { VerbaCallRules.isLive(it.state.value.phase) }?.let { navigator.open(it.route) }
+        if (!hasReturnedToCall) {
+            hasReturnedToCall = true
+            VerbaOngoingCall.active.value?.takeIf { VerbaCallRules.staysOpen(it.state.value.phase) }?.let { navigator.open(it.route) }
+        }
     }
     val pendingPush by container.pushInbox.pending.collectAsStateWithLifecycle()
     LaunchedEffect(pendingPush) {
@@ -592,6 +618,7 @@ private fun WarehouseApp(
         LocalClocking provides clockingViewModel,
         LocalWorkBadges provides badgesViewModel,
         LocalVerbaClient provides container.verbaClient,
+        LocalVerbaDrafts provides container.verbaDrafts,
         LocalVerbaPhonePush provides remember(container) {
             object : VerbaPhonePush {
                 override val isOn = container.settings.isVerbaPushOn
@@ -608,14 +635,25 @@ private fun WarehouseApp(
         LocalLiveChannels provides container.liveUpdates,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            AppNavHost(
-                navController = navController,
-                container = container,
-                app = app,
-                warehouseId = selected?.id,
-                today = { clockingViewModel.state.value.today },
-                zone = { clockingViewModel.state.value.zone },
-            )
+            val hasCallBar = app.hasVerba && isVerbaCallBarShown()
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (hasCallBar) {
+                    VerbaCallBar()
+                }
+                Box(modifier = Modifier.weight(1f).then(if (hasCallBar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
+                    AppNavHost(
+                        navController = navController,
+                        container = container,
+                        app = app,
+                        warehouseId = selected?.id,
+                        today = { clockingViewModel.state.value.today },
+                        zone = { clockingViewModel.state.value.zone },
+                    )
+                }
+            }
+            if (app.hasVerba) {
+                VerbaIncomingCallsHost(myId = session.userId, live = container.liveUpdates, front = container.verbaFront, modifier = Modifier.align(Alignment.TopCenter))
+            }
             ToastHost(
                 state = toasts,
                 modifier = Modifier
@@ -645,7 +683,7 @@ private fun WarehouseApp(
                 confirmLabel = stringResource(R.string.sign_out),
                 onConfirm = {
                     signOutWaiting = 0
-                    onSignOut()
+                    leaveCallAndSignOut()
                 },
                 onDismiss = { signOutWaiting = 0 },
                 confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_ui_log_out).forConfirm(),
@@ -1186,7 +1224,12 @@ private class NavControllerNavigator(
             siblingApps.open(owner, route)
             return
         }
-        navController.navigate(route) { launchSingleTop = !(app == AikuApp.Verba && route is VerbaRoute) }
+        navController.navigate(route) {
+            launchSingleTop = !(app == AikuApp.Verba && route is VerbaRoute)
+            if (route is VerbaCallRoute) {
+                popUpTo<VerbaCallRoute> { inclusive = true }
+            }
+        }
     }
 
     override fun switchSection(route: Any) {

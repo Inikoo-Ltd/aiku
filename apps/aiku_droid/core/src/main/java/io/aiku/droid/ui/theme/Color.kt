@@ -107,6 +107,7 @@ data class AikuColors(
     val onToast: Color,
     val toastAction: Color,
     val scrim: Color,
+    val quiet: Color,
     val tagline: Color,
     val isDark: Boolean,
 )
@@ -140,6 +141,7 @@ private val ToastBackground = Color(0xFF1F2937)
 private val ToastText = Color(0xFFF9FAFB)
 private val ToastAction = Color(0xFFFDE047)
 private val Scrim = Color(0x8C111827)
+private val Quiet = Color(0xFFA78BFA)
 
 private data class Signals(
     val finish: Color,
@@ -310,6 +312,7 @@ private fun lightColors(theme: AikuTheme, nav: Color, navActive: Color, primary:
         onToast = ToastText,
         toastAction = ToastAction,
         scrim = Scrim,
+        quiet = Quiet,
         tagline = Color(0xFF4B4458),
         isDark = false,
     )
@@ -378,6 +381,7 @@ private fun darkColors(theme: AikuTheme, nav: Color, navActive: Color, navAccent
         onToast = ToastText,
         toastAction = ToastAction,
         scrim = Scrim,
+        quiet = Quiet,
         tagline = Color(0xFFBDC1C6),
         isDark = true,
     )

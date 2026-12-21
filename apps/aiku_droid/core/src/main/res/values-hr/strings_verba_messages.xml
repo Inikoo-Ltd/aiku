@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Novi tiket iz ove poruke</string>
     <string name="verba_ticket_subject">Predmet</string>
     <string name="verba_ticket_description">Opis</string>
-    <string name="verba_ticket_private_note">Ova poruka je privatna. Njezin tekst kopirat će se u tiket.</string>
     <string name="verba_ticket_create">Stvori tiket</string>
     <string name="verba_ticket_created">Tiket stvoren</string>
     <string name="verba_ticket_failed">Tiket nije stvoren</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">Pitaj CRM</string>
     <string name="verba_text_too_long">Predugo za slanje: %1$d od %2$d znakova. Skratite je ili je pošaljite u dijelovima.</string>
     <string name="verba_text_length">%1$d od %2$d znakova. Dulje poruke ne mogu se poslati.</string>
+    <string name="verba_slack_gap">Neke poruke ovdje nisu se mogle prenijeti iz Slacka.</string>
+    <string name="verba_files_left_out">Najviše %1$d datoteka u jednoj poruci. Izostavljeno: %2$d.</string>
+    <string name="verba_unsent_voice">Glasovna poruka nije poslana</string>
+    <string name="verba_unsent_gif">GIF nije poslan</string>
+    <string name="verba_scheduled_change_text">Promijeni tekst</string>
+    <string name="verba_copy_continue">Kopiraj i nastavi</string>
+    <string name="verba_ticket_page">Stranica na kojoj se to događa</string>
+    <string name="verba_ticket_type">Tip</string>
+    <string name="verba_ticket_kind">Vrsta</string>
+    <string name="verba_ticket_module">Modul</string>
+    <string name="verba_ticket_module_hint">Koji dio sustava aiku</string>
+    <string name="verba_ticket_mute">Utišaj ovaj tiket za mene</string>
 </resources>

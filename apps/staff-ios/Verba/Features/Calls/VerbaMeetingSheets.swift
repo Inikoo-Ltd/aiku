@@ -264,7 +264,7 @@ struct VerbaCallSummarySheet: View {
     private func recordingView(_ recording: VerbaAPICallSummary.Recording) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             if recordings.count > 1, let startedBy = recording.startedBy {
-                Text(L10n.format("Recorded by %@", startedBy))
+                Text(L10n.format("Recorded by %@", VerbaStore.shared.shownName(for: startedBy)))
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(VerbaColor.muted)
             }
@@ -484,7 +484,7 @@ struct VerbaCallSummarySheet: View {
             ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text(verbatim: line.speaker ?? "").font(.system(size: 13, weight: .bold))
+                        Text(verbatim: VerbaStore.shared.shownName(for: line.speaker ?? "")).font(.system(size: 13, weight: .bold))
                         if let url = recording.audioUrl {
                             Button {
                                 Task { await player.play(playerID(of: recording), url: url, from: Double(line.at ?? 0)) }

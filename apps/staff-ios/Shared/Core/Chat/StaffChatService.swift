@@ -3,13 +3,13 @@ import Foundation
 struct StaffChatService: Sendable {
     var open: @Sendable (StaffChatContextKind, Int) async throws -> StaffChatConversation
     var messages: @Sendable (String, StaffChatPageQuery) async throws -> StaffChatMessagePage
-    var send: @Sendable (String, String) async throws -> StaffChatMessage
+    var send: @Sendable (String, String, String) async throws -> StaffChatMessage
 
     static func live(_ client: APIClient) -> StaffChatService {
         StaffChatService(
             open: { try await client.openStaffChat(kind: $0, contextID: $1) },
             messages: { try await client.staffChatMessages(ulid: $0, query: $1) },
-            send: { try await client.sendStaffChatMessage(ulid: $0, body: $1) }
+            send: { try await client.sendStaffChatMessage(ulid: $0, body: $1, idempotencyKey: $2) }
         )
     }
 }

@@ -202,6 +202,7 @@
     <string name="verba_dnd_8h">8 Stunden</string>
     <string name="verba_dnd_off">Aus</string>
     <string name="verba_dnd_off_note">Benachrichtigungen sind an</string>
+    <string name="verba_dnd_person_until">Nicht stören bis %1$s</string>
     <string name="verba_dnd_turned_off">Benachrichtigungen sind an</string>
     <string name="verba_dnd_turned_on">Benachrichtigungen pausiert</string>
     <string name="verba_dnd_until">Benachrichtigungen pausiert bis %1$s</string>

@@ -49,7 +49,12 @@ class JoinStaffMeeting
             $call = $meeting->liveCall()->firstOrFail();
         }
 
-        return JoinStaffCall::run($call, $user);
+        $joined = JoinStaffCall::run($call, $user);
+        if ($call->wasRecentlyCreated && $meeting->created_by_user_id !== $user->id) {
+            PushStaffMeetingStarted::dispatch($call->id)->afterCommit();
+        }
+
+        return $joined;
     }
 
     public static function mayJoin(StaffMeeting $meeting, User $user): bool

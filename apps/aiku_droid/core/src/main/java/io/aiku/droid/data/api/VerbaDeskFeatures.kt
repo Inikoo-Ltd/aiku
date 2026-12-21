@@ -91,6 +91,9 @@ data class VerbaSlackFile(
 data class VerbaSlackUpload(@SerialName("file_id") val fileId: String)
 
 @Serializable
+data class VerbaOwnSlackText(val text: String)
+
+@Serializable
 data class VerbaTranscript(val text: String = "")
 
 @Serializable
@@ -174,6 +177,7 @@ suspend fun VerbaClient.sendSlackFiles(
     channelId: Long,
     uploads: List<VerbaUpload>,
     text: String?,
+    idempotencyKey: String,
     threadTs: String? = null,
     largeAbove: Long? = null,
     isNotifyingEveryone: Boolean = false,
@@ -195,7 +199,7 @@ suspend fun VerbaClient.sendSlackFiles(
         sentBefore += upload.sizeBytes ?: 0L
         onProgress(VerbaChunks.progress(sentBefore, totalBytes))
     }
-    return send("slack/$channelId/files/send", verbaFileIdsBody(fileIds, text, threadTs, isNotifyingEveryone))
+    return send("slack/$channelId/files/send", verbaFileIdsBody(fileIds, text, threadTs, idempotencyKey, isNotifyingEveryone))
 }
 
 suspend fun VerbaClient.transcribeVoice(voice: VerbaUpload): GoodsOutResult<String> =
@@ -222,10 +226,17 @@ suspend fun VerbaClient.pinSlack(channelId: Long, ts: String, isPinned: Boolean)
         put("pinned", isPinned)
     })
 
-suspend fun VerbaClient.editSlack(channelId: Long, ts: String, text: String): GoodsOutResult<VerbaSlackMessage?> =
+suspend fun VerbaClient.ownSlackText(channelId: Long, ts: String): GoodsOutResult<String> =
+    getAs<VerbaOwnSlackText>("slack/$channelId/messages/own-text", listOf("ts" to ts)).map { it.text }
+
+suspend fun VerbaClient.editSlack(channelId: Long, ts: String, text: String, isNotifyingEveryone: Boolean = false): GoodsOutResult<VerbaSlackMessage?> =
     patchAs<VerbaSlackMessageAnswer>("slack/$channelId/messages", buildJsonObject {
         put("ts", ts)
         put("text", text)
+        put("format", "readable")
+        if (isNotifyingEveryone) {
+            put("notify_everyone", true)
+        }
     }).map { it.message }
 
 suspend fun VerbaClient.deleteSlack(channelId: Long, ts: String): GoodsOutResult<Unit> =

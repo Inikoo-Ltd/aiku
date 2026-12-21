@@ -29,7 +29,7 @@ export const opsNotNow = () => {
     })
 }
 
-export const OPS_CONTEXTS = ["StaffTask", "Order", "DeliveryNote", "PickingSession", "Ticket"]
+export const OPS_CONTEXTS = ["StaffTask", "Order", "DeliveryNote", "PickingSession", "ReturnDeliveryNote", "Ticket"]
 
 export type VerbaSlackJoin = {
     linked: boolean

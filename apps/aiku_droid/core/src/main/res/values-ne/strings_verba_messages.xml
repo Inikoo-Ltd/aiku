@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">यो सन्देशबाट नयाँ टिकट</string>
     <string name="verba_ticket_subject">विषय</string>
     <string name="verba_ticket_description">विवरण</string>
-    <string name="verba_ticket_private_note">यो सन्देश निजी हो। यसको पाठ टिकटमा कपी गरिनेछ।</string>
     <string name="verba_ticket_create">टिकट बनाउनुहोस्</string>
     <string name="verba_ticket_created">टिकट बनाइयो</string>
     <string name="verba_ticket_failed">टिकट बनेन</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">CRM लाई सोध्नुहोस्</string>
     <string name="verba_text_too_long">पठाउन धेरै लामो: %2$d मध्ये %1$d अक्षर। यसलाई छोटो पार्नुहोस् वा भागमा पठाउनुहोस्।</string>
     <string name="verba_text_length">%2$d मध्ये %1$d अक्षर। यसभन्दा लामा सन्देश पठाउन सकिँदैन।</string>
+    <string name="verba_slack_gap">यहाँका केही सन्देश Slack बाट ल्याउन सकिएन।</string>
+    <string name="verba_files_left_out">एउटा सन्देशमा अधिकतम %1$d फाइल। छोडिएका: %2$d।</string>
+    <string name="verba_unsent_voice">भ्वाइस नोट पठाइएन</string>
+    <string name="verba_unsent_gif">GIF पठाइएन</string>
+    <string name="verba_scheduled_change_text">पाठ बदल्नुहोस्</string>
+    <string name="verba_copy_continue">कपी गरेर जारी राख्नुहोस्</string>
+    <string name="verba_ticket_page">यो हुने पेज</string>
+    <string name="verba_ticket_type">प्रकार</string>
+    <string name="verba_ticket_kind">प्रकार</string>
+    <string name="verba_ticket_module">मोड्युल</string>
+    <string name="verba_ticket_module_hint">aiku को कुन भाग</string>
+    <string name="verba_ticket_mute">मेरो लागि यो टिकट म्युट गर्नुहोस्</string>
 </resources>

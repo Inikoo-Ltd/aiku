@@ -29,8 +29,13 @@ struct VerbaMainView: View {
                 }
         }
         .overlay(alignment: .top) {
-            VerbaMinimisedCallBar()
-                .padding(.top, 58)
+            VStack(spacing: 8) {
+                VerbaMinimisedCallBar()
+                if !calls.isShowingCallScreen {
+                    VerbaCallCards()
+                }
+            }
+            .padding(.top, 58)
         }
         .overlay(alignment: .top) {
             if let toast = toasts.current {
@@ -67,6 +72,12 @@ struct VerbaMainView: View {
         }
         .task {
             await store.refresh()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                if !Task.isCancelled, VerbaAppState.isInFront {
+                    await store.refreshPresence()
+                }
+            }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             LiveUpdates.shared.setForeground(phase != .background)
@@ -76,6 +87,9 @@ struct VerbaMainView: View {
             Task {
                 await store.refresh()
                 await calls.refreshLive()
+                if store.loadProblem == nil {
+                    showNumberOnIcon()
+                }
             }
         }
         .onChange(of: authStore.isSignedIn, initial: true) { _, isSignedIn in
@@ -83,29 +97,28 @@ struct VerbaMainView: View {
             push.setSignedIn(isSignedIn)
             if !isSignedIn { push.showOnIcon(unread: 0) }
         }
-        .onChange(of: store.iconUnread, initial: true) { _, unread in
-            push.showOnIcon(unread: unread)
+        .onChange(of: store.iconNumber, initial: true) { _, _ in
+            showNumberOnIcon()
         }
         .onChange(of: VerbaSettings.shared.showsUnreadOnIcon) { _, _ in
-            push.showOnIcon(unread: store.iconUnread)
+            showNumberOnIcon()
         }
         .task(id: push.opened) {
-            if push.opened?.isCall == true {
-                await calls.refreshLive()
+            guard let message = push.opened else { return }
+            if message.isCall {
+                await openCall(of: message)
+            } else {
+                await openChat(of: message)
+            }
+            if push.opened == message {
                 push.opened = nil
-                return
             }
-            guard let ulid = push.opened?.conversationULID else { return }
-            if store.chatID(forULID: ulid) == nil {
-                await store.refresh()
-            }
-            if let chatID = store.chatID(forULID: ulid) {
-                router.open(VerbaRoute.chat(id: chatID))
-            }
-            push.opened = nil
         }
         .verbaLiveReload(on: store.liveChannels, events: VerbaLiveEvent.list) {
-            await store.refresh()
+            await store.refreshAfterChange()
+        }
+        .verbaReconnect {
+            await store.refreshAfterChange()
         }
         .task(id: store.identity?.myUserID) {
             guard let userID = store.identity?.myUserID, userID > 0 else { return }
@@ -117,6 +130,10 @@ struct VerbaMainView: View {
                     Task { await store.loadCounts() }
                 case VerbaLiveEvent.callSummaries:
                     store.applyCallSummaries(event)
+                case VerbaLiveEvent.message:
+                    store.noteArrival(event)
+                case VerbaLiveEvent.read:
+                    store.noteReadElsewhere(event)
                 default:
                     break
                 }
@@ -147,6 +164,43 @@ struct VerbaMainView: View {
         }
     }
 
+    private func showNumberOnIcon() {
+        if let number = store.iconNumber {
+            push.showOnIcon(unread: number)
+        }
+    }
+
+    private func openCall(of message: VerbaPushMessage) async {
+        if store.identity == nil {
+            await store.refresh()
+        }
+        let didRefresh = await calls.refreshLive()
+        guard !Task.isCancelled else { return }
+        if message.joinsMeeting, let ulid = message.callULID {
+            calls.openPushedCall(ulid, didRefresh: didRefresh)
+        } else if calls.isShowingCallScreen {
+            return
+        } else if message.conversationULID != nil {
+            await openChat(of: message)
+        } else {
+            router.open(VerbaRoute.calls)
+        }
+    }
+
+    private func openChat(of message: VerbaPushMessage) async {
+        if store.chatID(for: message) == nil {
+            await store.refresh()
+        }
+        guard !Task.isCancelled else { return }
+        guard let chatID = store.chatID(for: message) else {
+            toasts.show(store.loadProblem ?? L10n.text("It no longer exists"), tone: .danger)
+            return
+        }
+        if tabs.visibleChatID != chatID {
+            router.open(VerbaRoute.chat(id: chatID))
+        }
+    }
+
     private var callScreenShown: Binding<Bool> {
         Binding {
             calls.isShowingCallScreen
@@ -154,10 +208,10 @@ struct VerbaMainView: View {
             guard !isShown else { return }
             if calls.cameraCheck != nil {
                 calls.finishCameraCheck(withCamera: nil)
-            } else if calls.incoming != nil {
-                calls.decline()
             } else if calls.active != nil {
                 calls.minimise()
+            } else if calls.incoming != nil {
+                calls.decline()
             }
         }
     }

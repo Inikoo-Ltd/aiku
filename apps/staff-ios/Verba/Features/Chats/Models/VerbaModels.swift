@@ -11,6 +11,7 @@ struct VerbaPerson: Identifiable, Hashable, Sendable {
     var statusUntil: Date?
     var quietUntil: Date?
     var leaveUntil: String?
+    var isGuest = false
 
     var isQuiet: Bool {
         quietUntil.map { $0 > .now } ?? false
@@ -161,6 +162,27 @@ struct VerbaChat: Identifiable, Hashable, Sendable {
     var contextURL: URL?
     var task: VerbaChatTask?
     var otherPersonID: Int?
+    var isWorkChat = false
+    var badge = 0
+    var slackUnread = 0
+    var lastMessageAt: Date?
+    var isInList = true
+
+    var badgeCount: Int {
+        isMuted || !isMember || (isArchived && !isSlack) ? 0 : badge
+    }
+
+    var isNamedGroup: Bool {
+        kind == .group && !title.trimmingCharacters(in: .whitespaces).isEmpty
+    }
+
+    var countsEveryMessage: Bool {
+        directPersonID != nil || kind == .slackDirect || (kind == .group && !isNamedGroup)
+    }
+
+    var canMute: Bool {
+        ulid != nil && !isSlack
+    }
 
     var isSlack: Bool {
         slackChannelID != nil
@@ -223,7 +245,7 @@ struct VerbaSendBlocked: LocalizedError {
     let reason: String?
 
     var errorDescription: String? {
-        reason ?? L10n.text("The message was not sent.")
+        reason ?? L10n.formatInSavedLanguage("The message was not sent.")
     }
 }
 
@@ -275,6 +297,14 @@ struct VerbaPendingFile: Identifiable, Hashable, Sendable {
     let id = UUID()
     let attachment: VerbaAttachment
     let upload: VerbaUploadFile
+
+    static func == (one: VerbaPendingFile, other: VerbaPendingFile) -> Bool {
+        one.id == other.id
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
 }
 
 struct VerbaApproval: Hashable, Sendable {
@@ -342,9 +372,13 @@ struct VerbaTicketFields: Sendable {
     var module: String?
     var kind: String?
     var type: String?
+    var referenceURL: String?
+    var confirmsCopy = false
 
     var body: [String: Any] {
-        var fields: [String: Any] = ["subject": subject, "description": description, "confirm_copy": true]
+        var fields: [String: Any] = ["subject": subject, "description": description]
+        if confirmsCopy { fields["confirm_copy"] = true }
+        if let referenceURL { fields["reference_url"] = referenceURL }
         if let priority { fields["priority"] = priority }
         if let module { fields["module"] = module }
         if let kind { fields["kind"] = kind }
@@ -399,6 +433,8 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var slackText: String?
     var slackNodes: VerbaJSON?
     var moreFiles: [VerbaExtraFile] = []
+    var isChangeable = true
+    var isGap = false
 
     var editText: String {
         slackText.map(VerbaRemote.slackBoxText) ?? body

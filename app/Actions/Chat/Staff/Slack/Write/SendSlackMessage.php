@@ -41,6 +41,9 @@ class SendSlackMessage
 
     public const int IDEMPOTENCY_SECONDS = 600;
 
+    /** A message Slack has is remembered for a day, so trying it again much later still never posts it twice. */
+    public const int SENT_SECONDS = 86400;
+
     public const int UNCERTAIN_SECONDS = 60;
 
     private const string BARE_LINK = '/(<https?:\/\/[^<>|\s]+>)/u';
@@ -135,7 +138,7 @@ class SendSlackMessage
 
         $posted = (array) Arr::get($response, 'message', []);
         $ts     = (string) (Arr::get($posted, 'ts') ?: Arr::get($response, 'ts'));
-        Cache::put($claimKey, $ts, self::IDEMPOTENCY_SECONDS);
+        Cache::put($claimKey, $ts, self::SENT_SECONDS);
 
         if ($rootTs) {
             SlackMessage::where('slack_channel_id', $slackChannel->id)->where('ts', $rootTs)->whereNull('thread_ts')->update(['thread_ts' => $rootTs]);

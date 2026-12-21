@@ -30,6 +30,9 @@ class PushStaffCall
 
     public const string OVER = 'call_over';
 
+    /** Someone started the meeting this person made the link of (verba-platforms.md, C14). */
+    public const string MEETING_STARTED = 'meeting_started';
+
     public const int MISSED_TTL_SECONDS = 86400;
 
     private const int OVER_TTL_SECONDS = 60;
@@ -109,7 +112,7 @@ class PushStaffCall
     public function payload(StaffCall $call, User $user, string $kind): array
     {
         $locale = $user->language?->code ?: 'en';
-        $caller = $call->startedBy->chatName();
+        $caller = \App\Actions\Chat\Staff\SetStaffNickname::nameFor($user, $call->started_by_user_id, $call->startedBy->chatName());
 
         return [
             'title'         => $kind === self::RING ? __(':name is calling you', ['name' => $caller], $locale) : $caller,

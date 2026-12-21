@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.ui.components.AppHeader
@@ -151,9 +152,10 @@ private fun VerbaStatsFigures(stats: VerbaChatStats) {
         }
     }
     if (stats.topPeople.isNotEmpty()) {
+        val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
         GroupLabel(text = stringResource(R.string.verba_stats_who_writes_most), modifier = Modifier.padding(top = 6.dp))
         stats.topPeople.forEach { person ->
-            VerbaWriterBar(name = person.name, count = numbers.format(person.messages), share = VerbaStatsRules.shareOf(person, stats.topPeople))
+            VerbaWriterBar(name = hub.nameOf(null, person.name), count = numbers.format(person.messages), share = VerbaStatsRules.shareOf(person, stats.topPeople))
         }
     }
 }

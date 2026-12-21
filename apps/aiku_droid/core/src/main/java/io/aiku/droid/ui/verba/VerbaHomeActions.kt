@@ -112,21 +112,21 @@ fun VerbaNewDeskSheet(onDismiss: () -> Unit) {
                             isSaving = true
                             problem = null
                             scope.launch {
-                                val deskName = if (isPrivate) VerbaDeskOptionRules.deskName(name) else name.trim()
+                                val deskName = name.trim()
                                 val result = with(client) {
                                     if (isPrivate) {
-                                        createPrivateDesk(deskName, chosen.toList()).map { it.id }
+                                        createPrivateDesk(deskName, description, chosen.toList()).map { VerbaChatRoute(ulid = it.ulid, title = deskName) }
                                     } else {
-                                        createPublicDesk(deskName, description.trim()).map { it.id }
+                                        createPublicDesk(deskName, description.trim()).map { VerbaSlackChatRoute(channelId = it.id, title = "#$deskName") }
                                     }
                                 }
                                 when (result) {
                                     is GoodsOutResult.Loaded -> {
                                         hubController.refresh()
                                         onDismiss()
-                                        navigator.open(VerbaSlackChatRoute(channelId = result.value, title = if (isPrivate) deskName else "#$deskName"))
+                                        navigator.open(result.value)
                                     }
-                                    is GoodsOutResult.Forbidden -> needsWeb = true
+                                    is GoodsOutResult.Forbidden -> if (isPrivate) problem = result.message.ifBlank { failed } else needsWeb = true
                                     is GoodsOutResult.Invalid -> problem = result.errors.values.flatten().firstOrNull() ?: result.message.ifBlank { failed }
                                     else -> problem = failed
                                 }
@@ -158,11 +158,12 @@ fun VerbaNewDeskSheet(onDismiss: () -> Unit) {
                 )
             }
             PlainTextField(value = name, onValueChange = { name = it.take(MAX_NAME) }, placeholder = stringResource(R.string.verba_new_desk_name))
+            PlainTextField(value = description, onValueChange = { description = it.take(MAX_DESCRIPTION) }, placeholder = stringResource(R.string.verba_new_desk_description), isMultiLine = true, minHeight = 80.dp)
             if (isPrivate) {
                 Text(text = stringResource(R.string.verba_new_desk_people), fontSize = 13.sp, color = colors.text)
                 SearchField(value = personQuery, onValueChange = { personQuery = it }, placeholder = stringResource(R.string.verba_find_coworker))
                 hub.coworkers
-                    .filter { it.id != myId && (it.id in chosen || personQuery.isBlank() || hub.nameOf(it.id, it.name).contains(personQuery, ignoreCase = true)) }
+                    .filter { it.id != myId && (it.id in chosen || hub.isCalled(it.id, it.name, personQuery)) }
                     .sortedWith(compareByDescending<VerbaCoworker> { it.id in chosen }.thenBy { hub.nameOf(it.id, it.name) })
                     .take(MAX_PEOPLE_SHOWN)
                     .forEach { person ->
@@ -175,8 +176,6 @@ fun VerbaNewDeskSheet(onDismiss: () -> Unit) {
                             },
                         )
                     }
-            } else {
-                PlainTextField(value = description, onValueChange = { description = it.take(MAX_DESCRIPTION) }, placeholder = stringResource(R.string.verba_new_desk_description), isMultiLine = true, minHeight = 80.dp)
             }
             if (needsWeb) {
                 Text(text = stringResource(R.string.verba_new_desk_on_web), fontSize = 14.sp, color = colors.textSecondary)

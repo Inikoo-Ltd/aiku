@@ -131,13 +131,15 @@ struct VerbaGifPickerSheet: View {
 }
 
 struct VerbaAttachSheet: View {
-    let onAttach: (VerbaPendingFile) -> Void
-    @State private var photo: PhotosPickerItem?
+    let room: Int
+    let onAttach: ([VerbaPendingFile], Int, Int) -> Void
+    @State private var photos: [PhotosPickerItem] = []
     @State private var importsFile = false
+    @State private var isLoading = false
 
     var body: some View {
         VerbaSheet(title: "Add photos or files") {
-            PhotosPicker(selection: $photo, matching: .any(of: [.images, .videos])) {
+            PhotosPicker(selection: $photos, matching: .any(of: [.images, .videos])) {
                 HStack(spacing: 14) {
                     Image(systemName: "photo.on.rectangle")
                         .font(.system(size: 17))
@@ -153,25 +155,41 @@ struct VerbaAttachSheet: View {
             }
             .buttonStyle(.plain)
             VerbaSheetRow(systemImage: "doc", title: "Files") { importsFile = true }
-        }
-        .onChange(of: photo) { _, item in
-            guard let item else { return }
-            Task {
-                if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
-                    if let movie = try? await item.loadTransferable(type: VerbaPickedMovie.self), let file = Self.pendingFile(movie.url, isTemporaryCopy: true) {
-                        onAttach(file)
-                    }
-                    return
-                }
-                guard let data = try? await item.loadTransferable(type: Data.self) else { return }
-                let name = "photo-\(Int(Date().timeIntervalSince1970)).jpg"
-                onAttach(VerbaPendingFile(attachment: .photo(label: name), upload: VerbaUploadFile(name: name, mimeType: "image/jpeg", data: Self.jpeg(data))))
+            if isLoading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, minHeight: 44)
             }
         }
-        .fileImporter(isPresented: $importsFile, allowedContentTypes: [.item]) { result in
-            guard case .success(let url) = result, let file = Self.pendingFile(url) else { return }
-            onAttach(file)
+        .disabled(isLoading)
+        .onChange(of: photos) { _, items in
+            guard !items.isEmpty else { return }
+            isLoading = true
+            Task {
+                var files: [VerbaPendingFile] = []
+                for (index, item) in items.prefix(max(0, room)).enumerated() {
+                    if let file = await Self.pendingFile(item, number: index + 1) {
+                        files.append(file)
+                    }
+                }
+                isLoading = false
+                onAttach(files, max(0, items.count - max(0, room)), min(items.count, max(0, room)) - files.count)
+            }
         }
+        .fileImporter(isPresented: $importsFile, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in
+            guard case .success(let urls) = result, !urls.isEmpty else { return }
+            let files = urls.prefix(max(0, room)).compactMap { Self.pendingFile($0) }
+            onAttach(files, max(0, urls.count - max(0, room)), min(urls.count, max(0, room)) - files.count)
+        }
+    }
+
+    private static func pendingFile(_ item: PhotosPickerItem, number: Int) async -> VerbaPendingFile? {
+        if item.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }) {
+            guard let movie = try? await item.loadTransferable(type: VerbaPickedMovie.self) else { return nil }
+            return pendingFile(movie.url, isTemporaryCopy: true)
+        }
+        guard let data = try? await item.loadTransferable(type: Data.self) else { return nil }
+        let name = "photo-\(Int(Date().timeIntervalSince1970))\(number > 1 ? "-\(number)" : "").jpg"
+        return VerbaPendingFile(attachment: .photo(label: name), upload: VerbaUploadFile(name: name, mimeType: "image/jpeg", data: jpeg(data)))
     }
 
     private static func jpeg(_ data: Data) -> Data {

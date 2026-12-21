@@ -43,7 +43,7 @@ object VerbaTasks {
 
     fun descriptionOf(askedBy: String, text: String): String = "$askedBy\n$text".take(DESCRIPTION_MAX)
 
-    fun bodyOf(draft: VerbaTaskDraft, source: String, messageId: Long): JsonObject = buildJsonObject {
+    fun bodyOf(draft: VerbaTaskDraft, source: String, messageId: Long, isCopyConfirmed: Boolean): JsonObject = buildJsonObject {
         put("subject", draft.subject.trim().take(SUBJECT_MAX))
         put("description", draft.description.take(DESCRIPTION_MAX))
         put("priority", draft.priority)
@@ -51,7 +51,9 @@ object VerbaTasks {
         draft.assigneeId?.let { put("assignee_id", it) }
         draft.department?.takeIf { it.isNotBlank() }?.let { put("department", it) }
         put(if (source == VerbaRecordSource.SLACK) "source_slack_message_id" else "source_message_id", messageId)
-        put("confirm_copy", true)
+        if (isCopyConfirmed) {
+            put("confirm_copy", true)
+        }
     }
 }
 
@@ -76,17 +78,19 @@ data class VerbaAnswerShared(val shared: Boolean = false)
 
 suspend fun VerbaClient.taskOptions(): GoodsOutResult<VerbaTaskOptions> = getAs("tasks/options")
 
-suspend fun VerbaClient.createTask(draft: VerbaTaskDraft, source: String, messageId: Long): GoodsOutResult<String> =
-    postAs<VerbaTaskAnswer>("tasks", VerbaTasks.bodyOf(draft, source, messageId)).map { it.shownReference }
+suspend fun VerbaClient.createTask(draft: VerbaTaskDraft, source: String, messageId: Long, isCopyConfirmed: Boolean): GoodsOutResult<String> =
+    postAs<VerbaTaskAnswer>("tasks", VerbaTasks.bodyOf(draft, source, messageId, isCopyConfirmed)).map { it.shownReference }
 
 suspend fun VerbaClient.searchTickets(search: String): GoodsOutResult<List<VerbaTicketHit>> =
     getAs<List<VerbaTicketHit>>("tickets/search", listOf("search" to search)).map { hits -> hits.filter { it.reference.isNotBlank() } }
 
-suspend fun VerbaClient.addToTicket(source: String, messageId: Long, reference: String, isWholeThread: Boolean): GoodsOutResult<VerbaTicketAdded> =
+suspend fun VerbaClient.addToTicket(source: String, messageId: Long, reference: String, isWholeThread: Boolean, isCopyConfirmed: Boolean): GoodsOutResult<VerbaTicketAdded> =
     postAs("message-records/$source/$messageId/ticket-comment", buildJsonObject {
         put("ticket", reference)
         put("whole_thread", isWholeThread)
-        put("confirm_copy", true)
+        if (isCopyConfirmed) {
+            put("confirm_copy", true)
+        }
     })
 
 suspend fun VerbaClient.decideApproval(ulid: String, isApproved: Boolean): GoodsOutResult<String> =

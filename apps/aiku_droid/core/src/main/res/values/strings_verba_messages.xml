@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">New ticket from this message</string>
     <string name="verba_ticket_subject">Subject</string>
     <string name="verba_ticket_description">Description</string>
-    <string name="verba_ticket_private_note">This message is private. Its text will be copied into the ticket.</string>
     <string name="verba_ticket_create">Create ticket</string>
     <string name="verba_ticket_created">Ticket created</string>
     <string name="verba_ticket_failed">The ticket was not created</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">Ask CRM</string>
     <string name="verba_text_too_long">Too long to send: %1$d of %2$d characters. Shorten it or send it in parts.</string>
     <string name="verba_text_length">%1$d of %2$d characters. Longer messages cannot be sent.</string>
+    <string name="verba_slack_gap">Some messages here could not be brought over from Slack.</string>
+    <string name="verba_files_left_out">Up to %1$d files in one message. Left out: %2$d.</string>
+    <string name="verba_unsent_voice">Voice note not sent</string>
+    <string name="verba_unsent_gif">GIF not sent</string>
+    <string name="verba_scheduled_change_text">Change text</string>
+    <string name="verba_copy_continue">Copy and continue</string>
+    <string name="verba_ticket_page">Page where it happens</string>
+    <string name="verba_ticket_type">Type</string>
+    <string name="verba_ticket_kind">Kind</string>
+    <string name="verba_ticket_module">Module</string>
+    <string name="verba_ticket_module_hint">Which part of aiku</string>
+    <string name="verba_ticket_mute">Mute this ticket for me</string>
 </resources>

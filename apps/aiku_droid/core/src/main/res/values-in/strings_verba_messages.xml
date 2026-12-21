@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Tiket baru dari pesan ini</string>
     <string name="verba_ticket_subject">Subjek</string>
     <string name="verba_ticket_description">Deskripsi</string>
-    <string name="verba_ticket_private_note">Pesan ini bersifat privat. Teksnya akan disalin ke tiket.</string>
     <string name="verba_ticket_create">Buat tiket</string>
     <string name="verba_ticket_created">Tiket dibuat</string>
     <string name="verba_ticket_failed">Tiket tidak dibuat</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">Tanya CRM</string>
     <string name="verba_text_too_long">Terlalu panjang untuk dikirim: %1$d dari %2$d karakter. Persingkat atau kirim dalam beberapa bagian.</string>
     <string name="verba_text_length">%1$d dari %2$d karakter. Pesan yang lebih panjang tidak dapat dikirim.</string>
+    <string name="verba_slack_gap">Beberapa pesan di sini tidak dapat dibawa dari Slack.</string>
+    <string name="verba_files_left_out">Maksimal %1$d file dalam satu pesan. Tidak disertakan: %2$d.</string>
+    <string name="verba_unsent_voice">Pesan suara tidak terkirim</string>
+    <string name="verba_unsent_gif">GIF tidak terkirim</string>
+    <string name="verba_scheduled_change_text">Ubah teks</string>
+    <string name="verba_copy_continue">Salin dan lanjutkan</string>
+    <string name="verba_ticket_page">Halaman tempat terjadinya</string>
+    <string name="verba_ticket_type">Jenis</string>
+    <string name="verba_ticket_kind">Jenis</string>
+    <string name="verba_ticket_module">Modul</string>
+    <string name="verba_ticket_module_hint">Bagian aiku yang mana</string>
+    <string name="verba_ticket_mute">Bisukan tiket ini untuk saya</string>
 </resources>

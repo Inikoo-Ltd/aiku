@@ -26,8 +26,8 @@ struct VerbaMeMenu: View {
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(VerbaColor.text)
                     HStack(spacing: 4) {
-                        Circle().fill(VerbaColor.online).frame(width: 7, height: 7)
-                        Text("Active")
+                        Circle().fill(store.me.isQuiet ? VerbaColor.quiet : VerbaColor.online).frame(width: 7, height: 7)
+                        Text(verbatim: store.me.presenceLabel)
                     }
                     .font(.system(size: 12))
                     .foregroundStyle(VerbaColor.muted)

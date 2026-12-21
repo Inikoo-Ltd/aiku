@@ -26,11 +26,13 @@ class MarkStaffConversationsDelivered
      * conversation with a message from someone else newer than what was already acknowledged (or read) is written and
      * broadcast, so a reload or a repeat changes nothing and costs no broadcast.
      *
-     * @param array<int, string> $conversationUlids
+     * Without a list it is every chat of the person, the most recent first: Verba Desktop and Android send none.
+     *
+     * @param array<int, string>|null $conversationUlids
      *
      * @return array<int, string> the conversations that moved
      */
-    public function handle(User $user, array $conversationUlids): array
+    public function handle(User $user, ?array $conversationUlids = null): array
     {
         $deliveredAt = now();
         $moved       = [];
@@ -41,7 +43,11 @@ class MarkStaffConversationsDelivered
                     ->where('me.user_id', $user->id)
                     ->whereNull('me.left_at');
             })
-            ->whereIn('staff_conversations.ulid', array_slice(array_unique($conversationUlids), 0, self::MAX_CONVERSATIONS))
+            ->when(
+                $conversationUlids !== null,
+                fn ($query) => $query->whereIn('staff_conversations.ulid', array_slice(array_unique($conversationUlids ?? []), 0, self::MAX_CONVERSATIONS)),
+                fn ($query) => $query->whereRaw("staff_conversations.last_message_at > coalesce(greatest(me.last_delivered_at, me.last_read_at), '1970-01-01')")->orderByDesc('staff_conversations.last_message_at')->limit(self::MAX_CONVERSATIONS)
+            )
             ->where('staff_conversations.group_id', $user->group_id)
             ->whereExists(fn ($query) => $query->from('staff_messages')
                 ->whereColumn('staff_messages.staff_conversation_id', 'staff_conversations.id')
@@ -71,13 +77,13 @@ class MarkStaffConversationsDelivered
     public function rules(): array
     {
         return [
-            'conversation_ulids'   => ['required', 'array', 'min:1', 'max:'.self::MAX_CONVERSATIONS],
+            'conversation_ulids'   => ['sometimes', 'array', 'min:1', 'max:'.self::MAX_CONVERSATIONS],
             'conversation_ulids.*' => ['string', 'max:26'],
         ];
     }
 
     public function asController(ActionRequest $request): array
     {
-        return ['delivered' => $this->handle($request->user(), $request->validated('conversation_ulids'))];
+        return ['delivered' => $this->handle($request->user(), $request->validated()['conversation_ulids'] ?? null)];
     }
 }

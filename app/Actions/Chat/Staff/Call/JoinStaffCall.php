@@ -56,6 +56,8 @@ class JoinStaffCall
             return false;
         });
 
+        PushStaffCallInvite::stopRinging($call, $user);
+        $call->invites()->where('user_id', $user->id)->delete();
         StaffCallRecording::noteJoined($call, $user);
         $call->refresh()->unsetRelation('users');
         StaffCallUpdated::dispatch($call);

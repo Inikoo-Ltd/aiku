@@ -37,6 +37,7 @@ class GetStaffMessages
         return [
             'before_id' => ['sometimes', 'integer'],
             'after_id'  => ['sometimes', 'integer', 'min:0'],
+            'mark_read' => ['sometimes', 'boolean'],
         ];
     }
 
@@ -64,7 +65,9 @@ class GetStaffMessages
             ->reverse()
             ->values();
 
-        MarkStaffConversationRead::run($staffConversation, $request->user());
+        if ($request->boolean('mark_read', true)) {
+            MarkStaffConversationRead::run($staffConversation, $request->user());
+        }
 
         return StaffMessageResource::collection($messages);
     }

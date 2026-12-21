@@ -34,6 +34,7 @@ import WhatsNewDialog from "./components/WhatsNewDialog.vue"
 import OnlinePanel from "./components/OnlinePanel.vue"
 import { onlinePanel } from "./state/onlinePeople"
 import CallBar from "./components/CallBar.vue"
+import StartedCalls from "./components/StartedCalls.vue"
 import { hangUpCallWindow, listenToCallWindows } from "./desktop/callWindows"
 import { answerIncoming, declineIncoming } from "./state/calls"
 import { showWhatsNewAfterUpdate } from "./state/whatsNew"
@@ -187,6 +188,7 @@ onBeforeUnmount(() => {
             <OnlinePanel v-if="onlinePanel.isOpen" :floating="isNarrowWindow" />
             <CallWindow v-if="calls.active || calls.incoming" />
             <CallBar />
+            <StartedCalls />
             <StatusDialog v-if="verba.isStatusDialogOpen" @close="verba.isStatusDialogOpen = false" />
             <PersonHoverCard />
             <SearchPopup v-if="ui.isJumpOpen" @close="ui.isJumpOpen = false" />

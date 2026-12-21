@@ -252,4 +252,9 @@
     <string name="verba_format_code">コード</string>
     <string name="verba_format_code_block">コードブロック</string>
     <string name="verba_mention_someone">メンションする</string>
+    <string name="verba_desk_change_description">説明を変更</string>
+    <string name="verba_desk_description_changed">説明を変更しました</string>
+    <string name="verba_ops_closed_title">Slack を Verba に接続すると V·Ops を利用できます</string>
+    <string name="verba_ops_closed_body">接続するとすぐに、メッセージとタスクのボタンが再び使えるようになります。1分ほどで完了します。</string>
+    <string name="verba_team_votes_refused">可決しましたが、適用できませんでした</string>
 </resources>

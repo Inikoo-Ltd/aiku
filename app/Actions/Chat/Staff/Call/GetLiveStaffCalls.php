@@ -32,7 +32,7 @@ class GetLiveStaffCalls
         $calls = StaffCall::whereNull('ended_at')
             ->where(fn ($query) => $query
                 ->whereHas('conversation.activeParticipants', fn ($query) => $query->where('users.id', $user->id))
-                ->orWhereHas('presentUsers', fn ($query) => $query->where('users.id', $user->id))
+                ->orWhereHas('users', fn ($query) => $query->where('users.id', $user->id))
                 ->orWhereHas('meeting', fn ($query) => $query->where('created_by_user_id', $user->id))
                 ->orWhereHas('invites', fn ($query) => $query->where('user_id', $user->id)->whereNull('declined_at')->whereNull('missed_at')))
             ->with(['conversation', 'meeting'])

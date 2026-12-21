@@ -15,7 +15,7 @@ import { ctrans } from "@/Composables/useTrans"
 import { useStickToBottom } from "@/Composables/useStickToBottom"
 import LoadingIcon from "@/Components/Utils/LoadingIcon.vue"
 import SlackMessageRow, { type SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
-import { myReactions, slackReloads, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import { myReactions, slackPlace, slackReloads, useOpenSlackPlace, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import SlackMessageComposer, { type SlackSentMessage, type SlackWriteState } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 
 library.add(faCheck, faChevronDown, faLink, faTimes)
@@ -126,6 +126,7 @@ const applyLive = async (event: SlackLiveEvent, scroll = false) => {
     replies.value = [...replies.value, row].sort((a, b) => (a.ts < b.ts ? -1 : 1))
 }
 
+useOpenSlackPlace(() => slackPlace(props.channelId, props.ts))
 useSlackLive(() => props.liveChannel, (event: SlackLiveEvent) => applyLive(event))
 
 const onSent = async (sent: SlackSentMessage) => {

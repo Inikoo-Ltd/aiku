@@ -24,6 +24,7 @@ class ToggleStaffConversationMute
     public function handle(StaffConversation $conversation, User $user, bool $isMuted): bool
     {
         $conversation->participants()->updateExistingPivot($user->id, ['muted_at' => $isMuted ? now() : null]);
+        \App\Actions\Chat\Staff\StaffUnreadNumber::forgetSlack($user->id);
 
         return $isMuted;
     }

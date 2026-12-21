@@ -34,11 +34,12 @@ object VerbaSlackMentions {
     const val HERE = "!here"
     const val CHANNEL = "!channel"
     private const val MAX_SUGGESTIONS = 6
+    private const val NAME_ENDS = "(?![\\p{L}\\p{N}_])"
 
     fun queryOf(draft: String): String? = VerbaMentions.queryOf(draft)
 
-    fun matches(people: List<VerbaSlackMentionable>, query: String): List<VerbaSlackMentionable> =
-        people.filter { person -> person.label.contains(query, ignoreCase = true) || person.id.removePrefix("!").startsWith(query, ignoreCase = true) }
+    fun matches(people: List<VerbaSlackMentionable>, query: String, nameOf: (String) -> String = { it }): List<VerbaSlackMentionable> =
+        people.filter { person -> person.label.contains(query, ignoreCase = true) || nameOf(person.label).contains(query, ignoreCase = true) || person.id.removePrefix("!").startsWith(query, ignoreCase = true) }
             .take(MAX_SUGGESTIONS)
 
     fun labelOf(person: VerbaSlackMentionable): String = person.label.ifBlank { person.id.removePrefix("!") }
@@ -54,9 +55,16 @@ object VerbaSlackMentions {
     fun tokenOf(person: VerbaSlackMentionable): String = "$MARK" + (if (person.id.startsWith("!")) person.id else "@" + person.id) + "$MARK"
 
     fun encode(text: String, chosen: Collection<VerbaSlackMentionable>): String =
-        chosen.distinctBy { it.id }
-            .sortedByDescending { labelOf(it).length }
-            .fold(text) { encoded, person -> encoded.replace("@" + labelOf(person), tokenOf(person)) }
+        replaceNames(text, chosen.distinctBy { it.id }.map { "@" + labelOf(it) to tokenOf(it) })
+
+    fun replaceNames(text: String, codes: List<Pair<String, String>>): String {
+        if (codes.isEmpty()) {
+            return text
+        }
+        val codeByName = codes.reversed().toMap()
+        val names = codeByName.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+        return Regex("(?:$names)$NAME_ENDS").replace(text) { found -> codeByName.getValue(found.value) }
+    }
 
     fun mentionsEveryone(encoded: String): Boolean = "$MARK$HERE$MARK" in encoded || "$MARK$CHANNEL$MARK" in encoded
 
@@ -87,7 +95,7 @@ fun VerbaEmojiButton(onPick: (String) -> Unit) {
 }
 
 @Composable
-fun VerbaSlackMentionSuggestions(matches: List<VerbaSlackMentionable>, onPick: (VerbaSlackMentionable) -> Unit) {
+fun VerbaSlackMentionSuggestions(matches: List<VerbaSlackMentionable>, hub: VerbaHubState, onPick: (VerbaSlackMentionable) -> Unit) {
     val colors = LocalAikuColors.current
     Column(modifier = Modifier.fillMaxWidth().background(colors.surface).padding(vertical = 4.dp)) {
         matches.forEach { person ->
@@ -100,7 +108,12 @@ fun VerbaSlackMentionSuggestions(matches: List<VerbaSlackMentionable>, onPick: (
                     .clickable(role = Role.Button) { onPick(person) }
                     .padding(horizontal = 16.dp),
             ) {
-                Text(text = "@" + VerbaSlackMentions.labelOf(person), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                val label = VerbaSlackMentions.labelOf(person)
+                val name = hub.nameOf(null, label)
+                Text(text = "@$label", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = colors.text)
+                if (name != label) {
+                    Text(text = name, fontSize = 14.sp, color = colors.textSecondary)
+                }
             }
         }
     }

@@ -74,6 +74,8 @@ private object VerbaVideoPreviews {
     private const val MAX_PREVIEWS = 40
 }
 
+internal fun clearVerbaVideoPreviews() = VerbaVideoPreviews.cache.evictAll()
+
 private const val PREVIEW_WIDTH = 480
 private const val POSITION_REFRESH_MILLIS = 250L
 

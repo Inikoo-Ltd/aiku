@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">Отключване на срещата</string>
     <string name="verba_call_unpin">Откачване</string>
     <string name="verba_call_waiting_title">Чакат да влязат</string>
+    <string name="verba_call_moved">Присъединихте се към този разговор на друго място, затова той се премести там.</string>
+    <string name="verba_call_answering_leaves">Ако отговорите, ще напуснете текущия разговор.</string>
+    <string name="verba_call_waiting_for_person">Изчакване %1$s да се върне…</string>
+    <string name="verba_call_dropped">Разговорът прекъсна. Присъединете се отново, за да продължите.</string>
+    <string name="verba_call_unreachable">Verba не успя да се свърже с разговора. Проверете връзката си и се присъединете отново.</string>
+    <string name="verba_call_rejoin">Присъедини се отново</string>
+    <string name="verba_call_back_to">Обратно към разговора</string>
+    <string name="verba_call_dismiss">Скрий</string>
+    <string name="verba_call_person_calling">%1$s Ви се обажда</string>
+    <string name="verba_call_person_calling_meeting">%1$s те кани на среща</string>
+    <string name="verba_call_person_started">%1$s започна обаждане</string>
+    <string name="verba_call_microphone">Микрофон</string>
+    <string name="verba_call_noise_removal">Потискане на шума</string>
+    <string name="verba_call_echo_removal">Премахване на ехото</string>
+    <string name="verba_call_automatic_volume">Автоматична сила на звука</string>
+    <string name="verba_call_lock_note">Чакащите гости се отпращат и никой нов не може да поиска да се присъедини. Колегите все още могат да се присъединят.</string>
+    <string name="verba_call_locked_note">Заключена: никой нов не може да поиска да се присъедини. Колегите все още могат да се присъединят.</string>
+    <string name="verba_call_camera_failed">Камерата не можа да се стартира. Може да се използва от друго приложение.</string>
 </resources>

@@ -128,6 +128,7 @@ struct VerbaAPIConversation: Decodable, Hashable, Sendable {
     var lastMessageAt: String?
     var lastMessage: String?
     var unreadCount: Int?
+    var badgeCount: Int?
     var hasMention: Bool?
     var isMuted: Bool?
     var isWatching: Bool?
@@ -240,6 +241,7 @@ struct VerbaAPIOpenChannels: Decodable, Sendable {
 
 struct VerbaAPIReplyTo: Decodable, Hashable, Sendable {
     var id: Int?
+    var userId: Int?
     var userName: String?
     var text: String?
 }
@@ -279,6 +281,7 @@ struct VerbaAPIMessage: Decodable, Hashable, Sendable {
     var call: VerbaJSON?
     var approval: VerbaAPIApproval?
     var alert: VerbaAPIAlert?
+    var isAlertNote: Bool?
     var question: VerbaAPIQuestion?
     var assistant: VerbaAPIAssistant?
     var translations: VerbaJSON?
@@ -406,6 +409,14 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     var polishButton: String?
     var chatAutoTranslate: Bool?
     var verbaSendOnDrop: Bool?
+    var timezone: String?
+    var join: VerbaAPIJoin?
+}
+
+struct VerbaAPIJoin: Decodable, Hashable, Sendable {
+    var ops: VerbaJSON?
+    var deadlinePassed: Bool?
+    var webUrl: String?
 }
 
 struct VerbaAPINicknames: Decodable, Sendable {
@@ -637,6 +648,7 @@ struct VerbaAPISlackMessage: Decodable, Hashable, Sendable {
     var ts: String?
     var isDeleted: Bool?
     var isSystem: Bool?
+    var isGap: Bool?
     var sentAt: String?
     var replyCount: Int?
     var threadTs: String?
@@ -677,6 +689,7 @@ struct VerbaAPISlackWrite: Decodable, Hashable, Sendable {
     var allowed: Bool?
     var reason: String?
     var standIn: Bool?
+    var memberCount: Int?
     var maxFileBytes: Int?
     var maxLargeFileBytes: Int?
 
@@ -774,6 +787,7 @@ struct VerbaAPISlackHit: Decodable, Hashable, Sendable {
     struct Author: Decodable, Hashable, Sendable {
         var name: String?
         var isBot: Bool?
+        var userId: Int?
     }
 
     struct Segment: Decodable, Hashable, Sendable {
@@ -951,6 +965,7 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
     var isDirect: Bool?
     var meetingUrl: String?
     var meetingLocked: Bool?
+    var meetingMadeByUserId: Int?
     var guestsWaiting: [VerbaAPICallGuest]?
     var guestsIn: [VerbaAPICallGuest]?
     var startedByUserId: Int?
@@ -960,6 +975,7 @@ struct VerbaAPICall: Decodable, Hashable, Sendable {
     var endedAt: String?
     var outcome: String?
     var presentUserIds: [Int]?
+    var joinedUserIds: [Int]?
     var silencedUserIds: [Int]?
     var invites: [VerbaAPICallInvite]?
     var canRecord: Bool?
@@ -1012,13 +1028,39 @@ struct VerbaUploadFile: Hashable, Sendable {
     static let chunkedVideoExtensions = ["mp4", "m4v", "mov", "webm"]
     static let videoChunkBytes = 8 * 1024 * 1024
     static let slackFileBytes = 95 * 1024 * 1024
+    static let slackFileCount = 10
+    static let verbaFileCount = 5
+    private static let verbaFileBytes = 25 * 1024 * 1024
+    private static let wholeVideoBytes = 100 * 1024 * 1024
+    private static let chunkedVideoBytes = 1024 * 1024 * 1024
+    private static let wholeVideoExtensions = ["qt", "mkv", "avi", "3gp", "3g2", "mpeg", "mpg", "ogv", "wmv", "flv", "ts", "mts", "m2ts"]
 
     let name: String
     let mimeType: String
     let data: Data
+    let uploadID = UUID().uuidString.lowercased()
+
+    private var fileExtension: String {
+        (name as NSString).pathExtension.lowercased()
+    }
 
     var isChunkedVideo: Bool {
-        Self.chunkedVideoExtensions.contains((name as NSString).pathExtension.lowercased())
+        Self.chunkedVideoExtensions.contains(fileExtension)
+    }
+
+    var verbaByteLimit: Int {
+        if isChunkedVideo { return Self.chunkedVideoBytes }
+        return Self.wholeVideoExtensions.contains(fileExtension) ? Self.wholeVideoBytes : Self.verbaFileBytes
+    }
+}
+
+private extension APIError {
+    var isPassing: Bool {
+        switch self {
+        case .offline, .invalidResponse: true
+        case .http(let statusCode): statusCode >= 500
+        default: false
+        }
     }
 }
 
@@ -1150,8 +1192,8 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/leave"), method: .post, body: json(isRingTimeout ? ["reason": "ring_timeout"] : [:])))
     }
 
-    func pingCall(_ callUlid: String) async throws {
-        _ = try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post))
+    func pingCall(_ callUlid: String) async throws -> VerbaAPICall {
+        try await client.send(Endpoint(path: path("calls/\(callUlid)/ping"), method: .post), as: VerbaAPICallEnvelope.self).call
     }
 
     func inviteToCall(_ callUlid: String, userIDs: [Int]) async throws -> VerbaAPICall {
@@ -1294,11 +1336,13 @@ struct VerbaAPI: Sendable {
         if let afterID {
             query.append(URLQueryItem(name: "after_id", value: String(afterID)))
         }
+        query.append(URLQueryItem(name: "mark_read", value: "0"))
         return try await client.send(Endpoint(path: path("conversations/\(ulid)/messages"), queryItems: query), as: VerbaAPIMessages.self).data ?? []
     }
 
-    func send(ulid: String, body: String?, parentID: Int?, files: [VerbaUploadFile]) async throws -> VerbaAPIMessage {
+    func send(ulid: String, body: String?, parentID: Int?, files: [VerbaUploadFile], key: String) async throws -> VerbaAPIMessage {
         var form = MultipartForm()
+        form.add("idempotency_key", key)
         form.add("body", body.flatMap { $0.isEmpty ? nil : $0 })
         form.add("parent_id", parentID.map(String.init))
         form.add(files: files.filter { !$0.isChunkedVideo }.map { UploadFile(name: $0.name, mimeType: $0.mimeType, data: $0.data) }, as: "attachments[]")
@@ -1311,8 +1355,9 @@ struct VerbaAPI: Sendable {
         return try await client.send(endpoint, as: VerbaAPIMessageEnvelope.self).data
     }
 
-    func sendVoice(ulid: String, voice: VerbaRecordedVoice, parentID: Int?) async throws -> VerbaAPIMessage {
+    func sendVoice(ulid: String, voice: VerbaRecordedVoice, parentID: Int?, key: String) async throws -> VerbaAPIMessage {
         var form = MultipartForm()
+        form.add("idempotency_key", key)
         form.add("parent_id", parentID.map(String.init))
         form.add("voice_duration", String(format: "%.1f", voice.seconds))
         form.add(files: [UploadFile(name: "voice-note.m4a", mimeType: "audio/mp4", data: voice.data)], as: "voice")
@@ -1492,8 +1537,12 @@ struct VerbaAPI: Sendable {
         return answer?["data"]?["reference"]?.string ?? answer?["reference"]?.string ?? ""
     }
 
-    func addToTicket(source: String, messageID: Int, reference: String, wholeThread: Bool) async throws -> String {
-        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(["ticket": reference, "whole_thread": wholeThread, "confirm_copy": true])))
+    func addToTicket(source: String, messageID: Int, reference: String, wholeThread: Bool, confirmsCopy: Bool) async throws -> String {
+        var fields: [String: Any] = ["ticket": reference, "whole_thread": wholeThread]
+        if confirmsCopy {
+            fields["confirm_copy"] = true
+        }
+        let data = try await client.send(Endpoint(path: path("message-records/\(source)/\(messageID)/ticket-comment"), method: .post, body: json(fields)))
         return (try? JSONDecoder().decode(VerbaJSON.self, from: data))?["reference"]?.string ?? reference
     }
 
@@ -1540,17 +1589,28 @@ struct VerbaAPI: Sendable {
         return try JSONDecoder().decode(VerbaJSON.self, from: data)
     }
 
-    func schedule(ulid: String?, slackChannelID: Int?, text: String, sendAt: String, parentID: Int? = nil) async throws {
+    func schedule(ulid: String?, slackChannelID: Int?, text: String, sendAt: String, key: String, parentID: Int? = nil, threadTS: String? = nil, alsoToChannel: Bool = false, notifiesEveryone: Bool = false) async throws {
         let base = slackChannelID.map { "slack/\($0)/scheduled" } ?? "conversations/\(ulid ?? "")/scheduled"
-        var body: [String: Any] = ["text": text, "send_at": sendAt]
+        var body: [String: Any] = ["text": text, "send_at": sendAt, "idempotency_key": key]
         if slackChannelID == nil, let parentID {
             body["parent_id"] = parentID
+        }
+        if slackChannelID != nil {
+            if let threadTS {
+                body["thread_ts"] = threadTS
+                body["also_to_channel"] = alsoToChannel
+            }
+            if notifiesEveryone {
+                body["notify_everyone"] = true
+            }
         }
         _ = try await client.send(Endpoint(path: path(base), method: .post, body: json(body)))
     }
 
-    func reschedule(id: Int, sendAt: String) async throws {
-        _ = try await client.send(Endpoint(path: path("scheduled/\(id)"), method: .patch, body: json(["send_at": sendAt])))
+    func reschedule(id: Int, sendAt: String, text: String? = nil) async throws {
+        var body: [String: Any] = ["send_at": sendAt]
+        if let text { body["text"] = text }
+        _ = try await client.send(Endpoint(path: path("scheduled/\(id)"), method: .patch, body: json(body)))
     }
 
     func cancelScheduled(id: Int) async throws {
@@ -1589,7 +1649,7 @@ struct VerbaAPI: Sendable {
     }
 
     private func uploadVideoInChunks(ulid: String, video: VerbaUploadFile) async throws -> String {
-        let uploadID = UUID().uuidString.lowercased()
+        let uploadID = video.uploadID
         var offset = 0
         repeat {
             let end = min(offset + VerbaUploadFile.videoChunkBytes, video.data.count)
@@ -1625,7 +1685,11 @@ struct VerbaAPI: Sendable {
         while state.state == "relaying" {
             guard Date() < giveUpAt else { throw APIError.rejected(message: L10n.formatInSavedLanguage("Slack is taking too long with this file. Try again.")) }
             try await Task.sleep(for: .seconds(2))
-            state = try await client.send(Endpoint(path: path("slack/\(channelID)/large-files/\(started.upload)")), as: VerbaAPILargeUploadState.self)
+            do {
+                state = try await client.send(Endpoint(path: path("slack/\(channelID)/large-files/\(started.upload)")), as: VerbaAPILargeUploadState.self)
+            } catch let error as APIError where error.isPassing {
+                continue
+            }
         }
         guard state.state == "done", let fileID = state.fileId else {
             throw APIError.rejected(message: state.error ?? L10n.formatInSavedLanguage("Slack did not accept this file. Try again."))
@@ -1633,7 +1697,7 @@ struct VerbaAPI: Sendable {
         return fileID
     }
 
-    func sendSlackFiles(channelID: Int, text: String, files: [VerbaUploadFile], maxFileBytes: Int? = nil) async throws {
+    func sendSlackFiles(channelID: Int, text: String, files: [VerbaUploadFile], key: String, threadTS: String? = nil, notifiesEveryone: Bool = false, maxFileBytes: Int? = nil) async throws {
         var fileIDs: [String] = []
         for file in files {
             if file.data.count > (maxFileBytes ?? VerbaUploadFile.slackFileBytes) {
@@ -1647,18 +1711,27 @@ struct VerbaAPI: Sendable {
             let uploaded = try await client.send(endpoint, as: VerbaAPISlackUpload.self)
             fileIDs.append(uploaded.fileId)
         }
-        var body: [String: Any] = ["file_ids": fileIDs, "idempotency_key": UUID().uuidString]
+        var body: [String: Any] = ["file_ids": fileIDs, "idempotency_key": key]
         if !text.isEmpty {
             body["text"] = text
+        }
+        if let threadTS {
+            body["thread_ts"] = threadTS
+        }
+        if notifiesEveryone {
+            body["notify_everyone"] = true
         }
         _ = try await client.send(Endpoint(path: path("slack/\(channelID)/files/send"), method: .post, body: json(body)))
     }
 
-    func sendSlack(channelID: Int, text: String, threadTS: String? = nil, alsoToChannel: Bool = false) async throws {
-        var body: [String: Any] = ["text": text, "idempotency_key": UUID().uuidString]
+    func sendSlack(channelID: Int, text: String, key: String, threadTS: String? = nil, alsoToChannel: Bool = false, notifiesEveryone: Bool = false) async throws {
+        var body: [String: Any] = ["text": text, "idempotency_key": key]
         if let threadTS {
             body["thread_ts"] = threadTS
             body["also_to_channel"] = alsoToChannel
+        }
+        if notifiesEveryone {
+            body["notify_everyone"] = true
         }
         _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .post, body: json(body)))
     }
@@ -1750,8 +1823,10 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("slack/\(channelID)/pin"), method: .post, body: json(["ts": ts, "pinned": pinned])))
     }
 
-    func editSlack(channelID: Int, ts: String, text: String) async throws {
-        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .patch, body: json(["ts": ts, "text": text, "format": "readable"])))
+    func editSlack(channelID: Int, ts: String, text: String, notifiesEveryone: Bool = false) async throws {
+        var body: [String: Any] = ["ts": ts, "text": text, "format": "readable"]
+        if notifiesEveryone { body["notify_everyone"] = true }
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/messages"), method: .patch, body: json(body)))
     }
 
     func ownSlackText(channelID: Int, ts: String) async throws -> String {
@@ -1784,7 +1859,7 @@ struct VerbaAPI: Sendable {
         try await client.send(Endpoint(path: path("conversations/\(ulid)/search"), queryItems: [URLQueryItem(name: "q", value: query)]), as: VerbaAPIConversationHits.self).items ?? []
     }
 
-    func markSlackRead(channelID: Int, ts: String) async throws {
-        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/read"), method: .post, body: json(["ts": ts])))
+    func markSlackRead(channelID: Int, ts: String? = nil) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/read"), method: .post, body: json(ts.map { ["ts": $0] } ?? [:])))
     }
 }

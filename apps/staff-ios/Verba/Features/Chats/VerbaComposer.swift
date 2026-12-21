@@ -17,6 +17,10 @@ struct VerbaComposer: View {
     var quickReplies: [String] = []
     var onQuickReply: ((String) -> Void)?
     var onSendVoice: ((VerbaRecordedVoice) -> Void)?
+    var slackPeople: [VerbaMentionable]?
+    var chosenMentions: Binding<[VerbaMentionable]>?
+    var textLimit = VerbaTextLimit.verba
+    var fileLimit = VerbaUploadFile.verbaFileCount
     let onSend: () -> Void
     @State private var showsFormatting = true
     @State private var recorder = VerbaVoiceRecorder()
@@ -24,12 +28,10 @@ struct VerbaComposer: View {
 
     private var isRecording: Bool { recorder.isRecording }
 
-    static let fileLimit = 5
-
     private var files: [VerbaAttachment] { pendingFiles?.wrappedValue.map(\.attachment) ?? [] }
 
     private var canSend: Bool {
-        !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !files.isEmpty
+        (!draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !files.isEmpty) && !textLimit.isTooLong(draft)
     }
 
     private var mentionQuery: String? {
@@ -39,10 +41,15 @@ struct VerbaComposer: View {
     }
 
     private var mentionMatches: [VerbaPerson] {
-        guard let query = mentionQuery else { return [] }
+        guard slackPeople == nil, let query = mentionQuery else { return [] }
         return Array(mentionCandidates.filter { person in
             person.id != VerbaStore.meID && (query.isEmpty || person.handle.lowercased().hasPrefix(query) || person.name.lowercased().hasPrefix(query))
         }.prefix(5))
+    }
+
+    private var slackMatches: [VerbaMentionable] {
+        guard let slackPeople, let query = mentionQuery else { return [] }
+        return VerbaSlackMentions.matching(query, in: slackPeople)
     }
 
     private var emojiQuery: String? {
@@ -95,6 +102,8 @@ struct VerbaComposer: View {
             }
             if !mentionMatches.isEmpty {
                 mentionList
+            } else if !slackMatches.isEmpty {
+                VerbaSlackMentionList(people: slackMatches, onPick: insertMention)
             } else if draft.isEmpty, files.isEmpty, replyingTo == nil, !quickReplies.isEmpty, !isRecording {
                 quickReplyRow
             }
@@ -103,6 +112,25 @@ struct VerbaComposer: View {
         .padding(.horizontal, 10)
         .padding(.top, 6)
         .padding(.bottom, 8)
+        .onChange(of: draft) { _, text in
+            keepChosenMentions(in: text)
+        }
+    }
+
+    private func keepChosenMentions(in text: String) {
+        guard let chosenMentions else { return }
+        let kept = VerbaSlackMentions.stillChosen(chosenMentions.wrappedValue, in: text)
+        if kept != chosenMentions.wrappedValue {
+            chosenMentions.wrappedValue = kept
+        }
+    }
+
+    private func insertMention(_ person: VerbaMentionable) {
+        guard mentionQuery != nil, let atIndex = draft.lastIndex(of: "@") else { return }
+        draft = String(draft[..<atIndex]) + "@\(person.label) "
+        if let chosenMentions, !chosenMentions.wrappedValue.contains(person) {
+            chosenMentions.wrappedValue.append(person)
+        }
     }
 
     private var mentionList: some View {
@@ -223,6 +251,13 @@ struct VerbaComposer: View {
                     .padding(.horizontal, 12)
                     .padding(.vertical, 8)
                     .accessibilityIdentifier("verba.composer")
+                if let note = textLimit.note(for: draft) {
+                    Text(verbatim: note)
+                        .font(.system(size: 12))
+                        .foregroundStyle(textLimit.isTooLong(draft) ? VerbaColor.badge : VerbaColor.muted)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 4)
+                }
                 if let problem = recorder.problem {
                     Text(verbatim: problem)
                         .font(.system(size: 13))
@@ -232,7 +267,7 @@ struct VerbaComposer: View {
                 }
                 actionBar
                 if !files.isEmpty {
-                    Text(L10n.format("Up to %lld files in one message.", Self.fileLimit))
+                    Text(L10n.format("Up to %lld files in one message.", fileLimit))
                         .font(.system(size: 12))
                         .foregroundStyle(VerbaColor.muted)
                         .padding(.horizontal, 12)
@@ -460,6 +495,33 @@ struct VerbaComposer: View {
     }
 }
 
+struct VerbaSlackMentionList: View {
+    let people: [VerbaMentionable]
+    let onPick: (VerbaMentionable) -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(people) { person in
+                Button {
+                    onPick(person)
+                } label: {
+                    Text(verbatim: "@\(person.label)")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(VerbaColor.text)
+                        .padding(.horizontal, 10)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background(person.id == people.first?.id ? VerbaColor.surfaceSoft : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(4)
+        .background(VerbaColor.surface, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(VerbaColor.lineStrong))
+    }
+}
+
 struct VerbaMessageActions: View {
     let message: VerbaMessage
     let hasTranslation: Bool
@@ -581,7 +643,7 @@ struct VerbaMessageActions: View {
             if let onReceipts {
                 VerbaSheetRow(systemImage: "checkmark.circle", title: "Who has read this", action: onReceipts)
             }
-            if !message.body.isEmpty, let onEdit {
+            if let onEdit {
                 VerbaSheetRow(systemImage: "pencil", title: "Edit", action: onEdit)
             }
             if let onDelete {
@@ -597,7 +659,9 @@ struct VerbaMessageActions: View {
                 VerbaSheetRow(systemImage: "bubble.left.and.text.bubble.right", title: "Reply in thread", action: onReplyInThread)
             }
             VerbaSheetRow(systemImage: "doc.on.doc", title: "Copy text", action: onCopy)
-            VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
+            if !message.isSlack {
+                VerbaSheetRow(systemImage: "arrowshape.turn.up.right", title: "Forward…", action: onForward ?? onDismiss)
+            }
             if hasTranslation {
                 VerbaSheetRow(systemImage: "character.bubble", title: showsOriginal ? "Show translation" : "Show original", action: onTranslate)
             }

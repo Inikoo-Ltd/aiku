@@ -252,4 +252,9 @@
     <string name="verba_format_code">Kode</string>
     <string name="verba_format_code_block">Blok kode</string>
     <string name="verba_mention_someone">Sebut seseorang</string>
+    <string name="verba_desk_change_description">Ubah deskripsi</string>
+    <string name="verba_desk_description_changed">Deskripsi diubah</string>
+    <string name="verba_ops_closed_title">Hubungkan Slack Anda ke Verba untuk memakai V·Ops</string>
+    <string name="verba_ops_closed_body">Pesan dan tombol tugas terbuka lagi begitu Anda terhubung. Hanya butuh semenit.</string>
+    <string name="verba_team_votes_refused">Menang, tetapi tidak dapat diterapkan</string>
 </resources>

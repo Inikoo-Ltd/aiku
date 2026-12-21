@@ -3,9 +3,12 @@ package io.aiku.droid.ui.verba
 import io.aiku.droid.data.api.VerbaCategoryJson
 import io.aiku.droid.data.api.VerbaChatCategory
 import io.aiku.droid.data.api.VerbaConversation
+import io.aiku.droid.data.api.VerbaCoworker
 import io.aiku.droid.data.api.VerbaJson
 import io.aiku.droid.data.api.VerbaMarkedUnread
 import io.aiku.droid.data.api.VerbaMessage
+import io.aiku.droid.data.api.VerbaMessageQuery
+import io.aiku.droid.data.api.VerbaParticipant
 import io.aiku.droid.data.api.VerbaSections
 import io.aiku.droid.data.api.VerbaSettings
 import io.aiku.droid.data.api.VerbaSlackAuthor
@@ -182,19 +185,30 @@ class VerbaListRulesTest {
     }
 
     @Test
-    fun markAllAsReadInVDesksUsesReadAllOnlyWhenNoSlackDirectIsUnread() {
+    fun markAllAsReadInVDesksSendsEveryDeskItShowsAsRead() {
         val hub = VerbaHubState(
-            conversations = listOf(VerbaConversation(ulid = ulidA, type = "group", unreadCount = 2), VerbaConversation(ulid = ulidB, type = "group")),
+            conversations = listOf(VerbaConversation(ulid = ulidA, type = "group", name = "Packing", unreadCount = 2), VerbaConversation(ulid = ulidB, type = "group", name = "Office")),
             desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 7, unread = 3), VerbaSlackChannel(id = 8))),
         )
 
         val plan = VerbaReadAll.planFor(VerbaSections.DESKS, hub)
         assertEquals(listOf(ulidA), plan.conversationUlids)
         assertEquals(listOf(7L), plan.slackChannelIds)
-        assertTrue(plan.isEverySlackDesk)
+        assertEquals(listOf(7L), plan.oneByOne)
+
+        val many = hub.copy(
+            desks = VerbaSlackDesks(
+                channels = listOf(VerbaSlackChannel(id = 7, unread = 3), VerbaSlackChannel(id = 8, unread = 1)),
+                privateChannels = listOf(VerbaSlackChannel(id = 10, unread = 2)),
+            ),
+        )
+        val manyPlan = VerbaReadAll.planFor(VerbaSections.DESKS, many)
+        assertTrue(manyPlan.isEveryDeskAtOnce)
+        assertEquals(listOf(7L, 8L, 10L), manyPlan.slackChannelIds)
+        assertEquals(listOf(10L), manyPlan.oneByOne)
 
         val withDirect = hub.copy(desks = hub.desks.copy(directChannels = listOf(VerbaSlackChannel(id = 9, unread = 1))))
-        assertFalse(VerbaReadAll.planFor(VerbaSections.DESKS, withDirect).isEverySlackDesk)
+        assertEquals(listOf(7L), VerbaReadAll.planFor(VerbaSections.DESKS, withDirect).slackChannelIds)
         assertEquals(listOf(9L), VerbaReadAll.planFor(VerbaSections.VERBS, withDirect).slackChannelIds)
 
         val applied = VerbaReadAll.applied(hub, plan)
@@ -216,6 +230,218 @@ class VerbaListRulesTest {
         assertEquals(listOf(ulidA), VerbaReadAll.planFor(VerbaSections.OPS, hub).conversationUlids)
         assertEquals(listOf(ulidC), VerbaReadAll.planFor(VerbaSections.VERBS, hub).conversationUlids)
         assertTrue(VerbaReadAll.planFor(VerbaSections.ACTIVITY, hub).isEmpty)
+    }
+
+    private val pairHub = VerbaHubState(
+        settings = VerbaSettings(userId = 1, nicknames = mapOf("2" to "Sef")),
+        conversations = listOf(
+            VerbaConversation(
+                ulid = ulidA,
+                participants = listOf(VerbaParticipant(id = 1, name = "Louis"), VerbaParticipant(id = 2, name = "Sefti")),
+                unreadCount = 1,
+                lastMessageAt = "2026-12-21T09:00:00Z",
+            ),
+            VerbaConversation(ulid = ulidB, type = "group", contextType = "Order", unreadCount = 4),
+        ),
+        coworkers = listOf(VerbaCoworker(id = 2, name = "Sefti"), VerbaCoworker(id = 3, name = "Seftina")),
+        desks = VerbaSlackDesks(
+            directChannels = listOf(
+                VerbaSlackChannel(id = 21, name = "Sefti", otherUserId = 2, unread = 3, directType = "im", lastMessageAt = "2026-12-21T10:00:00Z"),
+                VerbaSlackChannel(id = 22, name = "Tom", otherUserId = 5, unread = 2, directType = "im"),
+                VerbaSlackChannel(id = 23, name = "Old", isClosed = true, directType = "im"),
+                VerbaSlackChannel(id = 24, name = "Old but unread", isClosed = true, unread = 1, directType = "im"),
+                VerbaSlackChannel(id = 25, name = "Me", isNotes = true),
+            ),
+        ),
+    )
+
+    @Test
+    fun aColleagueIsOneRowWithBothCountsAndClosedSlackChatsStayOut() {
+        val chat = pairHub.conversations.first()
+
+        assertEquals(listOf(22L, 24L), pairHub.separateDirects.map { it.id })
+        assertEquals(4, pairHub.badgeOf(chat))
+        assertEquals("2026-12-21T10:00:00Z", pairHub.lastActivityOf(chat))
+        assertEquals(7, pairHub.unreadVerbs)
+        assertEquals(0, pairHub.badgeOf(chat.asMuted(true)))
+        val starred = pairHub.copy(settings = pairHub.settings?.copy(starred = listOf("slack-23", "slack-21")))
+        assertEquals(listOf(22L, 23L, 24L), starred.separateDirects.map { it.id })
+        assertEquals(listOf(3L), VerbaListing.peopleFound(pairHub, "sef", listOf(chat)).map { it.id })
+        assertTrue(VerbaListing.matches(chat, "sefti", pairHub))
+        assertEquals("Sef", pairHub.nameOf(pairHub.desks.directs.first()))
+    }
+
+    @Test
+    fun theUnreadNumberTakesAikusCountAndFallsBackOnAnOlderServer() {
+        val told = VerbaJson.json.decodeFromString<VerbaConversation>("""{"ulid":"$ulidA","type":"group","name":"Packing","unread_count":9,"has_mention":true,"badge_count":3}""")
+
+        assertEquals(3, told.badge)
+        assertEquals(1, told.copy(badgeCount = null).badge)
+        assertEquals(0, told.copy(badgeCount = null, hasMention = false).badge)
+        assertEquals(9, VerbaConversation(ulid = ulidB, type = "group", unreadCount = 9).badge)
+        assertEquals(0, told.asRead().badge)
+        assertEquals(0, VerbaSlackChannel(id = 1, unread = 6).badge)
+        assertEquals(6, VerbaSlackChannel(id = 1, unread = 6, directType = "mpim").badge)
+    }
+
+    @Test
+    fun openingAChatClearsBothHalvesAndNothingElse() {
+        val read = VerbaReading.readWhole(pairHub, "dm-$ulidA")
+
+        assertEquals(0, read.badgeOf(read.conversations.first()))
+        assertFalse(read.isUnread(read.conversations.first()))
+        assertEquals(4, read.conversations[1].unreadCount)
+        assertEquals(2, read.desks.directChannels[1].unread)
+        assertEquals(pairHub, VerbaReading.readWhole(pairHub, null))
+    }
+
+    @Test
+    fun aReadOnAnotherDeviceClearsOnlyWhatItCoversAndNeverAChatKeptUnread() {
+        val cleared = VerbaReading.onOwnReadElsewhere(pairHub, ulidA, "2026-12-21T09:00:00.500000Z", emptySet()) as VerbaOwnRead.Cleared
+
+        assertEquals(0, cleared.hub.conversations.first().unreadCount)
+        assertEquals(3, cleared.hub.desks.directChannels.first().unread)
+        assertEquals(VerbaOwnRead.Unknown, VerbaReading.onOwnReadElsewhere(pairHub, ulidA, "2026-12-21T08:59:00Z", emptySet()))
+        assertEquals(VerbaOwnRead.Unknown, VerbaReading.onOwnReadElsewhere(pairHub, "missing", "2026-12-21T09:00:00Z", emptySet()))
+        assertEquals(VerbaOwnRead.KeptUnread, VerbaReading.onOwnReadElsewhere(pairHub, ulidA, "2026-12-21T11:00:00Z", setOf("dm-$ulidA")))
+    }
+
+    @Test
+    fun aReloadNobodyWatchesDoesNotMarkRead() {
+        assertEquals(listOf("mark_read" to "0"), VerbaMessageQuery.of(null, isMarkingRead = false))
+        assertEquals(listOf("before_id" to "9"), VerbaMessageQuery.of(9, isMarkingRead = true))
+        assertTrue(VerbaMessageQuery.of(null, isMarkingRead = true).isEmpty())
+    }
+
+    @Test
+    fun namedChatsAndTeamsAreDesksAndPrivateMeansInviteOnly() {
+        val hub = VerbaHubState(
+            conversations = listOf(
+                VerbaConversation(ulid = ulidA, type = "group", name = "Packing"),
+                VerbaConversation(ulid = ulidB, type = "group"),
+                VerbaConversation(ulid = ulidC, type = "group", team = VerbaTeam()),
+                VerbaConversation(ulid = "old", type = "group", team = VerbaTeam(isArchived = true)),
+            ),
+        )
+
+        assertEquals(listOf(ulidA, ulidC), hub.deskConversations.map { it.ulid })
+        assertEquals(listOf(ulidB), hub.verbConversations.map { it.ulid })
+        assertTrue(DeskFilter.Private.shows(isPrivate = true))
+        assertFalse(DeskFilter.Private.shows(isPrivate = false))
+        assertFalse(DeskFilter.Public.shows(isPrivate = true))
+        assertTrue(DeskFilter.All.shows(isPrivate = true))
+    }
+
+    @Test
+    fun onlyTheOpenChatIsInFrontAndItsNotificationGoes() {
+        val gone = mutableListOf<String>()
+        val front = VerbaFront { gone += it }
+
+        front.open("dm-$ulidA", VerbaPushTags.of(listOf("dm-$ulidA", "slack-21")))
+        assertEquals(listOf("staff-$ulidA", "slack-direct-21", "slack-mention-21"), gone)
+        front.open("slack-9", emptyList())
+        front.close("dm-$ulidA")
+        assertEquals("slack-9", front.openChat)
+        front.close("slack-9")
+        assertNull(front.openChat)
+    }
+
+    @Test
+    fun aSlackEventIsMatchedToItsChatAndReactionsDoNotReloadTheList() {
+        assertTrue(VerbaLive.isAboutSlackChannel("""{"channel_id":9,"kind":"new"}""", 9))
+        assertFalse(VerbaLive.isAboutSlackChannel("""{"channel_id":9,"kind":"new"}""", 8))
+        assertTrue(VerbaLive.movesUnreadCounts("""{"channel_id":9,"kind":"deleted"}"""))
+        assertFalse(VerbaLive.movesUnreadCounts("""{"channel_id":9,"kind":"changed"}"""))
+        assertEquals(listOf("private-grp.slack-direct.3", "private-grp.slack.1"), VerbaLive.channelsOf(3, "grp.slack.1", null, "grp.slack.1"))
+    }
+
+    @Test
+    fun aNewSlackMessageIsCountedOnThePhone() {
+        val desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 9), VerbaSlackChannel(id = 8, isMuted = true)))
+        fun event(channel: Int, author: Int = 5, nodes: String = "[]", extra: String = "", kind: String = "new") =
+            """{"channel_id":$channel,"kind":"$kind","ts":"2.0","message":{"ts":"2.0","author":{"user_id":$author},"nodes":$nodes$extra}}"""
+        val forMe = """[{"type":"list","items":[[{"type":"user","id":"U1","user_id":3}]]}]"""
+        fun after(data: String, reading: String? = null) = VerbaLive.counted(desks, data, myId = 3, readingKey = reading)?.channels?.map { it.unread to it.mentions }
+
+        assertEquals(listOf(1 to 0, 0 to 0), after(event(9)))
+        assertEquals(listOf(1 to 1, 0 to 0), after(event(9, nodes = forMe)))
+        assertEquals(listOf(1 to 1, 0 to 0), after(event(9, nodes = """[{"type":"paragraph","children":[{"type":"broadcast","range":"here"}]}]""")))
+        assertEquals(listOf(0 to 0, 1 to 0), after(event(8, nodes = forMe)))
+        assertEquals(listOf(0 to 0, 0 to 0), after(event(9, author = 3)))
+        assertEquals(listOf(0 to 0, 0 to 0), after(event(9), reading = "slack-9"))
+        assertEquals(listOf(0 to 0, 0 to 0), after(event(9, extra = ""","thread_ts":"1.0","is_broadcast":false""")))
+        val notMine = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 9, countsMentions = false)))
+        assertEquals(listOf(1 to 0), VerbaLive.counted(notMine, event(9, nodes = forMe), myId = 3, readingKey = null)?.channels?.map { it.unread to it.mentions })
+        assertNull(after(event(7)))
+        assertNull(after(event(9, kind = "deleted")))
+        assertNull(after("""{"channel_id":9,"kind":"new","message":null}"""))
+    }
+
+    @Test
+    fun aSlackReadTakesTheNotificationsOfItsChannelsAway() {
+        val desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 9)), privateChannels = listOf(VerbaSlackChannel(id = 8)))
+        assertEquals(listOf(4L), VerbaLive.slackChannelsRead("""{"channel_ids":[4],"ts":"1.0"}""", desks))
+        assertEquals(listOf(9L, 8L), VerbaLive.slackChannelsRead("""{"channel_ids":null,"ts":null}""", desks))
+    }
+
+    @Test
+    fun onlyNotificationsOfReadChatsGoAfterARefresh() {
+        val hub = VerbaHubState(
+            signedInUserId = 3,
+            conversations = listOf(VerbaConversation(ulid = "READ"), VerbaConversation(ulid = "NEW", unreadCount = 1)),
+            desks = VerbaSlackDesks(channels = listOf(VerbaSlackChannel(id = 9), VerbaSlackChannel(id = 8, unread = 1)), directChannels = listOf(VerbaSlackChannel(id = 7))),
+        )
+        val gone = listOf("staff-READ", "staff-NEW", "staff-UNKNOWN", "staff-call-1", "slack-mention-9", "slack-mention-8", "slack-direct-7", "slack-mention-5").filter { VerbaPushTags.isRead(it, hub) }
+        assertEquals(listOf("staff-READ", "slack-mention-9", "slack-direct-7"), gone)
+    }
+
+    @Test
+    fun aChatWithAnUnreadSlackHalfKeepsItsNotification() {
+        val readHere = pairHub.copy(conversations = pairHub.conversations.map { it.asRead() })
+        val slackHalf = checkNotNull(readHere.slackDirectOf(readHere.conversations.first()))
+        fun withSlack(unread: Int) = readHere.copy(desks = readHere.desks.copy(directChannels = readHere.desks.directChannels.map { if (it.id == slackHalf.id) it.copy(unread = unread) else it }))
+        assertFalse(VerbaPushTags.isRead("staff-$ulidA", withSlack(1)))
+        assertTrue(VerbaPushTags.isRead("staff-$ulidA", withSlack(0)))
+        assertFalse(VerbaPushTags.isRead("staff-$ulidA", pairHub))
+    }
+
+    @Test
+    fun anOpenThreadIsKnownUntilItCloses() {
+        val gone = mutableListOf<String>()
+        val front = VerbaFront { gone += it }
+        front.openThread(21, "1.0")
+        assertEquals("slack-21:1.0", front.openThread)
+        assertEquals(listOf("slack-direct-21", "slack-mention-21"), gone)
+        front.closeThread(21, "2.0")
+        assertEquals("slack-21:1.0", front.openThread)
+        front.closeThread(21, "1.0")
+        assertNull(front.openThread)
+    }
+
+    @Test
+    fun theListsOfAnotherDeviceAreRead() {
+        val lists = VerbaLive.chatLists("""{"starred":["slack-4"],"categories":[{"id":"a","section":"verbs","name":"PIC","items":["dm-1"]}]}""")
+        assertEquals(listOf("slack-4"), lists?.starred)
+        assertEquals("PIC", lists?.categories?.single()?.name)
+        assertNull(VerbaLive.chatLists("{}"))
+    }
+
+    @Test
+    fun onlyTheSentWordsLeaveTheBox() {
+        val parcel = VerbaDraft(text = "hello").parcel({ "k" })
+        assertEquals("", VerbaDraft(text = "hello ").after(parcel).text)
+        assertEquals("more", VerbaDraft(text = "hello more").after(parcel).text)
+        assertEquals("other", VerbaDraft(text = "other").after(parcel).text)
+    }
+
+    @Test
+    fun aNameWithoutAnIdTakesTheNicknameOnlyWhenOnePersonHasIt() {
+        assertEquals("Sef", pairHub.nameOf(null, "Sefti"))
+        assertEquals("Seftina", pairHub.nameOf(null, "Seftina"))
+        val twice = pairHub.copy(coworkers = pairHub.coworkers + VerbaCoworker(id = 9, name = "Sefti"))
+        assertEquals("Sefti", twice.nameOf(null, "Sefti"))
+        assertEquals("Sef", pairHub.callName("2", "Sefti"))
+        assertEquals("Guest", pairHub.callName("guest-01", "Guest"))
     }
 
     @Test

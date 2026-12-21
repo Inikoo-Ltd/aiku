@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Nuevo ticket a partir de este mensaje</string>
     <string name="verba_ticket_subject">Asunto</string>
     <string name="verba_ticket_description">Descripción</string>
-    <string name="verba_ticket_private_note">Este mensaje es privado. Su texto se copiará en el ticket.</string>
     <string name="verba_ticket_create">Crear ticket</string>
     <string name="verba_ticket_created">Ticket creado</string>
     <string name="verba_ticket_failed">El ticket no se creó</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">Preguntar a CRM</string>
     <string name="verba_text_too_long">Demasiado largo para enviar: %1$d de %2$d caracteres. Acórtelo o envíelo en partes.</string>
     <string name="verba_text_length">%1$d de %2$d caracteres. No se pueden enviar mensajes más largos.</string>
+    <string name="verba_slack_gap">No se pudieron traer de Slack algunos mensajes de aquí.</string>
+    <string name="verba_files_left_out">Hasta %1$d archivos en un mensaje. No añadidos: %2$d.</string>
+    <string name="verba_unsent_voice">Nota de voz no enviada</string>
+    <string name="verba_unsent_gif">GIF no enviado</string>
+    <string name="verba_scheduled_change_text">Cambiar texto</string>
+    <string name="verba_copy_continue">Copiar y continuar</string>
+    <string name="verba_ticket_page">Página donde ocurre</string>
+    <string name="verba_ticket_type">Tipo</string>
+    <string name="verba_ticket_kind">Clase</string>
+    <string name="verba_ticket_module">Módulo</string>
+    <string name="verba_ticket_module_hint">Qué parte de aiku</string>
+    <string name="verba_ticket_mute">Silenciar este ticket para mí</string>
 </resources>

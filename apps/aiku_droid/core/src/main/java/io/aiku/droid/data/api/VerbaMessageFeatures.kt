@@ -33,6 +33,7 @@ data class VerbaScheduledMessage(
     @SerialName("send_at_local") val sendAtLocal: String = "",
     val timezone: String? = null,
     @SerialName("failure_reason") val failureReason: String? = null,
+    @SerialName("has_mentions") val hasMentions: Boolean = false,
     val target: VerbaScheduleTarget = VerbaScheduleTarget(),
 ) {
     val isFailed: Boolean get() = state == "failed"
@@ -163,15 +164,35 @@ suspend fun VerbaClient.polish(text: String): GoodsOutResult<VerbaPolishAnswer> 
 suspend fun VerbaClient.scheduled(): GoodsOutResult<List<VerbaScheduledMessage>> =
     getAs<VerbaScheduledList>("scheduled").map { it.data }
 
-suspend fun VerbaClient.schedule(place: VerbaSchedulePlace, text: String, sendAt: String, parentId: Long? = null): GoodsOutResult<VerbaScheduledMessage> =
+suspend fun VerbaClient.schedule(
+    place: VerbaSchedulePlace,
+    text: String,
+    sendAt: String,
+    idempotencyKey: String,
+    parentId: Long? = null,
+    threadTs: String? = null,
+    isAlsoToChannel: Boolean = false,
+    isNotifyingEveryone: Boolean = false,
+): GoodsOutResult<VerbaScheduledMessage> =
     postAs<VerbaScheduledEnvelope>(place.path, buildJsonObject {
         put("text", text)
         put("send_at", sendAt)
+        put("idempotency_key", idempotencyKey)
         parentId?.let { put("parent_id", it) }
+        threadTs?.let {
+            put("thread_ts", it)
+            put("also_to_channel", isAlsoToChannel)
+        }
+        if (isNotifyingEveryone) {
+            put("notify_everyone", true)
+        }
     }).map { it.data }
 
-suspend fun VerbaClient.reschedule(scheduleId: Long, sendAt: String): GoodsOutResult<VerbaScheduledMessage> =
-    patchAs<VerbaScheduledEnvelope>("scheduled/$scheduleId", buildJsonObject { put("send_at", sendAt) }).map { it.data }
+suspend fun VerbaClient.reschedule(scheduleId: Long, sendAt: String, text: String? = null): GoodsOutResult<VerbaScheduledMessage> =
+    patchAs<VerbaScheduledEnvelope>("scheduled/$scheduleId", buildJsonObject {
+        put("send_at", sendAt)
+        text?.let { put("text", it) }
+    }).map { it.data }
 
 suspend fun VerbaClient.cancelScheduled(scheduleId: Long): GoodsOutResult<Unit> = remove("scheduled/$scheduleId")
 

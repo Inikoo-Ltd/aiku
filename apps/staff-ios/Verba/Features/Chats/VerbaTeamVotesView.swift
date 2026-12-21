@@ -239,6 +239,7 @@ struct VerbaTeamVotesView: View {
             case "tie": return L10n.text("A tie, nothing changes")
             case "no_votes": return L10n.text("Nobody voted, nothing changes")
             case "kept": return L10n.text("Kept as it is")
+            case "refused": return L10n.text("Won, but could not be applied")
             default: return L10n.text("Decided")
             }
         }

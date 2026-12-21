@@ -4,7 +4,7 @@ import type { SlackMessage } from "../api/types"
 import { firstProblemOf, loadSlackPins, loadSlackThread } from "../api/verba"
 import { faTimes } from "../icons"
 import { t, tp } from "../i18n"
-import { refreshSlackChannel, slackLiveTicks } from "../state/verba"
+import { openSlackThread, refreshSlackChannel, slackLiveTicks } from "../state/verba"
 import { useDropZone } from "../state/dropZone"
 import Composer from "./Composer.vue"
 import Icon from "./Icon.vue"
@@ -64,7 +64,11 @@ watch(() => slackLiveTicks[props.channelId], () => {
     clearTimeout(liveTimer)
     liveTimer = setTimeout(() => void load(), 400)
 })
-onBeforeUnmount(() => clearTimeout(liveTimer))
+watch(() => (props.mode === "thread" && props.threadTs ? { channelId: props.channelId, ts: props.threadTs } : null), (thread) => (openSlackThread.value = thread), { immediate: true })
+onBeforeUnmount(() => {
+    clearTimeout(liveTimer)
+    openSlackThread.value = null
+})
 
 defineExpose({ reload: () => load() })
 </script>

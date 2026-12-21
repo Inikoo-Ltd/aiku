@@ -23,25 +23,41 @@ struct VerbaInCallView: View {
         if let call = calls.active {
             VStack(spacing: 0) {
                 header(call)
-                ForEach(call.guestsWaiting, id: \.ulid) { guest in
-                    guestBanner(guest)
+                if let starter = call.recordingBy {
+                    recordingBanner(starter)
                 }
-                stage(call)
-                    .padding(12)
+                if let reason = call.lostReason {
+                    lostConnection(reason, isRejoining: call.isRejoining)
+                } else {
+                    ForEach(call.guestsWaiting, id: \.ulid) { guest in
+                        guestBanner(guest)
+                    }
+                    stage(call)
+                        .padding(12)
+                }
                 if let note {
                     Text(L10n.text(note))
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(VerbaColor.callPositive)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 16)
                         .padding(.bottom, 8)
                         .transition(.opacity)
                 }
                 if let problem = calls.cameraProblem {
                     cameraProblem(problem)
                 }
-                controls(call)
+                if !call.isLost {
+                    controls(call)
+                }
             }
             .background(VerbaColor.callStage.ignoresSafeArea())
             .environment(\.colorScheme, .dark)
+            .onChange(of: call.isLost) { _, isLost in
+                if isLost {
+                    panel = nil
+                }
+            }
             .verbaSheet(item: $panel, isDark: true) { panel in
                 switch panel {
                 case .people: VerbaCallPeoplePanel()
@@ -62,19 +78,11 @@ struct VerbaInCallView: View {
                     .lineLimit(1)
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
-                if call.isRecording {
-                    HStack(spacing: 6) {
-                        Circle().fill(VerbaColor.callRecording).frame(width: 7, height: 7)
-                        Text("Recording")
-                    }
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(VerbaColor.callRecording)
-                }
             }
             HStack(spacing: 8) {
                 statusLine(call)
                 Spacer(minLength: 4)
-                if call.ulid != nil {
+                if call.ulid != nil, !call.isLost {
                     pill(title: "Copy meeting link", systemImage: "link") {
                         Task {
                             if let link = await calls.shareLink() {
@@ -86,10 +94,15 @@ struct VerbaInCallView: View {
                         }
                     }
                 }
-                if call.isMeeting {
+                if call.meetingURL != nil, !call.isLost {
                     pill(title: call.isLocked ? "Unlock" : "Lock", systemImage: call.isLocked ? "lock.fill" : "lock.open") {
-                        calls.toggleLock()
-                        showNote(call.isLocked ? "Meeting unlocked." : "Meeting locked. New people wait to be let in.")
+                        Task {
+                            switch await calls.toggleLock() {
+                            case .some(true): showNote("Meeting locked. Guests who were waiting are turned away and nobody new can ask to join. Colleagues can still join.", seconds: 7)
+                            case .some(false): showNote("Meeting unlocked.")
+                            case .none: showNote("Couldn't update the call")
+                            }
+                        }
                     }
                 }
             }
@@ -98,7 +111,7 @@ struct VerbaInCallView: View {
                     calls.minimise()
                 }
                 .accessibilityIdentifier("verba.call.minimise")
-                if call.canEndLink {
+                if call.canEndLink, !call.isLost {
                     pill(title: "End meeting link", systemImage: "link.badge.plus") {
                         confirmsEndLink = true
                     }
@@ -108,8 +121,8 @@ struct VerbaInCallView: View {
             .confirmationDialog(L10n.text("End this meeting link for good?"), isPresented: $confirmsEndLink, titleVisibility: .visible) {
                 Button(L10n.text("End meeting link"), role: .destructive) {
                     Task {
-                        if await !calls.endMeetingLink() {
-                            showNote("Could not end the meeting link. Try again.")
+                        if let problem = await calls.endMeetingLink() {
+                            showNote(problem)
                         }
                     }
                 }
@@ -127,22 +140,90 @@ struct VerbaInCallView: View {
 
     @ViewBuilder
     private func statusLine(_ call: VerbaActiveCall) -> some View {
-        switch call.phase {
-        case .connecting:
-            Text("Connecting…")
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.7))
-        case .ringing:
-            Text("Ringing…")
-                .font(.system(size: 13))
-                .foregroundStyle(.white.opacity(0.7))
-        case .live:
+        if call.isLost {
+            statusText("Connection lost", colour: VerbaColor.callRecording)
+        } else if call.isReconnecting {
+            statusText("Reconnecting…", colour: VerbaColor.callRecording)
+        } else if call.phase == .connecting {
+            statusText("Connecting…", colour: .white.opacity(0.7))
+        } else if call.phase == .ringing {
+            statusText("Ringing…", colour: .white.opacity(0.7))
+        } else {
             if let connectedAt = call.connectedAt {
                 Text(connectedAt, style: .timer)
                     .font(.system(size: 13).monospacedDigit())
                     .foregroundStyle(VerbaColor.callPositive)
             }
         }
+    }
+
+    private func statusText(_ text: String, colour: Color) -> some View {
+        Text(L10n.text(text))
+            .font(.system(size: 13))
+            .foregroundStyle(colour)
+    }
+
+    private func recordingBanner(_ starter: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Circle().fill(.white).frame(width: 8, height: 8).padding(.top, 5)
+                .accessibilityHidden(true)
+            Text(L10n.format("Recording, started by %@. Everyone in the call gets the transcript and a summary.", starter))
+                .font(.system(size: 13, weight: .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(.white)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(VerbaColor.badge)
+        .accessibilityIdentifier("verba.call.recordingBanner")
+    }
+
+    private func lostConnection(_ reason: String, isRejoining: Bool) -> some View {
+        VStack(spacing: 16) {
+            Spacer()
+            Image(systemName: "wifi.slash")
+                .font(.system(size: 34))
+                .foregroundStyle(.white.opacity(0.7))
+                .accessibilityHidden(true)
+            Text(L10n.text(reason))
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("verba.call.lostReason")
+            if isRejoining {
+                ProgressView().tint(.white)
+            }
+            Spacer()
+            HStack(spacing: 10) {
+                Button {
+                    calls.hangUp()
+                } label: {
+                    Label(L10n.text("Leave (chat)"), systemImage: "phone.down.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(VerbaColor.badge, in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("verba.call.leaveDropped")
+                Button {
+                    calls.rejoinDropped()
+                } label: {
+                    Label(L10n.text("Rejoin"), systemImage: "phone.fill")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, minHeight: 50)
+                        .background(VerbaColor.primary.opacity(isRejoining ? 0.5 : 1), in: RoundedRectangle(cornerRadius: 10))
+                }
+                .buttonStyle(.plain)
+                .disabled(isRejoining)
+                .accessibilityIdentifier("verba.call.rejoinDropped")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(20)
     }
 
     private func guestBanner(_ guest: VerbaAPICallGuest) -> some View {
@@ -293,6 +374,9 @@ struct VerbaInCallView: View {
         if call.phase == .connecting {
             return L10n.text("Connecting…")
         }
+        if call.isWaitingForReturn {
+            return L10n.format("Waiting for %@ to come back…", call.title)
+        }
         let ringing = call.ringing.filter { $0.value == .ringing }.keys.compactMap { call.ringingNames[$0] }.sorted()
         if !ringing.isEmpty {
             return L10n.format("Ringing: %@", ringing.joined(separator: ", "))
@@ -429,10 +513,10 @@ struct VerbaInCallView: View {
         .padding(.bottom, 8)
     }
 
-    private func showNote(_ text: String) {
+    private func showNote(_ text: String, seconds: Double = 2.5) {
         withAnimation { note = text }
         Task {
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await Task.sleep(for: .seconds(seconds))
             if note == text {
                 withAnimation { note = nil }
             }
@@ -684,15 +768,37 @@ struct VerbaCallSettingsPanel: View {
                     .foregroundStyle(VerbaColor.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            sectionTitle("Microphone")
+            ForEach(VerbaMicrophoneCleaning.Part.allCases, id: \.self) { part in
+                cleaningSwitch(part)
+            }
             sectionTitle("BACKGROUND")
             VerbaCallBackgroundPicker()
         }
         .foregroundStyle(VerbaColor.text)
     }
 
+    private func cleaningSwitch(_ part: VerbaMicrophoneCleaning.Part) -> some View {
+        let cleaning = calls.active?.microphoneCleaning ?? VerbaMicrophoneCleaning.remembered
+        return Toggle(isOn: Binding(
+            get: { cleaning[part] },
+            set: { isOn in
+                var changed = cleaning
+                changed[part] = isOn
+                calls.setMicrophoneCleaning(changed)
+            }
+        )) {
+            Text(L10n.text(part.title))
+                .font(.system(size: 15))
+        }
+        .tint(VerbaColor.accent)
+        .frame(minHeight: 44)
+    }
+
     private func sectionTitle(_ title: String) -> some View {
         Text(L10n.text(title))
             .font(.system(size: 11, weight: .bold))
+            .textCase(.uppercase)
             .foregroundStyle(VerbaColor.muted)
             .padding(.top, 6)
     }
@@ -788,7 +894,7 @@ struct VerbaCallLiveBanner: View {
             Image(systemName: "phone")
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.accent)
-            Text(L10n.format(call.kind == "screen" ? "%@ is sharing their screen" : "%@ started a call", call.startedByName ?? ""))
+            Text(L10n.format(call.kind == "screen" ? "%@ is sharing their screen" : "%@ started a call", calls.starterName(of: call)))
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.text)
                 .lineLimit(1)
@@ -813,6 +919,7 @@ struct VerbaCallLiveBanner: View {
 }
 
 struct VerbaCallScreen: View {
+    @Environment(ToastCenter.self) private var toasts
     private let calls = VerbaCallCenter.shared
 
     var body: some View {
@@ -828,6 +935,16 @@ struct VerbaCallScreen: View {
                 VerbaColor.callStage.ignoresSafeArea()
             }
         }
+        .overlay(alignment: .top) {
+            VStack(spacing: 8) {
+                if let toast = toasts.current {
+                    ToastView(message: toast, onAction: toasts.performAction, onDismiss: toasts.dismiss)
+                        .padding(.horizontal, 16)
+                }
+                VerbaCallCards()
+            }
+            .padding(.top, 8)
+        }
         .preferredColorScheme(.dark)
     }
 }
@@ -835,14 +952,20 @@ struct VerbaCallScreen: View {
 struct VerbaMinimisedCallBar: View {
     private let calls = VerbaCallCenter.shared
 
+    private func state(of call: VerbaActiveCall) -> String {
+        if call.isLost { return L10n.text("Connection lost") }
+        if call.isReconnecting { return L10n.text("Reconnecting…") }
+        return L10n.format("%lld in the call", call.peopleCount)
+    }
+
     var body: some View {
         if let call = calls.active, calls.isMinimised {
             Button {
                 calls.restore()
             } label: {
                 HStack(spacing: 8) {
-                    Circle().fill(VerbaColor.online).frame(width: 8, height: 8)
-                    Text(verbatim: "\(call.title) · \(L10n.format("%lld in the call", call.peopleCount)) · \(L10n.text("Back to the call"))")
+                    Circle().fill(call.isLost || call.isReconnecting ? VerbaColor.badge : VerbaColor.online).frame(width: 8, height: 8)
+                    Text(verbatim: "\(call.title) · \(state(of: call)) · \(L10n.text("Back to the call"))")
                         .font(.system(size: 13, weight: .semibold))
                         .lineLimit(1)
                 }

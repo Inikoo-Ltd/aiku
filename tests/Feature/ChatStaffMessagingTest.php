@@ -141,6 +141,10 @@ describe('staff messaging', function () {
         $second = $conversation->messages()->create(['user_id' => $this->user->id, 'body' => 'And again']);
         expect(array_values($push())[0]['unread'])->toBe($payload['unread'] + 1);
 
+        $this->otherUser->updateQuietly(['settings' => [...($this->otherUser->settings ?? []), 'chat_nicknames' => [$this->user->id => 'Boss']]]);
+        expect(array_values($push())[0]['title'])->toBe('New message from Boss');
+        $this->otherUser->updateQuietly(['settings' => Arr::except($this->otherUser->settings, 'chat_nicknames')]);
+
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['muted_at' => now()]);
         expect($push())->toBe([]);
         $conversation->participants()->updateExistingPivot($this->otherUser->id, ['muted_at' => null]);
@@ -522,6 +526,11 @@ describe('staff messaging', function () {
             actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertOk();
         }
         actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertUnprocessable();
+        foreach (glob(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)).'/*.part') as $index => $part) {
+            touch($part, now()->subMinutes($index === 0 ? 0 : \App\Actions\Chat\Staff\UploadStaffVideoChunk::IDLE_MINUTES + 1)->getTimestamp());
+        }
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertOk();
+        expect(glob(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)).'/*.part'))->toHaveCount(2);
         \Illuminate\Support\Facades\File::deleteDirectory(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)));
     });
 
@@ -706,6 +715,97 @@ describe('staff messaging', function () {
         $send(str_repeat('a', 5001))->assertUnprocessable()->assertJsonValidationErrors('body');
 
         expect($conversation->messages()->count())->toBe($before + 2);
+    });
+
+    test('a message tried again with its key is saved once; without a key, with another key, from someone else or in another chat it is another message', function () {
+        Event::fake([\App\Events\StaffMessageSent::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        Storage::fake('local');
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $group        = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id, User::factory()->create(['group_id' => $this->user->group_id])->id]]);
+        $send         = fn (array $fields, ?User $as = null, $to = null) => actingAs($as ?? $this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $to ?? $conversation), $fields);
+        $before       = $conversation->messages()->count();
+
+        $first = $send(['body' => 'Only once', 'idempotency_key' => 'pending-1'])->assertCreated()->json('data.id');
+        expect($send(['body' => 'Only once', 'idempotency_key' => 'pending-1'])->assertOk()->json('data.id'))->toBe($first)
+            ->and($conversation->messages()->count())->toBe($before + 1);
+        Event::assertDispatchedTimes(\App\Events\StaffMessageSent::class, 1);
+
+        $send(['body' => 'Only once', 'idempotency_key' => 'pending-2'])->assertCreated();
+        $send(['body' => 'Only once', 'idempotency_key' => 'pending-1'], $this->otherUser)->assertCreated();
+        $send(['body' => 'Only once'])->assertCreated();
+        $send(['body' => 'Only once'])->assertCreated();
+        expect($conversation->messages()->count())->toBe($before + 5);
+        $send(['body' => 'Only once', 'idempotency_key' => 'pending-1'], to: $group)->assertCreated();
+
+        $send(['body' => str_repeat('a', 5001), 'idempotency_key' => 'pending-3'])->assertUnprocessable();
+        $send(['body' => 'Shorter now', 'idempotency_key' => 'pending-3'])->assertCreated();
+        $send(['body' => 'x', 'idempotency_key' => 'not a key'])->assertUnprocessable()->assertJsonValidationErrors('idempotency_key');
+
+        $withFile = fn () => actingAs($this->user)->post(route('grp.chat.staff.conversations.messages.store', $conversation), ['idempotency_key' => 'pending-4', 'attachments' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('notes.txt', 'Hello')]], ['Accept' => 'application/json']);
+        $file     = $withFile()->assertCreated()->json('data.id');
+        expect($withFile()->assertOk()->json('data.id'))->toBe($file)
+            ->and($conversation->messages()->count())->toBe($before + 7);
+    });
+
+    test('a message still being saved is not saved a second time by the try that comes meanwhile', function () {
+        $target = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$this->otherUser->id]]);
+        $before = $target->messages()->count();
+        $key    = implode(':', ['staff-write-once', 'message', $this->user->id, 'staff_conversations', $target->id, 'busy']);
+        \Illuminate\Support\Sleep::fake(syncWithCarbon: true);
+        $first = Cache::lock($key.':lock', 300);
+        expect($first->get())->toBeTrue();
+
+        actingAs($this->user)->postJson(route('grp.chat.staff.conversations.messages.store', $target), ['body' => 'Busy', 'idempotency_key' => 'busy'])->assertStatus(409);
+        expect($target->messages()->count())->toBe($before);
+        $first->release();
+    });
+
+    test('the unread number counts every message in chats with people, only mentions elsewhere, and nothing muted; the list and the push agree', function () {
+        Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationRead::class]);
+        fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
+        $reader = User::factory()->create(['group_id' => $this->user->group_id, 'language_id' => $this->user->language_id]);
+        $chat   = fn (array $people, array $changes = []) => tap(\App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => $people]))->update($changes);
+        $write  = fn ($conversation, string $body, array $mentions = []) => $conversation->messages()->create(['user_id' => $this->user->id, 'body' => $body, 'mentions' => $mentions]);
+        $direct = $chat([$reader->id]);
+        $group  = $chat([$reader->id, $this->otherUser->id]);
+        $desk   = $chat([$reader->id, $this->otherUser->id], ['name' => 'Packing tips']);
+        $ops    = $chat([$reader->id, $this->otherUser->id], ['context_type' => 'Order', 'context_id' => 0, 'name' => 'SO-77']);
+        $muted  = $chat([$reader->id, User::factory()->create(['group_id' => $this->user->group_id])->id]);
+        foreach ([$direct, $group, $desk, $ops, $muted] as $conversation) {
+            $conversation->update(['last_message_at' => now()]);
+            $write($conversation, 'one');
+            $write($conversation, 'two');
+        }
+        $write($desk, 'for you', [$reader->id]);
+        $write($ops, 'for you', [$reader->id]);
+        $muted->participants()->updateExistingPivot($reader->id, ['muted_at' => now()]);
+
+        $rows = fn () => collect(actingAs($reader)->getJson(route('grp.chat.staff.conversations.index'))->assertOk()->json('data'))->pluck('badge_count', 'ulid');
+        expect($rows()->only([$direct->ulid, $group->ulid, $desk->ulid, $ops->ulid, $muted->ulid])->all())->toEqualCanonicalizing([$direct->ulid => 2, $group->ulid => 2, $desk->ulid => 1, $ops->ulid => 1, $muted->ulid => 0])
+            ->and(\App\Actions\Chat\Staff\StaffUnreadNumber::of($reader))->toBe(6)
+            ->and($rows()->sum())->toBe(6);
+    });
+
+    test('reading tells the reader\'s other apps only when something became read, and a background load reads nothing', function () {
+        Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationRead::class]);
+        $reader       = User::factory()->create(['group_id' => $this->user->group_id]);
+        $conversation = \App\Actions\Chat\Staff\StoreStaffConversation::run($this->user, ['user_ids' => [$reader->id]]);
+        $conversation->messages()->create(['user_id' => $this->user->id, 'body' => 'Hello']);
+        $messages = fn (array $query = []) => actingAs($reader)->getJson(route('grp.chat.staff.conversations.messages.index', ['staffConversation' => $conversation, ...$query]))->assertOk()->assertJsonCount(1, 'data');
+        $readAt   = fn () => $conversation->participants()->whereKey($reader->id)->first()->pivot->last_read_at;
+        $channels = fn () => Event::dispatched(\App\Events\StaffConversationRead::class)->map(fn (array $call) => collect($call[0]->broadcastOn())->map->name->all())->all();
+
+        $messages(['mark_read' => 0]);
+        expect($readAt())->toBeNull();
+        Event::assertNotDispatched(\App\Events\StaffConversationRead::class);
+
+        $messages();
+        $messages();
+        $others = 'private-grp.personal.'.$this->user->id;
+        expect($readAt())->not->toBeNull()
+            ->and($channels()[0])->toEqualCanonicalizing([$others, 'private-grp.personal.'.$reader->id])
+            ->and($channels()[1])->toBe([$others]);
     });
 
     test('empty conversation is listed only for its creator until a message is sent', function () {
@@ -1121,7 +1221,7 @@ describe('staff messaging archive', function () {
         Event::assertNotDispatched(\App\Events\StaffConversationRead::class);
     });
 
-    test('reading a conversation tells the other participants when, for their read ticks', function () {
+    test('reading a conversation tells the other participants when, for their read ticks, and the reader\'s own other apps', function () {
         Event::fake([\App\Events\StaffMessageSent::class, \App\Events\StaffConversationRead::class]);
         fakeActionJobs(\App\Actions\Chat\Staff\TranslateStaffMessage::class);
         $other = User::where('group_id', $this->user->group_id)->where('id', '!=', $this->user->id)->first()
@@ -1136,7 +1236,9 @@ describe('staff messaging archive', function () {
 
             return $event->conversation->is($conversation)
                 && $event->broadcastWith()['user_id'] === $other->id
-                && $channels === ['private-grp.personal.'.$this->user->id];
+                && in_array('private-grp.personal.'.$this->user->id, $channels, true)
+                && in_array('private-grp.personal.'.$other->id, $channels, true)
+                && count($channels) === 2;
         });
 
         $participants = collect((new \App\Http\Resources\Chat\StaffConversationResource($conversation->fresh()->load('participants')))->resolve()['participants']);

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\UI;
 
+use App\Models\Chat\StaffCallInvite;
 use Illuminate\Support\Str;
 use App\Actions\OrgAction;
 use App\InertiaTable\InertiaTable;
@@ -96,7 +97,8 @@ class IndexStaffCalls extends OrgAction
 
         $query = StaffCall::where('staff_calls.group_id', $user->group_id)
             ->whereNotNull('ended_at')
-            ->where('started_at', '>', $since ?? now()->subDays(self::MISSED_WITHOUT_SEEN_DAYS))
+            ->where(fn ($recent) => $recent->where('started_at', '>', $since ?? now()->subDays(self::MISSED_WITHOUT_SEEN_DAYS))
+                ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)->where('missed_at', '>', $since ?? now()->subDays(self::MISSED_WITHOUT_SEEN_DAYS))))
             ->where(fn ($member) => $member->whereHas('conversation.participants', fn ($people) => $people->where('users.id', $user->id))
                 ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)));
 
@@ -104,14 +106,26 @@ class IndexStaffCalls extends OrgAction
     }
 
     /**
-     * A call rang this person and they never picked up: missed, or the caller gave up before anyone answered.
+     * A call rang this person and they never picked up: missed, or the caller gave up before anyone answered. Someone who
+     * was in the call, left and did not answer when called back missed that ring too.
      */
     private function missedBy($query, User $user)
     {
-        return $query->whereDoesntHave('users', fn ($people) => $people->where('users.id', $user->id))
-            ->where(fn ($missed) => $missed
-                ->where(fn ($direct) => $direct->where('started_by_user_id', '!=', $user->id)->whereIn('outcome', ['missed', 'cancelled']))
-                ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)->whereNull('declined_at')->whereNotNull('missed_at')));
+        return $query->where(fn ($missed) => $missed
+            ->where(fn ($direct) => $direct->where('started_by_user_id', '!=', $user->id)->whereIn('outcome', ['missed', 'cancelled'])
+                ->whereDoesntHave('users', fn ($people) => $people->where('users.id', $user->id)))
+            ->orWhereHas('invites', fn ($invites) => $invites->where('user_id', $user->id)->whereNull('declined_at')->whereNotNull('missed_at')
+                ->whereNotExists(fn ($joined) => $joined->from('staff_call_participants as mine')
+                    ->whereColumn('mine.staff_call_id', 'staff_call_invites.staff_call_id')
+                    ->where('mine.user_id', $user->id)
+                    ->where(fn ($later) => $later->whereNull('mine.left_at')->orWhereColumn('mine.left_at', '>', 'staff_call_invites.rung_at')))));
+    }
+
+    private function missedCallBack(StaffCall $call, ?StaffCallInvite $invite, User $user): bool
+    {
+        $leftAt = $call->users->firstWhere('id', $user->id)?->pivot->left_at;
+
+        return $invite?->missed_at !== null && $invite->declined_at === null && $leftAt !== null && Carbon::parse($leftAt)->lte($invite->rung_at);
     }
 
     /**
@@ -130,6 +144,7 @@ class IndexStaffCalls extends OrgAction
             $call->ended_at === null                                     => 'live',
             $myInvite && !$joined && $myInvite->declined_at !== null     => 'declined',
             $myInvite && !$joined                                        => 'missed',
+            $joined && $this->missedCallBack($call, $myInvite, $user)     => 'missed',
             $call->outcome === 'answered'                                => 'answered',
             !$isOutgoing && in_array($call->outcome, ['missed', 'cancelled']) => 'missed',
             $isOutgoing && $call->outcome === 'missed'                   => 'no_answer',

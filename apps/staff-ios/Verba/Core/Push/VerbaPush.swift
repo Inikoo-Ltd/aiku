@@ -60,16 +60,57 @@ final class VerbaPush: NSObject {
         try? await api.registerPushToken(token, appVersion: InstalledAppVersion.current().name)
     }
 
+    func forgetSignedInPerson() {
+        opened = nil
+        setSignedIn(false)
+        let center = UNUserNotificationCenter.current()
+        center.removeAllDeliveredNotifications()
+        center.removeAllPendingNotificationRequests()
+        showOnIcon(unread: 0)
+    }
+
     private func showsInFront(_ message: VerbaPushMessage) -> Bool {
         guard isSignedIn, message.isVerba, !message.isCall else { return false }
-        guard let ulid = message.conversationULID, let screen = CurrentScreen.name else { return true }
-        return !screen.contains(ulid)
+        let store = VerbaStore.shared
+        guard VerbaSettings.shared.quietUntil(in: store.scheduleTimeZone) == nil else { return false }
+        guard let chatID = store.chatID(for: message) else { return true }
+        let isOnScreen = message.isInThread ? store.isThreadOnScreen(message.threadTS, in: chatID) : store.isOnScreen(chatID)
+        return !isOnScreen && store.chat(chatID)?.isMuted != true
     }
 
     private func presentation(of message: VerbaPushMessage) -> UNNotificationPresentationOptions {
+        if isSignedIn, message.isCall {
+            Task { await VerbaCallCenter.shared.refreshLive() }
+        }
         guard showsInFront(message), VerbaSettings.shared.showsPopUps else { return [] }
         VerbaPopUpSound.play(VerbaSettings.shared.popUpSound)
         return [.banner, .list]
+    }
+
+    func clearDelivered(for chatID: String) {
+        clearDelivered { message in VerbaStore.shared.chatID(for: message) == chatID }
+    }
+
+    func clearDeliveredAndRead(shownBefore: Date) {
+        clearDelivered(shownBefore: shownBefore) { message in
+            guard !message.isInThread, let chatID = VerbaStore.shared.chatID(for: message), let chat = VerbaStore.shared.chat(chatID) else { return false }
+            return chat.unread == 0
+        }
+    }
+
+    private func clearDelivered(shownBefore: Date = .distantFuture, where isDone: @escaping @MainActor (VerbaPushMessage) -> Bool) {
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let delivered = await center.deliveredNotifications()
+            let identifiers = delivered
+                .filter { notification in
+                    let message = VerbaPushMessage(userInfo: notification.request.content.userInfo)
+                    return notification.date < shownBefore && message.isVerba && !message.isCall && isDone(message)
+                }
+                .map(\.request.identifier)
+            guard !identifiers.isEmpty else { return }
+            center.removeDeliveredNotifications(withIdentifiers: identifiers)
+        }
     }
 
     func showOnIcon(unread: Int) {

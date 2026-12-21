@@ -24,10 +24,17 @@ class VerbaPhoneMemory(context: Context) {
         get() = preferences.getString(SEEN_RELEASE_KEY, null)
         set(value) = preferences.edit { putString(SEEN_RELEASE_KEY, value) }
 
+    var meetingCodes: Set<String>
+        get() = preferences.getStringSet(MEETING_CODES_KEY, null).orEmpty().toSet()
+        set(value) = preferences.edit { putStringSet(MEETING_CODES_KEY, value) }
+
+    fun forgetPerson() = preferences.edit { remove(SIDEBAR_THEME_KEY) }
+
     private companion object {
         const val PREFERENCES = "aiku_verba"
         const val SIDEBAR_THEME_KEY = "sidebar_theme"
         const val SEEN_RELEASE_KEY = "seen_release"
+        const val MEETING_CODES_KEY = "my_meeting_codes"
     }
 }
 

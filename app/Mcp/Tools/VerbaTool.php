@@ -16,6 +16,7 @@ use App\Actions\Chat\Staff\Slack\GetSlackChannelMessages;
 use App\Actions\Chat\Staff\Slack\GetSlackChannelUnreadCounts;
 use App\Actions\Chat\Staff\UI\ShowStaffSlackChannels;
 use App\Models\Chat\SlackChannel;
+use App\Models\Chat\SlackMessage;
 use App\Models\Chat\StaffConversation;
 use App\Models\Chat\StaffMessage;
 use App\Models\SysAdmin\User;
@@ -277,7 +278,7 @@ class VerbaTool extends Tool
      */
     private function file(array $file): array
     {
-        $isVoice = str_starts_with($file['name'], 'voice-message-');
+        $isVoice = SlackMessage::isVoiceFileName((string) $file['name']);
 
         return array_filter([
             'name'  => $file['name'],

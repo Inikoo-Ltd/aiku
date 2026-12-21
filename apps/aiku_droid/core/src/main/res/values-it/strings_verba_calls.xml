@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">Sblocca la riunione</string>
     <string name="verba_call_unpin">Sblocca</string>
     <string name="verba_call_waiting_title">In attesa di entrare</string>
+    <string name="verba_call_moved">Ti sei unito a questa chiamata altrove, quindi si è spostata lì.</string>
+    <string name="verba_call_answering_leaves">Rispondendo si esce dalla chiamata in corso.</string>
+    <string name="verba_call_waiting_for_person">In attesa che %1$s torni…</string>
+    <string name="verba_call_dropped">La chiamata si è interrotta. Rientra per continuare.</string>
+    <string name="verba_call_unreachable">Verba non è riuscito a raggiungere la chiamata. Controlla la connessione, poi rientra.</string>
+    <string name="verba_call_rejoin">Rientra</string>
+    <string name="verba_call_back_to">Torna alla chiamata</string>
+    <string name="verba_call_dismiss">Ignora</string>
+    <string name="verba_call_person_calling">%1$s La sta chiamando</string>
+    <string name="verba_call_person_calling_meeting">%1$s ti chiama in una riunione</string>
+    <string name="verba_call_person_started">%1$s ha avviato una chiamata</string>
+    <string name="verba_call_microphone">Microfono</string>
+    <string name="verba_call_noise_removal">Soppressione del rumore</string>
+    <string name="verba_call_echo_removal">Cancellazione dell\'eco</string>
+    <string name="verba_call_automatic_volume">Volume automatico</string>
+    <string name="verba_call_lock_note">Gli ospiti in attesa vengono respinti e nessun altro può chiedere di partecipare. I colleghi possono ancora partecipare.</string>
+    <string name="verba_call_locked_note">Bloccata: nessun altro può chiedere di partecipare. I colleghi possono ancora partecipare.</string>
+    <string name="verba_call_camera_failed">Impossibile avviare la fotocamera. Potrebbe essere in uso da un\'altra app.</string>
 </resources>

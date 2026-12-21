@@ -25,6 +25,7 @@ class VerbaFoundationTest {
                 VerbaConversation(ulid = "b", type = "group", contextType = "DeliveryNote", unreadCount = 3),
                 VerbaConversation(ulid = "c", type = "group", team = VerbaTeam()),
                 VerbaConversation(ulid = "d", type = "group", unreadCount = 1, isMuted = true),
+                VerbaConversation(ulid = "f", type = "group", name = "Packing", unreadCount = 5, badgeCount = 2),
                 VerbaConversation(ulid = "e", type = "dm", myLeftAt = "2026-12-01T00:00:00Z"),
             ),
             desks = VerbaSlackDesks(
@@ -34,12 +35,12 @@ class VerbaFoundationTest {
         )
 
         assertEquals(listOf("b"), hub.opsConversations.map { it.ulid })
-        assertEquals(listOf("a", "c"), hub.verbConversations.map { it.ulid })
-        assertEquals(listOf("d"), hub.deskConversations.map { it.ulid })
+        assertEquals(listOf("a", "d"), hub.verbConversations.map { it.ulid })
+        assertEquals(listOf("c", "f"), hub.deskConversations.map { it.ulid })
         assertEquals(listOf(1L), hub.deskChannels.map { it.id })
-        assertEquals(1, hub.unreadOps)
-        assertEquals(2, hub.unreadVerbs)
-        assertEquals(4, hub.unreadChats)
+        assertEquals(0, hub.unreadOps)
+        assertEquals(6, hub.unreadVerbs)
+        assertEquals(3, hub.unreadDesks)
         assertEquals("Pri", hub.nameOf(2, "Priya Shah"))
         assertEquals("Tom Novak", hub.nameOf(3, "Tom Novak"))
     }
@@ -59,10 +60,45 @@ class VerbaFoundationTest {
     fun `a coworker is online while active in the last fifteen minutes or in Slack`() {
         val now = 10_000L
 
-        assertTrue(VerbaCoworker(id = 1, lastActiveAt = now - 60).isOnline(now))
-        assertFalse(VerbaCoworker(id = 1, lastActiveAt = now - 16 * 60).isOnline(now))
-        assertTrue(VerbaCoworker(id = 1, isSlackActive = true).isOnline(now))
-        assertFalse(VerbaCoworker(id = 1).isOnline(now))
+        assertEquals(VerbaPresence.Active, VerbaCoworker(id = 1, lastActiveAt = now - 60).presence(now))
+        assertEquals(VerbaPresence.Offline, VerbaCoworker(id = 1, lastActiveAt = now - 16 * 60).presence(now))
+        assertEquals(VerbaPresence.Active, VerbaCoworker(id = 1, isSlackActive = true).presence(now))
+        assertEquals(VerbaPresence.Offline, VerbaCoworker(id = 1).presence(now))
+    }
+
+    @Test
+    fun `do not disturb shows its own mark until it ends, also for someone who is active`() {
+        val now = java.time.Instant.parse("2026-12-21T10:00:00Z").epochSecond
+        val quiet = io.aiku.droid.data.api.VerbaJson.json.decodeFromString<VerbaCoworker>("""{"id":1,"last_active_at":$now,"quiet_until":"2026-12-21T11:00:00+00:00"}""")
+
+        assertEquals(VerbaPresence.Quiet, quiet.presence(now))
+        assertEquals(VerbaPresence.Active, quiet.copy(lastActiveAt = now + 3_600).presence(now + 3_601))
+        assertEquals(VerbaPresence.Active, quiet.copy(quietUntil = null).presence(now))
+        assertEquals(VerbaPresence.Quiet, VerbaProfileCard(quietUntil = "2099-12-31T00:00:00Z").presence(now))
+    }
+
+    @Test
+    fun `the last person's data is cleared at sign out and when someone else signs in, never for the same person`() {
+        val change = PersonChange()
+
+        assertFalse(change.leavesSomeone(3))
+        assertFalse(change.leavesSomeone(3))
+        assertTrue(change.leavesSomeone(4))
+        assertTrue(change.leavesSomeone(null))
+        assertFalse(change.leavesSomeone(4))
+        assertTrue(PersonChange().leavesSomeone(null))
+    }
+
+    @Test
+    fun `each person has their own screens' memory and signing out empties it`() {
+        val stores = io.aiku.droid.ui.app.PersonStores()
+        val first = stores.ownerFor(3)
+
+        assertTrue(first === stores.ownerFor(3))
+        assertFalse(first === stores.ownerFor(4))
+        val again = stores.ownerFor(4)
+        stores.forget()
+        assertFalse(again === stores.ownerFor(4))
     }
 
     @Test

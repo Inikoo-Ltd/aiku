@@ -173,7 +173,7 @@ onBeforeUnmount(stopPolling)
             </template>
 
             <template v-else-if="stage === 'left'">
-                <p class="text-sm text-gray-600">{{ ctrans("You left the meeting.") }}</p>
+                <p class="text-sm text-gray-600">{{ store.hasMoved ? ctrans("You joined this call somewhere else, so it moved there.") : ctrans("You left the meeting.") }}</p>
                 <Button v-if="meeting.is_open" type="tertiary" :label="ctrans('Join again')" @click="stage = 'start'">
                     <template #icon><FontAwesomeIcon icon="fal fa-door-open" fixed-width aria-hidden="true" /></template>
                 </Button>
@@ -230,7 +230,7 @@ onBeforeUnmount(stopPolling)
     </GrpAuth>
 
     <div v-else class="min-h-screen bg-gray-950">
-        <StaffCallPanel v-if="store.active" :key="store.active.call.ulid" :join="store.active" start-expanded standalone />
+        <StaffCallPanel v-if="store.active" :key="store.active.token" :join="store.active" start-expanded standalone />
     </div>
 
     <StaffCallCameraCheck v-if="is_colleague" />

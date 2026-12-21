@@ -32,7 +32,11 @@ struct VerbaChatListView: View {
                         router.open(VerbaRoute.search)
                     }
                     VerbaIconButton(systemName: "envelope.open", label: "Mark all as read") {
-                        store.markAllRead(store.chats(in: section).map(\.id))
+                        Task {
+                            if let problem = await store.markAllRead(in: section) {
+                                toasts.show(problem, tone: .danger)
+                            }
+                        }
                     }
                     if section != .ops {
                         if section == .desks {
@@ -219,9 +223,9 @@ struct VerbaChatListView: View {
                     .font(.system(size: 13))
                     .foregroundStyle(VerbaColor.sidebarFaint)
             } else if chat.hasMention {
-                VerbaCountBadge(count: 0, isMention: true)
-            } else if chat.unread > 0 {
-                VerbaCountBadge(count: chat.unread)
+                VerbaCountBadge(count: chat.badgeCount, isMention: true)
+            } else if chat.badgeCount > 0 {
+                VerbaCountBadge(count: chat.badgeCount)
             }
         }
         .padding(.horizontal, 8)
@@ -282,7 +286,6 @@ struct VerbaChatListView: View {
     }
 
     private func open(_ chat: VerbaChat) {
-        store.markRead(chat.id)
         router.open(VerbaRoute.chat(id: chat.id))
     }
 
@@ -295,6 +298,10 @@ struct VerbaChatListView: View {
             }
         case .group where chat.imageURL != nil:
             VerbaDeskPhoto(name: chat.title, url: chat.imageURL, size: 20)
+        case .group where chat.isNamedGroup:
+            Image(systemName: "lock")
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.sidebarFaint)
         case .group:
             Text(verbatim: "\(chat.memberCount)")
                 .font(.system(size: 13, weight: .bold))
@@ -323,7 +330,7 @@ struct VerbaChatListView: View {
             tabs.showsStatus = true
         } label: {
             HStack(spacing: 8) {
-                Circle().fill(VerbaColor.online).frame(width: 8, height: 8)
+                Circle().fill(store.me.isQuiet ? VerbaColor.quiet : VerbaColor.online).frame(width: 8, height: 8)
                 Text(verbatim: store.me.status ?? L10n.text("Set a status"))
                     .font(.system(size: 13))
                     .foregroundStyle(VerbaColor.sidebarText)
@@ -355,8 +362,12 @@ struct VerbaChatListView: View {
             }
             if chat.unread > 0 || chat.hasMention || (chat.ulid == nil && chat.slackChannelID == nil) {
                 VerbaSheetRow(systemImage: "envelope.open", title: "Mark as read") {
-                    store.markRead(chat.id)
                     actionsChat = nil
+                    Task {
+                        if let problem = await store.markAsRead(chat.id) {
+                            toasts.show(problem, tone: .danger)
+                        }
+                    }
                 }
             } else {
                 VerbaSheetRow(systemImage: "envelope.badge", title: "Mark as unread") {
@@ -377,9 +388,11 @@ struct VerbaChatListView: View {
                     }
                 }
             }
-            VerbaSheetRow(systemImage: chat.isMuted ? "bell" : "bell.slash", title: chat.isMuted ? "Unmute" : "Mute") {
-                store.toggleMute(chat.id)
-                actionsChat = nil
+            if chat.canMute {
+                VerbaSheetRow(systemImage: chat.isMuted ? "bell" : "bell.slash", title: chat.isMuted ? "Unmute" : "Mute") {
+                    store.toggleMute(chat.id)
+                    actionsChat = nil
+                }
             }
             if chat.ulid != nil || chat.slackChannelID != nil {
                 VerbaSheetRow(systemImage: "paintpalette", title: "Wallpaper for this chat") {

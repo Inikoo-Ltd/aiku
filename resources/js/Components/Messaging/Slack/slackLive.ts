@@ -12,6 +12,7 @@ import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessa
 export interface SlackLiveEvent {
     channel_id: number
     is_direct?: boolean
+    in_thread?: boolean
     kind: "new" | "changed" | "deleted" | "reaction" | "pin"
     ts: string
     user_id?: number | null
@@ -24,7 +25,27 @@ export interface SlackLiveEvent {
 const SLACK_LIVE_EVENT = ".slack-message"
 const listeners = new Map<string, number>()
 
+/** The Slack chats and threads on this page, for not alerting about what the person is looking at. */
+export const openSlackPlaces = ref<string[]>([])
+export const slackPlace = (channelId: number, threadTs?: string | null) => `slack:${channelId}${threadTs ? `:${threadTs}` : ""}`
+
+export const useOpenSlackPlace = (place: () => string | null) => {
+    let shown: string | null = null
+    const leave = () => {
+        const index = shown === null ? -1 : openSlackPlaces.value.indexOf(shown)
+        if (index !== -1) openSlackPlaces.value = openSlackPlaces.value.filter((_, at) => at !== index)
+        shown = null
+    }
+    watch(place, (next) => {
+        leave()
+        shown = next
+        if (next) openSlackPlaces.value = [...openSlackPlaces.value, next]
+    }, { immediate: true })
+    onUnmounted(leave)
+}
+
 export const slackReloads = ref(0)
+export const slackCatchUps = ref(0)
 
 export const reloadSlack = (only: string[]) =>
     router.reload({
@@ -37,6 +58,16 @@ export const reloadSlack = (only: string[]) =>
 
 export const myReactions = (reactors: Record<string, number[]> | undefined, userId: number | null | undefined): string[] =>
     Object.entries(reactors ?? {}).filter(([, ids]) => userId != null && ids.includes(userId)).map(([name]) => name)
+
+const holdsMention = (value: unknown, userId: number): boolean => {
+    if (Array.isArray(value)) return value.some((item) => holdsMention(item, userId))
+    if (!value || typeof value !== "object") return false
+    const node = value as Record<string, unknown>
+    if (node.type === "user" && node.user_id === userId) return true
+    if (node.type === "broadcast" && (node.range === "here" || node.range === "channel")) return true
+    return Object.values(node).some((child) => typeof child === "object" && holdsMention(child, userId))
+}
+export const mentionsMe = (message: SlackStreamMessage | null | undefined, userId: number | null | undefined) => !!message && userId != null && holdsMention(message.nodes, userId)
 
 export const isInSlackStream = (message: SlackStreamMessage) => !message.thread_ts || message.thread_ts === message.ts || message.is_broadcast
 

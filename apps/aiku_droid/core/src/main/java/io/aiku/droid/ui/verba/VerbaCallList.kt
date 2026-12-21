@@ -227,7 +227,7 @@ private fun VerbaLiveCallCard(live: VerbaLiveCall, hub: VerbaHubState) {
     val colors = LocalAikuColors.current
     val navigator = LocalAppNavigator.current
     val shape = RoundedCornerShape(12.dp)
-    val title = live.conversationName?.takeIf { it.isNotBlank() } ?: live.startedByName.orEmpty()
+    val title = hub.nameOf(null, live.conversationName?.takeIf { it.isNotBlank() } ?: live.startedByName.orEmpty())
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -252,10 +252,10 @@ private fun VerbaLiveCallCard(live: VerbaLiveCall, hub: VerbaHubState) {
                 color = colors.textSecondary,
             )
         }
-        live.conversationUlid?.let { ulid ->
+        live.conversationUlid.orEmpty().let { ulid ->
             AikuButton(
                 text = stringResource(R.string.verba_calls_rejoin),
-                onClick = { navigator.open(VerbaCallRoute(callId = 0, conversationUlid = ulid, title = title, isVideo = live.isVideo, callUlid = live.ulid)) },
+                onClick = { navigator.open(VerbaCallRoute(callId = 0, conversationUlid = ulid, title = title, isVideo = live.isVideo, callUlid = live.ulid, isMeeting = ulid.isEmpty())) },
                 style = ButtonStyle.Finish,
                 height = 40.dp,
             )
@@ -315,6 +315,7 @@ private fun VerbaCallRowItem(call: VerbaCallRow, hub: VerbaHubState) {
 @Composable
 fun VerbaCallSummaryScreen(callUlid: String, fallbackTitle: String) {
     val client = LocalVerbaClient.current
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     var summary by remember { mutableStateOf<VerbaCallSummary?>(null) }
     var problem by remember { mutableStateOf<GoodsOutProblem?>(null) }
     var isLoading by remember { mutableStateOf(true) }
@@ -366,7 +367,7 @@ fun VerbaCallSummaryScreen(callUlid: String, fallbackTitle: String) {
     }
 
     AppScreen(
-        header = { AppHeader(title = summary?.call?.title?.ifBlank { null } ?: fallbackTitle, kicker = stringResource(R.string.verba_summary_title)) },
+        header = { AppHeader(title = summary?.call?.title?.ifBlank { null }?.let { hub.nameOf(null, it) } ?: fallbackTitle, kicker = stringResource(R.string.verba_summary_title)) },
         activeTab = MainTab.Verba,
         contentPadding = PaddingValues(16.dp),
         refresh = PullRefresh(isRefreshing = isLoading && summary != null, onRefresh = { attempt += 1 }),
@@ -414,6 +415,7 @@ private data class VerbaTranslateAction(
 @Composable
 private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaRecordingTranslation?, translate: VerbaTranslateAction?) {
     val colors = LocalAikuColors.current
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val summaryText = translation?.summary ?: recording.summaryText
     val decisions = translation?.decisions ?: recording.decisions
     val actionItems = translation?.actionItems ?: recording.actionItems
@@ -424,7 +426,7 @@ private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaR
         modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape).padding(14.dp),
     ) {
         Text(
-            text = listOfNotNull(VerbaTime.clockOf(recording.startedAt).ifBlank { null }, recording.startedBy).joinToString(" · "),
+            text = listOfNotNull(VerbaTime.clockOf(recording.startedAt).ifBlank { null }, recording.startedBy?.let { hub.nameOf(null, it) }).joinToString(" · "),
             fontSize = 12.sp,
             color = colors.textSecondary,
         )
@@ -432,6 +434,9 @@ private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaR
             recording.status == "failed" -> Text(text = stringResource(R.string.verba_summary_none), color = colors.textSecondary)
             summaryText.isNullOrBlank() -> Text(text = stringResource(R.string.verba_summary_pending), color = colors.textSecondary)
             else -> Text(text = summaryText.orEmpty(), fontSize = 15.sp, color = colors.text)
+        }
+        recording.keptAudioUrl?.let { url ->
+            VerbaAudioPlayer(id = "recording-${recording.ulid}", url = url, totalSeconds = recording.durationSeconds ?: 0L, textColour = colors.text, modifier = Modifier.fillMaxWidth(), isKept = false)
         }
         if (decisions.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_decisions))
@@ -455,14 +460,14 @@ private fun VerbaRecordingSummary(recording: VerbaRecording, translation: VerbaR
         }
         if (recording.people.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_people))
-            Text(text = recording.people.joinToString { it.name }, fontSize = 14.sp, color = colors.textSecondary)
+            Text(text = recording.people.joinToString { if (it.isGuest) it.name else hub.nameOf(it.id, it.name) }, fontSize = 14.sp, color = colors.textSecondary)
         }
         if (transcript.isNotEmpty()) {
             GroupLabel(text = stringResource(R.string.verba_summary_transcript))
             transcript.forEach { line ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text = formatClockSeconds(line.at), fontSize = 12.sp, color = colors.textTertiary)
-                    Text(text = "${line.speaker}: ${line.text}", fontSize = 14.sp, color = colors.text, modifier = Modifier.weight(1f))
+                    Text(text = "${hub.nameOf(null, line.speaker)}: ${line.text}", fontSize = 14.sp, color = colors.text, modifier = Modifier.weight(1f))
                 }
             }
         }

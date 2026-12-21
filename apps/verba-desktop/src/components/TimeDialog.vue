@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from "vue"
-import { inputDateTime, inAnHour } from "../state/localTime"
+import { dateFromInput, inputDateTime, inAnHour } from "../state/localTime"
 import { t } from "../i18n"
 
 const props = defineProps<{ title: string, actionLabel: string, initial?: Date }>()
@@ -11,8 +11,8 @@ const minimum = inputDateTime(new Date())
 const problem = ref<string | null>(null)
 
 function choose() {
-    const date = new Date(value.value)
-    if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+    const date = dateFromInput(value.value)
+    if (!date || date.getTime() <= Date.now()) {
         problem.value = t("Pick a time in the future.")
         return
     }

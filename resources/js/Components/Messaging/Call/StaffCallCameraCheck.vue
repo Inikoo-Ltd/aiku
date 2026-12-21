@@ -129,10 +129,10 @@ onBeforeUnmount(() => {
                 <Button type="tertiary" class="shrink-0" :label="ctrans('Cancel')" @click="visible = false">
                     <template #icon><FontAwesomeIcon icon="fal fa-times" class="text-red-500" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="tertiary" class="shrink-0" :label="ctrans('Join without camera')" @click="join(false)">
+                <Button type="tertiary" class="shrink-0" v-if="!store.cameraCheck?.isInCall" :label="ctrans('Join without camera')" @click="join(false)">
                     <template #icon><FontAwesomeIcon icon="fal fa-video-slash" fixed-width aria-hidden="true" /></template>
                 </Button>
-                <Button type="primary" full :label="ctrans('Join with camera')" :disabled="cameraState !== 'on' || backgroundFailed || callBackground.isApplying" @click="join(true)">
+                <Button type="primary" full :label="store.cameraCheck?.isInCall ? ctrans('Turn camera on') : ctrans('Join with camera')" :disabled="cameraState !== 'on' || backgroundFailed || callBackground.isApplying" @click="join(true)">
                     <template #icon><FontAwesomeIcon icon="fal fa-video" fixed-width aria-hidden="true" /></template>
                 </Button>
             </div>

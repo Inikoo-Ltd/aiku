@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">解锁会议</string>
     <string name="verba_call_unpin">取消置顶</string>
     <string name="verba_call_waiting_title">等待加入</string>
+    <string name="verba_call_moved">你在别处加入了此通话，所以通话已转到那里。</string>
+    <string name="verba_call_answering_leaves">接听将退出当前通话。</string>
+    <string name="verba_call_waiting_for_person">正在等待 %1$s 回来…</string>
+    <string name="verba_call_dropped">通话已中断。请重新加入以继续。</string>
+    <string name="verba_call_unreachable">Verba 无法连接到通话。请检查网络连接，然后重新加入。</string>
+    <string name="verba_call_rejoin">重新加入</string>
+    <string name="verba_call_back_to">返回通话</string>
+    <string name="verba_call_dismiss">忽略</string>
+    <string name="verba_call_person_calling">%1$s 正在呼叫您</string>
+    <string name="verba_call_person_calling_meeting">%1$s 正在邀请你加入会议</string>
+    <string name="verba_call_person_started">%1$s 发起了通话</string>
+    <string name="verba_call_microphone">麦克风</string>
+    <string name="verba_call_noise_removal">噪音抑制</string>
+    <string name="verba_call_echo_removal">回声消除</string>
+    <string name="verba_call_automatic_volume">自动音量</string>
+    <string name="verba_call_lock_note">正在等待的访客会被拒绝，新的人也无法申请加入。同事仍可加入。</string>
+    <string name="verba_call_locked_note">已锁定：新人无法申请加入。同事仍可加入。</string>
+    <string name="verba_call_camera_failed">无法启动摄像头。它可能正被其他应用使用。</string>
 </resources>

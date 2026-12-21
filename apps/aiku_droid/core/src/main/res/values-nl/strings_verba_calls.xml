@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">Vergadering ontgrendelen</string>
     <string name="verba_call_unpin">Losmaken</string>
     <string name="verba_call_waiting_title">Wachten om deel te nemen</string>
+    <string name="verba_call_moved">Je bent ergens anders aan dit gesprek deelgenomen, dus het is daarheen verplaatst.</string>
+    <string name="verba_call_answering_leaves">Als u opneemt, verlaat u uw huidige gesprek.</string>
+    <string name="verba_call_waiting_for_person">Wachten tot %1$s terugkomt…</string>
+    <string name="verba_call_dropped">Het gesprek is weggevallen. Neem opnieuw deel om verder te gaan.</string>
+    <string name="verba_call_unreachable">Verba kon het gesprek niet bereiken. Controleer je verbinding en doe opnieuw mee.</string>
+    <string name="verba_call_rejoin">Opnieuw deelnemen</string>
+    <string name="verba_call_back_to">Terug naar het gesprek</string>
+    <string name="verba_call_dismiss">Sluiten</string>
+    <string name="verba_call_person_calling">%1$s belt je</string>
+    <string name="verba_call_person_calling_meeting">%1$s belt je voor een vergadering</string>
+    <string name="verba_call_person_started">%1$s is een gesprek gestart</string>
+    <string name="verba_call_microphone">Microfoon</string>
+    <string name="verba_call_noise_removal">Ruisonderdrukking</string>
+    <string name="verba_call_echo_removal">Echo-onderdrukking</string>
+    <string name="verba_call_automatic_volume">Automatisch volume</string>
+    <string name="verba_call_lock_note">Wachtende gasten worden geweigerd en niemand nieuw kan vragen om deel te nemen. Collega’s kunnen nog steeds deelnemen.</string>
+    <string name="verba_call_locked_note">Vergrendeld: niemand nieuw kan vragen om deel te nemen. Collega’s kunnen nog steeds deelnemen.</string>
+    <string name="verba_call_camera_failed">De camera kon niet worden gestart. Mogelijk wordt hij door een andere app gebruikt.</string>
 </resources>

@@ -264,4 +264,9 @@
     <string name="verba_format_code">Cod</string>
     <string name="verba_format_code_block">Bloc de cod</string>
     <string name="verba_mention_someone">Menționează pe cineva</string>
+    <string name="verba_desk_change_description">Schimbă descrierea</string>
+    <string name="verba_desk_description_changed">Descriere schimbată</string>
+    <string name="verba_ops_closed_title">Conectați-vă contul Slack la Verba pentru a folosi V·Ops</string>
+    <string name="verba_ops_closed_body">Mesajele și butoanele de sarcini se deschid din nou imediat ce vă conectați. Durează un minut.</string>
+    <string name="verba_team_votes_refused">Câștigat, dar nu a putut fi aplicat</string>
 </resources>

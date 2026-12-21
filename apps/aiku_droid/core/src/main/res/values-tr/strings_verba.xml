@@ -202,6 +202,7 @@
     <string name="verba_dnd_8h">8 saat</string>
     <string name="verba_dnd_off">Kapalı</string>
     <string name="verba_dnd_off_note">Bildirimler açık</string>
+    <string name="verba_dnd_person_until">%1$s saatine kadar rahatsız etme</string>
     <string name="verba_dnd_turned_off">Bildirimler açık</string>
     <string name="verba_dnd_turned_on">Bildirimler duraklatıldı</string>
     <string name="verba_dnd_until">Bildirimler %1$s saatine kadar duraklatıldı</string>

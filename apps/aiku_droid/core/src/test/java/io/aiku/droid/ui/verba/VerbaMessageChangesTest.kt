@@ -245,7 +245,7 @@ class VerbaMessageChangesTest {
 
         val note = VerbaSlackRules.voiceNoteOf(recording, LocalDateTime.of(2026, 12, 14, 9, 5, 7))
 
-        assertEquals("voice-note-20261214-090507.m4a", note.name)
+        assertEquals("voice-message-2026-12-14-090507.m4a", note.name)
         assertEquals("audio/mp4", note.mimeType)
     }
 

@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">会議のロックを解除</string>
     <string name="verba_call_unpin">固定を解除</string>
     <string name="verba_call_waiting_title">参加待ち</string>
+    <string name="verba_call_moved">別の場所でこの通話に参加したため、そちらに移りました。</string>
+    <string name="verba_call_answering_leaves">応答すると、現在の通話から退出します。</string>
+    <string name="verba_call_waiting_for_person">%1$sさんが戻るのを待っています…</string>
+    <string name="verba_call_dropped">通話が切れました。再参加して続けてください。</string>
+    <string name="verba_call_unreachable">Verba が通話に接続できませんでした。接続を確認してから再参加してください。</string>
+    <string name="verba_call_rejoin">再参加</string>
+    <string name="verba_call_back_to">通話に戻る</string>
+    <string name="verba_call_dismiss">閉じる</string>
+    <string name="verba_call_person_calling">%1$sから着信です</string>
+    <string name="verba_call_person_calling_meeting">%1$sさんが会議に呼び出しています</string>
+    <string name="verba_call_person_started">%1$s が通話を開始しました</string>
+    <string name="verba_call_microphone">マイク</string>
+    <string name="verba_call_noise_removal">ノイズ抑制</string>
+    <string name="verba_call_echo_removal">エコー除去</string>
+    <string name="verba_call_automatic_volume">自動音量</string>
+    <string name="verba_call_lock_note">待機中のゲストは参加を断られ、新しい人は参加をリクエストできなくなります。同僚は引き続き参加できます。</string>
+    <string name="verba_call_locked_note">ロック中：新しい人は参加をリクエストできません。同僚は引き続き参加できます。</string>
+    <string name="verba_call_camera_failed">カメラを起動できませんでした。別のアプリが使用している可能性があります。</string>
 </resources>

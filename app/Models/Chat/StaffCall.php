@@ -274,13 +274,14 @@ class StaffCall extends Model
     }
 
     /**
-     * The people the call must not ring for: those on do not disturb now.
+     * The people the call must not ring for: those on do not disturb now, also once it is answered, since people can
+     * still be called into it and hear that their meeting started.
      *
      * @return array<int, int>
      */
     private function silencedUserIds(): array
     {
-        if ($this->ended_at || $this->answered_at) {
+        if ($this->ended_at) {
             return [];
         }
 
@@ -311,6 +312,7 @@ class StaffCall extends Model
             'is_direct'          => $this->isDirect(),
             'meeting_url'        => $this->meeting?->url(),
             'meeting_locked'     => $this->meeting?->locked_at !== null,
+            'meeting_made_by_user_id' => $this->meeting?->created_by_user_id,
             'guests_waiting'     => $waitingGuests->map(fn (StaffMeetingGuest $guest) => ['ulid' => $guest->ulid, 'name' => $guest->name])->values()->all(),
             'guests_in'          => $guestsIn->map(fn (StaffMeetingGuest $guest) => ['ulid' => $guest->ulid, 'name' => $guest->name])->values()->all(),
             'started_by_user_id' => $this->started_by_user_id,

@@ -32,11 +32,13 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaSlackGaps
+import io.aiku.droid.data.api.VerbaSlackMentionable
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaSlackWrite
 import io.aiku.droid.data.api.VerbaVoice
@@ -81,7 +83,11 @@ data class VerbaDirectSlack(
     val maxFileBytes: Long? = null,
     val maxLargeFileBytes: Long? = null,
     val liveChannel: String? = null,
+    val memberCount: Int? = null,
+    val people: List<VerbaSlackMentionable> = emptyList(),
 ) {
+    val limits: VerbaSlackLimits get() = VerbaSlackLimits(maxFileBytes, maxLargeFileBytes, memberCount)
+
     val slackRoute: Long? get() = channelId?.takeIf { sendsToSlack && canSend }
     val needsOpening: Boolean get() = sendsToSlack && channelId == null
 }
@@ -128,6 +134,8 @@ object VerbaDirectSlackRules {
             maxFileBytes = write?.maxFileBytes,
             maxLargeFileBytes = write?.maxLargeFileBytes,
             liveChannel = page.channel?.live,
+            memberCount = write?.memberCount,
+            people = write?.people.orEmpty(),
         )
     }
 
@@ -161,6 +169,9 @@ object VerbaDirectSlackRules {
     }
 
     fun asMessage(slack: VerbaSlackMessage, conversationUlid: String, myId: Long): VerbaMessage? {
+        if (slack.isGap) {
+            return VerbaMessage(id = localIdOf(slack.id), conversationUlid = conversationUlid, isGap = true, createdAt = slack.sentAt)
+        }
         if (slack.isSystem || slack.isDeleted) {
             return null
         }
@@ -175,6 +186,7 @@ object VerbaDirectSlackRules {
             isPinned = slack.isPinned,
             isEdited = slack.isEdited,
             body = slack.text.ifBlank { null },
+            gifUrl = VerbaSlackGif.urlOf(slack.nodes),
             reactions = reactionsOf(slack, myId),
             attachments = shownFiles,
             voice = voiceFile?.url?.let { url -> VerbaVoice(url = url, listenedBy = slack.voiceListenedBy) },
@@ -268,6 +280,7 @@ fun VerbaSlackGapsNotice(gaps: VerbaSlackGaps?, channelId: Long) {
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
+    val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val asked = remember(gaps) { mutableStateMapOf<Long, Boolean>() }
     val problems = remember(gaps) { mutableStateMapOf<Long, String>() }
     var askingId by remember { mutableStateOf<Long?>(null) }
@@ -280,18 +293,19 @@ fun VerbaSlackGapsNotice(gaps: VerbaSlackGaps?, channelId: Long) {
             )
         }
         gaps.others.forEach { other ->
+            val name = hub.nameOf(other.userId, other.name)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = gaps.workspace?.let { stringResource(R.string.verba_gaps_other_from, other.name, it) } ?: stringResource(R.string.verba_gaps_other, other.name),
+                    text = gaps.workspace?.let { stringResource(R.string.verba_gaps_other_from, name, it) } ?: stringResource(R.string.verba_gaps_other, name),
                     fontSize = 12.sp,
                     color = colors.textSecondary,
                     modifier = Modifier.weight(1f),
                 )
                 if (other.asked || asked[other.userId] == true) {
-                    Text(text = stringResource(R.string.verba_gaps_asked, other.name), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.success)
+                    Text(text = stringResource(R.string.verba_gaps_asked, name), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = colors.success)
                 } else {
                     Text(
-                        text = stringResource(R.string.verba_gaps_ask, other.name),
+                        text = stringResource(R.string.verba_gaps_ask, name),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = colors.link,

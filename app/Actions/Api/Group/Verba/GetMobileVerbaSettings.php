@@ -63,6 +63,7 @@ class GetMobileVerbaSettings
             'user_id'             => $user->id,
             'chat_name'           => $user->chatName(),
             'language_id'         => $user->language_id,
+            'timezone'            => $user->timezone_name,
             'nickname'            => $user->nickname,
             'chat_theme'          => Arr::get($user->settings, 'chat_theme') ?? 'classic',
             'chat_themes'         => UpdateMobileVerbaSettings::CHAT_THEMES,

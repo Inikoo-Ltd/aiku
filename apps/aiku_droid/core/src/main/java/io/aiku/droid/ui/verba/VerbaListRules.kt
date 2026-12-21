@@ -112,46 +112,39 @@ object VerbaCategoryKeys {
 data class VerbaReadAllPlan(
     val conversationUlids: List<String> = emptyList(),
     val slackChannelIds: List<Long> = emptyList(),
-    val isEverySlackDesk: Boolean = false,
+    val isEveryDeskAtOnce: Boolean = false,
+    val alsoOneByOne: List<Long> = emptyList(),
 ) {
     val isEmpty: Boolean get() = conversationUlids.isEmpty() && slackChannelIds.isEmpty()
+
+    val oneByOne: List<Long> get() = if (isEveryDeskAtOnce) alsoOneByOne else slackChannelIds
 }
 
 object VerbaReadAll {
     fun planFor(section: String, hub: VerbaHubState): VerbaReadAllPlan {
-        val isUnread = { conversation: VerbaConversation -> conversation.unreadCount > 0 || conversation.hasMention }
-        val isChannelUnread = { channel: VerbaSlackChannel -> channel.unread > 0 || channel.mentions > 0 }
         return when (section) {
-            VerbaSections.OPS -> VerbaReadAllPlan(conversationUlids = hub.opsConversations.filter(isUnread).map { it.ulid })
+            VerbaSections.OPS -> VerbaReadAllPlan(conversationUlids = hub.opsConversations.filter { it.isUnread }.map { it.ulid })
             VerbaSections.VERBS -> VerbaReadAllPlan(
-                conversationUlids = hub.verbConversations.filter(isUnread).map { it.ulid },
-                slackChannelIds = hub.desks.directs.filter(isChannelUnread).map { it.id },
+                conversationUlids = hub.verbConversations.filter { it.isUnread }.map { it.ulid },
+                slackChannelIds = hub.desks.directs.filter { it.isUnread }.map { it.id },
             )
             VerbaSections.DESKS -> {
-                val desks = hub.desks.everyChannel.filter(isChannelUnread).map { it.id }
+                val unreadDesks = hub.desks.everyChannel.filter { it.isUnread }
                 VerbaReadAllPlan(
-                    conversationUlids = hub.deskConversations.filter(isUnread).map { it.ulid },
-                    slackChannelIds = desks,
-                    isEverySlackDesk = desks.isNotEmpty() && hub.desks.directs.none(isChannelUnread),
+                    conversationUlids = hub.deskConversations.filter { it.isUnread }.map { it.ulid },
+                    slackChannelIds = unreadDesks.map { it.id },
+                    isEveryDeskAtOnce = unreadDesks.count { !it.isPrivate } > 1,
+                    alsoOneByOne = unreadDesks.filter { it.isPrivate }.map { it.id },
                 )
             }
             else -> VerbaReadAllPlan()
         }
     }
 
-    fun applied(hub: VerbaHubState, plan: VerbaReadAllPlan): VerbaHubState {
-        val ulids = plan.conversationUlids.toSet()
-        val channelIds = plan.slackChannelIds.toSet()
-        val read = { channel: VerbaSlackChannel -> if (channel.id in channelIds) channel.copy(unread = 0, mentions = 0) else channel }
-        return hub.copy(
-            conversations = hub.conversations.map { if (it.ulid in ulids) it.copy(unreadCount = 0, hasMention = false) else it },
-            desks = hub.desks.copy(
-                channels = hub.desks.channels.map(read),
-                privateChannels = hub.desks.privateChannels.map(read),
-                directChannels = hub.desks.directChannels.map(read),
-            ),
-        )
-    }
+    fun keysOf(plan: VerbaReadAllPlan): Set<String> =
+        (plan.conversationUlids.map(VerbaChatKeys::conversation) + plan.slackChannelIds.map(VerbaChatKeys::slack)).toSet()
+
+    fun applied(hub: VerbaHubState, plan: VerbaReadAllPlan): VerbaHubState = VerbaReading.read(hub, keysOf(plan))
 }
 
 object VerbaUnreadRules {

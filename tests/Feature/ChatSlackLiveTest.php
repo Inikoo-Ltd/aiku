@@ -699,14 +699,14 @@ test('the chat tabs and the right bar get unread counts of the viewer\'s own ope
     \Illuminate\Support\Facades\DB::table('slack_channel_reads')->insert(['user_id' => $this->viewer->id, 'slack_channel_id' => $channel->id, 'last_read_ts' => ($this->ts)(1), 'created_at' => now(), 'updated_at' => now()]);
     $unread = fn (User $user) => actingAs($user)->getJson(route('grp.chat.staff.slack.direct-unread'))->assertOk();
 
-    $mine = $unread($this->viewer)->assertExactJson(['people' => [(string) $this->bee->id => ['channel_id' => $channel->id, 'count' => 2]]]);
+    $mine = $unread($this->viewer)->assertExactJson(['people' => [(string) $this->bee->id => ['channel_id' => $channel->id, 'count' => 2]], 'others' => []]);
     expect($mine->headers->get('Cache-Control'))->toContain('no-store')
         ->and($mine->getContent())->not->toContain('kept words');
-    $unread($this->bee)->assertExactJson(['people' => [(string) $this->viewer->id => ['channel_id' => $channel->id, 'count' => 0]]]);
-    expect($unread($this->stranger)->getContent())->toBe('{"people":{}}');
+    $unread($this->bee)->assertExactJson(['people' => [(string) $this->viewer->id => ['channel_id' => $channel->id, 'count' => 0]], 'others' => []]);
+    expect($unread($this->stranger)->getContent())->toBe('{"people":{},"others":[]}');
 
     $channel->update(['is_archived' => true]);
-    expect($unread($this->viewer)->getContent())->toBe('{"people":{}}');
+    expect($unread($this->viewer)->getContent())->toBe('{"people":{},"others":[]}');
 });
 
 test('Slack DM history: a revoked token ends the walk, asks to reconnect and hands over to the next person; after reconnecting it resumes without re-reading what was done, INI-433', function () {
@@ -1247,8 +1247,8 @@ test('right bar V·Desks, as Slack lists them: the desks the viewer is in or sta
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store')
         ->and($response->getContent())->not->toContain('Message 1')->not->toContain('hi <@')
-        ->and($desks->get($this->channel->id))->toBe(['id' => $this->channel->id, 'name' => "live-{$this->s}", 'is_private' => false, 'is_starred' => false, 'unread' => 2, 'mentions' => 1])
-        ->and($desks->get($mine->id))->toBe(['id' => $mine->id, 'name' => "mine-{$this->s}", 'is_private' => true, 'is_starred' => true, 'unread' => 0, 'mentions' => 0])
+        ->and($desks->get($this->channel->id))->toBe(['id' => $this->channel->id, 'name' => "live-{$this->s}", 'is_private' => false, 'is_starred' => false, 'is_muted' => false, 'unread' => 2, 'mentions' => 1])
+        ->and($desks->get($mine->id))->toBe(['id' => $mine->id, 'name' => "mine-{$this->s}", 'is_private' => true, 'is_starred' => true, 'is_muted' => false, 'unread' => 0, 'mentions' => 0])
         ->and($desks->has($notJoined->id))->toBeFalse()
         ->and($desks->has($archived->id))->toBeFalse()
         ->and($desks->has($theirs->id))->toBeFalse()
@@ -1452,6 +1452,139 @@ test('Private channel mentions: the webhook queues the message id and Slack ids 
     \Illuminate\Support\Facades\Queue::fake();
     ($this->privatePost)(4, '', ['subtype' => 'message_changed', 'message' => ['type' => 'message', 'user' => "UANN$s", 'text' => "never held <@UGITAAWA$s>", 'ts' => ($this->ts)(4)]]);
     \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::assertNotPushed();
+});
+
+test('A mention in a Slack V·Desk reaches the phone, public and private: who, never the words, under the Verba mention choice and once (verba-platforms.md L10)', function () {
+    slackPrivateMentionSetup($this);
+    $s = $this->s;
+    \Illuminate\Support\Facades\Notification::fake();
+    \App\Actions\SysAdmin\User\SendUserPushNotification::shouldRun()->andReturn(1);
+    $this->viewer->fcmTokens()->create(['fcm_token' => 'mention-'.uniqid(), 'personal_access_token_id' => $this->viewer->createToken('phone')->accessToken->id]);
+    $told = fn () => \Illuminate\Support\Facades\Notification::sent($this->viewer, \App\Notifications\VerbaPushNotification::class)->map(fn ($push) => $push->toFcm($this->viewer)['data']);
+
+    $private = ($this->privatePost)(1, "the secret budget <@UVIEW$s>");
+    \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($private->id, ["UVIEW$s"]);
+    expect($told()->last())->toMatchArray(['type' => 'verba', 'kind' => 'mention', 'slack_channel' => (string) $this->privateChannel->id])
+        ->and(json_encode($told()->all()))->not->toContain('secret')->not->toContain("masters-$s");
+
+    $public = ($this->post)(2, ['text' => "the open plan <@UVIEW$s>"]);
+    $push   = fn (SlackMessage $message) => \App\Actions\Chat\Staff\Slack\PushSlackPublicMentions::make()->handle($message->id, ["UVIEW$s"]);
+    $push($public);
+    $count = $told()->count();
+    expect($told()->last())->toMatchArray(['kind' => 'mention', 'slack_channel' => (string) $this->channel->id])
+        ->and(json_encode($told()->all()))->not->toContain('open plan');
+    $push($public);
+    expect($told()->count())->toBe($count);
+
+    $this->viewer->update(['settings' => ['chat_push' => ['mention' => false]]]);
+    $push(($this->post)(3, ['text' => "again <@UVIEW$s>"]));
+    expect($told()->count())->toBe($count);
+});
+
+test('The first message of a new Slack chat is unread and told, older ones brought over later are not (verba-platforms.md L1)', function () {
+    slackPrivateMentionSetup($this);
+    \Illuminate\Support\Facades\Event::fake([\App\Events\BroadcastSlackNotice::class]);
+    \App\Actions\SysAdmin\User\SendUserPushNotification::shouldRun()->andReturn(1);
+    $readOf = fn () => DB::table('slack_channel_reads')->where('user_id', $this->viewer->id)->where('slack_channel_id', $this->privateChannel->id)->value('last_read_ts');
+    $row    = fn () => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($this->viewer->refresh(), private: true))->firstWhere('id', $this->privateChannel->id);
+    expect($readOf())->toBeNull();
+    $fresh   = fn (int $i) => ['ts' => sprintf('%d.%06d', now()->timestamp, $i)];
+
+    DB::table('slack_channel_reads')->where('user_id', $this->viewer->id)->delete();
+    ($this->privatePost)(9, 'before the viewer ever opened Verba', $fresh(0));
+    expect($readOf())->toBeNull();
+    \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::make()->handle($this->viewer, $this->channel);
+
+    $old = SlackMessage::create(['slack_channel_id' => $this->privateChannel->id, 'ts' => '1700000000.000100', 'text' => 'long ago', 'sent_at' => now()->subYear()]);
+    \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::startBefore($old);
+    expect($readOf())->toBeNull();
+
+    $message = ($this->privatePost)(1, "welcome <@UVIEW{$this->s}>", $fresh(1));
+    SlackMessage::create(['slack_channel_id' => $this->privateChannel->id, 'ts' => '1700000000.000200', 'text' => 'history brought over afterwards', 'sent_at' => now()->subYear()]);
+    expect(strcmp($readOf(), $message->ts))->toBeLessThan(0)
+        ->and($row())->toMatchArray(['unread_count' => 1, 'unread_mentions' => 1]);
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\BroadcastSlackNotice::class, fn ($event) => $event->userId === $this->viewer->id && $event->ts === (string) $message->ts);
+
+    \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::make()->handle($this->viewer, $this->privateChannel);
+    ($this->privatePost)(2, 'second', $fresh(2));
+    expect($row()['unread_count'])->toBe(1);
+});
+
+test('Mentions count only in V·Desks you are in or starred, never in archived ones, and @channel forgets the kept number (verba-platforms.md L17)', function () {
+    slackPrivateMentionSetup($this);
+    $viewer = $this->viewer;
+    $open   = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => 'COPEN'.$this->s, 'name' => 'open-'.$this->s, 'is_member' => true]);
+    DB::table('slack_channel_reads')->updateOrInsert(['user_id' => $viewer->id, 'slack_channel_id' => $open->id], ['last_read_ts' => '1000000000.000000', 'created_at' => now(), 'updated_at' => now()]);
+    $number = fn () => \App\Actions\Chat\Staff\StaffUnreadNumber::of($viewer->refresh());
+    $fresh  = function () use ($viewer, $number) {
+        \App\Actions\Chat\Staff\StaffUnreadNumber::forgetSlack($viewer->id);
+
+        return $number();
+    };
+    $row    = fn () => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($viewer->refresh()))->firstWhere('id', $open->id);
+    $before = $fresh();
+    SlackMessage::create(['slack_channel_id' => $open->id, 'ts' => ($this->ts)(1), 'text' => "see <@UVIEW{$this->s}>", 'sent_at' => now()]);
+    expect($fresh())->toBe($before)->and($row())->toMatchArray(['unread_count' => 1, 'unread_mentions' => 0, 'counts_mentions' => false]);
+
+    $settings = $viewer->settings;
+    $viewer->update(['settings' => [...(array) $settings, 'desk_starred' => ['slack-'.$open->id]]]);
+    expect($fresh())->toBe($before + 1)->and($row())->toMatchArray(['unread_mentions' => 1, 'counts_mentions' => true]);
+
+    $everyone = SlackMessage::create(['slack_channel_id' => $open->id, 'ts' => ($this->ts)(2), 'text' => 'all <!channel>', 'sent_at' => now()]);
+    \App\Actions\Chat\Staff\StaffUnreadNumber::forgetSlackFor($everyone);
+    expect($number())->toBe($before + 2);
+
+    $open->update(['is_archived' => true]);
+    expect($fresh())->toBe($before)->and($row())->toMatchArray(['unread_mentions' => 0]);
+});
+
+test('A mention tells your open apps, but not when you already read it, and names no words (verba-platforms.md L10)', function () {
+    slackPrivateMentionSetup($this);
+    \Illuminate\Support\Facades\Event::fake([\App\Events\BroadcastSlackNotice::class]);
+    \App\Actions\SysAdmin\User\SendUserPushNotification::shouldRun()->andReturn(1);
+    $tell  = fn (SlackMessage $message) => \App\Actions\Chat\Staff\Slack\NotifySlackPrivateMentions::make()->handle($message->id, ["UVIEW{$this->s}"]);
+    $first = ($this->privatePost)(1, "the secret budget <@UVIEW{$this->s}>");
+    $tell($first);
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\BroadcastSlackNotice::class, fn ($event) => $event->userId === $this->viewer->id
+        && $event->broadcastWith()['channel_id'] === $this->privateChannel->id && $event->broadcastWith()['is_private'] && !str_contains(json_encode($event->broadcastWith()), 'secret'));
+
+    DB::table('slack_channel_reads')->updateOrInsert(['user_id' => $this->viewer->id, 'slack_channel_id' => $this->privateChannel->id], ['last_read_ts' => ($this->ts)(2), 'created_at' => now(), 'updated_at' => now()]);
+    $tell(($this->privatePost)(2, "more <@UVIEW{$this->s}>"));
+    \Illuminate\Support\Facades\Event::assertDispatchedTimes(\App\Events\BroadcastSlackNotice::class, 1);
+
+    $tell(($this->privatePost)(3, "in a thread <@UVIEW{$this->s}>", ['thread_ts' => ($this->ts)(1)]));
+    DB::table('slack_channel_reads')->where('user_id', $this->viewer->id)->where('slack_channel_id', $this->privateChannel->id)->update(['last_read_ts' => ($this->ts)(5)]);
+    $reply = ($this->privatePost)(4, "again in a thread <@UVIEW{$this->s}>", ['thread_ts' => ($this->ts)(1)]);
+    $tell($reply);
+    \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\BroadcastSlackNotice::class, fn ($event) => $event->ts === (string) $reply->ts && $event->broadcastWith()['in_thread'] && $event->broadcastWith()['thread_ts'] === ($this->ts)(1));
+});
+
+test('The unread number: a muted V·Desk connected to Slack adds nothing anywhere, other Slack direct chats count, and a read shows at once (verba-platforms.md L15, L17)', function () {
+    slackPrivateMentionSetup($this);
+    $s      = $this->s;
+    $viewer = $this->viewer;
+    DB::table('slack_channel_reads')->updateOrInsert(['user_id' => $viewer->id, 'slack_channel_id' => $this->privateChannel->id], ['last_read_ts' => '1000000000.000000', 'created_at' => now(), 'updated_at' => now()]);
+    ($this->privatePost)(1, "look <@UVIEW$s>");
+    $number = fn () => \App\Actions\Chat\Staff\StaffUnreadNumber::of($viewer->refresh());
+    $row    = fn () => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($viewer, private: true))->firstWhere('id', $this->privateChannel->id);
+    \App\Actions\Chat\Staff\StaffUnreadNumber::forgetSlack($viewer->id);
+    $before = $number();
+    expect($before)->toBeGreaterThan(0)->and($row())->toMatchArray(['unread_mentions' => 1, 'is_muted' => false]);
+
+    $desk = \App\Models\Chat\StaffConversation::create(['group_id' => $this->group->id, 'type' => 'group', 'name' => "Masters $s", 'slack_channel_id' => $this->privateChannel->id]);
+    $desk->participants()->attach($viewer->id);
+    \App\Actions\Chat\Staff\Team\ToggleStaffConversationMute::run($desk, $viewer, true);
+    expect($number())->toBe($before - 1)
+        ->and($row())->toMatchArray(['unread_count' => 1, 'unread_mentions' => 0, 'is_muted' => true]);
+
+    \App\Actions\Chat\Staff\Team\ToggleStaffConversationMute::run($desk, $viewer, false);
+    expect($number())->toBe($before);
+    \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::make()->handle($viewer, $this->privateChannel);
+    expect($number())->toBe($before - 1);
+
+    $answer = actingAs($viewer)->getJson(route('grp.chat.staff.slack.direct-unread'))->assertOk();
+    expect($answer->json('others'))->toBeArray()
+        ->and(collect($answer->json('others'))->pluck('channel_id')->intersect(collect($answer->json('people'))->pluck('channel_id')))->toBeEmpty();
 });
 
 test('Private channel mentions in Activity: a member sees the row, a mentioned non-member never does, and someone removed from the channel loses it at once; opening the link is refused to a non-member, INI-723', function () {

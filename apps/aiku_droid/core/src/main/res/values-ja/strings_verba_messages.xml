@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">このメッセージから新しいチケット</string>
     <string name="verba_ticket_subject">件名</string>
     <string name="verba_ticket_description">説明</string>
-    <string name="verba_ticket_private_note">このメッセージは非公開です。本文がチケットにコピーされます。</string>
     <string name="verba_ticket_create">チケットを作成</string>
     <string name="verba_ticket_created">チケットを作成しました</string>
     <string name="verba_ticket_failed">チケットを作成できませんでした</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">CRMに問い合わせ</string>
     <string name="verba_text_too_long">長すぎて送信できません: %1$d / %2$d 文字。短くするか、分けて送信してください。</string>
     <string name="verba_text_length">%1$d / %2$d 文字。これより長いメッセージは送信できません。</string>
+    <string name="verba_slack_gap">一部のメッセージはSlackから取り込めませんでした。</string>
+    <string name="verba_files_left_out">1件のメッセージに添付できるファイルは%1$d件までです。追加されなかったファイル: %2$d件</string>
+    <string name="verba_unsent_voice">ボイスメモを送信できませんでした</string>
+    <string name="verba_unsent_gif">GIFを送信できませんでした</string>
+    <string name="verba_scheduled_change_text">テキストを変更</string>
+    <string name="verba_copy_continue">コピーして続ける</string>
+    <string name="verba_ticket_page">発生するページ</string>
+    <string name="verba_ticket_type">タイプ</string>
+    <string name="verba_ticket_kind">種類</string>
+    <string name="verba_ticket_module">モジュール</string>
+    <string name="verba_ticket_module_hint">aiku のどの部分</string>
+    <string name="verba_ticket_mute">このチケットの通知をオフにする</string>
 </resources>

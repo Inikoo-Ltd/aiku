@@ -5,6 +5,9 @@ export type CallKind = "voice" | "video" | "screen"
 export interface CallInvite {
     user_id: number
     name: string
+    invited_by_id?: number | null
+    invited_by_name?: string | null
+    rung_at?: string | null
     state: "ringing" | "missed" | "declined"
 }
 
@@ -15,13 +18,15 @@ export interface CallGuest {
 
 export interface StaffCall {
     ulid: string
-    conversation_ulid: string
+    conversation_ulid: string | null
+    silenced_user_ids?: number[]
     conversation_type: string
     conversation_name?: string | null
     kind: CallKind
     is_direct: boolean
     meeting_url?: string | null
     meeting_locked?: boolean
+    meeting_made_by_user_id?: number | null
     guests_waiting: CallGuest[]
     guests_in: CallGuest[]
     started_by_user_id: number

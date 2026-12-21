@@ -8,6 +8,9 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Events\SlackDirectMessageChanged;
+use App\Actions\Chat\Staff\PushStaffMessage;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Enums\SysAdmin\User\UserNotificationEnum;
@@ -24,7 +27,7 @@ use Ramsey\Uuid\Uuid;
  * Tells the aiku users a live Slack message mentions (<@U…>), once per person and message, only if they chose a channel
  * for it on their profile and may see the channel. Called from StoreSlackMessage::handle (webhook events) right after the
  * store, so a new message counts only when this store created it, and an edit only for people the replaced wording did
- * not mention. History syncs call store() and never reach here. <!here>, <!channel> and user groups are not followed.
+ * not mention. PushSlackPublicMentions sends the short push of Verba's own mention choice. History syncs call store() and never reach here. <!here>, <!channel> and user groups are not followed.
  */
 class NotifySlackMentions
 {
@@ -34,6 +37,7 @@ class NotifySlackMentions
 
     public function handle(SlackMessage $message): void
     {
+        StaffUnreadNumber::forgetSlackFor($message);
         if (!in_array($message->subtype, self::SUBTYPES, true)) {
             return;
         }
@@ -42,11 +46,15 @@ class NotifySlackMentions
         if ($mentioned === []) {
             return;
         }
+        if ($message->wasRecentlyCreated && !SlackDirectMessageChanged::isThreadReply($message)) {
+            rescue(fn () => MarkSlackChannelRead::startBefore($message, self::linkedUsers($mentioned)->pluck('id')->all()), report: false);
+        }
+        PushSlackPublicMentions::dispatch($message->id, array_values(array_diff($mentioned, [(string) $message->slack_user_id])))->delay(PushStaffMessage::WAIT_SECONDS);
 
         $channel = $message->channel;
         $users   = self::linkedUsers(array_diff($mentioned, [(string) $message->slack_user_id]))
             ->reject(fn (User $user) => $user->id === $message->user_id)
-            ->filter(fn (User $user) => UserNotificationEnum::SLACK_MENTION->channelsFor($user) !== [] && $channel->isVisibleTo($user));
+            ->filter(fn (User $user) => UserNotificationEnum::SLACK_MENTION->channelsFor($user) !== [] && $channel->isVisibleTo($user) && !in_array($channel->id, StaffUnreadNumber::mutedDeskIds($user), true));
         if ($users->isEmpty()) {
             return;
         }
@@ -132,7 +140,7 @@ class NotifySlackMentions
             ->get();
     }
 
-    private function authorName(SlackMessage $message): string
+    public function authorName(SlackMessage $message): string
     {
         $slackUser = $message->slack_user_id ? SlackUser::where('slack_id', $message->slack_user_id)->first(['display_name', 'real_name', 'name']) : null;
 

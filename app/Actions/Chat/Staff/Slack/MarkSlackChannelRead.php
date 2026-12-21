@@ -8,6 +8,11 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Models\Chat\SlackUser;
+use App\Models\Chat\SlackMessage;
+use App\Models\Chat\SlackChannelMember;
+use App\Actions\Chat\Staff\PushSlackDirectMessage;
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Events\BroadcastSlackChannelRead;
 use App\Models\Chat\SlackChannel;
 use App\Models\SysAdmin\User;
@@ -50,6 +55,35 @@ class MarkSlackChannelRead
             ON CONFLICT (user_id, slack_channel_id) DO UPDATE SET last_read_ts = greatest(slack_channel_reads.last_read_ts, excluded.last_read_ts), updated_at = now()',
             [$user->id, $slackChannel->id, $ts, $slackChannel->id]
         );
+        StaffUnreadNumber::forgetSlack($user->id);
+    }
+
+    /**
+     * Someone without a read position in the channel starts just before this new message, so the first message of a new
+     * chat is unread and older ones, brought over later, never are. Only for people who already have a position somewhere:
+     * whoever never opened Verba finds every chat read the first time, not weeks of messages read in Slack long ago.
+     * Without $userIds: every member.
+     *
+     * @param list<int>|null $userIds
+     */
+    public static function startBefore(SlackMessage $message, ?array $userIds = null): void
+    {
+        if ($message->sent_at->lt(now()->subMinutes(PushSlackDirectMessage::LATE_MINUTES))) {
+            return;
+        }
+        $userIds ??= SlackUser::whereIn('slack_id', SlackChannelMember::where('slack_channel_id', $message->slack_channel_id)->select('slack_user_id'))
+            ->whereNotNull('user_id')->pluck('user_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+        $userIds = DB::table('slack_channel_reads')->whereIn('user_id', $userIds)->distinct()->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+        if ($userIds === []) {
+            return;
+        }
+        [$seconds, $fraction] = explode('.', $message->ts.'.0');
+        $justBefore           = (int) $seconds * 1000000 + (int) str_pad(substr($fraction, 0, 6), 6, '0') - 1;
+        $before               = sprintf('%010d.%06d', intdiv($justBefore, 1000000), $justBefore % 1000000);
+
+        DB::table('slack_channel_reads')->insertOrIgnore(array_map(fn (int $userId) => [
+            'user_id' => $userId, 'slack_channel_id' => $message->slack_channel_id, 'last_read_ts' => $before, 'created_at' => now(), 'updated_at' => now(),
+        ], $userIds));
     }
 
     /**
@@ -76,6 +110,7 @@ class MarkSlackChannelRead
             ON CONFLICT (user_id, slack_channel_id) $onConflict",
             [$user->id, ...$slackChannelIds]
         );
+        StaffUnreadNumber::forgetSlack($user->id);
     }
 
     public function asController(SlackChannel $slackChannel, ActionRequest $request): array
@@ -86,10 +121,24 @@ class MarkSlackChannelRead
         return ['ok' => true];
     }
 
+    /**
+     * Every V·Desk the person may read, private ones too, or with only=directs their Slack direct and group chats.
+     */
     public function inAllChannels(ActionRequest $request): array
     {
-        $this->upToNow($request->user(), SlackChannel::visibleTo($request->user())->pluck('id')->all());
-        BroadcastSlackChannelRead::dispatch($request->user()->id, null);
+        $user = $request->user();
+        if ($request->input('only') === 'directs') {
+            $directs = SlackChannel::directVisibleTo($user)->pluck('id')->all();
+            $this->upToNow($user, $directs);
+            foreach (array_chunk($directs, 500) as $channelIds) {
+                BroadcastSlackChannelRead::dispatch($user->id, $channelIds);
+            }
+
+            return ['ok' => true];
+        }
+
+        $this->upToNow($user, SlackChannel::readableBy($user)->whereNull('direct_type')->pluck('id')->all());
+        BroadcastSlackChannelRead::dispatch($user->id, null);
 
         return ['ok' => true];
     }

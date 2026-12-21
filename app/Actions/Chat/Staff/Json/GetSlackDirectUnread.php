@@ -10,6 +10,7 @@ namespace App\Actions\Chat\Staff\Json;
 
 use App\Actions\Chat\Staff\Slack\GetSlackChannelUnreadCounts;
 use App\Http\Resources\Chat\StaffConversationResource;
+use App\Models\Chat\SlackChannel;
 use App\Models\SysAdmin\User;
 use Illuminate\Http\JsonResponse;
 use Lorisleiva\Actions\ActionRequest;
@@ -37,8 +38,24 @@ class GetSlackDirectUnread
         return array_map(fn (int $channelId) => ['channel_id' => $channelId, 'count' => (int) ($counts[$channelId]['count'] ?? 0)], $channels);
     }
 
+    /**
+     * The other Slack direct and group chats, with people who have no aiku account or with several: they count too.
+     *
+     * @param  array<int, array{channel_id: int, count: int}> $people
+     * @return list<array{channel_id: int, count: int}>
+     */
+    public function others(User $user, array $people): array
+    {
+        $ids = SlackChannel::directVisibleTo($user)->where('is_archived', false)->whereNotIn('id', array_column($people, 'channel_id'))->pluck('id')->all();
+
+        return collect(GetSlackChannelUnreadCounts::make()->handle($user, $ids))
+            ->map(fn (array $counts, int $channelId) => ['channel_id' => $channelId, 'count' => $counts['count']])->values()->all();
+    }
+
     public function asController(ActionRequest $request): JsonResponse
     {
-        return response()->json(['people' => (object) $this->handle($request->user())])->header('Cache-Control', 'no-store, private');
+        $people = $this->handle($request->user());
+
+        return response()->json(['people' => (object) $people, 'others' => $this->others($request->user(), $people)])->header('Cache-Control', 'no-store, private');
     }
 }

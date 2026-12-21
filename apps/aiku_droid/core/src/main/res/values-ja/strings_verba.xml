@@ -200,6 +200,7 @@
     <string name="verba_dnd_8h">8時間</string>
     <string name="verba_dnd_off">オフ</string>
     <string name="verba_dnd_off_note">通知はオンです</string>
+    <string name="verba_dnd_person_until">%1$s までおやすみモード</string>
     <string name="verba_dnd_turned_off">通知はオンです</string>
     <string name="verba_dnd_turned_on">通知を一時停止しました</string>
     <string name="verba_dnd_until">%1$s まで通知を一時停止中</string>

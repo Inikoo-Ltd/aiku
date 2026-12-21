@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">Buka kunci rapat</string>
     <string name="verba_call_unpin">Lepas sematan</string>
     <string name="verba_call_waiting_title">Menunggu bergabung</string>
+    <string name="verba_call_moved">Anda bergabung ke panggilan ini di tempat lain, jadi panggilan pindah ke sana.</string>
+    <string name="verba_call_answering_leaves">Menjawab berarti meninggalkan panggilan Anda saat ini.</string>
+    <string name="verba_call_waiting_for_person">Menunggu %1$s kembali…</string>
+    <string name="verba_call_dropped">Panggilan terputus. Bergabung lagi untuk melanjutkan.</string>
+    <string name="verba_call_unreachable">Verba tidak bisa terhubung ke panggilan. Periksa koneksi Anda, lalu gabung lagi.</string>
+    <string name="verba_call_rejoin">Gabung lagi</string>
+    <string name="verba_call_back_to">Kembali ke panggilan</string>
+    <string name="verba_call_dismiss">Abaikan</string>
+    <string name="verba_call_person_calling">%1$s menelepon Anda</string>
+    <string name="verba_call_person_calling_meeting">%1$s mengundang Anda ke rapat</string>
+    <string name="verba_call_person_started">%1$s memulai panggilan</string>
+    <string name="verba_call_microphone">Mikrofon</string>
+    <string name="verba_call_noise_removal">Peredam kebisingan</string>
+    <string name="verba_call_echo_removal">Penghilang gema</string>
+    <string name="verba_call_automatic_volume">Volume otomatis</string>
+    <string name="verba_call_lock_note">Tamu yang menunggu ditolak dan tidak ada orang baru yang dapat meminta bergabung. Rekan kerja tetap dapat bergabung.</string>
+    <string name="verba_call_locked_note">Terkunci: tidak ada orang baru yang dapat meminta bergabung. Rekan kerja tetap dapat bergabung.</string>
+    <string name="verba_call_camera_failed">Kamera tidak bisa dinyalakan. Mungkin sedang dipakai aplikasi lain.</string>
 </resources>

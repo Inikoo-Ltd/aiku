@@ -1410,6 +1410,67 @@ test('someone in a call rings colleagues into it: a direct call becomes a meetin
         ->and(actingAs($this->outsider->fresh())->getJson(route('grp.chat.staff.activity.unread'))->json('missed_calls'))->toBe(1);
 });
 
+test('the same ring never comes back: joining takes the invite away, and someone called back who does not answer has missed it (verba-platforms.md C2)', function () {
+    Queue::fake();
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    $ring = fn () => actingAs($this->user)->postJson(route('grp.chat.staff.calls.invite', $call->ulid), ['user_ids' => [$this->outsider->id]])->assertOk();
+    $ring();
+
+    $joined = actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    expect($joined->json('call.invites'))->toBe([])
+        ->and($joined->json('call.joined_user_ids'))->toContain($this->outsider->id);
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
+    expect($call->invites()->count())->toBe(0);
+
+    $ring();
+    $this->travel(\App\Models\Chat\StaffCall::RING_SECONDS + 5)->seconds();
+    \App\Actions\Chat\Staff\Call\ExpireStaffCallInvites::make()->handle($call->id);
+    expect($call->invites()->where('user_id', $this->outsider->id)->value('missed_at'))->not->toBeNull();
+});
+
+test('logging out leaves the call this browser is in and not one on another device, and a call you were called into stays yours to rejoin (verba-platforms.md C12)', function () {
+    Queue::fake();
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    actingAs($this->user)->postJson(route('grp.chat.staff.calls.invite', $call->ulid), ['user_ids' => [$this->outsider->id]])->assertOk();
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    $isPresent = fn () => $call->presentUsers()->where('users.id', $this->outsider->id)->exists();
+    DB::table('staff_call_participants')->where('staff_call_id', $call->id)->where('user_id', $this->outsider->id)->update(['browser_session' => \App\Models\Chat\StaffHelpGrant::sessionHash('this-browser')]);
+
+    \App\Actions\Chat\Staff\Call\LeaveCallsOfBrowser::run($this->outsider, 'another-browser');
+    expect($isPresent())->toBeTrue();
+    \App\Actions\Chat\Staff\Call\LeaveCallsOfBrowser::run($this->outsider, 'this-browser');
+    expect($isPresent())->toBeFalse()
+        ->and($call->refresh()->ended_at)->toBeNull()
+        ->and(collect(actingAs($this->outsider)->getJson(route('grp.chat.staff.calls.live'))->assertOk()->json('data'))->pluck('ulid')->all())->toContain($call->ulid);
+});
+
+test('being called back and not answering is a missed call, in the list and the badge, and joining again clears it (verba-platforms.md C2)', function () {
+    Queue::fake();
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    $ring   = fn () => actingAs($this->user)->postJson(route('grp.chat.staff.calls.invite', $call->ulid), ['user_ids' => [$this->outsider->id]])->assertOk();
+    $status = fn () => collect(actingAs($this->outsider->fresh())->getJson(route('grp.chat.staff.calls.items'))->assertOk()->json('data'))->firstWhere('ulid', $call->ulid)['status'];
+    $missed = fn () => \App\Actions\Chat\Staff\UI\IndexStaffCalls::unseenMissedCount($this->outsider->fresh());
+    $ring();
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
+    $before = $missed();
+
+    $this->travel(1)->seconds();
+    $ring();
+    $this->travel(\App\Models\Chat\StaffCall::RING_SECONDS + 5)->seconds();
+    \App\Actions\Chat\Staff\Call\ExpireStaffCallInvites::make()->handle($call->id);
+    \App\Actions\Chat\Staff\Call\EndStaffCall::run($call->refresh());
+    expect($status())->toBe('missed')->and($missed())->toBe($before + 1);
+
+    $answered = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $answered->ulid))->assertOk();
+    \App\Actions\Chat\Staff\Call\EndStaffCall::run($answered->refresh());
+    expect(collect(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.calls.items'))->json('data'))->firstWhere('ulid', $answered->ulid)['status'])->toBe('answered');
+});
+
 test('a call rings the devices of the person called, then says it was missed, with nothing of the room', function () {
     $this->callee->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
     $this->user->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
@@ -1431,6 +1492,43 @@ test('a call rings the devices of the person called, then says it was missed, wi
 
     EndStaffCall::run($call);
     PushStaffCall::assertPushed(1, fn ($action, array $arguments) => $arguments === [$call->id, PushStaffCall::MISSED]);
+});
+
+test('phones are rung into a running call too, and the maker of a meeting link hears when someone else starts it (verba-platforms.md C2, C14)', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    foreach ([$this->user, $this->callee, $this->outsider] as $user) {
+        $user->pushSubscriptions()->delete();
+        $user->fcmTokens()->create(['fcm_token' => 'calls-'.uniqid(), 'personal_access_token_id' => $user->createToken('phone')->accessToken->id]);
+    }
+    $told = fn (User $user) => \Illuminate\Support\Facades\Notification::sent($user, \App\Notifications\VerbaPushNotification::class)->map(fn ($push) => $push->toFcm($user)['data']);
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    JoinStaffCall::run($call, $this->callee);
+    \App\Actions\Chat\Staff\Call\InviteToStaffCall::run($call->refresh(), $this->user, [$this->outsider->id]);
+    \App\Actions\Chat\Staff\Call\PushStaffCallInvite::make()->handle($call->id, [$this->outsider->id], PushStaffCall::RING);
+    expect($told($this->outsider)->last())->toMatchArray(['type' => 'verba_call', 'kind' => 'call', 'call' => $call->ulid, 'is_meeting' => '1', 'meeting_code' => $call->refresh()->meeting->code]);
+    JoinStaffCall::run($call->refresh(), $this->outsider);
+    expect($told($this->outsider)->last())->toMatchArray(['kind' => 'call_over', 'call' => $call->ulid]);
+    \App\Actions\Chat\Staff\Call\LeaveStaffCall::run($call->refresh(), $this->outsider);
+    \App\Actions\Chat\Staff\Call\InviteToStaffCall::run($call->refresh(), $this->user, [$this->outsider->id]);
+    expect($told($this->outsider)->last())->toMatchArray(['kind' => 'call']);
+    EndStaffCall::run($call->refresh());
+    expect($told($this->outsider)->last())->toMatchArray(['kind' => 'call_over', 'call' => $call->ulid]);
+
+    $meeting = \App\Models\Chat\StaffMeeting::create(['group_id' => $this->user->group_id, 'created_by_user_id' => $this->user->id, 'title' => 'Stock talk']);
+    $started = fn () => $told($this->user)->where('kind', PushStaffCall::MEETING_STARTED);
+    $live    = \App\Actions\Chat\Staff\Meeting\JoinStaffMeeting::run($meeting, $this->outsider)['call'];
+    \App\Actions\Chat\Staff\Meeting\PushStaffMeetingStarted::make()->handle($live->id);
+    expect($started()->isNotEmpty())->toBeTrue()
+        ->and($live->toBroadcast()['meeting_made_by_user_id'])->toBe($this->user->id)
+        ->and($started()->last())->toMatchArray(['title' => $this->outsider->chatName().' started your meeting', 'body' => 'Stock talk', 'meeting_code' => $meeting->code])
+        ->and($told($this->outsider)->where('kind', PushStaffCall::MEETING_STARTED))->toBeEmpty();
+
+    $count = $started()->count();
+    $this->user->updateQuietly(['settings' => ['focus_until' => now()->addHour()->toIso8601String()]]);
+    \App\Actions\Chat\Staff\Meeting\PushStaffMeetingStarted::make()->handle($live->id);
+    expect($started()->count())->toBe($count);
+    $this->user->updateQuietly(['settings' => []]);
+    EndStaffCall::run($live->refresh());
 });
 
 test('answering or declining a call takes its ring off the other devices, once', function () {

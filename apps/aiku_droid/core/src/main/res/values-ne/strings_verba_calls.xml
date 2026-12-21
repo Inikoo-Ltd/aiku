@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">बैठक अनलक गर्नुहोस्</string>
     <string name="verba_call_unpin">अनपिन गर्नुहोस्</string>
     <string name="verba_call_waiting_title">जोडिन पर्खँदै</string>
+    <string name="verba_call_moved">तपाईं यो कलमा अर्को ठाउँबाट जोडिनुभयो, त्यसैले यो त्यहाँ सर्‍यो।</string>
+    <string name="verba_call_answering_leaves">जवाफ दिँदा तपाईंको हालको कल छोडिन्छ।</string>
+    <string name="verba_call_waiting_for_person">%1$s फर्कने प्रतीक्षा गर्दै…</string>
+    <string name="verba_call_dropped">कल काटियो। जारी राख्न फेरि जोडिनुहोस्।</string>
+    <string name="verba_call_unreachable">Verba कलसम्म पुग्न सकेन। आफ्नो जडान जाँच गर्नुहोस्, अनि फेरि जोडिनुहोस्।</string>
+    <string name="verba_call_rejoin">फेरि सामेल हुनुहोस्</string>
+    <string name="verba_call_back_to">कलमा फर्कनुहोस्</string>
+    <string name="verba_call_dismiss">खारेज गर्नुहोस्</string>
+    <string name="verba_call_person_calling">%1$s तपाईंलाई कल गर्दै हुनुहुन्छ</string>
+    <string name="verba_call_person_calling_meeting">%1$s ले तपाईंलाई बैठकमा बोलाउँदै हुनुहुन्छ</string>
+    <string name="verba_call_person_started">%1$s ले कल सुरु गर्नुभयो</string>
+    <string name="verba_call_microphone">माइक्रोफोन</string>
+    <string name="verba_call_noise_removal">अनावश्यक आवाज घटाउने</string>
+    <string name="verba_call_echo_removal">प्रतिध्वनि हटाउने</string>
+    <string name="verba_call_automatic_volume">स्वचालित आवाज स्तर</string>
+    <string name="verba_call_lock_note">पर्खिरहेका पाहुनाहरूलाई फर्काइन्छ र नयाँ कसैले जोडिन अनुरोध गर्न सक्दैन। सहकर्मीहरू अझै जोडिन सक्छन्।</string>
+    <string name="verba_call_locked_note">लक गरिएको छ: नयाँ कसैले जोडिन अनुरोध गर्न सक्दैन। सहकर्मीहरू अझै जोडिन सक्छन्।</string>
+    <string name="verba_call_camera_failed">क्यामेरा सुरु गर्न सकिएन। अर्को एपले यसलाई प्रयोग गरिरहेको हुन सक्छ।</string>
 </resources>

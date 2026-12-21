@@ -149,6 +149,16 @@ object VerbaSearchRules {
         (verbaHits.map { VerbaFoundMessage.InVerba(it) } + deskHits.map { VerbaFoundMessage.InDesk(it) })
             .sortedByDescending { VerbaTime.instantOf(it.sentAt)?.toEpochMilli() ?: Long.MIN_VALUE }
 
+    fun titleOf(hit: VerbaMessageHit, hub: VerbaHubState): String {
+        val conversation = hub.conversations.firstOrNull { it.ulid == hit.conversationUlid } ?: return if (hit.isDirect) hub.nameOf(null, hit.where) else hit.where
+        val others = conversation.participants.filter { it.id != hub.myId }.map { hub.nameOf(it.id, it.name) }
+        return when {
+            conversation.isDirect && !conversation.isOps && others.isNotEmpty() -> others.first()
+            conversation.isUnnamedGroup -> VerbaPeopleRules.groupTitle(others)
+            else -> hit.where
+        }
+    }
+
     fun placeOf(hit: VerbaMessageHit, myId: Long): VerbaHitPlace = when {
         hit.isOps -> VerbaHitPlace.Named(hit.where)
         hit.isDirect && hit.userId == myId -> VerbaHitPlace.VerbsWith(hit.where)

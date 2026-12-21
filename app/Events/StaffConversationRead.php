@@ -22,14 +22,18 @@ class StaffConversationRead implements ShouldBroadcastNow
     use InteractsWithSockets;
     use SerializesModels;
 
-    public function __construct(public StaffConversation $conversation, public User $reader, public string $readAt)
+    /**
+     * The reader's other apps are told only when something became read: an app that loads the chat again on this event
+     * reads it again, and would never stop.
+     */
+    public function __construct(public StaffConversation $conversation, public User $reader, public string $readAt, public bool $tellsReader = false)
     {
     }
 
     public function broadcastOn(): array
     {
         return $this->conversation->activeParticipants
-            ->reject(fn (User $participant) => $participant->id === $this->reader->id)
+            ->reject(fn (User $participant) => !$this->tellsReader && $participant->id === $this->reader->id)
             ->map(fn (User $participant) => new PrivateChannel('grp.personal.'.$participant->id))
             ->values()
             ->all();

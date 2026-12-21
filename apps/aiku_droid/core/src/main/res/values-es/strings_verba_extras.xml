@@ -264,4 +264,9 @@
     <string name="verba_format_code">Código</string>
     <string name="verba_format_code_block">Bloque de código</string>
     <string name="verba_mention_someone">Mencionar a alguien</string>
+    <string name="verba_desk_change_description">Cambiar descripción</string>
+    <string name="verba_desk_description_changed">Descripción cambiada</string>
+    <string name="verba_ops_closed_title">Conecte su Slack a Verba para usar V·Ops</string>
+    <string name="verba_ops_closed_body">Los mensajes y los botones de tareas se abren de nuevo en cuanto se conecte. Lleva un minuto.</string>
+    <string name="verba_team_votes_refused">Ganó, pero no se pudo aplicar</string>
 </resources>

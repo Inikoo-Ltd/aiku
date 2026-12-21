@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Nowe zgłoszenie z tej wiadomości</string>
     <string name="verba_ticket_subject">Temat</string>
     <string name="verba_ticket_description">Opis</string>
-    <string name="verba_ticket_private_note">Ta wiadomość jest prywatna. Jej tekst zostanie skopiowany do zgłoszenia.</string>
     <string name="verba_ticket_create">Utwórz zgłoszenie</string>
     <string name="verba_ticket_created">Zgłoszenie utworzone</string>
     <string name="verba_ticket_failed">Zgłoszenie nie zostało utworzone</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">Zapytaj CRM</string>
     <string name="verba_text_too_long">Zbyt długie do wysłania: znaków %1$d z %2$d. Skróć wiadomość lub wyślij ją w częściach.</string>
     <string name="verba_text_length">Znaków: %1$d z %2$d. Dłuższych wiadomości nie można wysłać.</string>
+    <string name="verba_slack_gap">Niektórych wiadomości stąd nie udało się przenieść ze Slack.</string>
+    <string name="verba_files_left_out">Maksymalnie %1$d plików w jednej wiadomości. Pominięto: %2$d.</string>
+    <string name="verba_unsent_voice">Nie wysłano notatki głosowej</string>
+    <string name="verba_unsent_gif">Nie wysłano GIF-a</string>
+    <string name="verba_scheduled_change_text">Zmień tekst</string>
+    <string name="verba_copy_continue">Skopiuj i kontynuuj</string>
+    <string name="verba_ticket_page">Strona, na której to się dzieje</string>
+    <string name="verba_ticket_type">Typ</string>
+    <string name="verba_ticket_kind">Rodzaj</string>
+    <string name="verba_ticket_module">Moduł</string>
+    <string name="verba_ticket_module_hint">Której części aiku to dotyczy</string>
+    <string name="verba_ticket_mute">Wycisz to zgłoszenie dla mnie</string>
 </resources>

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from "vue"
-import { avatarUrlOf, coworkerById, isOnline, nicknameOf, startChatWith, verba } from "../state/verba"
+import { avatarUrlOf, coworkerById, isOnline, isQuiet, nicknameOf, startChatWith, verba } from "../state/verba"
 import { dayOf, relativeAgo } from "../state/messageText"
 import { faCommentDots, faUserMinus } from "../icons"
 import Icon from "./Icon.vue"
@@ -16,13 +16,16 @@ const isCreator = (userId: number) => !!props.creatorId && props.creatorId === u
 const people = computed(() =>
     [...props.participants].sort((first, second) => Number(isCreator(second.id)) - Number(isCreator(first.id)) || Number(isOnline(second.id)) - Number(isOnline(first.id)) || first.name.localeCompare(second.name)),
 )
-function activityOf(userId: number): { text: string, tone: "online" | "away" | "leave" | "call" } {
+function activityOf(userId: number): { text: string, tone: "online" | "away" | "leave" | "call" | "quiet" } {
     const coworker = coworkerById(userId)
     if (coworker?.on_call) {
         return { text: t("In a call"), tone: "call" }
     }
     if (coworker?.leave_until && new Date(coworker.leave_until).getTime() > Date.now()) {
         return { text: t("On leave until :day", { day: dayOf(coworker.leave_until) }), tone: "leave" }
+    }
+    if (isQuiet(userId)) {
+        return { text: t("Do not disturb"), tone: "quiet" }
     }
     if (userId === verba.myId || isOnline(userId)) {
         return { text: t("Online"), tone: "online" }
@@ -114,6 +117,10 @@ const onlineCount = computed(() => people.value.filter((person) => isOnline(pers
 
 .presence.online {
     background: #2bac76;
+}
+
+.presence.quiet {
+    background: #e01e5a;
 }
 
 .presence.call {

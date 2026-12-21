@@ -264,4 +264,9 @@
     <string name="verba_format_code">Kôd</string>
     <string name="verba_format_code_block">Blok koda</string>
     <string name="verba_mention_someone">Spomeni nekoga</string>
+    <string name="verba_desk_change_description">Promijeni opis</string>
+    <string name="verba_desk_description_changed">Opis promijenjen</string>
+    <string name="verba_ops_closed_title">Povežite svoj Slack s Verbom za korištenje V·Ops-a</string>
+    <string name="verba_ops_closed_body">Poruke i gumbi zadataka ponovno se otvaraju čim se povežete. Traje minutu.</string>
+    <string name="verba_team_votes_refused">Pobijedilo, ali nije moglo biti primijenjeno</string>
 </resources>

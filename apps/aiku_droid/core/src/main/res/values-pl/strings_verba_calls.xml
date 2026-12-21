@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">Odblokuj spotkanie</string>
     <string name="verba_call_unpin">Odepnij</string>
     <string name="verba_call_waiting_title">Czekają na wejście</string>
+    <string name="verba_call_moved">Dołączyłeś do tej rozmowy gdzie indziej, więc została tam przeniesiona.</string>
+    <string name="verba_call_answering_leaves">Odebranie spowoduje opuszczenie bieżącej rozmowy.</string>
+    <string name="verba_call_waiting_for_person">Oczekiwanie na powrót: %1$s…</string>
+    <string name="verba_call_dropped">Rozmowa została przerwana. Dołącz ponownie, aby kontynuować.</string>
+    <string name="verba_call_unreachable">Verba nie mogła połączyć się z rozmową. Sprawdź połączenie i dołącz ponownie.</string>
+    <string name="verba_call_rejoin">Dołącz ponownie</string>
+    <string name="verba_call_back_to">Wróć do rozmowy</string>
+    <string name="verba_call_dismiss">Odrzuć</string>
+    <string name="verba_call_person_calling">%1$s dzwoni do Ciebie</string>
+    <string name="verba_call_person_calling_meeting">%1$s zaprasza Cię na spotkanie</string>
+    <string name="verba_call_person_started">%1$s rozpoczyna rozmowę</string>
+    <string name="verba_call_microphone">Mikrofon</string>
+    <string name="verba_call_noise_removal">Tłumienie szumów</string>
+    <string name="verba_call_echo_removal">Usuwanie echa</string>
+    <string name="verba_call_automatic_volume">Automatyczna głośność</string>
+    <string name="verba_call_lock_note">Oczekujący goście zostaną odrzuceni i nikt nowy nie może poprosić o dołączenie. Współpracownicy nadal mogą dołączyć.</string>
+    <string name="verba_call_locked_note">Zablokowane: nikt nowy nie może poprosić o dołączenie. Współpracownicy nadal mogą dołączyć.</string>
+    <string name="verba_call_camera_failed">Nie udało się uruchomić kamery. Może jej używać inna aplikacja.</string>
 </resources>

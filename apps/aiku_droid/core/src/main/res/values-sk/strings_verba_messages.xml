@@ -10,7 +10,6 @@
     <string name="verba_ticket_title">Nový tiket z tejto správy</string>
     <string name="verba_ticket_subject">Predmet</string>
     <string name="verba_ticket_description">Popis</string>
-    <string name="verba_ticket_private_note">Táto správa je súkromná. Jej text sa skopíruje do tiketu.</string>
     <string name="verba_ticket_create">Vytvoriť tiket</string>
     <string name="verba_ticket_created">Tiket vytvorený</string>
     <string name="verba_ticket_failed">Tiket nebol vytvorený</string>
@@ -85,4 +84,16 @@
     <string name="verba_record_ask_crm">Opýtať sa CRM</string>
     <string name="verba_text_too_long">Príliš dlhé na odoslanie: %1$d z %2$d znakov. Skráťte ho alebo ho pošlite po častiach.</string>
     <string name="verba_text_length">%1$d z %2$d znakov. Dlhšie správy nemožno odoslať.</string>
+    <string name="verba_slack_gap">Niektoré správy sa nepodarilo preniesť zo Slack.</string>
+    <string name="verba_files_left_out">Najviac %1$d súborov v jednej správe. Vynechané: %2$d.</string>
+    <string name="verba_unsent_voice">Hlasová správa nebola odoslaná</string>
+    <string name="verba_unsent_gif">GIF nebol odoslaný</string>
+    <string name="verba_scheduled_change_text">Zmeniť text</string>
+    <string name="verba_copy_continue">Kopírovať a pokračovať</string>
+    <string name="verba_ticket_page">Stránka, kde sa to deje</string>
+    <string name="verba_ticket_type">Typ</string>
+    <string name="verba_ticket_kind">Druh</string>
+    <string name="verba_ticket_module">Modul</string>
+    <string name="verba_ticket_module_hint">Ktorá časť aiku</string>
+    <string name="verba_ticket_mute">Stlmiť tento tiket pre mňa</string>
 </resources>

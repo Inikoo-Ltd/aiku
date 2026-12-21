@@ -202,6 +202,7 @@
     <string name="verba_dnd_8h">8 hours</string>
     <string name="verba_dnd_off">Off</string>
     <string name="verba_dnd_off_note">Notifications are on</string>
+    <string name="verba_dnd_person_until">Do not disturb until %1$s</string>
     <string name="verba_dnd_turned_off">Notifications are on</string>
     <string name="verba_dnd_turned_on">Notifications paused</string>
     <string name="verba_dnd_until">Notifications are paused until %1$s</string>

@@ -54,12 +54,12 @@ const authorAvatar = computed(() => {
 const isOnRight = computed(() => props.ownOnRight && isMine.value)
 const canDelete = computed(() => {
     const message = props.message
-    return isMine.value && message.id > 0 && !message.local_state && !message.call && !message.voice && !message.question && !message.alert && !message.approval && !message.assistant
+    return isMine.value && !chatOfMessage.value?.context_type && message.id > 0 && !message.local_state && !message.call && !message.voice && !message.question && !message.alert && !message.is_alert_note && !message.approval && !message.assistant
 })
 const canEdit = computed(() => canDelete.value && !props.message.is_forwarded && !!props.message.body?.trim())
 const isPickerOpen = ref(false)
 const isMenuOpen = ref(false)
-const showOriginal = ref(false)
+const isTranslationFlipped = ref(false)
 const menuButton = ref<HTMLElement | null>(null)
 const pickerButton = ref<HTMLElement | null>(null)
 const menuPoint = ref<{ x: number, y: number } | null>(null)
@@ -97,7 +97,9 @@ function withHandles(text: string | null | undefined): string {
     })
 }
 
-const shownText = computed(() => plainTextOf(withHandles(translation.value && !showOriginal.value ? translation.value : props.message.body)))
+const showsTranslation = computed(() => !!translation.value && (verba.settings?.chat_auto_translate ?? true) !== isTranslationFlipped.value)
+
+const shownText = computed(() => plainTextOf(withHandles(translation.value && showsTranslation.value ? translation.value : props.message.body)))
 const chatOfMessage = computed(() => verba.conversations.find((conversation) => conversation.ulid === props.message.conversation_ulid) ?? activeConversation.value)
 const isOneToOne = computed(() => chatOfMessage.value?.type === "dm" && !chatOfMessage.value.team && !chatOfMessage.value.context_type)
 const mentionable = computed(() => {
@@ -119,7 +121,7 @@ const nodes = computed<SlackNode[] | null>(() => {
     if (props.message.gif_url && shownText.value === props.message.gif_url) {
         return null
     }
-    if (translationLanguage.value && !showOriginal.value) {
+    if (translationLanguage.value && showsTranslation.value) {
         const byLanguage = props.message.translation_nodes
         return byLanguage && !Array.isArray(byLanguage) ? (byLanguage as Record<string, SlackNode[]>)[translationLanguage.value] ?? null : null
     }
@@ -225,10 +227,11 @@ const tick = computed(() => {
     if (others.length && readers === others.length) {
         return { label: others.length > 1 ? t("Read by everyone") : t("Read"), isDouble: true, isRead: true }
     }
-    if (others.length > 1 && readers > 0) {
+    const isDelivered = others.every((participant) => (participant.last_read_at ?? "") >= sentAt || (participant.last_delivered_at ?? "") >= sentAt)
+    if (isDelivered && others.length > 1 && readers > 0) {
         return { label: t("Delivered · :readers of :total read", { readers, total: others.length }), isDouble: true, isRead: false }
     }
-    return { label: t("Delivered"), isDouble: true, isRead: false }
+    return { label: isDelivered ? t("Delivered") : t("Sent"), isDouble: isDelivered, isRead: false }
 })
 const showsFooterTick = computed(() => !!tick.value && !!props.isContinuation && !props.isBubbles && props.isLastInGroup !== false)
 
@@ -443,7 +446,7 @@ function onBodyClick(event: MouseEvent) {
             <div v-else-if="nodes" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes!" :my-id="verba.myId" /></div>
             <div v-else-if="html" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="html" />
             <span v-if="message.is_edited" class="edited">{{ t("(edited)") }}</span>
-            <button v-if="translation" type="button" class="translate-toggle" @click="showOriginal = !showOriginal">{{ showOriginal ? t("Show translation") : t("Show original") }}</button>
+            <button v-if="translation" type="button" class="translate-toggle" @click="isTranslationFlipped = !isTranslationFlipped">{{ showsTranslation ? t("Show original") : t("Show translation") }}</button>
             <img v-if="message.gif_url" :src="message.gif_url" alt="GIF" class="gif">
             <img v-if="message.image?.original" :src="message.image.original_2x ?? message.image.original" alt="" class="gif">
             <template v-for="file in files" :key="file.url">
@@ -531,7 +534,7 @@ function onBodyClick(event: MouseEvent) {
                 <button v-if="canEdit" type="button" @click="choose(() => { editProblem = null; isEditing = true })"><Icon :icon="faPencil" /> {{ t("Edit message") }}</button>
                 <button v-if="canDelete" type="button" class="danger-item" @click="choose(() => emit('remove', message))"><Icon :icon="faTrashAlt" /> {{ t("Delete message") }}</button>
                 <button v-if="!message.voice && !message.call" type="button" @click="choose(() => emit('forward', message))"><Icon :icon="faShare" /> {{ t("Forward…") }}</button>
-                <button v-if="translation" type="button" @click="choose(() => (showOriginal = !showOriginal))"><Icon :icon="faLanguage" /> {{ showOriginal ? t("Show translation") : t("Show original") }}</button>
+                <button v-if="translation" type="button" @click="choose(() => (isTranslationFlipped = !isTranslationFlipped))"><Icon :icon="faLanguage" /> {{ showsTranslation ? t("Show original") : t("Show translation") }}</button>
                 <hr>
                 <button type="button" @click="choose(() => emit('record', 'task', message))"><Icon :icon="faTasks" /> {{ t("Create a task from this message") }}</button>
                 <button type="button" @click="choose(() => emit('record', 'ticket', message))"><Icon :icon="faLifeRing" /> {{ t("Raise a ticket") }}</button>

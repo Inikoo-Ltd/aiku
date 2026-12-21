@@ -2,6 +2,7 @@ import SwiftUI
 
 struct VerbaChatHistoryView: View {
     let chat: VerbaChat?
+    private let store = VerbaStore.shared
 
     var body: some View {
         let events = (chat?.memberEvents ?? []).filter { $0.what != nil }
@@ -19,13 +20,13 @@ struct VerbaChatHistoryView: View {
                 ForEach(Array(events.enumerated()), id: \.offset) { _, event in
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(verbatim: event.who ?? L10n.text("Someone"))
+                            Text(verbatim: event.whoID.flatMap(store.person)?.name ?? event.who ?? L10n.text("Someone"))
                                 .font(.system(size: 15, weight: .bold))
                                 .foregroundStyle(VerbaColor.text)
                             Text(L10n.text(event.what ?? ""))
                                 .font(.system(size: 15, weight: event.kind == "opened" ? .semibold : .regular))
                                 .foregroundStyle(event.kind == "opened" ? Color(hex: 0xB45309) : VerbaColor.textSoft)
-                            if let subject = event.subject, !subject.isEmpty {
+                            if let subject = event.subjectID.flatMap(store.person)?.name ?? event.subject, !subject.isEmpty {
                                 Text(verbatim: subject)
                                     .font(.system(size: 15))
                                     .foregroundStyle(VerbaColor.text)

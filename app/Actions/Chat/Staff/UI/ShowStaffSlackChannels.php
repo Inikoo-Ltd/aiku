@@ -270,6 +270,9 @@ class ShowStaffSlackChannels extends OrgAction
         $avatars      = $direct ? self::directAvatars($channels->modelKeys(), $user) : [];
         $directPlaces = $direct ? $channels->pluck('slack_team_id')->unique()->mapWithKeys(fn (?string $teamId) => [$teamId ?? '' => SlackWorkspace::forTeam($teamId)?->displayName()])->all() : [];
         $notesIds     = $direct ? array_flip(self::notesToSelfIds($channels->modelKeys(), $user)) : [];
+        $mutedIds     = $direct ? [] : array_flip(\App\Actions\Chat\Staff\StaffUnreadNumber::mutedDeskIds($user));
+        $countedIds   = $public ? array_flip(\App\Actions\Chat\Staff\StaffUnreadNumber::countedPublicDeskIds($user)) : [];
+        $countsHere   = fn (SlackChannel $channel): bool => $direct || (!$channel->is_archived && !isset($mutedIds[$channel->id]) && (!$public || isset($countedIds[$channel->id])));
         $closedIds    = $direct ? array_flip(self::closedDirectIds($channels->modelKeys())) : [];
 
         return collect($channels->map(fn (SlackChannel $channel) => ['channel' => $channel, 'last_message_at' => $channel->last_message_at, 'name' => $channel->name])->all())
@@ -290,7 +293,9 @@ class ShowStaffSlackChannels extends OrgAction
                 'in_list'         => !$public || (bool) $channel->in_list,
                 'last_message_at' => $channel->last_message_at ? Carbon::parse($channel->last_message_at)->toIso8601String() : null,
                 'unread_count'    => $reads[$channel->id]['count'] ?? 0,
-                'unread_mentions' => $reads[$channel->id]['mentions'] ?? 0,
+                'unread_mentions' => $countsHere($channel) ? $reads[$channel->id]['mentions'] ?? 0 : 0,
+                'counts_mentions' => $countsHere($channel),
+                'is_muted'        => isset($mutedIds[$channel->id]),
                 'last_read_ts'    => $reads[$channel->id]['last_read_ts'] ?? null,
             ])
             ->values()
@@ -600,7 +605,7 @@ class ShowStaffSlackChannels extends OrgAction
             ->pipe(fn ($people) => self::labelled($people))
             ->map(fn (array $person) => [...$person, 'member' => $members->has($person['id'])])
             ->sortBy([['member', 'desc'], ['label', 'asc']])
-            ->map(fn (array $person) => ['id' => $person['id'], 'label' => $person['label']])
+            ->map(fn (array $person) => ['id' => $person['id'], 'label' => $person['label'], 'user_id' => $person['user_id']])
             ->values()->all();
 
         return [
@@ -653,12 +658,12 @@ class ShowStaffSlackChannels extends OrgAction
 
     /**
      * @param  \Illuminate\Support\Collection<int, SlackUser>  $people
-     * @return \Illuminate\Support\Collection<int, array{id: string, label: string}>
+     * @return \Illuminate\Support\Collection<int, array{id: string, label: string, user_id: int|null}>
      */
     private static function labelled(\Illuminate\Support\Collection $people): \Illuminate\Support\Collection
     {
         $names = SlackUser::shownNames($people);
 
-        return $people->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $names[$person->slack_id] ?? $person->slack_id])->toBase();
+        return $people->map(fn (SlackUser $person) => ['id' => $person->slack_id, 'label' => $names[$person->slack_id] ?? $person->slack_id, 'user_id' => $person->user_id])->toBase();
     }
 }

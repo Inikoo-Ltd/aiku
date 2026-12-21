@@ -258,4 +258,9 @@
     <string name="verba_format_code">Code</string>
     <string name="verba_format_code_block">Codeblok</string>
     <string name="verba_mention_someone">Iemand vermelden</string>
+    <string name="verba_desk_change_description">Beschrijving wijzigen</string>
+    <string name="verba_desk_description_changed">Beschrijving gewijzigd</string>
+    <string name="verba_ops_closed_title">Verbind je Slack met Verba om V·Ops te gebruiken</string>
+    <string name="verba_ops_closed_body">Berichten en taakknoppen werken weer zodra je verbindt. Het duurt een minuut.</string>
+    <string name="verba_team_votes_refused">Gewonnen, maar kon niet worden toegepast</string>
 </resources>

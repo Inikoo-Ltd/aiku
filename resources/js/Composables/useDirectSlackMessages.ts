@@ -8,7 +8,7 @@ import { computed, onUnmounted, ref, watch } from "vue"
 import axios from "axios"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
 import { ctrans } from "@/Composables/useTrans"
-import { useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
+import { slackCatchUps, useSlackLive, type SlackLiveEvent } from "@/Components/Messaging/Slack/slackLive"
 import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessageRow.vue"
 import type { SlackWriteState } from "@/Components/Messaging/Slack/SlackMessageComposer.vue"
 
@@ -27,6 +27,7 @@ interface DirectSlackPage {
 }
 
 const LIVE_REFRESH_MS = 400
+const failedByChat = new Map<string, SlackStreamMessage[]>()
 
 /**
  * The Slack half of a direct chat (INI-635). It lives only in memory while the chat is open: Slack words never go to
@@ -82,7 +83,9 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
             if (mine !== generation) return
             channel.value = newest.channel
             sendsTo.value = newest.sends_to
-            messages.value = [...rows, ...messages.value.filter((message) => message.client_status)]
+            const waiting = messages.value.filter((message) => message.client_status)
+            const failed = (failedByChat.get(conversation) ?? []).filter((message) => !waiting.some((shown) => shown.id === message.id))
+            messages.value = [...rows, ...failed, ...waiting]
             hasOlder.value = more
         } catch {
             if (mine === generation) isFailed.value = true
@@ -143,6 +146,8 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
         refreshTimer = setTimeout(load, LIVE_REFRESH_MS)
     })
 
+    watch(slackCatchUps, load)
+
     onUnmounted(reset)
 
     const showSending = (text: string) => {
@@ -180,10 +185,17 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
 
     const failSending = () => {
         messages.value = messages.value.map((message) => (message.client_status === "sending" ? { ...message, client_status: "failed" } : message))
+        const conversation = ulid()
+        if (conversation) failedByChat.set(conversation, messages.value.filter((message) => message.client_status === "failed"))
     }
     const dropMessage = (id: number) => {
         messages.value = messages.value.filter((message) => message.id !== id)
+        const conversation = ulid()
+        if (conversation) failedByChat.set(conversation, (failedByChat.get(conversation) ?? []).filter((message) => message.id !== id))
     }
+
+    const dropFailed = (text: string) =>
+        messages.value.filter((message) => message.client_status === "failed" && (message.text ?? "").trim() === text.trim()).forEach((message) => dropMessage(message.id))
 
     const newestTs = computed(() => messages.value.filter((message) => !message.client_status).at(-1)?.ts ?? null)
     const markRead = async () => {
@@ -200,7 +212,7 @@ export const useDirectSlackMessages = (ulid: () => string | null, userId: () => 
         }
     }
 
-    return { channel, sendsTo, isOpening, openError, open, messages, hasOlder, isLoaded, isFailed, newestTs, load, loadOlder, markRead, showSending, settleSending, failSending, dropMessage }
+    return { channel, sendsTo, isOpening, openError, open, messages, hasOlder, isLoaded, isFailed, newestTs, load, loadOlder, markRead, showSending, settleSending, failSending, dropMessage, dropFailed }
 }
 
 type Timed = { created_at: string; client_status?: string }

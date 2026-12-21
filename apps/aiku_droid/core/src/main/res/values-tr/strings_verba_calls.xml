@@ -150,4 +150,22 @@
     <string name="verba_call_unlock">Toplantı kilidini aç</string>
     <string name="verba_call_unpin">Sabitlemeyi kaldır</string>
     <string name="verba_call_waiting_title">Katılmayı bekliyor</string>
+    <string name="verba_call_moved">Bu görüşmeye başka bir yerden katıldınız, bu yüzden oraya taşındı.</string>
+    <string name="verba_call_answering_leaves">Yanıtlarsanız mevcut aramanızdan ayrılırsınız.</string>
+    <string name="verba_call_waiting_for_person">%1$s geri dönene kadar bekleniyor…</string>
+    <string name="verba_call_dropped">Arama kesildi. Devam etmek için yeniden katılın.</string>
+    <string name="verba_call_unreachable">Verba görüşmeye ulaşamadı. Bağlantınızı kontrol edip yeniden katılın.</string>
+    <string name="verba_call_rejoin">Tekrar katıl</string>
+    <string name="verba_call_back_to">Aramaya dön</string>
+    <string name="verba_call_dismiss">Kapat</string>
+    <string name="verba_call_person_calling">%1$s sizi arıyor</string>
+    <string name="verba_call_person_calling_meeting">%1$s seni bir toplantıya çağırıyor</string>
+    <string name="verba_call_person_started">%1$s bir arama başlattı</string>
+    <string name="verba_call_microphone">Mikrofon</string>
+    <string name="verba_call_noise_removal">Gürültü engelleme</string>
+    <string name="verba_call_echo_removal">Yankı giderme</string>
+    <string name="verba_call_automatic_volume">Otomatik ses düzeyi</string>
+    <string name="verba_call_lock_note">Bekleyen misafirler geri çevrilir ve yeni kimse katılma isteği gönderemez. İş arkadaşları yine de katılabilir.</string>
+    <string name="verba_call_locked_note">Kilitli: yeni kimse katılma isteği gönderemez. İş arkadaşları yine de katılabilir.</string>
+    <string name="verba_call_camera_failed">Kamera başlatılamadı. Başka bir uygulama tarafından kullanılıyor olabilir.</string>
 </resources>

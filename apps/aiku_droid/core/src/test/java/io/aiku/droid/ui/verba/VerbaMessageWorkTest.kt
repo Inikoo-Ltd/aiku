@@ -8,6 +8,7 @@ import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaRecordAsk
 import io.aiku.droid.data.api.VerbaRecordCards
 import io.aiku.droid.data.api.VerbaRecordSource
+import io.aiku.droid.data.api.VerbaSettings
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaTaskAnswer
 import io.aiku.droid.data.api.VerbaTaskDraft
@@ -44,7 +45,7 @@ class VerbaMessageWorkTest {
 
     @Test
     fun `a task from a verba message names its message, copies with consent and leaves out what was not chosen`() {
-        val body = VerbaTasks.bodyOf(VerbaTaskDraft(subject = "  Count bay 4  ", description = "Asked by Sarah in Verba:\nCount bay 4", assigneeId = 12), VerbaRecordSource.VERBA, 901)
+        val body = VerbaTasks.bodyOf(VerbaTaskDraft(subject = "  Count bay 4  ", description = "Asked by Sarah in Verba:\nCount bay 4", assigneeId = 12), VerbaRecordSource.VERBA, 901, isCopyConfirmed = true)
 
         assertEquals("Count bay 4", body["subject"]?.jsonPrimitive?.content)
         assertEquals("normal", body["priority"]?.jsonPrimitive?.content)
@@ -62,6 +63,7 @@ class VerbaMessageWorkTest {
             VerbaTaskDraft(subject = "Check", description = "", priority = "urgent", dueDay = LocalDate.of(2026, 12, 18), department = "warehouse"),
             VerbaRecordSource.SLACK,
             44,
+            isCopyConfirmed = false,
         )
 
         assertEquals(JsonPrimitive(44L), body["source_slack_message_id"])
@@ -69,6 +71,41 @@ class VerbaMessageWorkTest {
         assertEquals("warehouse", body["department"]?.jsonPrimitive?.content)
         assertFalse("assignee_id" in body)
         assertFalse("source_message_id" in body)
+        assertFalse("confirm_copy" in body)
+    }
+
+    @Test
+    fun `a private message asks before it is copied, and one whose draft is missing counts as private`() {
+        val open = VerbaTicketDraft(subject = "Count bay 4", description = "Count bay 4")
+        val missing = VerbaCopyRules.draftOf(null, "My salary is wrong")
+
+        assertFalse(VerbaCopyRules.mustAsk(VerbaCopyRules.draftOf(open, "x"), isConfirmed = false))
+        assertFalse(VerbaCopyRules.mustAsk(null, isConfirmed = false))
+        assertTrue(VerbaCopyRules.mustAsk(missing, isConfirmed = false))
+        assertFalse(VerbaCopyRules.mustAsk(missing, isConfirmed = true))
+        assertEquals("", missing.subject)
+        assertEquals("My salary is wrong", missing.description)
+    }
+
+    @Test
+    fun `a ticket starts with the same choices as the web and sends only what was chosen`() {
+        val draft = VerbaJson.json.decodeFromString<VerbaTicketDraft>(
+            """
+            {"subject":"Printer jams","description":"It jams","priorities":[{"value":"normal","label":"normal"}],
+             "modules":[{"value":"inventory","label":"inventory"}],"kinds":[{"value":"bug","label":"bug"},{"value":"feature","label":"feature"}],
+             "types":[{"value":"help","label":"help"},{"value":"engineer","label":"engineer"}]}
+            """.trimIndent(),
+        )
+        val fields = VerbaTicketForm.of(draft).fields(isCopyConfirmed = false).toMap()
+
+        assertEquals("help", fields["type"])
+        assertEquals("bug", fields["kind"])
+        assertEquals("normal", fields["priority"])
+        assertFalse("module" in fields)
+        assertFalse("reference_url" in fields)
+        assertFalse("confirm_copy" in fields)
+        assertEquals("1", VerbaTicketForm.of(draft).fields(isCopyConfirmed = true).toMap()["confirm_copy"])
+        assertFalse("type" in VerbaTicketForm.of(VerbaTicketDraft()).fields(isCopyConfirmed = false).toMap())
     }
 
     @Test
@@ -188,8 +225,15 @@ class VerbaMessageWorkTest {
     fun `the people for a task leave me out, match the search and sort by name`() {
         val people = listOf(VerbaCoworker(id = 7, name = "Eka"), VerbaCoworker(id = 3, name = "zoe"), VerbaCoworker(id = 2, name = "Anna"), VerbaCoworker(id = 4, name = ""))
 
-        assertEquals(listOf(2L, 3L), VerbaTaskPeople.candidates(people, myId = 7, query = "").map { it.id })
-        assertEquals(listOf(3L), VerbaTaskPeople.candidates(people, myId = 7, query = " ZO ").map { it.id })
+        val hub = VerbaHubState(coworkers = people)
+
+        assertEquals(listOf(2L, 3L), VerbaTaskPeople.candidates(hub, myId = 7, query = "").map { it.id })
+        assertEquals(listOf(3L), VerbaTaskPeople.candidates(hub, myId = 7, query = " ZO ").map { it.id })
+
+        val withNickname = hub.copy(settings = VerbaSettings(nicknames = mapOf("3" to "Abby")))
+        assertEquals(listOf(3L, 2L), VerbaTaskPeople.candidates(withNickname, myId = 7, query = "").map { it.id })
+        assertEquals(listOf(3L), VerbaTaskPeople.candidates(withNickname, myId = 7, query = "abb").map { it.id })
+        assertEquals(listOf(3L), VerbaTaskPeople.candidates(withNickname, myId = 7, query = "zoe").map { it.id })
     }
 
     @Test

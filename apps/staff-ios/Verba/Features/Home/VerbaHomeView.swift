@@ -68,6 +68,11 @@ struct VerbaHomeView: View {
             }
         }
         .verbaStatusBar(onDarkHeader: true)
+        .verbaReconnect {
+            async let home: Void = store.loadHome()
+            async let counts: Void = store.loadCounts()
+            _ = await (home, counts)
+        }
         .task {
             if store.identity == nil {
                 await store.refresh()
@@ -219,7 +224,7 @@ struct VerbaHomeView: View {
                                     .font(.system(size: 14, weight: .semibold))
                                     .foregroundStyle(VerbaColor.text)
                                     .lineLimit(2)
-                                Text(verbatim: [story.author, story.place, VerbaRemote.dayTitle(story.day)].filter { !$0.isEmpty }.joined(separator: " · "))
+                                Text(verbatim: [store.shownName(for: story.author), story.place, VerbaRemote.dayTitle(story.day)].filter { !$0.isEmpty }.joined(separator: " · "))
                                     .font(.system(size: 12))
                                     .foregroundStyle(VerbaColor.muted)
                                     .lineLimit(1)
@@ -276,7 +281,7 @@ struct VerbaHomeView: View {
             Text(verbatim: story.blurb)
                 .font(.system(size: 13))
                 .foregroundStyle(VerbaColor.textSoft)
-            Text(verbatim: [story.author, story.place].filter { !$0.isEmpty }.joined(separator: " · "))
+            Text(verbatim: [store.shownName(for: story.author), story.place].filter { !$0.isEmpty }.joined(separator: " · "))
                 .font(.system(size: 12))
                 .foregroundStyle(VerbaColor.muted)
         }

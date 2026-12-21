@@ -33,6 +33,16 @@ async function run(action: () => Promise<unknown>) {
     }
 }
 
+const editing = ref<{ item: ScheduledMessage, text: string } | null>(null)
+
+function saveText() {
+    const edited = editing.value
+    editing.value = null
+    if (edited?.text.trim()) {
+        void run(() => rescheduleMessage(edited.item.id, edited.item.send_at_local, edited.text.trim()))
+    }
+}
+
 function reschedule(date: Date) {
     const item = rescheduling.value
     rescheduling.value = null
@@ -52,11 +62,17 @@ onMounted(load)
             <p v-else-if="!scheduled.length" class="muted-text">{{ t("Nothing is waiting to be sent.") }}</p>
             <article v-for="item in scheduled" :key="item.id" class="item">
                 <div><strong>{{ item.target.name }}</strong> · <span class="muted-text">{{ item.send_at_local }}</span></div>
-                <p class="text">{{ item.text }}</p>
+                <textarea v-if="editing?.item.id === item.id" v-model="editing.text" rows="4" :maxlength="item.target.kind === 'slack' ? 40000 : 5000" :aria-label="t('Message')" autofocus />
+                <p v-else class="text">{{ item.text }}</p>
                 <p v-if="item.state === 'failed'" class="problem">{{ t("Not sent: :reason", { reason: item.failure_reason && isPlainForPeople(item.failure_reason) ? item.failure_reason : t("Something went wrong") }) }}</p>
-                <div class="actions">
-                    <button type="button" class="button" @click="run(() => sendScheduledNow(item.id))">{{ t("Send now") }}</button>
-                    <button type="button" class="button" @click="rescheduling = item">{{ t("Change time") }}</button>
+                <div v-if="editing?.item.id === item.id" class="actions">
+                    <button type="button" class="button primary" :disabled="!editing.text.trim()" @click="saveText">{{ t("Save") }}</button>
+                    <button type="button" class="button" @click="editing = null">{{ t("Cancel") }}</button>
+                </div>
+                <div v-else class="actions">
+                    <button v-if="item.state === 'pending'" type="button" class="button" @click="run(() => sendScheduledNow(item.id))">{{ t("Send now") }}</button>
+                    <button v-if="item.state === 'pending' && !item.has_mentions" type="button" class="button" @click="editing = { item, text: item.text }">{{ t("Edit message") }}</button>
+                    <button v-if="item.state === 'pending'" type="button" class="button" @click="rescheduling = item">{{ t("Change time") }}</button>
                     <button type="button" class="button danger" @click="run(() => cancelScheduled(item.id))">{{ t("Delete") }}</button>
                 </div>
             </article>

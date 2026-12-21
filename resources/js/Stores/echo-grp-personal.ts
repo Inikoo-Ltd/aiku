@@ -10,7 +10,7 @@ import { useMilisecondToTime } from "@/Composables/useFormatTime"
 import { differenceInMilliseconds } from 'date-fns'
 import { defineStore } from "pinia";
 import { useLayoutStore } from "@/Stores/layout"
-import { useStaffMessaging } from "@/Stores/staff-messaging"
+import { useStaffMessaging, type SlackNotice } from "@/Stores/staff-messaging"
 import { useStaffCalls, type StaffCall } from "@/Stores/staff-calls"
 import { ctrans } from "@/Composables/useTrans"
 import { alertOnce, alertWayIsOn, chosenAlertSound, showAssignedPopup, showTicketPopup, type AlertSoundKind } from "@/Composables/useNotificationSound"
@@ -85,6 +85,17 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
     },
     actions: {
         subscribe(userID: number) {
+            const connection = (window.Echo as any)?.connector?.pusher?.connection
+            let hasDropped = false
+            connection?.bind("state_change", ({ previous, current }: { previous: string; current: string }) => {
+                if (previous === "connected") hasDropped = true
+                if (current !== "connected" || !hasDropped) return
+                hasDropped = false
+                setTimeout(() => {
+                    useStaffMessaging().catchUp()
+                    useStaffCalls().catchUp()
+                }, 1000 + Math.random() * 4000)
+            })
             let param = window.Echo.private("grp.personal." + userID)
                 .listen(
                     ".action-progress",
@@ -135,7 +146,11 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
             })
             .listen('.my-presence', (mine: MyPresence) => applyMyPresence(mine))
             .listen('.my-chat-lists', (eventData: MyChatLists) => applyMyChatLists(eventData))
-            .listen('.slack-channel-read',(eventData: { channel_ids: number[] | null; ts: string | null }) => window.dispatchEvent(new CustomEvent('verba:slack-read', { detail: eventData })))
+            .listen('.slack-channel-read',(eventData: { channel_ids: number[] | null; ts: string | null }) => {
+                useStaffMessaging().slackReadElsewhere(eventData.channel_ids)
+                window.dispatchEvent(new CustomEvent('verba:slack-read', { detail: eventData }))
+            })
+            .listen('.slack-notice', (eventData: SlackNotice) => useStaffMessaging().slackNoticed(eventData))
             .listen('.call-summaries-update', (eventData: { call_summaries_unread: number; activity_unread: number }) => applyCallSummariesUpdate(eventData))
             .listen('.order-alerts-changed', (eventData: { order_alerts: ReturnType<typeof useLayoutStore>['order_alerts'] }) => {
                 if (eventData.order_alerts) useLayoutStore().order_alerts = eventData.order_alerts

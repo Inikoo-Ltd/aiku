@@ -252,4 +252,9 @@
     <string name="verba_format_code">代码</string>
     <string name="verba_format_code_block">代码块</string>
     <string name="verba_mention_someone">提及某人</string>
+    <string name="verba_desk_change_description">更改描述</string>
+    <string name="verba_desk_description_changed">描述已更改</string>
+    <string name="verba_ops_closed_title">请将您的 Slack 连接到 Verba 以使用 V·Ops</string>
+    <string name="verba_ops_closed_body">连接后，消息和任务按钮会立即恢复。只需一分钟。</string>
+    <string name="verba_team_votes_refused">已胜出，但无法应用</string>
 </resources>

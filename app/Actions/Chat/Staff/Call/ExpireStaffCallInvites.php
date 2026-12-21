@@ -30,13 +30,13 @@ class ExpireStaffCallInvites
             return;
         }
 
-        $joined  = $call->users()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
+        $present = $call->users()->wherePivotNull('left_at')->pluck('users.id')->map(fn ($id) => (int) $id)->all();
         $expired = StaffCallInvite::where('staff_call_id', $call->id)
             ->whereNull('declined_at')
             ->whereNull('missed_at')
             ->where('rung_at', '<=', now()->subSeconds(StaffCall::RING_SECONDS))
             ->get()
-            ->reject(fn (StaffCallInvite $invite) => in_array($invite->user_id, $joined, true));
+            ->reject(fn (StaffCallInvite $invite) => in_array($invite->user_id, $present, true));
 
         if ($expired->isEmpty()) {
             return;

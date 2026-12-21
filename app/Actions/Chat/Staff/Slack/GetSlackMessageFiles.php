@@ -96,7 +96,7 @@ class GetSlackMessageFiles
      */
     private function audioType(string $name, ?string $mime): ?string
     {
-        if ($mime === null || !str_starts_with($name, 'voice-message-')) {
+        if ($mime === null || !SlackMessage::isVoiceFileName($name)) {
             return null;
         }
         if (str_starts_with($mime, 'audio/')) {

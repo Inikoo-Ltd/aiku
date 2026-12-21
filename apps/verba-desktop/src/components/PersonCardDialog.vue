@@ -6,7 +6,7 @@ import { localeTag, t } from "../i18n"
 import { placeOf, timeApartFromMe, utcOffsetOf } from "../state/place"
 import { startCallIn } from "../state/calls"
 import { dayOf, timeOf } from "../state/messageText"
-import { isOnline, nicknameOf, startChatWith, verba } from "../state/verba"
+import { isOnline, isQuiet, presenceClass, nicknameOf, startChatWith, verba } from "../state/verba"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
 
@@ -28,7 +28,7 @@ const localTime = computed(() => (card.value?.timezone ? new Intl.DateTimeFormat
 const utcOffset = computed(() => (card.value?.timezone ? utcOffsetOf(card.value.timezone) : null))
 const timeApart = computed(() => (card.value?.timezone ? timeApartFromMe(card.value.timezone) : null))
 const lastSeen = computed(() => (card.value?.last_active_at ? new Date(card.value.last_active_at * 1000).toISOString() : null))
-const presenceLine = computed(() => (online.value ? t("Active now") : lastSeen.value ? t("Last seen :day at :time", { day: dayOf(lastSeen.value), time: timeOf(lastSeen.value) }) : t("Away")))
+const presenceLine = computed(() => (isQuiet(props.userId) ? t("Do not disturb") : online.value ? t("Active now") : lastSeen.value ? t("Last seen :day at :time", { day: dayOf(lastSeen.value), time: timeOf(lastSeen.value) }) : t("Away")))
 const isEditingName = ref(false)
 const nameInput = ref<HTMLInputElement | null>(null)
 
@@ -123,7 +123,7 @@ async function saveNickname(value = nickname.value.trim()) {
                 <div class="head">
                     <span class="avatar">
                         <PersonAvatar :name="card.name" :url="card.avatar?.original" :colour-id="card.id" :size="88" :radius="16" />
-                        <span class="presence" :class="{ online }" :aria-label="online ? t('Online') : t('Offline')" />
+                        <span class="presence" :class="presenceClass(userId)" :aria-label="isQuiet(userId) ? t('Do not disturb') : online ? t('Online') : t('Offline')" />
                     </span>
                     <div class="lines">
                         <form v-if="isEditingName" class="name-edit" @submit.prevent="finishEditingName" @keydown.esc.stop.prevent="cancelEditingName">
@@ -233,6 +233,10 @@ async function saveNickname(value = nickname.value.trim()) {
 
 .presence.online {
     background: #2bac76;
+}
+
+.presence.quiet {
+    background: #e01e5a;
 }
 
 .lines {

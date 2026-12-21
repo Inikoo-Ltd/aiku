@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -42,6 +43,7 @@ import io.aiku.droid.ui.clocking.HrDatePickerDialog
 import io.aiku.droid.ui.clocking.HrPickerField
 import io.aiku.droid.ui.components.AikuBottomSheet
 import io.aiku.droid.ui.components.AikuButton
+import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.ChoiceRow
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.SearchField
@@ -57,6 +59,12 @@ import java.time.LocalDate
 
 data class VerbaMessageOrigin(val source: String, val messageId: Long, val text: String)
 
+object VerbaCopyRules {
+    fun draftOf(loaded: VerbaTicketDraft?, text: String): VerbaTicketDraft = loaded ?: VerbaTicketDraft(description = text, isPrivate = true)
+
+    fun mustAsk(draft: VerbaTicketDraft?, isConfirmed: Boolean): Boolean = draft?.isPrivate == true && !isConfirmed
+}
+
 private enum class VerbaMessageWork { Task, Ticket, AddToTicket }
 
 private enum class VerbaTaskChoice { Priority, Assignee, Department }
@@ -64,11 +72,11 @@ private enum class VerbaTaskChoice { Priority, Assignee, Department }
 object VerbaTaskPeople {
     const val SHOWN_MAX = 40
 
-    fun candidates(coworkers: List<VerbaCoworker>, myId: Long, query: String): List<VerbaCoworker> =
-        coworkers
+    fun candidates(hub: VerbaHubState, myId: Long, query: String): List<VerbaCoworker> =
+        hub.coworkers
             .filter { it.id > 0 && it.id != myId && it.name.isNotBlank() }
-            .filter { query.isBlank() || it.name.contains(query.trim(), ignoreCase = true) }
-            .sortedBy { it.name.lowercase() }
+            .filter { hub.isCalled(it.id, it.name, query) }
+            .sortedBy { hub.nameOf(it.id, it.name).lowercase() }
             .take(SHOWN_MAX)
 }
 
@@ -99,7 +107,8 @@ private fun VerbaTaskSheet(origin: VerbaMessageOrigin, onDismiss: () -> Unit, on
     val resources = LocalResources.current
     val colors = LocalAikuColors.current
     val scope = rememberCoroutineScope()
-    var isPrivate by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf<VerbaTicketDraft?>(null) }
+    var isCopyConfirmed by remember { mutableStateOf(false) }
     var options by remember { mutableStateOf(VerbaTaskOptions()) }
     var task by remember { mutableStateOf<VerbaTaskDraft?>(null) }
     var choosing by remember { mutableStateOf<VerbaTaskChoice?>(null) }
@@ -109,16 +118,20 @@ private fun VerbaTaskSheet(origin: VerbaMessageOrigin, onDismiss: () -> Unit, on
     var problem by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(origin) {
-        val draft = (client.ticketDraft(origin.source, origin.messageId) as? GoodsOutResult.Loaded)?.value
-            ?: VerbaTicketDraft(subject = origin.text.lineSequence().firstOrNull().orEmpty(), description = origin.text)
-        isPrivate = draft.isPrivate
+        val draft = VerbaCopyRules.draftOf((client.ticketDraft(origin.source, origin.messageId) as? GoodsOutResult.Loaded)?.value, origin.text)
+        copied = draft
         val description = draft.author.takeIf { it.isNotBlank() }?.let { VerbaTasks.descriptionOf(resources.getString(R.string.verba_task_asked_by, it), draft.description) } ?: draft.description
-        task = VerbaTaskDraft(subject = draft.subject.take(VerbaTasks.SUBJECT_MAX), description = description.take(VerbaTasks.DESCRIPTION_MAX), assigneeId = myId.takeIf { it > 0 })
+        task = VerbaTaskDraft(subject = draft.subject.take(VerbaTasks.SUBJECT_MAX), description = description.take(VerbaTasks.DESCRIPTION_MAX))
         (client.taskOptions() as? GoodsOutResult.Loaded)?.value?.let { options = it }
     }
 
     val shown = task
     val change = { update: (VerbaTaskDraft) -> VerbaTaskDraft -> task = task?.let(update) }
+
+    if (VerbaCopyRules.mustAsk(copied, isCopyConfirmed)) {
+        VerbaCopyQuestion(title = stringResource(R.string.verba_task_title), note = stringResource(R.string.verba_task_private_note), onConfirm = { isCopyConfirmed = true }, onDismiss = onDismiss)
+        return
+    }
 
     AikuBottomSheet(
         title = stringResource(R.string.verba_task_title),
@@ -134,7 +147,7 @@ private fun VerbaTaskSheet(origin: VerbaMessageOrigin, onDismiss: () -> Unit, on
                     isSaving = true
                     problem = null
                     scope.launch {
-                        when (val result = client.createTask(ready, origin.source, origin.messageId)) {
+                        when (val result = client.createTask(ready, origin.source, origin.messageId, isCopyConfirmed)) {
                             is GoodsOutResult.Loaded -> {
                                 val reference = result.value
                                 toasts.show(if (reference.isBlank()) resources.getString(R.string.verba_task_created) else resources.getString(R.string.verba_task_created_reference, reference), ToastKind.Success)
@@ -192,7 +205,7 @@ private fun VerbaTaskSheet(origin: VerbaMessageOrigin, onDismiss: () -> Unit, on
                         ChoiceRow(title = stringResource(R.string.verba_task_me), selected = shown.assigneeId == myId, onClick = { pick(myId) })
                         ChoiceRow(title = stringResource(R.string.verba_task_nobody), selected = shown.assigneeId == null, onClick = { pick(null) })
                     }
-                    VerbaTaskPeople.candidates(hub.coworkers, myId, personQuery).forEach { person ->
+                    VerbaTaskPeople.candidates(hub, myId, personQuery).forEach { person ->
                         ChoiceRow(title = hub.nameOf(person.id, person.name), selected = shown.assigneeId == person.id, onClick = { pick(person.id) })
                     }
                 }
@@ -201,9 +214,6 @@ private fun VerbaTaskSheet(origin: VerbaMessageOrigin, onDismiss: () -> Unit, on
             null -> Unit
         }
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (isPrivate) {
-                VerbaCopyNotice(text = stringResource(R.string.verba_task_private_note))
-            }
             Text(text = stringResource(R.string.verba_ticket_subject), fontSize = 13.sp, color = colors.textSecondary)
             PlainTextField(value = shown.subject, onValueChange = { text -> change { it.copy(subject = text.take(VerbaTasks.SUBJECT_MAX)) } })
             Text(text = stringResource(R.string.verba_ticket_description), fontSize = 13.sp, color = colors.textSecondary)
@@ -279,17 +289,14 @@ private fun VerbaAddToTicketSheet(origin: VerbaMessageOrigin, onDismiss: () -> U
     var query by remember { mutableStateOf("") }
     var hits by remember { mutableStateOf<List<VerbaTicketHit>>(emptyList()) }
     var hasSearched by remember { mutableStateOf(false) }
-    var hasThread by remember { mutableStateOf(false) }
-    var isPrivate by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf<VerbaTicketDraft?>(null) }
+    var isCopyConfirmed by remember { mutableStateOf(false) }
     var isWholeThread by remember { mutableStateOf(false) }
     var addingReference by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(origin) {
-        (client.ticketDraft(origin.source, origin.messageId) as? GoodsOutResult.Loaded)?.value?.let { draft ->
-            hasThread = draft.hasThread
-            isPrivate = draft.isPrivate
-        }
+        copied = VerbaCopyRules.draftOf((client.ticketDraft(origin.source, origin.messageId) as? GoodsOutResult.Loaded)?.value, origin.text)
     }
     LaunchedEffect(query) {
         val search = query.trim()
@@ -309,15 +316,17 @@ private fun VerbaAddToTicketSheet(origin: VerbaMessageOrigin, onDismiss: () -> U
         }
     }
 
+    if (VerbaCopyRules.mustAsk(copied, isCopyConfirmed)) {
+        VerbaCopyQuestion(title = stringResource(R.string.verba_ticket_add_title), note = stringResource(R.string.verba_ticket_copy_note), onConfirm = { isCopyConfirmed = true }, onDismiss = onDismiss)
+        return
+    }
+
     AikuBottomSheet(
         title = stringResource(R.string.verba_ticket_add_title),
         onDismiss = onDismiss,
         pinnedTop = { SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_ticket_find)) },
     ) {
-        if (isPrivate) {
-            VerbaCopyNotice(text = stringResource(R.string.verba_ticket_copy_note))
-        }
-        if (hasThread) {
+        if (copied?.hasThread == true) {
             ToggleRow(label = stringResource(R.string.verba_ticket_whole_thread), checked = isWholeThread, onCheckedChange = { isWholeThread = it })
         }
         problem?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
@@ -331,11 +340,11 @@ private fun VerbaAddToTicketSheet(origin: VerbaMessageOrigin, onDismiss: () -> U
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button, enabled = addingReference == null) {
+                    .clickable(role = Role.Button, enabled = addingReference == null && copied != null) {
                         addingReference = hit.reference
                         problem = null
                         scope.launch {
-                            when (val result = client.addToTicket(origin.source, origin.messageId, hit.reference, isWholeThread)) {
+                            when (val result = client.addToTicket(origin.source, origin.messageId, hit.reference, isWholeThread, isCopyConfirmed)) {
                                 is GoodsOutResult.Loaded -> {
                                     toasts.show(resources.getString(R.string.verba_ticket_added, result.value.reference.ifBlank { hit.reference }), ToastKind.Success)
                                     onDismiss()
@@ -352,6 +361,22 @@ private fun VerbaAddToTicketSheet(origin: VerbaMessageOrigin, onDismiss: () -> U
                 Text(text = hit.subject, fontSize = 15.sp, color = colors.text)
             }
         }
+    }
+}
+
+@Composable
+fun VerbaCopyQuestion(title: String, note: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AikuBottomSheet(
+        title = title,
+        onDismiss = onDismiss,
+        footer = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                AikuButton(text = stringResource(R.string.verba_cancel), onClick = onDismiss, style = ButtonStyle.Outline, modifier = Modifier.weight(1f))
+                AikuButton(text = stringResource(R.string.verba_copy_continue), onClick = onConfirm, modifier = Modifier.weight(1f))
+            }
+        },
+    ) {
+        VerbaCopyNotice(text = note)
     }
 }
 

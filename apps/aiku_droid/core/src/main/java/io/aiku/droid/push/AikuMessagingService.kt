@@ -20,8 +20,11 @@ class AikuMessagingService : FirebaseMessagingService() {
             return
         }
         if (PushData.isVerba(data)) {
-            if (PushData.showsVerba(data, container.settings.isVerbaPushOn.value)) {
-                VerbaNotifications(applicationContext).show(VerbaPushMessage(data))
+            if (PushData.showsVerba(data, container.settings.isVerbaPushOn.value, container.verbaFront.openChat, container.verbaFront.openThread)) {
+                val push = VerbaPushMessage(data)
+                if (!container.verbaFront.takes(push)) {
+                    VerbaNotifications(applicationContext).show(push)
+                }
             }
             container.pushInbox.messageArrived()
             return

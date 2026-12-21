@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack\Write;
 
+use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\Chat\Staff\Slack\StoreSlackMessage;
 use App\Events\SlackDirectMessageChanged;
 use App\Models\Chat\SlackChannel;
@@ -55,6 +56,7 @@ class DeleteSlackMessage
 
         if ($slackChannel->is_private) {
             $message->delete();
+            StaffUnreadNumber::forgetSlackFor($message);
             SlackDirectMessageChanged::announce($slackChannel, $message, 'deleted');
         } else {
             StoreSlackMessage::make()->handle([

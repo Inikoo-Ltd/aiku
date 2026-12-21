@@ -135,7 +135,7 @@ fun VerbaHomeContent() {
         }
         loaded == null -> Column(modifier = Modifier.padding(horizontal = 16.dp)) { SkeletonListCard() }
         else -> {
-            VerbaHighlights(home = loaded)
+            VerbaHighlights(home = loaded, hub = hub)
             VerbaCelebrations(home = loaded, hub = hub)
         }
     }
@@ -307,14 +307,14 @@ fun VerbaPeopleList(people: List<VerbaCoworker>, hub: VerbaHubState, onPicked: (
                     opener(person.id, name)
                 },
                 onToggleStar = null,
-                leading = { VerbaAvatar(name = name, url = person.avatar?.url, isOnline = person.isOnline(now)) },
+                leading = { VerbaAvatar(name = name, url = person.avatar?.url, presence = person.presence(now)) },
             )
         }
     }
 }
 
 @Composable
-private fun VerbaHighlights(home: VerbaHome) {
+private fun VerbaHighlights(home: VerbaHome, hub: VerbaHubState) {
     val colors = LocalAikuColors.current
     var category by rememberSaveable { mutableIntStateOf(0) }
     val categories = listOf<String?>(null) + home.categories
@@ -335,18 +335,18 @@ private fun VerbaHighlights(home: VerbaHome) {
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
-        stories.take(MAX_STORY_CARDS).forEach { story -> VerbaStoryCard(story = story) }
+        stories.take(MAX_STORY_CARDS).forEach { story -> VerbaStoryCard(story = story, author = story.author?.let { hub.nameOf(null, it) }) }
     }
     val rest = stories.drop(MAX_STORY_CARDS)
     if (rest.isNotEmpty()) {
         Column(modifier = Modifier.padding(horizontal = 8.dp)) {
-            rest.forEach { story -> VerbaStoryLine(story = story) }
+            rest.forEach { story -> VerbaStoryLine(story = story, author = story.author?.let { hub.nameOf(null, it) }) }
         }
     }
 }
 
 @Composable
-private fun VerbaStoryCard(story: VerbaStory) {
+private fun VerbaStoryCard(story: VerbaStory, author: String?) {
     val colors = LocalAikuColors.current
     val opener = rememberVerbaLinkOpener()
     val shape = RoundedCornerShape(12.dp)
@@ -372,7 +372,7 @@ private fun VerbaStoryCard(story: VerbaStory) {
         )
         story.headline?.let { Text(text = it, fontSize = 15.sp, fontWeight = FontWeight.Bold, color = colors.text) }
         story.blurb?.takeIf { it.isNotBlank() }?.let { Text(text = it, fontSize = 13.sp, color = colors.textSecondary, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-        val byline = listOfNotNull(story.author, story.where).joinToString(" · ")
+        val byline = listOfNotNull(author, story.where).joinToString(" · ")
         if (byline.isNotBlank()) {
             Text(text = byline, fontSize = 12.sp, color = colors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -380,7 +380,7 @@ private fun VerbaStoryCard(story: VerbaStory) {
 }
 
 @Composable
-private fun VerbaStoryLine(story: VerbaStory) {
+private fun VerbaStoryLine(story: VerbaStory, author: String?) {
     val colors = LocalAikuColors.current
     val opener = rememberVerbaLinkOpener()
     val day = VerbaTime.listLabel(story.happenedAt, LocalDate.now(), stringResource(R.string.verba_yesterday))
@@ -401,7 +401,7 @@ private fun VerbaStoryLine(story: VerbaStory) {
             .clickable(role = Role.Button, enabled = story.url != null) { opener(story.url, story.where.orEmpty()) }
             .padding(8.dp),
     ) {
-        VerbaAvatar(name = story.author ?: story.where.orEmpty(), url = story.avatar?.url, size = 32.dp)
+        VerbaAvatar(name = author ?: story.where.orEmpty(), url = story.avatar?.url, size = 32.dp)
         Text(text = text, fontSize = 14.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (day.isNotBlank()) {
             Text(text = day, fontSize = 12.sp, color = colors.textSecondary)
@@ -419,7 +419,7 @@ private fun VerbaCelebrations(home: VerbaHome, hub: VerbaHubState) {
     VerbaHomeCard {
         VerbaHomeTitle(text = stringResource(R.string.verba_home_celebrations))
         home.celebrations.forEach { story ->
-            val personId = celebratedPerson(story, hub.coworkers.map { it.id to hub.nameOf(it.id, it.name) })
+            val personId = celebratedPerson(story, hub.coworkers.map { it.id to it.name })
             Text(
                 text = buildAnnotatedString {
                     story.headline?.let { withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = colors.text)) { append(it) } }
@@ -461,7 +461,7 @@ private fun VerbaPeople(home: VerbaHome?, hub: VerbaHubState) {
         VerbaHomeTitle(text = stringResource(R.string.verba_home_people), icon = R.drawable.ic_ui_person)
         SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_home_find_anyone))
         if (query.isNotBlank()) {
-            VerbaPeopleList(people = hub.coworkers.filter { hub.nameOf(it.id, it.name).contains(query, ignoreCase = true) }.take(MAX_FOUND), hub = hub)
+            VerbaPeopleList(people = hub.coworkers.filter { hub.isCalled(it.id, it.name, query) }.take(MAX_FOUND), hub = hub)
             return@VerbaHomeCard
         }
         VerbaTeamRow(hub = hub)
@@ -485,7 +485,7 @@ private fun VerbaPersonLine(person: VerbaHomePerson, hub: VerbaHubState) {
     val colors = LocalAikuColors.current
     val now = remember { Instant.now().epochSecond }
     val name = hub.nameOf(person.userId, person.name)
-    val isOnline = hub.coworker(person.userId)?.isOnline(now) == true
+    val presence = hub.presenceOf(person.userId, now)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -498,7 +498,7 @@ private fun VerbaPersonLine(person: VerbaHomePerson, hub: VerbaHubState) {
     ) {
         VerbaAvatar(name = name, url = person.avatar?.url ?: hub.avatarOf(person.userId), size = 26.dp)
         Text(text = name, fontSize = 14.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(if (isOnline) colors.success else colors.faint))
+        Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(presenceColour(presence)))
     }
 }
 
@@ -527,7 +527,7 @@ private fun VerbaTeamRow(hub: VerbaHubState) {
                     .clickable(role = Role.Button, onClickLabel = name) { opener(person.id, name) }
                     .padding(vertical = 4.dp),
             ) {
-                VerbaAvatar(name = name, url = person.avatar?.url, size = 40.dp, isOnline = person.isOnline(now))
+                VerbaAvatar(name = name, url = person.avatar?.url, size = 40.dp, presence = person.presence(now))
                 Text(text = name.substringBefore(' '), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, color = colors.textSecondary)
             }
         }
@@ -540,7 +540,7 @@ fun VerbaPeoplePickerSheet(title: String, hub: VerbaHubState, onDismiss: () -> U
     AikuBottomSheet(title = title, onDismiss = onDismiss) {
         SearchField(value = query, onValueChange = { query = it }, placeholder = stringResource(R.string.verba_new_verb_search))
         VerbaPeopleList(
-            people = hub.coworkers.filter { query.isBlank() || hub.nameOf(it.id, it.name).contains(query, ignoreCase = true) }.take(MAX_PICKER),
+            people = hub.coworkers.filter { hub.isCalled(it.id, it.name, query) }.take(MAX_PICKER),
             hub = hub,
             onPicked = onDismiss,
         )

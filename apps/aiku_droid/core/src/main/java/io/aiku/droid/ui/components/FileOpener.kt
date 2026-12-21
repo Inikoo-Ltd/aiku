@@ -22,7 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.io.File
 
-private const val DOWNLOADS_CACHE_DIRECTORY = "attachments"
+internal const val DOWNLOADS_CACHE_DIRECTORY = "attachments"
 private const val FILE_PROVIDER_SUFFIX = ".attachments"
 private const val FALLBACK_FILE_NAME = "file"
 private const val FALLBACK_MIME_TYPE = "application/octet-stream"
