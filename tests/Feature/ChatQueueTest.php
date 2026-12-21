@@ -1254,6 +1254,14 @@ test('during a holiday reply period the chat is answered with it even inside ope
     $nextOpening = \App\Actions\HumanResources\WorkSchedule\GetChatConfig::make()->forShop($this->shop->fresh(), true)['offline_info']['next_opening'];
     expect($nextOpening['day_name'])->toMatch('/\d/');
 
+    foreach (['10:00', '12:00'] as $endsAt) {
+        data_set($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING.'.until', \Illuminate\Support\Carbon::parse("2026-09-28 $endsAt", 'Europe/London')->utc()->toISOString());
+        $this->shop->update(['settings' => $settings]);
+        $nextOpening = \App\Actions\HumanResources\WorkSchedule\GetChatConfig::make()->forShop($this->shop->fresh(), true)['offline_info']['next_opening'];
+        expect($nextOpening['day_of_week'])->toBe(1)
+            ->and($nextOpening['start'])->toContain(substr($endsAt, 0, 2));
+    }
+
     data_forget($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING);
     $this->shop->update(['settings' => $settings]);
     outOfHoursTestCleanUp($schedule, [$session]);

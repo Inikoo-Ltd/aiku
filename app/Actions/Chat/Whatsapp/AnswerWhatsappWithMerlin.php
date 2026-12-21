@@ -100,7 +100,8 @@ class AnswerWhatsappWithMerlin
             || $metaChatSession->is_rubbish
             || $metaChatSession->status === ChatSessionStatusEnum::CLOSED
             || $metaChatSession->last_agent_message_at?->gt(now()->subDays(self::STAFF_CONVERSATION_DAYS))
-            || IsChatStaffed::run($shop)) {
+            || IsChatStaffed::run($shop)
+            || SendOutOfHoursReply::holidayMessage($shop) !== null) {
             return false;
         }
 
