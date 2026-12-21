@@ -319,6 +319,7 @@
     <string name="dn_state_packing">प्याकिङ</string>
     <string name="dn_state_picked">पिक गरिएको</string>
     <string name="dn_state_picking">पिकिङ</string>
+    <string name="dn_state_queued">सत्रमा</string>
     <string name="dn_state_to_do">गर्नुपर्ने</string>
     <string name="dn_state_waiting">प्रतीक्षामा</string>
     <string name="file_open_failed">फाइल डाउनलोड गर्न सकिएन। केही बेरमा फेरि प्रयास गर्नुहोस्।</string>
@@ -628,6 +629,8 @@
     <string name="goodsin_check_all_items">सबै वस्तुहरू जाँच गर्नुहोस्</string>
     <string name="goodsin_check_all_title">सबै वस्तुहरू जाँच गर्ने?</string>
     <string name="goodsin_check_as_zero">0 को रूपमा जाँच गर्नुहोस् · प्राप्त नभएको</string>
+    <string name="goodsin_receive_body">सामान गोदाममा आइपुगेपछि यो गर्नुहोस्। त्यसपछि जाँच सुरु गर्न सकिन्छ।</string>
+    <string name="goodsin_receive_title">%1$s लाई प्राप्त भनी चिन्ह लगाउने?</string>
     <string name="goodsin_rest_not_received">बाँकी प्राप्त नभएको</string>
     <string name="goodsin_stepper_this_count">अहिले गनिएको (SKO)</string>
     <string name="goodsin_put_away_outstanding">%1$s राखियो · %3$s मध्ये %2$s बाँकी</string>
@@ -880,6 +883,7 @@
     <string name="goodsout_back">पछाडि</string>
     <string name="goodsout_back_to_backlog">ब्याकलगमा फर्कनुहोस्</string>
     <string name="goodsout_back_to_picking_hint_no_bay">त्यसपछि पिकरले प्रतीक्षारत लाइनहरू फेरि पिक गर्न सक्छ।</string>
+    <string name="goodsout_backlog_channel_total">जम्मा %1$d</string>
     <string name="goodsout_backlog_delivery_notes">डेलिभरी नोटहरू</string>
     <string name="goodsout_backlog_empty_body">अर्डरहरू यो गोदाममा आइपुगेपछि, प्रत्येक बिक्री च्यानलको यहाँ एउटा कार्ड देखिन्छ।</string>
     <string name="goodsout_backlog_empty_title">यो गोदाममा कुनै डेलिभरी नोट छैन</string>
@@ -1075,6 +1079,9 @@
     <string name="goodsout_extra_session_remove_title">हटाउन डेलिभरी नोटहरू छान्नुहोस्</string>
     <string name="goodsout_extra_session_scan_off_body">प्रत्येक लाइन हातैले पिक गर्नुहोस्: “यसमा राख्नुहोस्” मुनिको डेलिभरी नोटमा ट्याप गर्नुहोस्।</string>
     <string name="goodsout_extra_session_scan_off_title">यो सत्रका लागि पिक गर्न स्क्यान बन्द छ</string>
+    <string name="goodsout_extra_session_status_by_hand">अर्को स्थान खोल्नुहोस् र प्रत्येक लाइन हातैले पिक गर्नुहोस्।</string>
+    <string name="goodsout_extra_session_status_nothing">यो सत्रमा अहिले गर्नुपर्ने केही छैन।</string>
+    <string name="goodsout_extra_session_status_to_pack">प्याक गर्न बाँकी प्रत्येक डेलिभरी नोट खोल्नुहोस् र त्यहीँ प्याक गर्नुहोस्।</string>
     <string name="goodsout_extra_session_trolley_caption">पूरा सत्रका लागि ट्रली</string>
     <string name="goodsout_extra_session_trolley_free_only">खाली ट्रलीहरू मात्र थप्न सकिन्छ</string>
     <string name="goodsout_extra_session_trolley_title">ट्रली थप्नुहोस्</string>
@@ -1140,6 +1147,8 @@
     <string name="goodsout_flag_gift_message">उपहार सन्देश</string>
     <string name="goodsout_flag_replacement">प्रतिस्थापन</string>
     <string name="goodsout_flag_shipped_by_channel">च्यानलद्वारा ढुवानी गरिएको</string>
+    <string name="goodsout_in_session">यो डेलिभरी नोट पिकिङ सत्रमा छ र त्यहीँ पिक गरिन्छ।</string>
+    <string name="goodsout_in_session_by">%1$s ले पिकिङ सत्रमा यो डेलिभरी नोट पिक गर्दै हुनुहुन्छ।</string>
     <string name="goodsout_incomplete_set_body">%1$s लाई फेरि र्‍याकमा राख्नुहोस्।</string>
     <string name="goodsout_incomplete_set_body_action">%1$s लाई फेरि र्‍याकमा राख्नुहोस्, त्यसपछि %2$s थिच्नुहोस्।</string>
     <string name="goodsout_inserts">इन्सर्टहरू</string>
@@ -1428,6 +1437,7 @@
     <string name="inventory_add_subtitle">लोकेसन स्क्यान गर्नुहोस् वा खोज्नुहोस्</string>
     <string name="inventory_add_title">लोकेसन थप्नुहोस् · %1$s</string>
     <string name="inventory_all">सबै</string>
+    <string name="inventory_audit_confirm_reason">कारण: %1$s</string>
     <string name="inventory_audit_help">पङ्क्तिको गणना बदल्न त्यसमा ट्याप गर्नुहोस्। प्रत्येक फरकका लागि कारण चाहिन्छ: कमी जस्तै गणनामा कमी वा क्षतिग्रस्त स्टक, वृद्धि जस्तै गणनामा बढी (स्टक फेला पर्यो)। परिवर्तन नभएको गणना पुनर्गणनाको रूपमा सुरक्षित हुन्छ। नोट वैकल्पिक हो।</string>
     <string name="inventory_audit_no_change">कुनै परिवर्तन छैन</string>
     <string name="inventory_audit_reason_decrease">%1$s को कारण (कमी)</string>
@@ -1446,6 +1456,8 @@
     <string name="inventory_chip_discontinued">बन्द गरिएको</string>
     <string name="inventory_chip_with_count">%1$s %2$,d</string>
     <string name="inventory_consume_confirm">खपत रेकर्ड गर्नुहोस्</string>
+    <string name="inventory_consume_confirm_body">%3$s बाट %2$s को %1$s निकालिनेछ।</string>
+    <string name="inventory_consume_confirm_title">यो खपत रेकर्ड गर्ने?</string>
     <string name="inventory_consume_nothing">यो SKO को कुनै पनि लोकेसनमा खपत गर्न मिल्ने स्टक छैन।</string>
     <string name="inventory_consume_subtitle">कम्पनीभित्र प्रयोग गरिएको स्टक (सोरुम, नमुना…)</string>
     <string name="inventory_consume_title">आन्तरिक खपत · %1$s</string>
@@ -1826,6 +1838,7 @@
     <string name="reset_title">पासवर्ड बिर्सनुभयो</string>
     <string name="scan_camera_off_body">फोनको सेटिङमा क्यामेरा खोल्नुहोस्। स्क्यानर उपकरणले यसबिना पनि काम गर्छ।</string>
     <string name="scan_close">स्क्यानर बन्द गर्नुहोस्</string>
+    <string name="scan_cut_short">स्क्यान अधुरो भयो। फेरि स्क्यान गर्नुहोस्।</string>
     <string name="scan_failed_forbidden">तपाईं यो गोदाममा %1$s खोज्न सक्नुहुन्न</string>
     <string name="scan_failed_offline">%1$s खोज्न सकिएन · जडान छैन</string>
     <string name="scan_failed_server">%1$s खोज्न सकिएन · aiku मा समस्या आइरहेको छ</string>
@@ -2601,4 +2614,18 @@
     <string name="clocking_timesheets_last_month">गत महिना</string>
     <string name="clocking_timesheets_previous_month">अघिल्लो महिना</string>
     <string name="clocking_timesheets_next_month">अर्को महिना</string>
+    <string name="goodsout_fast_picking">छिटो पिकिङ</string>
+    <string name="goodsout_fast_picking_caption">पिक रुटको क्रममा लाइनहरूमा स्वाइप गर्नुहोस्</string>
+    <string name="goodsout_fast_picking_kicker">छिटो पिकिङ · स्वाइप</string>
+    <string name="goodsout_fast_picking_hint">कार्य बटनहरू देखाउन स्वाइप गर्नुहोस् · एकैपटक गर्न पूरै स्वाइप गर्नुहोस् · दायाँ = पिक गरिएको, बायाँ = आंशिक / पिक नगरिएको</string>
+    <string name="goodsout_fast_picking_order">पिक रुटको क्रममा</string>
+    <string name="goodsout_fast_picking_scanner">स्क्यानर अझै चल्छ: स्क्यान = +1</string>
+    <string name="goodsout_fast_picking_picked">पिक गरियो ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">आंशिक</string>
+    <string name="goodsout_fast_picking_picked_of">%2$s मध्ये %1$s पिक गरियो</string>
+    <string name="goodsout_fast_picking_to_pick">पिक गर्न बाँकी</string>
+    <string name="goodsout_fast_picking_more">%1$s का लागि थप</string>
+    <string name="goodsout_fast_picking_go_to_packing">सबै सम्हालियो · प्याकिङमा जानुहोस्</string>
+    <string name="goodsout_fast_picking_not_picking">छिटो पिकिङ डेलिभरी नोट पिक भइरहेको बेला मात्र काम गर्छ।</string>
+    <string name="goodsout_open_delivery_note">डेलिभरी नोट खोल्नुहोस्</string>
 </resources>

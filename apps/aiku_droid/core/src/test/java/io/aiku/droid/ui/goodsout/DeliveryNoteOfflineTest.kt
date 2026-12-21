@@ -503,6 +503,22 @@ class DeliveryNoteOfflineTest {
         assertEquals(0.0, line.quantityToPick, 0.0)
     }
 
+    @Test
+    fun `offline, a swiped line is queued and stays picked on screen`() {
+        val viewModel = offlineViewModel(note(line = line(picked = 1.0, toPick = 4.0)))
+
+        viewModel.sendLine(pickAllWrite(line(picked = 1.0, toPick = 4.0)))
+
+        val state = viewModel.state.value
+        assertEquals(1, offline.actions.value.size)
+        assertEquals(OfflineOperation.PICK, offline.actions.value.single().operation)
+        assertEquals(emptyList<DeliveryNoteWrite>(), api.writes)
+        assertEquals(DeliveryNoteEvent.LineQueued, state.event)
+        assertEquals(5.0, state.note?.lines?.single()?.quantityPicked)
+        assertEquals(0.0, state.note?.lines?.single()?.quantityToPick)
+        assertFalse(state.isSendingLines)
+    }
+
     private fun viewModel(): DeliveryNoteViewModel =
         DeliveryNoteViewModel(api = api, sessions = sessions, deliveryNoteId = NOTE_ID, clock = { now }, offline = offline).also { it.onStart() }
 

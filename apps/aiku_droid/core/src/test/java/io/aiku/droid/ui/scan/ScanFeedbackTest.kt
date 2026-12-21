@@ -5,6 +5,9 @@ import io.aiku.droid.data.settings.ScanPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -109,5 +112,25 @@ class ScanFeedbackTest {
         controller.emit(Scan(code = "B", source = ScanSource.Hardware))
 
         assertEquals(listOf("success tone", "success vibration"), signals.played)
+    }
+
+    @Test
+    fun `a scan that was cut short never reaches a screen, and is over with the next scan`() {
+        val received = mutableListOf<Scan>()
+        controller.listen { received += it }
+
+        controller.reportCutShort()
+        val first = controller.cutShortScan.value
+        controller.reportCutShort()
+
+        assertNotNull(first)
+        assertNotEquals(first, controller.cutShortScan.value)
+        assertTrue(received.isEmpty())
+        assertEquals(listOf("error tone", "error vibration", "error tone", "error vibration"), signals.played)
+
+        controller.emit(Scan(code = "39A3", source = ScanSource.Hardware))
+
+        assertNull(controller.cutShortScan.value)
+        assertEquals(1, received.size)
     }
 }

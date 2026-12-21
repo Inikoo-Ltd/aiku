@@ -6,6 +6,7 @@
     <string name="goodsout_backlog_pickers">Pickers</string>
     <string name="goodsout_backlog_packers">Packers</string>
     <string name="goodsout_backlog_total">Total</string>
+    <string name="goodsout_backlog_channel_total">Total %1$d</string>
     <string name="goodsout_backlog_pickers_now">Pickers now</string>
     <string name="goodsout_backlog_note">Same as the web Dispatching backlog: one row per sales channel, counts by state. Tap a channel to open its delivery notes.</string>
 
@@ -296,6 +297,8 @@
     <string name="goodsout_all_lines_handled">Every line is handled</string>
     <string name="goodsout_waiting_status_title">Waiting for missing products</string>
     <string name="goodsout_waiting_status_body">Some lines are waiting for the warehouse or customer services.</string>
+    <string name="goodsout_in_session_by">%1$s is picking this delivery note in a picking session.</string>
+    <string name="goodsout_in_session">This delivery note is in a picking session and is picked there.</string>
     <string name="goodsout_picking_note_no_scan">Tap a line for Pick all, another location, Not picked or Set as waiting.</string>
     <string name="goodsout_no_trolley">No trolley</string>
 
@@ -531,4 +534,18 @@
     <string name="goodsout_backlog_picking_now">Picking now</string>
     <string name="goodsout_backlog_packing_now">Packing now</string>
     <string name="goodsout_backlog_person_nothing">Nothing assigned right now.</string>
+    <string name="goodsout_fast_picking">Fast picking</string>
+    <string name="goodsout_fast_picking_caption">Swipe through the lines in pick route order</string>
+    <string name="goodsout_fast_picking_kicker">Fast picking · swipe</string>
+    <string name="goodsout_fast_picking_hint">Swipe to show the action buttons · swipe all the way to do it at once · right = Picked, left = Partial / Not picked</string>
+    <string name="goodsout_fast_picking_order">Sorted by pick route</string>
+    <string name="goodsout_fast_picking_scanner">scanner still works: scan = +1</string>
+    <string name="goodsout_fast_picking_picked">Picked ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Partial</string>
+    <string name="goodsout_fast_picking_picked_of">Picked %1$s of %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">To pick</string>
+    <string name="goodsout_fast_picking_more">More for %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">All handled · Go to packing</string>
+    <string name="goodsout_fast_picking_not_picking">Fast picking works while a delivery note is being picked.</string>
+    <string name="goodsout_open_delivery_note">Open delivery note</string>
 </resources>

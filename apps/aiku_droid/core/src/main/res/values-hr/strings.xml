@@ -319,6 +319,7 @@
     <string name="dn_state_packing">Pakiranje</string>
     <string name="dn_state_picked">Ubrano</string>
     <string name="dn_state_picking">Branje</string>
+    <string name="dn_state_queued">U sesiji</string>
     <string name="dn_state_to_do">Za napraviti</string>
     <string name="dn_state_waiting">Čekanje</string>
     <string name="file_open_failed">Datoteku nije moguće preuzeti. Pokušajte ponovno za trenutak.</string>
@@ -628,6 +629,8 @@
     <string name="goodsin_check_all_items">Provjeri sve stavke</string>
     <string name="goodsin_check_all_title">Provjeriti sve stavke?</string>
     <string name="goodsin_check_as_zero">Provjeri kao 0 · nije primljeno</string>
+    <string name="goodsin_receive_body">Učinite to kad je roba u skladištu. Nakon toga može početi provjera.</string>
+    <string name="goodsin_receive_title">Označiti %1$s kao primljeno?</string>
     <string name="goodsin_rest_not_received">Ostatak nije primljen</string>
     <string name="goodsin_stepper_this_count">Sada prebrojeno (SKO)</string>
     <string name="goodsin_put_away_outstanding">%1$s spremljeno · %2$s preostaje od %3$s</string>
@@ -880,6 +883,7 @@
     <string name="goodsout_back">Natrag</string>
     <string name="goodsout_back_to_backlog">Natrag na zaostatak</string>
     <string name="goodsout_back_to_picking_hint_no_bay">Berač tada može ponovno ubrati retke na čekanju.</string>
+    <string name="goodsout_backlog_channel_total">Ukupno %1$d</string>
     <string name="goodsout_backlog_delivery_notes">Otpremnice</string>
     <string name="goodsout_backlog_empty_body">Kad narudžbe stignu u ovo skladište, svaki prodajni kanal ovdje dobiva karticu.</string>
     <string name="goodsout_backlog_empty_title">U ovom skladištu nema otpremnica</string>
@@ -1075,6 +1079,9 @@
     <string name="goodsout_extra_session_remove_title">Odaberite otpremnice za uklanjanje</string>
     <string name="goodsout_extra_session_scan_off_body">Uberite svaki redak ručno: dodirnite otpremnicu ispod Stavite u.</string>
     <string name="goodsout_extra_session_scan_off_title">Skeniraj za branje isključeno je za ovu sesiju</string>
+    <string name="goodsout_extra_session_status_by_hand">Otvorite sljedeću lokaciju i uberite svaki redak ručno.</string>
+    <string name="goodsout_extra_session_status_nothing">U ovoj sesiji trenutačno nema posla.</string>
+    <string name="goodsout_extra_session_status_to_pack">Otvorite svaku otpremnicu koju još treba zapakirati i zapakirajte je ondje.</string>
     <string name="goodsout_extra_session_trolley_caption">Kolica za cijelu sesiju</string>
     <string name="goodsout_extra_session_trolley_free_only">Mogu se dodati samo slobodna kolica</string>
     <string name="goodsout_extra_session_trolley_title">Dodaj kolica</string>
@@ -1140,6 +1147,8 @@
     <string name="goodsout_flag_gift_message">Poruka uz poklon</string>
     <string name="goodsout_flag_replacement">Zamjena</string>
     <string name="goodsout_flag_shipped_by_channel">Šalje kanal</string>
+    <string name="goodsout_in_session">Ova je otpremnica u sesiji branja i bere se ondje.</string>
+    <string name="goodsout_in_session_by">%1$s bere ovu otpremnicu u sesiji branja.</string>
     <string name="goodsout_incomplete_set_body">Vratite %1$s na policu.</string>
     <string name="goodsout_incomplete_set_body_action">Vratite %1$s na policu, zatim pritisnite %2$s.</string>
     <string name="goodsout_inserts">Umetci</string>
@@ -1428,6 +1437,7 @@
     <string name="inventory_add_subtitle">Skenirajte ili potražite lokaciju</string>
     <string name="inventory_add_title">Dodaj lokaciju · %1$s</string>
     <string name="inventory_all">Sve</string>
+    <string name="inventory_audit_confirm_reason">Razlog: %1$s</string>
     <string name="inventory_audit_help">Dodirnite redak da promijenite broj. Svaka razlika treba razlog: smanjenja kao što su Manjak pri brojanju ili Oštećena zaliha, povećanja kao što je Višak pri brojanju (pronađena zaliha). Nepromijenjeni broj sprema se kao ponovno brojanje. Bilješka je neobavezna.</string>
     <string name="inventory_audit_no_change">bez promjene</string>
     <string name="inventory_audit_reason_decrease">Razlog za %1$s (smanjenje)</string>
@@ -1446,6 +1456,8 @@
     <string name="inventory_chip_discontinued">Ukinuto</string>
     <string name="inventory_chip_with_count">%1$s %2$,d</string>
     <string name="inventory_consume_confirm">Zabilježi potrošnju</string>
+    <string name="inventory_consume_confirm_body">%1$s od %2$s bit će uzeto s lokacije %3$s.</string>
+    <string name="inventory_consume_confirm_title">Zabilježiti ovu potrošnju?</string>
     <string name="inventory_consume_nothing">Nijedna lokacija ovog SKO-a nema zalihu za potrošnju.</string>
     <string name="inventory_consume_subtitle">Zaliha korištena unutar tvrtke (izložbeni prostor, uzorci…)</string>
     <string name="inventory_consume_title">Interna potrošnja · %1$s</string>
@@ -1826,6 +1838,7 @@
     <string name="reset_title">Zaboravljena lozinka</string>
     <string name="scan_camera_off_body">Uključite kameru u postavkama telefona. Skener radi i bez nje.</string>
     <string name="scan_close">Zatvori skener</string>
+    <string name="scan_cut_short">Skeniranje je nepotpuno. Skenirajte ponovno.</string>
     <string name="scan_failed_forbidden">U ovom skladištu ne možete tražiti %1$s</string>
     <string name="scan_failed_offline">Traženje %1$s nije uspjelo · nema veze</string>
     <string name="scan_failed_server">Traženje %1$s nije uspjelo · aiku ima poteškoća</string>
@@ -2716,4 +2729,18 @@
     <string name="clocking_timesheets_last_month">Prošli mjesec</string>
     <string name="clocking_timesheets_previous_month">Prethodni mjesec</string>
     <string name="clocking_timesheets_next_month">Sljedeći mjesec</string>
+    <string name="goodsout_fast_picking">Brzo branje</string>
+    <string name="goodsout_fast_picking_caption">Listajte retke redoslijedom rute branja</string>
+    <string name="goodsout_fast_picking_kicker">Brzo branje · povlačenje</string>
+    <string name="goodsout_fast_picking_hint">Povucite za prikaz gumba radnji · povucite do kraja za trenutačno izvršenje · desno = Ubrano, lijevo = Djelomično / Nije ubrano</string>
+    <string name="goodsout_fast_picking_order">Poredano po ruti branja</string>
+    <string name="goodsout_fast_picking_scanner">skener i dalje radi: skeniranje = +1</string>
+    <string name="goodsout_fast_picking_picked">Ubrano ×%1$s</string>
+    <string name="goodsout_fast_picking_partial">Djelomično</string>
+    <string name="goodsout_fast_picking_picked_of">Ubrano %1$s od %2$s</string>
+    <string name="goodsout_fast_picking_to_pick">Za branje</string>
+    <string name="goodsout_fast_picking_more">Više za %1$s</string>
+    <string name="goodsout_fast_picking_go_to_packing">Sve obrađeno · Idi na pakiranje</string>
+    <string name="goodsout_fast_picking_not_picking">Brzo branje radi dok je otpremnica u branju.</string>
+    <string name="goodsout_open_delivery_note">Otvori otpremnicu</string>
 </resources>

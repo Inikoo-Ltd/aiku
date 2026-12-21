@@ -1,5 +1,6 @@
 package io.aiku.droid.ui.goodsout.extra
 
+import io.aiku.droid.R
 import io.aiku.droid.data.api.AttachmentDownload
 import io.aiku.droid.data.api.DeliveryNote
 import io.aiku.droid.data.api.DeliveryNoteAction
@@ -8,6 +9,7 @@ import io.aiku.droid.data.api.DeliveryNoteCountsFilter
 import io.aiku.droid.data.api.DeliveryNotePage
 import io.aiku.droid.data.api.DeliveryNoteQuery
 import io.aiku.droid.data.api.DeliveryNoteRef
+import io.aiku.droid.data.api.DeliveryNoteShop
 import io.aiku.droid.data.api.DeliveryNoteWrite
 import io.aiku.droid.data.api.DispatchPerson
 import io.aiku.droid.data.api.DispatchRole
@@ -59,6 +61,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -226,6 +229,42 @@ class PickingSessionViewModelTest {
         assertEquals(KEY_A, viewModel.state.value.currentPickKey)
     }
 
+    @Test
+    fun `a location that only serves dropshipping orders is picked by hand, and scanning is back at the next one`() {
+        goodsOut.shopTypes[9] = "dropshipping"
+        goodsOut.shopTypes[10] = "b2c"
+        api.session = session(state = PickingSessionState.Handling, pickList = listOf(locationA(toPick = 1.0), locationB()), actions = scanPick)
+        val viewModel = loadedViewModel()
+
+        assertTrue(viewModel.state.value.isPickedByHandOnly)
+        assertFalse(viewModel.state.value.canScanToPick)
+
+        viewModel.nextLocation()
+
+        assertTrue(viewModel.state.value.canScanToPick)
+        viewModel.nextLocation()
+        assertFalse(viewModel.state.value.canScanToPick)
+        assertEquals(listOf(9L, 10L), goodsOut.noteRequests)
+    }
+
+    @Test
+    fun `scanning stays on while the shop of an order is not known`() {
+        api.session = session(state = PickingSessionState.Handling, pickList = listOf(locationA(toPick = 1.0)), actions = scanPick)
+
+        assertTrue(loadedViewModel().state.value.canScanToPick)
+    }
+
+    @Test
+    fun `without an action the session says what is left to do`() {
+        val open = listOf(locationA(toPick = 1.0))
+
+        assertEquals(R.string.goodsout_extra_session_status_by_hand, sessionStatusText(session(PickingSessionState.Handling, pickList = open)))
+        assertEquals(R.string.goodsout_waiting_status_body, sessionStatusText(session(PickingSessionState.HandlingBlocked)))
+        assertEquals(R.string.goodsout_extra_session_status_to_pack, sessionStatusText(session(PickingSessionState.PickingFinished)))
+        assertEquals(R.string.goodsout_extra_session_status_nothing, sessionStatusText(session(PickingSessionState.PackingFinished)))
+        assertEquals(R.string.goodsout_extra_session_view_only, sessionStatusText(session(PickingSessionState.Handling, pickList = open).copy(canWork = false)))
+    }
+
     private fun loadedViewModel(): PickingSessionViewModel =
         PickingSessionViewModel(api, goodsOut, sessions, SESSION_ID, WAREHOUSE_ID, handoff, clock = { now }).also { it.onStart() }
 
@@ -302,12 +341,17 @@ class PickingSessionViewModelTest {
 
     private class FakeTrolleys : GoodsOutApi {
         val trolleyRequests = mutableListOf<Pair<Long, Boolean>>()
+        val noteRequests = mutableListOf<Long>()
+        val shopTypes = mutableMapOf<Long, String>()
 
         override suspend fun deliveryNotes(token: String, warehouseId: Long, query: DeliveryNoteQuery): GoodsOutResult<DeliveryNotePage> = GoodsOutResult.Unreachable
 
         override suspend fun deliveryNoteCounts(token: String, warehouseId: Long, filter: DeliveryNoteCountsFilter): GoodsOutResult<DeliveryNoteCounts> = GoodsOutResult.Unreachable
 
-        override suspend fun deliveryNote(token: String, deliveryNoteId: Long): GoodsOutResult<DeliveryNote> = GoodsOutResult.Unreachable
+        override suspend fun deliveryNote(token: String, deliveryNoteId: Long): GoodsOutResult<DeliveryNote> {
+            noteRequests += deliveryNoteId
+            return shopTypes[deliveryNoteId]?.let { GoodsOutResult.Loaded(DeliveryNote(id = deliveryNoteId, shop = DeliveryNoteShop(id = 1, type = it))) } ?: GoodsOutResult.Unreachable
+        }
 
         override suspend fun scan(token: String, warehouseId: Long, code: String): GoodsOutResult<ScanLookup> = GoodsOutResult.Unreachable
 

@@ -3,11 +3,13 @@ package io.aiku.droid.ui.goodsout
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.aiku.droid.R
@@ -42,6 +44,7 @@ internal fun EditNoteSheet(
     onDismiss: () -> Unit,
 ) {
     var text by remember { mutableStateOf(note.noteText(field).orEmpty()) }
+    val focusRequester = remember { FocusRequester() }
 
     AikuBottomSheet(
         title = stringResource(noteTitle(field)),
@@ -73,7 +76,13 @@ internal fun EditNoteSheet(
             placeholder = stringResource(R.string.goodsout_note_placeholder),
             isMultiLine = true,
             minHeight = 120.dp,
+            focusRequester = focusRequester,
         )
+        LaunchedEffect(focusRequester) {
+            if (text.isEmpty()) {
+                focusRequester.requestFocus()
+            }
+        }
         HintText(text = stringResource(R.string.goodsout_note_edit_hint))
     }
 }

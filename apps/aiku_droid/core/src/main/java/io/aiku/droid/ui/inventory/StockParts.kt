@@ -207,7 +207,35 @@ internal fun AuditSheet(
     var pending by remember { mutableStateOf<List<AuditCount>?>(null) }
     val missing = draft.linesNeedingReason
 
-    AikuBottomSheet(title = title, subtitle = subtitle, onDismiss = onDismiss) {
+    AikuBottomSheet(
+        title = title,
+        subtitle = subtitle,
+        onDismiss = onDismiss,
+        isFullHeight = true,
+        footer = {
+            if (showMissing && missing.isNotEmpty()) {
+                InlineAlert(
+                    title = stringResource(R.string.inventory_audit_reason_missing, missing.joinToString(LIST_SEPARATOR) { it.title }),
+                    tone = AlertTone.Danger,
+                )
+            }
+            errorText?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
+            SheetButtons(
+                confirmLabel = stringResource(R.string.inventory_audit_save),
+                onConfirm = {
+                    val counts = draft.counts()
+                    if (counts == null) {
+                        showMissing = true
+                    } else {
+                        pending = counts
+                    }
+                },
+                onCancel = onDismiss,
+                confirmLook = ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_check),
+                isWorking = isWorking,
+            )
+        },
+    ) {
         ListGroup {
             draft.lines.forEachIndexed { index, line ->
                 if (index > 0) {
@@ -249,34 +277,13 @@ internal fun AuditSheet(
             }
         }
         SheetTextField(value = draft.note, onValueChange = { draft = draft.copy(note = it) }, label = stringResource(R.string.inventory_note_optional))
-        if (showMissing && missing.isNotEmpty()) {
-            InlineAlert(
-                title = stringResource(R.string.inventory_audit_reason_missing, missing.joinToString(LIST_SEPARATOR) { it.title }),
-                tone = AlertTone.Danger,
-            )
-        }
-        errorText?.let { Text(text = it, fontSize = 13.sp, color = colors.danger) }
         BoardFootnote(text = stringResource(R.string.inventory_audit_help))
-        SheetButtons(
-            confirmLabel = stringResource(R.string.inventory_audit_save),
-            onConfirm = {
-                val counts = draft.counts()
-                if (counts == null) {
-                    showMissing = true
-                } else {
-                    pending = counts
-                }
-            },
-            onCancel = onDismiss,
-            confirmLook = ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_check),
-            isWorking = isWorking,
-        )
     }
 
     pending?.let { counts ->
         ConfirmDialog(
             title = stringResource(R.string.inventory_audit_confirm_title),
-            body = draft.lines.map { line -> auditSummaryLine(line, draft.countedOf(line)) }.joinToString("\n"),
+            body = draft.lines.map { line -> auditSummaryLine(line, draft.countedOf(line), reasons?.labelOf(draft, line)) }.joinToString("\n"),
             confirmLabel = stringResource(R.string.inventory_audit_save),
             confirmLook = ButtonLook(ButtonStyle.Primary, R.drawable.ic_ui_check),
             onConfirm = {
@@ -291,13 +298,13 @@ internal fun AuditSheet(
 internal fun countedText(line: AuditLine, counted: Double): String = stockText(counted, stockFractionLabel(counted, line.packedIn))
 
 @Composable
-private fun auditSummaryLine(line: AuditLine, counted: Double): String {
+private fun auditSummaryLine(line: AuditLine, counted: Double, reason: String?): String {
     val was = stockText(line.current, line.currentLabel)
-    return if (counted == line.current) {
-        stringResource(R.string.inventory_audit_confirm_same, line.title, was)
-    } else {
-        stringResource(R.string.inventory_audit_confirm_change, line.title, was, countedText(line, counted))
+    if (counted == line.current) {
+        return stringResource(R.string.inventory_audit_confirm_same, line.title, was)
     }
+    val change = stringResource(R.string.inventory_audit_confirm_change, line.title, was, countedText(line, counted))
+    return if (reason == null) change else change + "\n" + stringResource(R.string.inventory_audit_confirm_reason, reason)
 }
 
 @Composable

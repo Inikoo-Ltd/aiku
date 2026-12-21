@@ -140,6 +140,8 @@
     <string name="inventory_consume_subtitle">Stock used inside the company (showroom, samples…)</string>
     <string name="inventory_consume_nothing">No location of this SKO has stock to consume.</string>
     <string name="inventory_consume_confirm">Record consumption</string>
+    <string name="inventory_consume_confirm_title">Record this consumption?</string>
+    <string name="inventory_consume_confirm_body">%1$s of %2$s will be taken out of %3$s.</string>
     <string name="inventory_consumed">Consumption recorded</string>
 
     <string name="inventory_add_title">Add location · %1$s</string>
@@ -198,6 +200,7 @@
     <string name="inventory_audit_confirm_title">Save this count?</string>
     <string name="inventory_audit_confirm_change">%1$s: %2$s → %3$s</string>
     <string name="inventory_audit_confirm_same">%1$s: %2$s, no change</string>
+    <string name="inventory_audit_confirm_reason">Reason: %1$s</string>
     <string name="inventory_audit_one_subtitle">%1$s · count %2$s</string>
     <string name="inventory_move_confirm_title">Move this stock?</string>
     <string name="inventory_move_confirm_body">%1$s from %2$s to %3$s.</string>

@@ -306,6 +306,20 @@ class DeliveryNotesViewModelTest {
     }
 
     @Test
+    fun `selection can start empty from the button and then takes the tapped notes`() {
+        api.pages[DeliveryNoteBucket.Unassigned] = listOf(listOf(row(9).copy(canAddToPickingSession = true)))
+        val viewModel = viewModel()
+        viewModel.onStart()
+
+        viewModel.beginSelection()
+        assertEquals(emptySet<Long>(), viewModel.state.value.selection)
+
+        viewModel.toggleSelection(viewModel.state.value.list.notes.single())
+        viewModel.beginSelection()
+        assertEquals(setOf(9L), viewModel.state.value.selection)
+    }
+
+    @Test
     fun `unselecting the last note leaves selection, and a refusal keeps the selection`() {
         api.pages[DeliveryNoteBucket.Unassigned] = listOf(listOf(row(9).copy(canAddToPickingSession = true)))
         pickingSessions.created = GoodsOutResult.Invalid("DN-9 is already in a picking session.")

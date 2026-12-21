@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import io.aiku.droid.data.settings.ScanPreferences
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 enum class ScanSource { Camera, Hardware }
 
@@ -25,6 +26,10 @@ class ScanController(
 
     val feedback = ScanFeedback(preferences = { preferences.value }, signals = signals)
 
+    private var cutShortCount = 0
+    private val mutableCutShortScan = MutableStateFlow<Int?>(null)
+    val cutShortScan: StateFlow<Int?> = mutableCutShortScan.asStateFlow()
+
     val isListening: Boolean get() = listeners.isNotEmpty()
 
     fun listen(listener: (Scan) -> Unit): () -> Unit {
@@ -34,11 +39,18 @@ class ScanController(
 
     fun emit(scan: Scan): Boolean {
         val listener = listeners.lastOrNull() ?: return false
+        mutableCutShortScan.value = null
         if (scan.source == ScanSource.Hardware) {
             feedback.accepted()
         }
         listener(scan)
         return true
+    }
+
+    fun reportCutShort() {
+        feedback.rejected()
+        cutShortCount += 1
+        mutableCutShortScan.value = cutShortCount
     }
 }
 
@@ -77,6 +89,9 @@ class HardwareScanKeys(
             consumedKeyCodes += event.keyCode
         }
         result.code?.let { code -> scans.emit(Scan(code = code, source = ScanSource.Hardware)) }
+        if (result.isCutShort) {
+            scans.reportCutShort()
+        }
         return result.isConsumed
     }
 }

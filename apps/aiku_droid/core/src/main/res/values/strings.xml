@@ -113,6 +113,7 @@
     <string name="section_trolleys">Trolleys</string>
     <string name="section_picked_bays">Picked bays</string>
     <string name="dn_state_to_do">To do</string>
+    <string name="dn_state_queued">In session</string>
     <string name="dn_state_picking">Picking</string>
     <string name="dn_state_waiting">Waiting</string>
     <string name="dn_state_picked">Picked</string>

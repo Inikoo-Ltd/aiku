@@ -73,6 +73,7 @@ import io.aiku.droid.ui.live.LIVE_RECORD_DELIVERY_NOTE
 import io.aiku.droid.ui.live.LIVE_RECORD_EVENTS
 import io.aiku.droid.ui.live.LiveEffect
 import io.aiku.droid.ui.navigation.AskCrmRoute
+import io.aiku.droid.ui.navigation.FastPickingRoute
 import io.aiku.droid.ui.navigation.LocalAppNavigator
 import io.aiku.droid.ui.navigation.LocalStaff
 import io.aiku.droid.ui.navigation.MainTab
@@ -193,6 +194,12 @@ internal fun DeliveryNoteEvents(
                 onActed()
                 toasts.show(savedText, ToastKind.Info)
             }
+            is DeliveryNoteEvent.LineSent -> toasts.show(event.message, if (event.isWarning) ToastKind.Warning else ToastKind.Info)
+            is DeliveryNoteEvent.LineRefused -> {
+                val text = event.message.ifBlank { problemTexts.getValue(event.problem) }
+                toasts.show(listOf(event.code, text).filter { it.isNotBlank() }.joinToString(": "), ToastKind.Error)
+            }
+            DeliveryNoteEvent.LineQueued -> toasts.show(savedText, ToastKind.Info)
             is DeliveryNoteEvent.NeedsConnection -> {
                 onActed()
                 navigator.open(OnlineOnlyRoute(reference = event.reference))
@@ -341,6 +348,14 @@ private fun DeliveryNoteContent(viewModel: DeliveryNoteViewModel, state: Deliver
             note.canScanToPack -> PackingScanCard(note = note, queuedScans = state.queuedScans)
             else -> Unit
         }
+        if (note.canFastPick) {
+            FastPickingCard(
+                onClick = {
+                    viewModel.handOver()
+                    navigator.open(FastPickingRoute(id = note.id, reference = note.reference))
+                },
+            )
+        }
         DeliveryNoteLineList(note = note, queued = state.queued, onLineClick = { line -> openSheet(NoteSheet.Line(line.id)) })
         DeliveryNoteParcels(
             note = note,
@@ -384,10 +399,10 @@ private fun DeliveryNoteContent(viewModel: DeliveryNoteViewModel, state: Deliver
 private const val INSERT_KEY_PREFIX = "insert-"
 private const val PACKING_LIST_KEY = DocumentKey.PACKING_LIST
 
-private fun directActionKey(note: DeliveryNote): String? = note.footerActions.firstOrNull { note.stepFor(it) is ActionStep.Run }?.key
+internal fun directActionKey(note: DeliveryNote): String? = note.footerActions.firstOrNull { note.stepFor(it) is ActionStep.Run }?.key
 
 @Composable
-private fun NoteSheets(
+internal fun NoteSheets(
     sheet: NoteSheet?,
     note: DeliveryNote,
     state: DeliveryNoteUiState,
@@ -648,7 +663,7 @@ private fun deliveryNoteFootNote(note: DeliveryNote): Int? {
 }
 
 @Composable
-private fun deliveryNoteFooter(
+internal fun deliveryNoteFooter(
     note: DeliveryNote,
     loadingKey: String?,
     onAction: (DeliveryNoteAction) -> Unit,
@@ -685,7 +700,7 @@ private fun pickingFooterStatus(note: DeliveryNote): Pair<String, String?> {
         !note.isEditable || !note.allowActions -> viewOnlyStatus(note)
         stage == DeliveryNoteStage.Waiting -> stringResource(R.string.goodsout_waiting_status_title) to stringResource(R.string.goodsout_waiting_status_body)
         todo > 0 -> pluralStringResource(R.plurals.goodsout_lines_to_handle, todo, todo) to stringResource(R.string.goodsout_lines_to_handle_hint)
-        else -> stringResource(R.string.goodsout_all_lines_handled) to (note.warning ?: note.readOnlyNotice)?.takeIf { it.isNotBlank() }
+        else -> stringResource(R.string.goodsout_all_lines_handled) to ((note.warningFor(LocalStaff.current.userId) as? NoteWarning.Text)?.text ?: note.readOnlyNotice)?.takeIf { it.isNotBlank() }
     }
 }
 
@@ -704,8 +719,16 @@ private fun viewOnlyStatus(note: DeliveryNote): Pair<String, String?> {
 @Composable
 private fun DeliveryNoteNotices(note: DeliveryNote) {
     note.readOnlyNotice?.takeIf { it.isNotBlank() }?.let { InlineAlert(title = it, tone = AlertTone.Info) }
-    note.warning?.takeIf { it.isNotBlank() }?.let { InlineAlert(title = it, tone = AlertTone.Warn) }
+    when (val warning = note.warningFor(LocalStaff.current.userId)) {
+        is NoteWarning.Text -> InlineAlert(title = warning.text, tone = AlertTone.Warn)
+        is NoteWarning.InPickingSession -> InlineAlert(title = inPickingSessionText(warning), tone = AlertTone.Info)
+        null -> Unit
+    }
 }
+
+@Composable
+private fun inPickingSessionText(warning: NoteWarning.InPickingSession): String =
+    warning.picker?.let { stringResource(R.string.goodsout_in_session_by, it) } ?: stringResource(R.string.goodsout_in_session)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -992,7 +1015,7 @@ internal fun lineStatusOf(line: DeliveryNoteLine, stage: DeliveryNoteStage?): Li
 }
 
 @Composable
-private fun lineStatusChip(line: DeliveryNoteLine, status: LineStatus, stage: DeliveryNoteStage?): String? = when (status) {
+internal fun lineStatusChip(line: DeliveryNoteLine, status: LineStatus, stage: DeliveryNoteStage?): String? = when (status) {
     LineStatus.Picked -> stringResource(R.string.goodsout_line_picked)
     LineStatus.Packed -> stringResource(R.string.goodsout_line_packed)
     LineStatus.Waiting -> if (line.quantityWaitingWarehouse > 0) {

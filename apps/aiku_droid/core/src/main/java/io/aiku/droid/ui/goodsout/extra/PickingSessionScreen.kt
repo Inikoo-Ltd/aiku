@@ -1,5 +1,6 @@
 package io.aiku.droid.ui.goodsout.extra
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import io.aiku.droid.data.api.ChatContextKind
 import io.aiku.droid.data.api.DeliveryNoteAction
 import io.aiku.droid.data.api.PickListEntry
 import io.aiku.droid.data.api.PickingSession
+import io.aiku.droid.data.api.PickingSessionState
 import io.aiku.droid.data.api.PickingSessionWrite
 import io.aiku.droid.data.api.SessionActionKey
 import io.aiku.droid.data.api.SessionDeliveryNote
@@ -266,7 +268,7 @@ private fun PickingSessionContent(viewModel: PickingSessionViewModel, state: Pic
                     onCancel = { removing = null },
                 )
             } else {
-                SessionFooter(session = session, loadingKey = if (state.working == PickingSessionWrite.StartPicking) SessionActionKey.START_PICKING else null, onAction = runAction)
+                SessionFooter(session = session, isPickedByHandOnly = state.isPickedByHandOnly, loadingKey = if (state.working == PickingSessionWrite.StartPicking) SessionActionKey.START_PICKING else null, onAction = runAction)
             }
         },
         refresh = PullRefresh(isRefreshing = state.isRefreshing, onRefresh = viewModel::refresh, isEnabled = state.canRefresh),
@@ -364,14 +366,23 @@ internal fun pickDetail(entry: PickListEntry): String {
     )
 }
 
+@StringRes
+internal fun sessionStatusText(session: PickingSession): Int = when {
+    !session.canWork -> R.string.goodsout_extra_session_view_only
+    session.sessionState == PickingSessionState.Handling && session.nextOpenPick(after = null) != null -> R.string.goodsout_extra_session_status_by_hand
+    session.sessionState == PickingSessionState.HandlingBlocked -> R.string.goodsout_waiting_status_body
+    session.sessionState == PickingSessionState.PickingFinished -> R.string.goodsout_extra_session_status_to_pack
+    else -> R.string.goodsout_extra_session_status_nothing
+}
+
 @Composable
-private fun ColumnScope.SessionFooter(session: PickingSession, loadingKey: String?, onAction: (DeliveryNoteAction) -> Unit) {
-    val actions = footerKeys.mapNotNull(session::action)
+private fun ColumnScope.SessionFooter(session: PickingSession, isPickedByHandOnly: Boolean, loadingKey: String?, onAction: (DeliveryNoteAction) -> Unit) {
+    val actions = footerKeys.mapNotNull(session::action).filterNot { it.key == SessionActionKey.SCAN_PICK && isPickedByHandOnly }
     val primary = actions.firstOrNull { !it.isDisabled }
     if (actions.isEmpty()) {
         FooterStatus(
             title = sessionStateLabel(session.state, session.stateLabel),
-            body = stringResource(if (session.canWork) R.string.goodsout_nothing_to_do else R.string.goodsout_extra_session_view_only),
+            body = stringResource(sessionStatusText(session)),
         )
         return
     }

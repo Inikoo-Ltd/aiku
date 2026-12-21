@@ -72,7 +72,7 @@ private fun stageDot(stage: DeliveryNoteStage, colors: AikuColors): Color = when
 }
 
 private fun DeliveryNoteFilter.selection(): List<Set<Int>> = listOf(
-    setOfNotNull(stageBuckets.indexOfFirst { it.second == bucket }.takeIf { it >= 0 }),
+    setOfNotNull(stateChoices.indexOfFirst { it.bucket == bucket }.takeIf { it >= 0 }),
     setOfNotNull(picker?.let { pickerOptions.indexOf(it) }),
     setOf(filterChannels.indexOf(channel).coerceAtLeast(0)),
     setOfNotNull(date?.let { dateOptions.indexOf(it) }),
@@ -83,7 +83,7 @@ private fun DeliveryNoteFilter.withSelection(selection: List<Set<Int>>): Deliver
     val selectedSort = selection[SORT_SECTION].firstOrNull()?.let { sortOptions[it] }
     val quickDate = selection[DATE_SECTION].firstOrNull()?.let { dateOptions[it] }
     val updated = copy(
-        bucket = selection[STATE_SECTION].firstOrNull()?.let { stageBuckets[it].second } ?: bucket,
+        bucket = selection[STATE_SECTION].firstOrNull()?.let { stateChoices[it].bucket } ?: bucket,
         picker = selection[PICKER_SECTION].firstOrNull()?.let { pickerOptions[it] },
         channel = selection[CHANNEL_SECTION].firstOrNull()?.let { filterChannels[it] } ?: DispatchChannel.All,
         date = quickDate,
@@ -114,7 +114,7 @@ fun DeliveryNoteFilterSheet(
         sections = listOf(
             FilterSheetSection(
                 label = stringResource(R.string.goodsout_filter_state),
-                options = stageBuckets.map { (stage, _) -> FilterSheetOption(stringResource(stage.label), dot = stageDot(stage, colors)) },
+                options = stateChoices.map { FilterSheetOption(stringResource(it.label), dot = stageDot(it.stage, colors)) },
                 isSingleChoice = true,
             ),
             FilterSheetSection(

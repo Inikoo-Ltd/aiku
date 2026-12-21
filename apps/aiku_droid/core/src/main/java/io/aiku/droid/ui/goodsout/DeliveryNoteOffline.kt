@@ -6,6 +6,7 @@ import io.aiku.droid.data.api.DeliveryNoteLine
 import io.aiku.droid.data.api.DeliveryNoteWrite
 import io.aiku.droid.data.api.GoodsOutResponses
 import io.aiku.droid.data.api.LineLocation
+import io.aiku.droid.data.api.lineId
 import io.aiku.droid.data.api.WaitingKind
 import io.aiku.droid.data.offline.OfflineOperation
 import io.aiku.droid.data.offline.OfflineRecordKey
@@ -229,12 +230,30 @@ internal fun DeliveryNote.withQueued(actions: List<QueuedAction>, copySeenAt: In
         return this
     }
     val byLine = shown.groupBy { it.lineId }
-    val updated = lines.map { line -> byLine[line.id]?.fold(line) { current, action -> current.withAction(action) } ?: line }
-    val change = updated.count { it.isDone(state) } - lines.count { it.isDone(state) }
+    return withLines { line -> byLine[line.id]?.fold(line) { current, action -> current.withAction(action) } ?: line }
+}
+
+internal fun DeliveryNote.withSending(writes: List<DeliveryNoteWrite>): DeliveryNote {
+    if (writes.isEmpty()) {
+        return this
+    }
+    val byLine = writes.groupBy { it.lineId }
+    return withLines { line -> byLine[line.id]?.fold(line) { current, write -> current.withWrite(write) } ?: line }
+}
+
+private fun DeliveryNoteLine.withWrite(write: DeliveryNoteWrite): DeliveryNoteLine = when (write) {
+    is DeliveryNoteWrite.PickAll -> withPicked(quantityToPick, write.locationOrgStockId)
+    is DeliveryNoteWrite.NotPicked -> withNotPicked(write.quantity ?: quantityToPick)
+    else -> this
+}
+
+private fun DeliveryNote.withLines(change: (DeliveryNoteLine) -> DeliveryNoteLine): DeliveryNote {
+    val updated = lines.map(change)
+    val doneChange = updated.count { it.isDone(state) } - lines.count { it.isDone(state) }
 
     return copy(
         lines = updated,
-        lineCounts = lineCounts.copy(done = (lineCounts.done + change).coerceAtLeast(0), todo = (lineCounts.todo - change).coerceAtLeast(0)),
+        lineCounts = lineCounts.copy(done = (lineCounts.done + doneChange).coerceAtLeast(0), todo = (lineCounts.todo - doneChange).coerceAtLeast(0)),
     )
 }
 
@@ -245,18 +264,8 @@ private fun DeliveryNoteLine.withAction(action: QueuedAction): DeliveryNoteLine 
     val quantity = action.quantity
     val packedIn = orgStock?.packedIn
     return when (action.operation) {
-        OfflineOperation.PICK -> {
-            val picked = offlineQuantity(quantityPicked + quantity)
-            copy(
-                quantityPicked = picked,
-                quantityPickedLabel = skoLabel(picked, packedIn, roundToUnits = true),
-                locations = locations.map { location -> if (location.locationOrgStockId == action.locationOrgStockId) location.withPicked(quantity, packedIn) else location },
-            ).withPickRecomputed()
-        }
-        OfflineOperation.NOT_PICKED -> {
-            val notPicked = offlineQuantity(quantityNotPicked + quantity)
-            copy(quantityNotPicked = notPicked, quantityNotPickedLabel = skoLabel(notPicked, packedIn, roundToUnits = true)).withPickRecomputed()
-        }
+        OfflineOperation.PICK -> withPicked(quantity, action.locationOrgStockId)
+        OfflineOperation.NOT_PICKED -> withNotPicked(quantity)
         OfflineOperation.SET_WAITING_WAREHOUSE -> {
             val waiting = offlineQuantity(minOf(quantity, outstandingForWaiting))
             copy(quantityWaitingWarehouse = waiting, quantityWaitingWarehouseLabel = skoLabel(waiting, packedIn, roundToUnits = true)).withPickRecomputed()
@@ -285,6 +294,21 @@ private fun DeliveryNoteLine.withAction(action: QueuedAction): DeliveryNoteLine 
         }
         else -> this
     }
+}
+
+private fun DeliveryNoteLine.withPicked(quantity: Double, locationOrgStockId: Long?): DeliveryNoteLine {
+    val packedIn = orgStock?.packedIn
+    val picked = offlineQuantity(quantityPicked + quantity)
+    return copy(
+        quantityPicked = picked,
+        quantityPickedLabel = skoLabel(picked, packedIn, roundToUnits = true),
+        locations = locations.map { location -> if (location.locationOrgStockId == locationOrgStockId) location.withPicked(quantity, packedIn) else location },
+    ).withPickRecomputed()
+}
+
+private fun DeliveryNoteLine.withNotPicked(quantity: Double): DeliveryNoteLine {
+    val notPicked = offlineQuantity(quantityNotPicked + quantity)
+    return copy(quantityNotPicked = notPicked, quantityNotPickedLabel = skoLabel(notPicked, orgStock?.packedIn, roundToUnits = true)).withPickRecomputed()
 }
 
 private val DeliveryNoteLine.outstandingForWaiting: Double get() = (quantityRequired - quantityPicked - quantityWaitingCrm).coerceAtLeast(0.0)

@@ -114,12 +114,12 @@ private fun DeliveryNotesContent(state: DeliveryNotesUiState, notes: DeliveryNot
     val selection = state.selection
     val target = state.addToSession
     val problemTexts = GoodsOutProblem.entries.associateWith { problemText(it) }
-    val stateOptions = stageBuckets.map { (stage, bucket) ->
-        val label = stringResource(stage.label)
-        val count = state.counts?.count(bucket, filter.channel)
+    val stateOptions = stateChoices.map { choice ->
+        val label = stringResource(choice.label)
+        val count = state.counts?.count(choice.bucket, filter.channel)
         FilterOption(label = if (count == null) label else stringResource(R.string.goodsout_state_count, label, count))
     }
-    val selectedStateIndex = stageBuckets.indexOfFirst { it.second == filter.bucket }
+    val selectedStateIndex = stateChoices.indexOfFirst { it.bucket == filter.bucket }
     val noNoteText = (state.scanOutcome as? ListScanOutcome.NoDeliveryNote)?.let { stringResource(R.string.goodsout_scan_no_delivery_note, it.code) }
     val scanFailedText = (state.scanOutcome as? ListScanOutcome.Failed)?.let { failed ->
         when (failed.problem) {
@@ -193,7 +193,7 @@ private fun DeliveryNotesContent(state: DeliveryNotesUiState, notes: DeliveryNot
         FilterChips(
             options = stateOptions,
             selectedIndex = selectedStateIndex,
-            onSelect = { index -> notes.selectBucket(stageBuckets[index].second) },
+            onSelect = { index -> notes.selectBucket(stateChoices[index].bucket) },
         )
         SearchWithFilter(filterCount = filter.panelCount, onFilter = { showFilter = true }) { modifier ->
             SearchField(
@@ -213,6 +213,16 @@ private fun DeliveryNotesContent(state: DeliveryNotesUiState, notes: DeliveryNot
             GoodsOutLoadProblem(problem = problem, title = stringResource(R.string.goodsout_list_failed_title), onRetry = notes::retry)
         }
         state.lastUpdated?.let { savedAt -> SavedCopyNote(savedAt = savedAt) }
+        if (selection == null && list.notes.any { it.canAddToPickingSession }) {
+            AikuButton(
+                text = stringResource(R.string.goodsout_selection_empty_title),
+                onClick = notes::beginSelection,
+                style = ButtonStyle.Outline,
+                icon = R.drawable.ic_ui_check,
+                height = 44.dp,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         when {
             list.notes.isNotEmpty() -> ListGroup {
                 list.notes.forEachIndexed { index, note ->

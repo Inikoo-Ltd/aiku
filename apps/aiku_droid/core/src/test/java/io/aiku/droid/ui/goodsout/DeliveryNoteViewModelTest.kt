@@ -7,6 +7,7 @@ import io.aiku.droid.data.api.DeliveryNoteAction
 import io.aiku.droid.data.api.DeliveryNoteCounts
 import io.aiku.droid.data.api.DeliveryNoteCountsFilter
 import io.aiku.droid.data.api.DeliveryNoteLine
+import io.aiku.droid.data.api.DeliveryNoteLineCounts
 import io.aiku.droid.data.api.DeliveryNotePage
 import io.aiku.droid.data.api.DeliveryNoteQuery
 import io.aiku.droid.data.api.DeliveryNoteShipment
@@ -39,6 +40,7 @@ import io.aiku.droid.data.api.ShipperDirective
 import io.aiku.droid.data.api.ShipperList
 import io.aiku.droid.data.api.Trolley
 import io.aiku.droid.data.api.WaitingKind
+import io.aiku.droid.data.api.lineId
 import io.aiku.droid.data.session.SessionRepository
 import io.aiku.droid.data.session.StaffSession
 import io.aiku.droid.ui.navigation.AddShipmentRoute
@@ -747,6 +749,84 @@ class DeliveryNoteViewModelTest {
         assertTrue(viewModel.state.value.isSessionExpired)
     }
 
+    @Test
+    fun `swiped lines show at once and are sent one after another`() {
+        val first = line(toPick = 2.0)
+        val second = line(toPick = 3.0).copy(id = OTHER_LINE_ID)
+        api.note = note(state = "handling").copy(lines = listOf(first, second), lineCounts = DeliveryNoteLineCounts(all = 2, todo = 2, done = 0))
+        val viewModel = loadedViewModel()
+        val gate = CompletableDeferred<Unit>()
+        api.writeGate = gate
+        val sent = note(state = "handling").copy(lines = listOf(line(picked = 2.0, toPick = 0.0), second.copy(quantityNotPicked = 3.0, quantityToPick = 0.0)))
+        api.writeResult = GoodsOutResult.Loaded(NoteActionOutcome(note = sent, status = "done", message = "Picked"))
+
+        viewModel.sendLine(pickAllWrite(first))
+        viewModel.sendLine(outOfStockWrite(second))
+        viewModel.sendLine(pickAllWrite(first))
+
+        val shown = viewModel.state.value
+        assertEquals(1, api.writes.size)
+        assertEquals(setOf(LINE_ID, OTHER_LINE_ID), shown.sendingLines)
+        assertEquals(listOf(0.0, 0.0), shown.note?.lines?.map { it.quantityToPick })
+        assertEquals(listOf(2.0, 0.0), shown.note?.lines?.map { it.quantityPicked })
+        assertEquals(DeliveryNoteLineCounts(all = 2, todo = 0, done = 2), shown.note?.lineCounts)
+        assertFalse(shown.isWorking)
+        assertFalse(shown.canRefresh)
+
+        gate.complete(Unit)
+
+        assertEquals(listOf<Long?>(LINE_ID, OTHER_LINE_ID), api.writes.map { it.lineId })
+        assertEquals(LOCATION_ID, (api.writes.first() as DeliveryNoteWrite.PickAll).locationOrgStockId)
+        assertEquals(sent, viewModel.state.value.note)
+        assertFalse(viewModel.state.value.isSendingLines)
+        assertNull(viewModel.state.value.event)
+    }
+
+    @Test
+    fun `a refused swipe puts the line back and names it, and the next one is still sent`() {
+        val second = line(toPick = 3.0).copy(id = OTHER_LINE_ID)
+        api.note = note(state = "handling").copy(lines = listOf(line(toPick = 2.0), second))
+        api.writeResult = GoodsOutResult.Invalid("Not enough stock", emptyMap())
+        val viewModel = loadedViewModel()
+
+        viewModel.sendLine(pickAllWrite(line(toPick = 2.0)))
+
+        assertEquals(DeliveryNoteEvent.LineRefused(code = "AWO-12", message = "Not enough stock", problem = GoodsOutProblem.ServerError), viewModel.state.value.event)
+        assertEquals(listOf(2.0, 3.0), viewModel.state.value.note?.lines?.map { it.quantityToPick })
+
+        viewModel.sendLine(pickAllWrite(second))
+        assertEquals(listOf<Long?>(LINE_ID, OTHER_LINE_ID), api.writes.map { it.lineId })
+    }
+
+    @Test
+    fun `an action waits for the swiped line before it, and coming back to the screen does not reload meanwhile`() {
+        api.note = note(state = "handling")
+        val viewModel = loadedViewModel()
+        val gate = CompletableDeferred<Unit>()
+        api.writeGate = gate
+        api.writeResult = GoodsOutResult.Loaded(NoteActionOutcome(note = note(state = "handling", line = line(picked = 1.0, toPick = 0.0)), status = "done", message = null))
+
+        viewModel.sendLine(pickAllWrite(line()))
+        viewModel.act(DeliveryNoteWrite.SetAsPicked(pickedBayId = null))
+        viewModel.onStart()
+
+        assertEquals(listOf<Long?>(LINE_ID), api.writes.map { it.lineId })
+        assertEquals(1, api.noteLoads)
+
+        gate.complete(Unit)
+
+        assertEquals(2, api.writes.size)
+        assertTrue(api.writes.last() is DeliveryNoteWrite.SetAsPicked)
+    }
+
+    @Test
+    fun `fast picking is offered while the note can be worked and something is left to pick`() {
+        assertTrue(note(state = "handling").canFastPick)
+        assertFalse(note(state = "handling", line = line(picked = 1.0, toPick = 0.0)).canFastPick)
+        assertFalse(note(state = "handling").copy(allowActions = false).canFastPick)
+        assertFalse(note(state = "packing").canFastPick)
+    }
+
     private fun loadedViewModel(): DeliveryNoteViewModel =
         DeliveryNoteViewModel(api = api, sessions = sessions, deliveryNoteId = NOTE_ID, handoff = handoff, clock = { now }).also { it.onStart() }
 
@@ -882,6 +962,7 @@ class DeliveryNoteViewModelTest {
     private companion object {
         const val NOTE_ID = 9912L
         const val LINE_ID = 41001L
+        const val OTHER_LINE_ID = 41002L
         const val LOCATION_ID = 5501L
         const val WAREHOUSE_ID = 1L
         const val REFERENCE = "AR24811"

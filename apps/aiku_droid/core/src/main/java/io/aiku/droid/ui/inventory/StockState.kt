@@ -150,6 +150,12 @@ fun StockMovementReasons.forDirection(direction: AuditDirection): List<MovementR
     AuditDirection.Decrease -> decrease
 }
 
+fun StockMovementReasons.labelOf(draft: AuditDraft, line: AuditLine): String? {
+    val direction = draft.direction(line) ?: return null
+    val key = draft.reasonOf(line) ?: return null
+    return forDirection(direction).firstOrNull { it.key == key }?.label
+}
+
 data class PickedLocation(val id: Long, val code: String, val area: String? = null)
 
 data class LocationFinderState(

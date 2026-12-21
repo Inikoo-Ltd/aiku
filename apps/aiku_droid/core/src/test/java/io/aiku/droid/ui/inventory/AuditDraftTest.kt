@@ -71,5 +71,10 @@ class AuditDraftTest {
         assertEquals(listOf("count_gain"), reasons.forDirection(AuditDirection.Increase).map { it.key })
         assertEquals(2, reasons.forDirection(AuditDirection.Decrease).size)
         assertTrue(draft.linesNeedingReason.isEmpty())
+
+        val counted = draft.withCount(5501, 28.0)
+        assertNull(reasons.labelOf(counted, counted.lines[0]))
+        val reasoned = counted.withReason(5501, AuditDirection.Decrease, "damaged")
+        assertEquals("Damaged Stock", reasons.labelOf(reasoned, reasoned.lines[0]))
     }
 }
