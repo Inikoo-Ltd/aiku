@@ -36,7 +36,7 @@ interface OrganisationLine {
     supplier: number | null
     cost: number | null
     share: number
-    excluded: "above_price" | "buys_from_maker" | "no_cost" | null
+    excluded: "above_price" | "buys_from_maker" | "maker" | "no_cost" | null
 }
 
 interface TradeUnitLine {
@@ -83,6 +83,7 @@ const sourceLabel = (line: OrganisationLine) => ({
 const excludedLabel = (line: OrganisationLine) => ({
     above_price: ctrans("Left out"),
     buys_from_maker: ctrans("Buys from maker"),
+    maker: ctrans("Maker, not counted"),
     no_cost: ctrans("No cost"),
 }[line.excluded ?? ""] ?? "")
 
@@ -160,6 +161,7 @@ const isBundle = computed(() => (props.breakdown?.trade_units.length ?? 0) > 1)
 const unitHasIssue = (unit: TradeUnitLine) => unit.disagree || unit.organisations.some(line => line.excluded === "above_price")
 const hasLeftOut = computed(() => (props.breakdown?.trade_units ?? []).some(unit => unit.organisations.some(line => line.excluded === "above_price")))
 const hasDisagree = computed(() => (props.breakdown?.trade_units ?? []).some(unit => unit.disagree))
+const hasMakerLeftOut = computed(() => (props.breakdown?.trade_units ?? []).some(unit => unit.organisations.some(line => line.excluded === "maker")))
 
 // Bundles list one line per part; only the parts with something wrong open their organisations
 const expandedUnits = ref(new Set<string>((props.breakdown?.trade_units ?? []).filter(unitHasIssue).map(unit => unit.code)))
@@ -263,8 +265,11 @@ const toggleUnit = (code: string) => {
             <div v-if="hasDisagree" class="mt-1 text-xs text-amber-600">
                 {{ ctrans("Organisations over 3x apart: one of them likely has the packing wrong") }}
             </div>
+            <div v-if="hasMakerLeftOut" class="mt-1 text-xs text-gray-400">
+                {{ ctrans("The maker does not sell here: the cost is what the organisations selling it paid for it") }}
+            </div>
             <div class="mt-1 text-xs text-gray-400">
-                {{ breakdown.trade_units.every(unit => !unit.weighted) ? ctrans("No stock anywhere: plain average") : ctrans("Share = stock each organisation has available") }}
+                {{ breakdown.trade_units.every(unit => !unit.weighted) ? ctrans("No stock at the organisations counted: plain average") : ctrans("Share = stock each organisation has available") }}
             </div>
 
             <div class="mt-3 border-t border-gray-200 pt-2">

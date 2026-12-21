@@ -35,6 +35,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/GoodsIn/** | .ai/rules/goods-in.md |
 | app/Actions/Goods/** | .ai/rules/goods.md |
 | app/Actions/UI/Grp/** | .ai/rules/grp.md |
+| app/Actions/Masters/MasterAsset/Hydrators/** | .ai/rules/hydrators.md |
 | app/Imports/** | .ai/rules/imports.md |
 | resources/js/Components/Iris/** | .ai/rules/iris.md |
 | resources/js/** | .ai/rules/js.md |

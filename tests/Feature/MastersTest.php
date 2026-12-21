@@ -2176,6 +2176,24 @@ test('effective cost of a trade unit made in-house counts only its makers, never
         ->and($costing([$tooCheap, $partner]))->toBe([$tooCheap, $partner]);
 });
 
+test('a master shop its maker does not sell in is costed by the organisations selling there, at what they paid', function () {
+    $orgStock = fn (int $organisationId, bool $made, array $costs) => new \App\Models\Inventory\OrgStock(['organisation_id' => $organisationId, 'is_made_in_house' => $made, 'packed_in' => 1, ...$costs]);
+    $costing  = fn (array $orgStocks, array $sellingOrganisationIds) => MasterAssetHydrateEffectiveCost::costingOrgStocks(collect($orgStocks), null, $sellingOrganisationIds)->values()->all();
+
+    $maker         = $orgStock(4, true, ['lpp_per_sku' => 5.16]);
+    $buyer         = $orgStock(1, false, ['sku_value' => 9.44]);
+    $otherBuyer    = $orgStock(2, false, ['sku_value' => 9.40]);
+    $uncosted      = $orgStock(3, false, []);
+    $flaggedSeller = $orgStock(1, true, ['lpp_per_sku' => 9.30]);
+
+    expect($costing([$maker, $buyer, $uncosted], [1, 3]))->toBe([$buyer, $uncosted])
+        ->and($costing([$maker, $buyer, $otherBuyer], [1]))->toBe([$buyer])
+        ->and($costing([$maker, $flaggedSeller, $otherBuyer], [1, 2]))->toBe([$flaggedSeller])
+        ->and($costing([$maker, $buyer], [1, 4]))->toBe([$maker])
+        ->and($costing([$maker, $uncosted], [3]))->toBe([$maker])
+        ->and($costing([$buyer, $uncosted], [1, 3]))->toBe([$buyer, $uncosted]);
+});
+
 test('effective cost takes each organisation\'s FIFO stock value first, then last purchase price, then supplier cost', function () {
     $orgStock = fn (array $costs) => new \App\Models\Inventory\OrgStock($costs);
 
