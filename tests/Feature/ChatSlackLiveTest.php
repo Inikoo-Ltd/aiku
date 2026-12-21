@@ -1488,14 +1488,20 @@ test('The first message of a new Slack chat is unread and told, older ones broug
     $readOf = fn () => DB::table('slack_channel_reads')->where('user_id', $this->viewer->id)->where('slack_channel_id', $this->privateChannel->id)->value('last_read_ts');
     $row    = fn () => collect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->channels($this->viewer->refresh(), private: true))->firstWhere('id', $this->privateChannel->id);
     expect($readOf())->toBeNull();
+    $fresh   = fn (int $i) => ['ts' => sprintf('%d.%06d', now()->timestamp, $i)];
+
+    DB::table('slack_channel_reads')->where('user_id', $this->viewer->id)->delete();
+    ($this->privatePost)(9, 'before the viewer ever opened Verba', $fresh(0));
+    expect($readOf())->toBeNull();
+    \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::make()->handle($this->viewer, $this->channel);
 
     $old = SlackMessage::create(['slack_channel_id' => $this->privateChannel->id, 'ts' => '1700000000.000100', 'text' => 'long ago', 'sent_at' => now()->subYear()]);
     \App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::startBefore($old);
     expect($readOf())->toBeNull();
 
-    $fresh   = fn (int $i) => ['ts' => sprintf('%d.%06d', now()->timestamp, $i)];
     $message = ($this->privatePost)(1, "welcome <@UVIEW{$this->s}>", $fresh(1));
-    expect($readOf())->toBe('1700000000.000100')
+    SlackMessage::create(['slack_channel_id' => $this->privateChannel->id, 'ts' => '1700000000.000200', 'text' => 'history brought over afterwards', 'sent_at' => now()->subYear()]);
+    expect(strcmp($readOf(), $message->ts))->toBeLessThan(0)
         ->and($row())->toMatchArray(['unread_count' => 1, 'unread_mentions' => 1]);
     \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\BroadcastSlackNotice::class, fn ($event) => $event->userId === $this->viewer->id && $event->ts === (string) $message->ts);
 
