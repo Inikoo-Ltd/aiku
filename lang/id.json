@@ -24918,5 +24918,6 @@
     "Expense type unclear": "Jenis biaya belum jelas",
     "Tied by product code, not by the PO number in the sheet: check the order": "Dihubungkan lewat kode produk, bukan nomor PO di sheet: cek pesanannya",
     "Not paid yet in the sheet: set the date once it is paid": "Belum dibayar di sheet: isi tanggalnya setelah dibayar",
-    "Maybe already in the ledger: line #:line": "Mungkin sudah ada di buku besar: baris #:line"
+    "Maybe already in the ledger: line #:line": "Mungkin sudah ada di buku besar: baris #:line",
+    "Not paid yet: left out of the balance until the line gets a date": "Belum dibayar: tidak dihitung dalam saldo sampai baris ini diberi tanggal"
 }

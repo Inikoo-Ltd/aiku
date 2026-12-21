@@ -531,7 +531,13 @@ const confirmRemove = (row: EntryRow) => {
 		</template>
 
 		<template #cell(money_out)="{ item }">
-			<div v-if="item.money_out !== null" class="whitespace-nowrap text-right">{{ money(item.currency_code, item.money_out) }}</div>
+			<div
+				v-if="item.money_out !== null"
+				class="whitespace-nowrap text-right"
+				:class="{ 'opacity-40': item.not_paid_yet }"
+				v-tooltip="item.not_paid_yet ? ctrans('Not paid yet: left out of the balance until the line gets a date') : undefined">
+				{{ money(item.currency_code, item.money_out) }}
+			</div>
 		</template>
 
 		<template #cell(reference)="{ item }">
@@ -540,6 +546,7 @@ const confirmRemove = (row: EntryRow) => {
 				<FontAwesomeIcon icon="fal fa-paperclip" fixed-width aria-hidden="true" />
 			</a>
 			<span v-else-if="item.from_bank" class="ml-2 whitespace-nowrap rounded border border-gray-200 bg-gray-50 px-1.5 text-xs text-gray-600" :title="ctrans('Read from the client\'s bank, which stands as the bank statement')">{{ ctrans("From the bank") }}</span>
+			<span v-if="item.imported" class="ml-2 whitespace-nowrap rounded border border-gray-200 bg-gray-50 px-1.5 text-xs text-gray-600" v-tooltip="ctrans('Copied from the agent\'s own spreadsheet when the ledger was set up in Aiku. The agent did not enter this line here and can edit it like any other')">{{ ctrans("From the spreadsheet") }}</span>
 		</template>
 
 		<template #cell(actions)="{ item }">
