@@ -256,7 +256,7 @@ const onSlackLive = (event: SlackLiveEvent) => {
     const state = slackUnread.value[event.channel_id]
     const message = event.message
     if (!message) {
-        if (state && event.kind === "new" && !(event.user_id != null && event.user_id === myId.value) && !(state.lastReadTs && event.ts <= state.lastReadTs) && !state.counted.includes(event.ts)) {
+        if (state && event.kind === "new" && !event.in_thread && !(event.user_id != null && event.user_id === myId.value) && !(state.lastReadTs && event.ts <= state.lastReadTs) && !state.counted.includes(event.ts)) {
             state.counted.push(event.ts)
             state.count++
         }

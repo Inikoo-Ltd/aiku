@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Events\SlackDirectMessageChanged;
 use App\Actions\Chat\Staff\PushStaffMessage;
 use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Actions\Chat\Staff\Json\SearchSlackMessages;
@@ -44,6 +45,9 @@ class NotifySlackMentions
         $mentioned = $this->newlyMentioned($message);
         if ($mentioned === []) {
             return;
+        }
+        if ($message->wasRecentlyCreated && !SlackDirectMessageChanged::isThreadReply($message)) {
+            rescue(fn () => MarkSlackChannelRead::startBefore($message, self::linkedUsers($mentioned)->pluck('id')->all()), report: false);
         }
         PushSlackPublicMentions::dispatch($message->id, array_values(array_diff($mentioned, [(string) $message->slack_user_id])))->delay(PushStaffMessage::WAIT_SECONDS);
 

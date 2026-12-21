@@ -407,7 +407,13 @@ watch(text, (value) => {
     if (value) scheduledNotice.value = null
     saveDraft(props.channelId, props.threadTs, value)
     if (value.trim()) emit("typing")
+    else if (!sending.value && !scheduling.value) forgetUnanswered()
 })
+
+const forgetUnanswered = () => {
+    scheduleKey.forget(props.channelId, props.threadTs ?? null)
+    if (!attached.value.length && !heldFiles.has(`${props.channelId}:${props.threadTs ?? ""}`)) messageKey.forget(props.channelId, props.threadTs ?? null)
+}
 
 const polishSend = ref<InstanceType<typeof PolishMessageButton> | null>(null)
 const polishAndSendOnShortcut = (event: KeyboardEvent) => {
@@ -431,8 +437,7 @@ const send = async (notifyEveryone = false) => {
     const hasFiles = readyFileIds.value.length > 0
     const typed = text.value
     const claim = sendClaim(sentFrom.channelId, sentFrom.threadTs, Boolean(sentFrom.threadTs) && alsoToChannel.value, typed)
-    const isSecondTry = !hasFiles && unansweredSendKeys.has(claim)
-    const idempotencyKey = (hasFiles ? null : unansweredSendKeys.get(claim)) ?? messageKey.keyFor(props.channelId, props.threadTs ?? null, alsoToChannel.value, typed, readyFileIds.value)
+    const idempotencyKey = messageKey.keyFor(props.channelId, props.threadTs ?? null, alsoToChannel.value, typed, readyFileIds.value)
     if (!hasFiles) {
         emit("sending", typed)
         text.value = ""
@@ -448,8 +453,6 @@ const send = async (notifyEveryone = false) => {
                 notify_everyone: notifyEveryone,
             })).data
         messageKey.clear(idempotencyKey)
-        unansweredSendKeys.delete(claim)
-        if (isSecondTry) emit("recovered", typed)
         saveDraft(sentFrom.channelId, sentFrom.threadTs, "")
         if (hasFiles && sentFrom.channelId === props.channelId && sentFrom.threadTs === (props.threadTs ?? null)) text.value = ""
         alsoToChannel.value = false
@@ -466,11 +469,11 @@ const send = async (notifyEveryone = false) => {
             confirmingEveryone.value = true
             return
         }
-        if (!hasFiles) unansweredSendKeys.set(claim, idempotencyKey)
         if (!hasFiles && !isStillHere) {
             keepText(sentFrom.channelId, sentFrom.threadTs, typed)
         } else if (!hasFiles && props.embedded) {
             messageKey.clear(idempotencyKey)
+            unansweredSendKeys.set(claim, idempotencyKey)
             emit("failed")
         } else if (!hasFiles && !text.value.trim()) {
             text.value = typed
@@ -556,6 +559,8 @@ const sendText = async (body: string, notifyEveryone = false) => {
         emit("sent", data)
     } catch (e: any) {
         if (isGone || slackChannel !== props.channelId) {
+            unansweredSendKeys.delete(claim)
+            messageKey.remember(key, slackChannel, null, false, body, [])
             keepText(slackChannel, null, body)
             return
         }

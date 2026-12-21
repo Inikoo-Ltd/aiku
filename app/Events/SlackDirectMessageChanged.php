@@ -8,6 +8,7 @@
 
 namespace App\Events;
 
+use App\Actions\Chat\Staff\Slack\MarkSlackChannelRead;
 use App\Actions\Chat\Staff\Slack\AnnounceSlackPrivateMessage;
 use App\Actions\Chat\Staff\Slack\GetSlackChannelMessages;
 use App\Models\Chat\SlackChannel;
@@ -53,11 +54,19 @@ class SlackDirectMessageChanged implements ShouldBroadcastNow
     }
 
     /**
-     * @return array{channel_id: int, is_direct: bool, kind: string, ts: string, user_id: int|null, at: float, message: null, parent: null, reactors: array<string, never>}
+     * @return array{channel_id: int, is_direct: bool, kind: string, ts: string, user_id: int|null, at: float, in_thread: bool, message: null, parent: null, reactors: array<string, never>}
      */
     public function broadcastWith(): array
     {
-        return ['channel_id' => $this->channel->id, 'is_direct' => $this->channel->direct_type !== null, 'kind' => $this->kind, 'ts' => $this->message->ts, 'user_id' => $this->message->user_id, 'at' => microtime(true), 'message' => null, 'parent' => null, 'reactors' => []];
+        return ['channel_id' => $this->channel->id, 'is_direct' => $this->channel->direct_type !== null, 'kind' => $this->kind, 'ts' => $this->message->ts, 'user_id' => $this->message->user_id, 'at' => microtime(true), 'in_thread' => self::isThreadReply($this->message), 'message' => null, 'parent' => null, 'reactors' => []];
+    }
+
+    /**
+     * A reply only its thread shows: it is told to the people in that thread and never adds to unread counts.
+     */
+    public static function isThreadReply(SlackMessage $message): bool
+    {
+        return $message->thread_ts !== null && $message->thread_ts !== $message->ts && $message->subtype !== 'thread_broadcast';
     }
 
     /**
@@ -80,6 +89,9 @@ class SlackDirectMessageChanged implements ShouldBroadcastNow
      */
     public static function announce(SlackChannel $channel, SlackMessage $message, string $kind): void
     {
+        if ($kind === 'new' && self::kindOf($message) === 'new') {
+            rescue(fn () => MarkSlackChannelRead::startBefore($message), report: false);
+        }
         if ($channel->direct_type === null) {
             rescue(fn () => AnnounceSlackPrivateMessage::dispatch($message->id, $kind), report: false);
 
@@ -88,6 +100,8 @@ class SlackDirectMessageChanged implements ShouldBroadcastNow
         if ($kind === 'new' && self::kindOf($message) === 'new') {
             $conversation = rescue(fn () => \App\Actions\Chat\Staff\Slack\TouchStaffDirectFromSlack::run($channel, $message));
             rescue(fn () => \App\Actions\Chat\Staff\PushSlackDirectMessage::dispatch($message->id, $conversation?->id)->delay(\App\Actions\Chat\Staff\PushStaffMessage::WAIT_SECONDS));
+        } elseif ($kind === 'new' && $message->wasRecentlyCreated && self::isThreadReply($message)) {
+            rescue(fn () => \App\Actions\Chat\Staff\PushSlackDirectMessage::dispatch($message->id, \App\Actions\Chat\Staff\PushSlackDirectMessage::chatOf($channel)?->id)->delay(\App\Actions\Chat\Staff\PushStaffMessage::WAIT_SECONDS));
         }
         rescue(fn () => self::dispatch($channel, $message, $kind), report: false);
     }

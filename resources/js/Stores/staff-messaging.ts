@@ -15,7 +15,7 @@ import { nicknameOf } from "@/Composables/useStaffNicknames"
 import { notify } from "@kyvg/vue3-notification"
 import { alertOnce, alertWayIsOn, chosenAlertSound, isOpenInFront, showVerbaPopup } from "@/Composables/useNotificationSound"
 import { refreshVerbaCountsSoon } from "@/Composables/useVerbaActivity"
-import { slackCatchUps } from "@/Components/Messaging/Slack/slackLive"
+import { slackCatchUps, slackPlace } from "@/Components/Messaging/Slack/slackLive"
 import { pruneCachedChats, readCachedChat, removeCachedChat, writeCachedChat } from "@/Composables/useStaffChatCache"
 
 export interface StaffMessageReactions {
@@ -196,6 +196,7 @@ export interface SlackNotice {
     is_direct: boolean
     is_private: boolean
     in_thread: boolean
+    thread_ts: string | null
     title: string
     body: string
     url: string
@@ -346,8 +347,11 @@ const VIDEO_CHUNK_BYTES = 8 * 1024 * 1024
 
 const isChunkedVideo = (file: File) => CHUNKED_VIDEO_EXTENSIONS.includes((file.name.split(".").pop() ?? "").toLowerCase())
 
+const videoUploadIds = new WeakMap<File, string>()
+
 const uploadVideoInChunks = async (ulid: string, file: File): Promise<string> => {
-    const uploadId = crypto.randomUUID()
+    const uploadId = videoUploadIds.get(file) ?? crypto.randomUUID()
+    videoUploadIds.set(file, uploadId)
     for (let offset = 0; offset < file.size; offset += VIDEO_CHUNK_BYTES) {
         const form = new FormData()
         form.append("upload_id", uploadId)
@@ -556,8 +560,8 @@ export const useStaffMessaging = defineStore("staff-messaging", {
 
         slackNoticed(notice: SlackNotice) {
             if (isVerbaDesktopOpen() || !(pushChoices()?.[notice.kind] ?? true)) return
-            const isOnPage = document.hasFocus() && window.location.pathname.split("/").at(-2) === "slack" && window.location.pathname.split("/").at(-1) === String(notice.channel_id)
-            if (!notice.in_thread && (isOnPage || (notice.conversation_ulid && isOpenInFront(notice.conversation_ulid)))) return
+            const isOnScreen = isOpenInFront(slackPlace(notice.channel_id, notice.thread_ts)) || (!notice.in_thread && !!notice.conversation_ulid && isOpenInFront(notice.conversation_ulid))
+            if (isOnScreen) return
             if (document.hasFocus() && alertWayIsOn("colleague", "popup")) showVerbaPopup(notice.title, notice.body, notice.url)
             alertOnce({
                 event: "colleague",
@@ -1003,12 +1007,14 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             } catch (error: any) {
                 const current = this.messageListOf(ulid)
                 const failedIndex = current.findIndex((m) => m.client_key === clientKey)
-                if (files.length && error?.response?.status === 422) {
+                if (files.length && error?.response?.status === 422 && !retryKey) {
                     if (failedIndex !== -1) current.splice(failedIndex, 1)
                     pending.attachments?.forEach((attachment) => attachment.url?.startsWith("blob:") && URL.revokeObjectURL(attachment.url))
                     throw error
                 }
                 if (failedIndex !== -1) current[failedIndex] = { ...current[failedIndex], client_status: "failed" }
+                const reason = Object.values((error?.response?.data?.errors ?? {}) as Record<string, string[]>)[0]?.[0]
+                if (retryKey && error?.response?.status === 422 && reason) notify({ title: reason, type: "error" })
 
                 return null
             }

@@ -947,6 +947,35 @@ test('a message in a Slack direct chat is pushed like a Verba one, who wrote and
     expect($count())->toBe(2);
 });
 
+test('a reply in a thread of a Slack chat is told and never counted: to the other person one to one, in a group to those in that thread or mentioned, also when they have read the chat (verba-platforms.md L1)', function () {
+    Notification::fake();
+    Event::fake([\App\Events\SlackDirectMessageChanged::class, \App\Events\BroadcastSlackNotice::class]);
+    Config::set('services.slack.team_id', 'T1');
+    optInPrivately($this);
+    $told  = fn () => Event::dispatched(\App\Events\BroadcastSlackNotice::class)->map(fn (array $args) => [$args[0]->userId, $args[0]->ts, $args[0]->threadTs])->values()->all();
+    $write = fn (SlackChannel $channel, string $ts, string $author, ?string $thread = null, string $text = 'Secret pallet words') => SlackMessage::create(['slack_channel_id' => $channel->id, 'ts' => $ts, 'thread_ts' => $thread, 'slack_user_id' => $author, 'user_id' => SlackUser::where('slack_id', $author)->value('user_id'), 'sent_at' => now(), 'text' => $text, 'data' => ['x' => 1]]);
+    $push  = fn (SlackMessage $message) => App\Actions\Chat\Staff\PushSlackDirectMessage::make()->handle($message->id);
+
+    $dm    = slackDirectForSend($this, 'im', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    $write($dm, '1900000000.000100', "UWRITE{$this->s}");
+    App\Actions\Chat\Staff\Slack\MarkSlackChannelRead::run($this->reader, $dm);
+    $push($write($dm, '1900000000.000200', "UWRITE{$this->s}", '1900000000.000100'));
+    expect($told())->toBe([[$this->reader->id, '1900000000.000200', '1900000000.000100']]);
+
+    $group = slackDirectForSend($this, 'mpim', ["UWRITE{$this->s}", "UREAD{$this->s}"]);
+    $write($group, '1900000000.000300', "UWRITE{$this->s}");
+    $push($write($group, '1900000000.000400', "UWRITE{$this->s}", '1900000000.000300'));
+    expect($told())->toHaveCount(1);
+    $push($write($group, '1900000000.000500', "UWRITE{$this->s}", '1900000000.000300', "look <@UREAD{$this->s}>"));
+    expect($told())->toHaveCount(2);
+    $write($group, '1900000000.000600', "UREAD{$this->s}", '1900000000.000300');
+    $push($write($group, '1900000000.000700', "UWRITE{$this->s}", '1900000000.000300'));
+    expect($told())->toHaveCount(3)->and(json_encode($told()))->not->toContain('Secret');
+
+    $reply = $write($dm, '1900000000.000800', "UWRITE{$this->s}", '1900000000.000100');
+    expect((new \App\Events\SlackDirectMessageChanged($dm, $reply, 'new'))->broadcastWith())->toMatchArray(['in_thread' => true, 'kind' => 'new', 'message' => null]);
+});
+
 test('an opted-in member replies, edits and deletes in a Slack DM from Verba with their own token, stored once and never broadcast; the echo adds nothing; pins work too (HELP-5214); non-members and other writes are refused, INI-593', function () {
     Event::fake([SlackChannelMessageChanged::class, BroadcastPersonalNotification::class, \App\Events\SlackDirectMessageChanged::class]);
     Config::set('services.slack.team_id', 'T1');
@@ -1895,6 +1924,27 @@ describe('scheduled messages and reminders, INI-471', function () {
             ->and($sent->slackMessage->text)->toBe('Morning team')
             ->and($sent->slackMessage->user_id)->toBe($this->writer->id)
             ->and(App\Models\Chat\StaffMessageSchedule::find($later)->state)->toBe('pending');
+    });
+
+    test('scheduling the same words again after they were sent makes a new one, a repeat of the same time does not, and a message Slack has is never posted twice (verba-platforms.md M9)', function () {
+        ($this->slack)();
+        $key   = ['idempotency_key' => 'same-words'];
+        $first = ($this->schedule)($this->general, 'Morning team', now()->addMinutes(5), $key)->assertSuccessful()->json('data.id');
+        expect(($this->schedule)($this->general, 'Morning team', now()->addMinutes(5), $key)->assertSuccessful()->json('data.id'))->toBe($first);
+        $at = now()->addMinutes(5);
+        $this->travel(6)->minutes();
+        App\Actions\Chat\Staff\Scheduled\SendDueStaffMessages::run();
+        expect(App\Models\Chat\StaffMessageSchedule::find($first)->state)->toBe('sent');
+
+        $again = ($this->schedule)($this->general, 'Morning team', now()->addHours(3), $key)->assertSuccessful();
+        expect($again->json('data.id'))->not->toBe($first)->and($again->json('data.state'))->toBe('pending');
+
+        $posted = ($this->posts)()->count();
+        $send   = fn () => actingAs($this->writer)->postJson(route('grp.chat.staff.slack.messages.store', ['slackChannel' => $this->general->id]), ['text' => 'Once only', 'idempotency_key' => 'lost-answer'])->assertOk();
+        $send();
+        $this->travel(30)->minutes();
+        $send();
+        expect(($this->posts)())->toHaveCount($posted + 1);
     });
 
     test('a later message may be as long as one sent now: Slack limit in Slack, Verba limit in Verba, also when its text is changed', function () {

@@ -9,6 +9,8 @@
 
 namespace App\Actions\Chat\Staff;
 
+use App\Events\SlackDirectMessageChanged;
+use App\Actions\Chat\Staff\Slack\NotifySlackMentions;
 use App\Events\BroadcastSlackNotice;
 use App\Actions\SysAdmin\User\SendUserPushNotification;
 use App\Models\Chat\SlackChannel;
@@ -44,6 +46,8 @@ class PushSlackDirectMessage
             return;
         }
 
+        $threadTs     = SlackDirectMessageChanged::isThreadReply($message) ? (string) $message->thread_ts : null;
+        $inThread     = $threadTs && $channel->direct_type !== 'im' ? $this->peopleOfThread($message) : null;
         $conversation = $conversationId ? StaffConversation::with('participants')->find($conversationId) : null;
         $readUpTo     = DB::table('slack_channel_reads')->where('slack_channel_id', $channel->id)->pluck('last_read_ts', 'user_id');
 
@@ -54,15 +58,16 @@ class PushSlackDirectMessage
                 || in_array((string) $message->slack_user_id, SlackChannel::linkedSlackIds($user), true)
                 || $user->isFocusing()
                 || $conversation?->participants->firstWhere('id', $user->id)?->pivot->muted_at
-                || strcmp((string) ($readUpTo[$user->id] ?? ''), (string) $message->ts) >= 0
+                || (!$threadTs && strcmp((string) ($readUpTo[$user->id] ?? ''), (string) $message->ts) >= 0)
+                || ($inThread !== null && array_intersect($inThread, SlackChannel::linkedSlackIds($user)) === [])
                 || !$channel->isDirectVisibleTo($user))
-            ->each(function (User $user) use ($message, $channel, $conversation) {
+            ->each(function (User $user) use ($message, $channel, $conversation, $threadTs) {
                 StaffUnreadNumber::forgetSlack($user->id);
                 if ($kind = $this->kindFor($message, $channel, $user)) {
                     $payload = $this->payload($message, $channel, $conversation, $user, $kind);
                     rescue(fn () => SendUserPushNotification::run($user, $payload), report: false);
-                    if (!$conversation) {
-                        BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, $kind, true, true, $payload);
+                    if (!$conversation || $threadTs) {
+                        BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, $kind, true, true, $payload, $conversation?->ulid, $threadTs);
                     }
                     if (!$user->fcmTokens()->exists()) {
                         return;
@@ -72,11 +77,43 @@ class PushSlackDirectMessage
                         'kind'          => $kind,
                         'conversation'  => $conversation?->ulid,
                         'slack_channel' => $channel->id,
+                        'in_thread'     => $threadTs ? '1' : null,
+                        'thread_ts'     => $threadTs,
                         'is_ops'        => '0',
                         'unread'        => $payload['unread'],
                     ])), report: false);
                 }
             });
+    }
+
+    /**
+     * The Verba chat of a one-to-one Slack chat, if the two have one: a reply in a thread never makes it.
+     */
+    public static function chatOf(SlackChannel $channel): ?StaffConversation
+    {
+        if ($channel->direct_type !== 'im') {
+            return null;
+        }
+        $people = SlackUser::whereIn('slack_id', $channel->members()->select('slack_user_id'))->whereNotNull('user_id')->pluck('user_id')->unique()->values()->all();
+
+        return count($people) === 2
+            ? StaffConversation::where('type', 'dm')->whereNull('context_type')->has('participants', '=', 2)
+                ->whereHas('participants', fn ($query) => $query->where('users.id', $people[0]))
+                ->whereHas('participants', fn ($query) => $query->where('users.id', $people[1]))->first()
+            : null;
+    }
+
+    /**
+     * Who a reply in a thread of a group chat is for: everyone who wrote in that thread, and whoever the reply mentions.
+     *
+     * @return list<string>
+     */
+    private function peopleOfThread(SlackMessage $message): array
+    {
+        return SlackMessage::where('slack_channel_id', $message->slack_channel_id)
+            ->where(fn ($query) => $query->where('ts', $message->thread_ts)->orWhere('thread_ts', $message->thread_ts))
+            ->whereNotNull('slack_user_id')->distinct()->pluck('slack_user_id')
+            ->merge(NotifySlackMentions::mentionsIn($message->text))->unique()->values()->all();
     }
 
     private function kindFor(SlackMessage $message, SlackChannel $channel, User $user): ?string

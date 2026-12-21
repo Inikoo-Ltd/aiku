@@ -96,6 +96,16 @@ test('the receiving browser acknowledges a burst in one request; the sender is t
     Event::assertDispatchedTimes(StaffConversationDelivered::class, 1);
 });
 
+test('an app that names no chat acknowledges all of its own, once, and never its own messages (verba-platforms.md M12)', function () {
+    SendStaffMessage::run($this->dm, $this->user, ['body' => 'hello']);
+
+    actingAs($this->user)->postJson(route('grp.chat.staff.conversations.delivered'), [])->assertOk()->assertJsonPath('delivered', []);
+    actingAs($this->other)->postJson(route('grp.chat.staff.conversations.delivered'), [])->assertOk()->assertJsonPath('delivered', [$this->dm->ulid]);
+    actingAs($this->other)->postJson(route('grp.chat.staff.conversations.delivered'), [])->assertOk()->assertJsonPath('delivered', []);
+    Event::assertDispatchedTimes(StaffConversationDelivered::class, 1);
+    actingAs($this->other)->postJson(route('grp.chat.staff.conversations.delivered'), ['conversation_ulids' => []])->assertUnprocessable();
+});
+
 test('nobody can acknowledge a conversation they are not in, or their own messages, and the batch is capped', function () {
     SendStaffMessage::run($this->dm, $this->user, ['body' => 'hello']);
 

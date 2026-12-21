@@ -169,15 +169,24 @@ class ScheduleStaffMessage
             'schedule',
             $modelData['idempotency_key'] ?? null,
             fn () => $this->handle($user, $target, $modelData),
-            fn (int $scheduleId) => StaffMessageSchedule::whereKey($scheduleId)->whereNotIn('state', [StaffMessageSchedule::CANCELLED, StaffMessageSchedule::FAILED])->first()
+            function (int $scheduleId) use ($user, $modelData): ?StaffMessageSchedule {
+                $saved = StaffMessageSchedule::whereKey($scheduleId)->whereNotIn('state', [StaffMessageSchedule::CANCELLED, StaffMessageSchedule::FAILED])->first();
+
+                return $saved && $saved->state === StaffMessageSchedule::SENT && !self::isAt($saved, $user, $modelData['send_at']) ? null : $saved;
+            }
         );
 
         $isWaiting = !$schedule->wasRecentlyCreated && $schedule->state === StaffMessageSchedule::PENDING;
-        if ($isWaiting && $schedule->send_at->copy()->setTimezone($user->timezone_name)->format('Y-m-d H:i') !== $modelData['send_at']) {
+        if ($isWaiting && !self::isAt($schedule, $user, $modelData['send_at'])) {
             return UpdateStaffMessageSchedule::make()->handle($schedule, ['send_at' => $modelData['send_at']]);
         }
 
         return $schedule;
+    }
+
+    private static function isAt(StaffMessageSchedule $schedule, User $user, string $local): bool
+    {
+        return $schedule->send_at->copy()->setTimezone($user->timezone_name)->format('Y-m-d H:i') === $local;
     }
 
     public function inSlackChannel(SlackChannel $slackChannel, Request $request): StaffMessageScheduleResource

@@ -229,7 +229,8 @@ const marks = new MarkBoard()
 const allowMarks = markRateLimiter()
 const screenView = ref<{ element: HTMLVideoElement | null } | null>(null)
 const pencil = ref(false)
-const othersDrawingOff = ref(false)
+const drawingOffBy = reactive<Record<string, boolean>>({})
+const othersDrawingOff = computed(() => !!sharedScreen.value && !!drawingOffBy[sharedScreen.value.identity])
 const marksOnMyPage = ref((() => {
     try {
         return localStorage.getItem(PAGE_MARKS_KEY) !== "off"
@@ -278,12 +279,12 @@ const showAndSendMine = (mark: MarkMessage, reliable = true) => {
 const receiveMark = (payload: Uint8Array, participant?: Participant, topic?: string) => {
     if (topic !== MARKS_TOPIC || !participant) return
     const mark = readMark(payload)
-    const screen = sharedScreen.value
-    if (!mark || !screen || mark.s !== screen.identity) return
-    if (mark.t === "o") {
-        if (participant.identity === screen.identity) othersDrawingOff.value = mark.off
+    if (mark?.t === "o") {
+        if (mark.s === participant.identity) drawingOffBy[participant.identity] = mark.off
         return
     }
+    const screen = sharedScreen.value
+    if (!mark || !screen || mark.s !== screen.identity) return
     if (othersDrawingOff.value && participant.identity !== screen.identity) return
     if (!allowMarks(participant.identity, pointsIn(mark))) return
     showMark(participant.identity, participant.name || ctrans("Guest"), mark)
@@ -335,8 +336,9 @@ const strokeEnd = () => {
 const clearMarks = () => showAndSendMine({ t: "c", s: sharedScreen.value!.identity })
 
 const switchOthersDrawing = () => {
-    othersDrawingOff.value = !othersDrawingOff.value
-    sendMark({ t: "o", s: room.value!.localParticipant.identity, off: othersDrawingOff.value })
+    const me = room.value!.localParticipant.identity
+    drawingOffBy[me] = !othersDrawingOff.value
+    sendMark({ t: "o", s: me, off: drawingOffBy[me] })
 }
 
 const switchMarksOnMyPage = () => {
@@ -353,9 +355,15 @@ const tellNewcomerDrawingIsOff = () => {
     }
 }
 
+const sharingIdentities = computed(() => {
+    version.value
+    if (!livekit || !room.value) return []
+    return [room.value.localParticipant, ...participants.value].filter((participant) => trackOf(participant, livekit!.Track.Source.ScreenShare)).map((participant) => participant.identity)
+})
+watch(sharingIdentities, (now, before) => before.filter((identity) => !now.includes(identity)).forEach((identity) => delete drawingOffBy[identity]))
+
 watch(() => sharedScreen.value?.identity ?? null, () => {
     marks.clear()
-    othersDrawingOff.value = false
     pencil.value = false
     postToPage({ type: "end" })
 })

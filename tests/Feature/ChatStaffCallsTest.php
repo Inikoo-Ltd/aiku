@@ -1446,6 +1446,31 @@ test('logging out leaves the call this browser is in and not one on another devi
         ->and(collect(actingAs($this->outsider)->getJson(route('grp.chat.staff.calls.live'))->assertOk()->json('data'))->pluck('ulid')->all())->toContain($call->ulid);
 });
 
+test('being called back and not answering is a missed call, in the list and the badge, and joining again clears it (verba-platforms.md C2)', function () {
+    Queue::fake();
+    $call = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    $ring   = fn () => actingAs($this->user)->postJson(route('grp.chat.staff.calls.invite', $call->ulid), ['user_ids' => [$this->outsider->id]])->assertOk();
+    $status = fn () => collect(actingAs($this->outsider->fresh())->getJson(route('grp.chat.staff.calls.items'))->assertOk()->json('data'))->firstWhere('ulid', $call->ulid)['status'];
+    $missed = fn () => \App\Actions\Chat\Staff\UI\IndexStaffCalls::unseenMissedCount($this->outsider->fresh());
+    $ring();
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.join', $call->ulid))->assertOk();
+    actingAs($this->outsider)->postJson(route('grp.chat.staff.calls.leave', $call->ulid))->assertOk();
+    $before = $missed();
+
+    $this->travel(1)->seconds();
+    $ring();
+    $this->travel(\App\Models\Chat\StaffCall::RING_SECONDS + 5)->seconds();
+    \App\Actions\Chat\Staff\Call\ExpireStaffCallInvites::make()->handle($call->id);
+    \App\Actions\Chat\Staff\Call\EndStaffCall::run($call->refresh());
+    expect($status())->toBe('missed')->and($missed())->toBe($before + 1);
+
+    $answered = StartStaffCall::run($this->dm, $this->user)['call'];
+    actingAs($this->callee)->postJson(route('grp.chat.staff.calls.join', $answered->ulid))->assertOk();
+    \App\Actions\Chat\Staff\Call\EndStaffCall::run($answered->refresh());
+    expect(collect(actingAs($this->callee->fresh())->getJson(route('grp.chat.staff.calls.items'))->json('data'))->firstWhere('ulid', $answered->ulid)['status'])->toBe('answered');
+});
+
 test('a call rings the devices of the person called, then says it was missed, with nothing of the room', function () {
     $this->callee->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);
     $this->user->pushSubscriptions()->create(['endpoint' => 'https://push.example.com/'.uniqid(), 'public_key' => 'p', 'auth_token' => 'a']);

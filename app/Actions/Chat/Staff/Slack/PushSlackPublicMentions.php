@@ -64,7 +64,7 @@ class PushSlackPublicMentions
                 $isToldByProfile = in_array('browser', UserNotificationEnum::SLACK_MENTION->deliverTo($user), true) && $user->pushSubscriptions()->exists();
                 if (!$isToldByProfile) {
                     rescue(fn () => SendUserPushNotification::run($user, $payload), report: false);
-                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, false, $payload, NotifySlackPrivateMentions::connectedChat($user, $message)?->ulid, NotifySlackPrivateMentions::isInThread($message));
+                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, false, $payload, NotifySlackPrivateMentions::connectedChat($user, $message)?->ulid, NotifySlackPrivateMentions::threadOf($message));
                 }
                 NotifySlackPrivateMentions::pushToApps($user, $message, $payload);
             });

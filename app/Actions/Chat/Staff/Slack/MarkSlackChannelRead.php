@@ -8,6 +8,10 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Models\Chat\SlackUser;
+use App\Models\Chat\SlackMessage;
+use App\Models\Chat\SlackChannelMember;
+use App\Actions\Chat\Staff\PushSlackDirectMessage;
 use App\Actions\Chat\Staff\StaffUnreadNumber;
 use App\Events\BroadcastSlackChannelRead;
 use App\Models\Chat\SlackChannel;
@@ -52,6 +56,29 @@ class MarkSlackChannelRead
             [$user->id, $slackChannel->id, $ts, $slackChannel->id]
         );
         StaffUnreadNumber::forgetSlack($user->id);
+    }
+
+    /**
+     * Someone without a read position in the channel starts just before this new message, so the first message of a new
+     * chat is unread. Older messages, brought over later, never count. Without $userIds: every member.
+     *
+     * @param list<int>|null $userIds
+     */
+    public static function startBefore(SlackMessage $message, ?array $userIds = null): void
+    {
+        if ($message->sent_at->lt(now()->subMinutes(PushSlackDirectMessage::LATE_MINUTES))) {
+            return;
+        }
+        $userIds ??= SlackUser::whereIn('slack_id', SlackChannelMember::where('slack_channel_id', $message->slack_channel_id)->select('slack_user_id'))
+            ->whereNotNull('user_id')->pluck('user_id')->map(fn ($id) => (int) $id)->unique()->values()->all();
+        if ($userIds === []) {
+            return;
+        }
+        $before = SlackMessage::withTrashed()->where('slack_channel_id', $message->slack_channel_id)->where('ts', '<', $message->ts)->max('ts') ?? '0000000000.000000';
+
+        DB::table('slack_channel_reads')->insertOrIgnore(array_map(fn (int $userId) => [
+            'user_id' => $userId, 'slack_channel_id' => $message->slack_channel_id, 'last_read_ts' => $before, 'created_at' => now(), 'updated_at' => now(),
+        ], $userIds));
     }
 
     /**

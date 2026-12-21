@@ -12,6 +12,7 @@ import type { SlackStreamMessage } from "@/Components/Messaging/Slack/SlackMessa
 export interface SlackLiveEvent {
     channel_id: number
     is_direct?: boolean
+    in_thread?: boolean
     kind: "new" | "changed" | "deleted" | "reaction" | "pin"
     ts: string
     user_id?: number | null
@@ -23,6 +24,25 @@ export interface SlackLiveEvent {
 
 const SLACK_LIVE_EVENT = ".slack-message"
 const listeners = new Map<string, number>()
+
+/** The Slack chats and threads on this page, for not alerting about what the person is looking at. */
+export const openSlackPlaces = ref<string[]>([])
+export const slackPlace = (channelId: number, threadTs?: string | null) => `slack:${channelId}${threadTs ? `:${threadTs}` : ""}`
+
+export const useOpenSlackPlace = (place: () => string | null) => {
+    let shown: string | null = null
+    const leave = () => {
+        const index = shown === null ? -1 : openSlackPlaces.value.indexOf(shown)
+        if (index !== -1) openSlackPlaces.value = openSlackPlaces.value.filter((_, at) => at !== index)
+        shown = null
+    }
+    watch(place, (next) => {
+        leave()
+        shown = next
+        if (next) openSlackPlaces.value = [...openSlackPlaces.value, next]
+    }, { immediate: true })
+    onUnmounted(leave)
+}
 
 export const slackReloads = ref(0)
 export const slackCatchUps = ref(0)

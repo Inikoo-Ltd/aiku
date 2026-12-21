@@ -128,7 +128,7 @@ class SendSlackFiles
             $this->refuse(__('The files were not sent. Try again.'));
         }
 
-        Cache::put($claimKey, 'sent', SendSlackMessage::IDEMPOTENCY_SECONDS);
+        Cache::put($claimKey, 'sent', SendSlackMessage::SENT_SECONDS);
         foreach ($titles as $title) {
             Cache::forget(UploadSlackFile::cacheKey($user, $slackChannel, $title['id']));
         }

@@ -91,7 +91,10 @@ export const useEchoGrpPersonal = defineStore("echo-grp-personal", {
                 if (previous === "connected") hasDropped = true
                 if (current !== "connected" || !hasDropped) return
                 hasDropped = false
-                setTimeout(() => useStaffMessaging().catchUp(), 1000 + Math.random() * 4000)
+                setTimeout(() => {
+                    useStaffMessaging().catchUp()
+                    useStaffCalls().catchUp()
+                }, 1000 + Math.random() * 4000)
             })
             let param = window.Echo.private("grp.personal." + userID)
                 .listen(

@@ -8,6 +8,7 @@
 
 namespace App\Actions\Chat\Staff\Slack;
 
+use App\Events\SlackDirectMessageChanged;
 use Illuminate\Support\Facades\DB;
 use App\Models\Chat\StaffConversation;
 use App\Events\BroadcastSlackNotice;
@@ -70,7 +71,7 @@ class NotifySlackPrivateMentions
                 if (Cache::add($key, true, now()->addWeek())) {
                     $payload = $this->payload($message, $user);
                     rescue(fn () => SendUserPushNotification::run($user, $payload), fn () => Cache::forget($key), false);
-                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, true, $payload, self::connectedChat($user, $message)?->ulid, self::isInThread($message));
+                    BroadcastSlackNotice::dispatch($user->id, $channel->id, (string) $message->ts, PushStaffMessage::MENTION, false, true, $payload, self::connectedChat($user, $message)?->ulid, self::threadOf($message));
                     self::pushToApps($user, $message, $payload);
                 }
             });
@@ -82,7 +83,7 @@ class NotifySlackPrivateMentions
      */
     public static function hasRead(User $user, SlackMessage $message): bool
     {
-        if (self::isInThread($message)) {
+        if (self::threadOf($message)) {
             return false;
         }
         $readUpTo = DB::table('slack_channel_reads')->where('user_id', $user->id)->where('slack_channel_id', $message->slack_channel_id)->value('last_read_ts');
@@ -90,9 +91,9 @@ class NotifySlackPrivateMentions
         return $readUpTo !== null && strcmp((string) $readUpTo, (string) $message->ts) >= 0 && !$message->versions()->exists();
     }
 
-    public static function isInThread(SlackMessage $message): bool
+    public static function threadOf(SlackMessage $message): ?string
     {
-        return $message->thread_ts !== null && $message->thread_ts !== $message->ts && $message->subtype !== 'thread_broadcast';
+        return SlackDirectMessageChanged::isThreadReply($message) ? (string) $message->thread_ts : null;
     }
 
     public static function connectedChat(User $user, SlackMessage $message): ?StaffConversation
@@ -118,7 +119,8 @@ class NotifySlackPrivateMentions
             'kind'          => PushStaffMessage::MENTION,
             'conversation'  => $conversation?->ulid,
             'slack_channel' => $message->slack_channel_id,
-            'in_thread'     => self::isInThread($message) ? '1' : '0',
+            'in_thread'     => self::threadOf($message) ? '1' : '0',
+            'thread_ts'     => self::threadOf($message),
             'is_ops'        => '0',
             'unread'        => StaffUnreadNumber::of($user),
         ])), report: false);

@@ -290,6 +290,7 @@ let slackDirectsTimer: ReturnType<typeof setTimeout> | null = null
 useSlackLive(() => (hasSlackDirects.value && myId.value ? "grp.slack-direct." + myId.value : null), (event: SlackLiveEvent) => {
     if (!event.is_direct) return
     if (event.kind === "new") {
+        if (event.in_thread) return
         store.slackDirectArrived(event.channel_id, event.ts, event.user_id)
         return
     }

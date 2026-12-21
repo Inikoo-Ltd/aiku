@@ -526,6 +526,11 @@ describe('staff messaging', function () {
             actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertOk();
         }
         actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertUnprocessable();
+        foreach (glob(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)).'/*.part') as $index => $part) {
+            touch($part, now()->subMinutes($index === 0 ? 0 : \App\Actions\Chat\Staff\UploadStaffVideoChunk::IDLE_MINUTES + 1)->getTimestamp());
+        }
+        actingAs($this->user)->withHeader('Accept', 'application/json')->post($chunkRoute, ['upload_id' => (string) \Illuminate\Support\Str::uuid(), 'offset' => 0, 'chunk' => $chunk($first)])->assertOk();
+        expect(glob(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)).'/*.part'))->toHaveCount(2);
         \Illuminate\Support\Facades\File::deleteDirectory(dirname(\App\Actions\Chat\Staff\UploadStaffVideoChunk::partPath($this->user, $uploadId)));
     });
 

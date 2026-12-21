@@ -14,5 +14,14 @@ export const useMessageKey = (purpose: "send" | "schedule") => ({
         keys.set(message, key)
         return key
     },
+    /** Text put back in the box keeps the key it was sent with. */
+    remember: (key: string, ...parts: unknown[]) => {
+        keys.set(JSON.stringify([purpose, ...parts]), key)
+    },
+    /** Emptying the box by hand ends that message: the same words typed again are a new one. */
+    forget: (...place: unknown[]) => {
+        const start = JSON.stringify([purpose, ...place]).slice(0, -1) + ","
+        ;[...keys.keys()].filter((message) => message.startsWith(start)).forEach((message) => keys.delete(message))
+    },
     clear: (sentKey: string) => keys.forEach((key, message) => key === sentKey && keys.delete(message)),
 })

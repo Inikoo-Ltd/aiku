@@ -167,6 +167,18 @@ export const useStaffCalls = defineStore("staff-calls", {
             }
         },
 
+        /** After a lost connection: a call that ended meanwhile sends nothing, so one aiku no longer lists goes. */
+        async catchUp() {
+            if (!this.enabled || this.guest) return
+            const known = Object.values(this.calls).filter((call) => !call.ended_at).map((call) => call.ulid)
+            try {
+                const { data } = await axios.get(route("grp.chat.staff.calls.live"), { headers: { "X-Background-Request": "1" } })
+                const live = data.data as StaffCall[]
+                known.filter((ulid) => ulid !== this.active?.call.ulid && !live.some((call) => call.ulid === ulid)).forEach((ulid) => delete this.calls[ulid])
+                live.forEach((call) => this.handleBroadcast(call))
+            } catch { }
+        },
+
         handleBroadcast(call: StaffCall) {
             const before = this.calls[call.ulid]
             if (call.ended_at && !before?.ended_at && ["missed", "cancelled"].includes(call.outcome ?? "") && call.started_by_user_id !== this.myId && !call.present_user_ids.includes(this.myId as number)) {

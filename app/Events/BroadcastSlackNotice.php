@@ -27,9 +27,9 @@ class BroadcastSlackNotice implements ShouldBroadcastNow, ShouldRescue
     /**
      * @param array{title: string, body: string, url: string, tag: string} $words
      * @param string|null $conversationUlid the person's Verba chat of a V·Desk connected to Slack
-     * @param bool $isInThread a reply is not on screen while only its V·Desk is open
+     * @param string|null $threadTs the thread of a reply, which is on screen only while that thread is open
      */
-    public function __construct(public int $userId, public int $channelId, public string $ts, public string $kind, public bool $isDirect, public bool $isPrivate, public array $words, public ?string $conversationUlid = null, public bool $isInThread = false)
+    public function __construct(public int $userId, public int $channelId, public string $ts, public string $kind, public bool $isDirect, public bool $isPrivate, public array $words, public ?string $conversationUlid = null, public ?string $threadTs = null)
     {
     }
 
@@ -44,7 +44,7 @@ class BroadcastSlackNotice implements ShouldBroadcastNow, ShouldRescue
     }
 
     /**
-     * @return array{channel_id: int, conversation_ulid: string|null, ts: string, kind: string, is_direct: bool, is_private: bool, in_thread: bool, title: string, body: string, url: string, tag: string}
+     * @return array{channel_id: int, conversation_ulid: string|null, ts: string, kind: string, is_direct: bool, is_private: bool, in_thread: bool, thread_ts: string|null, title: string, body: string, url: string, tag: string}
      */
     public function broadcastWith(): array
     {
@@ -55,7 +55,8 @@ class BroadcastSlackNotice implements ShouldBroadcastNow, ShouldRescue
             'kind'       => $this->kind,
             'is_direct'  => $this->isDirect,
             'is_private' => $this->isPrivate,
-            'in_thread'  => $this->isInThread,
+            'in_thread'  => $this->threadTs !== null,
+            'thread_ts'  => $this->threadTs,
             'title'      => $this->words['title'],
             'body'       => $this->words['body'],
             'url'        => $this->words['url'],

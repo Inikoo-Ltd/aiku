@@ -1109,6 +1109,7 @@ const { load: loadScheduled, waiting: scheduledWaiting, failed: scheduledFailed 
 watch(newMessage, (value) => {
     scheduleError.value = null
     if (value) scheduledNotice.value = null
+    if (!value.trim() && !scheduling.value) scheduleKey.forget(props.conversation.ulid)
 })
 
 const scheduleCurrent = async (local: string) => {

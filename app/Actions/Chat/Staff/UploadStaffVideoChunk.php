@@ -30,6 +30,9 @@ class UploadStaffVideoChunk
 
     public const int STALE_HOURS = 24;
 
+    /** An upload nobody added to for this long was given up, so it makes room for a new one. */
+    public const int IDLE_MINUTES = 5;
+
     public static function partPath(User $user, string $uploadId): string
     {
         return storage_path('app/verba-video-uploads/'.$user->id.'/'.strtolower($uploadId).'.part');
@@ -42,6 +45,7 @@ class UploadStaffVideoChunk
             File::ensureDirectoryExists(dirname($path));
             $this->removeStaleParts(dirname($path));
             File::delete($path);
+            $this->makeRoom(dirname($path));
             if (count(glob(dirname($path).'/*.part') ?: []) >= StaffMessage::MAX_ATTACHMENTS) {
                 throw ValidationException::withMessages(['upload_id' => __('Too many videos are still uploading. Send those first.')]);
             }
@@ -60,6 +64,20 @@ class UploadStaffVideoChunk
         clearstatcache(true, $path);
 
         return (int) filesize($path);
+    }
+
+    private function makeRoom(string $directory): void
+    {
+        $parts = glob($directory.'/*.part') ?: [];
+        if (count($parts) < StaffMessage::MAX_ATTACHMENTS) {
+            return;
+        }
+        clearstatcache();
+        foreach ($parts as $part) {
+            if (filemtime($part) < now()->subMinutes(self::IDLE_MINUTES)->getTimestamp()) {
+                File::delete($part);
+            }
+        }
     }
 
     private function removeStaleParts(string $directory): void
