@@ -2,6 +2,7 @@
 
 namespace App\Actions\HumanResources\WorkSchedule;
 
+use App\Actions\Chat\ChatSession\SendOutOfHoursReply;
 use App\Actions\Chat\ChatSession\IsChatStaffed;
 use App\Actions\Chat\Reports\IsWithinWorkingHours;
 use App\Models\Catalogue\Shop;
@@ -81,9 +82,10 @@ class GetChatConfig
         int $currentDayOfWeek,
         string $timezone
     ): array {
-        $isTodayWorkingDay = (bool) ($todaySchedule?->is_working_day ?? false);
+        $holidayEndsAt = SendOutOfHoursReply::holidayEndsAt($shop);
+        $isTodayWorkingDay = !$holidayEndsAt && ($todaySchedule?->is_working_day ?? false);
         $reason = $isTodayWorkingDay ? 'outside_working_hours' : 'non_working_day';
-        $nextOpening = IsWithinWorkingHours::make()->chatHours()->nextOpening($shop, now());
+        $nextOpening = IsWithinWorkingHours::make()->chatHours()->nextOpening($shop, $holidayEndsAt ?? now());
 
         return [
             'reason' => $reason,
@@ -95,7 +97,9 @@ class GetChatConfig
             'next_opening' => $nextOpening
                 ? [
                     'day_of_week' => $nextOpening['opens']->isoWeekday(),
-                    'day_name'    => $this->dayNameFromIso($nextOpening['opens']->isoWeekday()),
+                    'day_name'    => $nextOpening['opens']->gt(now()->addDays(6))
+                        ? $nextOpening['opens']->copy()->setTimezone($timezone)->locale(app()->getLocale())->isoFormat('dddd D MMMM')
+                        : $this->dayNameFromIso($nextOpening['opens']->isoWeekday()),
                     'start'       => $shop->organisation->formatClockTime($nextOpening['opens']),
                     'end'         => $shop->organisation->formatClockTime($nextOpening['closes']),
                     'timezone'    => $timezone,

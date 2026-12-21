@@ -379,14 +379,23 @@ class SendOutOfHoursReply implements ShouldBeUnique
      */
     public static function holidayMessage(Shop $shop, ?Carbon $at = null): ?string
     {
-        $holiday = (array) data_get($shop->settings, self::HOLIDAY_SETTING, []);
-        $message = trim((string) Arr::get($holiday, 'message'));
+        return self::holidayEndsAt($shop, $at) ? trim((string) data_get($shop->settings, self::HOLIDAY_SETTING.'.message')) : null;
+    }
 
-        if ($message === '' || !Arr::get($holiday, 'from') || !Arr::get($holiday, 'until')) {
+    /**
+     * When the running holiday reply period ends, null when none runs.
+     */
+    public static function holidayEndsAt(Shop $shop, ?Carbon $at = null): ?Carbon
+    {
+        $holiday = (array) data_get($shop->settings, self::HOLIDAY_SETTING, []);
+
+        if (trim((string) Arr::get($holiday, 'message')) === '' || !Arr::get($holiday, 'from') || !Arr::get($holiday, 'until')) {
             return null;
         }
 
-        return ($at ?? now())->between(Carbon::parse($holiday['from']), Carbon::parse($holiday['until'])) ? $message : null;
+        $until = Carbon::parse($holiday['until']);
+
+        return ($at ?? now())->between(Carbon::parse($holiday['from']), $until) ? $until : null;
     }
 
     /**

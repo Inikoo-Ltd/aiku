@@ -1243,6 +1243,17 @@ test('during a holiday reply period the chat is answered with it even inside ope
     expect(\App\Actions\Chat\ChatSession\SendOutOfHoursReply::make()->handle($session))->toBeTrue()
         ->and($session->messages()->where('sender_type', ChatSenderTypeEnum::SYSTEM)->sole()->message_text)->toBe('Closed for the holidays.');
 
+    $shop   = $this->shop->fresh();
+    $widget = \App\Actions\HumanResources\WorkSchedule\GetChatConfig::make()->forShop($shop, true);
+    expect(\App\Actions\Chat\ChatSession\IsChatStaffed::run($shop))->toBeFalse()
+        ->and($widget['is_online'])->toBeFalse()
+        ->and($widget['offline_info']['reason'])->toBe('non_working_day');
+
+    data_set($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING.'.until', now()->addDays(10)->toISOString());
+    $this->shop->update(['settings' => $settings]);
+    $nextOpening = \App\Actions\HumanResources\WorkSchedule\GetChatConfig::make()->forShop($this->shop->fresh(), true)['offline_info']['next_opening'];
+    expect($nextOpening['day_name'])->toMatch('/\d/');
+
     data_forget($settings, \App\Actions\Chat\ChatSession\SendOutOfHoursReply::HOLIDAY_SETTING);
     $this->shop->update(['settings' => $settings]);
     outOfHoursTestCleanUp($schedule, [$session]);
