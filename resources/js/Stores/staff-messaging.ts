@@ -1013,6 +1013,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                     throw error
                 }
                 if (failedIndex !== -1) current[failedIndex] = { ...current[failedIndex], client_status: "failed" }
+                if (error?.response?.status === 403) router.reload({ only: ["auth"] })
                 const reason = Object.values((error?.response?.data?.errors ?? {}) as Record<string, string[]>)[0]?.[0]
                 if (retryKey && error?.response?.status === 422 && reason) notify({ title: reason, type: "error" })
 
