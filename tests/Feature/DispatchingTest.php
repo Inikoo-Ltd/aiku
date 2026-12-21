@@ -2788,17 +2788,20 @@ function fakePacketaSoapClient(bool $hasExternalCarrier): \SoapClient
     };
 }
 
-test('packeta prints the carrier label when another carrier delivers the packet', function (bool $hasExternalCarrier, string $expectedLabel, array $expectedCalls) {
+test('packeta prints the carrier label when another carrier delivers the packet', function (bool $hasExternalCarrier, string $expectedLabel, array $expectedCalls, ?string $expectedCourierNumber) {
     config(['app.sandbox.shipper_packeta_access_token' => json_encode(['api_password' => 'test'])]);
     $client = fakePacketaSoapClient($hasExternalCarrier);
     $action = \Mockery::mock(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping::class)->makePartial();
     $action->shouldReceive('soapClient')->andReturn($client);
 
-    expect(base64_decode($action->getLabel('2816776610', new \App\Models\Dispatching\Shipper())))->toBe($expectedLabel)
+    [$label, $courierNumber] = $action->getLabelAndCourierNumber('2816776610', new \App\Models\Dispatching\Shipper());
+
+    expect(base64_decode($label))->toBe($expectedLabel)
+        ->and($courierNumber)->toBe($expectedCourierNumber)
         ->and($client->calls)->toBe($expectedCalls);
 })->with([
-    'external carrier (Venipak, InPost)' => [true, 'carrier-label', ['packetCourierNumber', 'packetCourierLabelPdf:VEN123']],
-    'packeta own network'                => [false, 'packeta-label', ['packetCourierNumber', 'packetLabelPdf']],
+    'external carrier (Venipak, InPost)' => [true, 'carrier-label', ['packetCourierNumber', 'packetCourierLabelPdf:VEN123'], 'VEN123'],
+    'packeta own network'                => [false, 'packeta-label', ['packetCourierNumber', 'packetLabelPdf'], null],
 ]);
 
 test('packeta sends a Polish parcel locker delivery to the InPost locker the customer chose', function (string $addressLine1, ?string $shippingNotes, ?string $customerNotes = null) {
@@ -2827,6 +2830,8 @@ test('packeta sends a Polish parcel locker delivery to the InPost locker the cus
         ->and($client->packetAttributes['size'])->toBe(['length' => 350, 'width' => 300, 'height' => 150])
         ->and(mb_strlen((string) $client->packetAttributes['note']))->toBeLessThanOrEqual(128)
         ->and(base64_decode($response['modelData']['label']))->toBe('carrier-label')
+        ->and($response['modelData']['api_response']['courierNumber'])->toBe('VEN123')
+        ->and($response['modelData']['api_response']['courierCarrierId'])->toBe(\App\Actions\Dispatching\Shipment\ApiCalls\CallApiPacketaShipping::PL_INPOST_PACZKOMATY_BOX)
         ->and($response['modelData']['delivery_type'])->toBe(\App\Enums\Dispatching\Shipment\ShipmentDeliveryTypeEnum::PICKUP_POINT)
         ->and($response['modelData']['pickup_point_code'])->toBe('BYD21N');
 })->with([
