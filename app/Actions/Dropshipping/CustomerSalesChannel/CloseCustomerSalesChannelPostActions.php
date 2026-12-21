@@ -12,21 +12,38 @@ use App\Actions\Dropshipping\Portfolio\UpdatePortfolio;
 use App\Actions\OrgAction;
 use App\Enums\Dropshipping\CustomerSalesChannelStatusEnum;
 use App\Models\Dropshipping\CustomerSalesChannel;
+use Illuminate\Support\Facades\Cache;
 
 class CloseCustomerSalesChannelPostActions extends OrgAction
 {
     public string $jobQueue = 'urgent';
 
+    public static function statusLockKey(CustomerSalesChannel $customerSalesChannel): string
+    {
+        return 'customer-sales-channel-status:'.$customerSalesChannel->id;
+    }
+
+    public static function isClosed(CustomerSalesChannel $customerSalesChannel): bool
+    {
+        return CustomerSalesChannel::whereKey($customerSalesChannel->id)->useWritePdo()->value('status') === CustomerSalesChannelStatusEnum::CLOSED;
+    }
+
     public function handle(CustomerSalesChannel $customerSalesChannel): void
     {
-        if ($customerSalesChannel->status != CustomerSalesChannelStatusEnum::CLOSED) {
-            return;
-        }
+        Cache::lock(self::statusLockKey($customerSalesChannel), 1800)->block(300, function () use ($customerSalesChannel) {
+            $customerSalesChannel->portfolios()
+                ->where('status', true)
+                ->with(['group', 'organisation', 'shop'])
+                ->lazyById(500)
+                ->each(function ($portfolio) use ($customerSalesChannel) {
+                    if (!self::isClosed($customerSalesChannel)) {
+                        return false;
+                    }
 
-        foreach ($customerSalesChannel->portfolios as $portfolio) {
-            UpdatePortfolio::run($portfolio, [
-                'status' => false,
-            ]);
-        }
+                    UpdatePortfolio::run($portfolio, ['status' => false]);
+
+                    return true;
+                });
+        });
     }
 }
