@@ -1,5 +1,6 @@
 package io.aiku.droid.ui.goodsin
 
+import io.aiku.droid.data.api.DeliveryNoteAction
 import io.aiku.droid.data.api.GoodsInActionKey
 import io.aiku.droid.data.api.StockDelivery
 import io.aiku.droid.data.api.StockDeliveryItem
@@ -45,6 +46,11 @@ internal fun StockDelivery.itemsFor(view: DeliveryView): List<StockDeliveryItem>
 internal val StockDelivery.canCheck: Boolean get() = can(GoodsInActionKey.CHECK)
 
 internal val StockDelivery.canPlace: Boolean get() = can(GoodsInActionKey.PLACE)
+
+internal val StockDelivery.canClose: Boolean get() = can(GoodsInActionKey.CLOSE)
+
+internal fun StockDelivery.closeActionIn(view: DeliveryView?): DeliveryNoteAction? =
+    action(GoodsInActionKey.CLOSE)?.takeIf { view == DeliveryView.Check || view == DeliveryView.Place || view == DeliveryView.Done }
 
 internal val StockDelivery.canRecordChecks: Boolean get() = can(GoodsInActionKey.CHECKLIST)
 

@@ -195,6 +195,42 @@ class GoodsInResponsesTest {
     }
 
     @Test
+    fun `closing reads the lines to check and posts the acknowledgement`() {
+        val body = """{"data":{"id":7,"state":"booking_in","available_actions":[{"key":"close","label":"Close delivery note"}],
+            "close_exceptions":[{"code":"BEGG-03","expected":600,"received":"240.5","issue":"Under delivered"},{"code":null,"expected":4,"received":0,"issue":"Not received"}]}}"""
+
+        val delivery = (GoodsInResponses.parseStockDelivery(200, body) as GoodsOutResult.Loaded).value
+        val acknowledged = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.Close(acknowledgeExceptions = true))
+        val plain = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.Close(acknowledgeExceptions = false))
+
+        assertTrue(delivery.can(GoodsInActionKey.CLOSE))
+        assertEquals(CloseException("BEGG-03", 600.0, 240.5, "Under delivered"), delivery.closeExceptions.first())
+        assertNull(delivery.closeExceptions[1].code)
+        assertEquals("close", acknowledged.path)
+        assertEquals(JsonPrimitive(true), acknowledged.body?.get("acknowledge_exceptions"))
+        assertEquals(JsonPrimitive(false), plain.body?.get("acknowledge_exceptions"))
+    }
+
+    @Test
+    fun `a delivery without close exceptions reads as none`() {
+        val delivery = (GoodsInResponses.parseStockDelivery(200, """{"data":{"id":7}}""") as GoodsOutResult.Loaded).value
+
+        assertTrue(delivery.closeExceptions.isEmpty())
+        assertFalse(delivery.can(GoodsInActionKey.CLOSE))
+    }
+
+    @Test
+    fun `a count sends the surplus confirmation only when it was confirmed`() {
+        val plain = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.Check(itemId = 10, skoQuantity = 12.0))
+        val confirmed = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.Check(itemId = 10, skoQuantity = 12.0, confirmSurplus = true))
+
+        assertFalse(plain.body?.containsKey("confirm_surplus") == true)
+        assertEquals("items/10/check", confirmed.path)
+        assertEquals(JsonPrimitive(true), confirmed.body?.get("confirm_surplus"))
+        assertEquals(plain.body?.get("sko_quantity"), confirmed.body?.get("sko_quantity"))
+    }
+
+    @Test
     fun `writes go to their paths with decimal quantities and exactly one location field`() {
         val check = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.Check(itemId = 10, skoQuantity = 2.5))
         val notReceived = GoodsInResponses.stockDeliveryWriteRequest(StockDeliveryWrite.Check(itemId = 10, skoQuantity = 0.0))

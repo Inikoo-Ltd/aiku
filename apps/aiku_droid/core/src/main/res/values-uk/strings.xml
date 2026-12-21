@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">Позначити %1$s як повернено?</string>
     <string name="goodsin_sheet_checked_note">Рахуйте в SKO (зовнішніх упаковках). Відділ закупівель вирішує розбіжності: перерахунок, помилка в одиницях, претензія постачальнику або прийнятий надлишок.</string>
     <string name="goodsin_sheet_checked_title">%1$s · перевірена кількість</string>
+    <string name="goodsin_surplus_title">Більше, ніж надіслала поставка</string>
+    <string name="goodsin_surplus_body">%1$s: це разом %2$s, на %3$s більше, ніж надіслала поставка. Це додатковий запас, що надійшов? Щоб перемістити запас в інше місце, використовуйте Перемістити запас, а не розміщуйте його знову.</string>
+    <string name="goodsin_surplus_confirm">Так, додатковий запас</string>
+    <string name="goodsin_close_delivery">Закрити накладну</string>
+    <string name="goodsin_close_differences">Ці рядки відрізняються від надісланого. Перевірте їх перед закриттям.</string>
+    <string name="goodsin_close_acknowledge">Я перевірив(-ла) ці рядки</string>
+    <string name="goodsin_close_no_differences">Кожен рядок отримано так, як надіслано.</string>
+    <string name="goodsin_close_note">Закриття оприбутковує поставку й починає розрахунок собівартості.</string>
     <string name="goodsin_sort_dispatched_date">Дата відправлення</string>
     <string name="goodsin_sort_items">Товари</string>
     <string name="goodsin_sort_newest">Спочатку нові</string>

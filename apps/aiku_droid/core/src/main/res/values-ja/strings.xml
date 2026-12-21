@@ -799,6 +799,14 @@
     <string name="goodsin_set_returned_title">%1$sを返品済みにしますか？</string>
     <string name="goodsin_sheet_checked_note">SKO（外箱）単位で数えてください。差異は購買部が処理します（再カウント、単位の誤り、サプライヤーへのクレーム、余剰の受け入れ）。</string>
     <string name="goodsin_sheet_checked_title">%1$s · 検品数量</string>
+    <string name="goodsin_surplus_title">配送で送られた数より多い</string>
+    <string name="goodsin_surplus_body">%1$s: 合計 %2$s になり、配送で送られた数より %3$s 多くなります。追加で届いた在庫ですか？在庫を別のロケーションに移すには、再度入庫せず「在庫移動」を使ってください。</string>
+    <string name="goodsin_surplus_confirm">はい、追加在庫です</string>
+    <string name="goodsin_close_delivery">納品書を締める</string>
+    <string name="goodsin_close_differences">これらの行は送られた内容と異なります。締める前に確認してください。</string>
+    <string name="goodsin_close_acknowledge">これらの行を確認しました</string>
+    <string name="goodsin_close_no_differences">すべての行が送られた通りに届きました。</string>
+    <string name="goodsin_close_note">締めると配送が入庫済みになり、原価計算が始まります。</string>
     <string name="goodsin_sort_dispatched_date">出荷日</string>
     <string name="goodsin_sort_items">品目</string>
     <string name="goodsin_sort_newest">新しい順</string>

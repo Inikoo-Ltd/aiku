@@ -250,7 +250,7 @@ private fun ScanCameraContent(viewModel: StockDeliveryViewModel, state: StockDel
                 item = item,
                 isWorking = state.isWorking,
                 problem = sheetProblem,
-                onSave = { quantity -> viewModel.check(item.id, quantity) },
+                onSave = { quantity, confirmSurplus -> viewModel.check(item.id, quantity, confirmSurplus) },
                 onNotReceived = { viewModel.notReceived(item.id) },
                 onRestNotReceived = { viewModel.restNotReceived(item.id) },
                 onDismiss = closeSheet,

@@ -34583,7 +34583,7 @@
     "attempt": "pokus",
     "auth.failed": "Tieto prihlasovacie údaje sa nezhodujú s našimi záznamami.",
     "auth.password": "Zadané heslo je nesprávne.",
-    "auth.throttle": "Príliš veľa pokusov o prihlásenie. Skúste to znova neskôr.",
+    "auth.throttle": "Príliš veľa pokusov o prihlásenie. Skúste to znova o :seconds sekúnd.",
     "auto": "automaticky",
     "automatic": "automaticky",
     "available": "k dispozícii",

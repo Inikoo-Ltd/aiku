@@ -21399,7 +21399,7 @@
     "attempt": "प्रयास",
     "auth.failed": "ये क्रेडेंशियल हमारे रिकॉर्ड से मेल नहीं खाते।",
     "auth.password": "दिया गया पासवर्ड गलत है।",
-    "auth.throttle": "auth.throttle",
+    "auth.throttle": "लॉगिन के बहुत अधिक प्रयास। कृपया :seconds सेकंड बाद फिर से प्रयास करें।",
     "auto": "स्वतः",
     "available": "उपलब्ध",
     "available :available · cover :cover d · lead time :lead d · threshold :threshold d": "उपलब्ध :available · कवर :cover दि · लीड टाइम :lead दि · सीमा :threshold दि",

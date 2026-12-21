@@ -71,10 +71,14 @@ data class StockDeliveryUiState(
     val copyAt: Instant? = null,
     val queueEvent: QueueEvent? = null,
     val addable: Choices<AddableItem> = Choices(),
+    val wasCloseOffered: Boolean = false,
 ) {
     val isWorking: Boolean get() = working != null
 
     val canAddItems: Boolean get() = delivery?.can(GoodsInActionKey.ADD_ITEM) == true
+
+    val shouldOfferClose: Boolean
+        get() = delivery?.canClose == true && !wasCloseOffered && !isLoading && !isWorking && event == null && copyAt == null
 
     val view: DeliveryView?
         get() {
@@ -200,9 +204,17 @@ class StockDeliveryViewModel(
 
     fun cancel() = act(StockDeliveryWrite.Cancel)
 
+    fun close(acknowledgeExceptions: Boolean) = act(StockDeliveryWrite.Close(acknowledgeExceptions))
+
+    fun closeOffered() {
+        mutableState.update { it.copy(wasCloseOffered = true) }
+    }
+
     fun checkAll() = act(StockDeliveryWrite.CheckAll)
 
-    fun check(itemId: Long, skoQuantity: Double) = act(StockDeliveryWrite.Check(itemId = itemId, skoQuantity = skoQuantity.coerceAtLeast(0.0)))
+    fun check(itemId: Long, skoQuantity: Double, confirmSurplus: Boolean = false) = act(
+        StockDeliveryWrite.Check(itemId = itemId, skoQuantity = skoQuantity.coerceAtLeast(0.0), confirmSurplus = confirmSurplus),
+    )
 
     fun notReceived(itemId: Long) = act(StockDeliveryWrite.Check(itemId = itemId, skoQuantity = 0.0))
 
@@ -348,6 +360,9 @@ class StockDeliveryViewModel(
                             unsurePlacement = write.takeIf { isUnsure },
                             event = result.goodsInRefusal(),
                         )
+                    }
+                    if (write is StockDeliveryWrite.Close && result is GoodsOutResult.Invalid) {
+                        load()
                     }
                 }
             }
