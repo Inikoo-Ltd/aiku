@@ -41,12 +41,14 @@ import {
     loadMessagesAfter,
     askToJoinSlackChannel,
     loadDirectRoutePage,
+    asksAboutEveryone,
     openSlackDirect,
     reportVoicePlayed,
     reportSlackVoicePlayed,
 } from "../api/verba"
 import { forgetLoadedMedia } from "../api/media"
-import { MENTION_MARK, notifiesEveryone } from "./slackMentions"
+import { EveryoneConfirmNeeded, MENTION_MARK } from "./slackMentions"
+import { useAccountZone } from "./localTime"
 import { eraseLocalStore, openLocalStore, readPreference, readStoredMessages, storeMessages, writePreference } from "./localStore"
 import { checkForUpdatesNow } from "../desktop/updates"
 import { isWindowFocused, showPopup, showUnreadCount } from "../desktop/desktop"
@@ -56,7 +58,7 @@ import { applySidebarTheme } from "../theme/themes"
 import { loadLiveCalls, type StaffCall } from "../api/calls"
 import { nameChatsWith, receiveCallEvent, resetCalls } from "./calls"
 import { callsEveryoneIn, mentionsIn, setPersonNamer, slackNodesText } from "./mrkdwn"
-import { clearDrafts } from "./drafts"
+import { clearDrafts, heldReplies, loadDrafts } from "./drafts"
 import { session } from "../session/session"
 import { notificationTextOf, plainTextOf } from "./messageText"
 
@@ -72,6 +74,8 @@ export interface DirectRoute {
     canSend: boolean
     blockedReason: string | null
     slackIds: Record<number, string>
+    memberCount: number | null
+    maxFileBytes: number | null
 }
 
 interface Typist {
@@ -129,6 +133,8 @@ const earlyMessages: Record<string, Message[]> = {}
 const removedIds: Record<string, Set<number>> = {}
 const loadingDesks = new Set<number>()
 const desksMissedWhileLoading = new Set<number>()
+
+watch(() => verba.settings?.timezone, useAccountZone, { immediate: true })
 
 watch(() => verba.settings, (settings) => {
     if (settings && verba.myId) {
@@ -276,6 +282,8 @@ function keepDirectRoute(ulid: string, page: DirectRoutePage): DirectRoute {
         channelId: page.channel?.id ?? null,
         canSend: !!write?.allowed && (!write.reason || !!write.stand_in),
         blockedReason: write?.reason ?? null,
+        memberCount: write?.member_count ?? null,
+        maxFileBytes: write?.max_file_bytes ? Math.max(write.max_file_bytes, write.max_large_file_bytes ?? 0) : null,
         slackIds: Object.fromEntries((write?.people ?? []).filter((person) => person.user_id).map((person) => [person.user_id, person.id])),
     }
     verba.directRoutes[ulid] = route
@@ -1018,6 +1026,10 @@ export async function startVerba(myId: number) {
     if (!isCurrent()) {
         return
     }
+    await loadDrafts()
+    if (!isCurrent()) {
+        return
+    }
     if (cachedSettings && !verba.settings) {
         verba.settings = cachedSettings
     }
@@ -1092,8 +1104,15 @@ export async function openTarget(requested: ChatTarget) {
     if (!isSameTarget(verba.active, target) || isKeptUnread(target)) {
         keptUnread.clear()
     }
+    if (verba.active?.kind === "verba") {
+        if (verba.replyTo) {
+            heldReplies.set(verba.active.ulid, verba.replyTo)
+        } else {
+            heldReplies.delete(verba.active.ulid)
+        }
+    }
     verba.active = target
-    verba.replyTo = null
+    verba.replyTo = (target.kind === "verba" && heldReplies.get(target.ulid)) || null
     verba.highlightedMessageId = null
     if (target.kind === "verba") {
         await openConversation(target.ulid)
@@ -1343,7 +1362,7 @@ export async function sendToActiveChat(outgoing: OutgoingMessage) {
     }
     verba.messages[target.ulid] ??= []
     verba.messages[target.ulid].push(local)
-    pendingSends.set(local.id, { ulid: target.ulid, outgoing: { ...outgoing, parentId: replyTo?.id ?? null } })
+    pendingSends.set(local.id, { ulid: target.ulid, outgoing: { ...outgoing, parentId: replyTo?.id ?? null, key: outgoing.key ?? crypto.randomUUID() } })
     await deliverLocal(local.id)
 }
 
@@ -1358,20 +1377,26 @@ function localFilesOf(outgoing: OutgoingMessage) {
     })
 }
 
-async function postToSlackChannel(channelId: number, outgoing: OutgoingMessage) {
+function voiceFileName(): string {
+    const pad = (value: number) => String(value).padStart(2, "0")
+    const now = new Date()
+    return `voice-message-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}.webm`
+}
+
+export async function postToSlackChannel(channelId: number, outgoing: OutgoingMessage) {
     const text = outgoing.body?.trim() ?? ""
-    const notifyEveryone = notifiesEveryone(text)
+    const { notifyEveryone, threadTs, alsoToChannel, key } = outgoing
     if (outgoing.voice) {
         const [fileId, transcript] = await Promise.all([
-            uploadSlackFile(channelId, outgoing.voice.file, "voice-message.webm"),
+            uploadSlackFile(channelId, outgoing.voice.file, voiceFileName()),
             transcribeVoice(outgoing.voice.file).catch(() => ""),
         ])
-        await sendSlackFiles(channelId, { fileIds: [fileId], text: `🎤 ${transcript.trim() || t("Voice message")}` })
+        await sendSlackFiles(channelId, { fileIds: [fileId], text: `🎤 ${transcript.trim() || t("Voice message")}`, threadTs, key })
     } else if (outgoing.files?.length) {
         const fileIds = await Promise.all(outgoing.files.map((file) => uploadSlackFile(channelId, file)))
-        await sendSlackFiles(channelId, { fileIds, text, notifyEveryone })
+        await sendSlackFiles(channelId, { fileIds, text, notifyEveryone, threadTs, key })
     } else if (text) {
-        await postSlackMessage(channelId, text, { notifyEveryone })
+        await postSlackMessage(channelId, text, { notifyEveryone, threadTs, alsoToChannel, key })
     }
 }
 
@@ -1390,7 +1415,7 @@ async function sendToSlackChannel(channelId: number, outgoing: OutgoingMessage) 
         local_files: localFilesOf(outgoing),
     }
     verba.slackMessages[channelId] = [...(verba.slackMessages[channelId] ?? []), local]
-    pendingSlackSends.set(local.id, { channelId, outgoing })
+    pendingSlackSends.set(local.id, { channelId, outgoing: { ...outgoing, key: outgoing.key ?? crypto.randomUUID() } })
     await deliverSlackLocal(local.id)
 }
 
@@ -1405,7 +1430,7 @@ function dropSlackLocal(localId: number, channelId: number) {
     }
 }
 
-async function deliverSlackLocal(localId: number) {
+async function deliverSlackLocal(localId: number, isRetry = false) {
     const pending = pendingSlackSends.get(localId)
     if (!pending) {
         return
@@ -1422,6 +1447,13 @@ async function deliverSlackLocal(localId: number) {
         dropSlackLocal(localId, pending.channelId)
         local?.local_files?.forEach((file) => file.url && setTimeout(() => URL.revokeObjectURL(file.url!), 5000))
     } catch (error) {
+        if (asksAboutEveryone(error) && isRetry) {
+            pending.outgoing.notifyEveryone = true
+        } else if (asksAboutEveryone(error)) {
+            pendingSlackSends.delete(localId)
+            dropSlackLocal(localId, pending.channelId)
+            throw new EveryoneConfirmNeeded()
+        }
         const failed = slackLocalMessage(localId, pending.channelId)
         if (failed) {
             failed.local_state = "failed"
@@ -1430,7 +1462,7 @@ async function deliverSlackLocal(localId: number) {
     }
 }
 
-export const retrySlackLocalMessage = (localId: number) => deliverSlackLocal(localId)
+export const retrySlackLocalMessage = (localId: number) => deliverSlackLocal(localId, true)
 
 export function discardSlackLocalMessage(channelId: number, message: SlackMessage) {
     pendingSlackSends.delete(message.id)
@@ -1468,12 +1500,15 @@ async function deliverLocal(localId: number) {
             await sendToSlackChannel(slackChannelId, { ...pending.outgoing, body: slackTextOf(pending.ulid, pending.outgoing.body ?? "") })
             return
         }
-        const sent = await sendMessage(pending.ulid, pending.outgoing)
+        const sent = await sendMessage(pending.ulid, { ...pending.outgoing, body: pending.outgoing.body?.replace(/<@(here|channel)>/g, "@$1") })
         pendingSends.delete(localId)
         dropLocal(localId, pending.ulid)
         receiveMessage(sent)
         local?.local_files?.forEach((file) => file.url && setTimeout(() => URL.revokeObjectURL(file.url!), 5000))
     } catch (error) {
+        if (error instanceof EveryoneConfirmNeeded) {
+            throw error
+        }
         const failed = localMessage(localId, pending.ulid)
         if (failed) {
             failed.local_state = "failed"

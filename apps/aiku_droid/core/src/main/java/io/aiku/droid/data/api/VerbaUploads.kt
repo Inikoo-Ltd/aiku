@@ -152,9 +152,9 @@ suspend fun VerbaClient.uploadLargeSlackFile(channelId: Long, file: VerbaUpload,
     }
 }
 
-fun verbaFileIdsBody(fileIds: List<String>, text: String?, threadTs: String?, isNotifyingEveryone: Boolean = false) = buildJsonObject {
+fun verbaFileIdsBody(fileIds: List<String>, text: String?, threadTs: String?, idempotencyKey: String, isNotifyingEveryone: Boolean = false) = buildJsonObject {
     put("file_ids", JsonArray(fileIds.map { JsonPrimitive(it) }))
-    put("idempotency_key", UUID.randomUUID().toString())
+    put("idempotency_key", idempotencyKey)
     text?.takeIf { it.isNotBlank() }?.let { put("text", it) }
     threadTs?.let { put("thread_ts", it) }
     if (isNotifyingEveryone) {

@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">Întreabă CRM</string>
     <string name="verba_text_too_long">Prea lung pentru a fi trimis: %1$d din %2$d caractere. Scurtați-l sau trimiteți-l în părți.</string>
     <string name="verba_text_length">%1$d din %2$d caractere. Mesajele mai lungi nu pot fi trimise.</string>
+    <string name="verba_slack_gap">Unele mesaje de aici nu au putut fi aduse din Slack.</string>
+    <string name="verba_files_left_out">Cel mult %1$d fișiere într-un mesaj. Omise: %2$d.</string>
+    <string name="verba_unsent_voice">Mesajul vocal nu a fost trimis</string>
+    <string name="verba_unsent_gif">GIF-ul nu a fost trimis</string>
+    <string name="verba_scheduled_change_text">Schimbă textul</string>
 </resources>

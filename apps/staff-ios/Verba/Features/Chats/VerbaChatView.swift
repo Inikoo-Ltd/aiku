@@ -14,9 +14,8 @@ struct VerbaChatView: View {
     @State private var olderPageAnchor: Int?
     @State private var isNearNewest = true
     @State private var highlightedID: Int?
-    @State private var draft = ""
-    @State private var pendingFiles: [VerbaPendingFile] = []
-    @State private var replyingTo: VerbaQuote?
+    @State private var work = VerbaUnsentWork()
+    @State private var restoredText = ""
     @State private var sheet: VerbaChatSheet?
     @State private var deskProblem: String?
     @State private var isSavingDesk = false
@@ -85,25 +84,30 @@ struct VerbaChatView: View {
                 } else {
                     VerbaComposer(
                         placeholder: L10n.format("Message %@", composerName(chat)),
-                        draft: $draft,
-                        replyingTo: $replyingTo,
+                        draft: $work.text,
+                        replyingTo: $work.quote,
                         onPolish: polishAction,
                         isPolishing: isPolishing,
                         polishTitle: settings.composerMode.title,
                         isFocused: $isComposing,
                         onSendLater: {
-                            sheet = draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? .scheduled : .sendLater
+                            openSendLater()
                         },
                         onAttach: { sheet = .attach },
                         onEmoji: { sheet = .emoji },
                         onGif: { sheet = .gif },
                         mentionCandidates: mentionCandidates(chat),
-                        pendingFiles: $pendingFiles,
+                        pendingFiles: $work.files,
                         quickReplies: chat?.isDesk == true ? [] : VerbaQuickReplies.replies(to: lastMessageFromOthers()),
                         onQuickReply: { reply in
-                            store.send(L10n.text(reply), to: chatID, quote: nil)
+                            work.text += (work.text.isEmpty ? "" : " ") + L10n.text(reply)
+                            isComposing = true
                         },
-                        onSendVoice: voiceAction
+                        onSendVoice: voiceAction,
+                        slackPeople: store.mentionables(in: chatID, parentID: parentID),
+                        chosenMentions: $work.mentions,
+                        textLimit: store.textLimit(in: chatID, parentID: parentID),
+                        fileLimit: store.fileCountLimit(in: chatID, parentID: parentID)
                     ) {
                         sendDraft()
                     }
@@ -132,6 +136,12 @@ struct VerbaChatView: View {
                 toasts.show(problem.text, tone: .danger)
             }
         }
+        .onChange(of: store.everyoneQuestion, initial: true) { _, question in
+            if let question, question.chatID == chatID, question.threadID == nil {
+                sheet = .notifyEveryone(.retry(question.messageID))
+                store.everyoneQuestion = nil
+            }
+        }
         .verbaSheet(item: $sheet) { current in
             sheetContent(current, chat: chat)
         }
@@ -157,11 +167,10 @@ struct VerbaChatView: View {
                 hasOpened = true
                 store.startFromNewestPage(chatID)
             }
+            restoreWork()
             if store.chat(chatID) == nil {
                 await store.refresh()
-            }
-            if draft.isEmpty {
-                draft = store.deskDraft(in: chatID)
+                restoreWork()
             }
             await store.loadMessages(chatID)
         }
@@ -182,9 +191,9 @@ struct VerbaChatView: View {
         .task(id: VerbaTypingKey(chatID: chatID, channels: store.liveChannels)) {
             await listenForTyping()
         }
-        .onChange(of: draft) { _, text in
-            store.keepDeskDraft(text, in: chatID)
-            if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        .onChange(of: work) { before, now in
+            store.keepUnsentWork(now, in: .chat(chatID))
+            if now.text != before.text, now.text != restoredText, now.hasText {
                 store.sendTyping(in: chatID)
             }
         }
@@ -194,6 +203,17 @@ struct VerbaChatView: View {
             }
             store.releaseKeptUnread(chatID)
         }
+    }
+
+    private var parentID: Int? {
+        work.quote?.messageID
+    }
+
+    private func restoreWork() {
+        guard work.isEmpty else { return }
+        let kept = store.unsentWork(in: .chat(chatID))
+        restoredText = kept.text
+        work = kept
     }
 
     private func header(_ chat: VerbaChat?) -> some View {
@@ -483,7 +503,7 @@ struct VerbaChatView: View {
                         VerbaMessageRow(
                             message: message,
                             author: store.person(message.authorID),
-                            startsRun: previous == nil || previous?.authorID != message.authorID || previous?.day != message.day || message.alert != nil || !lines[index].isEmpty,
+                            startsRun: startsRun(message, after: previous) || !lines[index].isEmpty,
                             showsOriginal: showsOriginal.contains(message.id) == VerbaSettings.shared.translatesMessages,
                             onToggleOriginal: { toggleOriginal(message.id) },
                             onReact: { emoji in store.toggleReaction(emoji, on: message.id, in: chatID) },
@@ -504,7 +524,8 @@ struct VerbaChatView: View {
                             recordChips: store.recordChips(for: message.id, in: chatID),
                             recordCards: store.recordCards(for: message, in: chatID),
                             onAsk: { ask in openAsk(ask) },
-                            onShareAnswer: { store.shareAnswer(of: message.id, in: chatID) }
+                            onShareAnswer: { store.shareAnswer(of: message.id, in: chatID) },
+                            repeatsGap: previous?.isGap == true && previous?.day == message.day
                         )
                         .background(highlightedID == message.id ? VerbaColor.mentionSoft : Color.clear)
                         .id(message.id)
@@ -552,6 +573,11 @@ struct VerbaChatView: View {
                 }
             }
         }
+    }
+
+    private func startsRun(_ message: VerbaMessage, after previous: VerbaMessage?) -> Bool {
+        guard let previous, !previous.isGap, message.alert == nil else { return true }
+        return previous.authorID != message.authorID || previous.day != message.day
     }
 
     private func olderMessagesRow(_ history: VerbaHistory, first: Int?) -> some View {
@@ -660,9 +686,13 @@ struct VerbaChatView: View {
                     sheet = nil
                 },
                 onReply: {
-                    replyingTo = VerbaQuote(author: authorName(message.authorID), text: message.body, messageID: message.id)
                     sheet = nil
-                    isComposing = true
+                    if chat?.isSlack == true {
+                        openThread(message.id)
+                    } else {
+                        work.quote = VerbaQuote(author: authorName(message.authorID), text: message.body, messageID: message.id)
+                        isComposing = true
+                    }
                 },
                 onCopy: {
                     UIPasteboard.general.string = message.body
@@ -692,10 +722,8 @@ struct VerbaChatView: View {
                     toasts.show(L10n.text(message.isPinned ? "Unpinned" : chat?.isDesk == true ? "Pinned to this V·Desk" : "Pinned"))
                 },
                 onEditedVersions: hasEditedVersions(message) ? { sheet = .editedVersions(message) } : nil,
-                onEdit: {
-                    Task { sheet = .editMessage(await store.editable(message, in: chatID)) }
-                },
-                onDelete: { deleteMessage(message) },
+                onEdit: store.canEdit(message, in: chatID) ? { openEdit(message) } : nil,
+                onDelete: store.canDelete(message, in: chatID) ? { deleteMessage(message) } : nil,
                 onReceipts: message.readBy.isEmpty && message.deliveredTo.isEmpty ? nil : { sheet = .receipts(message) },
                 onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil
             )
@@ -751,10 +779,7 @@ struct VerbaChatView: View {
                 store.togglePin(messageID, in: chatID)
             }, onClose: { sheet = nil })
         case .editMessage(let message):
-            VerbaTextEditSheet(title: "Edit message", label: "", initial: message.editText, isMultiline: true, onSave: { text in
-                store.edit(message.id, in: chatID, to: text)
-                sheet = nil
-            }, onClose: { sheet = nil })
+            VerbaEditMessageSheet(message: message, chatID: chatID, onClose: { sheet = nil })
         case .bookmarks:
             VerbaBookmarksSheet(chatID: chatID)
         case .editedVersions(let message):
@@ -768,23 +793,21 @@ struct VerbaChatView: View {
             }
         case .emoji:
             VerbaEmojiPickerSheet { emoji in
-                draft += emoji
+                work.text += emoji
                 sheet = nil
             }
         case .gif:
             VerbaGifPickerSheet { gif in
-                store.sendGif(gif.url, to: chatID)
+                store.send(VerbaOutgoing(gifURL: gif.url, quote: work.quote), to: chatID)
+                work.quote = nil
                 sheet = nil
             }
         case .attach:
-            VerbaAttachSheet { attachment in
+            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: parentID) - work.files.count) { files, leftOut in
                 sheet = nil
-                guard pendingFiles.count < VerbaComposer.fileLimit else {
-                    toasts.show(L10n.format("Up to %lld files in one message.", VerbaComposer.fileLimit), tone: .warn)
-                    return
-                }
-                pendingFiles.append(attachment)
-                if VerbaSettings.shared.sendsFilesOnDrop {
+                if let problem = store.attach(files, leftOut: leftOut, to: &work, in: chatID, parentID: parentID) {
+                    toasts.show(problem, tone: .warn)
+                } else if VerbaSettings.shared.sendsFilesOnDrop {
                     sendDraft()
                 }
             }
@@ -811,9 +834,13 @@ struct VerbaChatView: View {
                 toasts.show(reference.isEmpty ? L10n.text("Task created") : L10n.format("Task %@ created", reference))
             }, onClose: { sheet = nil })
         case .sendLater:
-            VerbaSendLaterSheet(chatID: chatID, onPick: scheduleDraft, onShowScheduled: { sheet = .scheduled })
+            VerbaSendLaterSheet(chatID: chatID, onPick: { date in scheduleDraft(at: date) }, onShowScheduled: { sheet = .scheduled })
         case .scheduled:
-            VerbaScheduledMessagesSheet(onChangeTime: { sheet = .changeTime($0) }, onClose: { sheet = nil })
+            VerbaScheduledMessagesSheet(onChangeTime: { sheet = .changeTime($0) }, onChangeText: { sheet = .changeScheduledText($0) }, onClose: { sheet = nil })
+        case .changeScheduledText(let id):
+            VerbaScheduledTextSheet(id: id, onClose: { sheet = .scheduled })
+        case .notifyEveryone(let step):
+            VerbaNotifyEveryoneSheet(onConfirm: { notifyEveryone(step) }, onClose: { sheet = nil })
         case .changeTime(let id):
             VerbaSendLaterSheet(chatID: chatID, title: "Change time", changingID: id, onPick: { date in
                 sheet = .scheduled
@@ -833,11 +860,11 @@ struct VerbaChatView: View {
     }
 
     private func lastMessageFromOthers() -> VerbaMessage? {
-        guard let last = store.messages[chatID]?.last(where: { !$0.isDeleted && $0.alert == nil }) else { return nil }
+        guard let last = store.messages[chatID]?.last(where: { !$0.isDeleted && !$0.isGap && $0.alert == nil }) else { return nil }
         if last.authorID != VerbaStore.meID {
             return last
         }
-        return store.messages[chatID]?.last { $0.authorID != VerbaStore.meID && !$0.isDeleted && $0.alert == nil }
+        return store.messages[chatID]?.last { $0.authorID != VerbaStore.meID && !$0.isDeleted && !$0.isGap && $0.alert == nil }
             .flatMap { other in
                 let mineAfter = store.messages[chatID]?.filter { $0.id > other.id && $0.authorID == VerbaStore.meID } ?? []
                 return mineAfter.contains { !VerbaQuickReplies.isAcknowledgement($0.body) } ? nil : other
@@ -858,9 +885,34 @@ struct VerbaChatView: View {
     }
 
     private func deleteMessage(_ message: VerbaMessage) {
-        store.delete(message.id, in: chatID)
         sheet = nil
-        toasts.show("Message deleted")
+        Task {
+            if let problem = await store.delete(message.id, in: chatID) {
+                toasts.show(problem, tone: .danger)
+            } else {
+                toasts.show("Message deleted")
+            }
+        }
+    }
+
+    private func openEdit(_ message: VerbaMessage) {
+        Task {
+            do {
+                sheet = .editMessage(try await store.editable(message, in: chatID))
+            } catch {
+                sheet = nil
+                toasts.show(error.shownReason(orElse: L10n.text("The message could not be opened for editing. Try again.")), tone: .danger)
+            }
+        }
+    }
+
+    private func notifyEveryone(_ step: VerbaEveryoneStep) {
+        sheet = nil
+        switch step {
+        case .send: sendDraft(notifiesEveryone: true)
+        case .schedule(let date): scheduleDraft(at: date, notifiesEveryone: true)
+        case .retry(let messageID): store.retry(messageID, in: chatID, notifiesEveryone: true)
+        }
     }
 
     private func renameDesk(to name: String) {
@@ -957,8 +1009,8 @@ struct VerbaChatView: View {
     private var voiceAction: ((VerbaRecordedVoice) -> Void)? {
         guard let chat = store.chat(chatID), chat.isSlack || chat.ulid != nil else { return nil }
         return { voice in
-            store.sendVoice(voice, to: chatID, quote: replyingTo)
-            replyingTo = nil
+            store.send(VerbaOutgoing(voice: voice, quote: work.quote), to: chatID)
+            work.quote = nil
         }
     }
 
@@ -971,23 +1023,42 @@ struct VerbaChatView: View {
         return { polishDraft() }
     }
 
-    private func sendDraft() {
+    private func openSendLater() {
+        guard work.hasText else {
+            sheet = .scheduled
+            return
+        }
+        guard work.files.isEmpty else {
+            toasts.show(L10n.text("Files cannot be scheduled yet, only text."), tone: .warn)
+            return
+        }
+        guard !store.textLimit(in: chatID, parentID: parentID).isTooLong(work.text) else { return }
+        sheet = .sendLater
+    }
+
+    private func sendDraft(notifiesEveryone: Bool = false) {
         if hasPolishNotice {
             hasPolishNotice = false
             toasts.dismiss()
         }
-        if pendingFiles.isEmpty {
-            store.send(draft, to: chatID, quote: replyingTo)
-        } else {
-            store.send(draft, files: pendingFiles, to: chatID, quote: replyingTo)
+        guard !store.textLimit(in: chatID, parentID: parentID).isTooLong(work.text) else { return }
+        if let problem = store.filesProblem(work.files, in: chatID, parentID: parentID) {
+            toasts.show(problem, tone: .warn)
+            return
         }
-        draft = ""
-        pendingFiles = []
-        replyingTo = nil
+        let outgoing = VerbaOutgoing(work, notifiesEveryone: notifiesEveryone)
+        guard !outgoing.isEmpty else { return }
+        if !notifiesEveryone, store.asksEveryone(outgoing, in: chatID, parentID: parentID) {
+            sheet = .notifyEveryone(.send)
+            return
+        }
+        store.send(outgoing, to: chatID)
+        work = VerbaUnsentWork()
     }
 
     private func polishDraft() {
-        let text = draft
+        let text = work.text
+        let mentions = work.mentions
         let sendsAfter = settings.composerMode == .polishAndSend
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, !isPolishing else { return }
         isPolishing = true
@@ -995,15 +1066,16 @@ struct VerbaChatView: View {
             defer { isPolishing = false }
             do {
                 let result = try await store.polish(text)
-                guard draft == text else { return }
+                guard work.text == text else { return }
                 if result.status == "polished", let polished = result.text, !polished.isEmpty {
-                    draft = polished
+                    work.text = polished
                     if !sendsAfter {
                         hasPolishNotice = true
                         toasts.show(L10n.text("Polished: read it before sending"), tone: .info, actionTitle: L10n.text("Undo"), sticky: true) {
                             hasPolishNotice = false
-                            if draft == polished {
-                                draft = text
+                            if work.text == polished {
+                                work.text = text
+                                work.mentions = mentions
                             }
                         }
                     }
@@ -1041,18 +1113,20 @@ struct VerbaChatView: View {
         }
     }
 
-    private func scheduleDraft(at date: Date) {
-        let text = draft
+    private func scheduleDraft(at date: Date, notifiesEveryone: Bool = false) {
+        let scheduled = work
         sheet = nil
         Task {
-            if await store.schedule(text, to: chatID, at: date, parentID: replyingTo?.messageID) {
-                if draft == text {
-                    draft = ""
-                    replyingTo = nil
+            switch await store.schedule(VerbaOutgoing(scheduled, notifiesEveryone: notifiesEveryone), to: chatID, at: date) {
+            case .done:
+                if work == scheduled {
+                    work = VerbaUnsentWork()
                 }
                 toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
-            } else {
-                toasts.show(store.scheduledProblem ?? L10n.text("The message was not sent."), tone: .danger)
+            case .asksEveryone:
+                sheet = .notifyEveryone(.schedule(date))
+            case .refused(let reason):
+                toasts.show(reason, tone: .danger)
             }
         }
     }
@@ -1114,6 +1188,12 @@ enum VerbaChatTab: CaseIterable, Hashable {
     }
 }
 
+enum VerbaEveryoneStep: Hashable {
+    case send
+    case schedule(Date)
+    case retry(Int)
+}
+
 enum VerbaChatSheet: Identifiable {
     case actions(VerbaMessage)
     case forward(VerbaMessage)
@@ -1121,6 +1201,8 @@ enum VerbaChatSheet: Identifiable {
     case sendLater
     case scheduled
     case changeTime(Int)
+    case changeScheduledText(Int)
+    case notifyEveryone(VerbaEveryoneStep)
     case reactions(VerbaMessage)
     case emoji
     case gif
@@ -1149,6 +1231,8 @@ enum VerbaChatSheet: Identifiable {
         case .sendLater: "sendLater"
         case .scheduled: "scheduled"
         case .changeTime(let id): "changeTime-\(id)"
+        case .changeScheduledText(let id): "changeScheduledText-\(id)"
+        case .notifyEveryone: "notifyEveryone"
         case .reactions(let message): "reactions-\(message.id)"
         case .emoji: "emoji"
         case .gif: "gif"

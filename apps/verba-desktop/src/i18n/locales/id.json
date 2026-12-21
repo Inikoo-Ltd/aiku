@@ -928,7 +928,6 @@
     "Until I turn it back on": "Sampai saya mengaktifkannya lagi",
     "Until I turn it off": "Sampai saya menonaktifkannya",
     "until you clear it": "sampai Anda menghapusnya",
-    "Up to :max files in one message.": "Maksimal :max file dalam satu pesan.",
     "Update checks run in installed copies of Verba only.": "Pemeriksaan pembaruan hanya berjalan di Verba yang terpasang.",
     "Use your aiku username and password.": "Gunakan nama pengguna dan kata sandi aiku Anda.",
     "Username": "Nama pengguna",
@@ -1252,5 +1251,11 @@
     "Automatic volume: keeps your voice at an even level": "Volume otomatis: menjaga suara Anda tetap rata",
     "Messages you send here go to Slack.": "Pesan yang Anda kirim di sini masuk ke Slack.",
     "Slack could not open this conversation. Try again in a moment.": "Slack tidak dapat membuka percakapan ini. Coba lagi sebentar lagi.",
-    "The file did not arrive complete. Try again.": "File tidak tiba dengan lengkap. Coba lagi."
+    "The file did not arrive complete. Try again.": "File tidak tiba dengan lengkap. Coba lagi.",
+    "Notify and send": "Beri tahu dan kirim",
+    "Notify everyone?": "Beri tahu semua orang?",
+    "This will notify everyone in this chat.": "Ini akan memberi tahu semua orang di obrolan ini.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "other": "Maksimal :max file dalam satu pesan, jadi :count file tidak disertakan."
+    }
 }

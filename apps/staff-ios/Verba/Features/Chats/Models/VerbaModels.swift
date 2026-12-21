@@ -223,7 +223,7 @@ struct VerbaSendBlocked: LocalizedError {
     let reason: String?
 
     var errorDescription: String? {
-        reason ?? L10n.text("The message was not sent.")
+        reason ?? L10n.formatInSavedLanguage("The message was not sent.")
     }
 }
 
@@ -275,6 +275,14 @@ struct VerbaPendingFile: Identifiable, Hashable, Sendable {
     let id = UUID()
     let attachment: VerbaAttachment
     let upload: VerbaUploadFile
+
+    static func == (one: VerbaPendingFile, other: VerbaPendingFile) -> Bool {
+        one.id == other.id
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
 }
 
 struct VerbaApproval: Hashable, Sendable {
@@ -399,6 +407,8 @@ struct VerbaMessage: Identifiable, Hashable, Sendable {
     var slackText: String?
     var slackNodes: VerbaJSON?
     var moreFiles: [VerbaExtraFile] = []
+    var isChangeable = true
+    var isGap = false
 
     var editText: String {
         slackText.map(VerbaRemote.slackBoxText) ?? body

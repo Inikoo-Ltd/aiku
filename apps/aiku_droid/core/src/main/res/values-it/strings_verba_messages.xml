@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">Chiedi al CRM</string>
     <string name="verba_text_too_long">Troppo lungo per l\'invio: %1$d di %2$d caratteri. Accorcialo o invialo in più parti.</string>
     <string name="verba_text_length">%1$d di %2$d caratteri. I messaggi più lunghi non possono essere inviati.</string>
+    <string name="verba_slack_gap">Alcuni messaggi qui non hanno potuto essere importati da Slack.</string>
+    <string name="verba_files_left_out">Fino a %1$d file in un messaggio. Esclusi: %2$d.</string>
+    <string name="verba_unsent_voice">Messaggio vocale non inviato</string>
+    <string name="verba_unsent_gif">GIF non inviata</string>
+    <string name="verba_scheduled_change_text">Cambia testo</string>
 </resources>

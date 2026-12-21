@@ -928,7 +928,6 @@
     "Until I turn it back on": "再びオンにするまで",
     "Until I turn it off": "オフにするまで",
     "until you clear it": "クリアするまで",
-    "Up to :max files in one message.": "1件のメッセージに添付できるファイルは:max件までです。",
     "Update checks run in installed copies of Verba only.": "更新の確認はインストール済みのVerbaでのみ実行されます。",
     "Use your aiku username and password.": "aikuのユーザー名とパスワードを使用してください。",
     "Username": "ユーザー名",
@@ -1252,5 +1251,11 @@
     "Automatic volume: keeps your voice at an even level": "自動音量：声の大きさを一定に保ちます",
     "Messages you send here go to Slack.": "ここで送信したメッセージは Slack に届きます。",
     "Slack could not open this conversation. Try again in a moment.": "Slack でこの会話を開けませんでした。しばらくしてからもう一度お試しください。",
-    "The file did not arrive complete. Try again.": "ファイルが完全に届きませんでした。もう一度お試しください。"
+    "The file did not arrive complete. Try again.": "ファイルが完全に届きませんでした。もう一度お試しください。",
+    "Notify and send": "通知して送信",
+    "Notify everyone?": "全員に通知しますか？",
+    "This will notify everyone in this chat.": "このチャットの全員に通知されます。",
+    "Up to :max files in one message, so :count files were left out.": {
+        "other": "1件のメッセージに添付できるファイルは:max件までのため、:count件は追加されませんでした。"
+    }
 }

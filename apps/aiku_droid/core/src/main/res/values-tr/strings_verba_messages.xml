@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">CRM’e sor</string>
     <string name="verba_text_too_long">Göndermek için çok uzun: %1$d / %2$d karakter. Kısaltın veya parçalar halinde gönderin.</string>
     <string name="verba_text_length">%1$d / %2$d karakter. Daha uzun mesajlar gönderilemez.</string>
+    <string name="verba_slack_gap">Buradaki bazı mesajlar Slack\'ten aktarılamadı.</string>
+    <string name="verba_files_left_out">Bir mesajda en fazla %1$d dosya. Eklenmeyen: %2$d.</string>
+    <string name="verba_unsent_voice">Sesli not gönderilmedi</string>
+    <string name="verba_unsent_gif">GIF gönderilmedi</string>
+    <string name="verba_scheduled_change_text">Metni değiştir</string>
 </resources>

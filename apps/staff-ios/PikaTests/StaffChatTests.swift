@@ -40,7 +40,7 @@ private func service(_ calls: StaffChatCalls, openFailure: APIError? = nil) -> S
             return StaffChatConversation(ulid: "01ULID", contextLabel: "AR24811", participants: [.init(id: 2, name: "Sarah"), .init(id: 3, name: " ")])
         },
         messages: { _, query in await calls.nextPage(query) },
-        send: { _, body in try await calls.recordSend(body) }
+        send: { _, body, _ in try await calls.recordSend(body) }
     )
 }
 

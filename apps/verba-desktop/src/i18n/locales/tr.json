@@ -932,7 +932,6 @@
     "Until I turn it back on": "Ben tekrar açana kadar",
     "Until I turn it off": "Ben kapatana kadar",
     "until you clear it": "siz temizleyene kadar",
-    "Up to :max files in one message.": "Bir mesajda en fazla :max dosya.",
     "Update checks run in installed copies of Verba only.": "Güncelleme denetimi yalnızca kurulu Verba kopyalarında çalışır.",
     "Use your aiku username and password.": "aiku kullanıcı adınızı ve parolanızı kullanın.",
     "Username": "Kullanıcı adı",
@@ -1273,5 +1272,12 @@
     "Automatic volume: keeps your voice at an even level": "Otomatik ses düzeyi: sesinizi eşit düzeyde tutar",
     "Messages you send here go to Slack.": "Burada gönderdiğin mesajlar Slack'e gider.",
     "Slack could not open this conversation. Try again in a moment.": "Slack bu konuşmayı açamadı. Birazdan tekrar deneyin.",
-    "The file did not arrive complete. Try again.": "Dosya eksiksiz ulaşmadı. Tekrar deneyin."
+    "The file did not arrive complete. Try again.": "Dosya eksiksiz ulaşmadı. Tekrar deneyin.",
+    "Notify and send": "Bildir ve gönder",
+    "Notify everyone?": "Herkese bildirilsin mi?",
+    "This will notify everyone in this chat.": "Bu, sohbetteki herkese bildirim gönderir.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Bir mesajda en fazla :max dosya olabilir, bu yüzden 1 dosya eklenmedi.",
+        "other": "Bir mesajda en fazla :max dosya olabilir, bu yüzden :count dosya eklenmedi."
+    }
 }

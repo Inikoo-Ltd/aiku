@@ -932,7 +932,6 @@
     "Until I turn it back on": "Totdat ik het weer aanzet",
     "Until I turn it off": "Totdat ik het uitzet",
     "until you clear it": "totdat je hem wist",
-    "Up to :max files in one message.": "Maximaal :max bestanden per bericht.",
     "Update checks run in installed copies of Verba only.": "Updatecontroles werken alleen in geïnstalleerde versies van Verba.",
     "Use your aiku username and password.": "Gebruik je aiku-gebruikersnaam en wachtwoord.",
     "Username": "Gebruikersnaam",
@@ -1273,5 +1272,12 @@
     "Automatic volume: keeps your voice at an even level": "Automatisch volume: houdt uw stem op een gelijkmatig niveau",
     "Messages you send here go to Slack.": "Berichten die je hier verstuurt, gaan naar Slack.",
     "Slack could not open this conversation. Try again in a moment.": "Slack kon dit gesprek niet openen. Probeer het zo meteen opnieuw.",
-    "The file did not arrive complete. Try again.": "Het bestand is niet volledig aangekomen. Probeer het opnieuw."
+    "The file did not arrive complete. Try again.": "Het bestand is niet volledig aangekomen. Probeer het opnieuw.",
+    "Notify and send": "Melden en versturen",
+    "Notify everyone?": "Iedereen een melding sturen?",
+    "This will notify everyone in this chat.": "Hiermee krijgt iedereen in deze chat een melding.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Maximaal :max bestanden per bericht, dus 1 bestand is weggelaten.",
+        "other": "Maximaal :max bestanden per bericht, dus :count bestanden zijn weggelaten."
+    }
 }

@@ -936,7 +936,6 @@
     "Until I turn it back on": "Līdz es to atkal ieslēgšu",
     "Until I turn it off": "Līdz es to izslēgšu",
     "until you clear it": "līdz to notīrīsiet",
-    "Up to :max files in one message.": "Līdz :max failiem vienā ziņojumā.",
     "Update checks run in installed copies of Verba only.": "Atjauninājumu meklēšana darbojas tikai instalētajās Verba kopijās.",
     "Use your aiku username and password.": "Izmantojiet savu aiku lietotājvārdu un paroli.",
     "Username": "Lietotājvārds",
@@ -1294,5 +1293,13 @@
     "Automatic volume: keeps your voice at an even level": "Automātisks skaļums: uztur jūsu balsi vienmērīgā līmenī",
     "Messages you send here go to Slack.": "Šeit sūtītās ziņas nonāk Slack.",
     "Slack could not open this conversation. Try again in a moment.": "Slack nevarēja atvērt šo sarunu. Pēc brīža mēģiniet vēlreiz.",
-    "The file did not arrive complete. Try again.": "Fails nepienāca pilnībā. Mēģiniet vēlreiz."
+    "The file did not arrive complete. Try again.": "Fails nepienāca pilnībā. Mēģiniet vēlreiz.",
+    "Notify and send": "Paziņot un nosūtīt",
+    "Notify everyone?": "Vai paziņot visiem?",
+    "This will notify everyone in this chat.": "Šī darbība paziņos visiem šajā tērzēšanā.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "zero": "Līdz :max failiem vienā ziņojumā, tāpēc :count faili netika pievienoti.",
+        "one": "Līdz :max failiem vienā ziņojumā, tāpēc :count fails netika pievienots.",
+        "other": "Līdz :max failiem vienā ziņojumā, tāpēc :count faili netika pievienoti."
+    }
 }

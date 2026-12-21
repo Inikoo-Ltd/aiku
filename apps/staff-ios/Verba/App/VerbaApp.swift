@@ -13,7 +13,7 @@ struct VerbaApp: App {
 
     var body: some Scene {
         WindowGroup {
-            StaffRootView {
+            StaffRootView(forgetSignedInWork: { VerbaStore.shared.forgetSignedInWork() }) {
                 VerbaMainView()
             }
             .environment(\.apiClient, apiClient)

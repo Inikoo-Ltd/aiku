@@ -33,7 +33,7 @@ export type MentionMode = boolean | "verba"
 const mention = (node: DeskNode, tokens: MentionMode): string => {
     const char = node.attrs?.mentionSuggestionChar === "#" ? "#" : "@"
     const id = String(node.attrs?.id ?? "")
-    if (tokens === "verba") return char === "@" ? `<@${id}>` : `${char}${node.attrs?.label ?? id}`
+    if (tokens === "verba") return char === "@" ? `<@${id.replace(/^!/, "")}>` : `${char}${node.attrs?.label ?? id}`
     if (!tokens) return `${char}${node.attrs?.label ?? id}`
     return SEPARATOR + (id.startsWith("!") ? id : char + id) + SEPARATOR
 }
@@ -79,7 +79,9 @@ export const mentionsEveryone = (text: string): boolean => text.includes(`${SEPA
 
 const MENTION_TOKEN = /^(@U[A-Z0-9]{2,20}|@\d{1,10}|#C[A-Z0-9]{2,20}|!here|!channel)$/
 
-export const verbaTextToBox = (text: string): string => text.replace(/<@(\d{1,10})>/g, (_, id: string) => `${SEPARATOR}@${id}${SEPARATOR}`)
+export const verbaTextToBox = (text: string): string => text
+    .replace(/<@(\d{1,10})>/g, (_, id: string) => `${SEPARATOR}@${id}${SEPARATOR}`)
+    .replace(/<@(here|channel)>/g, (_, code: string) => `${SEPARATOR}!${code}${SEPARATOR}`)
 
 type DeskLabels = Record<string, string>
 

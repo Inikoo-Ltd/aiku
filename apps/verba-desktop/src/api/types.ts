@@ -171,6 +171,7 @@ export interface VerbaSettings {
     chat_push: Record<string, boolean>
     polish_button: "polish_and_send" | "polish"
     chat_auto_translate: boolean
+    timezone?: string | null
     starred: string[]
     categories?: ChatCategory[]
     nicknames: Record<string, string>
@@ -400,6 +401,9 @@ export interface SlackWrite {
     allowed: boolean
     reason?: string | null
     stand_in?: boolean
+    member_count?: number
+    max_file_bytes?: number | null
+    max_large_file_bytes?: number | null
     people?: { id: string, label: string, user_id?: number | null }[]
 }
 

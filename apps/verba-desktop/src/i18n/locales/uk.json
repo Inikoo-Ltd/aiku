@@ -940,7 +940,6 @@
     "Until I turn it back on": "Доки я не ввімкну знову",
     "Until I turn it off": "Доки я не вимкну",
     "until you clear it": "доки ви не очистите",
-    "Up to :max files in one message.": "До :max файлів в одному повідомленні.",
     "Update checks run in installed copies of Verba only.": "Перевірка оновлень працює лише в установлених копіях Verba.",
     "Use your aiku username and password.": "Використайте ваше ім'я користувача й пароль від aiku.",
     "Username": "Ім'я користувача",
@@ -1315,5 +1314,14 @@
     "Automatic volume: keeps your voice at an even level": "Автоматична гучність: утримує ваш голос на рівному рівні",
     "Messages you send here go to Slack.": "Повідомлення, які ви надсилаєте тут, потрапляють у Slack.",
     "Slack could not open this conversation. Try again in a moment.": "Slack не зміг відкрити цю розмову. Спробуйте ще раз за мить.",
-    "The file did not arrive complete. Try again.": "Файл надійшов не повністю. Спробуйте ще раз."
+    "The file did not arrive complete. Try again.": "Файл надійшов не повністю. Спробуйте ще раз.",
+    "Notify and send": "Сповістити й надіслати",
+    "Notify everyone?": "Сповістити всіх?",
+    "This will notify everyone in this chat.": "Це сповістить усіх у цьому чаті.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "До :max файлів в одному повідомленні, тому :count файл не додано.",
+        "few": "До :max файлів в одному повідомленні, тому :count файли не додано.",
+        "many": "До :max файлів в одному повідомленні, тому :count файлів не додано.",
+        "other": "До :max файлів в одному повідомленні, тому :count файлу не додано."
+    }
 }

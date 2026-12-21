@@ -139,6 +139,7 @@ data class VerbaMessage(
     val attachments: List<VerbaFile> = emptyList(),
     val voice: VerbaVoice? = null,
     @SerialName("gif_url") val gifUrl: String? = null,
+    @SerialName("is_gap") val isGap: Boolean = false,
     val call: JsonObject? = null,
     val question: JsonElement? = null,
     @SerialName("is_alert_note") val isAlertNote: Boolean = false,
@@ -271,6 +272,7 @@ data class VerbaSettings(
     val categories: List<VerbaChatCategory> = emptyList(),
     val nicknames: Map<String, String> = emptyMap(),
     @SerialName("calls_enabled") val isCallsEnabled: Boolean = false,
+    val timezone: String? = null,
     val join: VerbaJoinState = VerbaJoinState(),
 ) {
     val isBubbles: Boolean get() = wallpaper.stored.style == "bubbles"
@@ -366,6 +368,7 @@ data class VerbaSlackWrite(
     @SerialName("stand_in") val isStandIn: Boolean = false,
     @SerialName("max_file_bytes") val maxFileBytes: Long? = null,
     @SerialName("max_large_file_bytes") val maxLargeFileBytes: Long? = null,
+    @SerialName("member_count") val memberCount: Int? = null,
     val people: List<VerbaSlackMentionable> = emptyList(),
 ) {
     val canSend: Boolean get() = allowed && (reason == null || isStandIn)
@@ -425,6 +428,7 @@ data class VerbaSlackMessage(
     @SerialName("thread_ts") val threadTs: String? = null,
     @SerialName("is_deleted") val isDeleted: Boolean = false,
     @SerialName("is_system") val isSystem: Boolean = false,
+    @SerialName("is_gap") val isGap: Boolean = false,
     @SerialName("sent_at") val sentAt: String? = null,
     @SerialName("reply_count") val replyCount: Int = 0,
     @SerialName("is_broadcast") val isBroadcast: Boolean = false,
@@ -475,6 +479,7 @@ data class VerbaUpload(val name: String, val mimeType: String, val sizeBytes: Lo
 }
 
 data class VerbaOutgoing(
+    val idempotencyKey: String,
     val body: String? = null,
     val parentId: Long? = null,
     val attachments: List<VerbaUpload> = emptyList(),

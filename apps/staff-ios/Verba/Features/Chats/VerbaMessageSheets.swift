@@ -6,6 +6,8 @@ struct VerbaForwardSheet: View {
     let onForwarded: (String) -> Void
     let onClose: () -> Void
     @State private var query = ""
+    @State private var isSending = false
+    @State private var problem: String?
     private let store = VerbaStore.shared
 
     var body: some View {
@@ -23,6 +25,11 @@ struct VerbaForwardSheet: View {
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(VerbaColor.lineStrong))
                 .accessibilityIdentifier("verba.forward.search")
                 .padding(.bottom, 6)
+            if let problem {
+                Text(verbatim: problem)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(VerbaColor.badge)
+            }
             if targets.isEmpty {
                 Text("No chat matches.")
                     .font(.system(size: 14))
@@ -31,8 +38,7 @@ struct VerbaForwardSheet: View {
             }
             ForEach(targets) { chat in
                 Button {
-                    store.forward(message, to: chat.id)
-                    onForwarded(store.place(of: chat.id))
+                    forward(to: chat)
                 } label: {
                     Text(verbatim: store.place(of: chat.id))
                         .font(.system(size: 16))
@@ -41,12 +47,30 @@ struct VerbaForwardSheet: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .disabled(isSending)
+                .opacity(isSending ? 0.5 : 1)
             }
             HStack {
+                if isSending {
+                    ProgressView()
+                }
                 Spacer()
                 VerbaSecondaryButton(title: "Cancel", action: onClose)
             }
             .padding(.top, 8)
+        }
+    }
+
+    private func forward(to chat: VerbaChat) {
+        guard !isSending else { return }
+        isSending = true
+        problem = nil
+        Task {
+            problem = await store.forward(message, to: chat.id)
+            isSending = false
+            if problem == nil {
+                onForwarded(store.place(of: chat.id))
+            }
         }
     }
 
@@ -92,6 +116,7 @@ struct VerbaSendLaterSheet: View {
                     .font(.system(size: 15))
                     .tint(VerbaColor.accent)
                     .environment(\.locale, L10n.formatLocale)
+                    .environment(\.timeZone, VerbaSchedule.timeZone)
                     .padding(.leading, 38)
                 HStack {
                     Spacer()
@@ -126,6 +151,7 @@ private extension VerbaSendLaterSheet {
 
 struct VerbaScheduledMessagesSheet: View {
     let onChangeTime: (Int) -> Void
+    let onChangeText: (Int) -> Void
     let onClose: () -> Void
     private let store = VerbaStore.shared
 
@@ -168,9 +194,12 @@ struct VerbaScheduledMessagesSheet: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(VerbaColor.badge)
             }
-            HStack(spacing: 8) {
+            FlowLayout(spacing: 8, lineSpacing: 8) {
                 if item.failure == nil {
                     VerbaSecondaryButton(title: "Send now") { Task { await store.sendScheduledNow(item.id) } }
+                    if !item.hasMentions {
+                        VerbaSecondaryButton(title: "Edit") { onChangeText(item.id) }
+                    }
                 }
                 VerbaSecondaryButton(title: "Change time") { onChangeTime(item.id) }
                 VerbaSecondaryButton(title: "Delete", tint: VerbaColor.badge) { Task { await store.deleteScheduled(item.id) } }
@@ -178,6 +207,181 @@ struct VerbaScheduledMessagesSheet: View {
             .padding(.top, 4)
         }
         .padding(.vertical, 4)
+    }
+}
+
+struct VerbaScheduledTextSheet: View {
+    let id: Int
+    let onClose: () -> Void
+    @State private var problem: String?
+    @State private var isSaving = false
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaTextEditSheet(
+            title: "Edit message",
+            label: "",
+            initial: store.scheduledMessage(id)?.body ?? "",
+            isMultiline: true,
+            problem: problem,
+            isSaving: isSaving,
+            textLimit: textLimit,
+            onSave: save,
+            onClose: onClose
+        )
+    }
+
+    private var textLimit: VerbaTextLimit {
+        store.scheduledMessage(id)?.goesToSlack == true ? .slack : .verba
+    }
+
+    private func save(_ text: String) {
+        guard !isSaving else { return }
+        isSaving = true
+        problem = nil
+        Task {
+            problem = await store.changeScheduledText(id, to: text)
+            isSaving = false
+            if problem == nil {
+                onClose()
+            }
+        }
+    }
+}
+
+struct VerbaNotifyEveryoneSheet: View {
+    let onConfirm: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VerbaSheet(title: "Notify everyone?") {
+            VerbaNotifyEveryoneQuestion(onConfirm: onConfirm, onClose: onClose)
+        }
+    }
+}
+
+struct VerbaNotifyEveryoneQuestion: View {
+    let onConfirm: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("This will notify everyone in this channel.")
+                .font(.system(size: 14))
+                .foregroundStyle(VerbaColor.text)
+            HStack(spacing: 8) {
+                Spacer()
+                VerbaSecondaryButton(title: "Cancel", action: onClose)
+                VerbaPrimaryButton(title: "Notify everyone", isCompact: true, action: onConfirm)
+                    .accessibilityIdentifier("verba.notifyEveryone.confirm")
+            }
+        }
+        .padding(.top, 4)
+    }
+}
+
+struct VerbaEditMessageSheet: View {
+    let message: VerbaMessage
+    let chatID: String
+    let onClose: () -> Void
+    @State private var text = ""
+    @State private var initial = ""
+    @State private var mentions: [VerbaMentionable] = []
+    @State private var problem: String?
+    @State private var isSaving = false
+    @State private var asksEveryone = false
+    @FocusState private var isFocused: Bool
+    private let store = VerbaStore.shared
+
+    var body: some View {
+        VerbaSheet(title: "Edit message") {
+            if !matches.isEmpty {
+                VerbaSlackMentionList(people: matches, onPick: insertMention)
+            }
+            TextField(L10n.text("Edit message"), text: $text, axis: .vertical)
+                .font(.system(size: 14))
+                .lineLimit(2...6)
+                .focused($isFocused)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .frame(minHeight: 42)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(problem == nil ? VerbaColor.accent : VerbaColor.badge, lineWidth: 1.5))
+                .disabled(isSaving)
+            if let note = textLimit.note(for: text) {
+                Text(verbatim: note)
+                    .font(.system(size: 12))
+                    .foregroundStyle(textLimit.isTooLong(text) ? VerbaColor.badge : VerbaColor.muted)
+            }
+            if let problem {
+                Text(verbatim: problem).font(.system(size: 13)).foregroundStyle(VerbaColor.badge)
+            }
+            if asksEveryone {
+                VerbaNotifyEveryoneQuestion(onConfirm: { save(notifiesEveryone: true) }, onClose: { asksEveryone = false })
+            } else {
+                HStack(spacing: 8) {
+                    Spacer()
+                    VerbaSecondaryButton(title: "Cancel", action: onClose)
+                    VerbaPrimaryButton(title: isSaving ? "Saving…" : "Save", isCompact: true) { save() }
+                        .disabled(!canSave)
+                        .opacity(canSave ? 1 : 0.5)
+                }
+                .padding(.top, 10)
+            }
+        }
+        .onAppear {
+            let box = VerbaSlackMentions.boxText(message.editText, people: message.isSlack ? store.mentionables(in: chatID) ?? [] : [])
+            mentions = box.chosen
+            initial = box.text
+            text = box.text
+            isFocused = true
+        }
+        .onChange(of: text) { _, written in
+            mentions = VerbaSlackMentions.stillChosen(mentions, in: written)
+            asksEveryone = false
+        }
+    }
+
+    private var textLimit: VerbaTextLimit {
+        message.isSlack ? .slack : .verba
+    }
+
+    private var canSave: Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !isSaving && !trimmed.isEmpty && trimmed != initial && !textLimit.isTooLong(text)
+    }
+
+    private var mentionQuery: String? {
+        let word = text.split(omittingEmptySubsequences: false) { $0 == " " || $0 == "\n" }.last ?? ""
+        return word.hasPrefix("@") ? word.dropFirst().lowercased() : nil
+    }
+
+    private var matches: [VerbaMentionable] {
+        guard message.isSlack, text != initial, let query = mentionQuery else { return [] }
+        return VerbaSlackMentions.matching(query, in: store.mentionables(in: chatID) ?? [])
+    }
+
+    private func insertMention(_ person: VerbaMentionable) {
+        guard mentionQuery != nil, let at = text.lastIndex(of: "@") else { return }
+        text = String(text[..<at]) + "@\(person.label) "
+        if !mentions.contains(person) {
+            mentions.append(person)
+        }
+    }
+
+    private func save(notifiesEveryone: Bool = false) {
+        guard !isSaving else { return }
+        isSaving = true
+        problem = nil
+        asksEveryone = false
+        Task {
+            let outcome = await store.edit(message.id, in: chatID, to: text, mentions: mentions, notifiesEveryone: notifiesEveryone)
+            isSaving = false
+            switch outcome {
+            case .done: onClose()
+            case .asksEveryone: asksEveryone = true
+            case .refused(let reason): problem = reason
+            }
+        }
     }
 }
 
@@ -387,6 +591,7 @@ struct VerbaRemindSheet: View {
                 .font(.system(size: 15))
                 .tint(VerbaColor.accent)
                 .environment(\.locale, L10n.formatLocale)
+                .environment(\.timeZone, VerbaSchedule.timeZone)
                 .padding(.vertical, 4)
             HStack(spacing: 10) {
                 Spacer()

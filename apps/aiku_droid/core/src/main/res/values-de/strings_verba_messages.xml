@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">CRM fragen</string>
     <string name="verba_text_too_long">Zu lang zum Senden: %1$d von %2$d Zeichen. Kürzen Sie sie oder senden Sie sie in Teilen.</string>
     <string name="verba_text_length">%1$d von %2$d Zeichen. Längere Nachrichten können nicht gesendet werden.</string>
+    <string name="verba_slack_gap">Einige Nachrichten konnten nicht aus Slack übernommen werden.</string>
+    <string name="verba_files_left_out">Bis zu %1$d Dateien pro Nachricht. Weggelassen: %2$d.</string>
+    <string name="verba_unsent_voice">Sprachnachricht nicht gesendet</string>
+    <string name="verba_unsent_gif">GIF nicht gesendet</string>
+    <string name="verba_scheduled_change_text">Text ändern</string>
 </resources>

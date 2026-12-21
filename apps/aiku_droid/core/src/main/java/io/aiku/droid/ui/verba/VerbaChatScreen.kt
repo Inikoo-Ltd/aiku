@@ -1,8 +1,5 @@
 package io.aiku.droid.ui.verba
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -35,7 +32,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -53,11 +49,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboard
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -65,11 +59,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -94,7 +86,6 @@ import io.aiku.droid.ui.components.MainBar
 import io.aiku.droid.ui.components.OfflineIndicator
 import io.aiku.droid.ui.components.RowDivider
 import io.aiku.droid.ui.components.ToastKind
-import io.aiku.droid.ui.components.mimeTypeOf
 import io.aiku.droid.ui.components.rememberFileOpener
 import io.aiku.droid.ui.components.rememberRemoteImage
 import io.aiku.droid.ui.goodsout.GoodsOutLoadProblem
@@ -119,6 +110,10 @@ val VERBA_QUICK_REACTIONS = listOf("👍", "❤️", "😂", "😮", "🙏", "�
 @Composable
 fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessageId: Long? = null, tab: MainTab? = null) {
     val state by chat.state.collectAsStateWithLifecycle()
+    val draft by chat.box.state.collectAsStateWithLifecycle()
+    val showScheduled = rememberScheduledToast()
+    val showPolished = rememberPolishToast()
+    val voiceLabel = stringResource(R.string.verba_voice_message)
     val hubController = LocalVerbaHub.current
     val hub by hubController.state.collectAsStateWithLifecycle()
     val navigator = LocalAppNavigator.current
@@ -248,13 +243,17 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
                     items(rows.size, key = { rows[it].id }) { index ->
                         val message = rows[index]
                         val previous = rows.getOrNull(index + 1)
-                        val isRunStart = previous == null || previous.userId != message.userId || previous.isCallEntry || dayChanged(previous, message)
+                        val isRunStart = previous == null || previous.userId != message.userId || previous.isCallEntry || previous.isGap || dayChanged(previous, message)
                         val isSlackHalf = VerbaDirectSlackRules.isSlackHalf(message.id)
                         Column {
                             if (previous == null || dayChanged(previous, message)) {
                                 DayDivider(message = message)
                             }
-                            VerbaMessageItem(
+                            if (message.isGap) {
+                                if (previous?.isGap != true) {
+                                    VerbaSlackGapLine()
+                                }
+                            } else VerbaMessageItem(
                                 message = message,
                                 myId = myId,
                                 hub = hub,
@@ -326,10 +325,12 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
         if (!isAlertsFeed) {
             VerbaDirectSlackNoteLine(note = VerbaDirectSlackRules.note(state.slack))
         }
-        if (isAlertsFeed && state.replyTo == null) {
+        if (isAlertsFeed && draft.replyTo == null) {
             VerbaAlertsNote()
         } else VerbaComposer(
             state = state,
+            draft = draft,
+            box = chat.box,
             placeholder = stringResource(R.string.verba_chat_placeholder, title.substringBefore(' ')),
             hub = hub,
             myId = myId,
@@ -337,26 +338,19 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             quickReplies = VerbaQuickReplies.kindFor(VerbaQuickReplies.lastFromOthers(state.messages, myId)),
             isPolishSendingAfter = polishButton != POLISH_ONLY,
             onPolish = if (conversation?.isDirect == true) {
-                {
-                    chat.polish(isSendingAfter = polishButton != POLISH_ONLY) { outcome ->
-                        when (outcome) {
-                            VerbaPolishOutcome.Kept -> toasts.show(resources.getString(R.string.verba_polish_kept), ToastKind.Info)
-                            is VerbaPolishOutcome.Failed -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_polish_failed), ToastKind.Error)
-                            VerbaPolishOutcome.Done -> Unit
-                        }
-                    }
-                }
+                { chat.polish(isSendingAfter = polishButton != POLISH_ONLY, showPolished) }
             } else {
                 null
             },
             onSendLater = { isSendLaterOpen = true },
-            onQuickReply = { reply -> chat.send(reply) },
+            onQuickReply = { reply -> chat.onDraft(VerbaQuickReplies.added(draft.text, reply)) },
             onDraft = chat::onDraft,
             onSend = { chat.send() },
             onCancelReply = chat::cancelReply,
             onAttach = chat::addAttachments,
-            onRemoveAttachment = chat::removeAttachment,
-            onVoice = chat::sendVoice,
+            onGif = chat::sendGif,
+            onRetry = chat::retry,
+            onVoice = { recording, seconds -> chat.sendVoice(recording, seconds, voiceLabel) },
             modifier = Modifier.imePadding(),
         )
         if (!WindowInsets.isImeVisible) {
@@ -452,12 +446,7 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             myId = myId,
             onPick = { moment ->
                 isSendLaterOpen = false
-                chat.schedule(moment) { outcome ->
-                    when (outcome) {
-                        VerbaChangeOutcome.Done -> toasts.show(resources.getString(R.string.verba_scheduled_for, VerbaSchedule.label(moment, LocalDate.now(), resources.getString(R.string.verba_today))), ToastKind.Success)
-                        is VerbaChangeOutcome.Refused -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_scheduled_failed), ToastKind.Error)
-                    }
-                }
+                chat.schedule(moment) { outcome -> showScheduled(moment, outcome) }
             },
             onShowScheduled = {
                 isSendLaterOpen = false
@@ -466,6 +455,12 @@ fun VerbaChatScreen(chat: VerbaChatViewModel, fallbackTitle: String, focusMessag
             onDismiss = { isSendLaterOpen = false },
         )
     }
+    VerbaEveryoneQuestion(
+        ask = draft.everyoneAsk,
+        onSendNow = { chat.send(isNotifyingEveryone = true) },
+        onSendLater = { moment -> chat.schedule(moment, isNotifyingEveryone = true) { outcome -> showScheduled(moment, outcome) } },
+        onDismiss = { chat.box.change { it.copy(everyoneAsk = null) } },
+    )
     if (isScheduledOpen) {
         VerbaScheduledSheet(book = chat.scheduledBook, myId = myId, onDismiss = { isScheduledOpen = false })
     }
@@ -835,7 +830,7 @@ private fun MessageContent(
 ) {
     val colors = LocalAikuColors.current
     val textColour = if (isOnColour) textOn(ownBubbleColour(hub.settings)) else colors.text
-    val translation = message.translationFor(hub.settings?.languageId)
+    val translation = message.translationFor(hub.settings?.languageId).takeIf { message.userId != myId }
     val mentionHandles = message.mentions.mapNotNull { id -> participants.firstOrNull { it.id == id }?.handle }
     val shownBody = if (isTranslated && translation != null) translation else message.body
     val web = rememberWebOpener()
@@ -903,7 +898,7 @@ private fun MessageContent(
         if (message.isEdited) {
             Text(text = stringResource(R.string.verba_chat_edited), fontSize = 11.sp, color = textColour.copy(alpha = 0.6f))
         }
-        if (translation != null && message.userId != myId) {
+        if (translation != null) {
             Text(
                 text = stringResource(if (isTranslated) R.string.verba_chat_translated else R.string.verba_chat_show_translation),
                 fontSize = 12.sp,
@@ -932,7 +927,7 @@ private fun highlighted(text: String, mentionNames: List<String>, linkColour: Co
 }
 
 @Composable
-private fun RemoteMessageImage(url: String) {
+fun RemoteMessageImage(url: String) {
     val image = rememberRemoteImage(url)
     val colors = LocalAikuColors.current
     val opener = rememberWebOpener()
@@ -1082,6 +1077,8 @@ private fun Modifier.graphicsRotation(degrees: Float): Modifier = this.rotate(de
 @Composable
 private fun VerbaComposer(
     state: VerbaChatUiState,
+    draft: VerbaDraft,
+    box: VerbaDraftBox,
     placeholder: String,
     hub: VerbaHubState,
     myId: Long,
@@ -1095,31 +1092,29 @@ private fun VerbaComposer(
     onSend: () -> Unit,
     onCancelReply: () -> Unit,
     onAttach: (List<VerbaAttachmentDraft>) -> Unit,
-    onRemoveAttachment: (String) -> Unit,
+    onGif: (String) -> Unit,
+    onRetry: (VerbaParcel) -> Unit,
     onVoice: (VerbaUpload, Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAikuColors.current
-    val context = LocalContext.current
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        val drafts = uris.take(VerbaChatViewModel.MAX_ATTACHMENTS).map { uri ->
-            val name = context.displayNameOf(uri)
-            val mime = context.contentResolver.getType(uri) ?: mimeTypeOf(name) ?: "application/octet-stream"
-            VerbaAttachmentDraft(key = uri.toString(), upload = VerbaUpload(name = name, mimeType = mime, sizeBytes = context.sizeOf(uri)) { context.contentResolver.openInputStream(uri) }, isImage = mime.startsWith("image/"))
-        }
-        onAttach(drafts)
-    }
+    val pickFiles = rememberVerbaFilePicker(onPicked = onAttach)
+    val goesToSlack = state.goesToSlack(draft)
+    val limit = state.textLimit(draft)
 
     Column(modifier = modifier.fillMaxWidth().background(colors.surface)) {
         HorizontalDivider(thickness = 1.dp, color = colors.border)
-        val mentionQuery = VerbaMentions.queryOf(state.draft)
-        val mentionMatches = mentionQuery?.let { VerbaMentions.matches(participants, myId, it) }.orEmpty()
-        if (mentionMatches.isNotEmpty()) {
-            VerbaMentionSuggestions(matches = mentionMatches, hub = hub, onPick = { onDraft(VerbaMentions.insert(state.draft, it)) })
-        } else if (state.draft.isEmpty() && state.attachments.isEmpty() && state.replyTo == null && !state.isSending) {
+        val mentionQuery = VerbaMentions.queryOf(draft.text)
+        val slackMatches = mentionQuery?.takeIf { goesToSlack }?.let { VerbaSlackMentions.matches(state.slack?.people.orEmpty(), it) }.orEmpty()
+        val mentionMatches = mentionQuery?.takeUnless { goesToSlack }?.let { VerbaMentions.matches(participants, myId, it) }.orEmpty()
+        if (slackMatches.isNotEmpty()) {
+            VerbaSlackMentionSuggestions(matches = slackMatches, onPick = { person -> box.change { it.mentioning(person) } })
+        } else if (mentionMatches.isNotEmpty()) {
+            VerbaMentionSuggestions(matches = mentionMatches, hub = hub, onPick = { onDraft(VerbaMentions.insert(draft.text, it)) })
+        } else if (!draft.hasContent && draft.replyTo == null && !draft.isSending) {
             VerbaQuickReplyRow(kind = quickReplies, onPick = onQuickReply)
         }
-        state.replyTo?.let { reply ->
+        draft.replyTo?.let { reply ->
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp),
@@ -1132,52 +1127,22 @@ private fun VerbaComposer(
                 HeaderlessIcon(icon = R.drawable.ic_ui_close, description = stringResource(R.string.verba_chat_cancel_reply), onClick = onCancelReply)
             }
         }
-        if (state.attachments.isNotEmpty()) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp)) {
-                state.attachments.forEach { file ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(colors.surfaceMuted).padding(start = 8.dp),
-                    ) {
-                        Text(text = file.upload.name, fontSize = 12.sp, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 140.dp))
-                        HeaderlessIcon(icon = R.drawable.ic_ui_close, description = stringResource(R.string.verba_remove_attachment), onClick = { onRemoveAttachment(file.key) })
-                    }
-                }
-            }
-        }
-        state.sendProblem?.let { problem ->
-            Text(text = problem.ifBlank { stringResource(R.string.verba_chat_send_failed) }, fontSize = 12.sp, color = colors.danger, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        }
-        state.tooBig?.let { upload ->
-            Text(
-                text = stringResource(R.string.verba_attachment_too_big, upload.name, upload.maxBytes / BYTES_IN_MEGABYTE),
-                fontSize = 12.sp,
-                color = colors.danger,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
-        if (state.isSending && state.attachments.isNotEmpty()) {
-            VerbaSendingLine(progress = state.sendProgress)
-        }
+        VerbaDraftNotes(draft = draft, box = box, onRetry = onRetry)
         VerbaMessageBox(
-            draft = state.draft,
+            draft = draft.text,
             onDraft = onDraft,
             placeholder = placeholder,
-            flavour = if (state.slack?.sendsToSlack == true && state.replyTo == null) VerbaFormatFlavour.Slack else VerbaFormatFlavour.Verba,
-            limit = state.textLimit,
-            onAttach = { picker.launch(arrayOf("*/*")) },
-            onGif = { url -> onDraft(url); onSend() },
+            flavour = if (goesToSlack) VerbaFormatFlavour.Slack else VerbaFormatFlavour.Verba,
+            limit = limit,
+            onAttach = pickFiles,
+            onGif = onGif,
         ) {
-            if (onPolish != null && state.draft.isNotBlank() && state.attachments.isEmpty()) {
+            if (onPolish != null && draft.text.isNotBlank() && draft.attachments.isEmpty()) {
                 Box(modifier = Modifier.padding(end = 6.dp)) {
-                    VerbaPolishButton(isPolishing = state.isPolishing, isSendingAfter = isPolishSendingAfter, onClick = onPolish)
+                    VerbaPolishButton(isPolishing = draft.isPolishing, isSendingAfter = isPolishSendingAfter, onClick = onPolish)
                 }
             }
-            if (state.canSend) {
-                VerbaSendButton(isEnabled = !state.isPolishing && !state.textLimit.isTooLong(state.draft), onSend = onSend, onSendLater = if (state.attachments.isEmpty()) onSendLater else null)
-            } else {
-                VerbaVoiceRecorderButton(onRecorded = onVoice)
-            }
+            VerbaDraftSendButton(draft = draft, limit = limit, onSend = onSend, onSendLater = onSendLater, onVoice = onVoice)
         }
     }
 }
@@ -1305,7 +1270,7 @@ fun VerbaSheetAction(icon: Int, label: String, onClick: () -> Unit, tint: Color 
 }
 
 @Composable
-fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation, (Boolean) -> Unit) -> Unit, onDismiss: () -> Unit) {
+fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation, (VerbaChangeOutcome) -> Unit) -> Unit, onDismiss: () -> Unit) {
     val toasts = LocalToasts.current
     val resources = LocalResources.current
     var query by remember { mutableStateOf("") }
@@ -1322,8 +1287,11 @@ fun VerbaForwardSheet(hub: VerbaHubState, myId: Long, onPick: (VerbaConversation
                     icon = if (conversation.isDirect) R.drawable.ic_ui_person else if (conversation.isOps) R.drawable.ic_ui_chat else R.drawable.ic_verba_hashtag,
                     label = title,
                     onClick = {
-                        onPick(conversation) { isDone ->
-                            toasts.show(resources.getString(if (isDone) R.string.verba_forwarded_toast else R.string.verba_forward_failed), if (isDone) ToastKind.Success else ToastKind.Error)
+                        onPick(conversation) { outcome ->
+                            when (outcome) {
+                                VerbaChangeOutcome.Done -> toasts.show(resources.getString(R.string.verba_forwarded_toast), ToastKind.Success)
+                                is VerbaChangeOutcome.Refused -> toasts.show(outcome.reason ?: resources.getString(R.string.verba_forward_failed), ToastKind.Error)
+                            }
                         }
                         onDismiss()
                     },

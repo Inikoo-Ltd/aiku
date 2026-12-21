@@ -12,28 +12,24 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -46,13 +42,13 @@ import io.aiku.droid.R
 import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaRecordSource
+import io.aiku.droid.data.api.VerbaSlackChannelHeader
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaSlackReaction
 import io.aiku.droid.data.api.VerbaSlackReactionChoice
 import io.aiku.droid.ui.navigation.LocalStaff
-import io.aiku.droid.data.api.sendSlackMessage
+import io.aiku.droid.data.api.slackMessages
 import io.aiku.droid.data.api.slackThread
-import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.AppHeader
 import io.aiku.droid.ui.components.CheckboxRow
 import io.aiku.droid.ui.components.MainBar
@@ -76,26 +72,43 @@ data class VerbaSlackThreadUiState(
     val replies: List<VerbaSlackMessage> = emptyList(),
     val isLoading: Boolean = true,
     val problem: GoodsOutProblem? = null,
-    val draft: String = "",
-    val isAlsoToChannel: Boolean = false,
-    val isSending: Boolean = false,
-    val sendProblem: String? = null,
+    val header: VerbaSlackChannelHeader? = null,
     val isSessionExpired: Boolean = false,
 )
 
-class VerbaSlackThreadViewModel(private val client: VerbaClient, val channelId: Long, val ts: String) : ViewModel() {
+class VerbaSlackThreadViewModel(private val client: VerbaClient, drafts: VerbaDrafts, val channelId: Long, val ts: String) : ViewModel() {
 
     private val mutableState = MutableStateFlow(VerbaSlackThreadUiState())
     val state: StateFlow<VerbaSlackThreadUiState> = mutableState.asStateFlow()
     val records = VerbaRecordLoader(client, VerbaRecordSource.SLACK, viewModelScope)
     val writer = VerbaSlackWriter(client, channelId, viewModelScope, onChanged = ::load)
-    val outbox = VerbaSlackOutbox(client, channelId, threadTs = ts, scope = viewModelScope, onSent = ::load)
+    val composer = VerbaSlackComposer(
+        client = client,
+        box = drafts.box(VerbaPlaces.slack(channelId, ts)),
+        channelId = channelId,
+        threadTs = ts,
+        scope = viewModelScope,
+        onSent = ::load,
+        onSessionExpired = { mutableState.update { it.copy(isSessionExpired = true) } },
+    )
 
     init {
         load()
     }
 
+    private fun loadHeader() {
+        viewModelScope.launch {
+            (client.slackMessages(channelId) as? GoodsOutResult.Loaded)?.value?.channel?.let { header ->
+                composer.limits = VerbaSlackLimits.of(header.write, header.memberCount)
+                mutableState.update { it.copy(header = header) }
+            }
+        }
+    }
+
     fun load() {
+        if (mutableState.value.header == null) {
+            loadHeader()
+        }
         viewModelScope.launch {
             when (val result = client.slackThread(channelId, ts)) {
                 is GoodsOutResult.Loaded -> {
@@ -113,38 +126,6 @@ class VerbaSlackThreadViewModel(private val client: VerbaClient, val channelId: 
             }
         }
     }
-
-    fun onDraft(text: String) {
-        mutableState.update { it.copy(draft = text, sendProblem = null) }
-    }
-
-    fun toggleAlsoToChannel() {
-        mutableState.update { it.copy(isAlsoToChannel = !it.isAlsoToChannel) }
-    }
-
-    fun send() {
-        val current = mutableState.value
-        val text = current.draft.trim()
-        if (outbox.state.value.attachments.isNotEmpty()) {
-            outbox.sendFiles(text) { mutableState.update { state -> if (state.draft.trim() == text) state.copy(draft = "") else state } }
-            return
-        }
-        if (text.isEmpty() || current.isSending) {
-            return
-        }
-        mutableState.update { it.copy(isSending = true, sendProblem = null) }
-        viewModelScope.launch {
-            when (val result = client.sendSlackMessage(channelId, text, threadTs = ts, isAlsoToChannel = current.isAlsoToChannel)) {
-                is GoodsOutResult.Loaded -> {
-                    mutableState.update { it.copy(isSending = false, draft = "", isAlsoToChannel = false) }
-                    load()
-                }
-                is GoodsOutResult.Invalid -> mutableState.update { it.copy(isSending = false, sendProblem = result.message) }
-                is GoodsOutResult.Forbidden -> mutableState.update { it.copy(isSending = false, sendProblem = result.message) }
-                else -> mutableState.update { it.copy(isSending = false, sendProblem = "", isSessionExpired = result is GoodsOutResult.SessionExpired) }
-            }
-        }
-    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -159,8 +140,8 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
     val listState = rememberLazyListState()
     val liveChannels = listOfNotNull(hub.desks.liveChannel?.let { "private-$it" })
     val sheets = remember { VerbaSlackSheets() }
-    val outbox by thread.outbox.state.collectAsStateWithLifecycle()
-    val pickFiles = rememberVerbaFilePicker(onPicked = thread.outbox::attach)
+    val draft by thread.composer.box.state.collectAsStateWithLifecycle()
+    var isScheduledOpen by remember { mutableStateOf(false) }
     val myId = hub.settings?.userId?.takeIf { it > 0 } ?: LocalStaff.current.userId
     val toggleReaction = { message: VerbaSlackMessage -> { reaction: VerbaSlackReaction -> thread.writer.react(message, VerbaSlackReactionChoice.Named(reaction.name), VerbaSlackRules.isAdding(message, reaction)) } }
 
@@ -211,7 +192,8 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
                         val previous = state.replies.getOrNull(index - 1)
                         SlackMessageRow(
                             message = reply,
-                            isRunStart = previous == null || previous.author.name != reply.author.name,
+                            isRunStart = previous == null || previous.author.name != reply.author.name || previous.isGap,
+                            isGapStart = previous?.isGap != true,
                             records = records,
                             onLongPress = { sheets.actionsFor = reply },
                             onToggleReaction = toggleReaction(reply),
@@ -220,39 +202,31 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
                 }
             }
         }
-        Column(modifier = Modifier.fillMaxWidth().background(colors.surface).imePadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            state.sendProblem?.let { problem ->
-                Text(text = problem.ifBlank { stringResource(R.string.verba_chat_send_failed) }, fontSize = 12.sp, color = colors.danger)
-            }
-            VerbaSlackOutboxNotes(outbox = outbox, maxFileBytes = thread.outbox.maxFileBytes, onRemove = thread.outbox::remove)
-            val shape = RoundedCornerShape(12.dp)
-            BasicTextField(
-                value = state.draft,
-                onValueChange = thread::onDraft,
-                textStyle = TextStyle(fontSize = 15.sp, color = colors.text),
-                cursorBrush = SolidColor(colors.focus),
-                maxLines = 5,
-                decorationBox = { field ->
-                    Box(contentAlignment = Alignment.CenterStart, modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                        if (state.draft.isEmpty()) {
-                            Text(text = stringResource(R.string.verba_thread_reply_placeholder), fontSize = 15.sp, color = colors.textTertiary)
-                        }
-                        field()
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(shape).background(colors.background).border(1.dp, colors.border, shape),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HeaderlessIcon(icon = R.drawable.ic_ui_plus, description = stringResource(R.string.verba_chat_add), onClick = pickFiles)
-                Box(modifier = Modifier.weight(1f)) {
-                    CheckboxRow(label = stringResource(R.string.verba_thread_also_channel), checked = state.isAlsoToChannel, onCheckedChange = { thread.toggleAlsoToChannel() })
+        val write = state.header?.write
+        Column(modifier = Modifier.fillMaxWidth().background(colors.surface).imePadding()) {
+            HorizontalDivider(thickness = 1.dp, color = colors.border)
+            if (write != null && !write.allowed) {
+                Text(
+                    text = write.reason ?: stringResource(R.string.verba_chat_closed),
+                    fontSize = 13.sp,
+                    color = colors.textSecondary,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                )
+            } else {
+                if (draft.attachments.isEmpty()) {
+                    CheckboxRow(
+                        label = stringResource(R.string.verba_thread_also_channel),
+                        checked = draft.isAlsoToChannel,
+                        onCheckedChange = { isChecked -> thread.composer.box.change { it.copy(isAlsoToChannel = isChecked) } },
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
                 }
-                AikuButton(
-                    text = stringResource(R.string.verba_thread_reply),
-                    enabled = (state.draft.isNotBlank() || outbox.attachments.isNotEmpty()) && !outbox.isBusy,
-                    isLoading = state.isSending || outbox.isSendingFiles,
-                    height = 40.dp,
-                    onClick = thread::send,
+                VerbaSlackComposerBox(
+                    composer = thread.composer,
+                    write = write,
+                    placeholder = stringResource(R.string.verba_thread_reply_placeholder),
+                    myId = myId,
+                    onShowScheduled = { isScheduledOpen = true },
                 )
             }
         }
@@ -262,5 +236,8 @@ fun VerbaSlackThreadScreen(thread: VerbaSlackThreadViewModel, channelTitle: Stri
             Spacer(modifier = Modifier.navigationBarsPadding())
         }
     }
-    VerbaSlackMessageSheets(sheets = sheets, writer = thread.writer, myId = myId, canWrite = true, onReplyInThread = null)
+    VerbaSlackMessageSheets(sheets = sheets, writer = thread.writer, myId = myId, write = state.header?.write, onReplyInThread = null)
+    if (isScheduledOpen) {
+        VerbaScheduledSheet(book = thread.composer.scheduledBook, myId = myId, onDismiss = { isScheduledOpen = false })
+    }
 }

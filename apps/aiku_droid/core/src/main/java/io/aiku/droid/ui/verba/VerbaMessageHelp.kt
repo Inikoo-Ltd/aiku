@@ -3,6 +3,9 @@ package io.aiku.droid.ui.verba
 import io.aiku.droid.data.api.VerbaConversation
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaParticipant
+import io.aiku.droid.data.api.VerbaRecordSource
+import io.aiku.droid.data.api.VerbaScheduleTarget
+import io.aiku.droid.data.api.VerbaScheduledMessage
 import java.net.URI
 import java.time.Instant
 import java.time.LocalDate
@@ -53,6 +56,8 @@ enum class VerbaTextLimit(val max: Int, private val shownFrom: Int) {
     fun isShownFor(text: String): Boolean = countOf(text) >= shownFrom
 
     companion object {
+        fun of(target: VerbaScheduleTarget): VerbaTextLimit = if (target.kind == VerbaRecordSource.SLACK) Slack else Verba
+
         fun countOf(text: String): Int = text.trim().let { it.codePointCount(0, it.length) }
     }
 }
@@ -78,6 +83,8 @@ object VerbaQuickReplies {
         val mineAfter = talk.filter { it.id > other.id && it.userId == myId }
         return other.takeIf { mineAfter.all { isAcknowledgement(it.body.orEmpty()) } }
     }
+
+    fun added(draft: String, reply: String): String = if (draft.isBlank()) reply else draft.trimEnd() + " " + reply
 
     fun isAcknowledgement(body: String): Boolean = body.trim().lowercase() in acknowledgements
 }
@@ -147,11 +154,14 @@ object VerbaSchedule {
 
     fun tomorrowMorning(now: ZonedDateTime): ZonedDateTime = now.toLocalDate().plusDays(1).atTime(LocalTime.of(MORNING_HOUR, 0)).atZone(now.zone)
 
-    fun zoneOf(name: String?): ZoneId = name?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
+    fun zoneOrNull(name: String?): ZoneId? = name?.takeIf { it.isNotBlank() }?.let { runCatching { ZoneId.of(it) }.getOrNull() }
 
     fun wireOf(moment: ZonedDateTime, accountZone: ZoneId): String = moment.withZoneSameInstant(accountZone).format(wire)
 
     fun momentOf(iso: String, zone: ZoneId): ZonedDateTime? = VerbaTime.instantOf(iso)?.atZone(zone)
+
+    fun sendAtOf(item: VerbaScheduledMessage, accountZone: ZoneId): String =
+        item.sendAtLocal.ifBlank { momentOf(item.sendAt, accountZone)?.let { wireOf(it, accountZone) }.orEmpty() }
 
     fun clockOf(moment: ZonedDateTime): String = moment.format(clock)
 

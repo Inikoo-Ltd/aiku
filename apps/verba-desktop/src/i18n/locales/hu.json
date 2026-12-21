@@ -932,7 +932,6 @@
     "Until I turn it back on": "Amíg újra be nem kapcsolom",
     "Until I turn it off": "Amíg ki nem kapcsolom",
     "until you clear it": "amíg nem törli",
-    "Up to :max files in one message.": "Legfeljebb :max fájl egy üzenetben.",
     "Update checks run in installed copies of Verba only.": "A frissítések keresése csak a telepített Verba-példányokban működik.",
     "Use your aiku username and password.": "Használja az aiku felhasználónevét és jelszavát.",
     "Username": "Felhasználónév",
@@ -1273,5 +1272,12 @@
     "Automatic volume: keeps your voice at an even level": "Automatikus hangerő: egyenletes szinten tartja a hangját",
     "Messages you send here go to Slack.": "Az itt küldött üzeneteid a Slackbe kerülnek.",
     "Slack could not open this conversation. Try again in a moment.": "A Slack nem tudta megnyitni ezt a beszélgetést. Próbálja újra egy pillanat múlva.",
-    "The file did not arrive complete. Try again.": "A fájl nem érkezett meg teljesen. Próbálja újra."
+    "The file did not arrive complete. Try again.": "A fájl nem érkezett meg teljesen. Próbálja újra.",
+    "Notify and send": "Értesítés és küldés",
+    "Notify everyone?": "Mindenkit értesít?",
+    "This will notify everyone in this chat.": "Ezzel mindenkit értesít ebben a csevegésben.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Legfeljebb :max fájl egy üzenetben, ezért 1 fájl kimaradt.",
+        "other": "Legfeljebb :max fájl egy üzenetben, ezért :count fájl kimaradt."
+    }
 }

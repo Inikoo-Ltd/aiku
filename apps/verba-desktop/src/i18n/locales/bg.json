@@ -932,7 +932,6 @@
     "Until I turn it back on": "Докато не го включа отново",
     "Until I turn it off": "Докато не го изключа",
     "until you clear it": "докато не го изчистите",
-    "Up to :max files in one message.": "До :max файла в едно съобщение.",
     "Update checks run in installed copies of Verba only.": "Проверката за обновявания работи само в инсталирани копия на Verba.",
     "Use your aiku username and password.": "Използвайте потребителското си име и парола за aiku.",
     "Username": "Потребителско име",
@@ -1273,5 +1272,12 @@
     "Automatic volume: keeps your voice at an even level": "Автоматична сила на звука: поддържа гласа ви на равномерно ниво",
     "Messages you send here go to Slack.": "Съобщенията, които изпращаш тук, отиват в Slack.",
     "Slack could not open this conversation. Try again in a moment.": "Slack не успя да отвори този разговор. Опитайте отново след малко.",
-    "The file did not arrive complete. Try again.": "Файлът не пристигна цял. Опитайте отново."
+    "The file did not arrive complete. Try again.": "Файлът не пристигна цял. Опитайте отново.",
+    "Notify and send": "Известяване и изпращане",
+    "Notify everyone?": "Да се известят ли всички?",
+    "This will notify everyone in this chat.": "Това ще извести всички в този чат.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "До :max файла в едно съобщение, затова 1 файл не беше добавен.",
+        "other": "До :max файла в едно съобщение, затова :count файла не бяха добавени."
+    }
 }

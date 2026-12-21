@@ -637,6 +637,8 @@
     "Notifications paused": "Notifications paused",
     "Notifications paused until :time": "Notifications paused until :time",
     "Notifications paused until you turn them back on": "Notifications paused until you turn them back on",
+    "Notify and send": "Notify and send",
+    "Notify everyone?": "Notify everyone?",
     "now": "now",
     "Numbered list": "Numbered list",
     "Numbered list (Ctrl+Shift+7)": "Numbered list (Ctrl+Shift+7)",
@@ -1033,6 +1035,7 @@
     "This V·Desk is archived.": "This V·Desk is archived.",
     "This version of Verba is too old to keep working. Restart to update.": "This version of Verba is too old to keep working. Restart to update.",
     "This week": "This week",
+    "This will notify everyone in this chat.": "This will notify everyone in this chat.",
     "Thread": "Thread",
     "Threads": "Threads",
     "Thu": "Thu",
@@ -1073,7 +1076,6 @@
     "Until I turn it back on": "Until I turn it back on",
     "Until I turn it off": "Until I turn it off",
     "until you clear it": "until you clear it",
-    "Up to :max files in one message.": "Up to :max files in one message.",
     "Update checks run in installed copies of Verba only.": "Update checks run in installed copies of Verba only.",
     "Use your aiku username and password.": "Use your aiku username and password.",
     "Username": "Username",
@@ -1273,5 +1275,9 @@
     "messages": {
         "one": "message",
         "other": "messages"
+    },
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Up to :max files in one message, so 1 file was left out.",
+        "other": "Up to :max files in one message, so :count files were left out."
     }
 }

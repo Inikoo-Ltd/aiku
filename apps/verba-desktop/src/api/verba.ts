@@ -298,10 +298,17 @@ export interface OutgoingMessage {
     parentId?: number | null
     files?: File[]
     voice?: { file: Blob, seconds: number } | null
+    threadTs?: string | null
+    alsoToChannel?: boolean
+    notifyEveryone?: boolean
+    key?: string
 }
 
 export function sendMessage(ulid: string, outgoing: OutgoingMessage) {
     const fields = new FormData()
+    if (outgoing.key) {
+        fields.append("idempotency_key", outgoing.key)
+    }
     if (outgoing.body?.trim()) {
         fields.append("body", outgoing.body.trim())
     }
@@ -404,13 +411,13 @@ export const loadChatStats = (place: ChatPlace, range: string) => apiRequest<Cha
 
 export const loadScheduled = () => apiRequest<{ data: ScheduledMessage[] }>("GET", "verba/scheduled").then((response) => response.data)
 
-export const scheduleMessage = (ulid: string, text: string, sendAt: string, parentId?: number | null) =>
-    apiRequest<{ data: ScheduledMessage }>("POST", `verba/conversations/${ulid}/scheduled`, { text, send_at: sendAt, parent_id: parentId || undefined }).then((response) => response.data)
+export const scheduleMessage = (ulid: string, text: string, sendAt: string, parentId: number | null | undefined, key: string) =>
+    apiRequest<{ data: ScheduledMessage }>("POST", `verba/conversations/${ulid}/scheduled`, { text, send_at: sendAt, parent_id: parentId || undefined, idempotency_key: key }).then((response) => response.data)
 
 export const loadSlackMembers = (channelId: number) => apiRequest<SlackDeskMember[]>("GET", `verba/slack/${channelId}/members`)
 
-export const scheduleSlackMessage = (channelId: number, text: string, sendAt: string, notifyEveryone = false) =>
-    apiRequest<{ data: ScheduledMessage }>("POST", `verba/slack/${channelId}/scheduled`, { text, send_at: sendAt, notify_everyone: notifyEveryone || undefined }).then((response) => response.data)
+export const scheduleSlackMessage = (channelId: number, text: string, sendAt: string, options: { notifyEveryone?: boolean, threadTs?: string | null, alsoToChannel?: boolean, key: string }) =>
+    apiRequest<{ data: ScheduledMessage }>("POST", `verba/slack/${channelId}/scheduled`, { text, send_at: sendAt, notify_everyone: options.notifyEveryone || undefined, thread_ts: options.threadTs || undefined, also_to_channel: options.alsoToChannel || undefined, idempotency_key: options.key }).then((response) => response.data)
 
 export const rescheduleMessage = (id: number, sendAt: string, text?: string) =>
     apiRequest<{ data: ScheduledMessage }>("PATCH", `verba/scheduled/${id}`, { send_at: sendAt, text }).then((response) => response.data)
@@ -449,9 +456,6 @@ export const loadSlackDesks = () => apiRequest<{ data: SlackDesks }>("GET", "ver
 
 export const loadSlackMessages = (channelId: number, cursor?: string | null) =>
     apiRequest<SlackMessagePage>("GET", `verba/slack/${channelId}/messages${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`)
-
-export const sendSlackMessage = (channelId: number, text: string) =>
-    apiRequest<{ ts: string, message: SlackMessage | null }>("POST", `verba/slack/${channelId}/messages`, { text, idempotency_key: crypto.randomUUID() })
 
 export interface MyPresence {
     focus_until?: string | null
@@ -531,10 +535,10 @@ export const loadSlackVersions = (channelId: number, ts: string) => apiRequest<{
 
 export const loadOwnSlackText = (channelId: number, ts: string) => apiRequest<{ text: string }>("GET", `verba/slack/${channelId}/messages/own-text?ts=${ts}`).then((response) => response.text)
 
-export const postSlackMessage = (channelId: number, text: string, options: { threadTs?: string | null, alsoToChannel?: boolean, notifyEveryone?: boolean } = {}) =>
+export const postSlackMessage = (channelId: number, text: string, options: { threadTs?: string | null, alsoToChannel?: boolean, notifyEveryone?: boolean, key?: string } = {}) =>
     apiRequest<{ ts: string, message: SlackMessage | null }>("POST", `verba/slack/${channelId}/messages`, {
         text,
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: options.key ?? crypto.randomUUID(),
         thread_ts: options.threadTs || undefined,
         also_to_channel: options.alsoToChannel || undefined,
         notify_everyone: options.notifyEveryone || undefined,
@@ -670,11 +674,13 @@ export async function uploadSlackFile(channelId: number, file: File | Blob, name
     return apiRequest<{ file_id: string }>("POST", `verba/slack/${channelId}/files`, fields).then((response) => response.file_id)
 }
 
-export const sendSlackFiles = (channelId: number, fields: { fileIds: string[], text: string, notifyEveryone?: boolean, threadTs?: string | null }) =>
+export const asksAboutEveryone = (error: unknown) => error instanceof ApiError && error.status === 422 && !!(error.body.errors as Record<string, unknown> | undefined)?.notify_everyone
+
+export const sendSlackFiles = (channelId: number, fields: { fileIds: string[], text: string, notifyEveryone?: boolean, threadTs?: string | null, key?: string }) =>
     apiRequest<{ file_ids: string[] }>("POST", `verba/slack/${channelId}/files/send`, {
         file_ids: fields.fileIds,
         text: fields.text,
         thread_ts: fields.threadTs ?? null,
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: fields.key ?? crypto.randomUUID(),
         notify_everyone: !!fields.notifyEveryone,
     })

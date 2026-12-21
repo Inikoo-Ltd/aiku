@@ -1,4 +1,6 @@
-import { reactive } from "vue"
+import { reactive, ref } from "vue"
+import { keepEncrypted, readEncrypted } from "../session/localVault"
+import type { Message } from "../api/types"
 
 export interface HeldVoice {
     blob: Blob
@@ -6,8 +8,49 @@ export interface HeldVoice {
     url: string
 }
 
-export const drafts = new Map<string, string>()
+const SAVED_DRAFTS = "drafts"
+const SAVE_AFTER_MS = 500
+
+const texts = new Map<string, string>()
+let saveTimer: ReturnType<typeof setTimeout> | undefined
+
+export const areDraftsLoaded = ref(false)
 export const heldVoices = reactive(new Map<string, HeldVoice>())
+export const heldFiles = new Map<string, File[]>()
+export const heldReplies = new Map<string, Message>()
+
+export const draftTextOf = (chatKey: string) => texts.get(chatKey) ?? ""
+
+export function keepDraftText(chatKey: string, text: string) {
+    if (!chatKey || text === draftTextOf(chatKey)) {
+        return
+    }
+    if (text.trim()) {
+        texts.set(chatKey, text)
+    } else {
+        texts.delete(chatKey)
+    }
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(() => void keepEncrypted(SAVED_DRAFTS, Object.fromEntries(texts)).catch(() => undefined), SAVE_AFTER_MS)
+}
+
+export async function loadDrafts() {
+    const saved = await readEncrypted<Record<string, string>>(SAVED_DRAFTS).catch(() => null)
+    Object.entries(saved ?? {}).forEach(([chatKey, text]) => {
+        if (typeof text === "string" && !texts.has(chatKey)) {
+            texts.set(chatKey, text)
+        }
+    })
+    areDraftsLoaded.value = true
+}
+
+export function holdFiles(chatKey: string, files: File[]) {
+    if (files.length) {
+        heldFiles.set(chatKey, [...files])
+    } else {
+        heldFiles.delete(chatKey)
+    }
+}
 
 export function holdVoice(chatKey: string, blob: Blob, seconds: number) {
     dropHeldVoice(chatKey)
@@ -23,6 +66,10 @@ export function dropHeldVoice(chatKey: string) {
 }
 
 export function clearDrafts() {
-    drafts.clear()
+    clearTimeout(saveTimer)
+    texts.clear()
+    heldFiles.clear()
+    heldReplies.clear()
+    areDraftsLoaded.value = false
     ;[...heldVoices.keys()].forEach(dropHeldVoice)
 }

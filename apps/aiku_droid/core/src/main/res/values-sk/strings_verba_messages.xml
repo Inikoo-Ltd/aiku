@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">Opýtať sa CRM</string>
     <string name="verba_text_too_long">Príliš dlhé na odoslanie: %1$d z %2$d znakov. Skráťte ho alebo ho pošlite po častiach.</string>
     <string name="verba_text_length">%1$d z %2$d znakov. Dlhšie správy nemožno odoslať.</string>
+    <string name="verba_slack_gap">Niektoré správy sa nepodarilo preniesť zo Slack.</string>
+    <string name="verba_files_left_out">Najviac %1$d súborov v jednej správe. Vynechané: %2$d.</string>
+    <string name="verba_unsent_voice">Hlasová správa nebola odoslaná</string>
+    <string name="verba_unsent_gif">GIF nebol odoslaný</string>
+    <string name="verba_scheduled_change_text">Zmeniť text</string>
 </resources>

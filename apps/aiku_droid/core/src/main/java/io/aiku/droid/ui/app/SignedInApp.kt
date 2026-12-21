@@ -238,6 +238,7 @@ import io.aiku.droid.ui.verba.LIVE_VERBA_LIST_EVENTS
 import io.aiku.droid.ui.verba.LIVE_VERBA_COUNT_EVENTS
 import io.aiku.droid.ui.verba.LocalVerbaHub
 import io.aiku.droid.ui.verba.LocalVerbaClient
+import io.aiku.droid.ui.verba.LocalVerbaDrafts
 import io.aiku.droid.ui.verba.LocalVerbaPhonePush
 import io.aiku.droid.ui.verba.VerbaPhonePush
 import io.aiku.droid.ui.verba.VerbaCallRules
@@ -577,6 +578,7 @@ private fun WarehouseApp(
         LocalClocking provides clockingViewModel,
         LocalWorkBadges provides badgesViewModel,
         LocalVerbaClient provides container.verbaClient,
+        LocalVerbaDrafts provides container.verbaDrafts,
         LocalVerbaPhonePush provides remember(container) {
             object : VerbaPhonePush {
                 override val isOn = container.settings.isVerbaPushOn

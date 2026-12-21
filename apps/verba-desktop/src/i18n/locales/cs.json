@@ -940,7 +940,6 @@
     "Until I turn it back on": "Dokud to znovu nezapnu",
     "Until I turn it off": "Dokud to nevypnu",
     "until you clear it": "dokud ho nevymažete",
-    "Up to :max files in one message.": "Nejvýše :max souborů v jedné zprávě.",
     "Update checks run in installed copies of Verba only.": "Kontrola aktualizací funguje jen v nainstalovaných kopiích Verba.",
     "Use your aiku username and password.": "Použijte své uživatelské jméno a heslo do aiku.",
     "Username": "Uživatelské jméno",
@@ -1315,5 +1314,14 @@
     "Automatic volume: keeps your voice at an even level": "Automatická hlasitost: udržuje váš hlas na stejné úrovni",
     "Messages you send here go to Slack.": "Zprávy, které sem pošlete, jdou do Slacku.",
     "Slack could not open this conversation. Try again in a moment.": "Slack nemohl tuto konverzaci otevřít. Zkuste to za chvíli znovu.",
-    "The file did not arrive complete. Try again.": "Soubor nedorazil celý. Zkuste to znovu."
+    "The file did not arrive complete. Try again.": "Soubor nedorazil celý. Zkuste to znovu.",
+    "Notify and send": "Upozornit a odeslat",
+    "Notify everyone?": "Upozornit všechny?",
+    "This will notify everyone in this chat.": "Tímto upozorníte všechny v tomto chatu.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Nejvýše :max souborů v jedné zprávě, proto byl 1 soubor vynechán.",
+        "few": "Nejvýše :max souborů v jedné zprávě, proto byly :count soubory vynechány.",
+        "many": "Nejvýše :max souborů v jedné zprávě, proto bylo :count souboru vynecháno.",
+        "other": "Nejvýše :max souborů v jedné zprávě, proto bylo :count souborů vynecháno."
+    }
 }

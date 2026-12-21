@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">CRM से पूछें</string>
     <string name="verba_text_too_long">भेजने के लिए बहुत लंबा: %2$d में से %1$d अक्षर। इसे छोटा करें या हिस्सों में भेजें।</string>
     <string name="verba_text_length">%2$d में से %1$d अक्षर। इससे लंबे संदेश नहीं भेजे जा सकते।</string>
+    <string name="verba_slack_gap">यहां के कुछ संदेश Slack से नहीं लाए जा सके।</string>
+    <string name="verba_files_left_out">एक संदेश में अधिकतम %1$d फ़ाइलें। छोड़ी गईं: %2$d।</string>
+    <string name="verba_unsent_voice">वॉइस नोट नहीं भेजा गया</string>
+    <string name="verba_unsent_gif">GIF नहीं भेजा गया</string>
+    <string name="verba_scheduled_change_text">टेक्स्ट बदलें</string>
 </resources>

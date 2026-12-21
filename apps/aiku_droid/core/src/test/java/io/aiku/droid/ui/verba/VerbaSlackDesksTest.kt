@@ -1,5 +1,6 @@
 package io.aiku.droid.ui.verba
 
+import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaByteRange
 import io.aiku.droid.data.api.VerbaChunks
 import io.aiku.droid.data.api.VerbaDetachPreview
@@ -253,5 +254,80 @@ class VerbaSlackDesksTest {
         assertTrue(VerbaSlackFocus.needsOlder("1700000001.0", shown, hasOlder = true))
         assertFalse(VerbaSlackFocus.needsOlder("1700000010.0", shown, hasOlder = true))
         assertFalse(VerbaSlackFocus.needsOlder("1700000001.0", shown, hasOlder = false))
+    }
+
+    @Test
+    fun `a chosen name is only replaced where the whole name stands`() {
+        val ana = VerbaSlackMentionable(id = "U1", label = "Ana")
+        val anaLopez = VerbaSlackMentionable(id = "U2", label = "Ana Lopez")
+
+        assertEquals("\uE000@U1\uE000, \uE000@U2\uE000 and @Anabel", VerbaSlackMentions.encode("@Ana, @Ana Lopez and @Anabel", listOf(ana, anaLopez)))
+    }
+
+    @Test
+    fun `everyone is asked about before sending, unless the person already said yes`() {
+        val parcel = VerbaParcel(key = "k", text = "@here lunch", mentioned = listOf(VerbaSlackMentionable("!here", "here")))
+
+        assertEquals(VerbaDelivery.AsksEveryone, VerbaSlackLimits(memberCount = 12).objectionTo(parcel))
+        assertEquals(VerbaDelivery.AsksEveryone, VerbaSlackLimits().objectionTo(parcel))
+        assertNull(VerbaSlackLimits(memberCount = 6).objectionTo(parcel))
+        assertNull(VerbaSlackLimits(memberCount = 12).objectionTo(parcel.copy(isNotifyingEveryone = true)))
+        assertNull(VerbaSlackLimits(memberCount = 12).objectionTo(parcel.copy(mentioned = emptyList())))
+    }
+
+    @Test
+    fun `aiku's refusal about notify everyone asks the question, any other gives its reason`() {
+        assertEquals(VerbaDelivery.AsksEveryone, VerbaDelivery.of(GoodsOutResult.Invalid("Confirm", mapOf("notify_everyone" to listOf("Confirm")))))
+        assertEquals(VerbaDelivery.Refused("Closed"), VerbaDelivery.of(GoodsOutResult.Invalid("Invalid", mapOf("slack" to listOf("Closed")))))
+        assertEquals(VerbaDelivery.Refused(null), VerbaDelivery.of(GoodsOutResult.Unreachable))
+    }
+
+    @Test
+    fun `an edited Slack message shows names and sends back Slack's own codes`() {
+        val stored = "Hi <@U1>, see <#C9> &amp; <https://aiku.io|aiku> <!here> *now* <@U7>"
+        val box = VerbaSlackEdits.boxOf(stored, mapOf("U1" to "Ana Lopez", "C9" to "returns"))
+
+        assertEquals("Hi @Ana Lopez, see #returns & <https://aiku.io|aiku> @here *now* <@U7>", box.text)
+        assertEquals(
+            "Hi <@U1>, see <#C9> & <https://aiku.io|aiku> <!here> *now* <@U7> \uE000@U2\uE000",
+            VerbaSlackEdits.slackTextOf(box.text + " @Budi", box.codes, listOf(VerbaSlackMentionable("U2", "Budi"))),
+        )
+    }
+
+    @Test
+    fun `a name someone typed by hand never becomes a mention through an edit`() {
+        val box = VerbaSlackEdits.boxOf("@Ana wrote to <@U1>", mapOf("U1" to "Ana"))
+
+        assertEquals("@Ana wrote to <@U1>", box.text)
+        assertEquals("@Ana wrote to <@U1>", VerbaSlackEdits.slackTextOf(box.text, box.codes, emptyList()))
+    }
+
+    @Test
+    fun `names for an edit come from the message and the people of the channel`() {
+        val message = VerbaJson.json.decodeFromString<VerbaSlackMessage>(
+            """{"id":1,"ts":"1.1","nodes":[{"type":"paragraph","children":[{"type":"user","id":"U1","name":"Ana"},{"type":"channel","id":"C9","name":"returns"},{"type":"emoji","name":"wave"}]}]}""",
+        )
+
+        assertEquals(mapOf("U1" to "Ana", "C9" to "returns", "U2" to "Budi"), VerbaSlackEdits.namesOf(message, listOf(VerbaSlackMentionable("U2", "Budi"))))
+    }
+
+    @Test
+    fun `a message that is only a GIF address shows the picture`() {
+        fun urlOf(children: String) = VerbaSlackGif.urlOf(VerbaJson.json.parseToJsonElement("""[{"type":"paragraph","children":[$children]}]"""))
+        val gif = """{"type":"link","url":"https://static.klipy.com/a/b.gif","text":"https://static.klipy.com/a/b.gif"}"""
+
+        assertEquals("https://static.klipy.com/a/b.gif", urlOf(gif))
+        assertNull(urlOf("""$gif,{"type":"text","text":" look"}"""))
+        assertNull(urlOf("""{"type":"link","url":"https://example.com/b.gif","text":"b"}"""))
+        assertNull(VerbaSlackGif.urlOf(null))
+    }
+
+    @Test
+    fun `Slack messages that could not be brought over become a gap in a direct chat`() {
+        val gap = VerbaJson.json.decodeFromString<VerbaSlackMessage>("""{"id":5,"ts":"1.1","is_gap":true,"nodes":[]}""")
+
+        assertTrue(gap.isGap)
+        assertTrue(VerbaDirectSlackRules.asMessage(gap, "c", me)!!.isGap)
+        assertFalse(VerbaSlackMessage(id = 1).isGap)
     }
 }

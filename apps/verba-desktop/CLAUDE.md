@@ -101,6 +101,15 @@ aiku decides whether a new message in a direct chat (or a V·Desk connected to S
 - While the route is unknown, or when Slack refuses, the message stays unsent with the reason. Never send it to Verba instead.
 - A reply to a Verba message stays in Verba.
 
+## Writing a message
+
+The decisions are M1 to M20 in `../../.ai/rules/verba-platforms.md`. Where they live here:
+
+- Dates sent to or picked for aiku go through `src/state/localTime.ts`, which works in the account's time zone. Never use `getHours()` or a plain `new Date(input)` for Send later or reminders.
+- Unsent text, files, replies and voice notes are kept per chat in `src/state/drafts.ts`. The text is also saved encrypted on the device and goes at sign-out with the rest of the vault.
+- `postToSlackChannel` is the only place that writes a message to Slack, threads included. The caller gives it the message's `key` and keeps it for a retry. Messages kept in Verba and Send later send a key too (`src/state/messageKeys.ts`).
+- @here and @channel count only as tokens chosen from the list (`src/state/slackMentions.ts`); `EveryoneConfirmDialog` asks before `notify_everyone` is sent.
+
 ## Conventions
 
 - No code comments; clear code instead.

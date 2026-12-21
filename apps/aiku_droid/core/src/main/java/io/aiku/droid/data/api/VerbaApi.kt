@@ -227,6 +227,7 @@ suspend fun VerbaClient.sendMessage(ulid: String, outgoing: VerbaOutgoing, onPro
         sentBefore += video.sizeBytes ?: 0L
     }
     val fields = buildList {
+        add("idempotency_key" to outgoing.idempotencyKey)
         outgoing.body?.takeIf { it.isNotBlank() }?.let { add("body" to it) }
         outgoing.parentId?.let { add("parent_id" to it.toString()) }
         outgoing.voiceSeconds?.let { add("voice_duration" to it.toString()) }
@@ -277,10 +278,17 @@ suspend fun VerbaClient.openContext(contextType: String, contextId: Long, audien
 suspend fun VerbaClient.slackMessages(channelId: Long, cursor: String? = null): GoodsOutResult<VerbaSlackMessages> =
     getAs("slack/$channelId/messages", listOfNotNull(cursor?.let { "cursor" to it }))
 
-suspend fun VerbaClient.sendSlackMessage(channelId: Long, text: String, threadTs: String? = null, isAlsoToChannel: Boolean = false, isNotifyingEveryone: Boolean = false): GoodsOutResult<Unit> =
+suspend fun VerbaClient.sendSlackMessage(
+    channelId: Long,
+    text: String,
+    idempotencyKey: String,
+    threadTs: String? = null,
+    isAlsoToChannel: Boolean = false,
+    isNotifyingEveryone: Boolean = false,
+): GoodsOutResult<Unit> =
     send("slack/$channelId/messages", buildJsonObject {
         put("text", text)
-        put("idempotency_key", java.util.UUID.randomUUID().toString())
+        put("idempotency_key", idempotencyKey)
         if (isNotifyingEveryone) {
             put("notify_everyone", true)
         }

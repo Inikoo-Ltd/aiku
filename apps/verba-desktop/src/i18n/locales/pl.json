@@ -940,7 +940,6 @@
     "Until I turn it back on": "Do czasu ponownego włączenia",
     "Until I turn it off": "Do czasu wyłączenia",
     "until you clear it": "do czasu wyczyszczenia",
-    "Up to :max files in one message.": "Maksymalnie :max plików w jednej wiadomości.",
     "Update checks run in installed copies of Verba only.": "Sprawdzanie aktualizacji działa tylko w zainstalowanych kopiach Verba.",
     "Use your aiku username and password.": "Użyj swojej nazwy użytkownika i hasła do aiku.",
     "Username": "Nazwa użytkownika",
@@ -1315,5 +1314,14 @@
     "Automatic volume: keeps your voice at an even level": "Automatyczna głośność: utrzymuje głos na równym poziomie",
     "Messages you send here go to Slack.": "Wiadomości, które tu wyślesz, trafiają do Slacka.",
     "Slack could not open this conversation. Try again in a moment.": "Slack nie mógł otworzyć tej rozmowy. Spróbuj ponownie za chwilę.",
-    "The file did not arrive complete. Try again.": "Plik nie dotarł w całości. Spróbuj ponownie."
+    "The file did not arrive complete. Try again.": "Plik nie dotarł w całości. Spróbuj ponownie.",
+    "Notify and send": "Powiadom i wyślij",
+    "Notify everyone?": "Powiadomić wszystkich?",
+    "This will notify everyone in this chat.": "Spowoduje to powiadomienie wszystkich na tym czacie.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Maksymalnie :max plików w jednej wiadomości, więc pominięto 1 plik.",
+        "few": "Maksymalnie :max plików w jednej wiadomości, więc pominięto :count pliki.",
+        "many": "Maksymalnie :max plików w jednej wiadomości, więc pominięto :count plików.",
+        "other": "Maksymalnie :max plików w jednej wiadomości, więc pominięto :count pliku."
+    }
 }

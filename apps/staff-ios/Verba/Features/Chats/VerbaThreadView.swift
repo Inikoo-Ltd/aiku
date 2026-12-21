@@ -7,9 +7,9 @@ struct VerbaThreadView: View {
     @Environment(AppRouter.self) private var router
     @Environment(VerbaTabs.self) private var tabs
     @Environment(ToastCenter.self) private var toasts
-    @State private var draft = ""
-    @State private var alsoSendToChannel = false
-    @State private var actionsMessage: VerbaMessage?
+    @State private var work = VerbaUnsentWork()
+    @State private var noQuote: VerbaQuote?
+    @State private var sheet: VerbaThreadSheet?
     @State private var showsOriginal: Set<Int> = []
     @State private var isLoadingMore = false
     @FocusState private var isComposing: Bool
@@ -37,7 +37,19 @@ struct VerbaThreadView: View {
             }
         }
         .task {
+            if work.isEmpty {
+                work = store.unsentWork(in: place)
+            }
             await store.loadThread(of: messageID, in: chatID)
+        }
+        .onChange(of: work) { _, now in
+            store.keepUnsentWork(now, in: place)
+        }
+        .onChange(of: store.everyoneQuestion, initial: true) { _, question in
+            if let question, question.chatID == chatID, question.threadID == messageID {
+                sheet = .notifyEveryone(.retry(question.messageID))
+                store.everyoneQuestion = nil
+            }
         }
         .verbaLiveReload(on: deskLiveChannels, events: VerbaLiveEvent.desk, matching: { VerbaLiveEvent.isAbout(store.chat(chatID), $0) }) {
             await store.loadThread(of: messageID, in: chatID)
@@ -47,32 +59,76 @@ struct VerbaThreadView: View {
                 toasts.show(problem.text, tone: .danger)
             }
         }
-        .verbaSheet(item: $actionsMessage) { message in
+        .verbaSheet(item: $sheet) { current in
+            sheetContent(current)
+        }
+    }
+
+    private var place: VerbaWritingPlace {
+        .thread(chatID: chatID, messageID: messageID)
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ current: VerbaThreadSheet) -> some View {
+        switch current {
+        case .actions(let message):
             VerbaMessageActions(
                 message: message,
                 hasTranslation: message.translation != nil,
                 showsOriginal: showsOriginal.contains(message.id) == VerbaSettings.shared.translatesMessages,
                 onReact: { emoji in
                     react(emoji, on: message)
-                    actionsMessage = nil
+                    sheet = nil
                 },
                 onReply: {
-                    actionsMessage = nil
+                    sheet = nil
                     isComposing = true
                 },
                 onCopy: {
                     UIPasteboard.general.string = message.body
-                    actionsMessage = nil
+                    sheet = nil
                     toasts.show("Copied")
                 },
                 onTranslate: {
                     toggleOriginal(message.id)
-                    actionsMessage = nil
+                    sheet = nil
                 },
-                onDismiss: { actionsMessage = nil },
+                onDismiss: { sheet = nil },
                 onRemind: { date in remind(about: message, at: date) },
                 isThreadReply: true
             )
+        case .attach:
+            VerbaAttachSheet(room: store.fileCountLimit(in: chatID, parentID: messageID) - work.files.count) { files, leftOut in
+                sheet = nil
+                if let problem = store.attach(files, leftOut: leftOut, to: &work, in: chatID, parentID: messageID) {
+                    toasts.show(problem, tone: .warn)
+                } else if VerbaSettings.shared.sendsFilesOnDrop {
+                    sendReply()
+                }
+            }
+        case .emoji:
+            VerbaEmojiPickerSheet { emoji in
+                work.text += emoji
+                sheet = nil
+            }
+        case .gif:
+            VerbaGifPickerSheet { gif in
+                sheet = nil
+                send(VerbaOutgoing(gifURL: gif.url))
+            }
+        case .sendLater:
+            VerbaSendLaterSheet(chatID: chatID, onPick: { date in schedule(at: date) }, onShowScheduled: { sheet = .scheduled })
+        case .scheduled:
+            VerbaScheduledMessagesSheet(onChangeTime: { sheet = .changeTime($0) }, onChangeText: { sheet = .changeScheduledText($0) }, onClose: { sheet = nil })
+        case .changeTime(let id):
+            VerbaSendLaterSheet(chatID: chatID, title: "Change time", changingID: id, onPick: { date in
+                sheet = .scheduled
+                Task { await store.reschedule(id, to: date) }
+            })
+        case .changeScheduledText(let id):
+            VerbaScheduledTextSheet(id: id, onClose: { sheet = .scheduled })
+        case .notifyEveryone(let step):
+            VerbaNotifyEveryoneSheet(onConfirm: { notifyEveryone(step) }, onClose: { sheet = nil })
         }
     }
 
@@ -147,7 +203,7 @@ struct VerbaThreadView: View {
             onToggleOriginal: { toggleOriginal(message.id) },
             onReact: { emoji in react(emoji, on: message) },
             onApprove: { approve in store.decideApproval(of: message.id, in: chatID, approve: approve) },
-            onLongPress: { actionsMessage = message },
+            onLongPress: { sheet = .actions(message) },
             onOpenProfile: { tabs.showProfile(message.authorID) },
             onAlertAction: { action in
                 switch action {
@@ -197,23 +253,15 @@ struct VerbaThreadView: View {
     }
 
     private var composer: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            TextField(L10n.text("Reply…"), text: $draft, axis: .vertical)
-                .font(.system(size: 15))
-                .lineLimit(2...5)
-                .focused($isComposing)
-                .padding(10)
-                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(isComposing ? VerbaColor.accent : VerbaColor.lineStrong))
-                .accessibilityIdentifier("verba.thread.reply")
-            HStack(spacing: 10) {
-                if isDeskThread {
+        VStack(alignment: .leading, spacing: 0) {
+            if isDeskThread, work.files.isEmpty {
                 Button {
-                    alsoSendToChannel.toggle()
+                    work.alsoToChannel.toggle()
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: alsoSendToChannel ? "checkmark.square.fill" : "square")
+                        Image(systemName: work.alsoToChannel ? "checkmark.square.fill" : "square")
                             .font(.system(size: 18))
-                            .foregroundStyle(alsoSendToChannel ? VerbaColor.primary : VerbaColor.muted)
+                            .foregroundStyle(work.alsoToChannel ? VerbaColor.primary : VerbaColor.muted)
                         Text("Also send to channel")
                             .font(.system(size: 14))
                             .foregroundStyle(VerbaColor.text)
@@ -222,23 +270,41 @@ struct VerbaThreadView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityAddTraits(alsoSendToChannel ? .isSelected : [])
-                }
-                Spacer(minLength: 0)
-                VerbaPrimaryButton(title: "Reply", isCompact: true) {
-                    sendReply()
-                }
-                .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .opacity(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.5 : 1)
-                .accessibilityIdentifier("verba.thread.send")
+                .accessibilityAddTraits(work.alsoToChannel ? .isSelected : [])
+                .padding(.horizontal, 16)
+            }
+            VerbaComposer(
+                placeholder: L10n.text("Reply…"),
+                draft: $work.text,
+                replyingTo: $noQuote,
+                isFocused: $isComposing,
+                onSendLater: openSendLater,
+                onAttach: { sheet = .attach },
+                onEmoji: { sheet = .emoji },
+                onGif: { sheet = .gif },
+                mentionCandidates: mentionCandidates,
+                pendingFiles: $work.files,
+                onSendVoice: { voice in send(VerbaOutgoing(voice: voice)) },
+                slackPeople: store.mentionables(in: chatID, parentID: messageID),
+                chosenMentions: $work.mentions,
+                textLimit: textLimit,
+                fileLimit: store.fileCountLimit(in: chatID, parentID: messageID)
+            ) {
+                sendReply()
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.top, 10)
-        .padding(.bottom, 8)
         .overlay(alignment: .top) {
             Rectangle().fill(VerbaColor.line).frame(height: 1)
         }
+    }
+
+    private var textLimit: VerbaTextLimit {
+        store.textLimit(in: chatID, parentID: messageID)
+    }
+
+    private var mentionCandidates: [VerbaPerson] {
+        let memberIDs = store.chat(chatID)?.memberIDs ?? []
+        return (memberIDs.isEmpty ? store.people.map(\.id) : memberIDs).compactMap(store.person)
     }
 
     private func loadMoreReplies() {
@@ -251,7 +317,7 @@ struct VerbaThreadView: View {
     }
 
     private func remind(about message: VerbaMessage, at date: Date) {
-        actionsMessage = nil
+        sheet = nil
         Task {
             if let problem = await store.remind(about: message.id, in: chatID, at: date) {
                 toasts.show(problem, tone: .danger)
@@ -261,10 +327,70 @@ struct VerbaThreadView: View {
         }
     }
 
-    private func sendReply() {
-        store.reply(draft, to: messageID, in: chatID, alsoSendToChannel: alsoSendToChannel)
-        draft = ""
-        alsoSendToChannel = false
+    private func sendReply(notifiesEveryone: Bool = false) {
+        guard !textLimit.isTooLong(work.text) else { return }
+        if let problem = store.filesProblem(work.files, in: chatID, parentID: messageID) {
+            toasts.show(problem, tone: .warn)
+            return
+        }
+        let outgoing = VerbaOutgoing(work, notifiesEveryone: notifiesEveryone)
+        guard !outgoing.isEmpty else { return }
+        if !notifiesEveryone, store.asksEveryone(outgoing, in: chatID, parentID: messageID) {
+            sheet = .notifyEveryone(.send)
+            return
+        }
+        if send(outgoing) {
+            work = VerbaUnsentWork()
+        }
+    }
+
+    @discardableResult
+    private func send(_ outgoing: VerbaOutgoing) -> Bool {
+        guard store.reply(outgoing, to: messageID, in: chatID) else {
+            toasts.show(L10n.text("The message was not sent."), tone: .danger)
+            return false
+        }
+        return true
+    }
+
+    private func openSendLater() {
+        guard work.hasText else {
+            sheet = .scheduled
+            return
+        }
+        guard work.files.isEmpty else {
+            toasts.show(L10n.text("Files cannot be scheduled yet, only text."), tone: .warn)
+            return
+        }
+        guard !textLimit.isTooLong(work.text) else { return }
+        sheet = .sendLater
+    }
+
+    private func schedule(at date: Date, notifiesEveryone: Bool = false) {
+        let scheduled = work
+        sheet = nil
+        Task {
+            switch await store.schedule(VerbaOutgoing(scheduled, notifiesEveryone: notifiesEveryone), to: chatID, at: date, threadID: messageID) {
+            case .done:
+                if work == scheduled {
+                    work = VerbaUnsentWork()
+                }
+                toasts.show(L10n.format("Scheduled for %@.", VerbaSchedule.label(date)))
+            case .asksEveryone:
+                sheet = .notifyEveryone(.schedule(date))
+            case .refused(let reason):
+                toasts.show(reason, tone: .danger)
+            }
+        }
+    }
+
+    private func notifyEveryone(_ step: VerbaEveryoneStep) {
+        sheet = nil
+        switch step {
+        case .send: sendReply(notifiesEveryone: true)
+        case .schedule(let date): schedule(at: date, notifiesEveryone: true)
+        case .retry(let replyID): store.retryReply(replyID, to: messageID, in: chatID, notifiesEveryone: true)
+        }
     }
 
     private func react(_ emoji: String, on message: VerbaMessage) {
@@ -288,6 +414,32 @@ struct VerbaThreadView: View {
             showsOriginal.remove(id)
         } else {
             showsOriginal.insert(id)
+        }
+    }
+}
+
+enum VerbaThreadSheet: Identifiable {
+    case actions(VerbaMessage)
+    case attach
+    case emoji
+    case gif
+    case sendLater
+    case scheduled
+    case changeTime(Int)
+    case changeScheduledText(Int)
+    case notifyEveryone(VerbaEveryoneStep)
+
+    var id: String {
+        switch self {
+        case .actions(let message): "actions-\(message.id)"
+        case .attach: "attach"
+        case .emoji: "emoji"
+        case .gif: "gif"
+        case .sendLater: "sendLater"
+        case .scheduled: "scheduled"
+        case .changeTime(let id): "changeTime-\(id)"
+        case .changeScheduledText(let id): "changeScheduledText-\(id)"
+        case .notifyEveryone: "notifyEveryone"
         }
     }
 }

@@ -940,7 +940,6 @@
     "Until I turn it back on": "Dokler ga ne vklopim znova",
     "Until I turn it off": "Dokler ga ne izklopim",
     "until you clear it": "dokler ga ne počistite",
-    "Up to :max files in one message.": "Do :max datotek v enem sporočilu.",
     "Update checks run in installed copies of Verba only.": "Preverjanje posodobitev deluje samo v nameščenih kopijah aplikacije Verba.",
     "Use your aiku username and password.": "Uporabite svoje uporabniško ime in geslo za aiku.",
     "Username": "Uporabniško ime",
@@ -1315,5 +1314,14 @@
     "Automatic volume: keeps your voice at an even level": "Samodejna glasnost: ohranja vaš glas na enakomerni ravni",
     "Messages you send here go to Slack.": "Sporočila, ki jih pošljete tukaj, gredo v Slack.",
     "Slack could not open this conversation. Try again in a moment.": "Slack ni mogel odpreti tega pogovora. Poskusite znova čez trenutek.",
-    "The file did not arrive complete. Try again.": "Datoteka ni prispela v celoti. Poskusite znova."
+    "The file did not arrive complete. Try again.": "Datoteka ni prispela v celoti. Poskusite znova.",
+    "Notify and send": "Obvesti in pošlji",
+    "Notify everyone?": "Obvestim vse?",
+    "This will notify everyone in this chat.": "S tem boste obvestili vse v tem klepetu.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Do :max datotek v enem sporočilu, zato je bila :count datoteka izpuščena.",
+        "two": "Do :max datotek v enem sporočilu, zato sta bili :count datoteki izpuščeni.",
+        "few": "Do :max datotek v enem sporočilu, zato so bile :count datoteke izpuščene.",
+        "other": "Do :max datotek v enem sporočilu, zato je bilo :count datotek izpuščenih."
+    }
 }

@@ -30,6 +30,7 @@ final class StaffChatStore {
         }
     }
 
+    @ObservationIgnored private var sendAttempt: (body: String, key: String)?
     @ObservationIgnored private let service: StaffChatService
     @ObservationIgnored private let sleep: @Sendable (Duration) async throws -> Void
     @ObservationIgnored private let isLive: @MainActor () -> Bool
@@ -136,11 +137,14 @@ final class StaffChatStore {
     func send() async {
         guard let ulid = conversation?.ulid, canSend else { return }
         let body = trimmedDraft
+        let key = sendAttempt.flatMap { $0.body == body ? $0.key : nil } ?? UUID().uuidString
+        sendAttempt = (body, key)
         isSending = true
         sendError = nil
         defer { isSending = false }
         do {
-            let sent = try await service.send(ulid, body)
+            let sent = try await service.send(ulid, body, key)
+            sendAttempt = nil
             messages = Self.merged(messages, [sent])
             draft = ""
         } catch APIError.unauthorized {

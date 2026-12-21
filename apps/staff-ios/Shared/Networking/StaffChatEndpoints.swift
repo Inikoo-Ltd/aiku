@@ -121,6 +121,7 @@ enum StaffChatPageQuery: Equatable, Sendable {
 
 struct StaffChatSendBody: Encodable, Equatable, Sendable {
     let body: String
+    var idempotencyKey: String?
 }
 
 extension Endpoint {
@@ -132,8 +133,8 @@ extension Endpoint {
         Endpoint(path: "mobile/chat/\(ulid)/messages", queryItems: query.queryItems)
     }
 
-    static func sendStaffChatMessage(ulid: String, body: String) -> Endpoint {
-        .jsonBody("mobile/chat/\(ulid)/messages", method: .post, StaffChatSendBody(body: body))
+    static func sendStaffChatMessage(ulid: String, body: String, idempotencyKey: String? = nil) -> Endpoint {
+        .jsonBody("mobile/chat/\(ulid)/messages", method: .post, StaffChatSendBody(body: body, idempotencyKey: idempotencyKey))
     }
 }
 
@@ -146,7 +147,7 @@ extension APIClient {
         try await send(.staffChatMessages(ulid: ulid, query: query), as: StaffChatMessagePage.self)
     }
 
-    func sendStaffChatMessage(ulid: String, body: String) async throws -> StaffChatMessage {
-        try await send(.sendStaffChatMessage(ulid: ulid, body: body), as: DataEnvelope<StaffChatMessage>.self).value
+    func sendStaffChatMessage(ulid: String, body: String, idempotencyKey: String) async throws -> StaffChatMessage {
+        try await send(.sendStaffChatMessage(ulid: ulid, body: body, idempotencyKey: idempotencyKey), as: DataEnvelope<StaffChatMessage>.self).value
     }
 }

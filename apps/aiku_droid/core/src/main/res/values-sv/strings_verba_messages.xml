@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">Fråga CRM</string>
     <string name="verba_text_too_long">För långt för att skicka: %1$d av %2$d tecken. Korta ner det eller skicka det i delar.</string>
     <string name="verba_text_length">%1$d av %2$d tecken. Längre meddelanden kan inte skickas.</string>
+    <string name="verba_slack_gap">Vissa meddelanden här kunde inte föras över från Slack.</string>
+    <string name="verba_files_left_out">Upp till %1$d filer i ett meddelande. Utelämnade: %2$d.</string>
+    <string name="verba_unsent_voice">Röstmeddelandet skickades inte</string>
+    <string name="verba_unsent_gif">GIF:en skickades inte</string>
+    <string name="verba_scheduled_change_text">Ändra text</string>
 </resources>

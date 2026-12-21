@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
+import { createMessageKey } from "../state/messageKeys"
+import { EveryoneConfirmNeeded, needsEveryoneConfirm } from "../state/slackMentions"
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from "vue"
 import { entryForCode, findEmoji, loadEmoji, preloadEmojiWhenIdle, withTone, type EmojiEntry } from "../state/emojiData"
 import { emojiPreferences, loadEmojiPreferences, rememberEmoji } from "../state/emojiPreferences"
@@ -8,15 +9,16 @@ import { fileTypeOf } from "../state/fileTypes"
 import { openPreview, previewKindOf, type PreviewKind } from "../state/preview"
 import { looksLikeWebAddress } from "../state/linkMarkup"
 import RichMessageBox, { type BoxFormat } from "./RichMessageBox.vue"
-import { firstProblemOf, polishText, postSlackMessage, scheduleMessage, scheduleSlackMessage, searchSlackPeople, sendSlackFiles, uploadSlackFile } from "../api/verba"
+import { asksAboutEveryone, firstProblemOf, polishText, scheduleMessage, scheduleSlackMessage, searchSlackPeople } from "../api/verba"
 import { describeDay, describeHour, inAnHour, serverDateTime, tomorrowAtNine } from "../state/localTime"
 import { plainTextOf } from "../state/messageText"
 import { quickRepliesFor } from "../state/quickReplies"
-import { activeConversation, announceTyping, avatarUrlOf, goesToSlack, sendToActiveChat, slackChannelForSending, slackTextOf, verba, personName } from "../state/verba"
+import { activeConversation, announceTyping, avatarUrlOf, goesToSlack, postToSlackChannel, sendToActiveChat, slackChannelForSending, slackTextOf, verba, personName } from "../state/verba"
 import PersonAvatar from "./PersonAvatar.vue"
 import { faAt, faBold, faBracketsCurly, faCalendarAlt, faChevronDown, faClock, faCode, faItalic, faLink, faList, faListOl, faListUl, faMicrophone, faPaperPlane, faPlus, faQuoteRight, faSmile, faPlaySolid, faStrikethrough, faTimes } from "../icons"
 import EmojiGlyph from "./EmojiGlyph.vue"
 import EmojiPicker from "./EmojiPicker.vue"
+import EveryoneConfirmDialog from "./EveryoneConfirmDialog.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import GifPicker from "./GifPicker.vue"
@@ -24,7 +26,7 @@ import LinkDialog from "./LinkDialog.vue"
 import ScheduledDialog from "./ScheduledDialog.vue"
 import TimeDialog from "./TimeDialog.vue"
 import { localeTag, t, tp } from "../i18n"
-import { drafts, dropHeldVoice, heldVoices, holdVoice } from "../state/drafts"
+import { areDraftsLoaded, draftTextOf, dropHeldVoice, heldFiles, heldVoices, holdFiles, holdVoice, keepDraftText } from "../state/drafts"
 import { devicePreferences } from "../desktop/desktop"
 import VoicePlayer from "./VoicePlayer.vue"
 
@@ -32,7 +34,8 @@ const props = defineProps<{ placeholder: string, writeBlockedReason?: string | n
 const emit = defineEmits<{ threadSent: [] }>()
 const alsoToChannel = ref(false)
 
-const MAX_FILES = 5
+const VERBA_MAX_FILES = 5
+const SLACK_MAX_FILES = 10
 const MAX_FILE_BYTES = 25 * 1024 * 1024
 const MAX_VIDEO_BYTES = 100 * 1024 * 1024
 const VERBA_MAX_CHARACTERS = 5000
@@ -171,7 +174,7 @@ const hasSlackLimit = computed(() => !isVerba.value || (goesToSlack(activeConver
 const canSchedule = computed(() => {
     const target = verba.active
     if (props.threadTs) {
-        return false
+        return threadChannelId.value !== null && !props.writeBlockedReason
     }
     if (target?.kind === "verba") {
         return true
@@ -197,13 +200,40 @@ watch(targetKey, (key, previousKey) => {
         stopRecording(false)
     }
     if (previousKey) {
-        drafts.set(previousKey, draft.value)
+        keepDraftText(previousKey, draft.value)
+        holdFiles(previousKey, files.value)
     }
-    draft.value = drafts.get(key) ?? ""
-    files.value = []
+    draft.value = draftTextOf(key)
+    files.value = heldFiles.get(key) ?? []
     problem.value = null
     openPanel.value = null
 })
+
+draft.value = draftTextOf(targetKey.value)
+files.value = heldFiles.get(targetKey.value) ?? []
+
+watch(draft, (text) => keepDraftText(targetKey.value, text), { flush: "sync" })
+watch(areDraftsLoaded, () => {
+    if (!draft.value) {
+        draft.value = draftTextOf(targetKey.value)
+    }
+})
+onBeforeUnmount(() => holdFiles(targetKey.value, files.value))
+
+const slackWrite = computed(() => {
+    if (threadChannelId.value !== null || verba.active?.kind === "slack") {
+        const channelId = threadChannelId.value ?? (verba.active?.kind === "slack" ? verba.active.id : 0)
+        const write = verba.slackHeaders[channelId]?.write
+        return { memberCount: verba.slackHeaders[channelId]?.member_count ?? write?.member_count ?? null, maxFileBytes: write?.max_file_bytes ? Math.max(write.max_file_bytes, write.max_large_file_bytes ?? 0) : null }
+    }
+    return hasSlackLimit.value && activeConversation.value ? verba.directRoutes[activeConversation.value.ulid] ?? null : null
+})
+const maxFiles = computed(() => (hasSlackLimit.value ? SLACK_MAX_FILES : VERBA_MAX_FILES))
+
+function useQuickReply(reply: string) {
+    draft.value = [draft.value.trimEnd(), reply].filter(Boolean).join(" ")
+    void nextTick(() => box.value?.focus())
+}
 
 const quickReplies = computed(() => {
     const target = verba.active
@@ -247,18 +277,17 @@ const mentionChoices = computed<{ id: number | string, name: string, handle: str
     const inChat = conversation.participants
         .filter((participant) => participant.id !== verba.myId && participant.handle && matches(participant.name, participant.handle, participant.id))
         .map((participant) => ({ id: participant.id, name: personName(participant.id, participant.name), handle: participant.handle! }))
+    const everyone = goesToSlack(conversation) && conversation.type !== "dm" && !verba.replyTo
+        ? EVERYONE_MENTIONS.filter((choice) => choice.name.startsWith(wanted)).map((choice) => ({ id: choice.slack_id, name: choice.name, handle: choice.name }))
+        : []
     const inChatIds = new Set(conversation.participants.map((participant) => participant.id))
     const others = wanted
         ? verba.coworkers
             .filter((coworker) => coworker.id !== verba.myId && !coworker.is_bot && coworker.handle && !inChatIds.has(coworker.id) && matches(coworker.name, coworker.handle, coworker.id))
             .map((coworker) => ({ id: coworker.id, name: personName(coworker.id, coworker.name), handle: coworker.handle!, detail: coworker.employer?.name ?? undefined }))
         : []
-    return [...inChat, ...others].slice(0, 7)
+    return [...everyone, ...inChat, ...others].slice(0, 7)
 })
-
-function withSlackMentions(body: string): string {
-    return markEveryoneMentions(body)
-}
 
 function insertAtCaret(text: string) {
     if (box.value) {
@@ -364,17 +393,21 @@ function labelOf(id: string): string {
 
 function addFiles(incoming: FileList | File[]) {
     problem.value = null
+    let leftOut = 0
     for (const file of Array.from(incoming)) {
-        const limit = file.type.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_FILE_BYTES
-        if (files.value.length >= MAX_FILES) {
-            problem.value = t("Up to :max files in one message.", { max: MAX_FILES })
-            break
+        const limit = slackWrite.value?.maxFileBytes ?? (file.type.startsWith("video/") ? MAX_VIDEO_BYTES : MAX_FILE_BYTES)
+        if (files.value.length >= maxFiles.value) {
+            leftOut += 1
+            continue
         }
         if (file.size > limit) {
-            problem.value = t(":name is too big. The limit is :limit MB.", { name: file.name, limit: limit / 1048576 })
+            problem.value = t(":name is too big. The limit is :limit MB.", { name: file.name, limit: Math.floor(limit / 1048576) })
             continue
         }
         files.value.push(file)
+    }
+    if (leftOut) {
+        problem.value = tp("Up to :max files in one message, so 1 file was left out.", "Up to :max files in one message, so :count files were left out.", leftOut, { max: maxFiles.value })
     }
 }
 
@@ -386,58 +419,85 @@ function onPaste(event: ClipboardEvent) {
     }
 }
 
-async function send(body = draft.value) {
-    if (isSending.value || props.writeBlockedReason || isTooLong.value || (!body.trim() && !files.value.length)) {
+const confirmingEveryone = ref<(() => void) | null>(null)
+const wordsForSlack = (body: string) => (isVerba.value && activeConversation.value ? slackTextOf(activeConversation.value.ulid, body) : body)
+const mustConfirmEveryone = (body: string) => hasSlackLimit.value && needsEveryoneConfirm(wordsForSlack(body), slackWrite.value?.memberCount)
+
+function confirmEveryone() {
+    const proceed = confirmingEveryone.value
+    confirmingEveryone.value = null
+    proceed?.()
+}
+
+async function send(body = draft.value, notifyEveryone = false) {
+    const isDraft = body === draft.value
+    const attached = isDraft ? files.value : []
+    if (isSending.value || props.writeBlockedReason || (isDraft && isTooLong.value) || (!body.trim() && !attached.length)) {
         return
     }
-    if (isVerba.value) {
-        const outgoing = { body, files: files.value }
-        if (body === draft.value) {
-            draft.value = ""
-        }
-        files.value = []
-        drafts.delete(targetKey.value)
-        mentionQuery.value = null
-        box.value?.focus()
-        await sendToActiveChat(outgoing)
+    if (!notifyEveryone && mustConfirmEveryone(body)) {
+        confirmingEveryone.value = () => void send(body, true)
         return
     }
     if (threadChannelId.value !== null) {
-        await sendInThread(threadChannelId.value, body)
+        await sendInThread(threadChannelId.value, { body, files: attached, notifyEveryone })
         return
     }
-    const outgoing = { body: withSlackMentions(body), files: files.value }
-    if (body === draft.value) {
+    const sentFrom = targetKey.value
+    const replyTo = verba.replyTo
+    if (isDraft) {
         draft.value = ""
+        files.value = []
+        mentionQuery.value = null
     }
-    files.value = []
-    drafts.delete(targetKey.value)
-    mentionQuery.value = null
     problem.value = null
     box.value?.focus()
-    await sendToActiveChat(outgoing)
+    try {
+        await sendToActiveChat({ body, files: attached, notifyEveryone })
+    } catch (error) {
+        if (!(error instanceof EveryoneConfirmNeeded) || sentFrom !== targetKey.value) {
+            throw error
+        }
+        if (isDraft && !draft.value) {
+            draft.value = body
+            files.value = attached
+        }
+        verba.replyTo = replyTo
+        confirmingEveryone.value = () => void send(body, true)
+    }
 }
 
-async function sendInThread(channelId: number, body: string) {
+const threadKey = createMessageKey()
+const scheduleKey = createMessageKey()
+
+async function sendInThread(channelId: number, outgoing: { body?: string, files?: File[], voice?: { file: Blob, seconds: number }, notifyEveryone?: boolean }) {
     isSending.value = true
     problem.value = null
+    const isDraft = outgoing.body === draft.value
+    const sentFrom = targetKey.value
     try {
-        if (files.value.length) {
-            const fileIds = await Promise.all(files.value.map((file) => uploadSlackFile(channelId, file)))
-            await sendSlackFiles(channelId, { fileIds, text: withSlackMentions(body), notifyEveryone: notifiesEveryone(body), threadTs: props.threadTs })
-            files.value = []
-        } else {
-            await postSlackMessage(channelId, withSlackMentions(body), { threadTs: props.threadTs, alsoToChannel: alsoToChannel.value, notifyEveryone: notifiesEveryone(body) })
-        }
-            if (body === draft.value) {
+        const key = outgoing.voice ? crypto.randomUUID() : threadKey.keyFor(targetKey.value, alsoToChannel.value, outgoing.body, outgoing.files?.map((file) => [file.name, file.size, file.lastModified]))
+        await postToSlackChannel(channelId, { ...outgoing, threadTs: props.threadTs, alsoToChannel: alsoToChannel.value && !outgoing.files?.length && !outgoing.voice, key })
+        threadKey.clear()
+        if (isDraft && sentFrom === targetKey.value) {
             draft.value = ""
+            files.value = []
+            mentionQuery.value = null
+            alsoToChannel.value = false
+        } else if (isDraft) {
+            keepDraftText(sentFrom, "")
+            holdFiles(sentFrom, [])
         }
-        drafts.delete(targetKey.value)
-        mentionQuery.value = null
-        alsoToChannel.value = false
         emit("threadSent")
     } catch (error) {
+        if (asksAboutEveryone(error) && !outgoing.notifyEveryone) {
+            confirmingEveryone.value = () => void sendInThread(channelId, { ...outgoing, notifyEveryone: true })
+            return
+        }
         problem.value = t("Not sent: :reason", { reason: firstProblemOf(error) })
+        if (outgoing.voice) {
+            throw error
+        }
     } finally {
         isSending.value = false
         box.value?.focus()
@@ -518,7 +578,7 @@ async function sendGif(url: string) {
     await send(url)
 }
 
-async function sendLater(date: Date) {
+async function sendLater(date: Date, notifyEveryone = false) {
     isChoosingTime.value = false
     openPanel.value = null
     const target = verba.active
@@ -526,24 +586,37 @@ async function sendLater(date: Date) {
     if (!target || !text || isTooLong.value) {
         return
     }
+    if (!notifyEveryone && mustConfirmEveryone(text)) {
+        confirmingEveryone.value = () => void sendLater(date, true)
+        return
+    }
     problem.value = null
+    const sentFrom = targetKey.value
     try {
-        if (target.kind === "verba") {
-            const slackChannelId = verba.replyTo ? null : await slackChannelForSending(target.ulid)
-            if (slackChannelId === null) {
-                await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id)
-            } else {
-                const slackText = slackTextOf(target.ulid, text)
-                await scheduleSlackMessage(slackChannelId, slackText, serverDateTime(date), notifiesEveryone(slackText))
+        const key = scheduleKey.keyFor(targetKey.value, alsoToChannel.value, text, verba.replyTo?.id)
+        const slackChannelId = threadChannelId.value ?? (target.kind === "slack" ? target.id : verba.replyTo ? null : await slackChannelForSending(target.ulid))
+        if (slackChannelId !== null) {
+            await scheduleSlackMessage(slackChannelId, wordsForSlack(text), serverDateTime(date), { notifyEveryone, threadTs: props.threadTs, alsoToChannel: !!props.threadTs && alsoToChannel.value, key })
+        } else if (target.kind === "verba") {
+            await scheduleMessage(target.ulid, text, serverDateTime(date), verba.replyTo?.id, key)
+        }
+        scheduleKey.clear()
+        if (sentFrom === targetKey.value) {
+            draft.value = ""
+            alsoToChannel.value = false
+            if (!props.threadTs) {
+                verba.replyTo = null
             }
         } else {
-            await scheduleSlackMessage(target.id, withSlackMentions(text), serverDateTime(date), notifiesEveryone(text))
+            keepDraftText(sentFrom, "")
         }
-        draft.value = ""
-            verba.replyTo = null
         notice.value = t("Scheduled for :day :hour.", { day: describeDay(date), hour: describeHour(date) })
         setTimeout(() => (notice.value = null), 5000)
     } catch (error) {
+        if (asksAboutEveryone(error) && !notifyEveryone) {
+            confirmingEveryone.value = () => void sendLater(date, true)
+            return
+        }
         problem.value = t("Not scheduled: :problem", { problem: firstProblemOf(error) })
     }
 }
@@ -595,7 +668,11 @@ async function sendVoice(voice: Blob, seconds: number): Promise<boolean> {
     isSending.value = true
     problem.value = null
     try {
-        await sendToActiveChat({ voice: { file: voice, seconds } })
+        if (threadChannelId.value !== null) {
+            await sendInThread(threadChannelId.value, { voice: { file: voice, seconds } })
+        } else {
+            await sendToActiveChat({ voice: { file: voice, seconds } })
+        }
         return true
     } catch (error) {
         problem.value = t("Voice note not sent: :problem", { problem: firstProblemOf(error) })
@@ -633,7 +710,7 @@ defineExpose({ addFiles, focus: () => box.value?.focus() })
 <template>
     <form class="composer" :class="{ 'in-thread': !!threadTs }" @submit.prevent="send()">
         <div v-if="quickReplies.length" class="quick-replies">
-            <button v-for="reply in quickReplies" :key="reply" type="button" class="chip" @click="send(reply)">{{ reply }}</button>
+            <button v-for="reply in quickReplies" :key="reply" type="button" class="chip" @click="useQuickReply(reply)">{{ reply }}</button>
         </div>
         <p v-if="writeBlockedReason" class="blocked">{{ writeBlockedReason }}</p>
         <div v-else class="box" :class="{ recording: !!recorder }">
@@ -707,8 +784,8 @@ defineExpose({ addFiles, focus: () => box.value?.focus() })
                     <button type="button" class="tool" :class="{ on: isFormattingShown }" :title="isFormattingShown ? t('Hide formatting') : t('Show formatting')" :aria-pressed="isFormattingShown" :aria-label="t('Formatting')" @click="toggleFormatting"><span class="format-label">Aa</span></button>
                     <button type="button" class="tool" :title="t('Emoji')" :aria-label="t('Emoji')" @click="togglePanel('emoji', $event)"><Icon :icon="faSmile" /></button>
                     <button type="button" class="tool" :title="t('Mention someone')" :aria-label="t('Mention someone')" @mousedown.prevent @click="toggleMention"><Icon :icon="faAt" /></button>
-                    <template v-if="!!verba.active && !threadTs">
-                        <button type="button" class="tool gif" :title="t('Send a GIF')" :aria-label="t('Send a GIF')" @click="togglePanel('gif', $event)">GIF</button>
+                    <template v-if="!!verba.active && (!threadTs || threadChannelId !== null)">
+                        <button v-if="!threadTs" type="button" class="tool gif" :title="t('Send a GIF')" :aria-label="t('Send a GIF')" @click="togglePanel('gif', $event)">GIF</button>
                         <span class="divider" aria-hidden="true" />
                         <button type="button" class="tool" :title="t('Record a voice note')" :aria-label="t('Record a voice note')" :disabled="isSending" @click="startRecording"><Icon :icon="faMicrophone" /></button>
                     </template>
@@ -741,6 +818,7 @@ defineExpose({ addFiles, focus: () => box.value?.focus() })
         <label v-if="threadTs && !writeBlockedReason && !files.length" class="also-to-channel"><input v-model="alsoToChannel" type="checkbox"> {{ t("Also send to channel") }}</label>
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <p v-if="notice" class="muted-text">{{ notice }}</p>
+        <EveryoneConfirmDialog v-if="confirmingEveryone" @confirm="confirmEveryone" @close="confirmingEveryone = null" />
         <TimeDialog v-if="isChoosingTime" :title="t('Send later')" :action-label="t('Schedule')" @choose="sendLater" @close="isChoosingTime = false" />
         <ScheduledDialog v-if="isScheduledOpen" @close="isScheduledOpen = false" />
         <LinkDialog v-if="linkDraft" :text="linkDraft.text" :address="linkDraft.address" @insert="closeLinkDialog" @close="closeLinkDialog()" />

@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">询问 CRM</string>
     <string name="verba_text_too_long">内容过长，无法发送：%1$d / %2$d 个字符。请缩短内容或分条发送。</string>
     <string name="verba_text_length">%1$d / %2$d 个字符。超长消息无法发送。</string>
+    <string name="verba_slack_gap">这里有些消息无法从 Slack 导入。</string>
+    <string name="verba_files_left_out">每条消息最多 %1$d 个文件。未添加：%2$d 个。</string>
+    <string name="verba_unsent_voice">语音消息未发送</string>
+    <string name="verba_unsent_gif">GIF 未发送</string>
+    <string name="verba_scheduled_change_text">更改文本</string>
 </resources>

@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">Запитати CRM</string>
     <string name="verba_text_too_long">Задовге для надсилання: %1$d з %2$d символів. Скоротіть його або надішліть частинами.</string>
     <string name="verba_text_length">%1$d з %2$d символів. Довші повідомлення надіслати не можна.</string>
+    <string name="verba_slack_gap">Деякі повідомлення тут не вдалося перенести.</string>
+    <string name="verba_files_left_out">До %1$d файлів в одному повідомленні. Не додано: %2$d.</string>
+    <string name="verba_unsent_voice">Голосове повідомлення не надіслано</string>
+    <string name="verba_unsent_gif">GIF не надіслано</string>
+    <string name="verba_scheduled_change_text">Змінити текст</string>
 </resources>

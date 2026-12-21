@@ -928,7 +928,6 @@
     "Until I turn it back on": "直到我重新开启",
     "Until I turn it off": "直到我关闭",
     "until you clear it": "直到您清除",
-    "Up to :max files in one message.": "每条消息最多 :max 个文件。",
     "Update checks run in installed copies of Verba only.": "仅已安装的 Verba 才会检查更新。",
     "Use your aiku username and password.": "请使用您的 aiku 用户名和密码。",
     "Username": "用户名",
@@ -1252,5 +1251,11 @@
     "Automatic volume: keeps your voice at an even level": "自动音量：让您的声音保持平稳",
     "Messages you send here go to Slack.": "你在此发送的消息会发到 Slack。",
     "Slack could not open this conversation. Try again in a moment.": "Slack 无法打开此对话。请稍后再试。",
-    "The file did not arrive complete. Try again.": "文件未完整送达。请重试。"
+    "The file did not arrive complete. Try again.": "文件未完整送达。请重试。",
+    "Notify and send": "通知并发送",
+    "Notify everyone?": "通知所有人？",
+    "This will notify everyone in this chat.": "这将通知此聊天中的所有人。",
+    "Up to :max files in one message, so :count files were left out.": {
+        "other": "每条消息最多 :max 个文件，因此有 :count 个文件未添加。"
+    }
 }

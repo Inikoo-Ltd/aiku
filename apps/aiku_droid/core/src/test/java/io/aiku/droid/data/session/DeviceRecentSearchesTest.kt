@@ -1,5 +1,6 @@
 package io.aiku.droid.data.session
 
+import io.aiku.droid.data.api.VerbaSlackMentionable
 import android.content.SharedPreferences
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -165,5 +166,22 @@ class DeviceRecentSearchesTest {
                 return this
             }
         }
+    }
+
+    @Test
+    fun `unsent Verba text is kept sealed for its own person only and can be wiped`() {
+        val drafts = DeviceVerbaDraftStore(preferences, XorCipher())
+        val kept = mapOf("slack-4" to SavedVerbaDraft("Hi @Ana", listOf(VerbaSlackMentionable("U1", "Ana"))))
+
+        drafts.save(42, kept)
+
+        assertEquals(kept, drafts.read(42))
+        assertFalse(preferences.all.values.any { it.toString().contains("Ana") })
+        assertTrue(drafts.read(7).isEmpty())
+        assertTrue(drafts.read(42).isEmpty())
+
+        drafts.save(42, kept)
+        drafts.clear()
+        assertTrue(drafts.read(42).isEmpty())
     }
 }

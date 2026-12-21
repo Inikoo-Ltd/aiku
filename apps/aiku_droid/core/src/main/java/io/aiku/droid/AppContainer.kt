@@ -55,6 +55,8 @@ import io.aiku.droid.data.offline.SqliteOfflineStore
 import io.aiku.droid.data.offline.WorkManagerSyncScheduler
 import io.aiku.droid.data.session.DeviceRecentSearches
 import io.aiku.droid.data.session.DeviceSessionRepository
+import io.aiku.droid.data.session.DeviceVerbaDraftStore
+import io.aiku.droid.ui.verba.VerbaDrafts
 import io.aiku.droid.data.session.DeviceWarehouseCache
 import io.aiku.droid.data.session.KeystoreCipher
 import io.aiku.droid.data.session.RecentSearches
@@ -213,6 +215,15 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
 
     private val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
+    val verbaDrafts = VerbaDrafts(
+        store = DeviceVerbaDraftStore(
+            preferences = context.getSharedPreferences(VERBA_DRAFTS_PREFERENCES, Context.MODE_PRIVATE),
+            cipher = sessionCipher,
+        ),
+        sessions = sessions,
+        scope = applicationScope,
+    )
+
     val liveUpdates = LiveUpdates(
         client = AikuHttpClient.create(
             apiBaseUrl = BuildConfig.AIKU_API_BASE_URL,
@@ -307,6 +318,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
             warehouseCache.clear()
             recentSearches.clear()
         }
+        verbaDrafts.start()
         accountLanguage.start()
         screenCache.start(applicationScope)
         liveUpdates.start()
@@ -326,6 +338,7 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
         const val PERMISSIONS_PREFERENCES = "aiku_permissions"
         const val PUSH_PREFERENCES = "aiku_push"
         const val RECENT_SEARCHES_PREFERENCES = "aiku_recent_searches"
+        const val VERBA_DRAFTS_PREFERENCES = "aiku_verba_drafts"
         const val UPDATE_PREFERENCES = "aiku_updates"
         const val ACCOUNT_LANGUAGE_PREFERENCES = "aiku_account_language"
         const val SESSION_KEY_ALIAS = "aiku_session_key"

@@ -71,7 +71,11 @@ final class VerbaStore {
     var homeProblem: String?
     var scheduled: [VerbaScheduledMessage] = []
     var scheduledProblem: String?
-    private var scheduleTimeZone = TimeZone.current
+    private var accountTimeZone: TimeZone?
+    var everyoneQuestion: VerbaEveryoneQuestion?
+    @ObservationIgnored private var keptWork: [VerbaWritingPlace: VerbaUnsentWork] = [:]
+    @ObservationIgnored private var outgoingByID: [Int: VerbaOutgoing] = [:]
+    @ObservationIgnored private var scheduleAttempt: (message: [String], key: String)?
     var myStatusEmoji: String?
     var myStatusText: String?
     private(set) var nicknames: [Int: String] = [:]
@@ -90,7 +94,8 @@ final class VerbaStore {
     var loadingChatIDs: Set<String> = []
     var chatProblems: [String: String] = [:]
     var deskCanWrite: [String: Bool] = [:]
-    private var slackFileLimits: [String: Int] = [:]
+    private var slackWrites: [String: VerbaAPISlackWrite] = [:]
+    private var slackMentionables: [String: [VerbaMentionable]] = [:]
     private(set) var settingsProblem: VerbaWriteProblem?
     private(set) var chatCategories: [VerbaChatCategory] = []
     private(set) var categoriesProblem: VerbaWriteProblem?
@@ -196,6 +201,7 @@ final class VerbaStore {
     }
 
     private func applyAccountSettings(_ settings: VerbaAPISettings, askedAfter changes: Int) {
+        accountTimeZone = settings.timezone.flatMap(TimeZone.init(identifier:)) ?? accountTimeZone
         guard changes == settingsChanges, waitingSettingsChanges == 0 else { return }
         accountSettings = settings
         VerbaSettings.shared.applyAccount(settings)
@@ -317,7 +323,7 @@ final class VerbaStore {
                 show(list, history: history, in: chatID)
                 markFirstNew(in: chatID, after: answer.channel?.lastReadTs)
                 deskCanWrite[chatID] = answer.channel?.write?.allowed ?? false
-                slackFileLimits[chatID] = answer.channel?.write?.maxFileBytes
+                keepWrite(answer.channel?.write, of: chatID)
                 deskListed[chatID] = answer.channel?.isListed
                 deskTopics[chatID] = answer.channel?.topic ?? ""
                 deskPurposes[chatID] = answer.channel?.purpose ?? ""
@@ -377,7 +383,19 @@ final class VerbaStore {
             shown = kept + shown
         }
         histories[chatID] = history
-        messages[chatID] = history.ordered(shown)
+        messages[chatID] = history.ordered(shown) + unsentRows(in: messages[chatID])
+    }
+
+    private func unsentRows(in list: [VerbaMessage]?) -> [VerbaMessage] {
+        (list ?? []).filter { outgoingByID[$0.id] != nil && ($0.delivery == .sending || $0.delivery == .failed) }
+    }
+
+    private func keepWrite(_ write: VerbaAPISlackWrite?, of chatID: String) {
+        slackWrites[chatID] = write
+        slackMentionables[chatID] = (write?.people ?? []).compactMap { person in
+            guard let label = person.label, !label.isEmpty else { return nil }
+            return VerbaMentionable(id: person.id, label: label)
+        }
     }
 
     private func verbaRows(_ answer: [VerbaAPIMessage], identity: VerbaRemoteIdentity, participants: [VerbaAPIParticipant]) -> [VerbaDatedMessage] {
@@ -433,22 +451,124 @@ final class VerbaStore {
         firstNewMessageIDs[chatID] = first?.id ?? 0
     }
 
-    func deskDraft(in chatID: String) -> String {
-        deskDraftKey(chatID).flatMap { UserDefaults.standard.string(forKey: $0) } ?? ""
+    private static let draftPrefix = "verba.desk-draft."
+
+    func unsentWork(in place: VerbaWritingPlace) -> VerbaUnsentWork {
+        if let kept = keptWork[place] { return kept }
+        guard let key = draftKey(place), let text = UserDefaults.standard.string(forKey: key) else { return VerbaUnsentWork() }
+        let mentions = UserDefaults.standard.data(forKey: Self.mentionsKey(key)).flatMap { try? JSONDecoder().decode([VerbaMentionable].self, from: $0) }
+        return VerbaUnsentWork(text: text, mentions: mentions ?? [])
     }
 
-    func keepDeskDraft(_ text: String, in chatID: String) {
-        guard let key = deskDraftKey(chatID) else { return }
-        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            UserDefaults.standard.removeObject(forKey: key)
+    func keepUnsentWork(_ work: VerbaUnsentWork, in place: VerbaWritingPlace) {
+        keptWork[place] = work.isEmpty ? nil : work
+        guard let key = draftKey(place) else { return }
+        let defaults = UserDefaults.standard
+        if work.hasText {
+            defaults.set(work.text, forKey: key)
         } else {
-            UserDefaults.standard.set(text, forKey: key)
+            defaults.removeObject(forKey: key)
+        }
+        if work.hasText, !work.mentions.isEmpty, let mentions = try? JSONEncoder().encode(work.mentions) {
+            defaults.set(mentions, forKey: Self.mentionsKey(key))
+        } else {
+            defaults.removeObject(forKey: Self.mentionsKey(key))
         }
     }
 
-    private func deskDraftKey(_ chatID: String) -> String? {
-        guard let channelID = chat(chatID)?.slackChannelID, let userID = identity?.myUserID, userID > 0 else { return nil }
-        return "verba.desk-draft.\(userID).\(channelID)"
+    private func draftKey(_ place: VerbaWritingPlace) -> String? {
+        guard let userID = identity?.myUserID, userID > 0 else { return nil }
+        return "\(Self.draftPrefix)\(userID).\(place.key)"
+    }
+
+    private static func mentionsKey(_ draftKey: String) -> String {
+        draftKey + ".mentions"
+    }
+
+    func forgetSignedInWork() {
+        let defaults = UserDefaults.standard
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(Self.draftPrefix) {
+            defaults.removeObject(forKey: key)
+        }
+        keptWork = [:]
+        outgoingByID = [:]
+        scheduleAttempt = nil
+        everyoneQuestion = nil
+        messages = [:]
+        threadReplies = [:]
+        threadCursors = [:]
+        histories = [:]
+        directSlack = [:]
+        slackWrites = [:]
+        slackMentionables = [:]
+        scheduled = []
+        accountTimeZone = nil
+        identity = nil
+    }
+
+    var scheduleTimeZone: TimeZone {
+        accountTimeZone ?? .current
+    }
+
+    func goesToSlack(_ chatID: String, parentID: Int? = nil) -> Bool {
+        guard let chat = chat(chatID) else { return false }
+        if chat.isSlack { return true }
+        return parentID == nil && chat.sharesSlack && directSlack[chatID]?.sendsToSlack == true
+    }
+
+    func mentionables(in chatID: String, parentID: Int? = nil) -> [VerbaMentionable]? {
+        goesToSlack(chatID, parentID: parentID) ? slackMentionables[chatID] ?? [] : nil
+    }
+
+    func textLimit(in chatID: String, parentID: Int? = nil) -> VerbaTextLimit {
+        goesToSlack(chatID, parentID: parentID) ? .slack : .verba
+    }
+
+    func fileCountLimit(in chatID: String, parentID: Int? = nil) -> Int {
+        goesToSlack(chatID, parentID: parentID) ? VerbaUploadFile.slackFileCount : VerbaUploadFile.verbaFileCount
+    }
+
+    func sizeProblem(of file: VerbaPendingFile, in chatID: String, parentID: Int? = nil) -> String? {
+        let limit = goesToSlack(chatID, parentID: parentID) ? slackByteLimit(in: chatID) : file.upload.verbaByteLimit
+        guard file.upload.data.count > limit else { return nil }
+        return L10n.format("%@ is too big to send. The limit is %lld MB.", file.upload.name, limit / 1_048_576)
+    }
+
+    func filesProblem(_ files: [VerbaPendingFile], in chatID: String, parentID: Int? = nil) -> String? {
+        let limit = fileCountLimit(in: chatID, parentID: parentID)
+        guard files.count <= limit else { return L10n.format("Up to %lld files in one message.", limit) }
+        for file in files {
+            if let problem = sizeProblem(of: file, in: chatID, parentID: parentID) { return problem }
+        }
+        return nil
+    }
+
+    func attach(_ files: [VerbaPendingFile], leftOut: Int, to work: inout VerbaUnsentWork, in chatID: String, parentID: Int? = nil) -> String? {
+        let limit = fileCountLimit(in: chatID, parentID: parentID)
+        var problems: [String] = []
+        var missing = leftOut
+        for file in files {
+            if let problem = sizeProblem(of: file, in: chatID, parentID: parentID) {
+                problems.append(problem)
+            } else if work.files.count < limit {
+                work.files.append(file)
+            } else {
+                missing += 1
+            }
+        }
+        if missing > 0 {
+            problems.append(L10n.format("Not added: %lld. A message takes up to %lld files.", missing, limit))
+        }
+        return problems.isEmpty ? nil : problems.joined(separator: " ")
+    }
+
+    private func slackByteLimit(in chatID: String) -> Int {
+        let write = slackWrites[chatID]
+        return max(write?.maxFileBytes ?? VerbaUploadFile.slackFileBytes, write?.maxLargeFileBytes ?? 0)
+    }
+
+    func asksEveryone(_ outgoing: VerbaOutgoing, in chatID: String, parentID: Int? = nil) -> Bool {
+        goesToSlack(chatID, parentID: parentID) && VerbaSlackMentions.asksEveryone(outgoing.slackText, memberCount: slackWrites[chatID]?.memberCount)
     }
 
     func loadOlderMessages(_ chatID: String) async {
@@ -506,7 +626,7 @@ final class VerbaStore {
     private func directSlackRows(_ page: VerbaAPIDirectSlackPage?, in chatID: String, identity: VerbaRemoteIdentity) -> [VerbaDatedMessage] {
         guard let page else { return [] }
         let rows = page.messages ?? []
-        slackFileLimits[chatID] = page.channel?.write?.maxFileBytes
+        keepWrite(page.channel?.write, of: chatID)
         directSlack[chatID] = VerbaDirectSlack(
             channelID: page.channel?.id,
             sendsToSlack: page.sendsTo == "slack",
@@ -526,7 +646,8 @@ final class VerbaStore {
     private func directSlackMessages(_ rows: [VerbaAPISlackMessage], identity: VerbaRemoteIdentity, guests: inout [Int: VerbaPerson]) -> [VerbaDatedMessage] {
         var mapped: [VerbaDatedMessage] = []
         for row in rows {
-            guard var message = VerbaRemote.slackMessage(row, identity: identity, people: &guests) else { continue }
+            guard let slackMessage = VerbaRemote.slackMessage(row, identity: identity, people: &guests) else { continue }
+            var message = slackMessage
             message = VerbaMessage(
                 id: VerbaDirectSlack.messageID(row.id),
                 authorID: message.authorID,
@@ -543,6 +664,8 @@ final class VerbaStore {
                 voiceURL: message.voiceURL,
                 isSlack: true
             )
+            message.isGap = slackMessage.isGap
+            message.isChangeable = slackMessage.isChangeable
             mapped.append(VerbaDatedMessage(date: VerbaRemote.date(row.sentAt), message: message))
         }
         return mapped
@@ -994,11 +1117,23 @@ final class VerbaStore {
         }
     }
 
-    func editable(_ message: VerbaMessage, in chatID: String) async -> VerbaMessage {
+    func editable(_ message: VerbaMessage, in chatID: String) async throws -> VerbaMessage {
         guard message.isSlack, message.slackText == nil, let target = slackTarget(message.id, in: chatID) else { return message }
         var filled = message
-        filled.slackText = try? await api.ownSlackText(channelID: target.channelID, ts: target.ts)
+        filled.slackText = try await api.ownSlackText(channelID: target.channelID, ts: target.ts)
         return filled
+    }
+
+    func canDelete(_ message: VerbaMessage, in chatID: String) -> Bool {
+        guard message.id > 0, message.authorID == Self.meID, message.isChangeable, !message.isDeleted, message.delivery != .sending, message.delivery != .failed, let chat = chat(chatID) else { return false }
+        if message.isSlack {
+            return slackTarget(message.id, in: chatID) != nil
+        }
+        return chat.ulid != nil && chat.kind != .ops && chat.kind != .alerts
+    }
+
+    func canEdit(_ message: VerbaMessage, in chatID: String) -> Bool {
+        canDelete(message, in: chatID) && !message.isForwarded && !message.body.isEmpty
     }
 
     private func slackTarget(_ messageID: Int, in chatID: String) -> (channelID: Int, ts: String)? {
@@ -1782,49 +1917,59 @@ final class VerbaStore {
             .joined(separator: "-")
     }
 
-    func edit(_ messageID: Int, in chatID: String, to text: String) {
+    func edit(_ messageID: Int, in chatID: String, to text: String, mentions: [VerbaMentionable] = [], notifiesEveryone: Bool = false) async -> VerbaWriteOutcome {
         let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }), list[index].editText != body else { return }
-        list[index].earlierVersions.insert(list[index].body, at: 0)
-        list[index].body = body
-        list[index].slackText = nil
-        list[index].slackNodes = nil
-        list[index].isEdited = true
-        list[index].translation = nil
-        let before = messages[chatID]
-        messages[chatID] = list
-        if let target = slackTarget(messageID, in: chatID) {
-            let api = api
-            Task {
-                do {
-                    try await api.editSlack(channelID: target.channelID, ts: target.ts, text: body)
-                    await loadMessages(chatID)
-                } catch {
-                    messages[chatID] = before
-                    writeProblem = VerbaWriteProblem(text: error.localizedDescription)
-                }
+        guard !body.isEmpty, chat(chatID) != nil else { return .refused(L10n.text("Not saved, try again later")) }
+        do {
+            if let target = slackTarget(messageID, in: chatID) {
+                let slackText = VerbaSlackMentions.encoded(body, chosen: mentions)
+                if !notifiesEveryone, addsEveryone(slackText, to: messageID, in: chatID) { return .asksEveryone }
+                try await api.editSlack(channelID: target.channelID, ts: target.ts, text: slackText, notifiesEveryone: notifiesEveryone)
+            } else {
+                try await api.edit(messageID: messageID, body: body)
             }
-            return
+        } catch {
+            return error.asksEveryone ? .asksEveryone : .refused(error.shownReason(orElse: L10n.text("Not saved, try again later")))
         }
-        guard chat(chatID)?.ulid != nil else { return }
-        run { try await $0.edit(messageID: messageID, body: body) }
+        changeMessage(messageID, in: chatID) {
+            $0.earlierVersions.insert($0.body, at: 0)
+            $0.body = body
+            $0.slackText = nil
+            $0.slackNodes = nil
+            $0.isEdited = true
+            $0.translation = nil
+        }
+        if chat(chatID)?.isSlack == true {
+            Task { await loadMessages(chatID) }
+        }
+        return .done
     }
 
-    func delete(_ messageID: Int, in chatID: String) {
-        guard var list = messages[chatID], let index = list.firstIndex(where: { $0.id == messageID }) else { return }
-        list[index].isDeleted = true
-        list[index].body = ""
-        list[index].attachment = nil
-        list[index].reactions = []
-        list[index].isPinned = false
-        let before = messages[chatID]
-        messages[chatID] = list
-        if let target = slackTarget(messageID, in: chatID) {
-            runDesk({ try await $0.deleteSlack(channelID: target.channelID, ts: target.ts) }, revert: { [weak self] in self?.messages[chatID] = before })
-            return
+    private func addsEveryone(_ slackText: String, to messageID: Int, in chatID: String) -> Bool {
+        guard VerbaSlackMentions.asksEveryone(slackText, memberCount: slackWrites[chatID]?.memberCount) else { return false }
+        let before = message(messageID, in: chatID)?.slackText ?? ""
+        return !before.contains("<!here>") && !before.contains("<!channel>")
+    }
+
+    func delete(_ messageID: Int, in chatID: String) async -> String? {
+        do {
+            if let target = slackTarget(messageID, in: chatID) {
+                try await api.deleteSlack(channelID: target.channelID, ts: target.ts)
+            } else {
+                try await api.delete(messageID: messageID)
+            }
+        } catch {
+            return error.shownReason(orElse: L10n.text("Not deleted, try again later"))
         }
-        guard chat(chatID)?.ulid != nil else { return }
-        run { try await $0.delete(messageID: messageID) }
+        changeMessage(messageID, in: chatID) {
+            $0.isDeleted = true
+            $0.body = ""
+            $0.attachment = nil
+            $0.moreFiles = []
+            $0.reactions = []
+            $0.isPinned = false
+        }
+        return nil
     }
 
     func togglePin(_ messageID: Int, in chatID: String) {
@@ -1920,10 +2065,23 @@ final class VerbaStore {
         }
     }
 
-    func send(_ text: String, to chatID: String, quote: VerbaQuote?) {
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty else { return }
-        post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, delivery: .sending), to: chatID, parentID: quote?.messageID, files: [])
+    func send(_ outgoing: VerbaOutgoing, to chatID: String) {
+        guard !outgoing.isEmpty else { return }
+        post(pendingMessage(outgoing, quote: outgoing.quote), outgoing, to: chatID)
+    }
+
+    private func pendingMessage(_ outgoing: VerbaOutgoing, quote: VerbaQuote?) -> VerbaMessage {
+        VerbaMessage(
+            id: takeLocalID(),
+            authorID: Self.meID,
+            day: "Today",
+            time: Self.nowTime(),
+            body: outgoing.gifURL == nil ? outgoing.text : "",
+            quote: quote,
+            attachment: outgoing.attachment,
+            delivery: .sending,
+            imageURL: outgoing.gifURL
+        )
     }
 
     private func slackChannelForSending(in chatID: String, parentID: Int?) async throws -> Int? {
@@ -1953,29 +2111,6 @@ final class VerbaStore {
             return reason
         }
         return slack.canSend ? L10n.text("Messages you send here go to Slack.") : nil
-    }
-
-    func sendVoice(_ voice: VerbaRecordedVoice, to chatID: String, quote: VerbaQuote?) {
-        guard let chat = chat(chatID), chat.ulid != nil || chat.slackChannelID != nil else { return }
-        let localID = takeLocalID()
-        messages[chatID, default: []].append(VerbaMessage(id: localID, authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", quote: quote, attachment: .voice(seconds: Int(voice.seconds.rounded())), delivery: .sending))
-        let api = api
-        Task {
-            do {
-                if let channelID = try await slackChannelForSending(in: chatID, parentID: quote?.messageID) {
-                    let transcript = (try? await api.transcribeVoice(voice)) ?? ""
-                    try await api.sendSlackFiles(channelID: channelID, text: transcript, files: [VerbaUploadFile(name: Self.slackVoiceFileName(), mimeType: "audio/mp4", data: voice.data)])
-                    setDelivery(.sent, of: localID, in: chatID)
-                    await loadMessages(chatID)
-                } else if let ulid = chat.ulid {
-                    let sent = try await api.sendVoice(ulid: ulid, voice: voice, parentID: quote?.messageID)
-                    replace(localID, in: chatID, with: sent)
-                }
-            } catch {
-                setDelivery(.failed, of: localID, in: chatID)
-                writeProblem = VerbaWriteProblem(text: error.localizedDescription)
-            }
-        }
     }
 
     static func slackVoiceFileName(at date: Date = Date()) -> String {
@@ -2011,42 +2146,28 @@ final class VerbaStore {
         run { try await $0.markVoiceListened(messageID: messageID) }
     }
 
-    func send(_ attachment: VerbaAttachment, to chatID: String) {
-        post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: attachment, delivery: .sending), to: chatID, parentID: nil, files: [])
-    }
-
-    func send(_ text: String, files: [VerbaPendingFile], to chatID: String, quote: VerbaQuote?) {
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty || !files.isEmpty else { return }
-        post(VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, quote: quote, attachment: files.first?.attachment, delivery: .sending), to: chatID, parentID: quote?.messageID, files: files.map(\.upload))
-    }
-
-    func sendGif(_ url: String, to chatID: String) {
-        var message = VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: "", attachment: .gif(name: URL(string: url)?.lastPathComponent ?? "GIF"), delivery: .sending)
-        message.imageURL = url
-        post(message, to: chatID, parentID: nil, files: [], text: url)
-    }
-
-    func retry(_ messageID: Int, in chatID: String) {
-        guard let message = message(messageID, in: chatID), message.delivery == .failed else { return }
-        messages[chatID]?.removeAll { $0.id == messageID }
-        var again = message
-        again.delivery = .sending
-        post(again, to: chatID, parentID: message.quote?.messageID, files: [], text: again.body.isEmpty ? again.imageURL : nil)
+    func retry(_ messageID: Int, in chatID: String, notifiesEveryone: Bool = false) {
+        guard let unsent = message(messageID, in: chatID), unsent.delivery == .failed, var again = outgoingByID[messageID] else { return }
+        discardUnsent(messageID, in: chatID)
+        again.notifiesEveryone = again.notifiesEveryone || notifiesEveryone
+        send(again, to: chatID)
     }
 
     func discardUnsent(_ messageID: Int, in chatID: String) {
         messages[chatID]?.removeAll { $0.id == messageID && $0.delivery == .failed }
+        outgoingByID[messageID] = nil
     }
 
-    func retryReply(_ replyID: Int, to parentID: Int, in chatID: String) {
-        guard let unsent = threadReplies[parentID]?.first(where: { $0.id == replyID }), unsent.delivery == .failed else { return }
+    func retryReply(_ replyID: Int, to parentID: Int, in chatID: String, notifiesEveryone: Bool = false) {
+        guard let unsent = threadReplies[parentID]?.first(where: { $0.id == replyID }), unsent.delivery == .failed, var again = outgoingByID[replyID] else { return }
         discardUnsentReply(replyID, to: parentID)
-        reply(unsent.body, to: parentID, in: chatID, alsoSendToChannel: false)
+        again.notifiesEveryone = again.notifiesEveryone || notifiesEveryone
+        reply(again, to: parentID, in: chatID)
     }
 
     func discardUnsentReply(_ replyID: Int, to parentID: Int) {
         threadReplies[parentID]?.removeAll { $0.id == replyID && $0.delivery == .failed }
+        outgoingByID[replyID] = nil
     }
 
     private func takeLocalID() -> Int {
@@ -2054,33 +2175,56 @@ final class VerbaStore {
         return nextMessageID
     }
 
-    private func post(_ pending: VerbaMessage, to chatID: String, parentID: Int?, files: [VerbaUploadFile], text: String? = nil) {
+    private func post(_ pending: VerbaMessage, _ outgoing: VerbaOutgoing, to chatID: String) {
         guard let chat = chat(chatID) else { return }
-        let body = text ?? pending.body
-        messages[chatID, default: []].append(pending)
-        let api = api
+        let parentID = outgoing.quote?.messageID
         let localID = pending.id
+        messages[chatID, default: []].append(pending)
+        outgoingByID[localID] = outgoing
+        let api = api
         Task {
             do {
-                let slackChannelID = try await slackChannelForSending(in: chatID, parentID: parentID)
-                if let channelID = slackChannelID, !files.isEmpty {
-                    try await api.sendSlackFiles(channelID: channelID, text: body, files: files, maxFileBytes: slackFileLimits[chatID])
+                if let channelID = try await slackChannelForSending(in: chatID, parentID: parentID) {
+                    try await sendToSlack(outgoing, channelID: channelID, threadTS: nil, in: chatID)
                     setDelivery(.sent, of: localID, in: chatID)
-                    await loadMessages(chatID)
-                } else if let channelID = slackChannelID {
-                    try await api.sendSlack(channelID: channelID, text: body)
-                    setDelivery(.sent, of: localID, in: chatID)
+                    outgoingByID[localID] = nil
                     await loadMessages(chatID)
                 } else if let ulid = chat.ulid {
-                    let sent = try await api.send(ulid: ulid, body: body, parentID: parentID, files: files)
+                    let sent: VerbaAPIMessage
+                    if let voice = outgoing.voice {
+                        sent = try await api.sendVoice(ulid: ulid, voice: voice, parentID: parentID, key: outgoing.key)
+                    } else {
+                        sent = try await api.send(ulid: ulid, body: outgoing.text, parentID: parentID, files: outgoing.files.map(\.upload), key: outgoing.key)
+                    }
+                    outgoingByID[localID] = nil
                     replace(localID, in: chatID, with: sent)
                 }
             } catch {
                 setDelivery(.failed, of: localID, in: chatID)
-                if !files.isEmpty || error is VerbaSendBlocked {
-                    writeProblem = VerbaWriteProblem(text: error.localizedDescription)
-                }
+                noteUnsent(error, messageID: localID, in: chatID)
             }
+        }
+    }
+
+    private func sendToSlack(_ outgoing: VerbaOutgoing, channelID: Int, threadTS: String?, in chatID: String) async throws {
+        let maxFileBytes = slackWrites[chatID]?.maxFileBytes
+        if let voice = outgoing.voice {
+            let transcript = ((try? await api.transcribeVoice(voice)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let words = transcript.isEmpty ? L10n.text("Voice message") : transcript
+            let file = VerbaUploadFile(name: Self.slackVoiceFileName(), mimeType: "audio/mp4", data: voice.data)
+            try await api.sendSlackFiles(channelID: channelID, text: "🎤 \(words)", files: [file], key: outgoing.key, threadTS: threadTS, maxFileBytes: maxFileBytes)
+        } else if !outgoing.files.isEmpty {
+            try await api.sendSlackFiles(channelID: channelID, text: outgoing.slackText, files: outgoing.files.map(\.upload), key: outgoing.key, threadTS: threadTS, notifiesEveryone: outgoing.notifiesEveryone, maxFileBytes: maxFileBytes)
+        } else {
+            try await api.sendSlack(channelID: channelID, text: outgoing.slackText, key: outgoing.key, threadTS: threadTS, alsoToChannel: outgoing.alsoToChannel, notifiesEveryone: outgoing.notifiesEveryone)
+        }
+    }
+
+    private func noteUnsent(_ error: Error, messageID: Int, in chatID: String, threadID: Int? = nil) {
+        if error.asksEveryone {
+            everyoneQuestion = VerbaEveryoneQuestion(messageID: messageID, chatID: chatID, threadID: threadID)
+        } else if !error.isCancellation {
+            writeProblem = VerbaWriteProblem(text: error.shownReason(orElse: L10n.text("The message was not sent.")))
         }
     }
 
@@ -2202,18 +2346,14 @@ final class VerbaStore {
         chats.filter { $0.kind != .alerts && $0.ulid != nil && $0.isMember && !$0.isArchived }
     }
 
-    func forward(_ message: VerbaMessage, to chatID: String) {
-        guard message.id > 0, let ulid = chat(chatID)?.ulid else { return }
-        let copy = VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: message.body, attachment: message.attachment, isForwarded: true, delivery: .sending)
-        messages[chatID, default: []].append(copy)
-        let api = api
-        Task {
-            do {
-                try await api.forward(messageID: message.id, to: ulid)
-                setDelivery(.sent, of: copy.id, in: chatID)
-            } catch {
-                setDelivery(.failed, of: copy.id, in: chatID)
-            }
+    func forward(_ message: VerbaMessage, to chatID: String) async -> String? {
+        let refusal = L10n.text("The message was not forwarded")
+        guard message.id > 0, !message.isSlack, let ulid = chat(chatID)?.ulid else { return refusal }
+        do {
+            try await api.forward(messageID: message.id, to: ulid)
+            return nil
+        } catch {
+            return error.shownReason(orElse: refusal)
         }
     }
 
@@ -2223,8 +2363,8 @@ final class VerbaStore {
             let map = ulidToChatID
             if case .array(let rows) = answer["data"] ?? .null {
                 scheduled = rows.compactMap { VerbaRemote.scheduled($0, ulidToChatID: map) }
-                if let name = rows.first?["timezone"]?.string, let zone = TimeZone(identifier: name) {
-                    scheduleTimeZone = zone
+                if accountTimeZone == nil {
+                    accountTimeZone = rows.first?["timezone"]?.string.flatMap(TimeZone.init(identifier:))
                 }
             }
             scheduledProblem = nil
@@ -2235,18 +2375,34 @@ final class VerbaStore {
         }
     }
 
-    func schedule(_ text: String, to chatID: String, at date: Date, parentID: Int? = nil) async -> Bool {
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, let chat = chat(chatID) else { return false }
+    func schedule(_ outgoing: VerbaOutgoing, to chatID: String, at date: Date, threadID: Int? = nil) async -> VerbaWriteOutcome {
+        let refusal = L10n.text("The message was not sent.")
+        guard !outgoing.text.isEmpty, let chat = chat(chatID) else { return .refused(refusal) }
+        if let threadID, chat.isSlack, slackTSByMessageID[threadID] == nil { return .refused(refusal) }
+        let parentID = threadID ?? outgoing.quote?.messageID
+        if !outgoing.notifiesEveryone, asksEveryone(outgoing, in: chatID, parentID: parentID) { return .asksEveryone }
+        let attempted = [chatID, parentID.map(String.init) ?? "", outgoing.slackText, String(outgoing.alsoToChannel)]
+        let key = scheduleAttempt.flatMap { $0.message == attempted ? $0.key : nil } ?? outgoing.key
+        scheduleAttempt = (attempted, key)
         do {
-            let slackChannelID = try await slackChannelForSending(in: chatID, parentID: parentID)
-            try await api.schedule(ulid: chat.ulid, slackChannelID: slackChannelID, text: body, sendAt: serverSendAt(date), parentID: parentID)
-            await loadScheduled()
-            return true
+            let channelID = try await slackChannelForSending(in: chatID, parentID: parentID)
+            try await api.schedule(
+                ulid: chat.ulid,
+                slackChannelID: channelID,
+                text: channelID == nil ? outgoing.text : outgoing.slackText,
+                sendAt: serverSendAt(date),
+                key: key,
+                parentID: parentID,
+                threadTS: threadID.flatMap { slackTSByMessageID[$0] },
+                alsoToChannel: outgoing.alsoToChannel,
+                notifiesEveryone: outgoing.notifiesEveryone
+            )
         } catch {
-            scheduledProblem = error.localizedDescription
-            return false
+            return error.asksEveryone ? .asksEveryone : .refused(error.shownReason(orElse: refusal))
         }
+        scheduleAttempt = nil
+        await loadScheduled()
+        return .done
     }
 
     func scheduledMessage(_ id: Int) -> VerbaScheduledMessage? {
@@ -2272,6 +2428,18 @@ final class VerbaStore {
     func reschedule(_ id: Int, to date: Date) async {
         let sendAt = serverSendAt(date)
         await changeScheduled { try await self.api.reschedule(id: id, sendAt: sendAt) }
+    }
+
+    func changeScheduledText(_ id: Int, to text: String) async -> String? {
+        let refusal = L10n.text("Not saved, try again later")
+        guard let waiting = scheduledMessage(id) else { return refusal }
+        do {
+            try await api.reschedule(id: id, sendAt: serverSendAt(waiting.sendAt), text: text)
+        } catch {
+            return error.shownReason(orElse: refusal)
+        }
+        await loadScheduled()
+        return nil
     }
 
     func deleteScheduled(_ id: Int) async {
@@ -2304,30 +2472,39 @@ final class VerbaStore {
         threadReplies[messageID] ?? []
     }
 
-    func reply(_ text: String, to messageID: Int, in chatID: String, alsoSendToChannel: Bool) {
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, let parent = message(messageID, in: chatID) else { return }
+    @discardableResult
+    func reply(_ outgoing: VerbaOutgoing, to messageID: Int, in chatID: String) -> Bool {
+        guard !outgoing.isEmpty, let parent = message(messageID, in: chatID) else { return false }
         guard let target = slackTarget(messageID, in: chatID) else {
-            send(body, to: chatID, quote: VerbaQuote(author: person(parent.authorID)?.name ?? "", text: parent.body, messageID: messageID))
-            return
+            guard chat(chatID)?.isSlack != true else { return false }
+            var quoted = outgoing
+            quoted.quote = VerbaQuote(author: person(parent.authorID)?.name ?? "", text: parent.body, messageID: messageID)
+            send(quoted, to: chatID)
+            return true
         }
-        let pending = VerbaMessage(id: takeLocalID(), authorID: Self.meID, day: "Today", time: Self.nowTime(), body: body, delivery: .sending)
+        let pending = pendingMessage(outgoing, quote: nil)
         threadReplies[messageID, default: []].append(pending)
-        let api = api
+        outgoingByID[pending.id] = outgoing
         Task {
             do {
-                try await api.sendSlack(channelID: target.channelID, text: body, threadTS: target.ts, alsoToChannel: alsoSendToChannel)
+                try await sendToSlack(outgoing, channelID: target.channelID, threadTS: target.ts, in: chatID)
+                setReplyDelivery(.sent, of: pending.id, to: messageID)
+                outgoingByID[pending.id] = nil
                 await loadThread(of: messageID, in: chatID)
-                if alsoSendToChannel {
+                if outgoing.alsoToChannel {
                     await loadMessages(chatID)
                 }
             } catch {
-                if let at = threadReplies[messageID]?.firstIndex(where: { $0.id == pending.id }) {
-                    threadReplies[messageID]?[at].delivery = .failed
-                }
-                writeProblem = VerbaWriteProblem(text: error.localizedDescription)
+                setReplyDelivery(.failed, of: pending.id, to: messageID)
+                noteUnsent(error, messageID: pending.id, in: chatID, threadID: messageID)
             }
         }
+        return true
+    }
+
+    private func setReplyDelivery(_ delivery: VerbaDelivery, of replyID: Int, to messageID: Int) {
+        guard let at = threadReplies[messageID]?.firstIndex(where: { $0.id == replyID }) else { return }
+        threadReplies[messageID]?[at].delivery = delivery
     }
 
     func loadThread(of messageID: Int, in chatID: String, more: Bool = false) async {
@@ -2347,16 +2524,20 @@ final class VerbaStore {
                     slackTSByMessageID[row.id] = ts
                 }
             }
+            let shown = threadReplies[messageID] ?? []
+            let unsent = unsentRows(in: shown)
+            var sent = replies
             if more {
-                let known = Set((threadReplies[messageID] ?? []).map(\.id))
-                threadReplies[messageID, default: []].append(contentsOf: replies.filter { !known.contains($0.id) })
-            } else {
-                threadReplies[messageID] = replies
+                let unsentIDs = Set(unsent.map(\.id))
+                let earlier = shown.filter { !unsentIDs.contains($0.id) }
+                let known = Set(earlier.map(\.id))
+                sent = earlier + replies.filter { !known.contains($0.id) }
             }
+            threadReplies[messageID] = sent + unsent
             threadCursors[messageID] = answer.nextCursor
             threadProblems[messageID] = nil
             if answer.nextCursor == nil, let at = messages[chatID]?.firstIndex(where: { $0.id == messageID }) {
-                messages[chatID]?[at].replyCount = threadReplies[messageID]?.count ?? 0
+                messages[chatID]?[at].replyCount = sent.count
             }
         } catch where error.isCancellation {
             return

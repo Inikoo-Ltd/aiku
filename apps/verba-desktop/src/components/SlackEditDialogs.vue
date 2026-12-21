@@ -6,7 +6,6 @@ import { dayOf, timeOf } from "../state/messageText"
 import { t } from "../i18n"
 import { slackNodesText } from "../state/mrkdwn"
 import { replaceSlackMessage } from "../state/verba"
-import { markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
 
 const props = defineProps<{ mode: "edit" | "remove" | "versions", channelId: number, message: SlackMessage }>()
 const emit = defineEmits<{ close: [] }>()
@@ -33,7 +32,7 @@ async function save() {
     problem.value = null
     try {
         const updated = props.mode === "edit"
-            ? await editSlackMessage(props.channelId, props.message.ts, markEveryoneMentions(text.value.trim()), notifiesEveryone(text.value))
+            ? await editSlackMessage(props.channelId, props.message.ts, text.value.trim())
             : await deleteSlackMessage(props.channelId, props.message.ts)
         replaceSlackMessage(props.channelId, updated)
         emit("close")

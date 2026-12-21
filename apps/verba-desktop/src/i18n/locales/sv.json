@@ -932,7 +932,6 @@
     "Until I turn it back on": "Tills jag slår på det igen",
     "Until I turn it off": "Tills jag stänger av det",
     "until you clear it": "tills du rensar den",
-    "Up to :max files in one message.": "Upp till :max filer i ett meddelande.",
     "Update checks run in installed copies of Verba only.": "Uppdateringskontroller körs bara i installerade versioner av Verba.",
     "Use your aiku username and password.": "Använd ditt aiku-användarnamn och lösenord.",
     "Username": "Användarnamn",
@@ -1273,5 +1272,12 @@
     "Automatic volume: keeps your voice at an even level": "Automatisk volym: håller din röst på en jämn nivå",
     "Messages you send here go to Slack.": "Meddelanden du skickar här går till Slack.",
     "Slack could not open this conversation. Try again in a moment.": "Slack kunde inte öppna konversationen. Försök igen om en stund.",
-    "The file did not arrive complete. Try again.": "Filen kom inte fram i sin helhet. Försök igen."
+    "The file did not arrive complete. Try again.": "Filen kom inte fram i sin helhet. Försök igen.",
+    "Notify and send": "Meddela och skicka",
+    "Notify everyone?": "Meddela alla?",
+    "This will notify everyone in this chat.": "Detta meddelar alla i den här chatten.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Upp till :max filer i ett meddelande, så 1 fil togs inte med.",
+        "other": "Upp till :max filer i ett meddelande, så :count filer togs inte med."
+    }
 }

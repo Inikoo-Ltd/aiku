@@ -246,7 +246,8 @@ enum VerbaRemote {
         mapped.approval = message.approval.map(approval)
         mapped.alert = message.alert.map(alert)
         mapped.assistant = assistantNote(of: message)
-        mapped.translation = message.translation(into: identity.languageID)
+        mapped.translation = mine ? nil : message.translation(into: identity.languageID)
+        mapped.isChangeable = message.call == nil && message.voice == nil && message.question == nil && message.isAlertNote != true
         return mapped
     }
 
@@ -417,7 +418,8 @@ enum VerbaRemote {
             place: item["target"]?["name"]?.string ?? "",
             body: item["text"]?.string ?? "",
             sendAt: sendAt,
-            failure: failed ? (item["failure_reason"]?.string ?? "The message was not sent.") : nil
+            failure: failed ? (item["failure_reason"]?.string ?? L10n.formatInSavedLanguage("The message was not sent.")) : nil,
+            hasMentions: item["has_mentions"]?.bool ?? false
         )
     }
 
@@ -499,6 +501,10 @@ enum VerbaRemote {
         part.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">").replacingOccurrences(of: "&amp;", with: "&")
     }
 
+    static func gifAddress(_ text: String) -> String? {
+        text.range(of: #"^https://static\.klipy\.com/\S+\.(gif|webp)$"#, options: [.regularExpression, .caseInsensitive]) == nil ? nil : text
+    }
+
     static func slackMessage(_ message: VerbaAPISlackMessage, identity: VerbaRemoteIdentity, people: inout [Int: VerbaPerson]) -> VerbaMessage? {
         guard message.isDeleted != true else { return nil }
         let sent = date(message.sentAt)
@@ -532,6 +538,14 @@ enum VerbaRemote {
         mapped.isSlack = true
         mapped.slackText = message.text
         mapped.slackNodes = message.nodes
+        mapped.isGap = message.isGap ?? false
+        mapped.isChangeable = message.isGap != true && message.isSystem != true && author?.isBot != true
+        if let gif = gifAddress(mapped.body), file == nil {
+            mapped.body = ""
+            mapped.slackNodes = nil
+            mapped.attachment = .gif(name: URL(string: gif)?.lastPathComponent ?? "GIF")
+            mapped.imageURL = gif
+        }
         mapped.moreFiles = (message.files ?? []).dropFirst().filter { $0.audioType == nil }.map { file in
             VerbaExtraFile(name: file.name ?? "", kind: file.type ?? "", size: size(file.size), isImage: file.isImage == true && file.url != nil, imageURL: file.isImage == true ? file.thumbnailUrl ?? file.url : nil, fileURL: file.url)
         }

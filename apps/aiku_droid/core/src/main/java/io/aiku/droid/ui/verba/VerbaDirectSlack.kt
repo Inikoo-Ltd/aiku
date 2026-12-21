@@ -37,6 +37,7 @@ import io.aiku.droid.data.api.GoodsOutResult
 import io.aiku.droid.data.api.VerbaClient
 import io.aiku.droid.data.api.VerbaMessage
 import io.aiku.droid.data.api.VerbaSlackGaps
+import io.aiku.droid.data.api.VerbaSlackMentionable
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.VerbaSlackWrite
 import io.aiku.droid.data.api.VerbaVoice
@@ -81,7 +82,11 @@ data class VerbaDirectSlack(
     val maxFileBytes: Long? = null,
     val maxLargeFileBytes: Long? = null,
     val liveChannel: String? = null,
+    val memberCount: Int? = null,
+    val people: List<VerbaSlackMentionable> = emptyList(),
 ) {
+    val limits: VerbaSlackLimits get() = VerbaSlackLimits(maxFileBytes, maxLargeFileBytes, memberCount)
+
     val slackRoute: Long? get() = channelId?.takeIf { sendsToSlack && canSend }
     val needsOpening: Boolean get() = sendsToSlack && channelId == null
 }
@@ -128,6 +133,8 @@ object VerbaDirectSlackRules {
             maxFileBytes = write?.maxFileBytes,
             maxLargeFileBytes = write?.maxLargeFileBytes,
             liveChannel = page.channel?.live,
+            memberCount = write?.memberCount,
+            people = write?.people.orEmpty(),
         )
     }
 
@@ -161,6 +168,9 @@ object VerbaDirectSlackRules {
     }
 
     fun asMessage(slack: VerbaSlackMessage, conversationUlid: String, myId: Long): VerbaMessage? {
+        if (slack.isGap) {
+            return VerbaMessage(id = localIdOf(slack.id), conversationUlid = conversationUlid, isGap = true, createdAt = slack.sentAt)
+        }
         if (slack.isSystem || slack.isDeleted) {
             return null
         }
@@ -175,6 +185,7 @@ object VerbaDirectSlackRules {
             isPinned = slack.isPinned,
             isEdited = slack.isEdited,
             body = slack.text.ifBlank { null },
+            gifUrl = VerbaSlackGif.urlOf(slack.nodes),
             reactions = reactionsOf(slack, myId),
             attachments = shownFiles,
             voice = voiceFile?.url?.let { url -> VerbaVoice(url = url, listenedBy = slack.voiceListenedBy) },

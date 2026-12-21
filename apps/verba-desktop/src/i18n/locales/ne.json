@@ -932,7 +932,6 @@
     "Until I turn it back on": "मैले फेरि नखोले सम्म",
     "Until I turn it off": "मैले बन्द नगरेसम्म",
     "until you clear it": "तपाईंले नहटाउन्जेल सम्म",
-    "Up to :max files in one message.": "एउटा सन्देशमा अधिकतम :max फाइल।",
     "Update checks run in installed copies of Verba only.": "अपडेटको जाँच इन्स्टल गरिएका Verba प्रतिमा मात्र चल्छ।",
     "Use your aiku username and password.": "आफ्नो aiku युजरनेम र पासवर्ड प्रयोग गर्नुहोस्।",
     "Username": "युजरनेम",
@@ -1273,5 +1272,12 @@
     "Automatic volume: keeps your voice at an even level": "स्वचालित आवाज स्तर: तपाईंको आवाज एकनासको स्तरमा राख्छ",
     "Messages you send here go to Slack.": "तपाईंले यहाँ पठाएका सन्देशहरू Slack मा जान्छन्।",
     "Slack could not open this conversation. Try again in a moment.": "Slack ले यो कुराकानी खोल्न सकेन। केही बेरमा फेरि प्रयास गर्नुहोस्।",
-    "The file did not arrive complete. Try again.": "फाइल पूरा आइपुगेन। फेरि प्रयास गर्नुहोस्।"
+    "The file did not arrive complete. Try again.": "फाइल पूरा आइपुगेन। फेरि प्रयास गर्नुहोस्।",
+    "Notify and send": "सूचित गरेर पठाउनुहोस्",
+    "Notify everyone?": "सबैलाई सूचित गर्ने?",
+    "This will notify everyone in this chat.": "यसले यो च्याटका सबैलाई सूचित गर्नेछ।",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "एउटा सन्देशमा अधिकतम :max फाइल, त्यसैले :count फाइल छुट्यो।",
+        "other": "एउटा सन्देशमा अधिकतम :max फाइल, त्यसैले :count फाइल छुटे।"
+    }
 }

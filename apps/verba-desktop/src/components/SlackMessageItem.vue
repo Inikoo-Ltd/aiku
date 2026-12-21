@@ -3,8 +3,7 @@ import { openUrl } from "@tauri-apps/plugin-opener"
 import { computed, ref } from "vue"
 import { openPreview, previewItemsOf, previewKindOf } from "../state/preview"
 import type { Avatar, SlackMessage } from "../api/types"
-import { editSlackMessage, firstProblemOf, loadOwnSlackText, pinOnSlack, reactOnSlack } from "../api/verba"
-import { markEveryoneMentions, notifiesEveryone } from "../state/slackMentions"
+import { asksAboutEveryone, editSlackMessage, firstProblemOf, loadOwnSlackText, pinOnSlack, reactOnSlack } from "../api/verba"
 import InlineMessageEditor from "./InlineMessageEditor.vue"
 import { faAlarmClock, faCommentDots, faCopy, faEllipsisV, faEnvelope, faExclamationCircle, faHistory, faLifeRing, faPaperclip, faPencil, faPlus, faRedo, faSmilePlus, faTasks, faThumbtack, faTrashAlt, faUsers } from "../icons"
 import type { ReactionGroup } from "../state/reactionPeople"
@@ -16,6 +15,7 @@ import { timeOf } from "../state/messageText"
 import { mentionsIn, renderMrkdwn, slackNodesText } from "../state/mrkdwn"
 import { directDeskIds, discardSlackLocalMessage, markSlackUnreadFrom, markSlackVoicePlayed, replaceSlackMessage, retrySlackLocalMessage, verba, personName } from "../state/verba"
 import EmojiPicker from "./EmojiPicker.vue"
+import EveryoneConfirmDialog from "./EveryoneConfirmDialog.vue"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -58,6 +58,13 @@ const isOnRight = computed(() => !!props.isBubbles && !!props.ownOnRight && isMi
 const text = computed(() => props.message.text || slackNodesText(props.message.nodes))
 const nodes = computed(() => (Array.isArray(props.message.nodes) && props.message.nodes.length ? props.message.nodes as SlackNode[] : null))
 const sentAt = computed(() => props.message.sent_at ?? new Date(Number(props.message.ts) * 1000).toISOString())
+const KLIPY_GIF = /^https:\/\/static\.klipy\.com\/\S+\.(gif|webp)$/i
+const gifUrl = computed(() => {
+    const blocks = (props.message.nodes ?? []) as { type: string, url?: string, children?: { type: string, url?: string }[] }[]
+    const inline = blocks.flatMap((block) => (block.type === "paragraph" ? block.children ?? [] : [block]))
+    const address = inline.length === 1 && inline[0].type === "link" ? inline[0].url : null
+    return address && KLIPY_GIF.test(address) ? address : null
+})
 const canAct = computed(() => !props.message.local_state && !props.message.is_deleted && !props.message.is_system && !props.message.is_gap)
 
 const isMenuOpen = ref(false)
@@ -102,7 +109,10 @@ async function startEdit() {
     }
 }
 
-async function saveEdit(text: string) {
+const confirmingEdit = ref<string | null>(null)
+
+async function saveEdit(text: string, notifyEveryone = false) {
+    confirmingEdit.value = null
     if (text === (editText.value ?? "").trim()) {
         editText.value = null
         return
@@ -110,10 +120,14 @@ async function saveEdit(text: string) {
     isSavingEdit.value = true
     editProblem.value = null
     try {
-        replaceSlackMessage(props.channelId, await editSlackMessage(props.channelId, props.message.ts, markEveryoneMentions(text), notifiesEveryone(text)))
+        replaceSlackMessage(props.channelId, await editSlackMessage(props.channelId, props.message.ts, text, notifyEveryone))
         emit("updated", props.message)
         editText.value = null
     } catch (error) {
+        if (asksAboutEveryone(error) && !notifyEveryone) {
+            confirmingEdit.value = text
+            return
+        }
         editProblem.value = firstProblemOf(error)
     } finally {
         isSavingEdit.value = false
@@ -226,6 +240,7 @@ function onBodyClick(event: MouseEvent) {
             <button v-if="isThreadReplyInChannel" type="button" class="thread-origin" @click="emit('thread', message)">{{ t("replied to a thread:") }} <strong v-if="threadParentPreview">{{ threadParentPreview }}</strong></button>
             <p v-if="message.is_deleted" class="muted-text">{{ t("This message was deleted.") }}</p>
             <InlineMessageEditor v-else-if="editText !== null" :text="editText" mode="slack" :is-saving="isSavingEdit" :problem="editProblem" @save="saveEdit" @cancel="editText = null" />
+            <img v-else-if="gifUrl" :src="gifUrl" alt="GIF" class="gif" loading="lazy">
             <div v-else-if="nodes" class="text nodes" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut"><SlackNodes :nodes="nodes" :my-id="verba.myId" :plain-mentions="isOneToOne" /></div>
             <div v-else-if="text" class="text" @click="onBodyClick" @mouseover="onBodyOver" @mouseout="onBodyOut" v-html="renderMrkdwn(text, { mentions, myId: verba.myId })" />
             <template v-for="file in message.files ?? []" :key="file.url">
@@ -290,12 +305,21 @@ function onBodyClick(event: MouseEvent) {
                 <button type="button" @click="choose(() => emit('remind', message, 'choose'))"><Icon :icon="faAlarmClock" /> {{ t("Remind me at a time…") }}</button>
             </div>
         </FloatingLayer>
+        <EveryoneConfirmDialog v-if="confirmingEdit !== null" @confirm="saveEdit(confirmingEdit, true)" @close="confirmingEdit = null" />
         <ReactionHint v-if="hint" :anchor="hint.anchor" :group="hint.group" />
         <ReactionsDialog v-if="isReactionsOpen" :groups="reactionGroups" @close="isReactionsOpen = false" />
     </article>
 </template>
 
 <style scoped>
+.gif {
+    display: block;
+    max-width: 100%;
+    max-height: 240px;
+    margin-top: 4px;
+    border-radius: 8px;
+}
+
 .message.local-sending {
     animation: fade-up 0.2s var(--ease-out);
 }

@@ -140,6 +140,7 @@ val LocalVerbaPhonePush = staticCompositionLocalOf<VerbaPhonePush> {
 }
 
 val LocalVerbaClient =staticCompositionLocalOf<VerbaClient> { error("Verba is only available when signed in") }
+val LocalVerbaDrafts = staticCompositionLocalOf<VerbaDrafts> { error("Verba is only available when signed in") }
 
 class VerbaHubViewModel(private val client: VerbaClient) : ViewModel(), VerbaHubController {
 

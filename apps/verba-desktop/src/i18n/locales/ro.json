@@ -936,7 +936,6 @@
     "Until I turn it back on": "Până îl reactivez",
     "Until I turn it off": "Până îl dezactivez",
     "until you clear it": "până îl ștergeți",
-    "Up to :max files in one message.": "Cel mult :max fișiere într-un mesaj.",
     "Update checks run in installed copies of Verba only.": "Verificarea actualizărilor funcționează doar în copiile instalate ale Verba.",
     "Use your aiku username and password.": "Folosiți numele de utilizator și parola aiku.",
     "Username": "Nume de utilizator",
@@ -1294,5 +1293,13 @@
     "Automatic volume: keeps your voice at an even level": "Volum automat: vă menține vocea la un nivel constant",
     "Messages you send here go to Slack.": "Mesajele pe care le trimiteți aici ajung în Slack.",
     "Slack could not open this conversation. Try again in a moment.": "Slack nu a putut deschide această conversație. Încercați din nou peste câteva momente.",
-    "The file did not arrive complete. Try again.": "Fișierul nu a ajuns complet. Încercați din nou."
+    "The file did not arrive complete. Try again.": "Fișierul nu a ajuns complet. Încercați din nou.",
+    "Notify and send": "Notifică și trimite",
+    "Notify everyone?": "Notifici pe toată lumea?",
+    "This will notify everyone in this chat.": "Toată lumea din această conversație va fi notificată.",
+    "Up to :max files in one message, so :count files were left out.": {
+        "one": "Cel mult :max fișiere într-un mesaj, așa că 1 fișier a fost omis.",
+        "few": "Cel mult :max fișiere într-un mesaj, așa că :count fișiere au fost omise.",
+        "other": "Cel mult :max fișiere într-un mesaj, așa că :count de fișiere au fost omise."
+    }
 }

@@ -85,4 +85,9 @@
     <string name="verba_record_ask_crm">Kérdezze a CRM-et</string>
     <string name="verba_text_too_long">Túl hosszú az elküldéshez: %1$d / %2$d karakter. Rövidítse le, vagy küldje el részletekben.</string>
     <string name="verba_text_length">%1$d / %2$d karakter. Hosszabb üzenet nem küldhető el.</string>
+    <string name="verba_slack_gap">Néhány üzenetet nem sikerült átvenni a Slackből.</string>
+    <string name="verba_files_left_out">Legfeljebb %1$d fájl egy üzenetben. Kimaradt: %2$d.</string>
+    <string name="verba_unsent_voice">A hangüzenet nincs elküldve</string>
+    <string name="verba_unsent_gif">A GIF nincs elküldve</string>
+    <string name="verba_scheduled_change_text">Szöveg módosítása</string>
 </resources>

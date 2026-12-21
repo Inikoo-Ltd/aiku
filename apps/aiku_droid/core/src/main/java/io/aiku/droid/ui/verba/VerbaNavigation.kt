@@ -98,7 +98,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaChatRoute>()
         val chat: VerbaChatViewModel = viewModel(
             key = "verba-chat-${route.ulid}",
-            factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, route.ulid) } },
+            factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, container.verbaDrafts, route.ulid) } },
         )
         WithVerbaLinks { VerbaChatScreen(chat = chat, fallbackTitle = route.title, focusMessageId = route.messageId) }
     }
@@ -106,7 +106,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaSlackChatRoute>()
         val chat: VerbaSlackChatViewModel = viewModel(
             key = "verba-slack-${route.channelId}",
-            factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, route.channelId) } },
+            factory = viewModelFactory { initializer { VerbaSlackChatViewModel(container.verbaClient, container.verbaDrafts, route.channelId) } },
         )
         WithVerbaLinks { VerbaSlackChatScreen(chat = chat, fallbackTitle = route.title, focusTs = route.focusTs) }
     }
@@ -114,7 +114,7 @@ fun NavGraphBuilder.verbaDestinations(container: AppContainer) {
         val route = entry.toRoute<VerbaSlackThreadRoute>()
         val thread: VerbaSlackThreadViewModel = viewModel(
             key = "verba-slack-thread-${route.channelId}-${route.ts}",
-            factory = viewModelFactory { initializer { VerbaSlackThreadViewModel(container.verbaClient, route.channelId, route.ts) } },
+            factory = viewModelFactory { initializer { VerbaSlackThreadViewModel(container.verbaClient, container.verbaDrafts, route.channelId, route.ts) } },
         )
         WithVerbaLinks { VerbaSlackThreadScreen(thread = thread, channelTitle = route.title) }
     }
@@ -332,7 +332,7 @@ fun VerbaContextChatScreen(container: AppContainer, contextType: String, context
     }
     val chat: VerbaChatViewModel = viewModel(
         key = "verba-chat-$opened",
-        factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, opened) } },
+        factory = viewModelFactory { initializer { VerbaChatViewModel(container.verbaClient, container.verbaDrafts, opened) } },
     )
     VerbaChatScreen(chat = chat, fallbackTitle = reference)
 }

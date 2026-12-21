@@ -11,9 +11,6 @@ import io.aiku.droid.data.api.VerbaOutgoing
 import io.aiku.droid.data.api.VerbaRecordSource
 import io.aiku.droid.data.api.VerbaSlackMessage
 import io.aiku.droid.data.api.markSlackRead
-import io.aiku.droid.data.api.sendSlackFiles
-import io.aiku.droid.data.api.sendSlackMessage
-import io.aiku.droid.data.api.transcribeVoice
 import io.aiku.droid.data.api.VerbaSchedulePlace
 import io.aiku.droid.data.api.VerbaUpload
 import io.aiku.droid.data.api.VerbaAlert
@@ -23,7 +20,6 @@ import io.aiku.droid.data.api.shareAnswer
 import io.aiku.droid.data.api.pinMessage
 import io.aiku.droid.data.api.resolveAlert
 import io.aiku.droid.data.api.pins
-import io.aiku.droid.data.api.polish
 import io.aiku.droid.data.api.schedule
 import io.aiku.droid.data.api.conversations
 import io.aiku.droid.data.api.deleteMessage
@@ -45,13 +41,14 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
-
-data class VerbaAttachmentDraft(val key: String, val upload: VerbaUpload, val isImage: Boolean)
 
 data class VerbaTypist(val userId: Long, val name: String, val untilMillis: Long)
 
@@ -62,23 +59,15 @@ data class VerbaChatUiState(
     val isLoading: Boolean = true,
     val isLoadingOlder: Boolean = false,
     val problem: GoodsOutProblem? = null,
-    val draft: String = "",
-    val replyTo: VerbaMessage? = null,
-    val attachments: List<VerbaAttachmentDraft> = emptyList(),
-    val isSending: Boolean = false,
-    val sendProblem: String? = null,
-    val tooBig: VerbaUpload? = null,
     val typists: List<VerbaTypist> = emptyList(),
     val isSessionExpired: Boolean = false,
     val flippedTranslationIds: Set<Long> = emptySet(),
     val earlierVersions: Map<Long, List<String>> = emptyMap(),
-    val isPolishing: Boolean = false,
     val pinned: List<VerbaMessage>? = null,
     val hasPinnedProblem: Boolean = false,
     val busyAlertIds: Set<Long> = emptySet(),
     val busyAikuMessageIds: Set<Long> = emptySet(),
     val slack: VerbaDirectSlack? = null,
-    val sendProgress: Float? = null,
 ) {
 
     fun isShowingTranslation(messageId: Long, isAutoTranslate: Boolean): Boolean = (messageId in flippedTranslationIds) != isAutoTranslate
@@ -94,13 +83,19 @@ data class VerbaChatUiState(
             return (fromServer + pinnedHere).filter { it.isPinned }
         }
 
-    val textLimit: VerbaTextLimit get() = if (slack?.sendsToSlack == true && replyTo == null) VerbaTextLimit.Slack else VerbaTextLimit.Verba
+    fun goesToSlack(draft: VerbaDraft): Boolean = slack?.sendsToSlack == true && draft.replyTo == null
 
-    val canSend: Boolean get() = !isSending && (draft.isNotBlank() || attachments.isNotEmpty())
+    fun textLimit(draft: VerbaDraft): VerbaTextLimit = if (goesToSlack(draft)) VerbaTextLimit.Slack else VerbaTextLimit.Verba
+
+    fun fileRules(draft: VerbaDraft): VerbaFileRules {
+        val isRouteUnknown = slack == null && conversation?.let { VerbaDirectSlackRules.wantsSlack(it.isDirect, it.isSlackAttached, it.isOps) } == true
+        return if (draft.replyTo == null && (isRouteUnknown || slack?.sendsToSlack == true)) (slack?.limits ?: VerbaSlackLimits()).files else VerbaFileRules.Verba
+    }
 }
 
 class VerbaChatViewModel(
     private val client: VerbaClient,
+    private val drafts: VerbaDrafts,
     val ulid: String,
     private val now: () -> Long = { System.currentTimeMillis() },
 ) : ViewModel() {
@@ -110,15 +105,26 @@ class VerbaChatViewModel(
     val state: StateFlow<VerbaChatUiState> = mutableState.asStateFlow()
     val records = VerbaRecordLoader(client, VerbaRecordSource.VERBA, viewModelScope)
     val scheduledBook = VerbaScheduledBook(client, viewModelScope)
+    val box = drafts.box(VerbaPlaces.conversation(ulid))
 
     private var lastTypingSentAt = 0L
     private var refreshJob: Job? = null
     private var keptUnreadFrom: Long? = null
     private var slackMessages: List<VerbaSlackMessage> = emptyList()
     private var myId = 0L
+    private var shownDeliveries = 0
 
     init {
         load()
+        refreshAfterEarlierDeliveries()
+    }
+
+    private fun refreshAfterEarlierDeliveries() {
+        viewModelScope.launch {
+            box.state.map { it.sentCount }.distinctUntilChanged().drop(1).collect {
+                if (shownDeliveries > 0) shownDeliveries -= 1 else refreshNewest()
+            }
+        }
     }
 
     fun load() {
@@ -254,7 +260,7 @@ class VerbaChatViewModel(
     }
 
     fun onDraft(text: String) {
-        mutableState.update { it.copy(draft = text, sendProblem = null) }
+        box.change { it.typed(text) }
         val moment = now()
         if (text.isNotBlank() && moment - lastTypingSentAt > TYPING_EVERY_MILLIS) {
             lastTypingSentAt = moment
@@ -263,27 +269,15 @@ class VerbaChatViewModel(
     }
 
     fun startReply(message: VerbaMessage) {
-        mutableState.update { it.copy(replyTo = message) }
+        box.change { it.copy(replyTo = message) }
+        box.change { it.attaching(emptyList(), mutableState.value.fileRules(it)) }
     }
 
     fun cancelReply() {
-        mutableState.update { it.copy(replyTo = null) }
+        box.change { it.copy(replyTo = null) }
     }
 
-    fun addAttachments(files: List<VerbaAttachmentDraft>) {
-        val (tooBig, fitting) = files.partition { file -> file.upload.isTooBig }
-        mutableState.update {
-            it.copy(
-                attachments = (it.attachments + fitting).distinctBy { file -> file.key }.take(MAX_ATTACHMENTS),
-                tooBig = tooBig.firstOrNull()?.upload,
-                sendProblem = null,
-            )
-        }
-    }
-
-    fun removeAttachment(key: String) {
-        mutableState.update { it.copy(attachments = it.attachments.filterNot { file -> file.key == key }) }
-    }
+    fun addAttachments(files: List<VerbaAttachmentDraft>) = box.change { it.attaching(files, mutableState.value.fileRules(it)) }
 
     fun toggleTranslation(messageId: Long) {
         mutableState.update {
@@ -291,88 +285,63 @@ class VerbaChatViewModel(
         }
     }
 
-    fun send(text: String? = null) {
-        val current = mutableState.value
-        val body = (text ?: current.draft).trim()
-        if (current.isSending || current.textLimit.isTooLong(body) || (body.isEmpty() && current.attachments.isEmpty())) {
-            return
-        }
-        sendOutgoing(VerbaOutgoing(body = body.ifEmpty { null }, parentId = current.replyTo?.id, attachments = current.attachments.map { it.upload }), clearsDraft = text == null)
+    fun send(isNotifyingEveryone: Boolean = false) = box.send(mutableState.value.textLimit(box.state.value), isNotifyingEveryone, ::deliver)
+
+    fun sendGif(url: String) = box.sendGif(url, ::deliver)
+
+    fun sendVoice(voice: VerbaUpload, seconds: Double, label: String) = box.sendVoice(voice, seconds, label, ::deliver)
+
+    fun retry(parcel: VerbaParcel) = box.post(parcel, ::deliver)
+
+    fun polish(isSendingAfter: Boolean, onOutcome: (VerbaPolishOutcome) -> Unit) = box.polish(client, onOutcome, sendAfter = if (isSendingAfter) ({ send() }) else null)
+
+    private suspend fun deliver(parcel: VerbaParcel): VerbaDelivery = when (val route = sendRoute(parcel.parentId)) {
+        is VerbaSendRoute.Blocked -> VerbaDelivery.Refused(route.reason)
+        is VerbaSendRoute.Slack -> deliverToSlack(route.channelId, parcel)
+        VerbaSendRoute.Verba -> deliverToVerba(parcel)
     }
 
-    fun sendVoice(voice: VerbaUpload, seconds: Double) {
-        sendOutgoing(VerbaOutgoing(voice = voice, voiceSeconds = seconds, parentId = mutableState.value.replyTo?.id), clearsDraft = false)
-    }
-
-    private fun sendOutgoing(outgoing: VerbaOutgoing, clearsDraft: Boolean) {
-        mutableState.update { it.copy(isSending = true, sendProblem = null, tooBig = null, sendProgress = null) }
-        viewModelScope.launch {
-            when (val route = sendRoute(outgoing.parentId)) {
-                is VerbaSendRoute.Slack -> {
-                    sendThroughSlack(route.channelId, outgoing, clearsDraft)
-                    return@launch
-                }
-                is VerbaSendRoute.Blocked -> {
-                    mutableState.update { it.copy(isSending = false, sendProblem = route.reason.orEmpty()) }
-                    return@launch
-                }
-                VerbaSendRoute.Verba -> Unit
-            }
-            val result = client.sendMessage(ulid, outgoing) { fraction -> mutableState.update { it.copy(sendProgress = fraction) } }
-            mutableState.update { it.copy(sendProgress = null) }
-            when (result) {
-                is GoodsOutResult.Loaded -> absorb(listOf(result.value)) {
-                    it.copy(
-                        isSending = false,
-                        draft = if (clearsDraft) "" else it.draft,
-                        attachments = if (outgoing.attachments.isNotEmpty()) emptyList() else it.attachments,
-                        replyTo = null,
-                    )
-                }
-                is GoodsOutResult.Invalid -> mutableState.update { it.copy(isSending = false, sendProblem = result.message) }
-                is GoodsOutResult.Forbidden -> mutableState.update { it.copy(isSending = false, sendProblem = result.message) }
-                else -> if (result is GoodsOutResult.ServerError && result.statusCode == HTTP_TOO_LARGE && outgoing.attachments.isNotEmpty()) {
-                    mutableState.update { it.copy(isSending = false, tooBig = outgoing.attachments.maxBy { file -> file.sizeBytes ?: 0L }) }
-                } else {
-                    mutableState.update { it.copy(isSending = false, sendProblem = "", isSessionExpired = result is GoodsOutResult.SessionExpired) }
-                }
-            }
-        }
-    }
-
-    private suspend fun sendThroughSlack(channelId: Long, outgoing: VerbaOutgoing, clearsDraft: Boolean) {
-        val slack = mutableState.value.slack
-        val onProgress: (Float) -> Unit = { fraction -> mutableState.update { it.copy(sendProgress = fraction) } }
-        val result = when {
-            outgoing.voice != null -> {
-                val voice = VerbaSlackRules.voiceNoteOf(outgoing.voice, java.time.LocalDateTime.now())
-                val transcript = (client.transcribeVoice(voice) as? GoodsOutResult.Loaded)?.value.orEmpty()
-                client.sendSlackFiles(channelId, listOf(voice), transcript)
-            }
-            outgoing.attachments.isNotEmpty() -> client.sendSlackFiles(
-                channelId,
-                outgoing.attachments,
-                outgoing.body,
-                largeAbove = VerbaSlackRules.largeAbove(slack?.maxFileBytes, slack?.maxLargeFileBytes),
-                onProgress = onProgress,
-            )
-            else -> client.sendSlackMessage(channelId, outgoing.body.orEmpty())
-        }
+    private suspend fun deliverToSlack(channelId: Long, parcel: VerbaParcel): VerbaDelivery {
+        val limits = mutableState.value.slack?.limits ?: VerbaSlackLimits()
+        limits.objectionTo(parcel)?.let { return it }
+        val result = client.sendToSlack(channelId, threadTs = null, parcel, limits, box::showProgress)
         if (result is GoodsOutResult.Loaded) {
-            mutableState.update {
-                it.copy(
-                    isSending = false,
-                    sendProgress = null,
-                    draft = if (clearsDraft) "" else it.draft,
-                    attachments = if (outgoing.attachments.isNotEmpty()) emptyList() else it.attachments,
-                    replyTo = null,
-                )
-            }
-            loadSlack()
-        } else {
-            val reason = (changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason.orEmpty()
-            mutableState.update { it.copy(isSending = false, sendProgress = null, sendProblem = reason, isSessionExpired = result is GoodsOutResult.SessionExpired) }
+            shownDeliveries += 1
+            viewModelScope.launch { loadSlack() }
         }
+        return watched(result)
+    }
+
+    private suspend fun deliverToVerba(parcel: VerbaParcel): VerbaDelivery {
+        val fitted = VerbaFileRules.Verba.fit(parcel.attachments)
+        if (!fitted.isComplete) {
+            return VerbaDelivery.DoesNotFit(fitted)
+        }
+        val outgoing = VerbaOutgoing(
+            idempotencyKey = parcel.key,
+            body = parcel.text.ifEmpty { null },
+            parentId = parcel.parentId,
+            attachments = parcel.attachments.map { it.upload },
+            voice = parcel.voice,
+            voiceSeconds = parcel.voiceSeconds,
+        )
+        val result = client.sendMessage(ulid, outgoing, box::showProgress)
+        if (result is GoodsOutResult.Loaded) {
+            shownDeliveries += 1
+            absorb(listOf(result.value))
+        }
+        if (result is GoodsOutResult.ServerError && result.statusCode == HTTP_TOO_LARGE && parcel.attachments.isNotEmpty()) {
+            val largest = parcel.attachments.maxBy { it.upload.sizeBytes ?: 0L }.upload
+            return VerbaDelivery.DoesNotFit(fitted.copy(tooBig = VerbaTooBig(largest.name, largest.maxBytes)))
+        }
+        return watched(result)
+    }
+
+    private fun watched(result: GoodsOutResult<*>): VerbaDelivery {
+        if (result is GoodsOutResult.SessionExpired) {
+            mutableState.update { it.copy(isSessionExpired = true) }
+        }
+        return VerbaDelivery.of(result)
     }
 
     fun react(message: VerbaMessage, emoji: String, myId: Long) {
@@ -391,8 +360,8 @@ class VerbaChatViewModel(
         }
     }
 
-    fun forward(message: VerbaMessage, conversationUlid: String, onDone: (Boolean) -> Unit) {
-        viewModelScope.launch { onDone(client.forward(message.id, conversationUlid) is GoodsOutResult.Loaded) }
+    fun forward(message: VerbaMessage, conversationUlid: String, onDone: (VerbaChangeOutcome) -> Unit) {
+        drafts.work.launch { onDone(changeOutcomeOf(client.forward(message.id, conversationUlid))) }
     }
 
     fun edit(message: VerbaMessage, body: String, onDone: (VerbaChangeOutcome) -> Unit) {
@@ -417,8 +386,7 @@ class VerbaChatViewModel(
         viewModelScope.launch {
             val result = client.deleteMessage(message.id)
             if (result is GoodsOutResult.Loaded) {
-                deletedIds += message.id
-                mutableState.update { state -> state.copy(messages = withoutMessage(state.messages, message.id), replyTo = state.replyTo?.takeUnless { it.id == message.id }) }
+                forget(message.id)
             }
             if (result is GoodsOutResult.SessionExpired) {
                 mutableState.update { it.copy(isSessionExpired = true) }
@@ -522,56 +490,19 @@ class VerbaChatViewModel(
         }
     }
 
-    fun polish(isSendingAfter: Boolean, onOutcome: (VerbaPolishOutcome) -> Unit) {
-        val current = mutableState.value
-        val text = current.draft.trim()
-        if (text.isEmpty() || current.isPolishing || current.isSending) {
-            return
-        }
-        mutableState.update { it.copy(isPolishing = true, sendProblem = null) }
-        viewModelScope.launch {
-            val result = client.polish(text)
-            mutableState.update { it.copy(isPolishing = false) }
-            if (mutableState.value.draft.trim() != text) {
-                return@launch
-            }
-            when (result) {
-                is GoodsOutResult.Loaded -> {
-                    if (result.value.isPolished) {
-                        mutableState.update { it.copy(draft = result.value.text) }
-                    }
-                    onOutcome(if (result.value.isKept) VerbaPolishOutcome.Kept else VerbaPolishOutcome.Done)
-                    if (isSendingAfter) {
-                        send()
-                    }
+    fun schedule(moment: java.time.ZonedDateTime, isNotifyingEveryone: Boolean = false, onDone: (VerbaChangeOutcome) -> Unit) = box.schedule(moment, isNotifyingEveryone, onDone) { parcel ->
+        val sendAt = VerbaSchedule.wireOf(moment, scheduledBook.accountZone)
+        when (val route = sendRoute(parcel.parentId)) {
+            is VerbaSendRoute.Blocked -> VerbaDelivery.Refused(route.reason)
+            is VerbaSendRoute.Slack -> (mutableState.value.slack?.limits ?: VerbaSlackLimits()).objectionTo(parcel)
+                ?: watched(scheduleInSlack(client, route.channelId, threadTs = null, parcel, sendAt, scheduledBook::added))
+            VerbaSendRoute.Verba -> {
+                val result = client.schedule(VerbaSchedulePlace.Conversation(ulid), parcel.text, sendAt, parcel.key, parcel.parentId)
+                if (result is GoodsOutResult.Loaded) {
+                    scheduledBook.added(result.value)
                 }
-                else -> onOutcome(VerbaPolishOutcome.Failed((changeOutcomeOf(result) as? VerbaChangeOutcome.Refused)?.reason))
+                watched(result)
             }
-        }
-    }
-
-    fun schedule(moment: java.time.ZonedDateTime, onDone: (VerbaChangeOutcome) -> Unit) {
-        val current = mutableState.value
-        val text = current.draft.trim()
-        if (text.isEmpty()) {
-            onDone(VerbaChangeOutcome.Refused(null))
-            return
-        }
-        viewModelScope.launch {
-            val place = when (val route = sendRoute(current.replyTo?.id)) {
-                is VerbaSendRoute.Slack -> VerbaSchedulePlace.Slack(route.channelId)
-                is VerbaSendRoute.Blocked -> {
-                    onDone(VerbaChangeOutcome.Refused(route.reason))
-                    return@launch
-                }
-                VerbaSendRoute.Verba -> VerbaSchedulePlace.Conversation(ulid)
-            }
-            val result = client.schedule(place, text, VerbaSchedule.wireOf(moment, scheduledBook.accountZone), current.replyTo?.id)
-            if (result is GoodsOutResult.Loaded) {
-                scheduledBook.added(result.value)
-                mutableState.update { state -> if (state.draft.trim() == text) state.copy(draft = "", replyTo = null) else state }
-            }
-            onDone(changeOutcomeOf(result))
         }
     }
 
@@ -599,8 +530,7 @@ class VerbaChatViewModel(
             LIVE_STAFF_READ, LIVE_STAFF_DELIVERED -> viewModelScope.launch { loadConversation() }
             LIVE_STAFF_DELETED -> {
                 val id = payload["id"]?.jsonPrimitive?.longOrNull ?: return
-                deletedIds += id
-                mutableState.update { state -> state.copy(messages = withoutMessage(state.messages, id), replyTo = state.replyTo?.takeUnless { it.id == id }) }
+                forget(id)
             }
             LiveEventNames.STAFF_MESSAGE, LIVE_STAFF_REACTION, LIVE_STAFF_TRANSLATED, LIVE_STAFF_UPDATED -> {
                 val message = runCatching { VerbaJson.json.decodeFromJsonElement(VerbaMessage.serializer(), payload) }.getOrNull()
@@ -641,6 +571,12 @@ class VerbaChatViewModel(
         }
     }
 
+    private fun forget(messageId: Long) {
+        deletedIds += messageId
+        mutableState.update { state -> state.copy(messages = withoutMessage(state.messages, messageId)) }
+        box.change { draft -> draft.copy(replyTo = draft.replyTo?.takeUnless { it.id == messageId }) }
+    }
+
     private fun replaceMessage(message: VerbaMessage) {
         mutableState.update { state ->
             state.copy(
@@ -659,7 +595,6 @@ class VerbaChatViewModel(
 
     companion object {
         const val PAGE_SIZE = 50
-        const val MAX_ATTACHMENTS = 5
         const val HTTP_TOO_LARGE = 413
         const val TYPING_EVERY_MILLIS = 4_000L
         const val TYPING_SHOWN_MILLIS = 6_000L
