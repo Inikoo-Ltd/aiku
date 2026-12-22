@@ -12,6 +12,7 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Actions/Dropshipping/Allegro/** | .ai/rules/allegro.md |
 | app/Actions/Dropshipping/Ankorstore/** | .ai/rules/ankorstore.md |
 | app/Actions/Dispatching/Shipment/ApiCalls/** | .ai/rules/api-calls.md |
+| app/** | .ai/rules/app.md |
 | apps/** | .ai/rules/apps.md |
 | app/Actions/Production/Artisan/** | .ai/rules/artisan.md |
 | app/Actions/Accounting/BankTransaction/** | .ai/rules/bank-transaction.md |
