@@ -1384,5 +1384,11 @@
     "Stop screen share": "Interrompi condivisione schermo",
     "The host": "L'organizzatore",
     "The host stopped your screen share.": "L'organizzatore ha interrotto la condivisione del tuo schermo.",
-    "The host removed you from this meeting.": "L'organizzatore ti ha rimosso da questa riunione."
+    "The host removed you from this meeting.": "L'organizzatore ti ha rimosso da questa riunione.",
+    ":name let you speak again.": ":name ti ha permesso di parlare di nuovo.",
+    "Let everyone speak": "Lascia parlare tutti",
+    "Let speak": "Lascia parlare",
+    "Mute all": "Disattiva il microfono a tutti",
+    "Muted by the host": "Microfono disattivato dall'organizzatore",
+    "The host muted you.": "L'organizzatore ti ha disattivato il microfono."
 }

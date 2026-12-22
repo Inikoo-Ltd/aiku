@@ -1384,5 +1384,11 @@
     "Stop screen share": "Apturēt ekrāna kopīgošanu",
     "The host": "Rīkotājs",
     "The host stopped your screen share.": "Rīkotājs apturēja jūsu ekrāna kopīgošanu.",
-    "The host removed you from this meeting.": "Vadītājs noņēma jūs no šīs sapulces."
+    "The host removed you from this meeting.": "Vadītājs noņēma jūs no šīs sapulces.",
+    ":name let you speak again.": ":name atkal ļāva jums runāt.",
+    "Let everyone speak": "Ļaut runāt visiem",
+    "Let speak": "Ļaut runāt",
+    "Mute all": "Izslēgt mikrofonu visiem",
+    "Muted by the host": "Rīkotājs izslēdza mikrofonu",
+    "The host muted you.": "Rīkotājs izslēdza jūsu mikrofonu."
 }

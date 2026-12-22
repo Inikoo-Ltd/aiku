@@ -1404,5 +1404,11 @@
     "Stop screen share": "Zatrzymaj udostępnianie ekranu",
     "The host": "Gospodarz",
     "The host stopped your screen share.": "Gospodarz zatrzymał udostępnianie twojego ekranu.",
-    "The host removed you from this meeting.": "Gospodarz usunął cię z tego spotkania."
+    "The host removed you from this meeting.": "Gospodarz usunął cię z tego spotkania.",
+    ":name let you speak again.": ":name znów pozwolił(a) ci mówić.",
+    "Let everyone speak": "Pozwól wszystkim mówić",
+    "Let speak": "Pozwól mówić",
+    "Mute all": "Wycisz wszystkich",
+    "Muted by the host": "Wyciszony przez gospodarza",
+    "The host muted you.": "Gospodarz cię wyciszył."
 }

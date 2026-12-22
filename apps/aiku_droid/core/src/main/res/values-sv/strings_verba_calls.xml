@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s lät dig dela din skärm igen.</string>
     <string name="verba_call_host_removed_you">%1$s tog bort dig från mötet.</string>
     <string name="verba_call_removed_by_host">Värden tog bort dig från det här mötet.</string>
+    <string name="verba_call_muted_by_host">Ljud av av värden</string>
+    <string name="verba_call_let_speak">Låt tala</string>
+    <string name="verba_call_mute_all">Stäng av ljud för alla</string>
+    <string name="verba_call_let_everyone_speak">Låt alla tala</string>
+    <string name="verba_call_host_let_you_speak">%1$s lät dig tala igen.</string>
+    <string name="verba_call_host_muted_you_note">Värden stängde av ditt ljud.</string>
 </resources>

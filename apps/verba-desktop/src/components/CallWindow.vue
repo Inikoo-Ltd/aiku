@@ -3,7 +3,7 @@ import { emitTo } from "@tauri-apps/api/event"
 import { getCurrentWindow } from "@tauri-apps/api/window"
 import { enterMiniWindow, isMini, leaveMiniWindow, listenForRestore } from "../desktop/miniWindow"
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
-import { allowScreenShareInCall, decideGuest, handOverHost, inviteToCall, lockCall, muteInCall, removeFromCall, startRecording, stopRecording } from "../api/calls"
+import { allowScreenShareInCall, decideGuest, handOverHost, inviteToCall, lockCall, muteAllInCall, muteInCall, removeFromCall, startRecording, stopRecording, type StaffCall } from "../api/calls"
 import { firstProblemOf } from "../api/verba"
 import type { CallBackgroundChoice } from "../state/callBackground"
 import { localeTag, phrase, t } from "../i18n"
@@ -24,6 +24,7 @@ import {
     faMicrophone,
     faWaveform,
     faMicrophoneSlash,
+    faMicrophoneLock,
     faPencilPaintbrush,
     faEraser,
     faPlay,
@@ -44,6 +45,8 @@ import {
     amHostOf,
     hostIdOf,
     isScreenShareBlocked,
+    isMicrophoneBlocked,
+    isMicrophoneBlockedFor,
     dropFadedMarks,
     markColour,
     markOpacity,
@@ -281,7 +284,8 @@ const qualityLabel = computed(() => ({ excellent: t("Excellent connection"), goo
 const hasMicrophone = computed(() => mediaDevices.hasMicrophone || !!active.value?.microphoneOn)
 const hasCamera = computed(() => mediaDevices.hasCamera || !!active.value?.cameraOn)
 const isCameraUnavailable = computed(() => !hasCamera.value || active.value?.dataUse === "audio")
-const microphoneTitle = computed(() => (!hasMicrophone.value ? t("No microphone found") : active.value?.microphoneOn ? t("Mute") : t("Unmute")))
+const isMicrophoneHeld = computed(() => !!active.value && isMicrophoneBlocked() && !active.value.microphoneOn)
+const microphoneTitle = computed(() => (isMicrophoneHeld.value ? t("The host muted you.") : !hasMicrophone.value ? t("No microphone found") : active.value?.microphoneOn ? t("Mute") : t("Unmute")))
 const cameraTitle = computed(() => (!hasCamera.value ? t("No camera found") : active.value?.dataUse === "audio" ? t("Camera is off while Data use is set to audio only") : t("Camera")))
 const isFocusMenuOpen = ref(false)
 const focusButton = ref<HTMLElement | null>(null)
@@ -425,26 +429,76 @@ const isHostPerson = (person: { identity: string }) => {
 const isShareBlocked = computed(() => !!active.value && isScreenShareBlocked())
 const shareTitle = computed(() => (active.value?.screenOn ? t("Sharing: change or stop") : isShareBlocked.value ? t("The host stopped your screen share.") : t("Share screen")))
 const isShareBlockedFor = (person: { identity: string }) => !!call.value?.screen_share_blocked_identities?.includes(person.identity)
-const hostMenu = ref<{ identity: string, anchor: HTMLElement } | null>(null)
+const hostMenu = ref<{ identity: string, anchor: HTMLElement | null, point: { x: number, y: number } | null } | null>(null)
 const hostMenuPerson = computed(() => (active.value?.people ?? []).find((person) => person.identity === hostMenu.value?.identity) ?? null)
 const removing = ref<CallPerson | null>(null)
 
-function openHostMenu(person: CallPerson, event: MouseEvent) {
-    hostMenu.value = { identity: person.identity, anchor: event.currentTarget as HTMLElement }
+watch(isHost, (isNowHost) => {
+    if (!isNowHost) {
+        hostMenu.value = null
+        removing.value = null
+    }
+})
+
+const canHostAct = (person: CallPerson) => isHost.value && !person.isLocal && (!!userIdOf(person) || !!guestOf(person.identity))
+const isHostMuted = (person: { identity: string }) => isMicrophoneBlockedFor(call.value, person.identity)
+const othersInCall = computed(() => (active.value?.people ?? []).filter((person) => !person.isLocal && !isHostPerson(person)))
+const isEveryoneElseHostMuted = computed(() => othersInCall.value.length > 0 && othersInCall.value.every(isHostMuted))
+const muteAllLabel = computed(() => (isEveryoneElseHostMuted.value ? t("Let everyone speak") : t("Mute all")))
+
+function muteAll() {
+    const current = call.value
+    if (current && isHost.value) {
+        void run(() => updateCall(muteAllInCall(current.ulid, !isEveryoneElseHostMuted.value)))
+    }
 }
 
-function hostAction(action: (ulid: string, person: CallPerson) => Promise<NonNullable<typeof call.value>>) {
-    const person = hostMenuPerson.value
+function openHostMenu(person: CallPerson, event: MouseEvent) {
+    hostMenu.value = { identity: person.identity, anchor: event.currentTarget as HTMLElement, point: null }
+}
+
+function openHostMenuAt(person: CallPerson, event: MouseEvent) {
+    if (!canHostAct(person)) {
+        return
+    }
+    event.preventDefault()
+    hostMenu.value = { identity: person.identity, anchor: null, point: { x: event.clientX, y: event.clientY } }
+}
+
+function actOnPerson(person: CallPerson, action: (ulid: string, person: CallPerson) => Promise<StaffCall>) {
     const current = call.value
     hostMenu.value = null
-    if (person && current) {
+    if (current && isHost.value) {
         void run(() => updateCall(action(current.ulid, person)))
     }
 }
 
-function askToRemove() {
-    removing.value = hostMenuPerson.value
+const toggleHostMute = (person: CallPerson) => actOnPerson(person, (ulid, target) => muteInCall(ulid, target.identity, !isHostMuted(target)))
+
+function askToRemove(person: CallPerson) {
+    removing.value = person
     hostMenu.value = null
+}
+
+type HostMenuItem = { key: string, label: string, icon: typeof faMicrophone, isDanger?: boolean, choose: () => void }
+
+function hostMenuItemsFor(person: CallPerson): HostMenuItem[] {
+    const items: HostMenuItem[] = [
+        isHostMuted(person)
+            ? { key: "let-speak", label: t("Let speak"), icon: faMicrophone, choose: () => toggleHostMute(person) }
+            : { key: "mute", label: t("Mute"), icon: faMicrophoneSlash, choose: () => toggleHostMute(person) },
+    ]
+    if (isShareBlockedFor(person)) {
+        items.push({ key: "allow-share", label: t("Allow screen share"), icon: faDesktop, choose: () => actOnPerson(person, (ulid, target) => allowScreenShareInCall(ulid, target.identity, true)) })
+    } else if (person.isSharing) {
+        items.push({ key: "stop-share", label: t("Stop screen share"), icon: faBan, choose: () => actOnPerson(person, (ulid, target) => allowScreenShareInCall(ulid, target.identity, false)) })
+    }
+    const userId = userIdOf(person)
+    if (userId) {
+        items.push({ key: "make-host", label: t("Make host"), icon: faCrown, choose: () => actOnPerson(person, (ulid) => handOverHost(ulid, userId)) })
+    }
+    items.push({ key: "remove", label: t("Remove from meeting"), icon: faUserMinus, isDanger: true, choose: () => askToRemove(person) })
+    return items
 }
 
 function confirmRemove() {
@@ -695,7 +749,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
     </button>
 
     <section v-if="active && isMini" class="mini" :aria-label="t('Call')" @dblclick="backToFullCall">
-        <CallTile v-if="stageTile" :key="stageTile.key" :person="stageTile.person" :is-host="isHostPerson(stageTile.person)" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="mini-stage">
+        <CallTile v-if="stageTile" :key="stageTile.key" :person="stageTile.person" :is-host="isHostPerson(stageTile.person)" :is-host-muted="isHostMuted(stageTile.person)" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="mini-stage">
             <template v-if="stageTile.isScreen">
                 <svg class="marks" viewBox="0 0 100 100" preserveAspectRatio="none">
                     <polyline v-for="mark in marksFor(stageTile.person.identity)" :key="mark.key" :points="polyline(mark.points)" :style="{ stroke: mark.colour, opacity: markOpacity(mark, now) }" />
@@ -707,7 +761,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
             <span v-if="stageTile?.isScreen" class="mini-live">{{ t("LIVE") }}</span>
         </div>
         <div class="mini-controls">
-            <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="microphoneTitle" :title="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
+            <button type="button" :class="{ off: !active.microphoneOn }" :aria-label="microphoneTitle" :title="microphoneTitle" :disabled="!hasMicrophone || isMicrophoneHeld" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : isMicrophoneHeld ? faMicrophoneLock : faMicrophoneSlash" /></button>
             <button type="button" :class="{ off: !active.cameraOn }" :aria-label="cameraTitle" :title="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => switchCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button type="button" class="mini-back" :aria-label="t('Back to the call')" :title="t('Back to the call')" @click="backToFullCall"><Icon :icon="faExpandAlt" /></button>
             <button type="button" class="mini-hang-up" :aria-label="t('Hang up')" :title="t('Hang up')" @click="hangUp()"><Icon :icon="faPhoneSlash" /></button>
@@ -769,7 +823,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     <span class="muted">{{ ringingNames.length ? t("Ringing…") : t("Waiting for them to join…") }}</span>
                 </div>
                 <template v-if="active.layout === 'focus' && stageTile">
-                    <CallTile :key="stageTile.key" :person="stageTile.person" :is-host="isHostPerson(stageTile.person)" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">
+                    <CallTile :key="stageTile.key" :person="stageTile.person" :is-host="isHostPerson(stageTile.person)" :is-host-muted="isHostMuted(stageTile.person)" :can-host-act="canHostAct(stageTile.person)" @host-menu="openHostMenuAt(stageTile.person, $event)" @toggle-host-mute="toggleHostMute(stageTile.person)" :show-screen="stageTile.isScreen" :is-ringing="stageTile.isRinging" is-large class="stage">
                         <template v-if="stageTile.isScreen">
                             <svg class="marks" :class="{ drawing: isDrawing }" viewBox="0 0 100 100" preserveAspectRatio="none" @pointerdown="startStroke" @pointermove="moveStroke" @pointerup="endStroke" @pointerleave="leaveStage">
                                 <polyline v-for="mark in marksFor(stageTile.person.identity)" :key="mark.key" :points="polyline(mark.points)" :style="{ stroke: mark.colour, opacity: markOpacity(mark, now) }" />
@@ -791,11 +845,11 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                         </template>
                     </CallTile>
                     <div v-if="stripTiles.length" class="strip">
-                        <CallTile v-for="tile in stripTiles" :key="tile.key" :person="tile.person" :is-host="isHostPerson(tile.person)" :show-screen="tile.isScreen" :is-ringing="tile.isRinging" class="strip-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
+                        <CallTile v-for="tile in stripTiles" :key="tile.key" :person="tile.person" :is-host="isHostPerson(tile.person)" :is-host-muted="isHostMuted(tile.person)" :can-host-act="canHostAct(tile.person)" @host-menu="openHostMenuAt(tile.person, $event)" @toggle-host-mute="toggleHostMute(tile.person)" :show-screen="tile.isScreen" :is-ringing="tile.isRinging" class="strip-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
                     </div>
                 </template>
                 <div v-else class="grid" :style="{ gridTemplateColumns: `repeat(${Math.min(4, Math.ceil(Math.sqrt(tiles.length || 1)))}, minmax(0, 1fr))` }">
-                    <CallTile v-for="tile in tiles" :key="tile.key" :person="tile.person" :is-host="isHostPerson(tile.person)" :show-screen="tile.isScreen" :is-ringing="tile.isRinging" class="grid-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
+                    <CallTile v-for="tile in tiles" :key="tile.key" :person="tile.person" :is-host="isHostPerson(tile.person)" :is-host-muted="isHostMuted(tile.person)" :can-host-act="canHostAct(tile.person)" @host-menu="openHostMenuAt(tile.person, $event)" @toggle-host-mute="toggleHostMute(tile.person)" :show-screen="tile.isScreen" :is-ringing="tile.isRinging" class="grid-tile" :title="t('Show :name here', { name: tileLabel(tile) })" @click="focusOn(tile)" />
                 </div>
             </div>
 
@@ -825,14 +879,18 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     </form>
                 </template>
                 <template v-else>
-                    <h3 class="panel-heading">{{ t("People in the call · :count", { count: active.people.length }) }}</h3>
+                    <div class="people-heading">
+                        <h3 class="panel-heading">{{ t("People in the call · :count", { count: active.people.length }) }}</h3>
+                        <button v-if="isHost && othersInCall.length" type="button" class="secondary small" :title="muteAllLabel" @click="muteAll"><Icon :icon="isEveryoneElseHostMuted ? faMicrophone : faMicrophoneSlash" /> {{ muteAllLabel }}</button>
+                    </div>
                     <ul class="people-list">
-                        <li v-for="person in active.people" :key="person.identity" class="person-row">
+                        <li v-for="person in active.people" :key="person.identity" class="person-row" @contextmenu="openHostMenuAt(person, $event)">
                             <PersonAvatar :name="person.name" :url="avatarUrlOf(userIdOf(person))" :colour-id="userIdOf(person) ?? 0" :size="30" :radius="15" />
                             <span class="person-name" :title="person.isLocal ? undefined : person.name">{{ person.isLocal ? t("You") : shortNameOf(person.name) }}<small v-if="isHostPerson(person)" class="host-label"><Icon :icon="faCrown" /> {{ t("Host") }}</small><small v-else-if="isGuest(person)">{{ t("Guest") }}</small></span>
-                            <Icon v-if="person.isMuted" class="person-muted" :icon="faMicrophoneSlash" :title="t('Muted')" />
+                            <span v-if="isHostMuted(person)" class="person-muted by-host" :title="t('Muted by the host')" :aria-label="t('Muted by the host')"><Icon :icon="faMicrophoneLock" /></span>
+                            <span v-else-if="person.isMuted" class="person-muted" :title="t('Muted')" :aria-label="t('Muted')"><Icon :icon="faMicrophoneSlash" /></span>
                             <button v-if="!person.isLocal && userIdOf(person)" type="button" class="person-action" :title="t('Message :name', { name: person.name })" :aria-label="t('Message :name', { name: person.name })" @click="messagePerson(userIdOf(person))"><Icon :icon="faCommentDots" /></button>
-                            <button v-if="isHost && !person.isLocal && (userIdOf(person) || guestOf(person.identity))" type="button" class="person-action" :class="{ open: hostMenu?.identity === person.identity }" :title="t('More actions')" :aria-label="t('More actions')" aria-haspopup="menu" :aria-expanded="hostMenu?.identity === person.identity" @click="openHostMenu(person, $event)"><Icon :icon="faEllipsisH" /></button>
+                            <button v-if="canHostAct(person)" type="button" class="person-action" :class="{ open: hostMenu?.identity === person.identity }" :title="t('More actions')" :aria-label="t('More actions')" aria-haspopup="menu" :aria-expanded="hostMenu?.identity === person.identity" @click="openHostMenu(person, $event)"><Icon :icon="faEllipsisH" /></button>
                         </li>
                         <li v-for="guest in guestsConnecting" :key="guest.ulid" class="person-row">
                             <PersonAvatar :name="guest.name" :colour-id="0" :size="30" :radius="15" class="waiting-avatar" />
@@ -870,7 +928,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
 
         <footer>
             <button ref="connectionButton" type="button" class="quality footer-quality" :class="[active.quality, { open: isConnectionOpen }]" :title="qualityLabel" :aria-label="qualityLabel" :aria-expanded="isConnectionOpen" @click="isConnectionOpen = !isConnectionOpen"><SignalBars :quality="active.quality" /><span class="ping-now">{{ pingNow === null ? "…" : t(":ms ms", { ms: pingNow }) }}</span></button>
-            <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : faMicrophoneSlash" /></button>
+            <button type="button" class="control" :class="{ off: !active.microphoneOn }" :title="microphoneTitle" :aria-label="microphoneTitle" :disabled="!hasMicrophone || isMicrophoneHeld" @click="run(() => toggleMicrophone())"><Icon :icon="active.microphoneOn ? faMicrophone : isMicrophoneHeld ? faMicrophoneLock : faMicrophoneSlash" /></button>
             <button type="button" class="control" :class="{ off: !active.cameraOn }" :title="cameraTitle" :aria-label="cameraTitle" :disabled="isCameraUnavailable" @click="run(() => switchCamera())"><Icon :icon="active.cameraOn ? faVideo : faVideoSlash" /></button>
             <button ref="shareButton" type="button" class="control" :class="{ on: active.screenOn }" :title="shareTitle" :aria-label="shareTitle" :disabled="isShareBlocked && !active.screenOn" :aria-haspopup="active.screenOn ? 'menu' : undefined" :aria-expanded="active.screenOn ? isShareMenuOpen : undefined" @click="active.screenOn ? (isShareMenuOpen = true) : run(() => toggleScreenShare())"><Icon :icon="faDesktop" /></button>
             <button v-if="call?.can_record" ref="recordButton" type="button" class="control" :class="{ recording: !!call?.recording_by }" :title="call?.recording_by ? t('Stop recording') : t('Record')" :aria-label="call?.recording_by ? t('Stop recording') : t('Record')" @click="toggleRecording"><Icon :icon="faCircle" /></button>
@@ -903,6 +961,7 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                     </div>
                 </div>
                 <hr>
+                <button v-if="isHost && othersInCall.length" type="button" @click="isMoreOpen = false; muteAll()"><Icon :icon="isEveryoneElseHostMuted ? faMicrophone : faMicrophoneSlash" /> {{ muteAllLabel }}</button>
                 <button v-if="call && mayEndLinkOf(call)" type="button" class="danger" @click="isMoreOpen = false; isEndingLink = true"><Icon :icon="faTimes" /> {{ t("End meeting link") }}</button>
                 <p class="menu-hint">{{ t("Changes apply to this call straight away.") }}</p>
             </div>
@@ -914,13 +973,9 @@ const polyline = (points: number[]) => points.reduce<string[]>((parts, value, in
                 <button type="button" role="menuitem" class="danger" @click="isShareMenuOpen = false; run(() => stopScreenShare())"><Icon :icon="faTimes" /> {{ t("Stop sharing") }}</button>
             </div>
         </FloatingLayer>
-        <FloatingLayer v-if="hostMenu && hostMenuPerson && isHost" :anchor="hostMenu.anchor" @close="hostMenu = null">
-            <div class="menu" role="menu">
-                <button v-if="!hostMenuPerson.isMuted" type="button" role="menuitem" @click="hostAction((ulid, person) => muteInCall(ulid, person.identity))"><Icon :icon="faMicrophoneSlash" /> {{ t("Mute") }}</button>
-                <button v-if="isShareBlockedFor(hostMenuPerson)" type="button" role="menuitem" @click="hostAction((ulid, person) => allowScreenShareInCall(ulid, person.identity, true))"><Icon :icon="faDesktop" /> {{ t("Allow screen share") }}</button>
-                <button v-else-if="hostMenuPerson.isSharing" type="button" role="menuitem" @click="hostAction((ulid, person) => allowScreenShareInCall(ulid, person.identity, false))"><Icon :icon="faBan" /> {{ t("Stop screen share") }}</button>
-                <button v-if="userIdOf(hostMenuPerson)" type="button" role="menuitem" @click="hostAction((ulid, person) => handOverHost(ulid, userIdOf(person)!))"><Icon :icon="faCrown" /> {{ t("Make host") }}</button>
-                <button type="button" role="menuitem" class="danger" @click="askToRemove"><Icon :icon="faUserMinus" /> {{ t("Remove from meeting") }}</button>
+        <FloatingLayer v-if="hostMenu && hostMenuPerson && isHost" :key="hostMenu.point ? `${hostMenu.identity}:${hostMenu.point.x}:${hostMenu.point.y}` : hostMenu.identity" :anchor="hostMenu.anchor" :point="hostMenu.point" @close="hostMenu = null">
+            <div class="menu" role="menu" :aria-label="hostMenuPerson.name">
+                <button v-for="item in hostMenuItemsFor(hostMenuPerson)" :key="item.key" type="button" role="menuitem" :class="{ danger: item.isDanger }" @click="item.choose()"><Icon :icon="item.icon" /> {{ item.label }}</button>
             </div>
         </FloatingLayer>
         <div v-if="removing && isHost" class="call-dialog-backdrop" @click.self="removing = null" @keydown.esc="removing = null">
@@ -2019,6 +2074,31 @@ header > .focus-picker {
 .person-muted {
     flex: none;
     color: #f87171;
+}
+
+.person-muted.by-host {
+    color: #f59e0b;
+}
+
+.people-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 14px 0 6px;
+}
+
+.people-heading:first-child {
+    margin-top: 0;
+}
+
+.people-heading .panel-heading {
+    margin: 0;
+}
+
+.people-heading .secondary.small {
+    flex: none;
+    gap: 5px;
 }
 
 .person-action {

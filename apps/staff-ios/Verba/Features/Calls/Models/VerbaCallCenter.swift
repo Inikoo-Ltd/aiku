@@ -36,6 +36,7 @@ struct VerbaCallChatLine: Identifiable, Hashable, Sendable {
 
 enum VerbaHostRequest: Hashable, Sendable {
     case mute
+    case letSpeak
     case remove
     case stopScreenShare
     case allowScreenShare
@@ -87,15 +88,25 @@ struct VerbaActiveCall {
     var hostUserID: Int?
     var isMeHost = false
     var screenShareBlocked: Set<String> = []
+    var micBlocked: Set<String> = []
+    var isMicBlockedByHost = false
 
     var hasHost: Bool { hostUserID != nil }
-    var mayLock: Bool { !hasHost || isMeHost }
-    var mayRemoveGuests: Bool { !hasHost || isMeHost }
+    var mayLock: Bool { isMeHost }
     var isLost: Bool { lostReason != nil }
 
     func isHost(_ tile: VerbaCallTile) -> Bool {
         guard let hostUserID else { return false }
         return tile.id == String(hostUserID)
+    }
+
+    func isMicBlocked(_ tile: VerbaCallTile) -> Bool {
+        tile.isLocal ? isMicBlockedByHost : micBlocked.contains(tile.id)
+    }
+
+    var isEveryoneElseMicBlocked: Bool {
+        let everyoneElse = others
+        return !everyoneElse.isEmpty && everyoneElse.allSatisfy { micBlocked.contains($0.id) }
     }
     var isRecording: Bool { recordingBy != nil }
     var canEndLink: Bool { meetingURL != nil && mayOwnLink }
@@ -448,6 +459,12 @@ final class VerbaCallCenter {
 
     func toggleMute() {
         guard var call = active else { return }
+        if call.isMicBlockedByHost {
+            call.isMuted = true
+            active = call
+            notice = "The host muted you."
+            return
+        }
         call.isMuted.toggle()
         active = call
         let isOn = !call.isMuted
@@ -465,7 +482,7 @@ final class VerbaCallCenter {
             return
         }
         if await !room.setMicrophone(isOn: isOn), isOn {
-            microphoneFailed("Your microphone could not be turned on.")
+            microphoneFailed(active?.isMicBlockedByHost == true ? "The host muted you." : "Your microphone could not be turned on.")
         }
     }
 
@@ -592,12 +609,6 @@ final class VerbaCallCenter {
     func starterName(of call: VerbaAPICall) -> String {
         let known = store.identity.flatMap { identity in call.startedByUserId.flatMap { store.person(identity.local($0))?.name } }
         return known ?? call.startedByName ?? ""
-    }
-
-    func removeGuest(_ guest: VerbaAPICallGuest) {
-        guard let ulid = active?.ulid else { return }
-        active?.guestsIn.removeAll { $0.ulid == guest.ulid }
-        update(ulid) { try await $0.decideGuest(ulid, guestUlid: guest.ulid, decision: "remove") }
     }
 
     func toggleSpeaker() {
@@ -807,6 +818,13 @@ final class VerbaCallCenter {
         active.hostUserID = call.hostUserId
         active.isMeHost = call.hostUserId == me
         active.screenShareBlocked = Set(call.screenShareBlockedIdentities ?? [])
+        active.micBlocked = Set(call.micBlockedIdentities ?? [])
+        let wasMicBlocked = active.isMicBlockedByHost
+        active.isMicBlockedByHost = active.micBlocked.contains(String(me))
+        let mustSilenceMicrophone = active.isMicBlockedByHost && !wasMicBlocked && !active.isMuted
+        if active.isMicBlockedByHost {
+            active.isMuted = true
+        }
         active.presentIDs = (call.presentUserIds ?? []).filter { $0 != me }.map(identity.local)
         if !call.isMeeting, let name = call.conversationName, !name.isEmpty, !active.isDirect {
             active.title = name
@@ -826,6 +844,9 @@ final class VerbaCallCenter {
             ringTimeoutTask?.cancel()
         }
         self.active = active
+        if mustSilenceMicrophone {
+            silenceMicrophone()
+        }
         if (call.removedUserIds ?? []).contains(me) {
             removedByHost(hostName: nil)
             return
@@ -861,7 +882,7 @@ final class VerbaCallCenter {
         do {
             join = try await request(api)
         } catch {
-            if statusCode(of: error) == 403, let call = active, call.id == callID, call.isLost, call.isMeeting {
+            if error is VerbaRemovedFromMeeting, active?.id == callID {
                 endAsRemoved()
                 return
             }
@@ -1056,19 +1077,26 @@ final class VerbaCallCenter {
         switch message.action {
         case .muted:
             active?.isMuted = true
-            if let room {
-                Task {
-                    _ = await room.setMicrophone(isOn: false)
-                    refreshTiles()
-                }
-            }
+            active?.isMicBlockedByHost = true
+            silenceMicrophone()
             notice = L10n.format("%@ muted you.", hostName(fallback: message.hostName))
+        case .unmuted:
+            active?.isMicBlockedByHost = false
+            notice = L10n.format("%@ let you speak again.", hostName(fallback: message.hostName))
         case .screenShareStopped:
             notice = L10n.format("%@ stopped your screen share.", hostName(fallback: message.hostName))
         case .screenShareAllowed:
             notice = L10n.format("%@ let you share your screen again.", hostName(fallback: message.hostName))
         case .removed:
             removedByHost(hostName: message.hostName)
+        }
+    }
+
+    private func silenceMicrophone() {
+        guard let room else { return }
+        Task {
+            _ = await room.setMicrophone(isOn: false)
+            refreshTiles()
         }
     }
 
@@ -1110,7 +1138,9 @@ final class VerbaCallCenter {
             let call: VerbaAPICall
             switch request {
             case .mute:
-                call = try await api.muteInCall(ulid, identity: identity)
+                call = try await api.muteInCall(ulid, identity: identity, isMuted: true)
+            case .letSpeak:
+                call = try await api.muteInCall(ulid, identity: identity, isMuted: false)
             case .remove:
                 call = try await api.removeFromCall(ulid, identity: identity)
             case .stopScreenShare:
@@ -1121,6 +1151,19 @@ final class VerbaCallCenter {
                 guard let userID = Int(identity) else { return "Couldn't update the call" }
                 call = try await api.handOverHost(ulid, userID: userID)
             }
+            if active?.ulid == ulid {
+                follow(call)
+            }
+            return nil
+        } catch {
+            return serverMessage(error) ?? "Couldn't update the call"
+        }
+    }
+
+    func hostMuteEveryone(_ isMuted: Bool) async -> String? {
+        guard let ulid = active?.ulid, active?.isMeHost == true else { return "Couldn't update the call" }
+        do {
+            let call = try await api.muteEveryoneInCall(ulid, isMuted: isMuted)
             if active?.ulid == ulid {
                 follow(call)
             }

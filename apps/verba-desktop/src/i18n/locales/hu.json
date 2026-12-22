@@ -1364,5 +1364,11 @@
     "Stop screen share": "Képernyőmegosztás leállítása",
     "The host": "A házigazda",
     "The host stopped your screen share.": "A házigazda leállította a képernyőmegosztásodat.",
-    "The host removed you from this meeting.": "A házigazda eltávolított erről a megbeszélésről."
+    "The host removed you from this meeting.": "A házigazda eltávolított erről a megbeszélésről.",
+    ":name let you speak again.": ":name újra megengedte, hogy beszélj.",
+    "Let everyone speak": "Mindenki beszélhet",
+    "Let speak": "Beszélhet",
+    "Mute all": "Mindenki némítása",
+    "Muted by the host": "A házigazda némította",
+    "The host muted you.": "A házigazda lenémított."
 }

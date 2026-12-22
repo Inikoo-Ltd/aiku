@@ -1364,5 +1364,11 @@
     "Stop screen share": "Bildschirmfreigabe beenden",
     "The host": "Der Gastgeber",
     "The host stopped your screen share.": "Der Gastgeber hat deine Bildschirmfreigabe beendet.",
-    "The host removed you from this meeting.": "Der Gastgeber hat dich aus diesem Meeting entfernt."
+    "The host removed you from this meeting.": "Der Gastgeber hat dich aus diesem Meeting entfernt.",
+    ":name let you speak again.": ":name lässt dich wieder sprechen.",
+    "Let everyone speak": "Alle sprechen lassen",
+    "Let speak": "Sprechen lassen",
+    "Mute all": "Alle stummschalten",
+    "Muted by the host": "Vom Gastgeber stummgeschaltet",
+    "The host muted you.": "Der Gastgeber hat dich stummgeschaltet."
 }

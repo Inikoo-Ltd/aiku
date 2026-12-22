@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s ने आपको फिर से स्क्रीन शेयर करने की अनुमति दी।</string>
     <string name="verba_call_host_removed_you">%1$s ने आपको मीटिंग से हटा दिया।</string>
     <string name="verba_call_removed_by_host">होस्ट ने आपको इस मीटिंग से हटा दिया।</string>
+    <string name="verba_call_muted_by_host">होस्ट ने म्यूट किया</string>
+    <string name="verba_call_let_speak">बोलने दें</string>
+    <string name="verba_call_mute_all">सभी को म्यूट करें</string>
+    <string name="verba_call_let_everyone_speak">सभी को बोलने दें</string>
+    <string name="verba_call_host_let_you_speak">%1$s ने आपको फिर से बोलने दिया।</string>
+    <string name="verba_call_host_muted_you_note">होस्ट ने आपको म्यूट कर दिया।</string>
 </resources>

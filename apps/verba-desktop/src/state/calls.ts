@@ -169,6 +169,10 @@ const myIdentity = () => room.value?.localParticipant.identity ?? String(calls.m
 
 export const isScreenShareBlocked = () => !!calls.active?.call.screen_share_blocked_identities?.includes(myIdentity())
 
+export const isMicrophoneBlockedFor = (call: StaffCall | null | undefined, identity: string) => isMeetingCall(call) && !!call?.mic_blocked_identities?.includes(identity)
+
+export const isMicrophoneBlocked = () => isMicrophoneBlockedFor(calls.active?.call, myIdentity())
+
 let callNoticeTimer: ReturnType<typeof setTimeout> | undefined
 
 function showCallNotice(text: string) {
@@ -356,6 +360,8 @@ async function followHost(message: Record<string, unknown>) {
         await room.value?.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
         refreshPeople()
         showCallNotice(t(":name muted you.", { name: by }))
+    } else if (message.kind === "unmuted") {
+        showCallNotice(t(":name let you speak again.", { name: by }))
     } else if (message.kind === "screen_share_stopped") {
         active.isPickingScreen = false
         await stopScreenShare().catch(() => undefined)
@@ -521,7 +527,7 @@ async function connect(connection: CallConnection, withCamera: boolean, shareScr
     }
     if (isConnected && isThisCall()) {
         const available = await readMediaDevices()
-        if (available.hasMicrophone) {
+        if (available.hasMicrophone && !isMicrophoneBlocked()) {
             await newRoom.localParticipant.setMicrophoneEnabled(true).catch((error: Error) => showProblem(deviceProblemOf("microphone", error)))
         }
         if (withCamera && available.hasCamera && isThisCall() && calls.active?.dataUse !== "audio") {
@@ -816,6 +822,9 @@ export async function rejoinDroppedCall() {
 export async function toggleMicrophone() {
     const current = room.value
     if (current) {
+        if (!current.localParticipant.isMicrophoneEnabled && isMicrophoneBlocked()) {
+            throw new UserFacingError(t("The host muted you."))
+        }
         if (!current.localParticipant.isMicrophoneEnabled && !(await readMediaDevices()).hasMicrophone) {
             return
         }
@@ -1422,6 +1431,14 @@ watch(isScreenShareBlocked, (isBlocked) => {
     if (active.screenOn) {
         void stopScreenShare().catch(() => undefined)
     }
+})
+
+watch(isMicrophoneBlocked, (isBlocked) => {
+    const current = room.value
+    if (!isBlocked || !current || !current.localParticipant.isMicrophoneEnabled) {
+        return
+    }
+    void current.localParticipant.setMicrophoneEnabled(false).catch(() => undefined).finally(refreshPeople)
 })
 
 watch(() => [devicePreferences.microphoneId, devicePreferences.speakerId] as const, ([microphoneId, speakerId], previous) => {

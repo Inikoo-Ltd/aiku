@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s znów pozwala Ci udostępniać ekran.</string>
     <string name="verba_call_host_removed_you">%1$s usunął(-ęła) Cię ze spotkania.</string>
     <string name="verba_call_removed_by_host">Gospodarz usunął Cię z tego spotkania.</string>
+    <string name="verba_call_muted_by_host">Wyciszony przez gospodarza</string>
+    <string name="verba_call_let_speak">Pozwól mówić</string>
+    <string name="verba_call_mute_all">Wycisz wszystkich</string>
+    <string name="verba_call_let_everyone_speak">Pozwól wszystkim mówić</string>
+    <string name="verba_call_host_let_you_speak">%1$s znów pozwala Ci mówić.</string>
+    <string name="verba_call_host_muted_you_note">Gospodarz Cię wyciszył.</string>
 </resources>

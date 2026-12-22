@@ -7,6 +7,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -14,7 +15,6 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -76,8 +76,6 @@ import io.aiku.droid.ui.components.AikuButton
 import io.aiku.droid.ui.components.ButtonStyle
 import io.aiku.droid.ui.components.CheckboxRow
 import io.aiku.droid.ui.components.ChoiceRow
-import io.aiku.droid.ui.components.ButtonLook
-import io.aiku.droid.ui.components.ConfirmDialog
 import io.aiku.droid.ui.components.ControlShape
 import io.aiku.droid.ui.components.LocalToasts
 import io.aiku.droid.ui.components.RadioRow
@@ -339,25 +337,33 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
     val you = stringResource(R.string.verba_call_you)
     val guestLabel = stringResource(R.string.verba_call_guest)
     val hostLabel = stringResource(R.string.verba_call_host)
+    val moreLabel = stringResource(R.string.verba_call_more)
     val hub by LocalVerbaHub.current.state.collectAsStateWithLifecycle()
     val current = state.call
     val mayManage = VerbaHostRules.mayManageMeeting(current, call.myId)
-    var busyIdentity by remember { mutableStateOf<String?>(null) }
-    var removeFor by remember { mutableStateOf<Pair<String, String>?>(null) }
-    val act = { action: VerbaHostAction ->
-        if (busyIdentity == null) {
-            busyIdentity = action.identity
-            scope.launch {
-                val outcome = call.actAsHost(action)
-                if (outcome is VerbaChangeOutcome.Refused) {
-                    toasts.show(outcome.reason ?: resources.getString(R.string.verba_change_failed), ToastKind.Error)
-                }
-                busyIdentity = null
-            }
-        }
-    }
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var isMutingAll by remember { mutableStateOf(false) }
     AikuBottomSheet(title = stringResource(R.string.verba_call_people), onDismiss = onDismiss) {
         VerbaSheetAction(icon = R.drawable.ic_verba_person_add, label = stringResource(R.string.verba_call_add_people), onClick = onAddPeople)
+        if (VerbaHostRules.canMuteAll(current, call.myId, state.people)) {
+            val mutes = VerbaHostRules.muteAllMutes(current, state.people)
+            VerbaSheetAction(
+                icon = if (mutes) R.drawable.ic_verba_mic_host_muted else R.drawable.ic_verba_mic,
+                label = stringResource(if (mutes) R.string.verba_call_mute_all else R.string.verba_call_let_everyone_speak),
+                onClick = {
+                    if (!isMutingAll) {
+                        isMutingAll = true
+                        scope.launch {
+                            val outcome = call.muteAll(isMuted = mutes)
+                            if (outcome is VerbaChangeOutcome.Refused) {
+                                toasts.show(outcome.reason ?: resources.getString(R.string.verba_change_failed), ToastKind.Error)
+                            }
+                            isMutingAll = false
+                        }
+                    }
+                },
+            )
+        }
         current?.guestsWaiting.orEmpty().takeIf { it.isNotEmpty() }?.let { waiting ->
             SheetHeading(stringResource(R.string.verba_call_waiting_title))
             waiting.forEach { guest ->
@@ -374,7 +380,7 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
             }
             val guestUlid = current?.guestsIn?.firstOrNull { "guest-${it.ulid}" == person.identity }?.ulid
             val name = if (person.isLocal) you else hub.callName(person.identity, person.name)
-            val hostActions = VerbaHostRules.actionsFor(current, call.myId, person)
+            val hasHostMenu = VerbaHostRules.menuFor(current, call.myId, person).isNotEmpty()
             PersonLine(
                 name = name,
                 detail = listOfNotNull(
@@ -382,30 +388,23 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
                     guestLabel.takeIf { person.isGuest },
                     person.signal?.let { stringResource(signalLabelOf(it)) },
                 ).joinToString(" · "),
+                onLongClick = if (hasHostMenu) ({ menuFor = person.identity }) else null,
+                longClickLabel = moreLabel,
             ) {
-                if (!person.isMicrophoneOn) {
-                    Icon(painter = painterResource(R.drawable.ic_verba_mic_off), contentDescription = stringResource(R.string.verba_call_muted), tint = colors.textTertiary, modifier = Modifier.size(18.dp))
-                }
-                if (guestUlid != null && mayManage && hostActions.isEmpty) {
+                MuteStateIcon(muteState = VerbaHostRules.muteStateOf(current, person), size = 18.dp)
+                if (guestUlid != null && mayManage && !hasHostMenu) {
                     SheetLink(label = stringResource(R.string.verba_call_remove), tint = colors.danger, onClick = { call.decideGuest(guestUlid, VerbaGuestDecision.Remove) })
                 }
-            }
-            if (!hostActions.isEmpty && busyIdentity != person.identity) {
-                FlowRow(modifier = Modifier.fillMaxWidth().padding(start = 60.dp, end = 8.dp, bottom = 4.dp)) {
-                    if (hostActions.canMute) {
-                        SheetLink(label = stringResource(R.string.verba_call_mute), onClick = { act(VerbaHostAction.Mute(person.identity)) })
-                    }
-                    if (hostActions.canStopScreenShare) {
-                        SheetLink(label = stringResource(R.string.verba_call_stop_share), onClick = { act(VerbaHostAction.ScreenShare(person.identity, isAllowed = false)) })
-                    }
-                    if (hostActions.canAllowScreenShare) {
-                        SheetLink(label = stringResource(R.string.verba_call_allow_share), onClick = { act(VerbaHostAction.ScreenShare(person.identity, isAllowed = true)) })
-                    }
-                    person.identity.toLongOrNull()?.takeIf { hostActions.canMakeHost }?.let { userId ->
-                        SheetLink(label = stringResource(R.string.verba_call_make_host), onClick = { act(VerbaHostAction.MakeHost(person.identity, userId)) })
-                    }
-                    if (hostActions.canRemove) {
-                        SheetLink(label = stringResource(R.string.verba_call_remove_from_meeting), tint = colors.danger, onClick = { removeFor = person.identity to name })
+                if (hasHostMenu) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .clickable(role = Role.Button, onClickLabel = moreLabel) { menuFor = person.identity }
+                            .semantics { contentDescription = moreLabel },
+                    ) {
+                        Icon(painter = painterResource(R.drawable.ic_ui_more), contentDescription = null, tint = colors.textSecondary, modifier = Modifier.size(20.dp))
                     }
                 }
             }
@@ -428,19 +427,7 @@ fun CallPeopleSheet(state: VerbaCallUiState, call: VerbaCallEngine, onAddPeople:
         }
         Spacer(modifier = Modifier.height(12.dp))
     }
-    removeFor?.let { (identity, name) ->
-        ConfirmDialog(
-            title = stringResource(R.string.verba_call_remove_from_meeting),
-            body = stringResource(R.string.verba_call_remove_confirm, name),
-            confirmLabel = stringResource(R.string.verba_call_remove),
-            confirmLook = ButtonLook(ButtonStyle.Danger, R.drawable.ic_ui_trash),
-            onConfirm = {
-                removeFor = null
-                act(VerbaHostAction.Remove(identity))
-            },
-            onDismiss = { removeFor = null },
-        )
-    }
+    CallHostPersonMenu(state = state, call = call, identity = menuFor, onDismiss = { menuFor = null })
 }
 
 @Composable
@@ -612,12 +599,28 @@ fun SheetHeading(text: String) {
 }
 
 @Composable
-private fun PersonLine(name: String, detail: String, actions: @Composable () -> Unit) {
+private fun PersonLine(
+    name: String,
+    detail: String,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
+    actions: @Composable () -> Unit,
+) {
     val colors = LocalAikuColors.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (onLongClick != null) {
+                    Modifier.combinedClickable(onClickLabel = longClickLabel, onLongClickLabel = longClickLabel, onLongClick = onLongClick, onClick = onLongClick)
+                } else {
+                    Modifier
+                },
+            )
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 6.dp),
     ) {
         VerbaAvatar(name = name, url = null, size = 36.dp)
         Column(modifier = Modifier.weight(1f)) {

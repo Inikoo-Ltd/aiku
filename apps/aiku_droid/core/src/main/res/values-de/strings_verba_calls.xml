@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s erlaubt dir wieder, deinen Bildschirm zu teilen.</string>
     <string name="verba_call_host_removed_you">%1$s hat dich aus dem Meeting entfernt.</string>
     <string name="verba_call_removed_by_host">Der Gastgeber hat dich aus diesem Meeting entfernt.</string>
+    <string name="verba_call_muted_by_host">Vom Gastgeber stummgeschaltet</string>
+    <string name="verba_call_let_speak">Sprechen lassen</string>
+    <string name="verba_call_mute_all">Alle stummschalten</string>
+    <string name="verba_call_let_everyone_speak">Alle sprechen lassen</string>
+    <string name="verba_call_host_let_you_speak">%1$s lässt dich wieder sprechen.</string>
+    <string name="verba_call_host_muted_you_note">Der Gastgeber hat dich stummgeschaltet.</string>
 </resources>

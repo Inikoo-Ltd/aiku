@@ -1344,5 +1344,11 @@
     "Stop screen share": "Hentikan berbagi layar",
     "The host": "Tuan rumah",
     "The host stopped your screen share.": "Tuan rumah menghentikan berbagi layar Anda.",
-    "The host removed you from this meeting.": "Host mengeluarkan Anda dari rapat ini."
+    "The host removed you from this meeting.": "Host mengeluarkan Anda dari rapat ini.",
+    ":name let you speak again.": ":name mengizinkan Anda berbicara lagi.",
+    "Let everyone speak": "Izinkan semua berbicara",
+    "Let speak": "Izinkan berbicara",
+    "Mute all": "Bisukan semua",
+    "Muted by the host": "Dibisukan oleh tuan rumah",
+    "The host muted you.": "Tuan rumah membisukan Anda."
 }

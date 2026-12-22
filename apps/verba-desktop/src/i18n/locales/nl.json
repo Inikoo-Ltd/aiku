@@ -1364,5 +1364,11 @@
     "Stop screen share": "Scherm delen stoppen",
     "The host": "De host",
     "The host stopped your screen share.": "De host heeft het delen van je scherm gestopt.",
-    "The host removed you from this meeting.": "De host heeft je uit deze vergadering verwijderd."
+    "The host removed you from this meeting.": "De host heeft je uit deze vergadering verwijderd.",
+    ":name let you speak again.": ":name laat je weer spreken.",
+    "Let everyone speak": "Iedereen laten spreken",
+    "Let speak": "Laten spreken",
+    "Mute all": "Iedereen dempen",
+    "Muted by the host": "Gedempt door de host",
+    "The host muted you.": "De host heeft je gedempt."
 }

@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s знову дозволив(-ла) вам показувати екран.</string>
     <string name="verba_call_host_removed_you">%1$s вилучив(-ла) вас із зустрічі.</string>
     <string name="verba_call_removed_by_host">Організатор вилучив вас із цієї зустрічі.</string>
+    <string name="verba_call_muted_by_host">Мікрофон вимкнув організатор</string>
+    <string name="verba_call_let_speak">Дозволити говорити</string>
+    <string name="verba_call_mute_all">Вимкнути мікрофон усім</string>
+    <string name="verba_call_let_everyone_speak">Дозволити всім говорити</string>
+    <string name="verba_call_host_let_you_speak">%1$s знову дозволив(-ла) вам говорити.</string>
+    <string name="verba_call_host_muted_you_note">Організатор вимкнув вам мікрофон.</string>
 </resources>

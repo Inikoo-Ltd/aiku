@@ -32,6 +32,9 @@ const SIREN_BASE = `<rect x="4.5" y="17" width="15" height="3.5" rx="1"/>`
 const CIRCLE = `<circle cx="12" cy="12" r="8.5"/>`
 const FILE = `<path d="M13.5 3.5H7a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9z"/><path d="M13.5 3.5V9H19"/>`
 const MIC = `<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>`
+const MIC_SMALL = `<rect x="6.5" y="3" width="5.5" height="10" rx="2.75"/><path d="M3.5 10a5.75 5.75 0 0 0 11.5 0M9.25 15.75V20"/>`
+const PADLOCK_SHACKLE = "M15.25 14.5v-1.75a2 2 0 0 1 4 0v1.75"
+const PADLOCK_BODY = "M14.7 14.5h6.1a1.2 1.2 0 0 1 1.2 1.2v3.6a1.2 1.2 0 0 1-1.2 1.2h-6.1a1.2 1.2 0 0 1-1.2-1.2v-3.6a1.2 1.2 0 0 1 1.2-1.2z"
 const VIDEO = `<rect x="3" y="6.5" width="12.5" height="11" rx="2"/><path d="M15.5 10.5 21 7.5v9l-5.5-3"/>`
 const SLASH = `<path d="M3.5 3.5l17 17"/>`
 const GEAR = "M10.07 5.69 10.62 3.31h2.76l.55 2.38a6.6 6.6 0 0 1 1.17.48l2.07-1.29 1.95 1.95-1.29 2.07a6.6 6.6 0 0 1 .48 1.17l2.38.55v2.76l-2.38.55a6.6 6.6 0 0 1-.48 1.17l1.29 2.07-1.95 1.95-2.07-1.29a6.6 6.6 0 0 1-1.17.48l-.55 2.38h-2.76l-.55-2.38a6.6 6.6 0 0 1-1.17-.48l-2.07 1.29-1.95-1.95 1.29-2.07a6.6 6.6 0 0 1-.48-1.17l-2.38-.55v-2.76l2.38-.55a6.6 6.6 0 0 1 .48-1.17L4.88 6.83l1.95-1.95 2.07 1.29a6.6 6.6 0 0 1 1.17-.48z"
@@ -161,6 +164,7 @@ export const faBracketsCurly = icon(`<path d="M8.5 4H8a2 2 0 0 0-2 2v3.5A2.5 2.5
 export const faMicrophone = icon(MIC)
 export const faWaveform = icon(`<path d="M3.5 10.5v3M7.75 7v10M12 4v16M16.25 7v10M20.5 10.5v3"/>`)
 export const faMicrophoneSlash = icon(MIC + SLASH)
+export const faMicrophoneLock = icon(`${cutOut(MIC_SMALL, `<rect x="12.25" y="9.75" width="11" height="12.5" rx="2.5"/>`)}<path d="${PADLOCK_SHACKLE}"/>${filled(PADLOCK_BODY)}`)
 export const faVideo = icon(VIDEO)
 export const faVideoSlash = icon(VIDEO + SLASH)
 export const faPlay = icon(`<path d="M7.5 4.8v14.4a1 1 0 0 0 1.5.9l11.3-7.2a1 1 0 0 0 0-1.8L9 3.9a1 1 0 0 0-1.5.9z"/>`)

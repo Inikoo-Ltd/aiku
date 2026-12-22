@@ -1384,5 +1384,11 @@
     "Stop screen share": "Arrêter le partage d'écran",
     "The host": "L'hôte",
     "The host stopped your screen share.": "L'hôte a arrêté le partage de votre écran.",
-    "The host removed you from this meeting.": "L'hôte vous a retiré de cette réunion."
+    "The host removed you from this meeting.": "L'hôte vous a retiré de cette réunion.",
+    ":name let you speak again.": ":name vous laisse de nouveau parler.",
+    "Let everyone speak": "Laisser tout le monde parler",
+    "Let speak": "Laisser parler",
+    "Mute all": "Couper le micro de tous",
+    "Muted by the host": "Micro coupé par l'hôte",
+    "The host muted you.": "L'hôte a coupé votre micro."
 }

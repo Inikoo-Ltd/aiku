@@ -1364,5 +1364,11 @@
     "Stop screen share": "स्क्रिन साझा रोक्नुहोस्",
     "The host": "होस्ट",
     "The host stopped your screen share.": "होस्टले तपाईंको स्क्रिन साझा रोक्नुभयो।",
-    "The host removed you from this meeting.": "होस्टले तपाईंलाई यो बैठकबाट हटाउनुभयो।"
+    "The host removed you from this meeting.": "होस्टले तपाईंलाई यो बैठकबाट हटाउनुभयो।",
+    ":name let you speak again.": ":name ले तपाईंलाई फेरि बोल्न दिनुभयो।",
+    "Let everyone speak": "सबैलाई बोल्न दिनुहोस्",
+    "Let speak": "बोल्न दिनुहोस्",
+    "Mute all": "सबैलाई म्युट गर्नुहोस्",
+    "Muted by the host": "होस्टले म्युट गरेको",
+    "The host muted you.": "होस्टले तपाईंलाई म्युट गर्नुभयो।"
 }

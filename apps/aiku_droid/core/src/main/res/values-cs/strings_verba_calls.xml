@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s vám znovu povolil(a) sdílet obrazovku.</string>
     <string name="verba_call_host_removed_you">%1$s vás odebral(a) ze schůzky.</string>
     <string name="verba_call_removed_by_host">Hostitel vás odebral z této schůzky.</string>
+    <string name="verba_call_muted_by_host">Ztlumeno hostitelem</string>
+    <string name="verba_call_let_speak">Povolit mluvit</string>
+    <string name="verba_call_mute_all">Ztlumit všechny</string>
+    <string name="verba_call_let_everyone_speak">Povolit mluvit všem</string>
+    <string name="verba_call_host_let_you_speak">%1$s vám znovu povolil(a) mluvit.</string>
+    <string name="verba_call_host_muted_you_note">Hostitel vám vypnul mikrofon.</string>
 </resources>

@@ -179,4 +179,10 @@
     <string name="verba_call_host_allowed_share">%1$s te ha permitido volver a compartir tu pantalla.</string>
     <string name="verba_call_host_removed_you">%1$s te ha quitado de la reunión.</string>
     <string name="verba_call_removed_by_host">El anfitrión te ha quitado de esta reunión.</string>
+    <string name="verba_call_muted_by_host">Silenciado por el anfitrión</string>
+    <string name="verba_call_let_speak">Dejar hablar</string>
+    <string name="verba_call_mute_all">Silenciar a todos</string>
+    <string name="verba_call_let_everyone_speak">Dejar hablar a todos</string>
+    <string name="verba_call_host_let_you_speak">%1$s te deja volver a hablar.</string>
+    <string name="verba_call_host_muted_you_note">El anfitrión te ha silenciado.</string>
 </resources>
