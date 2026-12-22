@@ -11,7 +11,7 @@ namespace App\Actions\SupplyChain\AgentPayment\UI;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\UI\ShowProcurementDashboard;
 use App\Actions\Procurement\WithAgentOrganisation;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\Traits\Authorisations\WithAccountingAuthorisation;
 use App\Actions\SupplyChain\AgentMonthlyInvoice\CalculateAgentCommission;
 use App\Enums\SupplyChain\AgentMonthlyInvoice\AgentMonthlyInvoiceTypeEnum;
 use App\Enums\SupplyChain\AgentPayment\AgentPaymentTypeEnum;
@@ -31,7 +31,7 @@ use Lorisleiva\Actions\ActionRequest;
 class ShowAgentAccountingDashboard extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+    use WithAccountingAuthorisation;
 
     public function handle(Agent $agent): array
     {

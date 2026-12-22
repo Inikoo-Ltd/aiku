@@ -833,7 +833,7 @@ class IndexPurchaseOrders extends OrgAction
      */
     private function selectedPurchaseOrdersMoneyRequest(): ?array
     {
-        if (!$this->canEdit || !$this->selectedPurchaseOrdersPdf()) {
+        if (!$this->selectedPurchaseOrdersPdf() || !request()->user()?->authTo("accounting.{$this->parent->id}.edit")) {
             return null;
         }
 

@@ -9,7 +9,6 @@
 namespace App\Actions\SupplyChain\AgentInvoice;
 
 use App\Actions\OrgAction;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
 use App\Models\SupplyChain\AgentInvoice;
 use App\Models\SysAdmin\Organisation;
 use Lorisleiva\Actions\ActionRequest;
@@ -19,7 +18,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PdfAgentInvoice extends OrgAction
 {
-    use WithProcurementAuthorisation;
+    public function authorize(ActionRequest $request): bool
+    {
+        return $request->user()->authTo(["procurement.{$this->organisation->id}.view", "accounting.{$this->organisation->id}.view"]);
+    }
 
     /**
      * @throws MpdfException

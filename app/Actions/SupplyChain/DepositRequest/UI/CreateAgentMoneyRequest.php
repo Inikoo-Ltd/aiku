@@ -11,7 +11,7 @@ namespace App\Actions\SupplyChain\DepositRequest\UI;
 use App\Actions\OrgAction;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\DepositRequest\GetAgentMoneyRequestLines;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\Traits\Authorisations\WithAccountingEditAuthorisation;
 use App\Enums\GoodsIn\StockDelivery\StockDeliveryStateEnum;
 use App\Models\Procurement\OrgAgent;
 use App\Models\Procurement\PurchaseOrder;
@@ -30,14 +30,9 @@ use Lorisleiva\Actions\ActionRequest;
 class CreateAgentMoneyRequest extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+    use WithAccountingEditAuthorisation;
 
     private Agent $agent;
-
-    public function authorize(ActionRequest $request): bool
-    {
-        return $request->user()->authTo("procurement.{$this->organisation->id}.edit");
-    }
 
     public function asController(Organisation $organisation, ActionRequest $request): Response
     {

@@ -177,7 +177,7 @@ class StoreAgentMoneyRequest extends OrgAction
             return true;
         }
 
-        return $request->user()->authTo("procurement.{$this->agent->organisation_id}.edit");
+        return $request->user()->authTo("accounting.{$this->agent->organisation_id}.edit");
     }
 
     public function asController(Agent $agent, ActionRequest $request): DepositRequest

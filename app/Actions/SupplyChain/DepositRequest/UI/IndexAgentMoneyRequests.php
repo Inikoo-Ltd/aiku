@@ -14,7 +14,7 @@ use App\Actions\SupplyChain\DepositRequest\NotifyMoneyRequestCreated;
 use App\Actions\SupplyChain\DepositRequest\RemindAgentMoneyRequest;
 use App\Actions\Procurement\WithAgentOrganisation;
 use App\Actions\SupplyChain\AgentPayment\UI\ShowAgentAccountingDashboard;
-use App\Actions\Traits\Authorisations\WithProcurementAuthorisation;
+use App\Actions\Traits\Authorisations\WithAccountingAuthorisation;
 use App\Enums\SupplyChain\DepositRequest\DepositRequestItemKindEnum;
 use App\Enums\SupplyChain\DepositRequest\DepositRequestStateEnum;
 use App\InertiaTable\InertiaTable;
@@ -41,7 +41,7 @@ use Spatie\QueryBuilder\AllowedFilter;
 class IndexAgentMoneyRequests extends OrgAction
 {
     use WithAgentOrganisation;
-    use WithProcurementAuthorisation;
+    use WithAccountingAuthorisation;
 
     private Agent $agent;
 
@@ -101,7 +101,7 @@ class IndexAgentMoneyRequests extends OrgAction
         $paid   = round((float) $depositRequest->paid, 2);
         $open   = $depositRequest->state === DepositRequestStateEnum::REQUESTED;
         $canPay = $forClient && $open && ApproveAgentMoneyRequest::canPay($depositRequest, $user);
-        $canRemind = !$forClient && $open && $user?->authTo("procurement.{$depositRequest->agent->organisation_id}.edit");
+        $canRemind = !$forClient && $open && $user?->authTo("accounting.{$depositRequest->agent->organisation_id}.edit");
 
         $purchaseOrderRoute = fn (?PurchaseOrder $purchaseOrder) => $purchaseOrder ? [
             'name'       => $forClient ? 'grp.org.procurement.purchase_orders.show' : 'grp.org.agent.purchase_orders.show',
@@ -147,7 +147,7 @@ class IndexAgentMoneyRequests extends OrgAction
                 'receipt'       => $item->agentPayment?->bankStatement?->ulid,
                 'no_receipt'    => $item->kind === DepositRequestItemKindEnum::EXPENSE && !$item->agentPayment?->bankStatement,
             ])->values()->all(),
-            'cancel_route'  => !$forClient && $open && $paid == 0 && !$depositRequest->isApproved() && $user?->authTo("procurement.{$depositRequest->agent->organisation_id}.edit")
+            'cancel_route'  => !$forClient && $open && $paid == 0 && !$depositRequest->isApproved() && $user?->authTo("accounting.{$depositRequest->agent->organisation_id}.edit")
                 ? ['name' => 'grp.models.deposit_request.cancel', 'parameters' => ['depositRequest' => $depositRequest->id], 'method' => 'patch']
                 : null,
             'remind_route'  => $canRemind
@@ -267,7 +267,7 @@ class IndexAgentMoneyRequests extends OrgAction
                     'icon'  => ['title' => __('Money requests'), 'icon' => 'fal fa-money-check-alt'],
                     'title' => __('Money requests'),
                 ],
-                'create_route' => $user->authTo("procurement.{$this->organisation->id}.edit")
+                'create_route' => $user->authTo("accounting.{$this->organisation->id}.edit")
                     ? ['name' => 'grp.org.agent.accounting.deposit_requests.create', 'parameters' => [$this->organisation->slug]]
                     : null,
                 'data'        => $requests->through(fn (DepositRequest $depositRequest) => self::row($depositRequest->setRelation('agent', $this->agent), $user, false, $reminderRecipients[$depositRequest->id] ?? null)),
