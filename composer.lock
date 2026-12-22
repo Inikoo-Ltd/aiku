@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "db245f2a82aaf5b7a923f28df8361f1d",
+    "content-hash": "fb5d3c7260ece63268adf74dc02eff6a",
     "packages": [
         {
             "name": "adawolfa/isdoc",
@@ -13471,29 +13471,41 @@
         },
         {
             "name": "spatie/laravel-sluggable",
-            "version": "3.8.1",
+            "version": "6.0.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/spatie/laravel-sluggable.git",
-                "reference": "3624a2d7d8c8475d8561c53faf63f1af583ef76c"
+                "reference": "f1e6344e16dd3dbbcc60ffd853aec58e721d33d5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/spatie/laravel-sluggable/zipball/3624a2d7d8c8475d8561c53faf63f1af583ef76c",
-                "reference": "3624a2d7d8c8475d8561c53faf63f1af583ef76c",
+                "url": "https://api.github.com/repos/spatie/laravel-sluggable/zipball/f1e6344e16dd3dbbcc60ffd853aec58e721d33d5",
+                "reference": "f1e6344e16dd3dbbcc60ffd853aec58e721d33d5",
                 "shasum": ""
             },
             "require": {
-                "illuminate/database": "^10.0|^11.0|^12.0|^13.0",
-                "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
-                "php": "^8.2"
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": "^8.4"
             },
             "require-dev": {
-                "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
-                "pestphp/pest": "^2.0|^3.7|^4.0",
-                "spatie/laravel-translatable": "^5.0|^6.0"
+                "larastan/larastan": "^3.0",
+                "laravel/pint": "^1.24",
+                "orchestra/testbench": "^11.0",
+                "pestphp/pest": "^5.0",
+                "spatie/laravel-translatable": "^6.0"
             },
             "type": "library",
+            "extra": {
+                "laravel": {
+                    "aliases": {
+                        "SelfHealing": "Spatie\\Sluggable\\Facades\\SelfHealing"
+                    },
+                    "providers": [
+                        "Spatie\\Sluggable\\SluggableServiceProvider"
+                    ]
+                }
+            },
             "autoload": {
                 "psr-4": {
                     "Spatie\\Sluggable\\": "src"
@@ -13514,11 +13526,18 @@
             "description": "Generate slugs when saving Eloquent models",
             "homepage": "https://github.com/spatie/laravel-sluggable",
             "keywords": [
+                "eloquent",
+                "laravel",
                 "laravel-sluggable",
-                "spatie"
+                "self-healing",
+                "slug",
+                "slugs",
+                "spatie",
+                "translatable"
             ],
             "support": {
-                "source": "https://github.com/spatie/laravel-sluggable/tree/3.8.1"
+                "issues": "https://github.com/spatie/laravel-sluggable/issues",
+                "source": "https://github.com/spatie/laravel-sluggable/tree/6.0.1"
             },
             "funding": [
                 {
@@ -13526,8 +13545,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-03-23T07:42:02+00:00",
-            "published-time": "2026-03-23T07:42:10+00:00"
+            "time": "2026-11-30T10:58:14+00:00",
+            "published-time": "2026-11-30T10:58:38+00:00"
         },
         {
             "name": "spatie/laravel-translatable",

@@ -2355,30 +2355,42 @@ test('pictures with the same name get the next free number without walking every
     // As many pictures called "image" as production holds: the package walked 2,209 lookups to
     // reach image-2209, the same number now comes back in a couple of dozen.
     $taken = array_flip(['image', ...array_map(fn ($number) => "image-$number", range(1, 2208))]);
-    $media = new class () extends \App\Models\Helpers\Media {
+    $action = new class () extends \App\Support\GenerateMediaSlug {
         public array $taken = [];
 
         public int $lookups = 0;
 
-        public function nextFreeSlug(string $slug): string
-        {
-            $this->slugOptions = $this->getSlugOptions();
-
-            return $this->makeSlugUnique($slug);
-        }
-
-        protected function otherRecordExistsWithSlug(string $slug): bool
+        protected function otherRecordExistsWithSlug(string $slug, \Illuminate\Database\Eloquent\Model $model, \Spatie\Sluggable\SlugOptions $options): bool
         {
             $this->lookups++;
 
             return isset($this->taken[$slug]);
         }
     };
-    $media->taken = $taken;
+    $action->taken = $taken;
+    $media         = new \App\Models\Helpers\Media();
 
-    expect($media->nextFreeSlug('image'))->toBe('image-2209')
-        ->and($media->lookups)->toBeLessThan(30)
-        ->and($media->nextFreeSlug('avatar'))->toBe('avatar');
+    expect($action->makeUnique('image', $media, $media->getSlugOptions()))->toBe('image-2209')
+        ->and($action->lookups)->toBeLessThan(30)
+        ->and($action->makeUnique('avatar', $media, $media->getSlugOptions()))->toBe('avatar')
+        ->and((new ReflectionMethod($media, 'generateSlugAction'))->invoke($media))->toBeInstanceOf(\App\Support\GenerateMediaSlug::class);
+});
+
+test('a free slug is found with index lookups, never by reading the whole table', function () {
+    $queries = [];
+    DB::listen(function ($query) use (&$queries) {
+        $queries[] = strtolower($query->sql);
+    });
+
+    $shop   = new \App\Models\Catalogue\Shop();
+    $action = \Spatie\Sluggable\Support\Config::getAction(\Spatie\Sluggable\Support\Config::ACTION_GENERATE_SLUG, \Spatie\Sluggable\Actions\GenerateSlugAction::class);
+    $free   = 'free'.strtolower(Str::random(12));
+
+    expect($action)->toBeInstanceOf(\App\Support\GenerateSlugWithIndexLookups::class)
+        ->and($action->makeUnique($free, $shop, $shop->getSlugOptions()))->toBe($free)
+        ->and($action->makeUnique($this->shop->slug, $shop, $shop->getSlugOptions()))->toStartWith($this->shop->slug.'-')
+        ->and($queries)->not->toBeEmpty()
+        ->and(collect($queries)->filter(fn (string $sql) => str_contains($sql, ' like ')))->toBeEmpty();
 });
 
 test('the inbox speed measured in the browser is stored for the person who waited', function () {
