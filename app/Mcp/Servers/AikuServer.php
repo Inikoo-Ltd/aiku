@@ -87,6 +87,7 @@ use App\Mcp\Tools\SupplierCostTool;
 use App\Mcp\Tools\SupplierProductLinkTool;
 use App\Mcp\Tools\ProductPackagingTool;
 use App\Mcp\Tools\TradeUnitNonPackagingTool;
+use App\Mcp\Tools\TradeUnitBatteryTypeTool;
 use App\Mcp\Tools\OrgStockSalesTool;
 use App\Mcp\Tools\PartnerRescueOrderTool;
 use App\Mcp\Tools\PartnerCustomsInvoiceTool;
@@ -187,6 +188,7 @@ class AikuServer extends Server
         SupplierCostTool::class,
         ProductPackagingTool::class,
         TradeUnitNonPackagingTool::class,
+        TradeUnitBatteryTypeTool::class,
         FamilyRelatedProductsTool::class,
         WebsiteRedirectsPreviewTool::class,
         WebsiteRedirectsTool::class,
