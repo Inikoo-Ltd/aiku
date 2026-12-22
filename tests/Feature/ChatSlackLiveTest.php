@@ -1261,6 +1261,7 @@ test('right bar V·Desks, as Slack lists them: the desks the viewer is in or sta
 test('a V·Desk muted from the right bar shows as muted with its mention dropped, and unmuting brings the mention back', function () {
     slackDirectSetup($this);
     ($this->connectPrivately)($this->viewer, "UVIEW{$this->s}");
+    \Illuminate\Support\Facades\DB::table('slack_channel_reads')->insert(['user_id' => $this->viewer->id, 'slack_channel_id' => $this->channel->id, 'last_read_ts' => ($this->ts)(0), 'created_at' => now(), 'updated_at' => now()]);
     ($this->post)(1, ['text' => "hi <@UVIEW{$this->s}>"]);
     $this->channel->members()->create(['slack_user_id' => "UVIEW{$this->s}"]);
     $deskOf = fn () => collect(actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.desk-unread'))->assertOk()->json('desks'))->keyBy('id')->get($this->channel->id);
