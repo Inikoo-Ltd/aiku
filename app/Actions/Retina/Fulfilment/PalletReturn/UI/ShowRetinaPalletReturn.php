@@ -179,9 +179,6 @@ class ShowRetinaPalletReturn extends RetinaAction
                         'event'           => 'action-progress',
                         'channel'         => 'retina.personal.'.$palletReturn->organisation_id,
                         'required_fields' => $palletReturn->type == PalletReturnTypeEnum::STORED_ITEM ? ['reference', 'quantity'] : ['reference'],
-                        // 'template'        => [
-                        //     'label' => 'Download template (.xlsx)',
-                        // ],
                         'route'           => [
                             'upload'  => [
                                 'name'       => 'retina.models.pallet-return.pallet-return-item.upload',
@@ -226,14 +223,12 @@ class ShowRetinaPalletReturn extends RetinaAction
                         'label'    => __("Return's note"),
                         'note'     => $palletReturn->customer_notes ?? '',
                         'editable' => true,
-                        // 'bgColor'         => 'blue',
                         'field'    => 'customer_notes'
                     ],
                     'warehouse' => [
                         'label'    => __('Note from warehouse'),
                         'note'     => $palletReturn->public_notes ?? '',
                         'editable' => false,
-                        // 'bgColor'         => 'pink',
                         'field'    => 'public_notes'
                     ],
                 ],

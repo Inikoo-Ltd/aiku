@@ -41,8 +41,6 @@ class DeleteCustomerAccessToken extends RetinaAction
             ];
 
             Event::dispatch(new AuditCustom($customer));
-            // UserHydrateApiTokens::dispatch($user);
-
         }
     }
 

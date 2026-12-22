@@ -173,15 +173,6 @@ class GetRetinaDropshippingNavigation
             $groupNavigation['appointments'] = $appointmentsNavigation;
         }
 
-        // $groupNavigation['packing-list'] = [
-        //     'label' => __('Packing Lists'),
-        //     'icon'  => ['fal', 'fa-truck'],
-        //     'root'  => 'retina.dropshipping.packing_lists.',
-        //     'route' => [
-        //         'name' => 'retina.dropshipping.packing_lists.index'
-        //     ],
-        // ];
-
         // ponytail: customer-facing support hidden until the team is ready to answer AD tickets here; drop the guard to launch
         if (app()->isLocal()) {
             $groupNavigation['support'] = [

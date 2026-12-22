@@ -135,20 +135,8 @@ class ShowRetinaDropshippingInvoice extends RetinaAction
                          'invoice' => $invoice->slug
                      ]
                  ],
-                // 'exportTransactionsRoute' => [
-                //     'name'       => 'retina.fulfilment.billing.invoices.invoice-transactions.export',
-                //     'parameters' => [
-                //         'invoice' => $invoice->slug
-                //     ]
-                // ],
                 'box_stats'               => [
                     'customer'    => [
-                        // 'route'        => [
-                        //     'name'       => 'retina.fulfilment.billing.invoices.show',
-                        //     'parameters' => [
-                        //         'invoice' => $invoice->slug,
-                        //     ]
-                        // ],
                         'slug'         => $invoice->customer->slug,
                         'reference'    => $invoice->customer->reference,
                         'contact_name' => $invoice->customer->contact_name,
@@ -157,9 +145,6 @@ class ShowRetinaDropshippingInvoice extends RetinaAction
                         'phone'        => $invoice->customer->phone,
                     ],
                     'information' => [
-                        // 'recurring_bill' => [
-                        //     'reference' => $invoice->reference
-                        // ],
                         'routes'         => [
                         ],
                         'paid_amount'    => $invoice->payment_amount,

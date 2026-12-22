@@ -56,7 +56,6 @@ class ShowRetinaWebUser extends RetinaAction
                     'next'     => $this->getNext($webUser, $request),
                 ],
                 'pageHead'    => [
-                    //'model'         => $model,
                     'title'     => $webUser->username,
                     'icon'      => 'fal fa-user-circle',
                     'noCapitalise'  => true,

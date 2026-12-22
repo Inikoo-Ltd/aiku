@@ -83,10 +83,8 @@ class IndexRetinaFulfilmentPortfolios extends RetinaAction
         return AllowedFilter::callback('platform_status', function ($query, $value) {
             if ($value === 'true' || $value === true) {
                 $query->where('portfolios.platform_status', true);
-                // ->orWhere('products.state', true);
             } elseif ($value === 'false' || $value === false) {
                 $query->where('portfolios.platform_status', false);
-                // ->orWhere('products.state', true);
             }
         });
     }
@@ -222,7 +220,6 @@ class IndexRetinaFulfilmentPortfolios extends RetinaAction
 
             $table->column(key: 'code', label: __('Code'), canBeHidden: false, sortable: true, searchable: true);
             $table->column(key: 'name', label: __('Name'), canBeHidden: false, sortable: true, searchable: true);
-            // $table->column(key: 'quantity_left', label: __('Stock'), canBeHidden: false, sortable: true, searchable: true, align: 'right');
             if ($this->customerSalesChannel->platform->type === PlatformTypeEnum::TIKTOK) {
                 $table->column(key: 'platform_sku', label: __('Platform SKO'), canBeHidden: false);
             }
