@@ -166,11 +166,7 @@ function customerRoute(order: Order) {
                             {{ ctrans("No orders found.") }}
                         </div>
                     </template>
-                    <!-- <template #footer> In total there are {{ products ? products.length : 0 }} products. </template> -->
                 </DataTable>
-                <!-- <div v-else class="text-center text-gray-500 py-4">
-                    No orders found in this state.
-                </div> -->
             </div>
         </div>
     </div>

@@ -52,7 +52,6 @@ function announcementRoute(announcement) {
 
         <template #cell(closed_at)="{ item: announcement }">
             <div class="flex items-center justify-end gap-x-2">
-                <!-- <Tag :label="" :theme="7" noHoverColor /> -->
                 <span v-if="announcement.closed_at" class="whitespace-nowrap">
                     {{ useFormatTime(announcement.closed_at, {formatTime: 'hm'}) }}
                 </span>

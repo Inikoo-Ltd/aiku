@@ -59,11 +59,5 @@ function spaceRoute(space) {
 				{{ space["rental"] }}
 			</span>
 		</template>
-		<!-- <template #cell(start_at)="{ item: space }">
-			{{ useFormatTime( space["start_at"], { localeCode: locale.language.code, formatTime: "aiku" }) }}
-		</template>
-		<template #cell(end_at)="{ item: space }">
-			{{ useFormatTime( space["end_at"], { localeCode: locale.language.code, formatTime: "aiku" }) }}
-		</template> -->
 	</Table>
 </template>

@@ -79,7 +79,6 @@
 
   // Add new Tag
   const addNewTag = async (option: tag, idProduct: number) => {
-      // console.log('option', option, idLocation)
       try {
           const response: any = await axios.post(route('grp.models.product.tag.store', idProduct),
               { name: option.name },
@@ -88,14 +87,12 @@
               }
           )
           tagsListTemp.value.push(response.data.data)  // (manipulation) Add new data to reactive data
-          // return option
       } catch (error: any) {
           notify({
               title: "Failed to add new tag",
               text: error,
               type: "error"
           })
-          // return false
       }
   }
 

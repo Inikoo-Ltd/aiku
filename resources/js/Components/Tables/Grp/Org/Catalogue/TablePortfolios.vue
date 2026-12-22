@@ -167,7 +167,6 @@ const onSortChange = (event) => {
 
 // Add new Tag
 const addNewTag = async (option: tag, idProduct: number) => {
-	// console.log('option', option, idLocation)
 	try {
 		const response: any = await axios.post(
 			route("grp.models.product.tag.store", idProduct),
@@ -177,14 +176,12 @@ const addNewTag = async (option: tag, idProduct: number) => {
 			}
 		)
 		tagsListTemp.value.push(response.data.data) // (manipulation) Add new data to reactive data
-		// return option
 	} catch (error: any) {
 		notify({
 			title: "Failed to add new tag",
 			text: error,
 			type: "error",
 		})
-		// return false
 	}
 }
 
@@ -497,13 +494,6 @@ watch(
 										class="rounded w-full"
 										style="max-width: 300px"
 										:alt="'image alt'" />
-									<!-- 	<div class="absolute top-1.5 left-2">
-										<div
-											class="text-xs inline-flex items-center gap-x-1 rounded select-none px-1.5 py-0.5 w-fit font-medium bg-emerald-100 hover:bg-emerald-200 border border-emerald-200 text-emerald-500"
-											:theme="13">xx
-											{{ item.state }}
-										</div>
-									</div> -->
 									<div class="absolute top-1.5 right-2">
 										<button
 											@click.stop="openConfirmModal(item)"

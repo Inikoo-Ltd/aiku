@@ -27,51 +27,6 @@ defineProps<{
 
 const locale = inject('locale', aikuLocaleStructure)
 
-// Section: add refund
-// const isLoading = ref<number[]>([])
-// const onClickRefund = (routeRefund: routeType, slugRefund: number) => {
-//     router[routeRefund.method || 'post'](
-//         route(routeRefund.name, routeRefund.parameters),
-//         {
-
-//         },
-//         {
-//             onStart: () => {
-//                 isLoading.value?.push(slugRefund)
-//             },
-//             onFinish: () => {
-//                 const index = isLoading.value.indexOf(slugRefund)
-//                 if (index > -1) {
-//                     isLoading.value.splice(index, 1)
-//                 }
-//             }
-//         }
-//     )
-// }
-
-// Section: update refund amount
-// const isLoadingQuantity = ref<number[]>([])
-// const onClickQuantity = (routeRefund: routeType, slugRefund: number, amount: number) => {
-//     router[routeRefund.method || 'post'](
-//         route(routeRefund.name, routeRefund.parameters),
-//         {
-//             gross_amount: amount
-//         },
-//         {
-//             onStart: () => {
-//                 isLoadingQuantity.value?.push(slugRefund)
-//             },
-//             onFinish: () => {
-//                 const index = isLoadingQuantity.value.indexOf(slugRefund)
-//                 if (index > -1) {
-//                     isLoadingQuantity.value.splice(index, 1)
-//                 }
-//             }
-//         }
-//     )
-// }
-
-// const localeCode = navigator.language
 </script>
 
 <template>

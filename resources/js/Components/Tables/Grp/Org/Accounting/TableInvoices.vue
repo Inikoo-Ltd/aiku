@@ -149,7 +149,6 @@ function customerRoute(invoice: Invoice) {
     <!-- Column: Date -->
     <template #cell(type)="{ item }">
       <div class="text-center">
-        <!-- {{ item.type }} -->
         <FontAwesomeIcon :icon="item.type?.icon?.icon" v-tooltip="item.type?.icon?.tooltip" :class="item.type?.icon?.class" fixed-width aria-hidden="true" />
       </div>
     </template>

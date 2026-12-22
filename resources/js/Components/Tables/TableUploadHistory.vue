@@ -20,26 +20,10 @@ const props = defineProps<{
     tab?: string
 }>()
 
-// function emailBulkRunRoutes(emailBulkRun: {}) {
-//     switch (route().current()) {
-//         case 'grp.org.shops.show.dashboard.comms.outboxes.show':
-//         return route(
-//                 'grp.org.shops.show.dashboard.comms.outboxes.show.email-bulk-runs.show',
-//                 [route().params['organisation'], route().params['shop'], route().params['outbox'], emailBulkRun.id])
-//         default:
-//             return null
-//     }
-// }
-
 </script>
 
 <template>
     <Table :resource="data" :name="tab" class="mt-5">
-        <!-- <template #cell(subject)="{ item: emailBulkRun }">
-            <Link :href="emailBulkRunRoutes(emailBulkRun)" class="primaryLink">
-                {{ emailBulkRun["subject"] }}
-            </Link>
-        </template> -->
 
         <template #cell(values)="{ item }">
             <dl v-if="item.values" class="text-xs grid grid-cols-[auto_1fr] gap-x-2">

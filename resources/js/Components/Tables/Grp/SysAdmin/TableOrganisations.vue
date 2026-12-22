@@ -32,7 +32,6 @@ function orgRoute(org: Organisation) {
 </script>
 
 <template>
-    <!-- <pre>{{ org }}</pre> -->
 
     <Table :resource="data" :name="tab" class="mt-5">
         <template #cell(code)="{ item: org }">

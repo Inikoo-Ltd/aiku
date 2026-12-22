@@ -170,7 +170,6 @@ const selectItem = async (storedItem: StoredItem) => {
                             @click="selectItem(currentItem)">
                             <span class="font-mono font-semibold shrink-0 w-36 truncate">{{ currentItem.reference }}</span>
                             <span class="truncate flex-1">{{ currentItem.name }}</span>
-                            <!-- <span class="shrink-0 tabular-nums opacity-70">{{ currentItem.total_quantity ?? 0 }}</span> -->
                             <FontAwesomeIcon icon="fal fa-check" class="text-blue-500 shrink-0" fixed-width aria-hidden="true" />
                         </div>
                         <div v-if="otherItems.length" class="px-2 py-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">

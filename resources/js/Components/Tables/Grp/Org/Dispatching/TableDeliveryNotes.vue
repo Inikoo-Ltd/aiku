@@ -315,11 +315,7 @@ const pickProgress = (deliveryNote: Record<string, unknown>) => {
 		</template>
 
 		<template #cell(status)="{ item: deliveryNote }">
-			<!-- {{deliveryNote.state_icon}} -->
 			<Icon :data="deliveryNote.state_icon" />
-			<!-- <Link :href="deliveryNoteHref(deliveryNote)" class="primaryLink">
-                {{ deliveryNote["reference"] }}
-            </Link> -->
 		</template>
 
 		<template #cell(state)="{ item: deliveryNote }">
@@ -504,12 +500,6 @@ const pickProgress = (deliveryNote: Record<string, unknown>) => {
 			</div>
 			<div v-else></div>
 		</template>
-
-		<!-- <template #cell(delivery)="{ item: deliveryNote }">
-            <pre class="text-xs">
-                {{ deliveryNote.shipping_data }}
-            </pre>
-        </template> -->
 
 
 		  <template  #cell(sort_packer)="{ item: deliveryNote }">

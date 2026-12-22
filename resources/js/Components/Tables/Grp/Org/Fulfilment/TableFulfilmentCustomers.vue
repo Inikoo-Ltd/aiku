@@ -110,9 +110,6 @@ function approveCustomer(customer: any) {
         </template>
         <template #cell(action)="{ proxyItem: customer }">
             <div class="flex gap-4">
-                <!-- <Link :href="route('grp.models.customer.approve', {customer : customer.id })" method="patch" :data="{ status: 'approved' }">
-                     <Button label="Approved" :icon="faCheckCircle" size="xs"></Button>
-                </Link> -->
                 <ButtonWithLink
                     label="Approve"
                     icon="fal fa-check"
@@ -125,7 +122,6 @@ function approveCustomer(customer: any) {
                     :loading="customer.isLoading"
                     @click="() => approveCustomer(customer)"
                 />
-                <!-- <Link :href="route('grp.models.customer.approve', {customer : customer.id })" method="patch" :data="{ status: 'rejected' }"> -->
                 <ButtonWithLink
                     label="Reject"
                     icon="fal fa-times"
@@ -137,13 +133,11 @@ function approveCustomer(customer: any) {
                     size="xs"
                     @click="() => openRejectedModal(customer)"
                 />
-                <!-- </Link> -->
             </div>
         </template>
 
 
         <template #cell(location)="{ item: customer }">
-            <!-- <pre>{{ JSON.parse(customer['location']) }}</pre> -->
             <AddressLocation :data="customer['location']" />
         </template>
 
@@ -152,7 +146,6 @@ function approveCustomer(customer: any) {
             <div class="flex gap-2 text-base text-gray-500">
                 <FontAwesomeIcon v-if="customer.interest?.pallets_storage" v-tooltip="ctrans('Pallet storage')" icon="fal fa-pallet" class="" fixed-width aria-hidden="true" />
                 <FontAwesomeIcon v-if="customer.interest?.items_storage" v-tooltip="ctrans('Dropshipping')" icon="fal fa-narwhal" class="" fixed-width aria-hidden="true" />
-                <!-- <FontAwesomeIcon v-if="customer.interest?.dropshipping" v-tooltip="ctrans('Dropshipping')" icon='fal fa-' class='' fixed-width aria-hidden='true' /> -->
                 <FontAwesomeIcon v-if="customer.interest?.space_rental" v-tooltip="ctrans('Space (parking)')" icon="fal fa-parking" class="" fixed-width aria-hidden="true" />
             </div>
         </template>

@@ -290,7 +290,6 @@ onMounted(() => {
 </script>
 
 <template>
-    <!-- <pre>{{ data.data[0] }}</pre> -->
 
       <Message v-if="errorBluk.length > 0 && progressToUploadToShopifyAll.total == 0" severity="error" class="relative m-4 pr-10">
         <!-- Close Button -->
@@ -500,11 +499,6 @@ onMounted(() => {
                 </div>
             </div>
 
-            <!-- <pre>{{ portfolio.platform_possible_matches.number_matches }}</pre> -->
-            <!-- <br />
-            <br />
-
-            <pre>{{ portfolio.id }}</pre> -->
         </template>
 
         
@@ -564,13 +558,11 @@ onMounted(() => {
             <div class="xh-full xmd:h-[570px] text-base font-normal">
                 <div class="col-span-4 pb-8 md:pb-2 h-fit overflow-auto flex flex-col">
                     <div class="flex justify-between items-center">
-                        <!-- <div class="font-semibold text-lg py-1">{{ ctrans("Result") }} ({{ locale?.number(portfoliosMeta?.total || 0) }})</div> -->
 
                     </div>
                     <div class="border-t border-gray-300 mb-1"></div>
                     <div class="h-full md:h-[400px] overflow-x-clip overflow-y-scroll py-2 relative" style="scrollbar-width: thin; scrollbar-gutter: stable;">
                         <!-- Products list -->
-                         <!-- {{ selectedVariant }} -->
                         <div v-if="isLoadingFetchShopifyProduct" class="text-center text-gray-500 col-span-3">
                             <LoadingIcon class="ml-1"/> {{ ctrans("Fetching your :_storetype product list", {_storetype: 'Shopify'}) }}
                         </div>
@@ -590,9 +582,6 @@ onMounted(() => {
                                         />
                                     </Transition>
                                     <slot name="product" :item="item">
-                                        <!-- <Image v-if="item.image" :src="item.image?.[0]?.src"
-                                            class="w-16 h-16 overflow-hidden mx-auto md:mx-0 mb-4 md:mb-0" imageCover
-                                            :alt="item.name"/> -->
                                         <div class="min-h-9 h-auto max-h-12 min-w-12 w-auto max-w-12 flex items-center justify-center border border-gray-300 rounded">
                                             <img v-if="item.images?.[0]?.src" :src="item.images?.[0]?.src" class="shadow" loading="lazy" decoding="async" />
                                             <FontAwesomeIcon v-else
@@ -632,12 +621,6 @@ onMounted(() => {
                                                     {{ ctrans("Will link to the existing variant :_sku", {_sku: item.variant_to_link}) }}
                                                 </div>
                                             </div>
-                                            <!-- <div v-if="!item.no_price" xclick="() => selectProduct(item)"
-                                                    v-tooltip="ctrans('Price')" class="w-fit text-xs text-gray-x500">
-                                                {{
-                                                    locale?.currencyFormat(item.currency_code || 'usd', item.price || 0)
-                                                }}
-                                            </div> -->
                                         </div>
                                     </slot>
                                 </div>
@@ -648,15 +631,6 @@ onMounted(() => {
                         </div>
                     </div>
                     <!-- Pagination -->
-                    <!-- <Pagination
-                        v-if="portfoliosMeta"
-                        :on-click="getPortfoliosList"
-                        :has-data="true"
-                        :meta="portfoliosMeta"
-                        xexportLinks="queryBuilderProps.exportLinks"
-                        :per-page-options="[]"
-                        xon-per-page-change="onPerPageChange"
-                    /> -->
 
                     <div class="mt-4">
                         <Button

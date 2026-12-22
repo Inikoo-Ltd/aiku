@@ -40,14 +40,6 @@ function orderRoute(order) {
     }
 }
 
-// function clientRoute(order) {
-//     return route(
-//         "retina.dropshipping.customer_sales_channels.client.show",
-//         {
-//             customerSalesChannel: (route().params as RouteParams).customerSalesChannel,
-//             customerClient: order.client_ulid
-//         })
-// }
 </script>
 
 <template>
@@ -70,12 +62,6 @@ function orderRoute(order) {
                 </span>
             </template>
 
-            <!-- <template #cell(client_name)="{ item }">
-                <Link :href="(clientRoute(item) as string)" class="secondaryLink">
-                {{ item["client_name"] }}
-                </Link>
-            </template> -->
-
             <!-- Column: State -->
             <template #cell(state)="{ item: order }">
                 <Icon :data="order['state_icon']" class="px-1" />
@@ -83,7 +69,6 @@ function orderRoute(order) {
 
 
             <template #cell(total_amount)="{ item }">
-                <!-- {{ currency?.code }} -->
                 {{ locale?.currencyFormat(currency?.code, item.total_amount || 0) }}
             </template>
 

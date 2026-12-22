@@ -30,7 +30,6 @@ const props = defineProps<{
     state: string
     tab?: string
 }>()
-// const isActionLoading = ref<string | boolean>(false)
 const emits = defineEmits<{
     (e: 'renderTableKey'): void
 }>()

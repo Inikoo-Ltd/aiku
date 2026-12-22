@@ -128,13 +128,7 @@ const fetchProductList = async (url?: string) => {
     if (!addedProductIds.value) {
       addedProductIds.value = new Set();
     }
-   /*  data.data.forEach((product: any) => {
-      if (product.purchase_order_id) {
-        addedProductIds.value.add(product.purchase_order_id);
-      }
-    }); */
 
-    /* emits("optionsList", products.value); */
   } catch (error) {
     console.error("Error fetching product list:", error);
   } finally {
@@ -191,7 +185,6 @@ const onSubmitAddProducts = async (data: any, slotProps: any) => {
           );
 
         // Refresh list and update addedProductIds
-        /* await fetchProductList(); */
         
         addedProductIds.value.add(productId);
         iconStates.value[productId] = {
