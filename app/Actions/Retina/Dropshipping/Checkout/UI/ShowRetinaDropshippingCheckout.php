@@ -28,6 +28,7 @@ use App\Actions\Retina\Ecom\Basket\UI\IsOrder;
 use App\Actions\Retina\GetRetinaPaymentMethods;
 use App\Actions\Retina\UI\Dashboard\ShowRetinaDashboard;
 use App\Actions\RetinaAction;
+use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Actions\Traits\WithBasketStockIssues;
 use App\Http\Resources\Sales\OrderResource;
 use App\Models\CRM\Customer;
@@ -43,6 +44,7 @@ class ShowRetinaDropshippingCheckout extends RetinaAction
     use CalculatesPaymentWithBalance;
     use WithOrderForbiddenCountryCheck;
     use WithBasketStockIssues;
+    use WithRetinaCustomerOwnedRouteModels;
 
     public function handle(Order $order, Customer $customer): array
     {

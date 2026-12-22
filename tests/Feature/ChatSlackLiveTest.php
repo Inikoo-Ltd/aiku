@@ -1270,7 +1270,8 @@ test('a V·Desk muted from the right bar shows as muted with its mention dropped
     actingAs($this->viewer)->patchJson(route('grp.models.profile.update'), ['desk_muted' => [$this->channel->id]]);
     $response = actingAs($this->viewer)->getJson(route('grp.chat.staff.slack.desk-unread'))->assertOk();
     expect($response->json('muted_desks'))->toBe([$this->channel->id])
-        ->and($deskOf())->toMatchArray(['is_muted' => true, 'mentions' => 0]);
+        ->and($deskOf())->toMatchArray(['is_muted' => true, 'mentions' => 0])
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::make()->listProps($this->group, $this->viewer->fresh())['desk_muted'])->toBe([$this->channel->id]);
 
     actingAs($this->viewer)->patchJson(route('grp.models.profile.update'), ['desk_muted' => []]);
     expect($deskOf())->toMatchArray(['is_muted' => false, 'mentions' => 1]);

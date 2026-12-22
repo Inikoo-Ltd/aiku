@@ -148,7 +148,7 @@ class AuthShopifyUser extends AuthController
     {
         $request->session()->reflash();
         $shopDomain = ShopDomain::fromRequest($request);
-        $target = $request->query('target');
+        $target = Util::sanitizeTokenRedirectTarget($request->query('target'), $request->getSchemeAndHttpHost());
         $query = parse_url($target, PHP_URL_QUERY);
 
 

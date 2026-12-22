@@ -12,6 +12,7 @@ use App\Actions\Ordering\Order\UI\IndexReviewFamiliesInOrder;
 use App\Actions\Ordering\Order\UI\IndexReviewProductsInOrder;
 use App\Actions\Retina\UI\Layout\GetPlatformLogo;
 use App\Actions\RetinaAction;
+use App\Actions\Traits\WithRetinaCustomerOwnedRouteModels;
 use App\Actions\Traits\WithOrderSummaryPackaging;
 use App\Enums\Catalogue\Review\ReviewContextEnum;
 use App\Enums\Catalogue\Review\ReviewScopeEnum;
@@ -41,18 +42,12 @@ use App\Http\Resources\CRM\CustomerClientResource;
 class ShowRetinaDropshippingOrderReview extends RetinaAction
 {
     use GetPlatformLogo;
+    use WithRetinaCustomerOwnedRouteModels;
     use WithOrderSummaryPackaging;
 
     public function handle(Order $order): Order
     {
         return $order;
-    }
-
-    public function authorize(ActionRequest $request): bool
-    {
-        $customerSalesChannel = $request->route('customerSalesChannel');
-
-        return $customerSalesChannel->customer_id == $this->customer->id;
     }
 
     public function asController(CustomerSalesChannel $customerSalesChannel, Order $order, ActionRequest $request): Order
