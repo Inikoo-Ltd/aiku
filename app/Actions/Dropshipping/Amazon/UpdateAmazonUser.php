@@ -64,25 +64,4 @@ class UpdateAmazonUser extends OrgAction
             ]
         );
     }
-
-    // public function asCommand(Command $command): int
-    // {
-    //     $this->setCommand($command);
-    //     $amazonUser = AmazonUser::find($command->argument('amazonUser'));
-
-    //     if (!$amazonUser) {
-    //         $this->error('Amazon user not found');
-    //         return 1;
-    //     }
-
-    //     $modelData = [];
-    //     if ($command->argument('data')) {
-    //         $modelData = json_decode($command->argument('data'), true);
-    //     }
-
-    //     $this->handle($amazonUser, $modelData);
-    //     $this->info('Amazon user updated successfully 🎉');
-
-    //     return 0;
-    // }
 }

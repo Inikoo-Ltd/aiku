@@ -124,8 +124,6 @@ class StoreEbayProduct extends RetinaAction
                 $descriptions = $portfolio->item->name;
             }
 
-            // $descriptions = $ebayUser->getFormattedDescriptions($descriptions);
-
             $family = self::describingFamilyName($product) ?: $product->name;
 
             $categoryId = null;

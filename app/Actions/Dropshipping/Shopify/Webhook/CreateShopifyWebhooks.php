@@ -51,13 +51,6 @@ class CreateShopifyWebhooks extends OrgAction
                     'format' => 'JSON',
                 ]
             ],
-//            [
-//                'topic'               => 'PRODUCTS_UPDATE',
-//                'webhookSubscription' => [
-//                    'uri'    => 'https://'.config('app.domain')."/webhooks/shopify/{$shopifyUser->id}/products-updated",
-//                    'format' => 'JSON',
-//                ]
-//            ],
         ];
 
 

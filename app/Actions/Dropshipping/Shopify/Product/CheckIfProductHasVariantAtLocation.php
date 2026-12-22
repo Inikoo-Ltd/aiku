@@ -115,8 +115,6 @@ class CheckIfProductHasVariantAtLocation
 
             return $result;
         } catch (\Exception) {
-            // Sentry::captureException($e);
-
             data_set($result, 'error', true);
 
             return $result;
