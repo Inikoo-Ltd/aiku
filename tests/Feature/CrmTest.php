@@ -4939,3 +4939,22 @@ test('dropshipping shop dashboard loads the language reach only when asked for, 
         DB::table('shops')->where('id', $this->shop->id)->update(['type' => $original]);
     }
 });
+
+test('the google ads connect callback refuses a state aiku did not issue', function () {
+    $this->get(route('google_ads.callback', ['state' => $this->shop->id, 'code' => 'any']))->assertForbidden();
+
+    $expired = \Illuminate\Support\Facades\Crypt::encryptString($this->shop->id.'|'.now()->subMinute()->timestamp);
+    $this->get(route('google_ads.callback', ['state' => $expired, 'code' => 'any']))->assertForbidden();
+
+    expect(data_get($this->shop->refresh()->settings, 'google_ads.refresh_token'))->not->toBe('any');
+});
+
+test('the google ads connect link carries a state only aiku can issue', function () {
+    Config::set('services.google_ads.client_id', 'client-id');
+    Config::set('services.google_ads.client_secret', 'client-secret');
+
+    $authUrl = \App\Actions\CRM\Customer\GoogleAds\ConnectShopGoogleAds::make()->handle($this->shop);
+    parse_str((string) parse_url($authUrl, PHP_URL_QUERY), $query);
+
+    expect(\Illuminate\Support\Facades\Crypt::decryptString($query['state']))->toStartWith($this->shop->id.'|');
+});
