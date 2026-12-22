@@ -61,6 +61,7 @@ data class VerbaDeskOptions(
     val canRename: Boolean = false,
     val canLeave: Boolean = false,
     val canArchive: Boolean = false,
+    val canJoin: Boolean = false,
     val listing: Boolean? = null,
     val canMoveToVerba: Boolean = false,
 ) {
@@ -72,7 +73,23 @@ object VerbaDeskOptionRules {
     const val TOPIC_MAX_LENGTH = 250
 
     fun of(header: VerbaSlackChannelHeader, isVerbaAdmin: Boolean, isAttachedToVerba: Boolean): VerbaDeskOptions {
-        if (header.isDirect || header.isArchived) {
+        if (header.isDirect) {
+            return VerbaDeskOptions()
+        }
+        val allowed = header.options
+        if (allowed != null) {
+            return VerbaDeskOptions(
+                canAddPeople = allowed.canAddPeople,
+                canChangeTopic = allowed.canChangeTopic,
+                canRename = allowed.canRename,
+                canLeave = allowed.canLeave,
+                canArchive = allowed.canArchive,
+                canJoin = allowed.canJoin,
+                listing = header.isListed?.takeIf { header.isPrivate && !header.isArchived },
+                canMoveToVerba = allowed.canMoveToVerba,
+            )
+        }
+        if (header.isArchived) {
             return VerbaDeskOptions()
         }
         val hasOwnWrite = header.write.allowed && header.write.reason == null
@@ -187,6 +204,22 @@ fun VerbaDeskOptionsCard(header: VerbaSlackChannelHeader, isVerbaAdmin: Boolean,
     }
     val shape = RoundedCornerShape(12.dp)
     Column(modifier = Modifier.fillMaxWidth().clip(shape).background(colors.surface).border(1.dp, colors.border, shape).padding(horizontal = 14.dp, vertical = 4.dp)) {
+        if (options.canJoin) {
+            VerbaSheetAction(
+                icon = R.drawable.ic_verba_person_add,
+                label = stringResource(R.string.verba_join),
+                onClick = {
+                    scope.launch {
+                        val result = client.joinSlackDesk(header.id)
+                        if (result is GoodsOutResult.Loaded) {
+                            onChanged()
+                        } else {
+                            refuse(result)
+                        }
+                    }
+                },
+            )
+        }
         if (options.canAddPeople) {
             VerbaSheetAction(icon = R.drawable.ic_verba_person_add, label = stringResource(R.string.verba_add_people), onClick = { isAddingPeople = true })
         }

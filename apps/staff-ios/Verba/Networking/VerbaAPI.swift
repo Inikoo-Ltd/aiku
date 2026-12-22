@@ -399,6 +399,7 @@ struct VerbaAPISettings: Decodable, Hashable, Sendable {
     let userId: Int
     var chatName: String?
     var starred: [String]?
+    var mutedDesks: [Int]?
     var categories: [VerbaChatCategory]?
     var callsEnabled: Bool?
     var wallpaper: VerbaAPIWallpaperCatalogue?
@@ -548,6 +549,7 @@ struct VerbaAPISlackChannel: Decodable, Hashable, Sendable {
     var unreadMentions: Int?
     var otherUserId: Int?
     var isClosed: Bool?
+    var isMuted: Bool?
     var workspace: String?
 }
 
@@ -765,6 +767,17 @@ struct VerbaAPISlackChannelHeader: Decodable, Hashable, Sendable {
     var bookmarks: [VerbaAPISlackBookmark]?
     var wallpaper: VerbaAPIWallpaper?
     var wallpaperIsSet: Bool?
+    var options: VerbaAPISlackDeskOptions?
+}
+
+struct VerbaAPISlackDeskOptions: Decodable, Hashable, Sendable {
+    var canAddPeople: Bool?
+    var canChangeTopic: Bool?
+    var canRename: Bool?
+    var canLeave: Bool?
+    var canArchive: Bool?
+    var canJoin: Bool?
+    var canMoveToVerba: Bool?
 }
 
 struct VerbaAPISlackBookmark: Decodable, Hashable, Sendable {
@@ -1311,6 +1324,10 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(["desk_starred": keys])))
     }
 
+    func updateMutedDesks(_ channelIDs: [Int]) async throws {
+        _ = try await client.send(Endpoint(path: path("settings"), method: .patch, body: json(["desk_muted": channelIDs])))
+    }
+
     func conversations() async throws -> [VerbaAPIConversation] {
         try await client.send(Endpoint(path: path("conversations")), as: VerbaAPIConversationList.self).data ?? []
     }
@@ -1531,12 +1548,12 @@ struct VerbaAPI: Sendable {
         _ = try await client.send(Endpoint(path: path("messages/\(messageID)/reactions"), method: .post, body: json(["emoji": emoji])))
     }
 
-    func forward(messageID: Int, to ulid: String) async throws {
-        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/forward"), method: .post, body: json(["conversation": ulid])))
+    func forward(messageID: Int, to ulid: String, key: String) async throws {
+        _ = try await client.send(Endpoint(path: path("messages/\(messageID)/forward"), method: .post, body: json(["conversation": ulid, "idempotency_key": key])))
     }
 
-    func forwardSlack(channelID: Int, ts: String, to ulid: String) async throws {
-        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/forward"), method: .post, body: json(["ts": ts, "conversation": ulid])))
+    func forwardSlack(channelID: Int, ts: String, to ulid: String, key: String) async throws {
+        _ = try await client.send(Endpoint(path: path("slack/\(channelID)/forward"), method: .post, body: json(["ts": ts, "conversation": ulid, "idempotency_key": key])))
     }
 
     func edit(messageID: Int, body: String) async throws {

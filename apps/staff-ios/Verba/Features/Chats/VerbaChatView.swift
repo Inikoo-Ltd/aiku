@@ -745,7 +745,7 @@ struct VerbaChatView: View {
                 onMarkUnread: store.canMarkUnread(message, in: chatID) ? { markUnread(from: message) } : nil
             )
         case .deskOptions:
-            if let chat {
+            if let chat, chat.isSlack {
                 VerbaDeskOptionsSheet(
                     chat: chat,
                     onChangeTopic: { sheet = .changeTopic },
@@ -753,13 +753,18 @@ struct VerbaChatView: View {
                     onAddPeople: { sheet = .addPeople },
                     onRename: { sheet = .rename },
                     onBookmarks: { sheet = .bookmarks },
-                    onAttach: { sheet = .attachSlack },
                     onDetach: { sheet = .detachSlack },
                     onLeave: { leaveDesk(chat) },
                     onArchive: {
                         sheet = nil
                         confirmsArchive = true
                     }
+                )
+            } else if let chat {
+                VerbaKeptDeskOptionsSheet(
+                    chat: chat,
+                    onAttach: { sheet = .attachSlack },
+                    onLeave: { leaveKeptDesk(chat) }
                 )
             }
         case .attachSlack:
@@ -975,6 +980,28 @@ struct VerbaChatView: View {
             toasts.show(L10n.format("You left #%@", chat.title), actionTitle: L10n.text("Undo")) {
                 Task {
                     if let problem = await VerbaStore.shared.joinDesk(slackChannelID: channelID) {
+                        toasts.show(problem, tone: .danger)
+                    }
+                }
+            }
+        }
+    }
+
+    private func leaveKeptDesk(_ chat: VerbaChat) {
+        sheet = nil
+        Task {
+            if let problem = await store.leaveConversation(chat.id) {
+                toasts.show(problem, tone: .danger)
+                return
+            }
+            router.back()
+            guard chat.isOpenChannel, let ulid = chat.ulid else {
+                toasts.show(L10n.text("You left the chat"))
+                return
+            }
+            toasts.show(L10n.format("You left #%@", chat.title), actionTitle: L10n.text("Undo")) {
+                Task {
+                    if let problem = await VerbaStore.shared.joinOpenChannel(ulid: ulid) {
                         toasts.show(problem, tone: .danger)
                     }
                 }

@@ -542,10 +542,10 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
                 title = title,
                 preview = channel.lastMessage.orEmpty(),
                 time = VerbaTime.listLabel(channel.lastMessageAt, today, yesterday),
-                unread = channel.badge,
-                isUnread = channel.isUnread,
+                unread = hub.deskBadgeOf(channel),
+                isUnread = channel.isUnread && !hub.isDeskMuted(channel),
                 isStarred = channel.starKey in hub.starred,
-                hasMention = channel.mentions > 0,
+                hasMention = channel.mentions > 0 && !hub.isDeskMuted(channel),
                 tag = when {
                     channel.isNotes -> null
                     channel.isPrivate && channel.directType == null -> privateTag
@@ -560,6 +560,7 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
                         VerbaChannelBadge(isPrivate = channel.isPrivate, isNotes = channel.isNotes)
                     }
                 },
+                isMuted = hub.isDeskMuted(channel),
                 onLongPress = { optionsFor = channel to title },
             )
         }
@@ -569,6 +570,7 @@ private fun SlackChannelList(channels: List<VerbaSlackChannel>, hub: VerbaHubSta
             channel = channel,
             title = title,
             controls = controls,
+            isMuted = hub.isDeskMuted(channel),
             onDismiss = { optionsFor = null },
             onMoveToCategory = section?.takeIf { VerbaCategoryKeys.canCategorise(channel) }?.let { categorySection -> { categoryChoice = VerbaCategoryChoice(categorySection, channel.starKey) } },
         )

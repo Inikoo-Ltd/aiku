@@ -11,6 +11,7 @@ import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 import { library } from "@fortawesome/fontawesome-svg-core"
 import { faCrown, faMicrophone, faMicrophoneSlash, faVideo, faVideoSlash, faDesktop, faCog, faPhoneSlash, faExpand, faCompress, faExclamationTriangle, faVolumeUp, faSignal, faTachometerAltSlow, faLink, faLock, faLockOpen, faCheck, faTimes, faUserMinus, faPencil, faEraser, faBan, faWindowMaximize, faChevronDown, faChevronUp, faUsers, faCommentAlt, faSync, faThLarge, faUserCircle, faChevronLeft, faChevronRight, faUserPlus, faPhone } from "@fal"
 import Popover from "primevue/popover"
+import ContextMenu from "primevue/contextmenu"
 import StaffPeoplePicker, { type PickedPerson } from "@/Components/Messaging/Call/StaffPeoplePicker.vue"
 import Select from "primevue/select"
 import ToggleSwitch from "primevue/toggleswitch"
@@ -154,6 +155,22 @@ const hostError = ref<string | null>(null)
 const confirmingRemove = ref<{ key: string; name: string } | null>(null)
 const actAsHost = async (action: "mute" | "mute-all" | "remove" | "screen-share" | "host", body: Record<string, unknown>) => {
     hostError.value = await store.actAsHost(call.value, action, body)
+}
+const hostMenu = ref<InstanceType<typeof ContextMenu> | null>(null)
+const hostMenuItems = ref<{ label: string; command: () => void }[]>([])
+const openHostMenu = (event: MouseEvent, tile: { key: string; name: string; isLocal: boolean; isGuest: boolean; isSharing?: boolean; isHostMuted?: boolean }) => {
+    if (!isHost.value || tile.isLocal) return
+    const isBlocked = (call.value.screen_share_blocked_identities ?? []).includes(tile.key)
+    hostMenuItems.value = [
+        tile.isHostMuted
+            ? { label: ctrans("Let speak"), command: () => actAsHost("mute", { identity: tile.key, muted: false }) }
+            : { label: ctrans("Mute"), command: () => actAsHost("mute", { identity: tile.key, muted: true }) },
+        ...(isBlocked ? [{ label: ctrans("Allow screen share"), command: () => actAsHost("screen-share", { identity: tile.key, allowed: true }) }] : []),
+        ...(!isBlocked && tile.isSharing ? [{ label: ctrans("Stop screen share"), command: () => actAsHost("screen-share", { identity: tile.key, allowed: false }) }] : []),
+        ...(!tile.isGuest ? [{ label: ctrans("Make host"), command: () => actAsHost("host", { user_id: Number(tile.key) }) }] : []),
+        { label: ctrans("Remove from meeting"), command: () => { sidePanel.value = "people"; confirmingRemove.value = { key: tile.key, name: tile.name } } },
+    ]
+    hostMenu.value?.show(event)
 }
 const removeChosen = async () => {
     const chosen = confirmingRemove.value
@@ -1304,7 +1321,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                 </div>
                 <StaffCallChat v-if="sidePanel === 'chat'" v-model:draft="chatDraft" :messages="chatMessages" :error="chatError" :disabled="chatSending || connection !== 'connected'" @send="sendChat" />
                 <div v-else class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-                    <div v-for="tile in tiles" :key="tile.key" class="flex min-h-9 shrink-0 items-center gap-2 px-1">
+                    <div v-for="tile in tiles" :key="tile.key" class="flex min-h-9 shrink-0 items-center gap-2 px-1" @contextmenu="isHost && !tile.isLocal && ($event.preventDefault(), openHostMenu($event, tile))">
                         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gray-600 text-xs font-semibold" :class="tile.isSpeaking && 'ring-2 ring-green-400'">{{ tile.initial }}</span>
                         <span class="min-w-0 flex-1 truncate">{{ tile.name }}</span>
                         <span v-if="tile.isGuest" class="shrink-0 rounded bg-white/20 px-1 text-[10px] uppercase">{{ ctrans("Guest") }}</span>
@@ -1360,6 +1377,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     </div>
                 </div>
             </aside>
+            <ContextMenu ref="hostMenu" :model="hostMenuItems" />
             <Popover ref="addPeoplePopover">
                 <div class="flex w-80 flex-col gap-3 text-sm">
                     <StaffPeoplePicker v-model="toInvite" :label="ctrans('People to ring')" :exclude-ids="call.present_user_ids" />
@@ -1448,7 +1466,7 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                     </div>
                 </div>
                 <div v-if="isFocus && focusTile" class="flex min-h-0 flex-1 flex-col gap-2">
-                    <StaffCallTile :key="'focus-' + focusTile.key" :tile="focusTile" :mirror="focusTile.isLocal && facing === 'user'" :pinned="pinnedKey === focusTile.key" :tooltips="!isPhone" :big="!isCornerPanel" fit="contain" class="relative min-h-0 flex-1" :class="!isPhone && !isExpanded && !standalone && 'aspect-video flex-none'" />
+                    <StaffCallTile :key="'focus-' + focusTile.key" @contextmenu="isHost && !focusTile.isLocal && ($event.preventDefault(), openHostMenu($event, focusTile))" :tile="focusTile" :mirror="focusTile.isLocal && facing === 'user'" :pinned="pinnedKey === focusTile.key" :tooltips="!isPhone" :big="!isCornerPanel" fit="contain" class="relative min-h-0 flex-1" :class="!isPhone && !isExpanded && !standalone && 'aspect-video flex-none'" />
                     <div class="call-strip flex shrink-0 snap-x gap-2 overflow-x-auto pb-1" role="list" :aria-label="ctrans('People in the call')">
                         <button
                             v-for="tile in stripTiles"
@@ -1460,14 +1478,14 @@ const isLeaveLabelShown = computed(() => !isPhone.value || phoneControlCount.val
                             :aria-label="pinnedKey === tile.key ? ctrans('Unpin :name', { name: tile.name }) : ctrans('Pin :name', { name: tile.name })"
                             v-tooltip="isPhone ? null : (pinnedKey === tile.key ? ctrans('Unpin') : ctrans('Pin to the big screen'))"
                             @click="togglePin(tile.key)">
-                            <StaffCallTile :tile="tile" :mirror="tile.isLocal && facing === 'user'" :pinned="pinnedKey === tile.key" :tooltips="false" class="absolute inset-0" />
+                            <StaffCallTile :tile="tile" :mirror="tile.isLocal && facing === 'user'" :pinned="pinnedKey === tile.key" :tooltips="false" class="absolute inset-0" @contextmenu="isHost && !tile.isLocal && ($event.preventDefault(), openHostMenu($event, tile))" />
                         </button>
                     </div>
                 </div>
                 <div v-else-if="isPaged" class="relative flex min-h-0 flex-col gap-2" :class="!isCornerPanel && 'flex-1'">
                     <div ref="gridBox" class="relative flex min-h-0 touch-pan-y select-none items-center justify-center" :class="!isCornerPanel && 'flex-1'" @pointerdown="swipeStart" @pointerup="swipeEnd" @pointercancel="swipeStartX = null">
                         <div class="grid content-center justify-center gap-2" :style="{ gridTemplateColumns: `repeat(${page.columns}, ${page.tileWidth}px)` }">
-                            <StaffCallTile v-for="tile in pageTiles" :key="tile.key" :tile="tile" :mirror="tile.isLocal && facing === 'user'" :tooltips="!isPhone" class="relative aspect-video" />
+                            <StaffCallTile v-for="tile in pageTiles" :key="tile.key" :tile="tile" :mirror="tile.isLocal && facing === 'user'" :tooltips="!isPhone" class="relative aspect-video" @contextmenu="isHost && !tile.isLocal && ($event.preventDefault(), openHostMenu($event, tile))" />
                         </div>
                         <template v-if="pageCount > 1 && !isPhone">
                             <button type="button" class="absolute left-0 top-1/2 flex h-10 w-8 -translate-y-1/2 items-center justify-center rounded-r bg-black/50 text-white hover:bg-black/70 disabled:hidden" :disabled="pageIndex === 0" :aria-label="ctrans('Previous page')" @click="goToPage(pageIndex - 1)">

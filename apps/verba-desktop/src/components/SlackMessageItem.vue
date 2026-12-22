@@ -115,6 +115,20 @@ async function startEdit() {
 }
 
 const confirmingEdit = ref<string | null>(null)
+const isConfirmingRetry = ref(false)
+
+function retrySending() {
+    if (props.message.local_asks_everyone) {
+        isConfirmingRetry.value = true
+        return
+    }
+    void retrySlackLocalMessage(props.message.id)
+}
+
+function retryNotifyingEveryone() {
+    isConfirmingRetry.value = false
+    void retrySlackLocalMessage(props.message.id, true)
+}
 
 async function saveEdit(text: string, notifyEveryone = false) {
     confirmingEdit.value = null
@@ -267,7 +281,7 @@ function onBodyClick(event: MouseEvent) {
             <p v-if="message.local_state === 'sending'" class="local-state"><span class="local-spinner" /> {{ t("Sending…") }}</p>
             <p v-else-if="message.local_state === 'failed'" class="local-state failed">
                 <Icon :icon="faExclamationCircle" /> {{ t("Not sent: :reason", { reason: message.local_error ?? "" }) }}
-                <button type="button" @click="retrySlackLocalMessage(message.id)"><Icon :icon="faRedo" /> {{ t("Retry") }}</button>
+                <button type="button" @click="retrySending"><Icon :icon="faRedo" /> {{ t("Retry") }}</button>
                 <button type="button" @click="discardSlackLocalMessage(channelId, message)">{{ t("Delete") }}</button>
             </p>
             <div v-if="message.reactions?.length" class="footer">
@@ -313,6 +327,7 @@ function onBodyClick(event: MouseEvent) {
             </div>
         </FloatingLayer>
         <EveryoneConfirmDialog v-if="confirmingEdit !== null" @confirm="saveEdit(confirmingEdit, true)" @close="confirmingEdit = null" />
+        <EveryoneConfirmDialog v-if="isConfirmingRetry" @confirm="retryNotifyingEveryone" @close="isConfirmingRetry = false" />
         <ReactionHint v-if="hint" :anchor="hint.anchor" :group="hint.group" />
         <ReactionsDialog v-if="isReactionsOpen" :groups="reactionGroups" @close="isReactionsOpen = false" />
     </article>

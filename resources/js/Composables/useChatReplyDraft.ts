@@ -6,6 +6,7 @@
 
 import axios from "axios"
 import { onBeforeUnmount, onMounted, Ref, ref, watch } from "vue"
+import { unattendedHeaders } from "@/Composables/unattendedTab"
 import { stripPictureTokens } from "@/Composables/useWhatsappMarkup"
 
 /**
@@ -99,7 +100,7 @@ export const useChatReplyDraft = (sessionUlid: () => string | null | undefined, 
             fetch(draftRoute("update", ulid), {
                 method: "PUT",
                 keepalive: true,
-                headers: { "Content-Type": "application/json", Accept: "application/json", "X-XSRF-TOKEN": token },
+                headers: { "Content-Type": "application/json", Accept: "application/json", "X-XSRF-TOKEN": token, ...unattendedHeaders() },
                 body: JSON.stringify({ text: value, existed: serverHasMine.get(ulid) ?? false }),
             }).catch(() => {})
             return

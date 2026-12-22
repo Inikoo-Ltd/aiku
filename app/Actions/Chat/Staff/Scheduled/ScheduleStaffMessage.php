@@ -168,7 +168,13 @@ class ScheduleStaffMessage
             $target,
             'schedule',
             $modelData['idempotency_key'] ?? null,
-            fn () => $this->handle($user, $target, $modelData),
+            function () use ($user, $target, $modelData) {
+                if ($target instanceof StaffConversation) {
+                    \App\Actions\Chat\Staff\SendStaffMessage::ensureStaysInVerba($target, $user, isset($modelData['parent_id']) ? (int) $modelData['parent_id'] : null);
+                }
+
+                return $this->handle($user, $target, $modelData);
+            },
             function (int $scheduleId) use ($user, $modelData): ?StaffMessageSchedule {
                 $saved = StaffMessageSchedule::whereKey($scheduleId)->whereNotIn('state', [StaffMessageSchedule::CANCELLED, StaffMessageSchedule::FAILED])->first();
 

@@ -116,6 +116,11 @@ object VerbaDirectSlackRules {
 
     fun wantsSlack(isDirect: Boolean, isSlackAttached: Boolean, isOps: Boolean): Boolean = !isOps && (isDirect || isSlackAttached)
 
+    fun hasRouteMoved(result: GoodsOutResult<*>, parentId: Long?): Boolean =
+        parentId == null && result is GoodsOutResult.Invalid && result.errors.containsKey(ROUTE_ERROR)
+
+    private const val ROUTE_ERROR = "slack"
+
     fun routeOf(slack: VerbaDirectSlack?): VerbaSendRoute = when {
         slack == null -> VerbaSendRoute.Blocked(null)
         !slack.sendsToSlack -> VerbaSendRoute.Verba

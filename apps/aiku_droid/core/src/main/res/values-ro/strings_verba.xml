@@ -218,6 +218,7 @@
     <string name="verba_left_group">Ai ieșit din grup</string>
     <string name="verba_mute">Dezactivează sunetul</string>
     <string name="verba_muted_label">Fără sunet</string>
+    <string name="verba_desk_muted_note">Mențiunile de aici nu se numără și nu trimit notificări.</string>
     <string name="verba_muted_toast">Sunet dezactivat</string>
     <string name="verba_open">Deschide</string>
     <string name="verba_open_to_everyone">Deschis tuturor</string>

@@ -990,6 +990,11 @@ watch(newMessage, (text) => {
 
 const typingText = computed(() => store.typingText(props.conversation.ulid))
 
+const reloadRouteOf = (event: Event) => {
+    if ((event as CustomEvent<string>).detail === props.conversation.ulid) slack.load()
+}
+onMounted(() => window.addEventListener("verba-route-changed", reloadRouteOf))
+onUnmounted(() => window.removeEventListener("verba-route-changed", reloadRouteOf))
 const directRoute = computed<"slack" | "aiku" | null>(() => (!showsSlack.value || parentMessage.value ? "aiku" : slack.sendsTo.value))
 const draft = store.draftByUlid[props.conversation.ulid] ?? { text: loadChatDraft(props.conversation.ulid), files: [], parent: null }
 if (draft.text || draft.files.length || draft.parent) {

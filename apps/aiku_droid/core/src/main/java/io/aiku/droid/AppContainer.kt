@@ -82,6 +82,7 @@ import io.aiku.droid.ui.scan.DeviceScanSignals
 import io.aiku.droid.ui.scan.ScanController
 import io.aiku.droid.ui.verba.VerbaFront
 import io.aiku.droid.ui.verba.VerbaPersonData
+import io.aiku.droid.ui.verba.VerbaPhoneMemory
 import io.aiku.droid.update.AppVersionGate
 import io.aiku.droid.ui.navigation.AppLinkInbox
 import io.aiku.droid.ui.navigation.SiblingApps
@@ -269,6 +270,8 @@ class AppContainer(context: Context, val app: AikuApp = AikuApp.of(context)) {
         dismissNotification = VerbaNotifications(context.applicationContext)::cancel,
         dismissReadNotifications = VerbaNotifications(context.applicationContext)::cancelRead,
         dismissThreadNotifications = VerbaNotifications(context.applicationContext)::cancelThread,
+        keptMutedDesks = { VerbaPhoneMemory(context.applicationContext).mutedDesks },
+        keepMutedDesks = { VerbaPhoneMemory(context.applicationContext).mutedDesks = it },
     )
 
     private val verbaPersonData = VerbaPersonData(

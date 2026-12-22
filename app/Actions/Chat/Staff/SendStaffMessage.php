@@ -24,6 +24,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use App\Actions\Chat\Staff\Json\GetStaffConversationSlackMessages;
 use Illuminate\Validation\ValidationException;
 use Lorisleiva\Actions\ActionRequest;
 use Lorisleiva\Actions\Concerns\AsAction;
@@ -271,6 +272,30 @@ class SendStaffMessage
         );
     }
 
+    /**
+     * aiku decides where a new message goes: in a direct chat whose messages go to Slack, a new message (not a reply) sent
+     * here is refused with the reason instead of being kept in Verba without a word, whatever app sent it.
+     */
+    public static function ensureStaysInVerba(StaffConversation $conversation, User $user, ?int $parentId): void
+    {
+        if ($parentId || !GetStaffConversationSlackMessages::mayRead($conversation, $user)) {
+            return;
+        }
+        if (GetStaffConversationSlackMessages::make()->routeOf($conversation, $user)[0] === GetStaffDirectRoute::SLACK) {
+            throw ValidationException::withMessages(['slack' => __('Messages in this chat now go to Slack. Send it again.')]);
+        }
+    }
+
+    /**
+     * @param  array<string, mixed>  $modelData
+     */
+    public function handleInVerba(StaffConversation $conversation, User $sender, array $modelData): StaffMessage
+    {
+        self::ensureStaysInVerba($conversation, $sender, isset($modelData['parent_id']) ? (int) $modelData['parent_id'] : null);
+
+        return $this->handle($conversation, $sender, $modelData);
+    }
+
     public function asController(StaffConversation $staffConversation, ActionRequest $request): StaffMessageResource
     {
         $uploadedVideos = $this->uploadedVideosOf($request);
@@ -279,7 +304,7 @@ class SendStaffMessage
             $staffConversation,
             'message',
             $request->validated('idempotency_key'),
-            fn () => $this->handle($staffConversation, $request->user(), Arr::except($request->validated(), ['uploaded_videos', 'idempotency_key']) + ['image' => $request->file('image'), 'file' => $request->file('file'), 'attachments' => [...$request->file('attachments', []), ...$uploadedVideos], 'voice' => $request->file('voice')]),
+            fn () => $this->handleInVerba($staffConversation, $request->user(), Arr::except($request->validated(), ['uploaded_videos', 'idempotency_key']) + ['image' => $request->file('image'), 'file' => $request->file('file'), 'attachments' => [...$request->file('attachments', []), ...$uploadedVideos], 'voice' => $request->file('voice')]),
             fn (int $messageId) => StaffMessage::withTrashed()->find($messageId)
         );
         foreach ($uploadedVideos as $video) {

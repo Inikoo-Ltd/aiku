@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from "vue"
 import type { IconDefinition } from "../icons"
-import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPencil, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
+import { faBell, faBellSlash, faBellSolid, faChevronRight, faCog, faEnvelopeOpen, faComments, faCommentsSolid, faHashtag, faHashtagSolid, faHomeAlt, faHomeAltSolid, faMoon, faPencil, faPhone, faPhoneSolid, faShoppingCart, faShoppingCartSolid, faSignOut, faSiren, faSirenSolid, faSun } from "../icons"
 import { openUrl } from "@tauri-apps/plugin-opener"
 import { apiBaseUrl } from "../config"
 import { colourMode, setColourMode } from "../theme/colourMode"
@@ -9,7 +9,7 @@ import { session, signOut } from "../session/session"
 import { localeTag, phrase, t } from "../i18n"
 import { dayOf } from "../state/messageText"
 import { alertsFeed, hasUnreadDesks, unreadBySection } from "../state/sidebar"
-import { avatarUrlOf, isDoNotDisturb, openTarget, saveMyPresence, verba, type Section } from "../state/verba"
+import { avatarUrlOf, hasSomethingUnreadIn, isDoNotDisturb, markSectionRead, openTarget, saveMyPresence, verba, type ReadableSection, type Section } from "../state/verba"
 import FloatingLayer from "./FloatingLayer.vue"
 import Icon from "./Icon.vue"
 import PersonAvatar from "./PersonAvatar.vue"
@@ -84,6 +84,29 @@ function openMeMenu() {
     isMenuOpen.value = true
 }
 
+const READABLE: Section[] = ["ops", "verbs", "desks", "activity", "calls"]
+const sectionMenu = ref<{ section: ReadableSection, label: string, point: { x: number, y: number } } | null>(null)
+
+function openSectionMenu(item: RailItem, event: MouseEvent) {
+    if (!READABLE.includes(item.section)) {
+        sectionMenu.value = null
+        return
+    }
+    sectionMenu.value = { section: item.section as ReadableSection, label: item.label, point: { x: event.clientX, y: event.clientY } }
+}
+
+function hasUnreadIn(section: ReadableSection): boolean {
+    if (section === "ops" || section === "verbs" || section === "desks") {
+        return hasSomethingUnreadIn(section)
+    }
+    return !!badgeFor({ section } as RailItem)
+}
+
+function readSection(section: ReadableSection) {
+    sectionMenu.value = null
+    void markSectionRead(section)
+}
+
 function badgeFor(item: RailItem): string | null {
     const counts: Partial<Record<Section, number>> = { ...unreadBySection.value, activity: verba.activityUnread, calls: verba.missedCalls }
     const count = counts[item.section] ?? 0
@@ -107,6 +130,7 @@ function choose(action: () => unknown) {
             :title="t(item.label)"
             :aria-label="t(item.label)"
             @click="verba.section = item.section"
+            @contextmenu.prevent="openSectionMenu(item, $event)"
         >
             <span class="rail-icon"><VOpsIcon v-if="item.section === 'ops'" :solid="verba.section === 'ops'" /><Icon v-else :icon="item.section === verba.section && !(item.section === 'verbs' && isAlertsOpen) ? item.activeIcon : item.icon" /></span>
             <span>{{ t(item.short) }}</span>
@@ -135,6 +159,11 @@ function choose(action: () => unknown) {
             <PersonAvatar :name="session.user?.name ?? ''" :url="avatarUrlOf(session.user?.id)" :colour-id="session.user?.id ?? 0" :size="36" />
             <span v-if="verba.myStatusEmoji" class="status-emoji">{{ verba.myStatusEmoji }}</span>
         </button>
+        <FloatingLayer v-if="sectionMenu" :point="sectionMenu.point" @close="sectionMenu = null">
+            <div class="menu section-menu" role="menu" :aria-label="t(sectionMenu.label)">
+                <button type="button" role="menuitem" :disabled="!hasUnreadIn(sectionMenu.section)" @click="readSection(sectionMenu.section)"><Icon :icon="faEnvelopeOpen" /> {{ sectionMenu.section === "calls" ? t("Mark calls as seen") : t("Mark all as read") }}</button>
+            </div>
+        </FloatingLayer>
         <FloatingLayer v-if="isMenuOpen" :point="menuPoint" @close="isMenuOpen = false">
             <div class="menu me-menu" role="menu">
                 <div class="me-head">

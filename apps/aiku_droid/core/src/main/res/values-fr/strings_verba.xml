@@ -218,6 +218,7 @@
     <string name="verba_left_group">Vous avez quitté le groupe</string>
     <string name="verba_mute">Mettre en sourdine</string>
     <string name="verba_muted_label">En sourdine</string>
+    <string name="verba_desk_muted_note">Les mentions ici ne sont pas comptées et n\'envoient pas de notification.</string>
     <string name="verba_muted_toast">En sourdine</string>
     <string name="verba_open">Ouvrir</string>
     <string name="verba_open_to_everyone">Ouvert à tous</string>

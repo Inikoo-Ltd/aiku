@@ -218,6 +218,7 @@
     <string name="verba_left_group">Você saiu do grupo</string>
     <string name="verba_mute">Silenciar</string>
     <string name="verba_muted_label">Silenciado</string>
+    <string name="verba_desk_muted_note">As menções aqui não contam e não enviam notificações.</string>
     <string name="verba_muted_toast">Silenciado</string>
     <string name="verba_open">Abrir</string>
     <string name="verba_open_to_everyone">Aberto a todos</string>

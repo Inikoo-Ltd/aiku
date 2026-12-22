@@ -1063,6 +1063,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
             } catch (error: any) {
                 const current = this.messageListOf(ulid)
                 const failedIndex = current.findIndex((m) => m.client_key === clientKey)
+                if (error?.response?.status === 422 && error?.response?.data?.errors?.slack) window.dispatchEvent(new CustomEvent("verba-route-changed", { detail: ulid }))
                 if (files.length && error?.response?.status === 422 && !retryKey) {
                     if (failedIndex !== -1) current.splice(failedIndex, 1)
                     pending.attachments?.forEach((attachment) => attachment.url?.startsWith("blob:") && URL.revokeObjectURL(attachment.url))
@@ -1071,7 +1072,7 @@ export const useStaffMessaging = defineStore("staff-messaging", {
                 if (failedIndex !== -1) current[failedIndex] = { ...current[failedIndex], client_status: "failed" }
                 if (error?.response?.status === 403) router.reload({ only: ["auth"] })
                 const reason = Object.values((error?.response?.data?.errors ?? {}) as Record<string, string[]>)[0]?.[0]
-                if (retryKey && error?.response?.status === 422 && reason) notify({ title: reason, type: "error" })
+                if (error?.response?.status === 422 && reason) notify({ title: reason, type: "error" })
 
                 return null
             }

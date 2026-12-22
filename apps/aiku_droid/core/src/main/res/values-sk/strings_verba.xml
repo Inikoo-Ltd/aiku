@@ -220,6 +220,7 @@
     <string name="verba_left_group">Opustili ste skupinu</string>
     <string name="verba_mute">Stlmiť</string>
     <string name="verba_muted_label">Stlmené</string>
+    <string name="verba_desk_muted_note">Zmienky tu sa nepočítajú a neposielajú upozornenia.</string>
     <string name="verba_muted_toast">Stlmené</string>
     <string name="verba_open">Otvoriť</string>
     <string name="verba_open_to_everyone">Otvorené pre všetkých</string>

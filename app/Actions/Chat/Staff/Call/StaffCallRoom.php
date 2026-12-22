@@ -33,7 +33,8 @@ class StaffCallRoom
 
     /**
      * Turns off one kind of track a person publishes (their microphone, or their screen), as the call server sees it.
-     * False when the call server could not be asked; true when there was nothing to turn off.
+     * False when the call server could not be asked; true when there was nothing to turn off, also when the person is not
+     * connected right now: what the host took is kept by aiku and left out of their next token.
      *
      * @param  list<string>  $sources
      */
@@ -100,6 +101,10 @@ class StaffCallRoom
             $response = Http::timeout(4)
                 ->withToken(self::adminToken($call))
                 ->post(self::apiUrl().'/twirp/livekit.RoomService/'.$method, $body);
+
+            if ($response->status() === 404 && $response->json('code') === 'not_found') {
+                return [];
+            }
 
             return $response->successful() ? (array) $response->json() : null;
         } catch (Throwable) {

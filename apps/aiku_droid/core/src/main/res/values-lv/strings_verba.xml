@@ -218,6 +218,7 @@
     <string name="verba_left_group">Tu izgāji no grupas</string>
     <string name="verba_mute">Izslēgt skaņu</string>
     <string name="verba_muted_label">Bez skaņas</string>
+    <string name="verba_desk_muted_note">Pieminējumi šeit netiek skaitīti un nesūta paziņojumus.</string>
     <string name="verba_muted_toast">Skaņa izslēgta</string>
     <string name="verba_open">Atvērt</string>
     <string name="verba_open_to_everyone">Atvērta visiem</string>

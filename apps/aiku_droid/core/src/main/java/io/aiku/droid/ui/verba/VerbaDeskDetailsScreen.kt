@@ -191,6 +191,15 @@ fun VerbaDeskDetailsScreen(title: String, conversationUlid: String?, slackChanne
                     )
                 }
                 val shownHeader = header
+                if (shownHeader != null && VerbaDeskMutes.canMute(shownHeader)) {
+                    val isDeskMuted = hub.isDeskMuted(shownHeader.id)
+                    VerbaDetailsEntry(
+                        icon = if (isDeskMuted) R.drawable.ic_ui_bell else R.drawable.ic_verba_bell_off,
+                        title = stringResource(if (isDeskMuted) R.string.verba_unmute else R.string.verba_mute),
+                        summary = if (isDeskMuted) stringResource(R.string.verba_desk_muted_note) else null,
+                        onClick = { controls.toggleDeskMute(shownHeader.id, isDeskMuted) },
+                    )
+                }
                 if (shownHeader != null && !shownHeader.isDirect) {
                     VerbaDetailsEntry(
                         icon = R.drawable.ic_verba_pin,

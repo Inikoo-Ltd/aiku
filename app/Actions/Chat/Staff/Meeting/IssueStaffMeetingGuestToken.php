@@ -64,6 +64,9 @@ class IssueStaffMeetingGuestToken
             'joined_user_ids'    => [],
             'guests_waiting'     => [],
             'guests_in'          => [],
+            'host_user_id'       => $call->host_user_id,
+            'mic_blocked_identities'          => $guest->mic_blocked_at !== null ? [$guest->identity()] : [],
+            'screen_share_blocked_identities' => $guest->screen_share_blocked_at !== null ? [$guest->identity()] : [],
         ];
     }
 

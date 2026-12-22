@@ -220,6 +220,7 @@
     <string name="verba_left_group">Opuszczono grupę</string>
     <string name="verba_mute">Wycisz</string>
     <string name="verba_muted_label">Wyciszone</string>
+    <string name="verba_desk_muted_note">Wzmianki tutaj nie są liczone i nie wysyłają powiadomień.</string>
     <string name="verba_muted_toast">Wyciszono</string>
     <string name="verba_open">Otwórz</string>
     <string name="verba_open_to_everyone">Otwarta dla wszystkich</string>

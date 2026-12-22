@@ -1,5 +1,51 @@
 [
     {
+        "version": "0.2.36",
+        "date": "2026-12-22",
+        "title": "Mark a whole section as read",
+        "image": null,
+        "sections": [
+            {
+                "heading": "Lists",
+                "tone": "accent",
+                "items": [
+                    {
+                        "lead": "Right-click a section.",
+                        "text": "Right-click V·Ops, Verbs, V·Desks or Activity in the left bar to mark everything there as read, or Calls to mark your calls as seen."
+                    }
+                ]
+            },
+            {
+                "heading": "Messages",
+                "tone": "green",
+                "items": [
+                    {
+                        "lead": "Forwarding never makes two copies.",
+                        "text": "If a forward is slow to answer and you try again, the message still arrives once."
+                    },
+                    {
+                        "lead": "V·Desk menus show only what you can do.",
+                        "text": "Add people, rename, leave, archive and the rest appear only when they will work for you."
+                    },
+                    {
+                        "lead": "Notify everyone asks first, also on a retry.",
+                        "text": "Trying a message again never notifies the whole V·Desk without asking you."
+                    }
+                ]
+            },
+            {
+                "heading": "Meetings",
+                "tone": "sky",
+                "items": [
+                    {
+                        "lead": "A host mute holds for everyone.",
+                        "text": "Someone who was reconnecting when the host muted them stays muted when they come back."
+                    }
+                ]
+            }
+        ]
+    },
+    {
         "version": "0.2.35",
         "date": "2026-12-22",
         "title": "A host mute that holds",

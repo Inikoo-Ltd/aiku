@@ -1479,7 +1479,10 @@ test('a V·Desk message is forwarded like a Verba one: a copy marked Forwarded w
     $hidden  = $slackMessage($this->private, '1700000005.000100', ['text' => 'Secret']);
     $forward = fn (SlackMessage $message, ?User $as = null) => actingAs($as ?? $this->writer)->postJson(route('grp.chat.staff.slack.forward', ['slackChannel' => $message->slack_channel_id]), ['ts' => $message->ts, 'conversation' => $target->ulid]);
 
-    $forward($words)->assertSuccessful()->assertJsonPath('sends_to', 'aiku')->assertJsonPath('message.is_forwarded', true);
+    $keyed = fn (string $key) => actingAs($this->writer)->postJson(route('grp.chat.staff.slack.forward', ['slackChannel' => $words->slack_channel_id]), ['ts' => $words->ts, 'conversation' => $target->ulid, 'idempotency_key' => $key]);
+    $keyed('fwd-once')->assertSuccessful()->assertJsonPath('sends_to', 'aiku')->assertJsonPath('message.is_forwarded', true);
+    $keyed('fwd-once')->assertSuccessful();
+    expect($target->messages()->count())->toBe(1);
     $copy = $target->messages()->latest('id')->first();
     expect($copy->body)->toBe("*Hi* <@{$this->reader->id}> see [the sheet](https://x.test/a) & #general @here")
         ->and($copy->mentions ?? [])->toBe([])
@@ -1506,6 +1509,14 @@ test('a V·Desk message is forwarded like a Verba one: a copy marked Forwarded w
     $theirs->grantPrivateConsent(SlackWriteAccess::PRIVATE_CONSENT_VERSION, SlackWriteAccess::PRIVATE_TERMS_VERSION);
 
     $forward($words)->assertSuccessful()->assertJsonPath('sends_to', 'slack')->assertJsonPath('message', null);
+    actingAs($this->writer)->postJson(route('grp.chat.staff.conversations.messages.store', $target), ['body' => 'Hello'])->assertUnprocessable()->assertJsonValidationErrors('slack');
+    expect($target->messages()->count())->toBe($count);
+    $open = SlackChannel::create(['group_id' => $this->group->id, 'slack_id' => "COPT{$this->s}", 'name' => "opt-{$this->s}", 'is_public' => true, 'is_member' => true]);
+    $writeOwn = ['allowed' => true, 'reason' => null, 'stand_in' => false];
+    expect(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::deskOptions($open, $this->writer, $writeOwn, true))->toMatchArray(['can_add_people' => true, 'can_leave' => true, 'can_archive' => true, 'can_join' => false])
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::deskOptions($open, $this->writer, $writeOwn, false))->toMatchArray(['can_join' => true, 'can_leave' => false, 'can_add_people' => false])
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::deskOptions($this->private, $this->writer, $writeOwn, true))->each->toBeFalse()
+        ->and(\App\Actions\Chat\Staff\UI\ShowStaffSlackChannels::deskOptions($open, $this->reader, ['allowed' => true, 'reason' => 'not connected', 'stand_in' => false], true))->each->toBeFalse();
     expect(($this->posts)()->last()[0]['channel'])->toBe("DFWS{$this->s}")
         ->and(($this->posts)()->last()[0]['text'])->toBe('_'.__('Forwarded')."_\n*Hi* @Reader Person see the sheet (https://x.test/a) &amp; #general @here")
         ->and($target->messages()->count())->toBe($count);
