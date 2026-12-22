@@ -2552,6 +2552,50 @@ test('units per pack of a supplier product follows the SKO composition', functio
         ->and($fetched->units_per_carton)->toBe(99);
 });
 
+test('repacking the SKO one organisation at a time keeps the SKOs per carton of its supplier product', function () {
+    $otherOrganisation = App\Models\SysAdmin\Organisation::where('code', 'acm2')->first()
+        ?? App\Actions\SysAdmin\Organisation\StoreOrganisation::make()->action($this->group, array_merge(App\Models\SysAdmin\Organisation::factory()->definition(), ['code' => 'acm2', 'type' => App\Enums\SysAdmin\Organisation\OrganisationTypeEnum::SHOP]));
+
+    $tradeUnit = StoreTradeUnit::make()->action($this->group, TradeUnit::factory()->definition());
+    $stock     = StoreStock::make()->action($this->group, array_merge(Stock::factory()->definition(), ['state' => StockStateEnum::ACTIVE]));
+    SyncStockTradeUnits::run($stock, [$tradeUnit->id => ['quantity' => 1]]);
+    $orgStocks = collect([$this->organisation, $otherOrganisation])->map(fn ($organisation) => StoreOrgStock::make()->action($organisation, $stock));
+
+    $supplier        = StoreSupplier::make()->action($this->group, Supplier::factory()->definition());
+    $supplierProduct = StoreSupplierProduct::make()->action($supplier, [
+        'code'             => 'SKO-REPACK-'.Str::upper(Str::random(6)),
+        'name'             => 'Dhoop cones',
+        'cost'             => 3.25,
+        'units_per_pack'   => 1,
+        'units_per_carton' => 30,
+    ]);
+    $supplierProduct->stocks()->attach($stock->id);
+
+    $cartonAlreadyInPieces = StoreSupplierProduct::make()->action($supplier, [
+        'code'             => 'SKO-PIECES-'.Str::upper(Str::random(6)),
+        'name'             => 'Dhoop cones, carton corrected by hand',
+        'cost'             => 0.25,
+        'units_per_pack'   => 1,
+        'units_per_carton' => 360,
+    ]);
+    $cartonAlreadyInPieces->stocks()->attach($stock->id);
+
+    $repack = fn ($orgStock) => App\Actions\Inventory\OrgStock\UpdateOrgStockTradeUnits::make()->handle($orgStock->fresh(), ['trade_units' => [['id' => $tradeUnit->id, 'quantity' => 12]]]);
+
+    expect($orgStocks->map(fn ($orgStock) => $orgStock->fresh()->packed_in)->all())->toBe([1, 1]);
+
+    $repack($orgStocks[0]);
+    expect($supplierProduct->refresh()->units_per_pack)->toBe(1)
+        ->and($supplierProduct->units_per_carton)->toBe(30);
+
+    $repack($orgStocks[1]);
+    expect($supplierProduct->refresh()->units_per_pack)->toBe(12)
+        ->and($supplierProduct->units_per_carton)->toBe(360)
+        ->and($supplierProduct->historicSupplierProduct->units_per_carton)->toEqual(360)
+        ->and($cartonAlreadyInPieces->refresh()->units_per_pack)->toBe(12)
+        ->and($cartonAlreadyInPieces->units_per_carton)->toBe(360);
+});
+
 test('the group supplier product page saves the carton barcode through the organisation supplier product', function () {
     setPermissionsTeamId($this->group->id);
     $supplier           = StoreSupplier::make()->action(parent: $this->group, modelData: Supplier::factory()->definition());
