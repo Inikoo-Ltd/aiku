@@ -14,7 +14,7 @@ import { formatChatAge } from "@/Composables/chatTime"
 import type { VisitOptions } from "@inertiajs/core"
 import { ctrans } from "@/Composables/useTrans"
 import { library } from "@fortawesome/fontawesome-svg-core"
-import { faEllipsisH, faPencil, faStar } from "@fal"
+import { faBellSlash, faEllipsisH, faPencil, faStar } from "@fal"
 import { faStar as faStarSolid } from "@fas"
 import { CHAT_DRAG_TYPE } from "@/Composables/useChatCategories"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
@@ -22,7 +22,7 @@ import Image from "@/Common/Components/Image.vue"
 import type { Image as ImageProxy } from "@/types/Image"
 import StaffTeamCrest, { type StaffTeamCrestData } from "@/Components/Messaging/Team/StaffTeamCrest.vue"
 
-library.add(faEllipsisH, faPencil, faStar, faStarSolid)
+library.add(faBellSlash, faEllipsisH, faPencil, faStar, faStarSolid)
 
 const props = defineProps<{
     label: string
@@ -36,6 +36,7 @@ const props = defineProps<{
     mentions?: number
     isActive?: boolean
     isMuted?: boolean
+    hasMutedBell?: boolean
     isStarred?: boolean
     hasDraft?: boolean
     compact?: boolean
@@ -173,7 +174,7 @@ const onClick = (event: MouseEvent) => {
                 <FontAwesomeIcon :icon="icon" fixed-width aria-hidden="true" />
                 <StaffPresenceDot class="absolute -bottom-0.5 -right-0.5" ring="ring-[var(--desk-sidebar)]" :user-id="userId" />
             </span>
-            <span class="flex min-w-0 flex-1 items-center gap-x-1"><span class="truncate">{{ label }}</span><StaffStatusEmoji class="text-xs" :user-id="userId" /></span>
+            <span class="flex min-w-0 flex-1 items-center gap-x-1"><span class="truncate">{{ label }}</span><StaffStatusEmoji class="text-xs" :user-id="userId" /><FontAwesomeIcon v-if="hasMutedBell" icon="fal fa-bell-slash" class="shrink-0 text-[10px] opacity-70" fixed-width v-tooltip="ctrans('Muted')" :aria-label="ctrans('Muted')" /></span>
             <span v-if="team?.region" class="shrink-0 rounded-sm bg-[var(--desk-chip-strong)] px-[3px] text-[9px] font-bold leading-[13px]">{{ team.region }}</span>
             <span v-if="!workspace && slackWorkspace" class="shrink-0 rounded-sm bg-[var(--desk-chip-strong)] px-[3px] text-[9px] font-bold leading-[13px] text-[var(--desk-strong)]" v-tooltip="slackPlaceLabel" :aria-label="slackPlaceLabel">{{ slackWorkspaceInitials }}</span>
             <span v-if="workspace" class="shrink-0 rounded-sm bg-amber-400 px-[3px] text-[9px] font-bold leading-[13px] text-black" v-tooltip="ctrans(':workspace Slack (Bali)', { workspace })" :aria-label="ctrans(':workspace Slack (Bali)', { workspace })">B</span>

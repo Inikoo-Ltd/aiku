@@ -59,10 +59,10 @@ import TieredMenu from "primevue/tieredmenu"
 import ChatCategoryHeading from "@/Components/Messaging/ChatCategoryHeading.vue"
 import NewChatCategoryDialog from "@/Components/Messaging/NewChatCategoryDialog.vue"
 import { CHAT_DRAG_TYPE, chatListsError, createChatCategory, deleteChatCategory, isChatStarred, moveChatCategory, moveChatToCategory, myChatCategories, renameChatCategory, startChatLists, toggleChatStar, type ChatCategory, type ChatCategorySection } from "@/Composables/useChatCategories"
-import { faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar } from "@fal"
+import { faBellSlash, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar } from "@fal"
 import type { Image as ImageProxy } from "@/types/Image"
 
-library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar)
+library.add(faSlack, faArchive, faBell, faCaretDown, faCheckDouble, faColumns, faComments, faEdit, faFilter, faHashtag, faHome, faKeyboard, faLock, faPhone, faSearch, faTimes, faUser, faUsers, faTasks, faFileAlt, faArrowRight, faSmile, faMoon, faChevronRight, faChevronLeft, faStarSolid, faSirenOn, faCheck, faEnvelope, faFolder, faFolderMinus, faFolderPlus, faStar, faBellSlash)
 
 interface SlackChannelListItem {
     is_muted?: boolean
@@ -108,6 +108,7 @@ const props = defineProps<{
     slack_around_ts?: string | null
     slack_reply_ts?: string | null
     desk_starred?: string[]
+    desk_muted?: number[]
     chat_categories?: ChatCategory[]
     aiku_user_id?: number | null
     is_verba_admin?: boolean
@@ -823,7 +824,7 @@ const publicChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id),
     canStar: true,
     nav: { channelId: channel.id },
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.value.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: channel.is_archived ? "fal fa-archive" : "fal fa-hashtag", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), hasDraft: draftChannelIds.value.has(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived || channel.is_muted, hasMutedBell: channel.is_muted },
 })
 const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     key: "slack-" + channel.id,
@@ -832,7 +833,7 @@ const privateChannelRow = (channel: SlackChannelListItem): CategoryRow => ({
     isActive: isSelectedChannel(channel.id),
     canStar: true,
     nav: { channelId: channel.id },
-    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.groups.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: "fal fa-lock", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived },
+    bind: { label: channelLabel(channel), workspace: channel.workspace, href: route("grp.chat.staff.groups.slack.show", channel.id), visit: slackVisitFor(channel.id), icon: "fal fa-lock", unread: unreadOf(channel.id), mentions: mentionsOf(channel.id), isActive: isSelectedChannel(channel.id), isMuted: channel.is_archived || channel.is_muted, hasMutedBell: channel.is_muted },
 })
 const homeDesks = computed(() =>
     [...activeSlackChannels.value.map((channel) => ({ channel, routeName: "grp.chat.staff.slack.show", icon: "fal fa-hashtag" })), ...privateChannels.value.filter((channel) => !channel.is_archived).map((channel) => ({ channel, routeName: "grp.chat.staff.groups.slack.show", icon: "fal fa-lock" }))]
@@ -965,6 +966,28 @@ const markRowUnread = async (key: string) => {
     if (direct && !(await markSlackMessageUnread(direct.id))) slackReadError.value = ctrans("Could not mark as unread, try again")
 }
 
+watch(() => props.desk_muted, (mutedDesks) => {
+    if (Array.isArray(mutedDesks)) store.knowMutedDesks(mutedDesks)
+}, { immediate: true })
+const deskChannelOfRowKey = (key: string) => {
+    const channelId = slackChannelIdOfRowKey(key)
+    return channelId ? [...(knownSlackChannels.value ?? []), ...knownPrivateChannels.value].find((channel) => channel.id === channelId) ?? null : null
+}
+const toggleChannelMute = async (channel: SlackChannelListItem) => {
+    slackReadError.value = null
+    const wasMuted = !!channel.is_muted
+    const mentionsBefore = slackUnread.value[channel.id]?.mentions ?? 0
+    channel.is_muted = !wasMuted
+    if (!wasMuted && slackUnread.value[channel.id]) slackUnread.value[channel.id].mentions = 0
+    if (!(await store.setDeskMuted(channel.id, !wasMuted))) {
+        channel.is_muted = wasMuted
+        if (slackUnread.value[channel.id]) slackUnread.value[channel.id].mentions = mentionsBefore
+        slackReadError.value = ctrans("Could not save the setting. Try again.")
+        return
+    }
+    if (wasMuted) router.reload({ only: ["slack_channels", "slack_private_channels"] })
+}
+
 const rowMenu = ref()
 const rowMenuKey = ref<string | null>(null)
 const rowMenuCanStar = ref(false)
@@ -972,10 +995,12 @@ const rowMenuModel = computed(() => {
     const key = rowMenuKey.value
     if (!key) return []
     const currentId = categoryIdByKey.value.get(key) ?? null
+    const deskChannel = deskChannelOfRowKey(key)
     return [
         rowUnread(key) > 0
             ? { key: "read", label: ctrans("Mark as read"), icon: "fal fa-check", command: () => markRowRead(key) }
             : { key: "unread", label: ctrans("Mark as unread"), icon: "fal fa-envelope", command: () => markRowUnread(key) },
+        ...(deskChannel && store.canMuteDesk(deskChannel.id, !!deskChannel.is_muted) ? [{ key: "mute", label: deskChannel.is_muted ? ctrans("Unmute") : ctrans("Mute"), icon: deskChannel.is_muted ? "fal fa-bell" : "fal fa-bell-slash", command: () => toggleChannelMute(deskChannel) }] : []),
         ...(rowMenuCanStar.value ? [{ key: "star", label: isStarred(key) ? ctrans("Remove from Starred") : ctrans("Add to Starred"), icon: isStarred(key) ? "fas fa-star" : "fal fa-star", command: () => toggleStar(key) }] : []),
         {
             key: "move",
@@ -1253,7 +1278,8 @@ onUnmounted(() => {
                             :mentions="mentionsOf(channel.id)"
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
-                            :is-muted="channel.is_archived"
+                            :is-muted="channel.is_archived || channel.is_muted"
+                            :has-muted-bell="channel.is_muted"
                             is-starred
                             has-menu
                             :drag-key="'slack-' + channel.id"
@@ -1270,6 +1296,8 @@ onUnmounted(() => {
                             :unread="unreadOf(channel.id)"
                             :mentions="mentionsOf(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
+                            :is-muted="channel.is_muted"
+                            :has-muted-bell="channel.is_muted"
                             is-starred
                             has-menu
                             :drag-key="'slack-' + channel.id"
@@ -1364,7 +1392,8 @@ onUnmounted(() => {
                             :unread="unreadOf(channel.id)"
                             :mentions="mentionsOf(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
-                            :is-muted="channel.is_archived"
+                            :is-muted="channel.is_archived || channel.is_muted"
+                            :has-muted-bell="channel.is_muted"
                             :is-starred="false"
                             has-menu
                             :drag-key="'slack-' + channel.id"
@@ -1446,6 +1475,8 @@ onUnmounted(() => {
                             :mentions="mentionsOf(channel.id)"
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
+                            :is-muted="channel.is_muted"
+                            :has-muted-bell="channel.is_muted"
                             :is-starred="false"
                             has-menu
                             :drag-key="'slack-' + channel.id"
@@ -1548,7 +1579,8 @@ onUnmounted(() => {
                             :mentions="mentionsOf(channel.id)"
                             :has-draft="draftChannelIds.has(channel.id)"
                             :is-active="isSelectedChannel(channel.id)"
-                            :is-muted="channel.is_archived" />
+                            :is-muted="channel.is_archived || channel.is_muted"
+                            :has-muted-bell="channel.is_muted" />
                         <DeskSidebarRow
                             v-for="conversation in compactStarredConversations"
                             :key="'compact-starred-' + conversation.ulid"
@@ -1585,7 +1617,8 @@ onUnmounted(() => {
                         :unread="unreadOf(channel.id)"
                         :mentions="mentionsOf(channel.id)"
                         :is-active="isSelectedChannel(channel.id)"
-                        :is-muted="channel.is_archived" />
+                        :is-muted="channel.is_archived || channel.is_muted"
+                            :has-muted-bell="channel.is_muted" />
                     <DeskSidebarRow
                         v-for="channel in compactDirectChannels"
                         :key="'compact-direct-' + channel.id"
@@ -1612,7 +1645,9 @@ onUnmounted(() => {
                         icon="fal fa-lock"
                         :unread="unreadOf(channel.id)"
                         :mentions="mentionsOf(channel.id)"
-                        :is-active="isSelectedChannel(channel.id)" />
+                        :is-active="isSelectedChannel(channel.id)"
+                        :is-muted="channel.is_muted"
+                        :has-muted-bell="channel.is_muted" />
                     <DeskSidebarRow
                         v-for="conversation in shownOpsConversations"
                         :key="'compact-ops-' + conversation.ulid"
