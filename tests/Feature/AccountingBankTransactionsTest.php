@@ -2390,7 +2390,7 @@ test('a cash on delivery parcel whose shipment was deleted and booked again is f
     \App\Actions\Dispatching\Shipment\StoreShipment::make()->action($deliveryNote, $shipper, ['tracking' => '990005'.$number]);
 
     $row    = fn (string $tracking, string $prefix, float $amount) => ['tracking' => $tracking.$number, 'reference' => $prefix.$number, 'amount' => $amount];
-    $line   = fn (array $rows) => [BankTransaction::create([
+    $line   = fn (array $rows, string $carrier = 'dpd_pl') => [BankTransaction::create([
         'group_id'                => $bankConnection->group_id,
         'organisation_id'         => $bankConnection->organisation_id,
         'bank_connection_id'      => $bankConnection->id,
@@ -2403,7 +2403,7 @@ test('a cash on delivery parcel whose shipment was deleted and booked again is f
         'counterparty_name'       => 'DPD POLSKA SP.Z O.O.',
         'booked_at'               => now(),
         'match_state'             => BankTransactionMatchStateEnum::CARD_PROCESSOR_PAYOUT,
-        'match_data'              => ['provider' => 'cod', 'carrier' => 'dpd_pl'],
+        'match_data'              => ['provider' => 'cod', 'carrier' => $carrier],
     ]), ['date' => now()->toDateString(), 'total' => array_sum(array_column($rows, 'amount')), 'rows' => $rows]];
     $reconciler = \App\Actions\Accounting\BankTransaction\ReconcileCodPayouts::make();
 
@@ -2424,6 +2424,18 @@ test('a cash on delivery parcel whose shipment was deleted and booked again is f
         ->and((float)$old->refresh()->payment_amount)->toBe(0.0)
         ->and((float)$differs->refresh()->payment_amount)->toBe(0.0)
         ->and((float)$listed->refresh()->payment_amount)->toBe(0.0);
+
+    $rounded  = $order('HU7'.$number, 286282.49);
+    $tooFar   = $order('HU8'.$number, 176484.47);
+    $forints  = $line([$row('990007', '7', 286283), $row('990008', '8', 176485)], 'dpd_hu');
+    $expected = [['order' => $tooFar->reference, 'list' => 176485, 'aiku' => 176484.47, 'not_recorded' => true]];
+    $created  = $reconciler->reconcile(...[...$forints, true]);
+    $reread   = $reconciler->reconcile(...[...$forints, true]);
+    expect($created['payments_created'])->toBe(1)
+        ->and($created['differences'])->toEqual($expected)
+        ->and((float)$rounded->refresh()->payment_amount)->toBe(286282.49)
+        ->and($reread['payments_created'])->toBe(0)
+        ->and($reread['differences'])->toEqual($expected);
 });
 
 test('bank incoming puts every line received in exactly one section, each with its own page, and a dashboard that adds up', function () {

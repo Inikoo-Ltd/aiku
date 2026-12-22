@@ -396,7 +396,7 @@ class ReconcileCodPayouts
             if ($payments->isNotEmpty()) {
                 array_push($paymentIds, ...$payments->pluck('id')->all());
                 $recorded = round((float)$payments->sum('amount'), 2);
-                if (abs($recorded - $amount) > $tolerance) {
+                if ($this->differs($recorded, $amount, $tolerance)) {
                     $differences[] = ['order' => $order->reference, 'list' => $amount, 'aiku' => $recorded];
                 }
                 continue;
@@ -404,7 +404,7 @@ class ReconcileCodPayouts
 
             $owed       = round($order->amountStillToPay(), 2);
             $codAccount = $this->codAccount($order);
-            if ($order->to_be_paid_by !== OrderToBePaidByEnum::CASH_ON_DELIVERY || $order->currency_id !== $bankTransaction->currency_id || !$codAccount || abs($owed - $amount) > $tolerance) {
+            if ($order->to_be_paid_by !== OrderToBePaidByEnum::CASH_ON_DELIVERY || $order->currency_id !== $bankTransaction->currency_id || !$codAccount || $this->differs($owed, $amount, $tolerance)) {
                 $differences[] = ['order' => $order->reference, 'list' => $amount, 'aiku' => $owed, 'not_recorded' => true];
                 continue;
             }
@@ -414,7 +414,7 @@ class ReconcileCodPayouts
             }
             $order = $order->fresh();
             $owed  = round($order->amountStillToPay(), 2);
-            if ($this->codPayments($order)->isNotEmpty() || abs($owed - $amount) > $tolerance) {
+            if ($this->codPayments($order)->isNotEmpty() || $this->differs($owed, $amount, $tolerance)) {
                 $notRecorded[] = $order->reference;
                 continue;
             }
@@ -490,6 +490,14 @@ class ReconcileCodPayouts
             ->filter(fn (Order $order) => $this->hasReference($order, $reference));
 
         return $orders->count() === 1 ? $orders->first() : null;
+    }
+
+    /**
+     * Rounded to the cent, as 286283 - 286282.49 is a hair more than 0.51 in floating point.
+     */
+    private function differs(float $aiku, float $list, float $tolerance): bool
+    {
+        return round(abs($aiku - $list), 2) > round($tolerance, 2);
     }
 
     private function hasReference(Order $order, string $reference): bool
