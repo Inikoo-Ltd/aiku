@@ -8,7 +8,7 @@ import "./bootstrap";
 import "../css/app.css";
 import "../css/verba-phone.css";
 import { createApp, h } from "vue";
-import { createInertiaApp, http, router } from "@inertiajs/vue3";
+import { createInertiaApp, http, router, usePage } from "@inertiajs/vue3";
 import axios from "axios";
 import { i18nVue } from "laravel-vue-i18n";
 import Notifications from "@kyvg/vue3-notification";
@@ -42,11 +42,22 @@ skipUnchangedTooltips(vTooltip);
 lazyPlainTextTooltips(vTooltip);
 
 // A request with no hand on the mouse or keyboard for this long came from a timer or a live
-// event reload, not a person: the server must not count it as the user being active.
+// event reload, not a person: the server must not count it as the user being active. A page that
+// has just loaded has seen no input yet: the page load itself is judged by the server, and what a
+// tab asks for on opening is the tab, so a tab that reloads itself after a deploy stays in the background.
+// The first input after a load tells the server the person is there, once: the load may not have counted.
 const BACKGROUND_AFTER_MS = 30_000;
-let lastUserInputAt = Date.now();
+let lastUserInputAt = 0;
+let isPersonAnnounced = false;
+const onUserInput = () => {
+  lastUserInputAt = Date.now();
+  if (!isPersonAnnounced && usePage().props?.auth?.user) {
+    isPersonAnnounced = true;
+    axios.post(route("grp.chat.staff.here")).catch(() => {});
+  }
+};
 ["pointermove", "pointerdown", "keydown", "wheel", "touchstart"].forEach((type) =>
-  window.addEventListener(type, () => (lastUserInputAt = Date.now()), { capture: true, passive: true })
+  window.addEventListener(type, onUserInput, { capture: true, passive: true })
 );
 // Inertia visits go through Inertia's own http client, not axios, so both get the header.
 const markBackgroundRequest = (config) => {

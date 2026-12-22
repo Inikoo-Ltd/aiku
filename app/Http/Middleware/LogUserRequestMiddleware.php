@@ -73,11 +73,19 @@ class LogUserRequestMiddleware
 
     /**
      * A tab with no recent mouse or keyboard input sends X-Background-Request, which catches the
-     * live-event reloads (tickets, clocking, AI usage) whose routes are ordinary pages.
+     * live-event reloads (tickets, clocking, AI usage) whose routes are ordinary pages. What the browser
+     * asks for by itself cannot carry that header, so its own word is taken (Sec-Fetch-Mode): a picture or
+     * file a page shows (no-cors) is never a person, and a page load (navigate) is one only with
+     * Sec-Fetch-User, which a tab reloading itself after a deploy does not send. Safari never sends it, so
+     * the tab says the person is there at their first input (MarkStaffHere).
      */
     protected function isBackgroundRequest(Request $request): bool
     {
+        $fetchMode = $request->headers->get('Sec-Fetch-Mode');
+
         return $request->hasHeader('X-Background-Request')
+            || $fetchMode === 'no-cors'
+            || ($fetchMode === 'navigate' && !$request->hasHeader('Sec-Fetch-User'))
             || in_array($request->route()->getName(), self::BACKGROUND_ROUTES, true);
     }
 
